@@ -1,0 +1,738 @@
+import React, { useState, useEffect } from 'react';
+import {
+  Layout,
+  Card,
+  Table,
+  Button,
+  Space,
+  Typography,
+  Tag,
+  Modal,
+  Form,
+  Input,
+  Select,
+  Upload,
+  message,
+  Tabs,
+  Statistic,
+  Row,
+  Col,
+  Badge,
+  Avatar,
+  List,
+  Divider,
+  Tooltip,
+  Popconfirm,
+  Drawer,
+  Timeline
+} from 'antd';
+import {
+  SendOutlined,
+  MailOutlined,
+  UserOutlined,
+  TeamOutlined,
+  BankOutlined,
+  MessageOutlined,
+  PlusOutlined,
+  SearchOutlined,
+  FilterOutlined,
+  ReloadOutlined,
+  EyeOutlined,
+  DeleteOutlined,
+  CheckOutlined,
+  ClockCircleOutlined,
+  ExclamationCircleOutlined,
+  FileTextOutlined,
+  DownloadOutlined
+} from '@ant-design/icons';
+import communicationService from '../services/communicationService';
+import { useAuth } from '../contexts/AuthContext';
+
+const { Title, Text, Paragraph } = Typography;
+const { Header, Content, Sider } = Layout;
+const { Option } = Select;
+const { TextArea } = Input;
+const { TabPane } = Tabs;
+
+interface Communication {
+  _id: string;
+  senderId: string;
+  senderType: 'user' | 'admin' | 'company';
+  senderName: string;
+  senderEmail: string;
+  recipientId: string;
+  recipientType: 'user' | 'admin' | 'company';
+  recipientName: string;
+  recipientEmail: string;
+  subject: string;
+  message: string;
+  messageType: 'email' | 'internal_note' | 'system_notification';
+  status: 'sent' | 'delivered' | 'read' | 'failed' | 'pending';
+  priority: 'low' | 'medium' | 'high' | 'urgent';
+  category: 'property_request' | 'team_coordination' | 'company_collaboration' | 'user_support' | 'system_update';
+  relatedRequestId?: string;
+  relatedPropertyId?: string;
+  attachments?: Array<{
+    filename: string;
+    path: string;
+    size: number;
+    type: string;
+  }>;
+  readAt?: string;
+  deliveredAt?: string;
+  sentAt: string;
+  tags?: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+const CommunicationDashboard: React.FC = () => {
+  const { user } = useAuth();
+  const [communications, setCommunications] = useState<Communication[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [composeModalVisible, setComposeModalVisible] = useState(false);
+  const [viewModalVisible, setViewModalVisible] = useState(false);
+  const [selectedCommunication, setSelectedCommunication] = useState<Communication | null>(null);
+  const [stats, setStats] = useState<any>(null);
+  const [filters, setFilters] = useState({
+    category: '',
+    status: '',
+    searchText: ''
+  });
+  const [composeForm] = Form.useForm();
+
+  useEffect(() => {
+    loadCommunications();
+    loadStats();
+  }, [filters]);
+
+  const loadCommunications = async () => {
+    setLoading(true);
+    try {
+      console.log('🔍 Loading communications for user...');
+      const response = await communicationService.getMyCommunications({
+        category: filters.category || undefined,
+        status: filters.status || undefined
+      });
+      console.log('✅ Communications loaded:', response.data);
+      setCommunications(response.data);
+    } catch (error: any) {
+      console.error('❌ Error fetching communications:', error);
+      if (error.response?.status === 401) {
+        message.error('Authentication required. Please log in again.');
+      } else {
+        message.error('Failed to load communications. Please try again later.');
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadStats = async () => {
+    try {
+      const response = await communicationService.getCommunicationStats();
+      setStats(response.data);
+    } catch (error: any) {
+      console.error('Error fetching communication stats:', error);
+      if (error.response?.status === 401) {
+        message.error('Authentication required for stats. Please log in again.');
+      }
+    }
+  };
+
+  const handleCompose = () => {
+    setComposeModalVisible(true);
+    composeForm.resetFields();
+  };
+
+  const handleSendCommunication = async (values: any) => {
+    try {
+      await communicationService.sendCommunication({
+        senderId: user?.id || '',
+        senderType: user?.role === 'admin' ? 'admin' : 'user',
+        recipientId: values.recipientId,
+        recipientType: values.recipientType,
+        subject: values.subject,
+        message: values.message,
+        category: values.category,
+        priority: values.priority,
+        tags: values.tags?.split(',').map((tag: string) => tag.trim()) || []
+      });
+      
+      message.success('Communication sent successfully');
+      setComposeModalVisible(false);
+      loadCommunications();
+    } catch (error) {
+      message.error('Failed to send communication');
+    }
+  };
+
+  const handleViewCommunication = (communication: Communication) => {
+    setSelectedCommunication(communication);
+    setViewModalVisible(true);
+    
+    // Mark as read if not already read
+    if (communication.status !== 'read') {
+      communicationService.markAsRead(communication._id);
+    }
+  };
+
+  const handleMarkAsRead = async (communicationId: string) => {
+    try {
+      await communicationService.markAsRead(communicationId);
+      message.success('Marked as read');
+      loadCommunications();
+    } catch (error) {
+      message.error('Failed to mark as read');
+    }
+  };
+
+  const getPriorityColor = (priority: string) => {
+    switch (priority) {
+      case 'urgent': return 'red';
+      case 'high': return 'orange';
+      case 'medium': return 'blue';
+      case 'low': return 'green';
+      default: return 'default';
+    }
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'read': return 'green';
+      case 'delivered': return 'blue';
+      case 'sent': return 'orange';
+      case 'failed': return 'red';
+      case 'pending': return 'default';
+      default: return 'default';
+    }
+  };
+
+  const getCategoryColor = (category: string) => {
+    switch (category) {
+      case 'property_request': return 'blue';
+      case 'team_coordination': return 'purple';
+      case 'company_collaboration': return 'cyan';
+      case 'user_support': return 'green';
+      case 'system_update': return 'orange';
+      default: return 'default';
+    }
+  };
+
+  const columns = [
+              {
+            title: 'From/To',
+            key: 'participants',
+            render: (_: any, record: Communication) => (
+        <div>
+          <div style={{ fontWeight: 'bold' }}>
+            {record.senderName} → {record.recipientName}
+          </div>
+          <div style={{ fontSize: '12px', color: '#666' }}>
+            {record.senderEmail} → {record.recipientEmail}
+          </div>
+        </div>
+      )
+    },
+    {
+      title: 'Subject',
+      dataIndex: 'subject',
+      key: 'subject',
+      render: (subject: string, record: Communication) => (
+        <div>
+          <div style={{ fontWeight: 'bold' }}>{subject}</div>
+          <div style={{ fontSize: '12px', color: '#666' }}>
+            {record.message.length > 100 
+              ? `${record.message.substring(0, 100)}...` 
+              : record.message
+            }
+          </div>
+        </div>
+      )
+    },
+    {
+      title: 'Category',
+      dataIndex: 'category',
+      key: 'category',
+      render: (category: string) => (
+        <Tag color={getCategoryColor(category)}>
+                          {category?.replace('_', ' ').toUpperCase() || 'GENERAL'}
+        </Tag>
+      )
+    },
+    {
+      title: 'Priority',
+      dataIndex: 'priority',
+      key: 'priority',
+      render: (priority: string) => (
+        <Tag color={getPriorityColor(priority)}>
+                          {priority?.toUpperCase() || 'MEDIUM'}
+        </Tag>
+      )
+    },
+    {
+      title: 'Status',
+      dataIndex: 'status',
+      key: 'status',
+      render: (status: string) => (
+        <Tag color={getStatusColor(status)}>
+                          {status?.toUpperCase() || 'PENDING'}
+        </Tag>
+      )
+    },
+    {
+      title: 'Date',
+      dataIndex: 'createdAt',
+      key: 'createdAt',
+      render: (date: string) => new Date(date).toLocaleDateString()
+    },
+              {
+            title: 'Actions',
+            key: 'actions',
+            render: (_: any, record: Communication) => (
+        <Space>
+          <Button 
+            type="link" 
+            icon={<EyeOutlined />}
+            onClick={() => handleViewCommunication(record)}
+          >
+            View
+          </Button>
+          {record.status !== 'read' && (
+            <Button 
+              type="link" 
+              icon={<CheckOutlined />}
+              onClick={() => handleMarkAsRead(record._id)}
+            >
+              Mark Read
+            </Button>
+          )}
+        </Space>
+      )
+    }
+  ];
+
+  const filteredCommunications = communications.filter(comm => {
+    const matchesSearch = comm.subject.toLowerCase().includes(filters.searchText.toLowerCase()) ||
+                         comm.message.toLowerCase().includes(filters.searchText.toLowerCase()) ||
+                         comm.senderName.toLowerCase().includes(filters.searchText.toLowerCase()) ||
+                         comm.recipientName.toLowerCase().includes(filters.searchText.toLowerCase());
+    
+    const matchesCategory = !filters.category || comm.category === filters.category;
+    const matchesStatus = !filters.status || comm.status === filters.status;
+    
+    return matchesSearch && matchesCategory && matchesStatus;
+  });
+
+  return (
+    <Layout style={{ minHeight: '100vh', background: '#f0f2f5' }}>
+      <Header style={{ 
+        background: '#fff', 
+        padding: '0 24px', 
+        boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between'
+      }}>
+        <Title level={3} style={{ margin: 0, color: '#1890ff' }}>
+          Internal Communication System
+        </Title>
+        <Space>
+          <Button 
+            type="primary" 
+            icon={<PlusOutlined />}
+            onClick={handleCompose}
+          >
+            Compose
+          </Button>
+          <Button 
+            icon={<ReloadOutlined />}
+            onClick={loadCommunications}
+          >
+            Refresh
+          </Button>
+          <Button 
+            type="dashed"
+            onClick={() => {
+              console.log('🔍 Manual test - Current user:', user);
+              console.log('🔍 Manual test - User ID:', user?.id);
+              loadCommunications();
+            }}
+          >
+            Debug Test
+          </Button>
+        </Space>
+      </Header>
+
+      <Content style={{ margin: '24px', padding: 0 }}>
+        {/* Statistics */}
+        {stats && (
+          <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
+            <Col span={6}>
+              <Card>
+                <Statistic 
+                  title="Total Communications" 
+                  value={stats.total} 
+                  prefix={<MessageOutlined />}
+                />
+              </Card>
+            </Col>
+            <Col span={6}>
+              <Card>
+                <Statistic 
+                  title="Unread" 
+                  value={stats.unread} 
+                  prefix={<MailOutlined />}
+                  valueStyle={{ color: '#1890ff' }}
+                />
+              </Card>
+            </Col>
+            <Col span={6}>
+              <Card>
+                <Statistic 
+                  title="Sent Today" 
+                  value={stats.byStatus?.find((s: any) => s._id === 'sent')?.count || 0}
+                  prefix={<SendOutlined />}
+                  valueStyle={{ color: '#52c41a' }}
+                />
+              </Card>
+            </Col>
+            <Col span={6}>
+              <Card>
+                <Statistic 
+                  title="Failed" 
+                  value={stats.byStatus?.find((s: any) => s._id === 'failed')?.count || 0}
+                  prefix={<ExclamationCircleOutlined />}
+                  valueStyle={{ color: '#ff4d4f' }}
+                />
+              </Card>
+            </Col>
+          </Row>
+        )}
+
+        {/* Filters */}
+        <Card style={{ marginBottom: 16 }}>
+          <Row gutter={[16, 16]} align="middle">
+            <Col span={8}>
+              <Input
+                placeholder="Search communications..."
+                prefix={<SearchOutlined />}
+                value={filters.searchText}
+                onChange={(e) => setFilters({ ...filters, searchText: e.target.value })}
+              />
+            </Col>
+            <Col span={6}>
+              <Select
+                placeholder="Filter by category"
+                value={filters.category}
+                onChange={(value) => setFilters({ ...filters, category: value })}
+                style={{ width: '100%' }}
+                allowClear
+              >
+                <Option value="property_request">Property Request</Option>
+                <Option value="team_coordination">Team Coordination</Option>
+                <Option value="company_collaboration">Company Collaboration</Option>
+                <Option value="user_support">User Support</Option>
+                <Option value="system_update">System Update</Option>
+              </Select>
+            </Col>
+            <Col span={6}>
+              <Select
+                placeholder="Filter by status"
+                value={filters.status}
+                onChange={(value) => setFilters({ ...filters, status: value })}
+                style={{ width: '100%' }}
+                allowClear
+              >
+                <Option value="pending">Pending</Option>
+                <Option value="sent">Sent</Option>
+                <Option value="delivered">Delivered</Option>
+                <Option value="read">Read</Option>
+                <Option value="failed">Failed</Option>
+              </Select>
+            </Col>
+            <Col span={4}>
+              <Button 
+                icon={<FilterOutlined />}
+                onClick={() => setFilters({ category: '', status: '', searchText: '' })}
+              >
+                Clear
+              </Button>
+            </Col>
+          </Row>
+        </Card>
+
+        {/* Communications Table */}
+        <Card>
+          <Table
+            dataSource={filteredCommunications}
+            columns={columns}
+            rowKey="_id"
+            loading={loading}
+            pagination={{
+              pageSize: 10,
+              showSizeChanger: true,
+              showQuickJumper: true,
+              showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} communications`
+            }}
+          />
+        </Card>
+      </Content>
+
+      {/* Compose Modal */}
+      <Modal
+        title="Compose Communication"
+        open={composeModalVisible}
+        onCancel={() => setComposeModalVisible(false)}
+        footer={null}
+        width={800}
+      >
+        <Form
+          form={composeForm}
+          layout="vertical"
+          onFinish={handleSendCommunication}
+        >
+          <Row gutter={16}>
+            <Col span={12}>
+              <Form.Item
+                label="Recipient Type"
+                name="recipientType"
+                rules={[{ required: true, message: 'Please select recipient type' }]}
+              >
+                <Select placeholder="Select recipient type">
+                  <Option value="user">User</Option>
+                  <Option value="admin">Admin</Option>
+                  <Option value="company">Company</Option>
+                </Select>
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                label="Recipient ID"
+                name="recipientId"
+                rules={[{ required: true, message: 'Please enter recipient ID' }]}
+              >
+                <Input placeholder="Enter recipient ID" />
+              </Form.Item>
+            </Col>
+          </Row>
+          
+          <Form.Item
+            label="Subject"
+            name="subject"
+            rules={[{ required: true, message: 'Please enter subject' }]}
+          >
+            <Input placeholder="Enter subject" />
+          </Form.Item>
+          
+          <Form.Item
+            label="Message"
+            name="message"
+            rules={[{ required: true, message: 'Please enter message' }]}
+          >
+            <TextArea rows={6} placeholder="Enter your message" />
+          </Form.Item>
+          
+          <Row gutter={16}>
+            <Col span={12}>
+              <Form.Item
+                label="Category"
+                name="category"
+                rules={[{ required: true, message: 'Please select category' }]}
+              >
+                <Select placeholder="Select category">
+                  <Option value="property_request">Property Request</Option>
+                  <Option value="team_coordination">Team Coordination</Option>
+                  <Option value="company_collaboration">Company Collaboration</Option>
+                  <Option value="user_support">User Support</Option>
+                  <Option value="system_update">System Update</Option>
+                </Select>
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                label="Priority"
+                name="priority"
+                initialValue="medium"
+              >
+                <Select>
+                  <Option value="low">Low</Option>
+                  <Option value="medium">Medium</Option>
+                  <Option value="high">High</Option>
+                  <Option value="urgent">Urgent</Option>
+                </Select>
+              </Form.Item>
+            </Col>
+          </Row>
+          
+          <Form.Item
+            label="Tags"
+            name="tags"
+          >
+            <Input placeholder="Enter tags separated by commas" />
+          </Form.Item>
+          
+          <Form.Item>
+            <Space>
+              <Button type="primary" htmlType="submit" icon={<SendOutlined />}>
+                Send Communication
+              </Button>
+              <Button onClick={() => setComposeModalVisible(false)}>
+                Cancel
+              </Button>
+            </Space>
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      {/* View Communication Modal */}
+      <Modal
+        title="Communication Details"
+        open={viewModalVisible}
+        onCancel={() => setViewModalVisible(false)}
+        footer={[
+          <Button key="close" onClick={() => setViewModalVisible(false)}>
+            Close
+          </Button>
+        ]}
+        width={800}
+      >
+        {selectedCommunication && (
+          <div>
+            <Row gutter={[16, 16]}>
+              <Col span={12}>
+                <Text strong>From:</Text>
+                <div>{selectedCommunication.senderName} ({selectedCommunication.senderEmail})</div>
+                <div style={{ fontSize: '12px', color: '#666' }}>
+                  Type: {selectedCommunication.senderType}
+                </div>
+              </Col>
+              <Col span={12}>
+                <Text strong>To:</Text>
+                <div>{selectedCommunication.recipientName} ({selectedCommunication.recipientEmail})</div>
+                <div style={{ fontSize: '12px', color: '#666' }}>
+                  Type: {selectedCommunication.recipientType}
+                </div>
+              </Col>
+            </Row>
+            
+            <Divider />
+            
+            <div style={{ marginBottom: 16 }}>
+              <Text strong>Subject:</Text>
+              <div style={{ fontSize: '16px', marginTop: 4 }}>
+                {selectedCommunication.subject}
+              </div>
+            </div>
+            
+                         <div style={{ marginBottom: 16 }}>
+               <Text strong>Message:</Text>
+               <div style={{ 
+                 marginTop: 8, 
+                 padding: 12, 
+                 background: '#f5f5f5', 
+                 borderRadius: 4,
+                 whiteSpace: 'pre-wrap'
+               }}>
+                 {selectedCommunication.message}
+               </div>
+             </div>
+             
+             {selectedCommunication.attachments && selectedCommunication.attachments.length > 0 && (
+               <div style={{ marginBottom: 16 }}>
+                 <Text strong>Attachments:</Text>
+                 <div style={{ marginTop: 8 }}>
+                   {selectedCommunication.attachments.map((attachment, index) => (
+                     <div key={index} style={{ 
+                       padding: 8, 
+                       border: '1px solid #d9d9d9', 
+                       borderRadius: 4, 
+                       marginBottom: 4,
+                       display: 'flex',
+                       justifyContent: 'space-between',
+                       alignItems: 'center'
+                     }}>
+                       <div>
+                         <FileTextOutlined style={{ marginRight: 8, color: '#1890ff' }} />
+                         <Text>{attachment.filename}</Text>
+                         <Text type="secondary" style={{ marginLeft: 8 }}>
+                           ({(attachment.size / 1024 / 1024).toFixed(2)} MB)
+                         </Text>
+                       </div>
+                       <Button 
+                         type="link" 
+                         size="small" 
+                         icon={<DownloadOutlined />}
+                         onClick={() => {
+                           // Create download link
+                           const link = document.createElement('a');
+                           link.href = `http://localhost:5000/uploads/${attachment.filename}`;
+                           link.download = attachment.filename;
+                           link.click();
+                         }}
+                       >
+                         Download
+                       </Button>
+                     </div>
+                   ))}
+                 </div>
+               </div>
+             )}
+            
+            <Row gutter={[16, 16]}>
+              <Col span={8}>
+                <Tag color={getCategoryColor(selectedCommunication.category)}>
+                  {selectedCommunication.category?.replace('_', ' ').toUpperCase() || 'GENERAL'}
+                </Tag>
+              </Col>
+              <Col span={8}>
+                <Tag color={getPriorityColor(selectedCommunication.priority)}>
+                  {selectedCommunication.priority?.toUpperCase() || 'MEDIUM'}
+                </Tag>
+              </Col>
+              <Col span={8}>
+                <Tag color={getStatusColor(selectedCommunication.status)}>
+                  {selectedCommunication.status?.toUpperCase() || 'PENDING'}
+                </Tag>
+              </Col>
+            </Row>
+            
+            {selectedCommunication.tags && selectedCommunication.tags.length > 0 && (
+              <div style={{ marginTop: 16 }}>
+                <Text strong>Tags:</Text>
+                <div style={{ marginTop: 4 }}>
+                  {selectedCommunication.tags.map((tag, index) => (
+                    <Tag key={index}>{tag}</Tag>
+                  ))}
+                </div>
+              </div>
+            )}
+            
+            <Divider />
+            
+            <Row gutter={[16, 16]}>
+              <Col span={8}>
+                <Text type="secondary">Sent:</Text>
+                <div>{new Date(selectedCommunication.sentAt).toLocaleString()}</div>
+              </Col>
+              {selectedCommunication.deliveredAt && (
+                <Col span={8}>
+                  <Text type="secondary">Delivered:</Text>
+                  <div>{new Date(selectedCommunication.deliveredAt).toLocaleString()}</div>
+                </Col>
+              )}
+              {selectedCommunication.readAt && (
+                <Col span={8}>
+                  <Text type="secondary">Read:</Text>
+                  <div>{new Date(selectedCommunication.readAt).toLocaleString()}</div>
+                </Col>
+              )}
+            </Row>
+          </div>
+        )}
+      </Modal>
+    </Layout>
+  );
+};
+
+export default CommunicationDashboard; 

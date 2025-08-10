@@ -1,0 +1,666 @@
+import React from 'react';
+import { useParams, Link } from 'react-router-dom';
+import { 
+  Typography, 
+  Row, 
+  Col, 
+  Card, 
+  Tag, 
+  Space, 
+  Button, 
+  Avatar,
+  Divider,
+  Breadcrumb
+} from 'antd';
+import { 
+  CalendarOutlined, 
+  UserOutlined,
+  EyeOutlined,
+  LikeOutlined,
+  MessageOutlined,
+  ArrowLeftOutlined,
+  ClockCircleOutlined,
+  TagOutlined
+} from '@ant-design/icons';
+
+const { Title, Paragraph, Text } = Typography;
+
+interface BlogPost {
+  id: string;
+  title: string;
+  excerpt: string;
+  content: string;
+  author: {
+    name: string;
+    avatar: string;
+    role: string;
+  };
+  category: string;
+  tags: string[];
+  publishDate: string;
+  readTime: number;
+  views: number;
+  likes: number;
+  comments: number;
+  image: string;
+  featured: boolean;
+}
+
+const BlogArticlePage: React.FC = () => {
+  const { id } = useParams<{ id: string }>();
+
+  // Mock blog data - in a real app, this would come from an API
+  const blogPosts: BlogPost[] = [
+    {
+      id: '1',
+      title: 'Complete Guide to Renting an Apartment in Tokyo as a Foreigner',
+      excerpt: 'Everything you need to know about finding and renting an apartment in Tokyo, from required documents to cultural considerations.',
+      content: `
+        <h2>Introduction</h2>
+        <p>Tokyo is one of the most exciting cities in the world, but finding accommodation as a foreigner can be challenging. This comprehensive guide will walk you through everything you need to know about renting an apartment in Tokyo.</p>
+        
+        <h2>Understanding the Japanese Rental Market</h2>
+        <p>The Japanese rental market operates differently from many Western countries. Here are some key differences you should be aware of:</p>
+        <ul>
+          <li><strong>Key Money (礼金):</strong> A non-refundable payment to the landlord, typically 1-2 months' rent</li>
+          <li><strong>Security Deposit (敷金):</strong> Usually 1-2 months' rent, partially refundable</li>
+          <li><strong>Agent Fee (仲介手数料):</strong> Usually 1 month's rent plus tax</li>
+          <li><strong>Guarantor:</strong> Often required for foreigners</li>
+        </ul>
+        
+        <h2>Required Documents</h2>
+        <p>When applying for an apartment in Tokyo, you'll typically need:</p>
+        <ul>
+          <li>Passport and residence card</li>
+          <li>Proof of income (employment contract, payslips)</li>
+          <li>Bank statements</li>
+          <li>Guarantor information</li>
+          <li>Emergency contact details</li>
+        </ul>
+        
+        <h2>Popular Neighborhoods for Foreigners</h2>
+        <p>Some of the most foreigner-friendly areas in Tokyo include:</p>
+        <ul>
+          <li><strong>Shibuya:</strong> Vibrant, international atmosphere with many restaurants and shops</li>
+          <li><strong>Shinjuku:</strong> Convenient transportation hub with shopping and entertainment</li>
+          <li><strong>Roppongi:</strong> International community with many embassies and foreign businesses</li>
+          <li><strong>Ebisu:</strong> Trendy area popular with young professionals</li>
+          <li><strong>Nakameguro:</strong> Quiet, residential area with good cafes and restaurants</li>
+        </ul>
+        
+        <h2>Cultural Considerations</h2>
+        <p>Understanding Japanese culture can help you navigate the rental process more smoothly:</p>
+        <ul>
+          <li>Be punctual for appointments</li>
+          <li>Dress appropriately when meeting landlords or agents</li>
+          <li>Learn basic Japanese phrases for apartment hunting</li>
+          <li>Understand the importance of maintaining good relationships with neighbors</li>
+        </ul>
+        
+        <h2>Tips for Success</h2>
+        <p>Here are some tips to help you find the perfect apartment:</p>
+        <ul>
+          <li>Start your search early - the process can take 1-2 months</li>
+          <li>Be flexible with your requirements</li>
+          <li>Consider using a bilingual real estate agent</li>
+          <li>Visit multiple properties before making a decision</li>
+          <li>Read the contract carefully before signing</li>
+        </ul>
+        
+        <h2>Conclusion</h2>
+        <p>Renting an apartment in Tokyo as a foreigner can be challenging, but with proper preparation and understanding of the process, you can find a great place to call home. Remember to be patient, flexible, and don't hesitate to ask for help from professionals who specialize in assisting foreigners.</p>
+      `,
+      author: {
+        name: 'Yuki Tanaka',
+        avatar: 'YT',
+        role: 'Senior Real Estate Agent'
+      },
+      category: 'Rental Guide',
+      tags: ['Tokyo', 'Rental', 'Foreigner', 'Guide'],
+      publishDate: '2024-12-15',
+      readTime: 8,
+      views: 1247,
+      likes: 89,
+      comments: 23,
+      image: 'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=600',
+      featured: true
+    },
+    {
+      id: '2',
+      title: 'Student Housing in Japan: What International Students Need to Know',
+      excerpt: 'A comprehensive overview of student accommodation options, costs, and application processes for international students.',
+      content: `
+        <h2>Introduction</h2>
+        <p>Studying in Japan is an incredible opportunity, but finding the right accommodation is crucial for your success. This guide covers everything international students need to know about housing options in Japan.</p>
+        
+        <h2>Types of Student Housing</h2>
+        <p>There are several accommodation options available for international students:</p>
+        <ul>
+          <li><strong>University Dormitories:</strong> Often the most affordable option, but spaces are limited</li>
+          <li><strong>Private Student Housing:</strong> More expensive but offers more independence</li>
+          <li><strong>Shared Apartments:</strong> Good for socializing and sharing costs</li>
+          <li><strong>Homestays:</strong> Great for cultural immersion and language practice</li>
+        </ul>
+        
+        <h2>Application Process</h2>
+        <p>The application process typically involves:</p>
+        <ul>
+          <li>Submitting application forms</li>
+          <li>Providing financial documentation</li>
+          <li>Undergoing interviews (for some housing types)</li>
+          <li>Signing contracts and paying deposits</li>
+        </ul>
+        
+        <h2>Costs and Budgeting</h2>
+        <p>Understanding the costs involved is essential for proper budgeting:</p>
+        <ul>
+          <li>Monthly rent: ¥30,000 - ¥80,000 depending on location and type</li>
+          <li>Initial costs: 3-4 months' rent for deposits and fees</li>
+          <li>Utilities: ¥5,000 - ¥15,000 per month</li>
+          <li>Internet: ¥3,000 - ¥8,000 per month</li>
+        </ul>
+        
+        <h2>Tips for International Students</h2>
+        <p>Here are some tips to help you find the right accommodation:</p>
+        <ul>
+          <li>Start your search early - at least 3-4 months before arrival</li>
+          <li>Consider proximity to your university</li>
+          <li>Check transportation options and costs</li>
+          <li>Read reviews from other international students</li>
+          <li>Understand the rules and regulations of your chosen housing</li>
+        </ul>
+      `,
+      author: {
+        name: 'Sarah Johnson',
+        avatar: 'SJ',
+        role: 'Student Housing Specialist'
+      },
+      category: 'Student Housing',
+      tags: ['Student', 'Housing', 'International', 'University'],
+      publishDate: '2024-12-12',
+      readTime: 6,
+      views: 892,
+      likes: 67,
+      comments: 18,
+      image: 'https://images.unsplash.com/photo-1560448075-bb485b067938?w=600',
+      featured: true
+    },
+    {
+      id: '3',
+      title: 'Understanding Japanese Rental Contracts: Key Terms and Conditions',
+      excerpt: 'Decode the complex world of Japanese rental agreements and understand what you\'re signing up for.',
+      content: `
+        <h2>Introduction</h2>
+        <p>Japanese rental contracts can be quite different from what you might be used to in your home country. Understanding the key terms and conditions is essential for a smooth rental experience.</p>
+        
+        <h2>Key Contract Terms</h2>
+        <p>Here are the most important terms you'll encounter:</p>
+        <ul>
+          <li><strong>賃貸借契約 (Chintai Shaku Keiyaku):</strong> Standard rental agreement</li>
+          <li><strong>礼金 (Reikin):</strong> Key money - non-refundable payment to landlord</li>
+          <li><strong>敷金 (Shikikin):</strong> Security deposit - partially refundable</li>
+          <li><strong>共益費 (Kyoekihi):</strong> Common area maintenance fees</li>
+          <li><strong>管理費 (Kanrihi):</strong> Management fees</li>
+        </ul>
+        
+        <h2>Important Clauses to Understand</h2>
+        <p>Pay special attention to these contract clauses:</p>
+        <ul>
+          <li><strong>Termination notice:</strong> Usually 1-2 months required</li>
+          <li><strong>Subletting restrictions:</strong> Often not allowed</li>
+          <li><strong>Pet policies:</strong> Many buildings don't allow pets</li>
+          <li><strong>Renovation restrictions:</strong> Limited modifications allowed</li>
+          <li><strong>Guarantor requirements:</strong> Often mandatory for foreigners</li>
+        </ul>
+        
+        <h2>Rights and Responsibilities</h2>
+        <p>Understanding your rights and responsibilities is crucial:</p>
+        <ul>
+          <li><strong>Tenant rights:</strong> Quiet enjoyment, privacy, habitability</li>
+          <li><strong>Landlord responsibilities:</strong> Repairs, maintenance, emergency services</li>
+          <li><strong>Tenant responsibilities:</strong> Rent payment, property care, rule compliance</li>
+        </ul>
+        
+        <h2>Tips for Contract Review</h2>
+        <p>When reviewing your contract:</p>
+        <ul>
+          <li>Have it translated if you don't understand Japanese</li>
+          <li>Ask questions about any unclear terms</li>
+          <li>Keep copies of all documents</li>
+          <li>Understand the renewal process</li>
+          <li>Know your termination rights</li>
+        </ul>
+      `,
+      author: {
+        name: 'Kenji Yamamoto',
+        avatar: 'KY',
+        role: 'Legal Advisor'
+      },
+      category: 'Legal Guide',
+      tags: ['Contracts', 'Legal', 'Rental', 'Japan'],
+      publishDate: '2024-12-10',
+      readTime: 10,
+      views: 756,
+      likes: 45,
+      comments: 12,
+      image: 'https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=600',
+      featured: false
+    },
+    {
+      id: '4',
+      title: 'Best Neighborhoods in Osaka for Expats and Foreign Workers',
+      excerpt: 'Discover the most foreigner-friendly areas in Osaka with detailed insights into lifestyle, costs, and amenities.',
+      content: `
+        <h2>Introduction</h2>
+        <p>Osaka offers a fantastic quality of life for expats, with several neighborhoods that are particularly welcoming to foreigners. This guide explores the best areas for expats and foreign workers.</p>
+        
+        <h2>Namba - The Entertainment District</h2>
+        <p>Namba is one of Osaka's most vibrant areas:</p>
+        <ul>
+          <li>Excellent shopping and dining options</li>
+          <li>Convenient transportation connections</li>
+          <li>International atmosphere</li>
+          <li>Higher cost of living but excellent amenities</li>
+        </ul>
+        
+        <h2>Umeda - The Business Hub</h2>
+        <p>Umeda is perfect for business professionals:</p>
+        <ul>
+          <li>Close to major corporations</li>
+          <li>Excellent public transportation</li>
+          <li>Modern shopping centers</li>
+          <li>International restaurants</li>
+        </ul>
+        
+        <h2>Shinsaibashi - Shopping Paradise</h2>
+        <p>Shinsaibashi offers a great shopping experience:</p>
+        <ul>
+          <li>Famous shopping street</li>
+          <li>Trendy boutiques and department stores</li>
+          <li>Good mix of local and international brands</li>
+          <li>Vibrant nightlife</li>
+        </ul>
+        
+        <h2>Cost of Living Comparison</h2>
+        <p>Here's a rough comparison of monthly costs:</p>
+        <ul>
+          <li><strong>Namba:</strong> ¥80,000 - ¥120,000 for 1-bedroom apartment</li>
+          <li><strong>Umeda:</strong> ¥70,000 - ¥100,000 for 1-bedroom apartment</li>
+          <li><strong>Shinsaibashi:</strong> ¥60,000 - ¥90,000 for 1-bedroom apartment</li>
+        </ul>
+        
+        <h2>Tips for Choosing Your Neighborhood</h2>
+        <p>Consider these factors when choosing your neighborhood:</p>
+        <ul>
+          <li>Proximity to your workplace</li>
+          <li>Access to public transportation</li>
+          <li>Availability of international schools</li>
+          <li>Presence of expat communities</li>
+          <li>Access to healthcare facilities</li>
+        </ul>
+      `,
+      author: {
+        name: 'Emma Wilson',
+        avatar: 'EW',
+        role: 'Osaka Area Specialist'
+      },
+      category: 'Location Guide',
+      tags: ['Osaka', 'Neighborhoods', 'Expats', 'Lifestyle'],
+      publishDate: '2024-12-08',
+      readTime: 7,
+      views: 634,
+      likes: 38,
+      comments: 9,
+      image: 'https://images.unsplash.com/photo-1542051841857-5f90071e7989?w=600',
+      featured: false
+    },
+    {
+      id: '5',
+      title: 'Furnished vs Unfurnished: Making the Right Choice for Your Stay',
+      excerpt: 'Compare the pros and cons of furnished and unfurnished apartments to make the best decision for your needs.',
+      content: `
+        <h2>Introduction</h2>
+        <p>One of the biggest decisions you'll face when renting in Japan is whether to choose furnished or unfurnished accommodation. This guide will help you make the right choice for your situation.</p>
+        
+        <h2>Furnished Apartments</h2>
+        <p>Furnished apartments come with basic furniture and appliances:</p>
+        <h3>Pros:</h3>
+        <ul>
+          <li>Move-in ready</li>
+          <li>No need to purchase furniture</li>
+          <li>Ideal for short-term stays</li>
+          <li>Convenient for international moves</li>
+        </ul>
+        <h3>Cons:</h3>
+        <ul>
+          <li>Higher monthly rent</li>
+          <li>Limited personalization</li>
+          <li>May have worn or outdated furniture</li>
+          <li>Less space for personal items</li>
+        </ul>
+        
+        <h2>Unfurnished Apartments</h2>
+        <p>Unfurnished apartments are empty and require you to provide your own furniture:</p>
+        <h3>Pros:</h3>
+        <ul>
+          <li>Lower monthly rent</li>
+          <li>Complete customization</li>
+          <li>Better for long-term stays</li>
+          <li>More space for personal items</li>
+        </ul>
+        <h3>Cons:</h3>
+        <ul>
+          <li>Initial setup costs</li>
+          <li>Time-consuming to furnish</li>
+          <li>Need to dispose of furniture when moving</li>
+          <li>Requires more planning</li>
+        </ul>
+        
+        <h2>Cost Comparison</h2>
+        <p>Here's a typical cost breakdown:</p>
+        <ul>
+          <li><strong>Furnished 1-bedroom:</strong> ¥80,000 - ¥120,000/month</li>
+          <li><strong>Unfurnished 1-bedroom:</strong> ¥60,000 - ¥90,000/month</li>
+          <li><strong>Furniture setup cost:</strong> ¥200,000 - ¥500,000 (one-time)</li>
+        </ul>
+        
+        <h2>Making Your Decision</h2>
+        <p>Consider these factors when choosing:</p>
+        <ul>
+          <li><strong>Length of stay:</strong> Short-term = furnished, long-term = unfurnished</li>
+          <li><strong>Budget:</strong> Consider both monthly and upfront costs</li>
+          <li><strong>Lifestyle:</strong> Do you need flexibility or stability?</li>
+          <li><strong>Timeline:</strong> How much time do you have to set up?</li>
+        </ul>
+      `,
+      author: {
+        name: 'Maria Garcia',
+        avatar: 'MG',
+        role: 'Interior Design Consultant'
+      },
+      category: 'Lifestyle',
+      tags: ['Furnished', 'Unfurnished', 'Comparison', 'Lifestyle'],
+      publishDate: '2024-12-05',
+      readTime: 5,
+      views: 523,
+      likes: 29,
+      comments: 7,
+      image: 'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=600',
+      featured: false
+    },
+    {
+      id: '6',
+      title: 'Utilities Setup in Japan: A Step-by-Step Guide for New Residents',
+      excerpt: 'Everything you need to know about setting up electricity, gas, water, and internet in your new Japanese home.',
+      content: `
+        <h2>Introduction</h2>
+        <p>Setting up utilities in Japan can be overwhelming, especially if you don't speak Japanese. This step-by-step guide will help you navigate the process smoothly.</p>
+        
+        <h2>Electricity Setup</h2>
+        <p>Electricity is typically the easiest utility to set up:</p>
+        <ul>
+          <li>Contact your local electricity company (TEPCO in Tokyo)</li>
+          <li>Provide your address and move-in date</li>
+          <li>Submit identification documents</li>
+          <li>Schedule meter reading and activation</li>
+          <li>Receive your account number and payment information</li>
+        </ul>
+        
+        <h2>Gas Setup</h2>
+        <p>Gas setup requires a safety inspection:</p>
+        <ul>
+          <li>Contact your local gas company</li>
+          <li>Schedule a safety inspection</li>
+          <li>Provide identification and address</li>
+          <li>Receive safety certificate</li>
+          <li>Activate your account</li>
+        </ul>
+        
+        <h2>Water Setup</h2>
+        <p>Water is usually included in rent, but if not:</p>
+        <ul>
+          <li>Contact your local water department</li>
+          <li>Provide address and move-in date</li>
+          <li>Submit identification</li>
+          <li>Receive account information</li>
+        </ul>
+        
+        <h2>Internet Setup</h2>
+        <p>Internet setup can be complex:</p>
+        <ul>
+          <li>Choose a provider (NTT, SoftBank, etc.)</li>
+          <li>Check if your building supports fiber optic</li>
+          <li>Schedule installation appointment</li>
+          <li>Provide identification and address</li>
+          <li>Receive router and setup instructions</li>
+        </ul>
+        
+        <h2>Required Documents</h2>
+        <p>You'll typically need:</p>
+        <ul>
+          <li>Residence card or passport</li>
+          <li>Rental contract</li>
+          <li>Japanese bank account (for automatic payments)</li>
+          <li>Emergency contact information</li>
+        </ul>
+        
+        <h2>Tips for Success</h2>
+        <p>Here are some tips to make the process easier:</p>
+        <ul>
+          <li>Start the process early - utilities can take 1-2 weeks to activate</li>
+          <li>Use a bilingual service if you don't speak Japanese</li>
+          <li>Keep all account numbers and contact information organized</li>
+          <li>Set up automatic payments to avoid late fees</li>
+          <li>Understand your billing cycle and payment methods</li>
+        </ul>
+      `,
+      author: {
+        name: 'David Chen',
+        avatar: 'DC',
+        role: 'Utilities Specialist'
+      },
+      category: 'Utilities',
+      tags: ['Utilities', 'Setup', 'Electricity', 'Internet'],
+      publishDate: '2024-12-03',
+      readTime: 9,
+      views: 445,
+      likes: 34,
+      comments: 11,
+      image: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=600',
+      featured: false
+    }
+  ];
+
+  const post = blogPosts.find(p => p.id === id);
+
+  if (!post) {
+    return (
+      <div style={{ padding: '100px 20px', textAlign: 'center' }}>
+        <Title level={2}>Article Not Found</Title>
+        <Paragraph>Sorry, the article you're looking for doesn't exist.</Paragraph>
+        <Button type="primary" onClick={() => window.history.back()}>
+          Go Back
+        </Button>
+      </div>
+    );
+  }
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric'
+    });
+  };
+
+  return (
+    <div style={{ background: '#f5f5f5', minHeight: '100vh' }}>
+      {/* Breadcrumb */}
+      <div className="page-container" style={{ padding: '20px 20px 0' }}>
+        <Breadcrumb
+          items={[
+            {
+              title: <Link to="/">Home</Link>,
+            },
+            {
+              title: <Link to="/blog">Blog</Link>,
+            },
+            {
+              title: post.title,
+            },
+          ]}
+          style={{ marginBottom: 20 }}
+        />
+      </div>
+
+      <div className="page-container" style={{ padding: '0 20px 40px' }}>
+        <Row gutter={[48, 48]}>
+          {/* Main Content */}
+          <Col xs={24} lg={16}>
+            <Card style={{ borderRadius: 16, border: 'none', boxShadow: '0 4px 20px rgba(0,0,0,0.1)' }}>
+              {/* Article Header */}
+              <div style={{ marginBottom: 32 }}>
+                <Space style={{ marginBottom: 16 }}>
+                  <Tag color="blue">{post.category}</Tag>
+                  {post.featured && <Tag color="green">Featured</Tag>}
+                </Space>
+                
+                <Title level={1} style={{ marginBottom: 16, fontSize: '2.2rem', lineHeight: 1.3 }}>
+                  {post.title}
+                </Title>
+                
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
+                  <Space>
+                    <Avatar size="small" icon={<UserOutlined />} />
+                    <div>
+                      <Text strong>{post.author.name}</Text>
+                      <br />
+                      <Text type="secondary" style={{ fontSize: '0.9rem' }}>{post.author.role}</Text>
+                    </div>
+                  </Space>
+                  <Space>
+                    <CalendarOutlined />
+                    <Text type="secondary">{formatDate(post.publishDate)}</Text>
+                    <ClockCircleOutlined />
+                    <Text type="secondary">{post.readTime} min read</Text>
+                  </Space>
+                </div>
+              </div>
+
+              {/* Featured Image */}
+              <div style={{ marginBottom: 32 }}>
+                <img
+                  src={post.image}
+                  alt={post.title}
+                  style={{ 
+                    width: '100%', 
+                    height: 400, 
+                    objectFit: 'cover',
+                    borderRadius: 12
+                  }}
+                />
+              </div>
+
+              {/* Article Content */}
+              <div 
+                style={{ 
+                  fontSize: '1.1rem', 
+                  lineHeight: 1.8,
+                  color: '#333'
+                }}
+                dangerouslySetInnerHTML={{ __html: post.content }}
+              />
+
+              {/* Tags */}
+              <div style={{ marginTop: 40 }}>
+                <Space>
+                  <TagOutlined style={{ color: '#666' }} />
+                  {post.tags.map(tag => (
+                    <Tag key={tag} color="blue" style={{ marginBottom: 8 }}>
+                      {tag}
+                    </Tag>
+                  ))}
+                </Space>
+              </div>
+
+              {/* Article Stats */}
+              <Divider style={{ margin: '40px 0' }} />
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Space size="large">
+                  <Space>
+                    <EyeOutlined />
+                    <Text type="secondary">{post.views} views</Text>
+                  </Space>
+                  <Space>
+                    <LikeOutlined />
+                    <Text type="secondary">{post.likes} likes</Text>
+                  </Space>
+                  <Space>
+                    <MessageOutlined />
+                    <Text type="secondary">{post.comments} comments</Text>
+                  </Space>
+                </Space>
+                <Button type="primary" icon={<LikeOutlined />}>
+                  Like Article
+                </Button>
+              </div>
+            </Card>
+          </Col>
+
+          {/* Sidebar */}
+          <Col xs={24} lg={8}>
+            <div style={{ position: 'sticky', top: 20 }}>
+              {/* Author Info */}
+              <Card style={{ marginBottom: 24, borderRadius: 16, border: 'none', boxShadow: '0 4px 20px rgba(0,0,0,0.1)' }}>
+                <div style={{ textAlign: 'center' }}>
+                  <Avatar size={64} icon={<UserOutlined />} style={{ marginBottom: 16 }} />
+                  <Title level={4} style={{ marginBottom: 8 }}>{post.author.name}</Title>
+                  <Text type="secondary">{post.author.role}</Text>
+                </div>
+              </Card>
+
+              {/* Related Articles */}
+              <Card 
+                title="Related Articles" 
+                style={{ borderRadius: 16, border: 'none', boxShadow: '0 4px 20px rgba(0,0,0,0.1)' }}
+              >
+                {blogPosts
+                  .filter(p => p.id !== post.id && p.category === post.category)
+                  .slice(0, 3)
+                  .map(relatedPost => (
+                    <div key={relatedPost.id} style={{ marginBottom: 16 }}>
+                      <Link to={`/blog/${relatedPost.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>
+                        <div style={{ display: 'flex', alignItems: 'center' }}>
+                          <img
+                            src={relatedPost.image}
+                            alt={relatedPost.title}
+                            style={{ 
+                              width: 60, 
+                              height: 60, 
+                              objectFit: 'cover',
+                              borderRadius: 8,
+                              marginRight: 12
+                            }}
+                          />
+                          <div>
+                            <Text strong style={{ fontSize: '0.9rem', display: 'block' }}>
+                              {relatedPost.title.length > 50 ? relatedPost.title.substring(0, 50) + '...' : relatedPost.title}
+                            </Text>
+                            <Text type="secondary" style={{ fontSize: '0.8rem' }}>
+                              {formatDate(relatedPost.publishDate)}
+                            </Text>
+                          </div>
+                        </div>
+                      </Link>
+                    </div>
+                  ))}
+              </Card>
+            </div>
+          </Col>
+        </Row>
+      </div>
+    </div>
+  );
+};
+
+export default BlogArticlePage; 

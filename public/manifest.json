@@ -1,0 +1,26 @@
+{
+  "short_name": "SeaHome Net",
+  "name": "SeaHome Net - Your Home in Japan",
+  "icons": [
+    {
+      "src": "logo-image.png",
+      "sizes": "64x64 32x32 24x24 16x16",
+      "type": "image/png"
+    },
+    {
+      "src": "logo-image.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "logo-image.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ],
+  "start_url": ".",
+  "display": "standalone",
+  "theme_color": "#1890ff",
+  "background_color": "#ffffff",
+  "description": "Property management platform for foreigners in Japan"
+} 

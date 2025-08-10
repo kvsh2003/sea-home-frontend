@@ -1,0 +1,459 @@
+.layout {
+  /* Layout styles */
+}
+
+.ant-layout-content {
+  padding: 0;
+}
+
+.ant-layout-header {
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+}
+
+/* Full width header styles */
+.full-width-header {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding-left: 24px !important;
+  padding-right: 24px !important;
+  box-sizing: border-box !important;
+}
+
+@media (max-width: 768px) {
+  .full-width-header {
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+  }
+}
+
+.ant-layout-footer {
+  background: #001529;
+  color: white;
+  text-align: center;
+  padding: 40px 50px;
+}
+
+/* Ensure App container doesn't constrain header width */
+.App {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.page-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+.section-title {
+  font-size: 2.5rem;
+  font-weight: 700;
+  margin-bottom: 1rem;
+  text-align: center;
+}
+
+.section-subtitle {
+  font-size: 1.2rem;
+  color: #666;
+  text-align: center;
+  margin-bottom: 3rem;
+}
+
+.property-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 24px;
+  margin-top: 2rem;
+}
+
+@media (max-width: 768px) {
+  .property-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .section-title {
+    font-size: 2rem;
+  }
+}
+
+/* Properties page specific styles */
+.properties-page {
+  background: #f5f5f5;
+}
+
+.properties-filters {
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.properties-grid {
+  background: white;
+  border-radius: 8px;
+  padding: 24px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+/* Property card styles for consistent sizing */
+.property-card {
+  height: 100%;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.property-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+}
+
+/* Ensure all cards in a row have the same height */
+.ant-col .property-card {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+
+
+/* Admin Dashboard Styles */
+.admin-dashboard .ant-layout-header {
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+}
+
+.admin-dashboard .ant-layout-sider {
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.admin-dashboard .ant-card {
+  transition: all 0.3s ease;
+}
+
+.admin-dashboard .ant-card:hover {
+  box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+}
+
+.admin-dashboard .ant-statistic-title {
+  font-size: 14px;
+  color: #666;
+}
+
+.admin-dashboard .ant-statistic-content {
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.admin-dashboard .ant-list-item {
+  padding: 12px 0;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.admin-dashboard .ant-list-item:last-child {
+  border-bottom: none;
+}
+
+.admin-dashboard .ant-progress-text {
+  font-size: 12px;
+  color: #666;
+}
+
+.admin-dashboard .ant-alert {
+  border-radius: 8px;
+}
+
+.admin-dashboard .ant-btn {
+  border-radius: 6px;
+  font-weight: 500;
+}
+
+.admin-dashboard .ant-avatar {
+  background: #f0f2f5;
+}
+
+.admin-dashboard .ant-badge-count {
+  background: #ff4d4f;
+  box-shadow: 0 0 0 1px #fff;
+}
+
+/* Responsive adjustments for admin dashboard */
+@media (max-width: 768px) {
+  .admin-dashboard .ant-layout-sider {
+    position: fixed;
+    left: 0;
+    top: 64px;
+    height: calc(100vh - 64px);
+    z-index: 999;
+    transform: translateX(-100%);
+    transition: transform 0.3s ease;
+  }
+  
+  .admin-dashboard .ant-layout-sider.ant-layout-sider-collapsed {
+    transform: translateX(0);
+  }
+  
+  .admin-dashboard .ant-layout-content {
+    margin-left: 0 !important;
+  }
+}
+
+/* Apartment & Inquiry Dashboard Styles */
+.apartment-inquiry-dashboard .ant-tabs-tab {
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.apartment-inquiry-dashboard .ant-table-thead > tr > th {
+  background: #fafafa;
+  font-weight: 600;
+}
+
+.apartment-inquiry-dashboard .ant-table-tbody > tr:hover > td {
+  background: #f5f5f5;
+}
+
+.apartment-inquiry-dashboard .ant-card {
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.apartment-inquiry-dashboard .ant-statistic-title {
+  font-size: 14px;
+  color: #666;
+}
+
+.apartment-inquiry-dashboard .ant-statistic-content {
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.apartment-inquiry-dashboard .ant-tag {
+  border-radius: 4px;
+  font-weight: 500;
+}
+
+.apartment-inquiry-dashboard .ant-rate {
+  font-size: 12px;
+}
+
+.apartment-inquiry-dashboard .ant-drawer-body {
+  padding: 16px;
+}
+
+.apartment-inquiry-dashboard .ant-timeline-item-content {
+  font-size: 14px;
+}
+
+.apartment-inquiry-dashboard .ant-avatar {
+  border: 2px solid #f0f0f0;
+}
+
+.apartment-inquiry-dashboard .ant-btn {
+  border-radius: 6px;
+  font-weight: 500;
+}
+
+.apartment-inquiry-dashboard .ant-input {
+  border-radius: 6px;
+}
+
+.apartment-inquiry-dashboard .ant-select {
+  border-radius: 6px;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .apartment-inquiry-dashboard .ant-table {
+    font-size: 12px;
+  }
+  
+  .apartment-inquiry-dashboard .ant-statistic-content {
+    font-size: 18px;
+  }
+  
+  .apartment-inquiry-dashboard .ant-tabs-tab {
+    font-size: 14px;
+  }
+}
+
+/* User Management Dashboard Styles */
+.user-management-dashboard .ant-tabs-tab {
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.user-management-dashboard .ant-table-thead > tr > th {
+  background: #fafafa;
+  font-weight: 600;
+}
+
+.user-management-dashboard .ant-table-tbody > tr:hover > td {
+  background: #f5f5f5;
+}
+
+.user-management-dashboard .ant-card {
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.user-management-dashboard .ant-statistic-title {
+  font-size: 14px;
+  color: #666;
+}
+
+.user-management-dashboard .ant-statistic-content {
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.user-management-dashboard .ant-tag {
+  border-radius: 4px;
+  font-weight: 500;
+}
+
+.user-management-dashboard .ant-progress {
+  margin-top: 8px;
+}
+
+.user-management-dashboard .ant-drawer-body {
+  padding: 16px;
+}
+
+.user-management-dashboard .ant-timeline-item-content {
+  font-size: 14px;
+}
+
+.user-management-dashboard .ant-avatar {
+  border: 2px solid #f0f0f0;
+}
+
+.user-management-dashboard .ant-btn {
+  border-radius: 6px;
+  font-weight: 500;
+}
+
+.user-management-dashboard .ant-input {
+  border-radius: 6px;
+}
+
+.user-management-dashboard .ant-select {
+  border-radius: 6px;
+}
+
+.user-management-dashboard .ant-switch {
+  margin-right: 8px;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .user-management-dashboard .ant-table {
+    font-size: 12px;
+  }
+
+  .user-management-dashboard .ant-statistic-content {
+    font-size: 18px;
+  }
+
+  .user-management-dashboard .ant-tabs-tab {
+    font-size: 14px;
+  }
+}
+
+/* Analytics & Financial Dashboard Styles */
+.analytics-financial-dashboard .ant-tabs-tab {
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.analytics-financial-dashboard .ant-table-thead > tr > th {
+  background: #fafafa;
+  font-weight: 600;
+}
+
+.analytics-financial-dashboard .ant-table-tbody > tr:hover > td {
+  background: #f5f5f5;
+}
+
+.analytics-financial-dashboard .ant-card {
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.analytics-financial-dashboard .ant-statistic-title {
+  font-size: 14px;
+  color: #666;
+}
+
+.analytics-financial-dashboard .ant-statistic-content {
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.analytics-financial-dashboard .ant-tag {
+  border-radius: 4px;
+  font-weight: 500;
+}
+
+.analytics-financial-dashboard .ant-progress {
+  margin-top: 8px;
+}
+
+.analytics-financial-dashboard .ant-drawer-body {
+  padding: 16px;
+}
+
+.analytics-financial-dashboard .ant-timeline-item-content {
+  font-size: 14px;
+}
+
+.analytics-financial-dashboard .ant-avatar {
+  border: 2px solid #f0f0f0;
+}
+
+.analytics-financial-dashboard .ant-btn {
+  border-radius: 6px;
+  font-weight: 500;
+}
+
+.analytics-financial-dashboard .ant-input {
+  border-radius: 6px;
+}
+
+.analytics-financial-dashboard .ant-select {
+  border-radius: 6px;
+}
+
+.analytics-financial-dashboard .ant-modal-content {
+  border-radius: 8px;
+}
+
+.analytics-financial-dashboard .ant-upload {
+  border-radius: 6px;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .analytics-financial-dashboard .ant-table {
+    font-size: 12px;
+  }
+
+  .analytics-financial-dashboard .ant-statistic-content {
+    font-size: 18px;
+  }
+
+  .analytics-financial-dashboard .ant-tabs-tab {
+    font-size: 14px;
+  }
+
+  .analytics-financial-dashboard .ant-sider {
+    display: none;
+  }
+} 

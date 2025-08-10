@@ -1,0 +1,280 @@
+import axios from 'axios';
+
+const API_BASE_URL = 'http://localhost:5000/api';
+
+// Create axios instance with appropriate token
+const createAxiosInstance = (useVendorToken: boolean = false) => {
+  const vendorToken = localStorage.getItem('seahome_furniture_vendor_token');
+  const adminToken = localStorage.getItem('seahome_token');
+  
+  let token = null;
+  if (useVendorToken && vendorToken) {
+    token = vendorToken;
+  } else if (adminToken) {
+    token = adminToken;
+  }
+
+  return axios.create({
+    baseURL: API_BASE_URL,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token && { Authorization: `Bearer ${token}` })
+    }
+  });
+};
+
+// Types
+export interface Furniture {
+  _id: string;
+  name: string;
+  description: string;
+  originalPrice: number;
+  currentPrice: number;
+  category: string;
+  subcategory?: string;
+  brand?: string;
+  material: string[];
+  color: string[];
+  dimensions: {
+    length: number;
+    width: number;
+    height: number;
+    unit: 'cm' | 'm' | 'inch' | 'ft';
+  };
+  weight?: number;
+  images: string[];
+  thumbnail: string;
+  stock: number;
+  minStock: number;
+  sku: string;
+  tags: string[];
+  features: string[];
+  assemblyRequired: boolean;
+  warranty: {
+    duration: number;
+    unit: 'months' | 'years';
+    terms: string;
+  };
+  vendor: {
+    _id: string;
+    companyName: string;
+    email?: string;
+    rating: number;
+  };
+  rating: number;
+  reviewCount: number;
+  totalSales: number;
+  status: 'active' | 'inactive' | 'out_of_stock' | 'discontinued';
+  isNew: boolean;
+  isFeatured: boolean;
+  isBestSeller: boolean;
+  isOnSale: boolean;
+  saleEndDate?: string;
+  shipping: {
+    weight: number;
+    dimensions: {
+      length: number;
+      width: number;
+      height: number;
+    };
+    freeShipping: boolean;
+    shippingCost?: number;
+    deliveryTime: string;
+  };
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateFurnitureData {
+  name: string;
+  description: string;
+  originalPrice: number;
+  currentPrice: number;
+  category: string;
+  subcategory?: string;
+  brand?: string;
+  material: string[];
+  color: string[];
+  dimensions: {
+    length: number;
+    width: number;
+    height: number;
+    unit: 'cm' | 'm' | 'inch' | 'ft';
+  };
+  weight?: number;
+  images: string[];
+  thumbnail?: string;
+  stock: number;
+  minStock?: number;
+  sku?: string;
+  tags?: string[];
+  features?: string[];
+  assemblyRequired?: boolean;
+  warranty: {
+    duration: number;
+    unit: 'months' | 'years';
+    terms: string;
+  };
+  shipping: {
+    weight: number;
+    dimensions: {
+      length: number;
+      width: number;
+      height: number;
+    };
+    freeShipping?: boolean;
+    shippingCost?: number;
+    deliveryTime: string;
+  };
+}
+
+export interface FurnitureFilters {
+  page?: number;
+  limit?: number;
+  category?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  search?: string;
+  sort?: string;
+  order?: 'asc' | 'desc';
+  isNew?: boolean;
+  isFeatured?: boolean;
+  isBestSeller?: boolean;
+  vendor?: string;
+  status?: string;
+}
+
+// Public Services
+export const furnitureService = {
+  // Get all furniture (public)
+  getAllFurniture: async (filters?: FurnitureFilters) => {
+    const api = createAxiosInstance();
+    const response = await api.get('/furniture', { params: filters });
+    return response.data;
+  },
+
+  // Get furniture by ID (public)
+  getFurnitureById: async (furnitureId: string) => {
+    const api = createAxiosInstance();
+    const response = await api.get(`/furniture/${furnitureId}`);
+    return response.data;
+  },
+
+  // Search furniture (public)
+  searchFurniture: async (query: string, page: number = 1, limit: number = 20) => {
+    const api = createAxiosInstance();
+    const response = await api.get('/furniture/search', {
+      params: { q: query, page, limit }
+    });
+    return response.data;
+  },
+
+  // Get furniture categories (public)
+  getCategories: async () => {
+    const api = createAxiosInstance();
+    const response = await api.get('/furniture/categories');
+    return response.data;
+  }
+};
+
+// Vendor Services
+export const furnitureVendorService = {
+  // Create furniture (vendor only)
+  createFurniture: async (data: CreateFurnitureData) => {
+    const api = createAxiosInstance(true); // Use vendor token
+    const response = await api.post('/furniture', data);
+    return response.data;
+  },
+
+  // Get vendor's furniture (vendor only)
+  getVendorFurniture: async (filters?: FurnitureFilters) => {
+    const api = createAxiosInstance(true); // Use vendor token
+    const response = await api.get('/furniture/vendor/my-furniture', { params: filters });
+    return response.data;
+  },
+
+  // Update furniture (vendor only)
+  updateFurniture: async (furnitureId: string, data: Partial<CreateFurnitureData>) => {
+    const api = createAxiosInstance(true); // Use vendor token
+    const response = await api.put(`/furniture/${furnitureId}`, data);
+    return response.data;
+  },
+
+  // Delete furniture (vendor only)
+  deleteFurniture: async (furnitureId: string) => {
+    const api = createAxiosInstance(true); // Use vendor token
+    const response = await api.delete(`/furniture/${furnitureId}`);
+    return response.data;
+  },
+
+  // Update furniture stock (vendor only)
+  updateStock: async (furnitureId: string, stock: number, minStock?: number) => {
+    const api = createAxiosInstance(true); // Use vendor token
+    const response = await api.put(`/furniture/${furnitureId}/stock`, {
+      stock,
+      ...(minStock !== undefined && { minStock })
+    });
+    return response.data;
+  }
+};
+
+// Admin Services
+export const furnitureAdminService = {
+  // Get all furniture for admin
+  getAdminFurniture: async (filters?: FurnitureFilters) => {
+    const api = createAxiosInstance(); // Use admin token
+    const response = await api.get('/furniture/admin/all', { params: filters });
+    return response.data;
+  },
+
+  // Update furniture status (admin only)
+  updateFurnitureStatus: async (
+    furnitureId: string, 
+    updates: {
+      status?: string;
+      isFeatured?: boolean;
+      isBestSeller?: boolean;
+    }
+  ) => {
+    const api = createAxiosInstance(); // Use admin token
+    const response = await api.put(`/furniture/admin/${furnitureId}/status`, updates);
+    return response.data;
+  }
+};
+
+// Category constants
+export const FURNITURE_CATEGORIES = [
+  { value: 'bedding', label: 'Bedding', icon: '🛏️' },
+  { value: 'storage', label: 'Storage', icon: '🗄️' },
+  { value: 'table', label: 'Tables', icon: '🪑' },
+  { value: 'chair', label: 'Chairs', icon: '🪑' },
+  { value: 'kitchen', label: 'Kitchen', icon: '🍳' },
+  { value: 'desk', label: 'Desks', icon: '💻' },
+  { value: 'flooring', label: 'Flooring', icon: '🏠' },
+  { value: 'lighting', label: 'Lighting', icon: '💡' },
+  { value: 'decoration', label: 'Decoration', icon: '🎨' },
+  { value: 'outdoor', label: 'Outdoor', icon: '🌿' }
+];
+
+export const FURNITURE_MATERIALS = [
+  'Wood', 'Metal', 'Glass', 'Plastic', 'Fabric', 'Leather', 
+  'Bamboo', 'Rattan', 'Marble', 'Stone', 'Ceramic', 'Composite'
+];
+
+export const FURNITURE_COLORS = [
+  'White', 'Black', 'Brown', 'Gray', 'Beige', 'Natural', 
+  'Red', 'Blue', 'Green', 'Yellow', 'Pink', 'Purple', 'Orange'
+];
+
+export const DIMENSION_UNITS = [
+  { value: 'cm', label: 'Centimeters (cm)' },
+  { value: 'm', label: 'Meters (m)' },
+  { value: 'inch', label: 'Inches (in)' },
+  { value: 'ft', label: 'Feet (ft)' }
+];
+
+export const WARRANTY_UNITS = [
+  { value: 'months', label: 'Months' },
+  { value: 'years', label: 'Years' }
+];
+

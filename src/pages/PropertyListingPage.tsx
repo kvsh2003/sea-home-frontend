@@ -1,0 +1,1400 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  Layout, 
+  Card, 
+  Form, 
+  Input, 
+  Select, 
+  InputNumber, 
+  Button, 
+  Row, 
+  Col, 
+  Upload, 
+  message, 
+  Alert, 
+  Steps,
+  Modal,
+  Space,
+  Typography,
+  Divider,
+  Tag,
+  Checkbox,
+  DatePicker,
+  Progress
+} from 'antd';
+import { 
+  UploadOutlined, 
+  PlusOutlined, 
+  MinusCircleOutlined,
+  CheckCircleOutlined,
+  FileTextOutlined,
+  HomeOutlined,
+  BankOutlined
+} from '@ant-design/icons';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import dayjs from 'dayjs';
+import apartmentService, { ApartmentData } from '../services/apartmentService';
+import { useAuth } from '../contexts/AuthContext';
+import axios from 'axios';
+
+const { Content } = Layout;
+const { TextArea } = Input;
+const { Option } = Select;
+const { Title, Text, Paragraph } = Typography;
+const { Step } = Steps;
+const { RangePicker } = DatePicker;
+
+interface CompanyInfo {
+  companyName: string;
+  email: string;
+  password: string;
+  confirmPassword: string;
+  phone: string;
+  address: string;
+  city: string;
+  prefecture: string;
+  postalCode: string;
+  website?: string;
+  description?: string;
+}
+
+interface StationInfo {
+  name: string;
+  distance: number;
+}
+
+interface PropertyInfo {
+  title: string;
+  description: string;
+  initialCost: number;
+  rent: number;
+  maintenanceFee: number;
+  keyMoney: number;
+  rentDescription: string;
+  propertyType: string;
+  layout: string;
+  bedrooms: number;
+
+  area: number;
+  address: string;
+  city: string;
+  prefecture: string;
+  postalCode: string;
+  googleMapsUrl: string;
+  availableFrom: dayjs.Dayjs | null;
+  availableTo: dayjs.Dayjs | null;
+  amenities: string[];
+  images: any[];
+  contactPhone: string;
+  contactEmail: string;
+  agentName: string;
+  stations: StationInfo[];
+}
+
+const PropertyListingPage: React.FC = () => {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const skipCompanyRegistration = searchParams.get('skipCompany') === 'true';
+  const { user, isAuthenticated } = useAuth();
+  
+  const canCreateProperty = isAuthenticated && (user?.role === 'admin' || user?.role === 'company');
+  const [currentStep, setCurrentStep] = useState(0);
+  
+  // Token validation function
+  const validateToken = async () => {
+    const token = localStorage.getItem('seahome_token');
+    if (!token) {
+      console.log('❌ No token found');
+      return false;
+    }
+    
+    try {
+      console.log('🔍 Validating token using apartments endpoint...');
+      // Use a simple protected endpoint to test the token
+      const response = await axios.get('http://localhost:5000/api/apartments/admin/all', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      console.log('✅ Token validation successful');
+      return true;
+    } catch (error: any) {
+      console.error('❌ Token validation failed:', {
+        status: error.response?.status,
+        message: error.response?.data?.message,
+        fullError: error.response?.data
+      });
+      return false;
+    }
+  };
+  
+  const [companyForm] = Form.useForm();
+  const [propertyForm] = Form.useForm();
+  const [uploading, setUploading] = useState(false);
+  const [successModalVisible, setSuccessModalVisible] = useState(false);
+  const [stations, setStations] = useState<StationInfo[]>([]);
+  const [imageFileList, setImageFileList] = useState<any[]>([]);
+  const [propertyFormData, setPropertyFormData] = useState<PropertyInfo | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
+
+    // Cleanup object URLs when component unmounts
+  useEffect(() => {
+    return () => {
+      imageFileList.forEach(file => {
+        if (file.url) {
+          URL.revokeObjectURL(file.url);
+        }
+        if (file.thumbUrl) {
+          URL.revokeObjectURL(file.thumbUrl);
+        }
+      });
+    };
+  }, [imageFileList]);
+
+  // Check authentication status
+  useEffect(() => {
+    const token = localStorage.getItem('seahome_token');
+    const user = localStorage.getItem('seahome_user');
+    
+    if (!token || !user) {
+      console.log('🔍 No authentication found, redirecting to login...');
+      // You could redirect to login here or show a login prompt
+    } else {
+      console.log('✅ Authentication found');
+      setAuthChecked(true);
+    }
+  }, []);
+
+  // Reset forms when step changes to prevent useForm warnings
+  useEffect(() => {
+    if (currentStep === 0 && !(skipCompanyRegistration || canCreateProperty)) {
+      companyForm.resetFields();
+    }
+    if (currentStep === 1 && !(skipCompanyRegistration || canCreateProperty) || 
+        currentStep === 0 && (skipCompanyRegistration || canCreateProperty)) {
+      propertyForm.resetFields();
+    }
+  }, [currentStep, skipCompanyRegistration, canCreateProperty, companyForm, propertyForm]);
+
+  const steps = (skipCompanyRegistration || canCreateProperty) ? [
+    {
+      title: 'Property Details',
+      icon: <HomeOutlined />,
+      description: 'Add property information'
+    },
+    {
+      title: 'Review & Submit',
+      icon: <CheckCircleOutlined />,
+      description: 'Review and publish'
+    }
+  ] : [
+    {
+      title: 'Company Information',
+      icon: <BankOutlined />,
+      description: 'Register your company'
+    },
+    {
+      title: 'Property Details',
+      icon: <HomeOutlined />,
+      description: 'Add property information'
+    },
+    {
+      title: 'Review & Submit',
+      icon: <CheckCircleOutlined />,
+      description: 'Review and publish'
+    }
+  ];
+
+  const prefectures = [
+    'Hokkaido', 'Aomori', 'Iwate', 'Miyagi', 'Akita', 'Yamagata', 'Fukushima',
+    'Ibaraki', 'Tochigi', 'Gunma', 'Saitama', 'Chiba', 'Tokyo', 'Kanagawa',
+    'Niigata', 'Toyama', 'Ishikawa', 'Fukui', 'Yamanashi', 'Nagano', 'Gifu',
+    'Shizuoka', 'Aichi', 'Mie', 'Shiga', 'Kyoto', 'Osaka', 'Hyogo', 'Nara',
+    'Wakayama', 'Tottori', 'Shimane', 'Okayama', 'Hiroshima', 'Yamaguchi',
+    'Tokushima', 'Kagawa', 'Ehime', 'Kochi', 'Fukuoka', 'Saga', 'Nagasaki',
+    'Kumamoto', 'Oita', 'Miyazaki', 'Kagoshima', 'Okinawa'
+  ];
+
+  const propertyTypes = [
+    'Apartment', 'House', 'Condo', 'Studio', 'Loft', 'Penthouse', 
+    'Townhouse', 'Villa', 'Guesthouse', 'Hotel', 'Ryokan', 'Minshuku'
+  ];
+
+  const layoutTypes = [
+    '1R', '1K', '1DK', '1LDK', '2K', '2DK', '2LDK', '3K', '3DK', '3LDK',
+    '4K', '4DK', '4LDK', '5K', '5DK', '5LDK', '6K+', '6DK+', '6LDK+'
+  ];
+
+  const amenities = [
+    'WiFi', 'Air Conditioning', 'Heating', 'Kitchen', 'Washing Machine',
+    'Dryer', 'Parking', 'Balcony', 'Garden', 'Pool', 'Gym', 'Elevator',
+    'Security System', 'Furnished', 'Pet Friendly', 'Wheelchair Accessible',
+    'Convenience Store Nearby', 'Train Station Nearby', 'Supermarket Nearby'
+  ];
+
+
+
+  const handleCompanySubmit = async (values: CompanyInfo) => {
+    try {
+      // Company registration logic
+      
+      // Register the company user
+      const response = await fetch('http://localhost:5000/api/auth/register', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: values.email,
+          password: values.password,
+          name: values.companyName,
+          role: 'company',
+          phone: values.phone,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        message.error(errorData.message || 'Failed to register company account');
+        return;
+      }
+
+      // Login the user automatically
+      const loginResponse = await fetch('http://localhost:5000/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: values.email,
+          password: values.password,
+        }),
+      });
+
+      if (!loginResponse.ok) {
+        const errorData = await loginResponse.json();
+        message.error(errorData.message || 'Failed to login after registration');
+        return;
+      }
+
+      const loginData = await loginResponse.json();
+      localStorage.setItem('seahome_token', loginData.token);
+      
+      message.success('Company account created and logged in successfully!');
+      setCurrentStep(1);
+    } catch (error) {
+      console.error('Error registering company:', error);
+      message.error('Failed to register company account. Please try again.');
+    }
+  };
+
+  const handlePropertySubmit = (values: PropertyInfo) => {
+    // Store property form data
+    
+    // Validate that at least one image is uploaded
+    if (!imageFileList || imageFileList.length === 0) {
+      message.error('Please upload at least one property image');
+      return;
+    }
+    
+    // Add stations data and images to the form values
+    const propertyData = { 
+      ...values, 
+      stations,
+      images: imageFileList.map(file => ({
+        name: file.name,
+        url: file.url,
+        uid: file.uid
+      }))
+    };
+    // Prepare property data with stations and images
+    
+    // Store the form values in state to ensure they're available in review step
+    setPropertyFormData(values);
+    setCurrentStep((skipCompanyRegistration || canCreateProperty) ? 1 : 2);
+  };
+
+  const handleFinalSubmit = async () => {
+    try {
+      setUploading(true);
+      
+      // Check if user is authenticated
+      const token = localStorage.getItem('seahome_token');
+      if (!token) {
+        message.error('Please log in to create a property listing');
+        setUploading(false);
+        return;
+      }
+
+      // Debug: Log token and user info
+      console.log('🔍 Authentication Debug:', {
+        tokenExists: !!token,
+        tokenLength: token?.length,
+        user: user,
+        userRole: user?.role,
+        isAuthenticated: isAuthenticated
+      });
+
+      // Validate token before proceeding
+      const isTokenValid = await validateToken();
+      if (!isTokenValid) {
+        message.error('Your session has expired. Please log in again.');
+        localStorage.removeItem('seahome_token');
+        localStorage.removeItem('seahome_user');
+        window.location.href = '/login';
+        setUploading(false);
+        return;
+      }
+      
+      // Check if user has the correct role
+      if (user && user.role !== 'admin' && user.role !== 'company') {
+        message.error('Only admin and company users can create property listings');
+        setUploading(false);
+        return;
+      }
+      
+      // Get form data - ensure we have the property data
+      let propertyValues = propertyFormData;
+      if (!propertyValues) {
+        // If propertyFormData is not set, get it from the form
+        propertyValues = propertyForm.getFieldsValue();
+        // Store it for the review step
+        setPropertyFormData(propertyValues);
+      }
+      
+      // Ensure propertyValues is not null
+      if (!propertyValues) {
+        message.error('Please fill out all required property information');
+        setUploading(false);
+        return;
+      }
+      
+      // Convert form data to API format
+      const apartmentData: ApartmentData = {
+        title: propertyValues.title,
+        description: propertyValues.description,
+        rent: propertyValues.rent,
+        deposit: propertyValues.initialCost || 0,
+        keyMoney: propertyValues.keyMoney || 0,
+        maintenanceFee: propertyValues.maintenanceFee || 0,
+        size: propertyValues.area,
+        layout: propertyValues.layout,
+        furnished: propertyValues.amenities?.includes('Furnished') || false,
+        visaFriendly: true, // Default value
+        petFriendly: false, // Default value
+        noGuarantor: false, // Default value
+        location: `${propertyValues.address}, ${propertyValues.city}, ${propertyValues.prefecture}`,
+        images: imageFileList.map(file => file.originFileObj).filter(Boolean) as File[]
+      };
+      
+      // Send apartment data to API
+      
+      // Save to MongoDB via API
+      console.log('🚀 Sending apartment data to API:', apartmentData);
+      const response = await apartmentService.createApartment(apartmentData);
+      console.log('📊 API Response:', response);
+      
+      if (response.success) {
+        // Apartment saved successfully
+        
+        // Send message to properties page to refresh
+        window.postMessage({
+          type: 'NEW_APARTMENT_ADDED',
+          apartmentData: response.data
+        }, '*');
+        
+        message.success('Property listed successfully and saved to database!');
+        setSuccessModalVisible(true);
+        
+        // Redirect to appropriate dashboard after 3 seconds
+        setTimeout(() => {
+          navigate((skipCompanyRegistration || canCreateProperty) ? '/admin/apartments-inquiries' : '/company-dashboard');
+        }, 3000);
+      } else {
+        message.error('Failed to save property to database');
+      }
+      
+    } catch (error: any) {
+      console.error('❌ Error saving apartment:', error);
+      console.error('📊 Error details:', {
+        status: error.response?.status,
+        data: error.response?.data,
+        message: error.message
+      });
+      
+      // Handle specific authentication errors
+      if (error.response?.status === 401) {
+        message.error('Your session has expired. Please log in again.');
+        // Clear the invalid token
+        localStorage.removeItem('seahome_token');
+        window.location.href = '/login';
+        return;
+      }
+      
+      const errorMessage = error.response?.data?.message || error.message || 'Failed to list property. Please try again.';
+      message.error(errorMessage);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleAddStation = () => {
+    if (stations.length >= 4) {
+      message.warning('Maximum 4 stations allowed');
+      return;
+    }
+    setStations([...stations, { name: '', distance: 0 }]);
+  };
+
+  const handleRemoveStation = (index: number) => {
+    setStations(stations.filter((_, i) => i !== index));
+  };
+
+  const handleStationChange = (index: number, field: 'name' | 'distance', value: string | number) => {
+    const newStations = [...stations];
+    newStations[index] = { ...newStations[index], [field]: value };
+    setStations(newStations);
+  };
+
+  const renderCompanyForm = () => {
+    // Only render if we need company registration
+    if (skipCompanyRegistration || canCreateProperty) {
+      return null;
+    }
+    
+    return (
+      <Card title="Company Registration" style={{ marginBottom: 24 }}>
+        <Alert
+          message="Company Account Creation"
+          description="By listing your property, we'll automatically create a company account for you. You can use these credentials to log in and manage your listings in the future."
+          type="info"
+          showIcon
+          style={{ marginBottom: 24 }}
+        />
+        
+        <Form
+          form={companyForm}
+          layout="vertical"
+          onFinish={handleCompanySubmit}
+        >
+        <Row gutter={16}>
+          <Col xs={24} md={12}>
+            <Form.Item
+              name="companyName"
+              label="Company Name"
+              rules={[{ required: true, message: 'Please enter company name' }]}
+            >
+              <Input placeholder="Enter your company name" size="large" />
+            </Form.Item>
+          </Col>
+          <Col xs={24} md={12}>
+            <Form.Item
+              name="email"
+              label="Email Address"
+              rules={[
+                { required: true, message: 'Please enter email address' },
+                { type: 'email', message: 'Please enter a valid email' }
+              ]}
+            >
+              <Input placeholder="Enter company email" size="large" />
+            </Form.Item>
+          </Col>
+        </Row>
+
+        <Row gutter={16}>
+          <Col xs={24} md={12}>
+            <Form.Item
+              name="password"
+              label="Password"
+              rules={[
+                { required: true, message: 'Please enter password' },
+                { min: 8, message: 'Password must be at least 8 characters' }
+              ]}
+            >
+              <Input.Password placeholder="Create a password" size="large" />
+            </Form.Item>
+          </Col>
+          <Col xs={24} md={12}>
+            <Form.Item
+              name="confirmPassword"
+              label="Confirm Password"
+              rules={[
+                { required: true, message: 'Please confirm password' },
+                ({ getFieldValue }) => ({
+                  validator(_, value) {
+                    if (!value || getFieldValue('password') === value) {
+                      return Promise.resolve();
+                    }
+                    return Promise.reject(new Error('Passwords do not match'));
+                  },
+                }),
+              ]}
+            >
+              <Input.Password placeholder="Confirm password" size="large" />
+            </Form.Item>
+          </Col>
+        </Row>
+
+        <Row gutter={16}>
+          <Col xs={24} md={12}>
+            <Form.Item
+              name="phone"
+              label="Phone Number"
+              rules={[{ required: true, message: 'Please enter phone number' }]}
+            >
+              <Input placeholder="Enter phone number" size="large" />
+            </Form.Item>
+          </Col>
+          <Col xs={24} md={12}>
+            <Form.Item
+              name="website"
+              label="Website (Optional)"
+            >
+              <Input placeholder="Enter company website" size="large" />
+            </Form.Item>
+          </Col>
+        </Row>
+
+        <Form.Item
+          name="address"
+          label="Address"
+          rules={[{ required: true, message: 'Please enter address' }]}
+        >
+          <Input placeholder="Enter company address" size="large" />
+        </Form.Item>
+
+        <Row gutter={16}>
+          <Col xs={24} md={8}>
+            <Form.Item
+              name="city"
+              label="City"
+              rules={[{ required: true, message: 'Please enter city' }]}
+            >
+              <Input placeholder="Enter city" size="large" />
+            </Form.Item>
+          </Col>
+          <Col xs={24} md={8}>
+            <Form.Item
+              name="prefecture"
+              label="Prefecture"
+              rules={[{ required: true, message: 'Please select prefecture' }]}
+            >
+              <Select placeholder="Select prefecture" size="large">
+                {prefectures.map(pref => (
+                  <Option key={pref} value={pref}>{pref}</Option>
+                ))}
+              </Select>
+            </Form.Item>
+          </Col>
+          <Col xs={24} md={8}>
+            <Form.Item
+              name="postalCode"
+              label="Postal Code"
+              rules={[{ required: true, message: 'Please enter postal code' }]}
+            >
+              <Input placeholder="Enter postal code" size="large" />
+            </Form.Item>
+          </Col>
+        </Row>
+
+        <Form.Item
+          name="description"
+          label="Company Description (Optional)"
+        >
+          <TextArea 
+            rows={4} 
+            placeholder="Tell us about your company..."
+          />
+        </Form.Item>
+
+        <Form.Item name="submit">
+          <Button type="primary" htmlType="submit" size="large" block>
+            Continue to Property Details
+          </Button>
+        </Form.Item>
+      </Form>
+    </Card>
+    );
+  };
+
+  const renderPropertyForm = () => {
+    // Check if user has permission to create properties
+    if (!canCreateProperty) {
+      return (
+        <Card title="Property Information" style={{ marginBottom: 24 }}>
+          <Alert
+            message="Access Denied"
+            description="Only admin and company users can create property listings. Please contact an administrator to upgrade your account."
+            type="error"
+            showIcon
+          />
+        </Card>
+      );
+    }
+
+    return (
+      <Card title="Property Information" style={{ marginBottom: 24 }}>
+        <Form
+          form={propertyForm}
+          layout="vertical"
+          onFinish={handlePropertySubmit}
+        >
+        <Row gutter={16}>
+          <Col xs={24} md={16}>
+            <Form.Item
+              name="title"
+              label="Property Title"
+              rules={[{ required: true, message: 'Please enter property title' }]}
+            >
+              <Input placeholder="Enter property title" size="large" />
+            </Form.Item>
+          </Col>
+          <Col xs={24} md={8}>
+            <Form.Item
+              name="propertyType"
+              label="Property Type"
+              rules={[{ required: true, message: 'Please select property type' }]}
+            >
+              <Select placeholder="Select type" size="large">
+                {propertyTypes.map(type => (
+                  <Option key={type} value={type}>{type}</Option>
+                ))}
+              </Select>
+            </Form.Item>
+          </Col>
+        </Row>
+
+        <Row gutter={16}>
+          <Col xs={24} md={12}>
+            <Form.Item
+              name="initialCost"
+              label="Initial Cost (Japanese Yen)"
+              rules={[{ required: true, message: 'Please enter initial cost' }]}
+            >
+              <InputNumber 
+                min={0} 
+                placeholder="0" 
+                style={{ width: '100%' }} 
+                size="large"
+                formatter={value => `¥ ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+              />
+            </Form.Item>
+          </Col>
+          <Col xs={24} md={12}>
+            <Form.Item
+              name="rent"
+              label="Rent (Japanese Yen)"
+              rules={[{ required: true, message: 'Please enter rent amount' }]}
+            >
+              <InputNumber 
+                min={0} 
+                placeholder="0" 
+                style={{ width: '100%' }} 
+                size="large"
+                formatter={value => `¥ ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+              />
+            </Form.Item>
+          </Col>
+        </Row>
+
+        <Row gutter={16}>
+          <Col xs={24} md={12}>
+            <Form.Item
+              name="maintenanceFee"
+              label="Maintenance Fee (Japanese Yen)"
+              rules={[{ required: false, message: 'Please enter maintenance fee' }]}
+            >
+              <InputNumber 
+                min={0} 
+                placeholder="0" 
+                style={{ width: '100%' }} 
+                size="large"
+                formatter={value => `¥ ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+              />
+            </Form.Item>
+          </Col>
+          <Col xs={24} md={12}>
+            <Form.Item
+              name="keyMoney"
+              label="Key Money (Japanese Yen)"
+              rules={[{ required: false, message: 'Please enter key money amount' }]}
+            >
+              <InputNumber 
+                min={0} 
+                placeholder="0" 
+                style={{ width: '100%' }} 
+                size="large"
+                formatter={value => `¥ ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+              />
+            </Form.Item>
+          </Col>
+        </Row>
+
+        <Form.Item
+          name="rentDescription"
+          label="Rent Description"
+          rules={[{ required: true, message: 'Please enter rent description' }]}
+        >
+          <TextArea 
+            rows={3} 
+            placeholder="Describe what's included in the rent (utilities, services, etc.)..."
+          />
+        </Form.Item>
+
+        <Form.Item
+          name="description"
+          label="Property Description"
+          rules={[{ required: true, message: 'Please enter property description' }]}
+        >
+          <TextArea 
+            rows={4} 
+            placeholder="Describe the property in detail..."
+          />
+        </Form.Item>
+
+                 <Row gutter={16}>
+           <Col xs={24} md={6}>
+             <Form.Item
+               name="layout"
+               label="Layout"
+               rules={[{ required: true, message: 'Please select layout' }]}
+             >
+               <Select placeholder="Select layout" size="large">
+                 {layoutTypes.map(layout => (
+                   <Option key={layout} value={layout}>{layout}</Option>
+                 ))}
+               </Select>
+             </Form.Item>
+           </Col>
+           <Col xs={24} md={6}>
+             <Form.Item
+               name="bedrooms"
+               label="Bedrooms"
+               rules={[{ required: true, message: 'Please enter number of bedrooms' }]}
+             >
+               <InputNumber 
+                 min={0} 
+                 max={20} 
+                 placeholder="0" 
+                 style={{ width: '100%' }} 
+                 size="large"
+               />
+             </Form.Item>
+           </Col>
+           
+           <Col xs={24} md={6}>
+             <Form.Item
+               name="area"
+               label="Area (sqm)"
+               rules={[{ required: true, message: 'Please enter area' }]}
+             >
+               <InputNumber 
+                 min={1} 
+                 placeholder="0" 
+                 style={{ width: '100%' }} 
+                 size="large"
+               />
+             </Form.Item>
+           </Col>
+         </Row>
+
+                 <Row gutter={16}>
+           <Col xs={24} md={12}>
+             <Form.Item
+               name="availableFrom"
+               label="Available From"
+               rules={[{ required: true, message: 'Please select available date' }]}
+             >
+               <DatePicker 
+                 placeholder="Select date" 
+                 style={{ width: '100%' }} 
+                 size="large"
+               />
+             </Form.Item>
+           </Col>
+           <Col xs={24} md={12}>
+             <Form.Item
+               name="availableTo"
+               label="Available To (Optional)"
+             >
+               <DatePicker 
+                 placeholder="Select date" 
+                 style={{ width: '100%' }} 
+                 size="large"
+               />
+             </Form.Item>
+           </Col>
+         </Row>
+
+        <Form.Item
+          name="address"
+          label="Property Address"
+          rules={[{ required: true, message: 'Please enter property address' }]}
+        >
+          <Input placeholder="Enter property address" size="large" />
+        </Form.Item>
+
+        <Row gutter={16}>
+          <Col xs={24} md={8}>
+            <Form.Item
+              name="city"
+              label="City"
+              rules={[{ required: true, message: 'Please enter city' }]}
+            >
+              <Input placeholder="Enter city" size="large" />
+            </Form.Item>
+          </Col>
+          <Col xs={24} md={8}>
+            <Form.Item
+              name="prefecture"
+              label="Prefecture"
+              rules={[{ required: true, message: 'Please select prefecture' }]}
+            >
+              <Select placeholder="Select prefecture" size="large">
+                {prefectures.map(pref => (
+                  <Option key={pref} value={pref}>{pref}</Option>
+                ))}
+              </Select>
+            </Form.Item>
+          </Col>
+          <Col xs={24} md={8}>
+            <Form.Item
+              name="postalCode"
+              label="Postal Code"
+              rules={[{ required: true, message: 'Please enter postal code' }]}
+            >
+              <Input placeholder="Enter postal code" size="large" />
+            </Form.Item>
+          </Col>
+        </Row>
+
+                 <Form.Item
+           name="googleMapsUrl"
+           label="Google Maps URL"
+           rules={[
+             { required: true, message: 'Please enter Google Maps URL' },
+             { type: 'url', message: 'Please enter a valid URL' }
+           ]}
+         >
+           <Input 
+             placeholder="https://maps.google.com/..." 
+             size="large"
+             addonBefore="🗺️"
+           />
+         </Form.Item>
+
+        <Form.Item label="Nearby Stations">
+          <div style={{ marginBottom: 16 }}>
+            <Text type="secondary">
+              Add up to 4 nearby train stations with walking distance (in minutes)
+            </Text>
+          </div>
+          
+          {stations.map((station, index) => (
+            <Card 
+              key={index} 
+              size="small" 
+              style={{ marginBottom: 12 }}
+              extra={
+                <Button 
+                  type="text" 
+                  danger 
+                  size="small"
+                  onClick={() => handleRemoveStation(index)}
+                >
+                  Remove
+                </Button>
+              }
+            >
+              <Row gutter={16}>
+                <Col xs={24} md={14}>
+                  <Form.Item
+                    label="Station Name"
+                    style={{ marginBottom: 8 }}
+                  >
+                    <Input
+                      placeholder="e.g., Shibuya Station"
+                      value={station.name}
+                      onChange={(e) => handleStationChange(index, 'name', e.target.value)}
+                      size="large"
+                    />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} md={10}>
+                  <Form.Item
+                    label="Walking Distance (minutes)"
+                    style={{ marginBottom: 8 }}
+                  >
+                    <InputNumber
+                      placeholder="5"
+                      min={1}
+                      max={60}
+                      value={station.distance}
+                      onChange={(value) => handleStationChange(index, 'distance', value || 0)}
+                      style={{ width: '100%' }}
+                      size="large"
+                      addonAfter="min"
+                    />
+                  </Form.Item>
+                </Col>
+              </Row>
+            </Card>
+          ))}
+          
+          {stations.length < 4 && (
+            <Button 
+              type="dashed" 
+              onClick={handleAddStation}
+              icon={<PlusOutlined />}
+              style={{ width: '100%', marginTop: 8 }}
+            >
+              Add Station
+            </Button>
+          )}
+        </Form.Item>
+
+        <Form.Item
+          name="amenities"
+          label="Amenities"
+        >
+          <Checkbox.Group options={amenities} />
+        </Form.Item>
+
+        <Form.Item
+          name="images"
+          label="Property Images (Up to 6 images)"
+          rules={[
+            {
+              validator: (_, value) => {
+                if (!imageFileList || imageFileList.length === 0) {
+                  return Promise.reject(new Error('Please upload at least one property image'));
+                }
+                if (imageFileList.length > 6) {
+                  return Promise.reject(new Error('Maximum 6 images allowed'));
+                }
+                return Promise.resolve();
+              }
+            }
+          ]}
+        >
+          <Upload
+            listType="picture-card"
+            fileList={imageFileList}
+            itemRender={(originNode, file, fileList, { remove, download }) => (
+              <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+                <img
+                  src={file.url || file.thumbUrl}
+                  alt={file.name}
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'cover',
+                    borderRadius: '6px'
+                  }}
+                />
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: '4px',
+                    right: '4px',
+                    background: 'rgba(0,0,0,0.6)',
+                    borderRadius: '50%',
+                    width: '20px',
+                    height: '20px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    color: 'white',
+                    fontSize: '12px'
+                  }}
+                  onClick={() => remove()}
+                >
+                  ×
+                </div>
+              </div>
+            )}
+            beforeUpload={(file) => {
+              const isImage = file.type.startsWith('image/');
+              if (!isImage) {
+                message.error('You can only upload image files!');
+                return false;
+              }
+              const isLt5M = file.size / 1024 / 1024 < 5;
+              if (!isLt5M) {
+                message.error('Image must be smaller than 5MB!');
+                return false;
+              }
+              
+              if (imageFileList.length >= 6) {
+                message.warning('Maximum 6 images allowed. Only the first 6 will be saved.');
+                return false;
+              }
+              
+              // Create file object with proper preview
+              const newFile = {
+                uid: file.uid || `file-${Date.now()}-${Math.random()}`,
+                name: file.name,
+                status: 'done',
+                url: URL.createObjectURL(file),
+                originFileObj: file,
+                thumbUrl: URL.createObjectURL(file) // Add thumbUrl for preview
+              };
+              
+              setImageFileList(prev => [...prev, newFile]);
+              return false; // Prevent auto upload
+            }}
+            onChange={(info) => {
+              const { fileList } = info;
+              
+              // Process each file to ensure proper preview
+              const processedFileList = fileList.map(file => {
+                if (file.originFileObj && !file.url) {
+                  return {
+                    ...file,
+                    url: URL.createObjectURL(file.originFileObj),
+                    thumbUrl: URL.createObjectURL(file.originFileObj)
+                  };
+                }
+                return file;
+              });
+              
+              // Limit to 6 images
+              const limitedFileList = processedFileList.slice(0, 6);
+              setImageFileList(limitedFileList);
+              
+              if (fileList.length > 6) {
+                message.warning('Maximum 6 images allowed. Only the first 6 will be saved.');
+              }
+            }}
+            onRemove={(file) => {
+              // Clean up object URLs before removing
+              if (file.url && file.url.startsWith('blob:')) {
+                URL.revokeObjectURL(file.url);
+              }
+              if (file.thumbUrl && file.thumbUrl.startsWith('blob:')) {
+                URL.revokeObjectURL(file.thumbUrl);
+              }
+              setImageFileList(prev => prev.filter(img => img.uid !== file.uid));
+            }}
+            multiple
+            accept="image/*"
+            maxCount={6}
+          >
+            {imageFileList.length < 6 && (
+              <div>
+                <PlusOutlined />
+                <div style={{ marginTop: 8 }}>Upload</div>
+                <div style={{ fontSize: '12px', color: '#999', marginTop: 4 }}>
+                  Max 6 images
+                </div>
+              </div>
+            )}
+          </Upload>
+          <div style={{ marginTop: 8, fontSize: '12px', color: '#666' }}>
+            Upload up to 6 high-quality images of your property. Supported formats: JPG, PNG, GIF. Max file size: 5MB per image.
+          </div>
+          {imageFileList.length > 0 && (
+            <div style={{ marginTop: 8, fontSize: '12px', color: '#52c41a' }}>
+              ✓ {imageFileList.length} image{imageFileList.length > 1 ? 's' : ''} uploaded successfully
+            </div>
+          )}
+        </Form.Item>
+
+                 <Row gutter={16}>
+           <Col xs={24} md={12}>
+             <Form.Item
+               name="contactPhone"
+               label="Contact Phone"
+               rules={[{ required: true, message: 'Please enter contact phone' }]}
+             >
+               <Input placeholder="Enter contact phone" size="large" />
+             </Form.Item>
+           </Col>
+           <Col xs={24} md={12}>
+             <Form.Item
+               name="contactEmail"
+               label="Contact Email"
+               rules={[
+                 { required: true, message: 'Please enter contact email' },
+                 { type: 'email', message: 'Please enter a valid email' }
+               ]}
+             >
+               <Input placeholder="Enter contact email" size="large" />
+             </Form.Item>
+           </Col>
+         </Row>
+
+         <Form.Item
+           name="agentName"
+           label="Agent Name"
+           rules={[{ required: true, message: 'Please enter agent name' }]}
+         >
+           <Input placeholder="Enter agent name" size="large" />
+         </Form.Item>
+
+        <Form.Item>
+          <Space>
+            <Button onClick={() => setCurrentStep(0)} size="large">
+              Back
+            </Button>
+            <Button type="primary" htmlType="submit" size="large">
+              Review & Submit
+            </Button>
+          </Space>
+        </Form.Item>
+      </Form>
+    </Card>
+    );
+  };
+
+  const renderReviewStep = () => (
+    <Card title="Property Details" style={{ marginBottom: 24 }}>
+      <Alert
+        message="Ready to Publish"
+        description="Please review all information before submitting. Your property will be published immediately after submission."
+        type="success"
+        showIcon
+        style={{ marginBottom: 24 }}
+      />
+
+      <Row gutter={24}>
+        {!(skipCompanyRegistration || canCreateProperty) && (
+          <Col xs={24} md={12}>
+            <Card title="Company Information" size="small" style={{ marginBottom: 16 }}>
+              <p><strong>Company:</strong> {companyForm.getFieldValue('companyName')}</p>
+              <p><strong>Email:</strong> {companyForm.getFieldValue('email')}</p>
+              <p><strong>Phone:</strong> {companyForm.getFieldValue('phone')}</p>
+              <p><strong>Address:</strong> {companyForm.getFieldValue('address')}</p>
+              <p><strong>City:</strong> {companyForm.getFieldValue('city')}</p>
+              <p><strong>Prefecture:</strong> {companyForm.getFieldValue('prefecture')}</p>
+            </Card>
+          </Col>
+        )}
+        <Col xs={24} md={(skipCompanyRegistration || canCreateProperty) ? 24 : 12}>
+          <Card title="Property Information" size="small" style={{ marginBottom: 16 }}>
+              <p><strong>Title:</strong> {propertyFormData?.title || propertyForm.getFieldValue('title')}</p>
+              <p><strong>Type:</strong> {propertyFormData?.propertyType || propertyForm.getFieldValue('propertyType')}</p>
+              <p><strong>Layout:</strong> {propertyFormData?.layout || propertyForm.getFieldValue('layout')}</p>
+              <p><strong>Initial Cost:</strong> ¥{(propertyFormData?.initialCost || propertyForm.getFieldValue('initialCost'))?.toLocaleString()}</p>
+              <p><strong>Rent:</strong> ¥{(propertyFormData?.rent || propertyForm.getFieldValue('rent'))?.toLocaleString()}</p>
+              <p><strong>Maintenance Fee:</strong> ¥{(propertyFormData?.maintenanceFee || propertyForm.getFieldValue('maintenanceFee') || 0)?.toLocaleString()}</p>
+              <p><strong>Key Money:</strong> ¥{(propertyFormData?.keyMoney || propertyForm.getFieldValue('keyMoney') || 0)?.toLocaleString()}</p>
+              <p><strong>Rent Description:</strong> {propertyFormData?.rentDescription || propertyForm.getFieldValue('rentDescription')}</p>
+                             <p><strong>Bedrooms:</strong> {propertyFormData?.bedrooms || propertyForm.getFieldValue('bedrooms')}</p>
+               <p><strong>Area:</strong> {propertyFormData?.area || propertyForm.getFieldValue('area')} sqm</p>
+                             <p><strong>Address:</strong> {propertyFormData?.address || propertyForm.getFieldValue('address')}</p>
+                <p><strong>Google Maps:</strong> <a href={propertyFormData?.googleMapsUrl || propertyForm.getFieldValue('googleMapsUrl')} target="_blank" rel="noopener noreferrer">View on Map</a></p>
+                <p><strong>Contact Phone:</strong> {propertyFormData?.contactPhone || propertyForm.getFieldValue('contactPhone')}</p>
+                <p><strong>Contact Email:</strong> {propertyFormData?.contactEmail || propertyForm.getFieldValue('contactEmail')}</p>
+                <p><strong>Agent Name:</strong> {propertyFormData?.agentName || propertyForm.getFieldValue('agentName')}</p>
+              {stations.length > 0 && (
+                <div>
+                  <p><strong>Nearby Stations:</strong></p>
+                  <ul style={{ margin: '8px 0', paddingLeft: '20px' }}>
+                    {stations.map((station, index) => (
+                      <li key={index}>
+                        {station.name} - {station.distance} min walk
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {imageFileList.length > 0 && (
+                <div>
+                  <p><strong>Property Images ({imageFileList.length} uploaded):</strong></p>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '8px' }}>
+                    {imageFileList.map((file, index) => (
+                      <div key={file.uid} style={{ width: '80px', height: '80px', position: 'relative' }}>
+                        <img 
+                          src={file.url} 
+                          alt={file.name}
+                          style={{ 
+                            width: '100%', 
+                            height: '100%', 
+                            objectFit: 'cover',
+                            borderRadius: '4px'
+                          }} 
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+          </Card>
+        </Col>
+      </Row>
+
+      <Form.Item>
+        <Space>
+          <Button onClick={() => setCurrentStep((skipCompanyRegistration || canCreateProperty) ? 0 : 1)} size="large">
+            Back
+          </Button>
+          <Button 
+            type="primary" 
+            size="large" 
+            loading={uploading}
+            onClick={handleFinalSubmit}
+          >
+            {uploading ? 'Publishing...' : 'Publish Property'}
+          </Button>
+        </Space>
+      </Form.Item>
+    </Card>
+  );
+
+  // Show login prompt if not authenticated
+  if (!isAuthenticated) {
+    return (
+      <Layout style={{ minHeight: '100vh', background: '#f5f5f5' }}>
+        <Content style={{ padding: '24px' }}>
+          <div style={{ maxWidth: 600, margin: '0 auto', textAlign: 'center' }}>
+            <Card>
+              <Title level={2} style={{ color: '#1890ff', marginBottom: 16 }}>
+                Authentication Required
+              </Title>
+              <Paragraph>
+                You need to be logged in to create property listings. Please log in with a company or admin account.
+              </Paragraph>
+              <Alert
+                message="Login Instructions"
+                description="Open your browser console (F12) and run the login script to authenticate with test credentials."
+                type="info"
+                showIcon
+                style={{ marginBottom: 16 }}
+              />
+              <Button 
+                type="primary" 
+                size="large"
+                onClick={() => {
+                  // Copy login script to clipboard
+                  const script = `// Copy and paste this in your browser console:
+async function testLogin() {
+  try {
+    const response = await fetch('http://localhost:5000/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: 'company@test.com',
+        password: 'password123'
+      })
+    });
+    const data = await response.json();
+    if (data.success && data.token) {
+      localStorage.setItem('seahome_token', data.token);
+      localStorage.setItem('seahome_user', JSON.stringify({
+        id: '688b3cbd0067788a46dfbf20',
+        name: 'Test Company',
+        email: 'company@test.com',
+        role: 'company'
+      }));
+      window.location.reload();
+    }
+  } catch (error) {
+    console.error('Login error:', error);
+  }
+}
+testLogin();`;
+                  navigator.clipboard.writeText(script);
+                  message.success('Login script copied to clipboard! Paste it in your browser console.');
+                }}
+              >
+                Copy Login Script
+              </Button>
+            </Card>
+          </div>
+        </Content>
+      </Layout>
+    );
+  }
+
+  return (
+    <Layout style={{ minHeight: '100vh', background: '#f5f5f5' }}>
+      <Content style={{ padding: '24px' }}>
+        <div style={{ maxWidth: 1200, margin: '0 auto' }}>
+          <div style={{ textAlign: 'center', marginBottom: 32 }}>
+            <Title level={2} style={{ color: '#1890ff', marginBottom: 8 }}>
+              {(skipCompanyRegistration || canCreateProperty) ? 'List Your Apartment' : 'List Your Property on SeaHome Net'}
+            </Title>
+            <Text type="secondary">
+              {(skipCompanyRegistration || canCreateProperty)
+                ? 'Add your apartment to our listings and start receiving inquiries'
+                : 'Join thousands of property owners in Japan and reach millions of potential tenants'
+              }
+            </Text>
+            {isAuthenticated && (
+              <Alert
+                message={`You are logged in as ${user?.role || 'user'}`}
+                description={user?.role === 'admin' || user?.role === 'company' 
+                  ? "You can proceed directly to listing your property."
+                  : "Only admin and company users can create property listings."
+                }
+                type={user?.role === 'admin' || user?.role === 'company' ? "success" : "warning"}
+                showIcon
+                style={{ marginTop: 16 }}
+              />
+            )}
+          </div>
+
+          <Steps
+            current={currentStep}
+            items={steps}
+            style={{ marginBottom: 32 }}
+          />
+
+          {currentStep === 0 && !(skipCompanyRegistration || canCreateProperty) && (
+            <div key="company-form">
+              {renderCompanyForm()}
+            </div>
+          )}
+          {currentStep === 1 && !(skipCompanyRegistration || canCreateProperty) && (
+            <div key="property-form">
+              {renderPropertyForm()}
+            </div>
+          )}
+          {currentStep === 2 && !(skipCompanyRegistration || canCreateProperty) && (
+            <div key="review-step">
+              {renderReviewStep()}
+            </div>
+          )}
+          {currentStep === 0 && (skipCompanyRegistration || canCreateProperty) && (
+            <div key="property-form-skip">
+              {renderPropertyForm()}
+            </div>
+          )}
+          {currentStep === 1 && (skipCompanyRegistration || canCreateProperty) && (
+            <div key="review-step-skip">
+              {renderReviewStep()}
+            </div>
+          )}
+
+          <Modal
+            title="Success!"
+            open={successModalVisible}
+            footer={null}
+            closable={false}
+            centered
+          >
+            <div style={{ textAlign: 'center' }}>
+              <CheckCircleOutlined style={{ fontSize: 64, color: '#52c41a', marginBottom: 16 }} />
+              <Title level={3}>Property Listed Successfully!</Title>
+              <Paragraph>
+                {(skipCompanyRegistration || canCreateProperty)
+                  ? 'Your property has been published on SeaHome Net.'
+                  : 'Your property has been published on SeaHome Net. We\'ve created a company account for you.'
+                }
+              </Paragraph>
+              <Progress percent={100} status="success" />
+              <Paragraph>
+                {(skipCompanyRegistration || canCreateProperty)
+                  ? 'Redirecting to apartments dashboard...'
+                  : 'Redirecting to your company dashboard...'
+                }
+              </Paragraph>
+            </div>
+          </Modal>
+        </div>
+      </Content>
+    </Layout>
+  );
+};
+
+export default PropertyListingPage; 

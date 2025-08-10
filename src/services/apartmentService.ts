@@ -1,0 +1,306 @@
+import axios from 'axios';
+
+const API_BASE_URL = 'http://localhost:5000/api';
+
+export interface ApartmentData {
+  title: string;
+  description: string;
+  rent: number;
+  deposit?: number;
+  keyMoney?: number;
+  maintenanceFee?: number;
+  size: number;
+  layout: string;
+  furnished: boolean;
+  visaFriendly: boolean;
+  petFriendly: boolean;
+  noGuarantor: boolean;
+  location: string;
+  latitude?: number;
+  longitude?: number;
+  images?: File[];
+}
+
+export interface Company {
+  _id: string;
+  name: string;
+  email: string;
+}
+
+export interface NearbyStation {
+  name: string;
+  line: string;
+  distance: number;
+  walkingTime: number;
+}
+
+export interface Apartment {
+  _id: string;
+  title: string;
+  description: string;
+  rent: number;
+  deposit: number;
+  keyMoney: number;
+  maintenanceFee: number;
+  size: number;
+  layout: string;
+  furnished: boolean;
+  visaFriendly: boolean;
+  petFriendly: boolean;
+  noGuarantor: boolean;
+  isFeatured: boolean;
+  location: string;
+  latitude?: number;
+  longitude?: number;
+  images: string[];
+  company: Company | string;
+  status: 'active' | 'rejected';
+  createdAt: string;
+  updatedAt: string;
+  nearbyStations?: NearbyStation[];
+}
+
+class ApartmentService {
+  private getAuthHeaders() {
+    const token = localStorage.getItem('seahome_token');
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  }
+
+  // Get all public apartments
+  async getPublicApartments() {
+    try {
+      const response = await axios.get(`${API_BASE_URL}/apartments`);
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching apartments:', error);
+      throw error;
+    }
+  }
+
+  // Get single apartment by ID
+  async getApartmentById(id: string) {
+    try {
+      const response = await axios.get(`${API_BASE_URL}/apartments/${id}`);
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching apartment:', error);
+      throw error;
+    }
+  }
+
+  // Create new apartment
+  async createApartment(apartmentData: ApartmentData) {
+    try {
+      const formData = new FormData();
+      
+      // Add text fields
+      Object.keys(apartmentData).forEach(key => {
+        if (key !== 'images') {
+          formData.append(key, apartmentData[key as keyof ApartmentData] as string);
+        }
+      });
+
+      // Add images
+      if (apartmentData.images) {
+        apartmentData.images.forEach((image, index) => {
+          formData.append('images', image);
+        });
+      }
+
+      const token = localStorage.getItem('seahome_token');
+      if (!token) {
+        throw new Error('Authentication token not found. Please log in.');
+      }
+
+      const response = await axios.post(`${API_BASE_URL}/apartments`, formData, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+
+      return response.data;
+    } catch (error) {
+      console.error('Error creating apartment:', error);
+      throw error;
+    }
+  }
+
+  // Update apartment
+  async updateApartment(id: string, apartmentData: Partial<ApartmentData>) {
+    try {
+      const response = await axios.put(`${API_BASE_URL}/apartments/${id}`, apartmentData, {
+        headers: this.getAuthHeaders(),
+      });
+      return response.data;
+    } catch (error) {
+      console.error('Error updating apartment:', error);
+      throw error;
+    }
+  }
+
+  // Delete apartment (soft delete)
+  async deleteApartment(id: string) {
+    try {
+      const response = await axios.delete(`${API_BASE_URL}/apartments/${id}`, {
+        headers: this.getAuthHeaders(),
+      });
+      return response.data;
+    } catch (error) {
+      console.error('Error deleting apartment:', error);
+      throw error;
+    }
+  }
+
+  // Get featured apartments
+  async getFeaturedApartments() {
+    try {
+      const response = await axios.get(`${API_BASE_URL}/apartments/featured`);
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching featured apartments:', error);
+      throw error;
+    }
+  }
+
+  // Mark apartment as featured
+  async markAsFeatured(id: string) {
+    try {
+      const response = await axios.patch(`${API_BASE_URL}/apartments/${id}/feature`, {}, {
+        headers: this.getAuthHeaders(),
+      });
+      return response.data;
+    } catch (error) {
+      console.error('Error marking apartment as featured:', error);
+      throw error;
+    }
+  }
+
+  // Get all apartments for admin (with company details)
+  async getAllApartmentsForAdmin() {
+    try {
+      const response = await axios.get(`${API_BASE_URL}/apartments/admin/all`, {
+        headers: this.getAuthHeaders(),
+      });
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching all apartments for admin:', error);
+      throw error;
+    }
+  }
+
+  // Get properties for the current company
+  async getCompanyProperties() {
+    try {
+      const response = await axios.get(`${API_BASE_URL}/apartments/company/properties`, {
+        headers: this.getAuthHeaders(),
+      });
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching company properties:', error);
+      throw error;
+    }
+  }
+
+  // Search apartments with filters
+  async searchApartments(searchParams: any) {
+    try {
+      console.log('🔍 Searching apartments with params:', searchParams);
+      
+      // Convert search parameters to query string
+      const queryParams = new URLSearchParams();
+      Object.entries(searchParams).forEach(([key, value]) => {
+        if (value !== undefined && value !== '') {
+          queryParams.append(key, value as string);
+        }
+      });
+      
+      const queryString = queryParams.toString();
+      const url = queryString ? `${API_BASE_URL}/apartments/search?${queryString}` : `${API_BASE_URL}/apartments/search`;
+      
+      console.log('📡 Making request to:', url);
+      
+      const response = await axios.get(url);
+      console.log('✅ Search response:', response.data);
+      return response.data;
+    } catch (error) {
+      console.error('❌ Error searching apartments:', error);
+      throw error;
+    }
+  }
+
+  // Submit property request to company dashboard
+  async submitPropertyRequest(requestData: any) {
+    try {
+      console.log('📝 Submitting property request:', requestData);
+      
+      const token = localStorage.getItem('seahome_token');
+      if (!token) {
+        throw new Error('Authentication token not found. Please log in.');
+      }
+      
+      const response = await axios.post(`${API_BASE_URL}/property-requests`, requestData, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+      
+      console.log('✅ Property request submitted successfully:', response.data);
+      return response.data;
+    } catch (error) {
+      console.error('❌ Error submitting property request:', error);
+      throw error;
+    }
+  }
+
+  // Get user's property requests
+  async getUserPropertyRequests() {
+    try {
+      console.log('📋 Fetching user property requests');
+      
+      const token = localStorage.getItem('seahome_token');
+      if (!token) {
+        throw new Error('Authentication token not found. Please log in.');
+      }
+      
+      const response = await axios.get(`${API_BASE_URL}/property-requests/user`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      
+      console.log('✅ User property requests fetched successfully:', response.data);
+      return response.data;
+    } catch (error) {
+      console.error('❌ Error fetching user property requests:', error);
+      throw error;
+    }
+  }
+
+  // Get all property requests (admin only)
+  async getAllPropertyRequests() {
+    try {
+      console.log('📋 Fetching all property requests');
+      
+      const token = localStorage.getItem('seahome_token');
+      if (!token) {
+        throw new Error('Authentication token not found. Please log in.');
+      }
+      
+      const response = await axios.get(`${API_BASE_URL}/property-requests`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      
+      console.log('✅ All property requests fetched successfully:', response.data);
+      return response.data;
+    } catch (error) {
+      console.error('❌ Error fetching all property requests:', error);
+      throw error;
+    }
+  }
+}
+
+export default new ApartmentService();

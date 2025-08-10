@@ -1,0 +1,1142 @@
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import apartmentService from '../services/apartmentService';
+import { 
+  Layout, 
+  Row, 
+  Col, 
+  Card, 
+  Statistic, 
+  Typography, 
+  Button, 
+  Space, 
+  Table, 
+  Tag, 
+  Progress, 
+  Avatar, 
+  List, 
+  Divider,
+  Badge,
+  Tooltip,
+  Alert,
+  Tabs,
+  Image,
+  Modal,
+  Descriptions,
+  Rate,
+  message
+} from 'antd';
+import { 
+  HomeOutlined, 
+  UserOutlined, 
+  MessageOutlined, 
+  DollarOutlined,
+  PlusOutlined,
+  BarChartOutlined,
+  SettingOutlined,
+  BellOutlined,
+  CheckCircleOutlined,
+  ExclamationCircleOutlined,
+  TeamOutlined,
+  ClockCircleOutlined,
+  UserAddOutlined,
+  FileAddOutlined,
+  EyeOutlined,
+  EditOutlined,
+  DeleteOutlined,
+  ArrowUpOutlined,
+  ArrowDownOutlined,
+  CustomerServiceOutlined,
+  EnvironmentOutlined,
+  CalendarOutlined,
+  StarOutlined,
+  ClearOutlined,
+  WarningOutlined,
+  ShoppingOutlined
+} from '@ant-design/icons';
+
+const { Title, Text } = Typography;
+const { Header, Content, Sider } = Layout;
+
+interface DashboardMetric {
+  title: string;
+  value: number;
+  prefix: React.ReactNode;
+  suffix?: string;
+  color: string;
+  trend?: 'up' | 'down';
+  trendValue?: number;
+}
+
+interface RecentActivity {
+  id: string;
+  type: 'apartment' | 'user' | 'inquiry' | 'payment';
+  action: string;
+  user: string;
+  timestamp: string;
+  status: 'completed' | 'pending' | 'failed';
+}
+
+interface SystemHealth {
+  metric: string;
+  value: number;
+  status: 'good' | 'warning' | 'critical';
+  color: string;
+}
+
+interface Property {
+  _id: string;
+  title: string;
+  description: string;
+  rent: number;
+  deposit: number;
+  keyMoney: number;
+  maintenanceFee: number;
+  size: number;
+  layout: string;
+  furnished: boolean;
+  visaFriendly: boolean;
+  petFriendly: boolean;
+  noGuarantor: boolean;
+  isFeatured: boolean;
+  location: string;
+  latitude?: number;
+  longitude?: number;
+  images: string[];
+  company: {
+    _id: string;
+    name: string;
+    email: string;
+  };
+  status: 'active' | 'rejected';
+  createdAt: string;
+  updatedAt: string;
+  // Computed fields for display
+  views?: number;
+  inquiries?: number;
+  rating?: number;
+}
+
+const AdminDashboard: React.FC = () => {
+  const [loading, setLoading] = useState(false);
+  const [properties, setProperties] = useState<Property[]>([]);
+  const [selectedProperty, setSelectedProperty] = useState<Property | null>(null);
+  const [propertyModalVisible, setPropertyModalVisible] = useState(false);
+
+  const navigate = useNavigate();
+
+  // Mock data for dashboard metrics
+  const dashboardMetrics: DashboardMetric[] = [
+    {
+      title: 'Total Apartments',
+      value: 1247,
+      prefix: <HomeOutlined />,
+      color: '#1890ff',
+      trend: 'up',
+      trendValue: 12.5
+    },
+    {
+      title: 'Active Users',
+      value: 8923,
+      prefix: <UserOutlined />,
+      color: '#52c41a',
+      trend: 'up',
+      trendValue: 8.2
+    },
+    {
+      title: 'New Inquiries',
+      value: 156,
+      prefix: <MessageOutlined />,
+      color: '#faad14',
+      trend: 'down',
+      trendValue: 3.1
+    },
+    {
+      title: 'Monthly Revenue',
+      value: 28475000,
+      prefix: <DollarOutlined />,
+      suffix: '¥',
+      color: '#722ed1',
+      trend: 'up',
+      trendValue: 15.7
+    }
+  ];
+
+  // Mock data for recent activities
+  const recentActivities: RecentActivity[] = [
+    {
+      id: '1',
+      type: 'apartment',
+      action: 'New apartment added',
+      user: 'Yuki Tanaka',
+      timestamp: '2 minutes ago',
+      status: 'completed'
+    },
+    {
+      id: '2',
+      type: 'user',
+      action: 'New user registration',
+      user: 'John Smith',
+      timestamp: '5 minutes ago',
+      status: 'completed'
+    },
+    {
+      id: '3',
+      type: 'inquiry',
+      action: 'Inquiry received',
+      user: 'Maria Garcia',
+      timestamp: '12 minutes ago',
+      status: 'pending'
+    },
+    {
+      id: '4',
+      type: 'payment',
+      action: 'Payment processed',
+      user: 'David Kim',
+      timestamp: '25 minutes ago',
+      status: 'completed'
+    },
+    {
+      id: '5',
+      type: 'apartment',
+      action: 'Apartment updated',
+      user: 'Hiroshi Yamamoto',
+      timestamp: '1 hour ago',
+      status: 'completed'
+    }
+  ];
+
+  // Mock data for system health
+  const systemHealth: SystemHealth[] = [
+    {
+      metric: 'Server Uptime',
+      value: 99.8,
+      status: 'good',
+      color: '#52c41a'
+    },
+    {
+      metric: 'Database Performance',
+      value: 87.5,
+      status: 'warning',
+      color: '#faad14'
+    },
+    {
+      metric: 'API Response Time',
+      value: 95.2,
+      status: 'good',
+      color: '#52c41a'
+    },
+    {
+      metric: 'Storage Usage',
+      value: 78.3,
+      status: 'warning',
+      color: '#faad14'
+    }
+  ];
+
+  // Mock property data (will be replaced with real data)
+  const mockProperties: Property[] = [];
+
+  // Load properties on component mount
+  useEffect(() => {
+    const fetchProperties = async () => {
+      try {
+        setLoading(true);
+        const response = await apartmentService.getAllApartmentsForAdmin();
+        if (response.success && response.data) {
+          setProperties(response.data);
+        } else {
+          console.error('Failed to fetch properties:', response.message);
+        }
+      } catch (error) {
+        console.error('Error fetching properties:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProperties();
+  }, []);
+
+  const getActivityIcon = (type: string) => {
+    switch (type) {
+      case 'apartment':
+        return <HomeOutlined style={{ color: '#1890ff' }} />;
+      case 'user':
+        return <UserOutlined style={{ color: '#52c41a' }} />;
+      case 'inquiry':
+        return <MessageOutlined style={{ color: '#faad14' }} />;
+      case 'payment':
+        return <DollarOutlined style={{ color: '#722ed1' }} />;
+      default:
+        return <BellOutlined />;
+    }
+  };
+
+  const getStatusTag = (status: string) => {
+    switch (status) {
+      case 'completed':
+        return <Tag color="green" icon={<CheckCircleOutlined />}>Completed</Tag>;
+      case 'pending':
+        return <Tag color="orange" icon={<ClockCircleOutlined />}>Pending</Tag>;
+      case 'failed':
+        return <Tag color="red" icon={<ExclamationCircleOutlined />}>Failed</Tag>;
+      default:
+        return <Tag>Unknown</Tag>;
+    }
+  };
+
+  const getHealthStatus = (status: string) => {
+    switch (status) {
+      case 'good':
+        return <Badge status="success" text="Good" />;
+      case 'warning':
+        return <Badge status="warning" text="Warning" />;
+      case 'critical':
+        return <Badge status="error" text="Critical" />;
+      default:
+        return <Badge status="default" text="Unknown" />;
+    }
+  };
+
+  const getPropertyStatusColor = (status: string) => {
+    switch (status) {
+      case 'active':
+        return 'green';
+      case 'pending':
+        return 'orange';
+      case 'inactive':
+        return 'red';
+      case 'rejected':
+        return 'red';
+      default:
+        return 'default';
+    }
+  };
+
+  const handleViewProperty = (property: Property) => {
+    setSelectedProperty(property);
+    setPropertyModalVisible(true);
+  };
+
+  const handleDeleteProperty = (propertyId: string) => {
+    setProperties(properties.filter(p => p._id !== propertyId));
+  };
+
+  const handleToggleFeatured = (propertyId: string) => {
+    setProperties(properties.map(p => 
+      p._id === propertyId ? { ...p, isFeatured: !p.isFeatured } : p
+    ));
+  };
+
+  const handleUpdateStatus = (propertyId: string, newStatus: Property['status']) => {
+    setProperties(properties.map(p => 
+      p._id === propertyId ? { ...p, status: newStatus } : p
+    ));
+  };
+
+
+
+  const propertyColumns = [
+    {
+      title: 'Property',
+      dataIndex: 'title',
+      key: 'title',
+      render: (text: string, record: Property) => (
+        <div style={{ display: 'flex', alignItems: 'center' }}>
+          <img 
+            src={record.images[0] || 'https://via.placeholder.com/60x40?text=No+Image'} 
+            alt={text} 
+            style={{ width: 60, height: 40, objectFit: 'cover', borderRadius: 4, marginRight: 12 }}
+          />
+          <div>
+            <div style={{ fontWeight: 'bold' }}>{text}</div>
+            <div style={{ fontSize: '12px', color: '#666' }}>
+              {record.location}
+            </div>
+          </div>
+        </div>
+      )
+    },
+    {
+      title: 'Company',
+      dataIndex: 'company',
+      key: 'company',
+      render: (company: Property['company']) => (
+        <div>
+          <div style={{ fontWeight: 'bold' }}>{company.name}</div>
+          <div style={{ fontSize: '12px', color: '#666' }}>{company.email}</div>
+        </div>
+      )
+    },
+    {
+      title: 'Rent',
+      dataIndex: 'rent',
+      key: 'rent',
+      render: (rent: number, record: Property) => (
+        <span style={{ fontWeight: 'bold', color: '#1890ff' }}>
+          ¥{rent.toLocaleString()}
+        </span>
+      )
+    },
+    {
+      title: 'Layout',
+      dataIndex: 'layout',
+      key: 'layout',
+      render: (layout: string) => <span>{layout}</span>
+    },
+    {
+      title: 'Size',
+      dataIndex: 'size',
+      key: 'size',
+      render: (size: number) => <span>{size} sqm</span>
+    },
+    {
+      title: 'Status',
+      dataIndex: 'status',
+      key: 'status',
+      render: (status: string) => (
+        <Tag color={getPropertyStatusColor(status)}>
+          {status.charAt(0).toUpperCase() + status.slice(1)}
+        </Tag>
+      )
+    },
+    {
+      title: 'Featured',
+      dataIndex: 'isFeatured',
+      key: 'isFeatured',
+      render: (isFeatured: boolean) => (
+        <Tag color={isFeatured ? 'green' : 'default'}>
+          {isFeatured ? 'Yes' : 'No'}
+        </Tag>
+      )
+    },
+    {
+      title: 'Actions',
+      key: 'actions',
+      render: (_: any, record: Property) => (
+        <Space>
+          <Button 
+            type="link" 
+            icon={<EyeOutlined />} 
+            size="small"
+            onClick={() => handleViewProperty(record)}
+          >
+            View
+          </Button>
+          <Button 
+            type="link" 
+            icon={<EditOutlined />} 
+            size="small"
+          >
+            Edit
+          </Button>
+          <Button 
+            type="link" 
+            icon={<DeleteOutlined />} 
+            size="small" 
+            danger
+            onClick={() => handleDeleteProperty(record._id)}
+          >
+            Delete
+          </Button>
+        </Space>
+      )
+    }
+  ];
+
+  const quickActions = [
+    {
+      title: 'User Management',
+      icon: <UserAddOutlined />,
+      color: '#1890ff',
+      description: 'Manage all users and permissions',
+      action: () => navigate('/admin/users')
+    },
+    {
+      title: 'Support Agent',
+      icon: <CustomerServiceOutlined />,
+      color: '#722ed1',
+      description: 'Handle customer support and inquiries',
+      action: () => navigate('/admin/support-agent')
+    },
+    {
+      title: 'Analytics & Financial',
+      icon: <BarChartOutlined />,
+      color: '#52c41a',
+      description: 'View detailed analytics and financial reports',
+      action: () => navigate('/admin/analytics-financial')
+    },
+    {
+      title: 'Apartment Inquiries',
+      icon: <FileAddOutlined />,
+      color: '#faad14',
+      description: 'Manage apartment listings and inquiries',
+      action: () => navigate('/admin/apartments-inquiries')
+    },
+    {
+      title: 'News & Blog',
+      icon: <EditOutlined />,
+      color: '#13c2c2',
+      description: 'Manage news articles and blog posts',
+      action: () => navigate('/admin/news-blog')
+    },
+    {
+      title: 'Marketing',
+      icon: <StarOutlined />,
+      color: '#eb2f96',
+      description: 'Manage marketing campaigns and promotions',
+      action: () => navigate('/marketing')
+    },
+    {
+      title: 'ChatSpot',
+      icon: <MessageOutlined />,
+      color: '#722ed1',
+      description: 'Monitor and manage chat communications',
+      action: () => navigate('/ChatSpot')
+    },
+    {
+      title: 'Agent Dashboard',
+      icon: <UserOutlined />,
+      color: '#52c41a',
+      description: 'Access agent-specific dashboard',
+      action: () => navigate('/agent-dashboard')
+    },
+    {
+      title: 'Agent Management',
+      icon: <TeamOutlined />,
+      color: '#f5222d',
+      description: 'Manage agents, salaries, and performance',
+      action: () => navigate('/admin/agent-management')
+    },
+    {
+      title: 'Furniture Vendor Dashboard',
+      icon: <ShoppingOutlined />,
+      color: '#fa8c16',
+      description: 'Manage furniture vendors and inventory',
+      action: () => navigate('/furniture-vendor/dashboard')
+    },
+    {
+      title: 'Applied Apartments',
+      icon: <FileAddOutlined />,
+      color: '#52c41a',
+      description: 'View and manage apartment applications',
+      action: () => navigate('/admin/applied-apartments')
+    }
+  ];
+
+  return (
+    <Layout className="admin-dashboard" style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }}>
+      <Header style={{ 
+        background: 'rgba(255, 255, 255, 0.95)', 
+        padding: '0 32px', 
+        boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        backdropFilter: 'blur(10px)',
+        borderBottom: '1px solid rgba(255,255,255,0.2)'
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center' }}>
+          <div style={{ 
+            width: 40, 
+            height: 40, 
+            background: 'linear-gradient(135deg, #1890ff, #722ed1)', 
+            borderRadius: 8, 
+            display: 'flex', 
+            alignItems: 'center', 
+            justifyContent: 'center', 
+            marginRight: 16 
+          }}>
+            <HomeOutlined style={{ color: '#fff', fontSize: 20 }} />
+          </div>
+          <Title level={3} style={{ margin: 0, background: 'linear-gradient(135deg, #1890ff, #722ed1)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+            SeaHome Net Admin Dashboard
+          </Title>
+        </div>
+        <Space size="large">
+          <Button 
+            type="primary"
+            icon={<PlusOutlined />}
+            onClick={() => navigate('/list-property')}
+            style={{ 
+              borderRadius: 8,
+              background: 'linear-gradient(135deg, #52c41a, #73d13d)',
+              border: 'none',
+              boxShadow: '0 4px 12px rgba(82, 196, 26, 0.3)',
+              height: 40,
+              fontWeight: 600
+            }}
+          >
+            List New Apartment
+          </Button>
+          <Badge count={5} size="small">
+            <Button 
+              type="text" 
+              icon={<BellOutlined />} 
+              size="large" 
+              style={{ 
+                borderRadius: 8,
+                width: 48,
+                height: 48,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center'
+              }}
+            />
+          </Badge>
+          <Avatar 
+            size="large" 
+            icon={<UserOutlined />} 
+            style={{ 
+              background: 'linear-gradient(135deg, #1890ff, #722ed1)',
+              border: '2px solid rgba(255,255,255,0.3)'
+            }}
+          />
+        </Space>
+      </Header>
+
+      <Layout style={{ padding: '24px', background: 'transparent' }}>
+        <Sider width={300} style={{ 
+          background: 'rgba(255, 255, 255, 0.95)', 
+          borderRadius: 16, 
+          boxShadow: '0 8px 32px rgba(0,0,0,0.1)',
+          backdropFilter: 'blur(10px)',
+          border: '1px solid rgba(255,255,255,0.2)',
+          marginRight: 24
+        }}>
+          <div style={{ padding: '32px 24px' }}>
+            <Title level={4} style={{ 
+              marginBottom: 32, 
+              textAlign: 'center',
+              background: 'linear-gradient(135deg, #1890ff, #722ed1)', 
+              WebkitBackgroundClip: 'text', 
+              WebkitTextFillColor: 'transparent'
+            }}>
+              Quick Actions
+            </Title>
+            <div style={{ display: 'grid', gap: 16 }}>
+              {quickActions.map((action, index) => (
+                <Card
+                  key={index}
+                  hoverable
+                  style={{ 
+                    borderRadius: 12,
+                    border: 'none',
+                    boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
+                    background: 'linear-gradient(135deg, rgba(255,255,255,0.9), rgba(255,255,255,0.7))',
+                    backdropFilter: 'blur(10px)',
+                    cursor: 'pointer',
+                    transition: 'all 0.3s ease'
+                  }}
+                  bodyStyle={{ padding: '20px' }}
+                  onClick={action.action}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', marginBottom: 8 }}>
+                    <div style={{ 
+                      width: 40, 
+                      height: 40, 
+                      borderRadius: 10, 
+                      background: action.color, 
+                      display: 'flex', 
+                      alignItems: 'center', 
+                      justifyContent: 'center',
+                      marginRight: 12
+                                         }}>
+                       <div style={{ color: '#fff', fontSize: 18 }}>
+                         {action.icon}
+                       </div>
+                     </div>
+                    <Title level={5} style={{ margin: 0, color: '#1f1f1f' }}>
+                      {action.title}
+                    </Title>
+                  </div>
+                  <Text type="secondary" style={{ fontSize: 12, lineHeight: 1.4 }}>
+                    {action.description}
+                  </Text>
+                </Card>
+              ))}
+            </div>
+          </div>
+        </Sider>
+
+        <Content style={{ 
+          background: 'rgba(255, 255, 255, 0.95)', 
+          borderRadius: 16, 
+          boxShadow: '0 8px 32px rgba(0,0,0,0.1)',
+          backdropFilter: 'blur(10px)',
+          border: '1px solid rgba(255,255,255,0.2)',
+          padding: 0,
+          overflow: 'hidden'
+        }}>
+          <Tabs
+            defaultActiveKey="overview"
+            style={{ padding: '24px' }}
+            tabBarStyle={{ 
+              marginBottom: 24,
+              background: 'rgba(255,255,255,0.8)',
+              borderRadius: 12,
+              padding: '8px',
+              backdropFilter: 'blur(10px)'
+            }}
+            items={[
+              {
+                key: 'overview',
+                label: (
+                  <span style={{ 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    gap: 8,
+                    fontWeight: 500
+                  }}>
+                    <BarChartOutlined />
+                    Overview
+                  </span>
+                ),
+                children: (
+                  <div style={{ padding: '0 8px' }}>
+                    {/* System Health Alert */}
+                    <Alert
+                      message="System Notice"
+                      description="Database performance is running at 87.5%. Consider optimization for better performance."
+                      type="warning"
+                      showIcon
+                      style={{ 
+                        marginBottom: 24,
+                        borderRadius: 12,
+                        background: 'rgba(255, 193, 7, 0.1)',
+                        border: '1px solid rgba(255, 193, 7, 0.3)'
+                      }}
+                      action={
+                        <Button size="small" type="link" style={{ color: '#faad14' }}>
+                          View Details
+                        </Button>
+                      }
+                    />
+
+                    {/* Dashboard Metrics */}
+                    <Row gutter={[24, 24]} style={{ marginBottom: 32 }}>
+                      {dashboardMetrics.map((metric, index) => (
+                        <Col xs={24} sm={12} lg={6} key={index}>
+                          <Card 
+                            style={{ 
+                              borderRadius: 16, 
+                              boxShadow: '0 8px 24px rgba(0,0,0,0.1)',
+                              background: 'linear-gradient(135deg, rgba(255,255,255,0.9), rgba(255,255,255,0.7))',
+                              backdropFilter: 'blur(10px)',
+                              border: '1px solid rgba(255,255,255,0.2)',
+                              overflow: 'hidden',
+                              position: 'relative'
+                            }}
+                            bodyStyle={{ padding: '24px' }}
+                          >
+                            <div style={{ 
+                              position: 'absolute', 
+                              top: 0, 
+                              left: 0, 
+                              right: 0, 
+                              height: 4, 
+                              background: `linear-gradient(90deg, ${metric.color}, ${metric.color}88)` 
+                            }} />
+                            <Statistic
+                              title={
+                                <span style={{ 
+                                  fontSize: 14, 
+                                  color: '#666',
+                                  fontWeight: 500
+                                }}>
+                                  {metric.title}
+                                </span>
+                              }
+                              value={metric.value}
+                              prefix={
+                                <div style={{ 
+                                  width: 48, 
+                                  height: 48, 
+                                  borderRadius: 12, 
+                                  background: `${metric.color}15`, 
+                                  display: 'flex', 
+                                  alignItems: 'center', 
+                                  justifyContent: 'center',
+                                  marginRight: 12
+                                                                 }}>
+                                   <div style={{ color: metric.color, fontSize: 20 }}>
+                                     {metric.prefix}
+                                   </div>
+                                 </div>
+                              }
+                              suffix={metric.suffix}
+                              valueStyle={{ 
+                                color: metric.color, 
+                                fontSize: 28, 
+                                fontWeight: 'bold',
+                                marginTop: 8
+                              }}
+                            />
+                            {metric.trend && (
+                              <div style={{ 
+                                marginTop: 16, 
+                                padding: '12px 16px',
+                                background: metric.trend === 'up' ? 'rgba(82, 196, 26, 0.1)' : 'rgba(255, 77, 79, 0.1)',
+                                borderRadius: 8,
+                                border: `1px solid ${metric.trend === 'up' ? 'rgba(82, 196, 26, 0.3)' : 'rgba(255, 77, 79, 0.3)'}`
+                              }}>
+                                <Space>
+                                  {metric.trend === 'up' ? (
+                                    <ArrowUpOutlined style={{ color: '#52c41a' }} />
+                                  ) : (
+                                    <ArrowDownOutlined style={{ color: '#ff4d4f' }} />
+                                  )}
+                                  <Text style={{ 
+                                    color: metric.trend === 'up' ? '#52c41a' : '#ff4d4f',
+                                    fontSize: 13,
+                                    fontWeight: 500
+                                  }}>
+                                    {metric.trendValue}% from last month
+                                  </Text>
+                                </Space>
+                              </div>
+                            )}
+                          </Card>
+                        </Col>
+                      ))}
+                    </Row>
+
+                    <Row gutter={[24, 24]}>
+                      {/* Recent Activity */}
+                      <Col xs={24} lg={16}>
+                        <Card 
+                          title={
+                            <Space>
+                              <BellOutlined style={{ color: '#1890ff' }} />
+                              <span style={{ fontWeight: 600, fontSize: 16 }}>Recent Activity</span>
+                            </Space>
+                          }
+                          style={{ 
+                            borderRadius: 16, 
+                            boxShadow: '0 8px 24px rgba(0,0,0,0.1)',
+                            background: 'linear-gradient(135deg, rgba(255,255,255,0.9), rgba(255,255,255,0.7))',
+                            backdropFilter: 'blur(10px)',
+                            border: '1px solid rgba(255,255,255,0.2)'
+                          }}
+                          extra={
+                            <Button type="link" style={{ color: '#1890ff', fontWeight: 500 }}>
+                              View All
+                            </Button>
+                          }
+                        >
+                          <List
+                            dataSource={recentActivities}
+                            renderItem={(item) => (
+                              <List.Item>
+                                <List.Item.Meta
+                                  avatar={
+                                    <Avatar icon={getActivityIcon(item.type)} />
+                                  }
+                                  title={
+                                    <Space>
+                                      <Text strong>{item.action}</Text>
+                                      {getStatusTag(item.status)}
+                                    </Space>
+                                  }
+                                  description={
+                                    <Space direction="vertical" size={0}>
+                                      <Text type="secondary">by {item.user}</Text>
+                                      <Text type="secondary" style={{ fontSize: 12 }}>
+                                        {item.timestamp}
+                                      </Text>
+                                    </Space>
+                                  }
+                                />
+                              </List.Item>
+                            )}
+                          />
+                        </Card>
+                      </Col>
+
+                      {/* System Health */}
+                      <Col xs={24} lg={8}>
+                        <Card 
+                          title={
+                            <Space>
+                              <SettingOutlined style={{ color: '#52c41a' }} />
+                              <span style={{ fontWeight: 600, fontSize: 16 }}>System Health</span>
+                            </Space>
+                          }
+                          style={{ 
+                            borderRadius: 16, 
+                            boxShadow: '0 8px 24px rgba(0,0,0,0.1)',
+                            background: 'linear-gradient(135deg, rgba(255,255,255,0.9), rgba(255,255,255,0.7))',
+                            backdropFilter: 'blur(10px)',
+                            border: '1px solid rgba(255,255,255,0.2)'
+                          }}
+                        >
+                          <Space direction="vertical" style={{ width: '100%' }} size="large">
+                            {systemHealth.map((health, index) => (
+                              <div key={index}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
+                                  <Text>{health.metric}</Text>
+                                  {getHealthStatus(health.status)}
+                                </div>
+                                <Progress 
+                                  percent={health.value} 
+                                  strokeColor={health.color}
+                                  showInfo={false}
+                                  size="small"
+                                />
+                                <Text type="secondary" style={{ fontSize: 12 }}>
+                                  {health.value}%
+                                </Text>
+                              </div>
+                            ))}
+                          </Space>
+                        </Card>
+                      </Col>
+                    </Row>
+
+                    {/* Quick Stats Table */}
+                    <Row gutter={[24, 24]} style={{ marginTop: 32 }}>
+                      <Col span={24}>
+                        <Card 
+                          title={
+                            <span style={{ fontWeight: 600, fontSize: 16 }}>
+                              Platform Overview
+                            </span>
+                          }
+                          style={{ 
+                            borderRadius: 16, 
+                            boxShadow: '0 8px 24px rgba(0,0,0,0.1)',
+                            background: 'linear-gradient(135deg, rgba(255,255,255,0.9), rgba(255,255,255,0.7))',
+                            backdropFilter: 'blur(10px)',
+                            border: '1px solid rgba(255,255,255,0.2)'
+                          }}
+                        >
+                          <Row gutter={[24, 24]}>
+                            <Col xs={24} sm={12} md={6}>
+                              <div style={{ textAlign: 'center', padding: '20px' }}>
+                                <Title level={2} style={{ color: '#1890ff', margin: 0 }}>1,247</Title>
+                                <Text type="secondary">Total Apartments</Text>
+                              </div>
+                            </Col>
+                            <Col xs={24} sm={12} md={6}>
+                              <div style={{ textAlign: 'center', padding: '20px' }}>
+                                <Title level={2} style={{ color: '#52c41a', margin: 0 }}>892</Title>
+                                <Text type="secondary">Active Listings</Text>
+                              </div>
+                            </Col>
+                            <Col xs={24} sm={12} md={6}>
+                              <div style={{ textAlign: 'center', padding: '20px' }}>
+                                <Title level={2} style={{ color: '#faad14', margin: 0 }}>156</Title>
+                                <Text type="secondary">Pending Inquiries</Text>
+                              </div>
+                            </Col>
+                            <Col xs={24} sm={12} md={6}>
+                              <div style={{ textAlign: 'center', padding: '20px' }}>
+                                <Title level={2} style={{ color: '#722ed1', margin: 0 }}>¥28.5M</Title>
+                                <Text type="secondary">Monthly Revenue</Text>
+                              </div>
+                            </Col>
+                          </Row>
+                        </Card>
+                      </Col>
+                    </Row>
+                  </div>
+                )
+              },
+              {
+                key: 'properties',
+                label: (
+                  <span style={{ 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    gap: 8,
+                    fontWeight: 500
+                  }}>
+                    <HomeOutlined />
+                    All Properties
+                  </span>
+                ),
+                children: (
+                  <div style={{ padding: '0 8px' }}>
+                    <Card 
+                      title={
+                        <Space>
+                          <HomeOutlined style={{ color: '#1890ff' }} />
+                          <span style={{ fontWeight: 600, fontSize: 16 }}>
+                            All Properties ({properties.length})
+                          </span>
+                        </Space>
+                      }
+                      style={{ 
+                        borderRadius: 16, 
+                        boxShadow: '0 8px 24px rgba(0,0,0,0.1)',
+                        background: 'linear-gradient(135deg, rgba(255,255,255,0.9), rgba(255,255,255,0.7))',
+                        backdropFilter: 'blur(10px)',
+                        border: '1px solid rgba(255,255,255,0.2)'
+                      }}
+                      extra={
+                        <Space>
+                          <Button 
+                            type="primary" 
+                            icon={<PlusOutlined />}
+                            style={{ 
+                              borderRadius: 8,
+                              background: 'linear-gradient(135deg, #1890ff, #722ed1)',
+                              border: 'none',
+                              boxShadow: '0 4px 12px rgba(24, 144, 255, 0.3)'
+                            }}
+                          >
+                            Add Property
+                          </Button>
+                        </Space>
+                      }
+                    >
+                      <Table
+                        dataSource={properties}
+                        columns={propertyColumns}
+                        rowKey="_id"
+                        pagination={{
+                          pageSize: 10,
+                          showSizeChanger: true,
+                          showQuickJumper: true,
+                          showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} properties`,
+                        }}
+                        scroll={{ x: 1200 }}
+                        loading={loading}
+                      />
+                    </Card>
+                  </div>
+                )
+              }
+            ]}
+          />
+        </Content>
+      </Layout>
+
+      {/* Property Details Modal */}
+      <Modal
+        title={
+          <Space>
+            <HomeOutlined />
+            <span>Property Details</span>
+          </Space>
+        }
+        open={propertyModalVisible}
+        onCancel={() => setPropertyModalVisible(false)}
+        footer={[
+          <Button key="close" onClick={() => setPropertyModalVisible(false)}>
+            Close
+          </Button>,
+          <Button key="edit" type="primary">
+            Edit Property
+          </Button>
+        ]}
+        width={800}
+        centered
+      >
+        {selectedProperty && (
+          <div>
+            {/* Property Images */}
+            <div style={{ marginBottom: 24 }}>
+              <Image.PreviewGroup>
+                <div style={{ display: 'flex', gap: 8, overflowX: 'auto' }}>
+                  {selectedProperty.images.map((image, index) => (
+                    <Image
+                      key={index}
+                      width={120}
+                      height={80}
+                      src={image}
+                      style={{ objectFit: 'cover', borderRadius: 4 }}
+                    />
+                  ))}
+                </div>
+              </Image.PreviewGroup>
+            </div>
+
+            {/* Property Information */}
+            <Descriptions title="Property Information" bordered column={2}>
+              <Descriptions.Item label="Title" span={2}>
+                {selectedProperty.title}
+              </Descriptions.Item>
+              <Descriptions.Item label="Description" span={2}>
+                {selectedProperty.description}
+              </Descriptions.Item>
+              <Descriptions.Item label="Rent">
+                ¥{selectedProperty.rent.toLocaleString()}
+              </Descriptions.Item>
+              <Descriptions.Item label="Location">
+                {selectedProperty.location}
+              </Descriptions.Item>
+              <Descriptions.Item label="Layout">
+                {selectedProperty.layout}
+              </Descriptions.Item>
+              <Descriptions.Item label="Size">
+                {selectedProperty.size} sqm
+              </Descriptions.Item>
+              <Descriptions.Item label="Status">
+                <Tag color={getPropertyStatusColor(selectedProperty.status)}>
+                  {selectedProperty.status.charAt(0).toUpperCase() + selectedProperty.status.slice(1)}
+                </Tag>
+              </Descriptions.Item>
+              <Descriptions.Item label="Featured">
+                <Tag color={selectedProperty.isFeatured ? 'green' : 'default'}>
+                  {selectedProperty.isFeatured ? 'Yes' : 'No'}
+                </Tag>
+              </Descriptions.Item>
+              <Descriptions.Item label="Furnished">
+                <Tag color={selectedProperty.furnished ? 'green' : 'default'}>
+                  {selectedProperty.furnished ? 'Yes' : 'No'}
+                </Tag>
+              </Descriptions.Item>
+              <Descriptions.Item label="Pet Friendly">
+                <Tag color={selectedProperty.petFriendly ? 'green' : 'default'}>
+                  {selectedProperty.petFriendly ? 'Yes' : 'No'}
+                </Tag>
+              </Descriptions.Item>
+              <Descriptions.Item label="Visa Friendly">
+                <Tag color={selectedProperty.visaFriendly ? 'green' : 'default'}>
+                  {selectedProperty.visaFriendly ? 'Yes' : 'No'}
+                </Tag>
+              </Descriptions.Item>
+              <Descriptions.Item label="No Guarantor">
+                <Tag color={selectedProperty.noGuarantor ? 'green' : 'default'}>
+                  {selectedProperty.noGuarantor ? 'Yes' : 'No'}
+                </Tag>
+              </Descriptions.Item>
+            </Descriptions>
+
+            {/* Company Information */}
+            <Descriptions title="Company Information" bordered column={2} style={{ marginTop: 24 }}>
+              <Descriptions.Item label="Company Name">
+                {typeof selectedProperty.company === 'object' && selectedProperty.company !== null
+                  ? selectedProperty.company.name
+                  : typeof selectedProperty.company === 'string'
+                  ? selectedProperty.company
+                  : 'SeaHome Net'}
+              </Descriptions.Item>
+              <Descriptions.Item label="Email">
+                {typeof selectedProperty.company === 'object' && selectedProperty.company !== null
+                  ? selectedProperty.company.email
+                  : 'info@seahome.com'}
+              </Descriptions.Item>
+            </Descriptions>
+
+            {/* Dates */}
+            <Descriptions title="Timeline" bordered column={2} style={{ marginTop: 24 }}>
+              <Descriptions.Item label="Created">
+                {selectedProperty.createdAt}
+              </Descriptions.Item>
+              <Descriptions.Item label="Last Updated">
+                {selectedProperty.updatedAt}
+              </Descriptions.Item>
+            </Descriptions>
+          </div>
+        )}
+      </Modal>
+
+
+    </Layout>
+  );
+};
+
+export default AdminDashboard; 

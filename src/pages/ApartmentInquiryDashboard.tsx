@@ -1,0 +1,1711 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  Layout, 
+  Row, 
+  Col, 
+  Card, 
+  Table, 
+  Button, 
+  Space, 
+  Typography, 
+  Tag, 
+  Input, 
+  Select, 
+  Modal, 
+  Form, 
+  Upload, 
+  Progress, 
+  Badge, 
+  Avatar, 
+  List, 
+  Divider,
+  Tabs,
+  Tooltip,
+  Popconfirm,
+  message,
+  DatePicker,
+  Rate,
+  Drawer,
+  Timeline,
+  Statistic,
+  Dropdown,
+  Menu,
+  Alert
+} from 'antd';
+import { useNavigate, Link } from 'react-router-dom';
+import { 
+  HomeOutlined, 
+  UserOutlined, 
+  MessageOutlined, 
+  PlusOutlined,
+  SearchOutlined,
+  EditOutlined,
+  DeleteOutlined,
+  EyeOutlined,
+  ImportOutlined,
+  ExportOutlined,
+  MailOutlined,
+  PhoneOutlined,
+  CalendarOutlined,
+  StarOutlined,
+  CheckCircleOutlined,
+  CheckOutlined,
+  ClockCircleOutlined,
+  ExclamationCircleOutlined,
+  FilterOutlined,
+  ReloadOutlined,
+  DownloadOutlined,
+  UploadOutlined,
+  SendOutlined,
+  HistoryOutlined,
+  BarChartOutlined,
+  DollarOutlined,
+  EnvironmentOutlined,
+  UserAddOutlined,
+  FlagOutlined,
+  MergeCellsOutlined,
+  FileTextOutlined,
+  PlayCircleOutlined,
+  QuestionCircleOutlined,
+  SafetyOutlined,
+  GlobalOutlined
+} from '@ant-design/icons';
+import apartmentService from '../services/apartmentService';
+import propertyRequestService from '../services/propertyRequestService';
+import appointmentService, { Appointment } from '../services/appointmentService';
+
+import { useAuth } from '../contexts/AuthContext';
+
+const { Title, Text, Paragraph } = Typography;
+const { Header, Content, Sider } = Layout;
+const { Option } = Select;
+const { TextArea } = Input;
+const { RangePicker } = DatePicker;
+
+interface PropertyRequest {
+  _id: string;
+  customerId: string;
+  customerName: string;
+  customerEmail: string;
+  seahomeEmail?: string; // SeaHome Net email address
+  requestDate: string;
+  status: 'pending' | 'in-progress' | 'completed' | 'cancelled';
+  rentBudget: number;
+  initialCost: number;
+  residents: number;
+  moveInDate: string;
+  layout: string;
+  japaneseLevel: string;
+  visaType: string;
+  city: string;
+  station?: string;
+  additionalNotes?: string;
+  assignedAgent?: string;
+  responseMessage?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface Communication {
+  id: string;
+  type: 'email' | 'sms' | 'phone' | 'note';
+  content: string;
+  timestamp: string;
+  agent: string;
+  status: 'sent' | 'delivered' | 'read' | 'failed';
+}
+
+const ApartmentInquiryDashboard: React.FC = () => {
+  const navigate = useNavigate();
+  const { user, isAuthenticated, loading: authLoading } = useAuth();
+  const [propertyRequests, setPropertyRequests] = useState<PropertyRequest[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [selectedRequest, setSelectedRequest] = useState<PropertyRequest | null>(null);
+  const [requestDrawerVisible, setRequestDrawerVisible] = useState(false);
+
+  // Load data on component mount
+  useEffect(() => {
+    console.log('🔄 Loading Apartment Inquiry Dashboard data...');
+    console.log('🔐 Auth state:', { isAuthenticated, user, authLoading });
+    
+    // Only load auth-required data if user is authenticated
+    if (isAuthenticated && user && !authLoading) {
+      console.log('✅ User authenticated, loading all data...');
+      loadPropertyRequests();
+      loadAppointments();
+    } else {
+      console.log('⚠️ User not authenticated, loading only public data...');
+    }
+  }, [isAuthenticated, user, authLoading]);
+
+  // Handle authentication errors
+  const handleAuthError = (error: any) => {
+    console.error('🔐 Authentication error:', error);
+    if (error?.response?.status === 401 || error?.message?.includes('Invalid or expired token')) {
+      message.error('Your session has expired. Please log in again.');
+      // Don't reload, let AdminRoute handle the redirect
+    }
+  };
+
+  const loadPropertyRequests = async () => {
+    setLoading(true);
+    try {
+      console.log('🔄 Loading property requests...');
+      console.log('🔑 Token check:', localStorage.getItem('seahome_token') ? 'Present' : 'Missing');
+      const response = await propertyRequestService.getAllPropertyRequests();
+      console.log('📊 Property requests response:', response);
+      
+      if (response.success) {
+        setPropertyRequests(response.data || []);
+        console.log('✅ Property requests loaded successfully:', response.data?.length || 0, 'requests');
+      } else {
+        console.error('❌ Failed to load property requests:', response.message);
+        
+        // Check if re-authentication is required
+        if (response.requiresReauth) {
+          console.log('❌ Re-authentication required');
+          message.error('Your session has expired. Please log in again.');
+          // Don't reload, let AdminRoute handle the redirect
+          return;
+        }
+        
+        // Don't show error message for auth issues, just log it
+        if (response.message?.includes('401') || response.message?.includes('Unauthorized')) {
+          console.log('⚠️ Property requests require authentication');
+        } else {
+          message.error(`Failed to load property requests: ${response.message}`);
+        }
+      }
+    } catch (error: any) {
+      console.error('❌ Error loading property requests:', error);
+      // Don't show error message for auth issues, just log it
+      if (error?.response?.status === 401) {
+        console.log('⚠️ Property requests require authentication');
+      } else {
+        handleAuthError(error);
+        message.error('Failed to load property requests. Please check your connection and try again.');
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadAppointments = async () => {
+    setLoadingAppointments(true);
+    try {
+      const response = await appointmentService.getAllAppointments();
+      if (response.success) {
+        setAppointments(response.data || []);
+        console.log('✅ Loaded appointments:', response.data);
+      } else {
+        console.error('❌ Failed to load appointments:', response.message);
+        
+        // Check if re-authentication is required
+        if (response.requiresReauth) {
+          message.error('Your session has expired. Please log in again.');
+          // Don't reload, let AdminRoute handle the redirect
+          return;
+        }
+        
+        // Don't show error message for auth issues, just log it
+        if (response.message?.includes('401') || response.message?.includes('Unauthorized')) {
+          console.log('⚠️ Appointments require authentication');
+        } else {
+          message.error(`Failed to load appointments: ${response.message}`);
+        }
+      }
+    } catch (error: any) {
+      console.error('Error loading appointments:', error);
+      // Don't show error message for auth issues, just log it
+      if (error?.response?.status === 401) {
+        console.log('⚠️ Appointments require authentication');
+      } else {
+        handleAuthError(error);
+      }
+    } finally {
+      setLoadingAppointments(false);
+    }
+  };
+
+  const handleViewRequest = (request: PropertyRequest) => {
+    setSelectedRequest(request);
+    setRequestDrawerVisible(true);
+  };
+
+  const [emailModalVisible, setEmailModalVisible] = useState(false);
+  const [assignModalVisible, setAssignModalVisible] = useState(false);
+  
+  const [selectedRequestForAction, setSelectedRequestForAction] = useState<PropertyRequest | null>(null);
+  const [emailForm] = Form.useForm();
+  const [assignForm] = Form.useForm();
+  const [attachments, setAttachments] = useState<Array<{ file: File; name: string; size: number }>>([]);
+  const [isMergingPdf, setIsMergingPdf] = useState(false);
+  const [mergePdfModalVisible, setMergePdfModalVisible] = useState(false);
+  const [mergePdfFiles, setMergePdfFiles] = useState<Array<{ file: File; name: string; size: number }>>([]);
+  const [isMergingStandalonePdf, setIsMergingStandalonePdf] = useState(false);
+  
+  // Delete functionality states
+  const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
+  const [selectedVisitRowKeys, setSelectedVisitRowKeys] = useState<React.Key[]>([]);
+
+  const [deleteModalVisible, setDeleteModalVisible] = useState(false);
+  const [deleteConfirmLoading, setDeleteConfirmLoading] = useState(false);
+  const [itemToDelete, setItemToDelete] = useState<PropertyRequest | null>(null);
+  const [processingRequests, setProcessingRequests] = useState<Set<string>>(new Set());
+  
+  // Visit requests (appointments) states
+  const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [loadingAppointments, setLoadingAppointments] = useState(false);
+  const [activeTab, setActiveTab] = useState('property-requests');
+
+  const handleSendEmail = (request: PropertyRequest) => {
+    setSelectedRequestForAction(request);
+    setEmailModalVisible(true);
+    setAttachments([]); // Reset attachments when opening modal
+    
+    // Prefer SeaHome email if available, otherwise use regular email
+    const recipientEmail = request.seahomeEmail || request.customerEmail;
+    
+    console.log('🔍 Property request data for email:', {
+      customerId: request.customerId,
+      customerName: request.customerName,
+      customerEmail: request.customerEmail,
+      seahomeEmail: request.seahomeEmail,
+      requestId: request._id
+    });
+    
+    emailForm.setFieldsValue({
+      to: recipientEmail,
+      subject: `Property Request Update - ${request.customerName}`,
+      message: `Dear ${request.customerName},\n\nThank you for your property request. We are currently processing your application.\n\nBest regards,\nSeaHome Net Team`,
+      customerId: request.customerId,
+      customerName: request.customerName,
+      requestId: request._id
+    });
+  };
+
+  const handleAssignAgent = (request: PropertyRequest) => {
+    setSelectedRequestForAction(request);
+    setAssignModalVisible(true);
+    assignForm.setFieldsValue({
+      requestId: request._id,
+      customerName: request.customerName,
+      agentName: request.assignedAgent || ''
+    });
+  };
+
+  const handleEmailSubmit = async (values: any) => {
+    try {
+      const token = localStorage.getItem('seahome_token');
+      if (!token) {
+        message.error('Authentication required. Please log in again.');
+        return;
+      }
+
+      console.log('📧 Sending email with data:', {
+        recipientId: values.customerId,
+        recipientType: 'user',
+        subject: values.subject,
+        message: values.message,
+        messageType: 'email',
+        category: 'property_request',
+        priority: 'medium',
+        relatedRequestId: values.requestId,
+        attachments: attachments.length
+      });
+
+      // Prepare form data for file upload
+      const formData = new FormData();
+      formData.append('recipientId', values.customerId);
+      formData.append('recipientType', 'user');
+      formData.append('subject', values.subject);
+      formData.append('message', values.message);
+      formData.append('messageType', 'email');
+      formData.append('category', 'property_request');
+      formData.append('priority', 'medium');
+      formData.append('relatedRequestId', values.requestId);
+
+      // Add attachments
+      console.log('🔍 Adding attachments to FormData:', attachments);
+      console.log('🔍 Attachments length:', attachments.length);
+      
+      attachments.forEach((attachment, index) => {
+        console.log('🔍 Adding attachment', index, ':', {
+          name: attachment.name,
+          size: attachment.size,
+          type: attachment.file?.type || 'unknown',
+          lastModified: attachment.file?.lastModified || 'unknown'
+        });
+        
+        // Check if file is valid
+        if (!attachment.file || attachment.file.size === 0) {
+          console.error('❌ Invalid file:', attachment);
+          message.error(`File ${attachment.name} is invalid or empty`);
+          return;
+        }
+        
+        formData.append(`attachments`, attachment.file);
+      });
+      
+      // Log FormData contents
+      console.log('🔍 FormData entries:');
+      const entries = Array.from(formData.entries());
+      entries.forEach(([key, value]) => {
+        if (value instanceof File) {
+          console.log('  ', key, ':', {
+            name: value.name,
+            size: value.size,
+            type: value.type
+          });
+        } else {
+          console.log('  ', key, ':', value);
+        }
+      });
+
+      // Send communication using the communication system
+      console.log('🔍 Sending request to:', 'http://localhost:5000/api/communications/send');
+      console.log('🔍 Request method: POST');
+      console.log('🔍 Authorization header present:', !!token);
+      
+      const response = await fetch('http://localhost:5000/api/communications/send', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          // Don't set Content-Type for FormData, let browser set it with boundary
+        },
+        body: formData,
+      });
+      
+      console.log('🔍 Response status:', response.status);
+      console.log('🔍 Response status text:', response.statusText);
+
+      if (response.ok) {
+        const responseData = await response.json();
+        console.log('✅ Email sent successfully:', responseData);
+        message.success(`Email sent successfully to ${values.to}${attachments.length > 0 ? ` with ${attachments.length} attachment(s)` : ''}`);
+        setEmailModalVisible(false);
+        emailForm.resetFields();
+        setAttachments([]);
+      } else {
+        const errorData = await response.json();
+        console.error('❌ Server error response:', errorData);
+        console.error('❌ Response status:', response.status);
+        console.error('❌ Response status text:', response.statusText);
+        message.error(errorData.message || `Failed to send email (${response.status})`);
+      }
+    } catch (error) {
+      console.error('❌ Error sending email:', error);
+      console.error('❌ Error type:', typeof error);
+      console.error('❌ Error message:', error instanceof Error ? error.message : 'Unknown error');
+      console.error('❌ Error stack:', error instanceof Error ? error.stack : 'No stack trace');
+      
+      if (error instanceof TypeError && error.message.includes('Failed to fetch')) {
+        message.error('Cannot connect to server. Please check if the backend is running.');
+      } else {
+        message.error('Failed to send email. Please try again.');
+      }
+    }
+  };
+
+  const handleAssignSubmit = async (values: any) => {
+    try {
+      // Here you would update the property request with the assigned agent
+      console.log('Assigning agent:', values);
+      message.success(`Agent ${values.agentName} assigned to ${values.customerName}`);
+      setAssignModalVisible(false);
+      assignForm.resetFields();
+      
+      // Update the local state to reflect the change
+      setPropertyRequests(prev => prev.map(req => 
+        req._id === values.requestId 
+          ? { ...req, assignedAgent: values.agentName }
+          : req
+      ));
+    } catch (error) {
+      message.error('Failed to assign agent');
+    }
+  };
+
+  const handleUpdateStatus = async (requestId: string, newStatus: string) => {
+    try {
+      console.log('🔍 Updating status for request:', requestId, 'to:', newStatus);
+
+      const response = await propertyRequestService.updatePropertyRequestStatus(requestId, newStatus);
+
+      if (response.success) {
+        console.log('✅ Request status updated successfully');
+        message.success(`Status updated to ${newStatus.replace('-', ' ')}`);
+        
+        // Update the local state immediately
+        setPropertyRequests(prev => 
+          prev.map(req => 
+            req._id === requestId 
+              ? { ...req, status: newStatus as 'pending' | 'in-progress' | 'completed' | 'cancelled' }
+              : req
+          )
+        );
+      } else {
+        console.error('❌ Error updating request status:', response);
+        message.error(response.message || 'Failed to update status');
+      }
+    } catch (error) {
+      console.error('❌ Error updating status:', error);
+      message.error('Failed to update status. Please try again.');
+    }
+  };
+
+  const handleRefresh = () => {
+    loadPropertyRequests();
+  };
+
+  const handleMergePdf = async () => {
+    if (attachments.length < 2) {
+      message.warning('Please select at least 2 PDF files to merge');
+      return;
+    }
+
+    setIsMergingPdf(true);
+    try {
+      // Create FormData for merging
+      const formData = new FormData();
+      attachments.forEach((attachment, index) => {
+        formData.append('files', attachment.file);
+      });
+
+      const token = localStorage.getItem('seahome_token');
+      if (!token) {
+        message.error('Authentication required. Please log in again.');
+        return;
+      }
+
+      console.log('🔍 Merging PDF files:', attachments.length);
+
+      const response = await fetch('http://localhost:5000/api/communications/merge-pdf', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+        body: formData,
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        console.log('✅ PDF merged successfully:', result);
+        
+        // Create a new merged file
+        const mergedFile = new File([result.data], 'merged-document.pdf', {
+          type: 'application/pdf'
+        });
+
+        // Replace attachments with the merged file
+        setAttachments([{
+          file: mergedFile,
+          name: 'merged-document.pdf',
+          size: mergedFile.size
+        }]);
+
+        message.success('PDF files merged successfully!');
+      } else {
+        const errorData = await response.json();
+        console.error('❌ Merge PDF error:', errorData);
+        message.error(errorData.message || 'Failed to merge PDF files');
+      }
+    } catch (error) {
+      console.error('❌ Error merging PDF:', error);
+      message.error('Failed to merge PDF files. Please try again.');
+    } finally {
+      setIsMergingPdf(false);
+    }
+  };
+
+  const handleStandaloneMergePdf = async () => {
+    if (mergePdfFiles.length < 2) {
+      message.warning('Please select at least 2 PDF files to merge');
+      return;
+    }
+
+    setIsMergingStandalonePdf(true);
+    try {
+      // Create FormData for merging
+      const formData = new FormData();
+      mergePdfFiles.forEach((file, index) => {
+        formData.append('files', file.file);
+      });
+
+      const token = localStorage.getItem('seahome_token');
+      if (!token) {
+        message.error('Authentication required. Please log in again.');
+        return;
+      }
+
+      console.log('🔍 Merging standalone PDF files:', mergePdfFiles.length);
+
+      const response = await fetch('http://localhost:5000/api/communications/merge-pdf', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+        body: formData,
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        console.log('✅ Standalone PDF merged successfully:', result);
+        
+        // Create a download link for the merged file
+        const mergedFile = new File([result.data], 'merged-document.pdf', {
+          type: 'application/pdf'
+        });
+
+        // Create download link
+        const url = URL.createObjectURL(mergedFile);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'merged-document.pdf';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+
+        message.success('PDF files merged successfully! Download started.');
+        setMergePdfModalVisible(false);
+        setMergePdfFiles([]);
+      } else {
+        const errorData = await response.json();
+        console.error('❌ Standalone merge PDF error:', errorData);
+        message.error(errorData.message || 'Failed to merge PDF files');
+      }
+    } catch (error) {
+      console.error('❌ Error merging standalone PDF:', error);
+      message.error('Failed to merge PDF files. Please try again.');
+    } finally {
+      setIsMergingStandalonePdf(false);
+    }
+  };
+
+  const handleStartProcessing = async (request: PropertyRequest) => {
+    if (request.status !== 'pending' && request.status !== 'in-progress') {
+      message.warning('Only pending or in-progress requests can be processed');
+      return;
+    }
+
+    setProcessingRequests(prev => new Set(prev).add(request._id));
+
+    try {
+      const token = localStorage.getItem('seahome_token');
+      if (!token) {
+        message.error('Authentication required. Please log in again.');
+        return;
+      }
+
+      console.log('🔍 Processing request:', request._id, 'Current status:', request.status);
+
+      // Only update status if it's pending
+      if (request.status === 'pending') {
+        const response = await propertyRequestService.updatePropertyRequestStatus(request._id, 'in-progress');
+
+        if (response.success) {
+          console.log('✅ Request status updated to in-progress');
+          message.success('Request status updated to in-progress! Redirecting to ChatSpot...');
+          
+          // Update the local state immediately
+          setPropertyRequests(prev => 
+            prev.map(req => 
+              req._id === request._id 
+                ? { ...req, status: 'in-progress' as const }
+                : req
+            )
+          );
+          
+          // Refresh the property requests to get updated data
+          await loadPropertyRequests();
+        } else {
+          console.error('❌ Error updating request status:', response);
+          message.error(response.message || 'Failed to update status');
+          return;
+        }
+      } else {
+        // If already in-progress, just show success message
+        message.success('Redirecting to ChatSpot...');
+      }
+      
+      // Navigate to ChatSpot after a short delay
+      setTimeout(() => {
+        // Ensure user is properly authenticated before navigating
+        const token = localStorage.getItem('seahome_token');
+        const user = localStorage.getItem('seahome_user');
+        
+        if (!token || !user) {
+          message.error('Authentication required. Please log in again.');
+          return;
+        }
+        
+        console.log('🔍 Navigating to ChatSpot with user data:', JSON.parse(user));
+        
+        // Pass customer information as URL parameters
+        const customerInfo: Record<string, string> = {
+          customerId: request.customerId,
+          customerName: request.customerName,
+          customerEmail: request.customerEmail,
+          requestId: request._id,
+          city: request.city,
+          status: request.status
+        };
+        
+        // Add seahomeEmail only if it exists
+        if (request.seahomeEmail) {
+          customerInfo.seahomeEmail = request.seahomeEmail;
+        }
+        
+        const queryParams = new URLSearchParams(customerInfo).toString();
+        navigate(`/ChatSpot?${queryParams}`);
+      }, 1500);
+      
+    } catch (error) {
+      console.error('❌ Error processing request:', error);
+      message.error('Failed to process request. Please try again.');
+    } finally {
+      setProcessingRequests(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(request._id);
+        return newSet;
+      });
+    }
+  };
+
+  // Delete functionality
+  const handleDeleteRequest = (request: PropertyRequest) => {
+    setItemToDelete(request);
+    setDeleteModalVisible(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!itemToDelete) return;
+
+    setDeleteConfirmLoading(true);
+    try {
+      await propertyRequestService.deletePropertyRequest(itemToDelete._id);
+      message.success('Request deleted successfully');
+      setDeleteModalVisible(false);
+      setItemToDelete(null);
+      loadPropertyRequests(); // Refresh the list
+    } catch (error) {
+      console.error('Error deleting request:', error);
+      message.error('Failed to delete request');
+    } finally {
+      setDeleteConfirmLoading(false);
+    }
+  };
+
+  const handleDeleteMultiple = async () => {
+    if (selectedRowKeys.length === 0) {
+      message.warning('Please select at least one request to delete');
+      return;
+    }
+
+    setDeleteConfirmLoading(true);
+    try {
+      const result = await propertyRequestService.deleteMultiplePropertyRequests(
+        selectedRowKeys.map(key => key.toString())
+      );
+      
+      if (result.successful > 0) {
+        message.success(`Successfully deleted ${result.successful} request(s)`);
+        if (result.failed > 0) {
+          message.warning(`${result.failed} request(s) failed to delete`);
+        }
+      } else {
+        message.error('Failed to delete any requests');
+      }
+      
+      setSelectedRowKeys([]);
+      loadPropertyRequests(); // Refresh the list
+    } catch (error) {
+      console.error('Error deleting multiple requests:', error);
+      message.error('Failed to delete requests');
+    } finally {
+      setDeleteConfirmLoading(false);
+    }
+  };
+
+  const handleDeleteMultipleVisits = async () => {
+    if (selectedVisitRowKeys.length === 0) {
+      message.warning('Please select at least one visit request to delete');
+      return;
+    }
+
+    setDeleteConfirmLoading(true);
+    try {
+      const result = await appointmentService.deleteMultipleAppointments(
+        selectedVisitRowKeys.map(key => key.toString())
+      );
+      
+      if (result.successful > 0) {
+        message.success(`Successfully deleted ${result.successful} visit request(s)`);
+        if (result.failed > 0) {
+          message.warning(`${result.failed} visit request(s) failed to delete`);
+        }
+      } else {
+        message.error('Failed to delete any visit requests');
+      }
+      
+      setSelectedVisitRowKeys([]);
+      loadAppointments(); // Refresh the list
+    } catch (error) {
+      console.error('Error deleting multiple visit requests:', error);
+      message.error('Failed to delete visit requests');
+    } finally {
+      setDeleteConfirmLoading(false);
+    }
+  };
+
+  const handleCustomerNameClick = (record: any) => {
+    // Redirect to application form with the exact data
+    const applicationData = {
+      apartmentId: record.id,
+      personalInfo: record.personalInfo || {},
+      employmentInfo: record.employmentInfo || {},
+      emergencyContactJapan: record.emergencyContactJapan || {},
+      emergencyContactHomeCountry: record.emergencyContactHomeCountry || {},
+      documents: record.documents || {}
+    };
+    
+    // Store the application data in localStorage for the form to use
+    localStorage.setItem('applicationFormData', JSON.stringify(applicationData));
+    
+    // Navigate to the application form
+    navigate(`/application-form?apartmentId=${record.id}&mode=view`);
+  };
+
+  const handleSendToCompany = (record: any) => {
+    console.log('🔍 Original record data:', record);
+    
+    // Store the application data for the company view
+    const applicationData = {
+      id: record.id,
+      customerName: record?.customerName || 'Unknown Customer',
+      customerEmail: record?.customerEmail || '',
+      apartmentTitle: record?.apartmentTitle || 'Unknown Apartment',
+      apartmentLocation: record?.apartmentLocation || '',
+      applicationDate: record?.applicationDate || '',
+      status: record?.status || 'pending',
+      rentAmount: record?.rentAmount || 0,
+      moveInDate: record?.moveInDate || '',
+      documents: record?.documents || [],
+      assignedAgent: record?.assignedAgent || '',
+      propertyRequestId: record?.propertyRequestId || '',
+      customerId: record?.customerId || '',
+      personalInfo: record.personalInfo || {},
+      employmentInfo: record.employmentInfo || {},
+      emergencyContactJapan: record.emergencyContactJapan || {},
+      emergencyContactHomeCountry: record.emergencyContactHomeCountry || {}
+    };
+    
+    console.log('🔍 Application data being stored:', applicationData);
+    localStorage.setItem('applicationFormData', JSON.stringify(applicationData));
+    
+    // Navigate to company application view
+    navigate(`/company-application/${record.id}`);
+  };
+
+  const handleSelectChange = (selectedRowKeys: React.Key[]) => {
+    setSelectedRowKeys(selectedRowKeys);
+  };
+
+  const handleVisitSelectChange = (selectedRowKeys: React.Key[]) => {
+    setSelectedVisitRowKeys(selectedRowKeys);
+  };
+
+  const rowSelection = {
+    selectedRowKeys,
+    onChange: handleSelectChange,
+  };
+
+  const visitRowSelection = {
+    selectedRowKeys: selectedVisitRowKeys,
+    onChange: handleVisitSelectChange,
+  };
+
+  const filteredRequests = propertyRequests.filter(request => {
+        const matchesSearch = (request?.customerName?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
+      (request?.customerEmail?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
+      (request?.seahomeEmail && request.seahomeEmail.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (request?.city?.toLowerCase() || '').includes(searchTerm.toLowerCase());
+    const matchesStatus = statusFilter === 'all' || request?.status === statusFilter;
+    return matchesSearch && matchesStatus;
+  });
+
+  // Show loading while authentication is being checked
+  if (authLoading) {
+    return (
+      <div style={{ 
+        display: 'flex', 
+        justifyContent: 'center', 
+        alignItems: 'center', 
+        height: '100vh',
+        fontSize: '16px',
+        color: '#666'
+      }}>
+        Loading...
+      </div>
+    );
+  }
+
+  return (
+    <Layout className="apartment-inquiry-dashboard" style={{ minHeight: '100vh', background: '#f0f2f5' }}>
+      <Header style={{ background: '#fff', padding: '0 24px', borderBottom: '1px solid #f0f0f0' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Title level={3} style={{ margin: 0 }}>Apartment Inquiries Dashboard</Title>
+          <Space>
+            <Button 
+              icon={<ReloadOutlined />} 
+              onClick={handleRefresh}
+              loading={loading || loadingAppointments}
+            >
+              Refresh
+            </Button>
+            <Button 
+              type="primary"
+              onClick={() => {
+                message.info('Refreshing authentication...');
+                loadPropertyRequests();
+                loadAppointments();
+              }}
+            >
+              Retry Data Load
+            </Button>
+          </Space>
+        </div>
+      </Header>
+
+      <Content style={{ margin: '24px', padding: 0 }}>
+        <Tabs
+          activeKey={activeTab}
+          onChange={setActiveTab}
+          items={[
+            {
+              key: 'property-requests',
+              label: (
+                <span>
+                  <FileTextOutlined />
+                  Property Requests ({filteredRequests.length}) {!isAuthenticated && <Tag color="orange">Login Required</Tag>}
+                </span>
+              ),
+              children: (
+                <div>
+                  {!isAuthenticated && (
+                    <Alert
+                      message="Authentication Required"
+                      description="Please log in as an admin user to view property requests."
+                      type="warning"
+                      showIcon
+                      style={{ marginBottom: 16 }}
+                    />
+                  )}
+                  <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
+                    <Col span={8}>
+                      <Input
+                        placeholder="Search requests..."
+                        prefix={<SearchOutlined />}
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                      />
+                    </Col>
+                    <Col span={8}>
+                      <Select
+                        placeholder="Filter by status"
+                        value={statusFilter}
+                        onChange={setStatusFilter}
+                        style={{ width: '100%' }}
+                      >
+                        <Option value="all">All Status</Option>
+                        <Option value="pending">Pending</Option>
+                        <Option value="in-progress">In Progress</Option>
+                        <Option value="completed">Completed</Option>
+                        <Option value="cancelled">Cancelled</Option>
+                      </Select>
+                    </Col>
+                    <Col span={8}>
+                      <Space>
+                        <Button icon={<MailOutlined />}>Send Email</Button>
+                        <Button icon={<UserAddOutlined />}>Assign Agent</Button>
+                        <Button icon={<ExportOutlined />}>Export</Button>
+                      </Space>
+                    </Col>
+                  </Row>
+
+                  <Table
+                    dataSource={filteredRequests}
+                    loading={loading}
+                    rowSelection={rowSelection}
+                    columns={[
+                      {
+                        title: 'Customer',
+                        key: 'customer',
+                        render: (_, record: PropertyRequest) => (
+                          <div>
+                            <div style={{ fontWeight: 'bold' }}>{record?.customerName || 'N/A'}</div>
+                            <div style={{ fontSize: '12px', color: '#666' }}>{record?.customerEmail || 'N/A'}</div>
+                            {record?.seahomeEmail && (
+                              <div style={{ fontSize: '12px', color: '#1890ff', fontWeight: '500' }}>
+                                <MailOutlined style={{ marginRight: '4px' }} />
+                                {record.seahomeEmail}
+                              </div>
+                            )}
+                            <div style={{ fontSize: '12px', color: '#666' }}>ID: {record?.customerId || 'N/A'}</div>
+                          </div>
+                        )
+                      },
+                      {
+                        title: 'Requirements',
+                        key: 'requirements',
+                        render: (_, record: PropertyRequest) => (
+                          <div>
+                            <div><DollarOutlined /> Budget: ¥{record?.rentBudget ? record.rentBudget.toLocaleString() : '0'}</div>
+                            <div><EnvironmentOutlined /> {record?.city || 'N/A'}</div>
+                            <div>Layout: {record?.layout || 'N/A'}</div>
+                            <div>Residents: {record?.residents || 'N/A'}</div>
+                          </div>
+                        )
+                      },
+                      {
+                        title: 'Move-in Date',
+                        dataIndex: 'moveInDate',
+                        key: 'moveInDate',
+                        render: (date: string) => date ? new Date(date).toLocaleDateString() : 'N/A'
+                      },
+                      {
+                        title: 'Status',
+                        dataIndex: 'status',
+                        key: 'status',
+                        render: (status: string, record: PropertyRequest) => (
+                          <Space>
+                            <Tag color={
+                              status === 'pending' ? 'blue' : 
+                              status === 'in-progress' ? 'orange' : 
+                              status === 'completed' ? 'green' : 'red'
+                            }>
+                              {status ? status.replace('-', ' ').charAt(0).toUpperCase() + status.slice(1) : 'Pending'}
+                            </Tag>
+                            <Dropdown
+                              overlay={
+                                <Menu>
+                                  <Menu.Item 
+                                    key="pending" 
+                                    onClick={() => handleUpdateStatus(record._id, 'pending')}
+                                    disabled={status === 'pending'}
+                                  >
+                                    Pending
+                                  </Menu.Item>
+                                  <Menu.Item 
+                                    key="in-progress" 
+                                    onClick={() => handleUpdateStatus(record._id, 'in-progress')}
+                                    disabled={status === 'in-progress'}
+                                  >
+                                    In Progress
+                                  </Menu.Item>
+                                  <Menu.Item 
+                                    key="completed" 
+                                    onClick={() => handleUpdateStatus(record._id, 'completed')}
+                                    disabled={status === 'completed'}
+                                  >
+                                    Completed
+                                  </Menu.Item>
+                                  <Menu.Item 
+                                    key="cancelled" 
+                                    onClick={() => handleUpdateStatus(record._id, 'cancelled')}
+                                    disabled={status === 'cancelled'}
+                                    style={{ color: '#ff4d4f' }}
+                                  >
+                                    Cancelled
+                                  </Menu.Item>
+                                </Menu>
+                              }
+                              trigger={['click']}
+                              placement="bottomLeft"
+                            >
+                              <Button 
+                                type="text" 
+                                size="small" 
+                                icon={<EditOutlined />}
+                                style={{ padding: '2px 4px' }}
+                              />
+                            </Dropdown>
+                          </Space>
+                        )
+                      },
+                      {
+                        title: 'Request Date',
+                        dataIndex: 'createdAt',
+                        key: 'createdAt',
+                        render: (date: string) => date ? new Date(date).toLocaleDateString() : 'N/A'
+                      },
+                      {
+                        title: 'Actions',
+                        key: 'actions',
+                        render: (_, record: PropertyRequest) => (
+                          <Space>
+                            <Button type="link" icon={<EyeOutlined />} onClick={() => handleViewRequest(record)}>
+                              View
+                            </Button>
+                            <Button type="link" icon={<MailOutlined />} onClick={() => handleSendEmail(record)}>
+                              Email
+                            </Button>
+                            <Button type="link" icon={<UserAddOutlined />} onClick={() => handleAssignAgent(record)}>
+                              Assign
+                            </Button>
+                            <Button 
+                              type="primary" 
+                              size="small"
+                              loading={processingRequests.has(record._id)}
+                              onClick={() => handleStartProcessing(record)}
+                              icon={<MessageOutlined />}
+                            >
+                              Go to ChatSpot
+                            </Button>
+                            <Popconfirm
+                              title="Delete this request?"
+                              description="Are you sure you want to delete this request? This action cannot be undone."
+                              onConfirm={() => handleDeleteRequest(record)}
+                              okText="Yes"
+                              cancelText="No"
+                              okType="danger"
+                            >
+                              <Button type="link" danger icon={<DeleteOutlined />}>
+                                Delete
+                              </Button>
+                            </Popconfirm>
+                          </Space>
+                        )
+                      }
+                    ]}
+                    rowKey="_id"
+                    pagination={{
+                      pageSize: 10,
+                      showSizeChanger: true,
+                      showQuickJumper: true,
+                      showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} requests`,
+                    }}
+                  />
+                </div>
+              )
+            },
+            {
+              key: 'visit-requests',
+              label: (
+                <span>
+                  <CalendarOutlined />
+                  Visit Requests ({appointments.length}) {!isAuthenticated && <Tag color="orange">Login Required</Tag>}
+                </span>
+              ),
+              children: (
+                <div>
+                  {!isAuthenticated && (
+                    <Alert
+                      message="Authentication Required"
+                      description="Please log in as an admin user to view visit requests."
+                      type="warning"
+                      showIcon
+                      style={{ marginBottom: 16 }}
+                    />
+                  )}
+                  <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
+                    <Col span={8}>
+                      <Input
+                        placeholder="Search visit requests..."
+                        prefix={<SearchOutlined />}
+                      />
+                    </Col>
+                    <Col span={8}>
+                      <Select
+                        placeholder="Filter by status"
+                        style={{ width: '100%' }}
+                      >
+                        <Option value="all">All Status</Option>
+                        <Option value="pending">Pending</Option>
+                        <Option value="confirmed">Confirmed</Option>
+                        <Option value="cancelled">Cancelled</Option>
+                      </Select>
+                    </Col>
+                    <Col span={8}>
+                      <Space>
+                        <Button 
+                          icon={<DeleteOutlined />} 
+                          danger
+                          disabled={selectedVisitRowKeys.length === 0}
+                          loading={deleteConfirmLoading}
+                          onClick={handleDeleteMultipleVisits}
+                        >
+                          Delete Selected ({selectedVisitRowKeys.length})
+                        </Button>
+                      </Space>
+                    </Col>
+                  </Row>
+
+                  <Table
+                    dataSource={appointments}
+                    loading={loadingAppointments}
+                    rowSelection={visitRowSelection}
+                    columns={[
+                      {
+                        title: 'Customer',
+                        key: 'customer',
+                        render: (_, record: Appointment) => (
+                          <div>
+                            <div style={{ fontWeight: 'bold' }}>
+                              {record.user && typeof record.user === 'object' ? record.user?.name || 'Unknown User' : 'Unknown User'}
+                            </div>
+                            <div style={{ fontSize: '12px', color: '#666' }}>
+                              {record.user && typeof record.user === 'object' ? record.user?.email || 'Unknown Email' : 'Unknown Email'}
+                            </div>
+                          </div>
+                        )
+                      },
+                      {
+                        title: 'Apartment',
+                        key: 'apartment',
+                        render: (_, record: Appointment) => (
+                          <div>
+                            <div style={{ fontWeight: 'bold' }}>
+                              {record.apartment && typeof record.apartment === 'object' ? record.apartment?.title || 'Unknown Apartment' : 'Unknown Apartment'}
+                            </div>
+                            <div style={{ fontSize: '12px', color: '#666' }}>
+                              {record.apartment && typeof record.apartment === 'object' ? record.apartment?.location || 'Unknown Location' : 'Unknown Location'}
+                            </div>
+                          </div>
+                        )
+                      },
+                      {
+                        title: 'Visit Date & Time',
+                        key: 'visitDateTime',
+                        render: (_, record: Appointment) => (
+                          <div>
+                            <div style={{ fontWeight: 'bold' }}>
+                              {record.date ? new Date(record.date).toLocaleDateString() : 'N/A'}
+                            </div>
+                            <div style={{ fontSize: '12px', color: '#666' }}>
+                              {record.time || 'N/A'}
+                            </div>
+                          </div>
+                        )
+                      },
+                      {
+                        title: 'Status',
+                        dataIndex: 'status',
+                        key: 'status',
+                        render: (status: string, record: Appointment) => (
+                          <Space>
+                            <Tag color={
+                              status === 'pending' ? 'blue' : 
+                              status === 'confirmed' ? 'green' : 'red'
+                            }>
+                              {status?.charAt(0).toUpperCase() + status?.slice(1) || 'Pending'}
+                            </Tag>
+                            <Dropdown
+                              overlay={
+                                <Menu>
+                                  <Menu.Item 
+                                    key="pending" 
+                                    disabled={status === 'pending'}
+                                  >
+                                    Pending
+                                  </Menu.Item>
+                                  <Menu.Item 
+                                    key="confirmed" 
+                                    disabled={status === 'confirmed'}
+                                  >
+                                    Confirmed
+                                  </Menu.Item>
+                                  <Menu.Item 
+                                    key="cancelled" 
+                                    disabled={status === 'cancelled'}
+                                    style={{ color: '#ff4d4f' }}
+                                  >
+                                    Cancelled
+                                  </Menu.Item>
+                                </Menu>
+                              }
+                              trigger={['click']}
+                              placement="bottomLeft"
+                            >
+                              <Button 
+                                type="text" 
+                                size="small" 
+                                icon={<EditOutlined />}
+                                style={{ padding: '2px 4px' }}
+                              />
+                            </Dropdown>
+                          </Space>
+                        )
+                      },
+                      {
+                        title: 'Created Date',
+                        dataIndex: 'createdAt',
+                        key: 'createdAt',
+                        render: (date: string) => date ? new Date(date).toLocaleDateString() : 'N/A'
+                      },
+                      {
+                        title: 'Actions',
+                        key: 'actions',
+                        render: (_, record: Appointment) => (
+                          <Space>
+                            <Button type="link" icon={<EyeOutlined />}>
+                              View
+                            </Button>
+                            <Button type="link" icon={<MailOutlined />}>
+                              Email
+                            </Button>
+                            <Button 
+                              type="primary" 
+                              size="small"
+                              icon={<CheckOutlined />}
+                            >
+                              Confirm
+                            </Button>
+                            <Popconfirm
+                              title="Delete this visit request?"
+                              description="Are you sure you want to delete this visit request? This action cannot be undone."
+                              okText="Yes"
+                              cancelText="No"
+                              okType="danger"
+                            >
+                              <Button type="link" danger icon={<DeleteOutlined />}>
+                                Delete
+                              </Button>
+                            </Popconfirm>
+                          </Space>
+                        )
+                      }
+                    ]}
+                    rowKey="_id"
+                    pagination={{
+                      pageSize: 10,
+                      showSizeChanger: true,
+                      showQuickJumper: true,
+                      showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} visit requests`,
+                    }}
+                  />
+                </div>
+              )
+            }
+          ]}
+        />
+      </Content>
+
+      {/* Property Request Detail Drawer */}
+      <Drawer
+        title="Property Request Details"
+        placement="right"
+        onClose={() => setRequestDrawerVisible(false)}
+        open={requestDrawerVisible}
+        width={600}
+      >
+        {selectedRequest && (
+          <div>
+            <Title level={4}>{selectedRequest?.customerName || 'Unknown Customer'}</Title>
+            <Text type="secondary">{selectedRequest?.customerEmail || 'N/A'}</Text>
+            {selectedRequest?.seahomeEmail && (
+              <>
+                <br />
+                <Text type="secondary" style={{ color: '#1890ff', fontWeight: '500' }}>
+                  <MailOutlined style={{ marginRight: '4px' }} />
+                  SeaHome Email: {selectedRequest.seahomeEmail}
+                </Text>
+              </>
+            )}
+            <br />
+            <Text type="secondary">Customer ID: {selectedRequest.customerId}</Text>
+            <br />
+            <br />
+            <Title level={5}>Requirements</Title>
+            <Row gutter={[16, 8]}>
+              <Col span={12}>
+                <Text strong>Budget:</Text> ¥{selectedRequest.rentBudget ? selectedRequest.rentBudget.toLocaleString() : '0'}
+              </Col>
+              <Col span={12}>
+                <Text strong>Initial Cost:</Text> ¥{selectedRequest.initialCost ? selectedRequest.initialCost.toLocaleString() : '0'}
+              </Col>
+              <Col span={12}>
+                <Text strong>Residents:</Text> {selectedRequest.residents}
+              </Col>
+              <Col span={12}>
+                <Text strong>Layout:</Text> {selectedRequest.layout}
+              </Col>
+              <Col span={12}>
+                <Text strong>Japanese Level:</Text> {selectedRequest.japaneseLevel}
+              </Col>
+              <Col span={12}>
+                <Text strong>Visa Type:</Text> {selectedRequest.visaType}
+              </Col>
+              <Col span={12}>
+                <Text strong>City:</Text> {selectedRequest.city}
+              </Col>
+              <Col span={12}>
+                <Text strong>Station:</Text> {selectedRequest.station || 'Not specified'}
+              </Col>
+              <Col span={24}>
+                <Text strong>Move-in Date:</Text> {new Date(selectedRequest.moveInDate).toLocaleDateString()}
+              </Col>
+            </Row>
+            <br />
+            {selectedRequest.additionalNotes && (
+              <>
+                <Title level={5}>Additional Notes</Title>
+                <Text>{selectedRequest.additionalNotes}</Text>
+                <br />
+                <br />
+              </>
+            )}
+            <Title level={5}>Status</Title>
+            <Tag color={
+              selectedRequest.status === 'pending' ? 'blue' : 
+              selectedRequest.status === 'in-progress' ? 'orange' : 
+              selectedRequest.status === 'completed' ? 'green' : 'red'
+            }>
+              {selectedRequest.status?.replace('-', ' ').charAt(0).toUpperCase() + selectedRequest.status?.slice(1) || 'Pending'}
+            </Tag>
+            <br />
+            <br />
+            <Title level={5}>Request Information</Title>
+            <Text>Request Date: {new Date(selectedRequest.createdAt).toLocaleString()}</Text>
+            <br />
+            <Text>Last Updated: {new Date(selectedRequest.updatedAt).toLocaleString()}</Text>
+            {selectedRequest.assignedAgent && (
+              <>
+                <br />
+                <Text>Assigned Agent: {selectedRequest.assignedAgent}</Text>
+              </>
+            )}
+            {selectedRequest.responseMessage && (
+              <>
+                <br />
+                <br />
+                <Title level={5}>Response Message</Title>
+                <Text>{selectedRequest.responseMessage}</Text>
+              </>
+            )}
+          </div>
+        )}
+      </Drawer>
+
+      {/* Email Modal */}
+      <Modal
+        title="Send Email"
+        open={emailModalVisible}
+        onCancel={() => {
+          setEmailModalVisible(false);
+          emailForm.resetFields();
+          setAttachments([]);
+        }}
+        footer={null}
+        width={600}
+      >
+        <Form
+          form={emailForm}
+          layout="vertical"
+          onFinish={handleEmailSubmit}
+        >
+          <Form.Item name="customerId" hidden>
+            <Input />
+          </Form.Item>
+          <Form.Item name="customerName" hidden>
+            <Input />
+          </Form.Item>
+          <Form.Item name="requestId" hidden>
+            <Input />
+          </Form.Item>
+          <Form.Item
+            label="To"
+            name="to"
+            rules={[{ required: true, message: 'Please enter recipient email' }]}
+          >
+            <Input placeholder="Recipient email" />
+          </Form.Item>
+          <Form.Item
+            label="Subject"
+            name="subject"
+            rules={[{ required: true, message: 'Please enter email subject' }]}
+          >
+            <Input placeholder="Email subject" />
+          </Form.Item>
+          <Form.Item
+            label="Message"
+            name="message"
+            rules={[{ required: true, message: 'Please enter email message' }]}
+          >
+            <TextArea rows={8} placeholder="Email message" />
+          </Form.Item>
+          
+          <Form.Item
+            label="PDF Attachments"
+            name="attachments"
+          >
+            <div>
+              <Upload
+                accept=".pdf"
+                beforeUpload={(file) => {
+                  // Prevent automatic upload
+                  return false;
+                }}
+                onChange={(info) => {
+                  console.log('🔍 Upload onChange triggered:', info);
+                  console.log('🔍 File list:', info.fileList);
+                  console.log('🔍 File status:', info.file.status);
+                  console.log('🔍 Current attachments length:', attachments.length);
+                  
+                  const newAttachments = info.fileList
+                    .filter(file => file.originFileObj) // Only include files with originFileObj
+                    .map(file => ({
+                      file: file.originFileObj as File,
+                      name: file.name,
+                      size: file.size || 0
+                    }));
+                  console.log('🔍 New attachments:', newAttachments);
+                  console.log('🔍 New attachments length:', newAttachments.length);
+                  setAttachments(newAttachments);
+                }}
+                fileList={attachments.map((att, index) => {
+                  console.log('🔍 Creating fileList item:', att);
+                  return {
+                    uid: index.toString(),
+                    name: att.name,
+                    size: att.size,
+                    status: 'done'
+                  };
+                })}
+                maxCount={5}
+              >
+                <Button icon={<UploadOutlined />} type="dashed">
+                  Add PDF Attachment
+                </Button>
+              </Upload>
+              <Text type="secondary" style={{ fontSize: '12px', display: 'block', marginTop: '8px' }}>
+                Maximum 5 PDF files, 10MB each
+              </Text>
+              {attachments.length >= 2 && (
+                <div style={{ marginTop: '12px' }}>
+                  <Button 
+                    type="dashed" 
+                    icon={<MergeCellsOutlined />}
+                    onClick={handleMergePdf}
+                    loading={isMergingPdf}
+                    style={{ marginRight: '8px' }}
+                  >
+                    Merge PDF Files ({attachments.length} files)
+                  </Button>
+                  <Text type="secondary" style={{ fontSize: '11px' }}>
+                    Combine multiple PDFs into one file
+                  </Text>
+                </div>
+              )}
+              {/* Debug info */}
+              <div style={{ marginTop: '8px', fontSize: '10px', color: '#999' }}>
+                Debug: {attachments.length} files selected
+              </div>
+            </div>
+          </Form.Item>
+          
+          <Form.Item>
+            <Space>
+              <Button type="primary" htmlType="submit" icon={<SendOutlined />}>
+                Send Email
+              </Button>
+              <Button onClick={() => {
+                setEmailModalVisible(false);
+                emailForm.resetFields();
+                setAttachments([]);
+              }}>
+                Cancel
+              </Button>
+            </Space>
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      {/* Assign Agent Modal */}
+      <Modal
+        title="Assign Agent"
+        open={assignModalVisible}
+        onCancel={() => {
+          setAssignModalVisible(false);
+          assignForm.resetFields();
+        }}
+        footer={null}
+        width={500}
+      >
+        <Form
+          form={assignForm}
+          layout="vertical"
+          onFinish={handleAssignSubmit}
+        >
+          <Form.Item
+            label="Request ID"
+            name="requestId"
+            hidden
+          >
+            <Input />
+          </Form.Item>
+          <Form.Item
+            label="Customer Name"
+            name="customerName"
+          >
+            <Input disabled />
+          </Form.Item>
+          <Form.Item
+            label="Agent Name"
+            name="agentName"
+            rules={[{ required: true, message: 'Please select an agent' }]}
+          >
+            <Select placeholder="Select an agent">
+              <Option value="Agent Tanaka">Agent Tanaka</Option>
+              <Option value="Agent Suzuki">Agent Suzuki</Option>
+              <Option value="Agent Yamamoto">Agent Yamamoto</Option>
+              <Option value="Sachintha Abeysinghe">Sachintha Abeysinghe</Option>
+              <Option value="Agent Kimura">Agent Kimura</Option>
+              <Option value="Agent Sato">Agent Sato</Option>
+            </Select>
+          </Form.Item>
+          <Form.Item>
+            <Space>
+              <Button type="primary" htmlType="submit" icon={<UserAddOutlined />}>
+                Assign Agent
+              </Button>
+              <Button onClick={() => {
+                setAssignModalVisible(false);
+                assignForm.resetFields();
+              }}>
+                Cancel
+              </Button>
+            </Space>
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      {/* Standalone Merge PDF Modal */}
+      <Modal
+        title="Merge PDF Files"
+        open={mergePdfModalVisible}
+        onCancel={() => {
+          setMergePdfModalVisible(false);
+          setMergePdfFiles([]);
+        }}
+        footer={null}
+        width={600}
+      >
+        <div>
+          <Text style={{ display: 'block', marginBottom: '16px' }}>
+            Select multiple PDF files to merge them into a single document.
+          </Text>
+          
+          <Upload
+            accept=".pdf"
+            beforeUpload={(file) => {
+              // Prevent automatic upload
+              return false;
+            }}
+            onChange={(info) => {
+              console.log('🔍 Standalone merge upload onChange:', info);
+              
+              const newFiles = info.fileList
+                .filter(file => file.originFileObj)
+                .map(file => ({
+                  file: file.originFileObj as File,
+                  name: file.name,
+                  size: file.size || 0
+                }));
+              
+              console.log('🔍 New merge files:', newFiles);
+              setMergePdfFiles(newFiles);
+            }}
+            fileList={mergePdfFiles.map((file, index) => ({
+              uid: index.toString(),
+              name: file.name,
+              size: file.size,
+              status: 'done'
+            }))}
+            maxCount={10}
+          >
+            <Button icon={<UploadOutlined />} type="dashed" style={{ width: '100%' }}>
+              Select PDF Files
+            </Button>
+          </Upload>
+          
+          <Text type="secondary" style={{ fontSize: '12px', display: 'block', marginTop: '8px' }}>
+            Maximum 10 PDF files, 10MB each. At least 2 files required.
+          </Text>
+          
+          {mergePdfFiles.length > 0 && (
+            <div style={{ marginTop: '16px' }}>
+              <Text strong>Selected Files ({mergePdfFiles.length}):</Text>
+              <List
+                size="small"
+                dataSource={mergePdfFiles}
+                renderItem={(file, index) => (
+                  <List.Item>
+                    <Space>
+                      <FileTextOutlined />
+                      <Text>{file.name}</Text>
+                      <Text type="secondary">({(file.size / 1024 / 1024).toFixed(2)} MB)</Text>
+                    </Space>
+                  </List.Item>
+                )}
+              />
+            </div>
+          )}
+          
+          <div style={{ marginTop: '24px', textAlign: 'right' }}>
+            <Space>
+              <Button 
+                type="primary" 
+                icon={<MergeCellsOutlined />}
+                onClick={handleStandaloneMergePdf}
+                loading={isMergingStandalonePdf}
+                disabled={mergePdfFiles.length < 2}
+              >
+                Merge PDF Files
+              </Button>
+              <Button onClick={() => {
+                setMergePdfModalVisible(false);
+                setMergePdfFiles([]);
+              }}>
+                Cancel
+              </Button>
+            </Space>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Delete Confirmation Modal */}
+      <Modal
+        title="Delete Request"
+        open={deleteModalVisible}
+        onCancel={() => {
+          setDeleteModalVisible(false);
+          setItemToDelete(null);
+        }}
+        onOk={handleDeleteConfirm}
+        confirmLoading={deleteConfirmLoading}
+        okText="Delete"
+        cancelText="Cancel"
+        okType="danger"
+      >
+        <p>Are you sure you want to delete this request?</p>
+        {itemToDelete && (
+          <div style={{ marginTop: '16px', padding: '12px', backgroundColor: '#f5f5f5', borderRadius: '4px' }}>
+            <Text strong>Customer:</Text> {itemToDelete?.customerName || 'Unknown Customer'}<br />
+            <Text strong>Email:</Text> {itemToDelete?.customerEmail || 'N/A'}<br />
+            <Text strong>City:</Text> {itemToDelete?.city || 'N/A'}<br />
+            <Text strong>Status:</Text> {itemToDelete?.status || 'N/A'}
+          </div>
+        )}
+        <p style={{ color: '#ff4d4f', marginTop: '8px' }}>
+          <ExclamationCircleOutlined /> This action cannot be undone.
+        </p>
+      </Modal>
+    </Layout>
+  );
+};
+
+export default ApartmentInquiryDashboard;

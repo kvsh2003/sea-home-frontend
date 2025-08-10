@@ -1,0 +1,1417 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  Layout, 
+  Row, 
+  Col, 
+  Card, 
+  Table, 
+  Button, 
+  Space, 
+  Typography, 
+  Tag, 
+  Input, 
+  Select, 
+  Modal, 
+  Form, 
+  Avatar, 
+  Switch,
+  Badge,
+  Tooltip,
+  Popconfirm,
+  message,
+  DatePicker,
+  Drawer,
+  Timeline,
+  Statistic,
+  Tabs,
+  Divider,
+  List,
+  Progress,
+  Alert,
+  Spin
+} from 'antd';
+import { 
+  UserOutlined, 
+  TeamOutlined, 
+  PlusOutlined,
+  SearchOutlined,
+  EditOutlined,
+  DeleteOutlined,
+  EyeOutlined,
+  LockOutlined,
+  UnlockOutlined,
+  CheckCircleOutlined,
+  ExclamationCircleOutlined,
+  ClockCircleOutlined,
+  SettingOutlined,
+  BarChartOutlined,
+  MailOutlined,
+  PhoneOutlined,
+  CalendarOutlined,
+  KeyOutlined,
+  SafetyCertificateOutlined,
+  UserAddOutlined,
+  ReloadOutlined,
+  FilterOutlined,
+  ExportOutlined,
+  ImportOutlined
+} from '@ant-design/icons';
+import userService from '../services/userService';
+
+const { Title, Text, Paragraph } = Typography;
+const { Header, Content } = Layout;
+const { Option } = Select;
+const { TextArea } = Input;
+const { RangePicker } = DatePicker;
+
+interface User {
+  _id: string;
+  name: string;
+  email: string;
+  role: 'user' | 'company' | 'admin' | 'agent';
+  visaType?: string;
+  phone?: string;
+  isVerified?: boolean;
+  agentId?: string;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt?: string;
+}
+
+interface UserPreferences {
+  language: string;
+  timezone: string;
+  notifications: {
+    email: boolean;
+    sms: boolean;
+    push: boolean;
+  };
+  theme: 'light' | 'dark';
+  currency: string;
+}
+
+interface ActivityLog {
+  id: string;
+  action: string;
+  timestamp: string;
+  ipAddress: string;
+  userAgent: string;
+  details: string;
+}
+
+const UserManagementDashboard: React.FC = () => {
+  const [users, setUsers] = useState<User[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  const [userModalVisible, setUserModalVisible] = useState(false);
+  const [userDrawerVisible, setUserDrawerVisible] = useState(false);
+  const [bulkSelected, setBulkSelected] = useState<string[]>([]);
+  const [searchText, setSearchText] = useState('');
+  const [roleFilter, setRoleFilter] = useState<string>('all');
+  const [activeTab, setActiveTab] = useState('users');
+  const [editForm] = Form.useForm();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+  const [analyticsLoading, setAnalyticsLoading] = useState(false);
+  const [analyticsData, setAnalyticsData] = useState({
+    monthlyGrowth: [] as Array<{ 
+      month: string; 
+      users: number; 
+      isCurrentMonth: boolean; 
+      isFutureMonth: boolean 
+    }>,
+    userActivity: {} as {
+      newUsersThisMonth: number;
+      activeUsers: number;
+      verificationRate: number;
+      avgUsersPerMonth: number;
+    },
+    topUsers: [] as Array<User & { daysSinceCreated: number }>,
+    recentActivity: [] as User[]
+  });
+
+  // Handle window resize for responsive design
+  useEffect(() => {
+    const checkIsMobile = () => {
+      setIsMobile(window.innerWidth <= 768);
+    };
+
+    // Check on mount
+    checkIsMobile();
+
+    // Add event listener
+    window.addEventListener('resize', checkIsMobile);
+
+    // Cleanup
+    return () => window.removeEventListener('resize', checkIsMobile);
+  }, []);
+
+  // Mock data for users (fallback)
+  const mockUsers: User[] = [
+    {
+      _id: '1',
+      name: 'Admin User',
+      email: 'admin@seahome.net',
+      role: 'admin',
+      phone: '+81-90-1234-5678',
+      isVerified: true,
+      createdAt: '2023-01-01T00:00:00Z',
+      updatedAt: '2024-01-15T10:30:00Z'
+    },
+    {
+      _id: '2',
+      name: 'Yuki Tanaka',
+      email: 'yuki.tanaka@seahome.net',
+      role: 'company',
+      phone: '+81-90-8765-4321',
+      isVerified: true,
+      createdAt: '2023-06-15T00:00:00Z',
+      updatedAt: '2024-01-15T09:15:00Z'
+    },
+    {
+      _id: '3',
+      name: 'John Smith',
+      email: 'john.smith@email.com',
+      role: 'user',
+      visaType: 'Student Visa',
+      phone: '+1-555-123-4567',
+      isVerified: true,
+      createdAt: '2024-01-10T00:00:00Z',
+      updatedAt: '2024-01-14T16:45:00Z'
+    },
+    {
+      _id: '4',
+      name: 'Maria Garcia',
+      email: 'maria.garcia@email.com',
+      role: 'user',
+      visaType: 'Working Visa',
+      phone: '+34-600-123-456',
+      isVerified: false,
+      createdAt: '2024-01-13T00:00:00Z',
+      updatedAt: '2024-01-13T12:20:00Z'
+    }
+  ];
+
+  useEffect(() => {
+    // Load real users from API
+    const loadUsers = async () => {
+      try {
+        setLoading(true);
+        const response = await userService.getUsers();
+        if (response.success && response.data) {
+          setUsers(response.data);
+        } else {
+          // Fallback to mock data if API fails
+          console.log('Using mock data as fallback');
+          setUsers(mockUsers);
+        }
+      } catch (error) {
+        console.error('Error loading users, using mock data:', error);
+        // Use mock data as fallback
+        setUsers(mockUsers);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadUsers();
+  }, []);
+
+  // User table columns
+  const userColumns = [
+    {
+      title: 'User',
+      key: 'user',
+      render: (record: User) => (
+        <Space>
+          <Avatar size={isMobile ? 32 : 40} icon={<UserOutlined />} />
+          <div>
+            <Text strong style={{ fontSize: isMobile ? '12px' : '14px' }}>{record?.name || 'Unknown'}</Text>
+            <br />
+            <Text type="secondary" style={{ fontSize: isMobile ? '10px' : '12px' }}>{record?.email || 'No email'}</Text>
+            {record?.phone && (
+              <>
+                <br />
+                <Text type="secondary" style={{ fontSize: isMobile ? '10px' : '12px' }}>{record.phone}</Text>
+              </>
+            )}
+          </div>
+        </Space>
+      ),
+    },
+    {
+      title: 'Role',
+      dataIndex: 'role',
+      key: 'role',
+      responsive: ['md' as const],
+      render: (role: string) => {
+        const roleConfig = {
+          admin: { color: 'red', text: 'Admin', icon: <KeyOutlined /> },
+          company: { color: 'blue', text: 'Company', icon: <TeamOutlined /> },
+          user: { color: 'green', text: 'User', icon: <UserOutlined /> },
+          agent: { color: 'purple', text: 'Agent', icon: <SafetyCertificateOutlined /> }
+        };
+        const config = roleConfig[role as keyof typeof roleConfig] || { color: 'default', text: role || 'Unknown', icon: <UserOutlined /> };
+        return <Tag color={config.color} icon={config.icon} style={{ fontSize: isMobile ? '10px' : '12px' }}>{config.text}</Tag>;
+      },
+      filters: [
+        { text: 'Admin', value: 'admin' },
+        { text: 'Company', value: 'company' },
+        { text: 'User', value: 'user' },
+        { text: 'Agent', value: 'agent' }
+      ],
+    },
+    {
+      title: 'Verification',
+      dataIndex: 'isVerified',
+      key: 'isVerified',
+      responsive: ['md' as const],
+      render: (isVerified: boolean) => {
+        const statusConfig = {
+          true: { color: 'green', text: 'Verified', icon: <SafetyCertificateOutlined /> },
+          false: { color: 'red', text: 'Unverified', icon: <ExclamationCircleOutlined /> }
+        };
+        const config = statusConfig[String(isVerified) as keyof typeof statusConfig] || { color: 'default', text: 'Unknown', icon: <ExclamationCircleOutlined /> };
+        return <Tag color={config.color} icon={config.icon} style={{ fontSize: isMobile ? '10px' : '12px' }}>{config.text}</Tag>;
+      },
+    },
+    {
+      title: 'Visa Type',
+      dataIndex: 'visaType',
+      key: 'visaType',
+      responsive: ['lg' as const],
+      render: (visaType: string) => (
+        <Text style={{ fontSize: isMobile ? '10px' : '12px' }}>
+          {visaType || 'Not specified'}
+        </Text>
+      ),
+    },
+    {
+      title: 'Created',
+      key: 'created',
+      responsive: ['lg' as const],
+      render: (record: User) => (
+        <Space direction="vertical" size={0}>
+          <Text style={{ fontSize: isMobile ? '10px' : '12px' }}>
+            Created: {record?.createdAt ? new Date(record.createdAt).toLocaleDateString() : 'Unknown'}
+          </Text>
+          <Text style={{ fontSize: isMobile ? '10px' : '12px' }}>
+            Updated: {record?.updatedAt ? new Date(record.updatedAt).toLocaleDateString() : 'Unknown'}
+          </Text>
+        </Space>
+      ),
+    },
+    {
+      title: 'Actions',
+      key: 'actions',
+      render: (record: User) => (
+        <Space size={isMobile ? 'small' : 'middle'}>
+          <Tooltip title="View Details">
+            <Button type="text" icon={<EyeOutlined />} onClick={() => handleViewUser(record)} size={isMobile ? 'small' : 'middle'} />
+          </Tooltip>
+          <Tooltip title="Edit User">
+            <Button type="text" icon={<EditOutlined />} onClick={() => handleEditUser(record)} size={isMobile ? 'small' : 'middle'} />
+          </Tooltip>
+          {!record.isVerified && (
+            <Tooltip title="Verify User">
+              <Button 
+                type="text" 
+                icon={<SafetyCertificateOutlined />} 
+                onClick={() => handleVerifyUser(record._id)}
+                size={isMobile ? 'small' : 'middle'}
+                style={{ color: '#52c41a' }}
+              />
+            </Tooltip>
+          )}
+          <Tooltip title="Delete User">
+            <Popconfirm
+              title="Are you sure you want to delete this user?"
+              onConfirm={() => handleDeleteUser(record._id)}
+            >
+              <Button type="text" icon={<DeleteOutlined />} danger size={isMobile ? 'small' : 'middle'} />
+            </Popconfirm>
+          </Tooltip>
+        </Space>
+      ),
+    },
+  ];
+
+  // Handler functions
+  const handleViewUser = (user: User) => {
+    setSelectedUser(user);
+    setUserDrawerVisible(true);
+  };
+
+  const handleEditUser = (user: User) => {
+    setSelectedUser(user);
+    editForm.setFieldsValue({
+      name: user?.name || '',
+      email: user?.email || '',
+      role: user?.role || 'user',
+      phone: user?.phone || '',
+      visaType: user?.visaType || ''
+    });
+    setUserModalVisible(true);
+  };
+
+  const handleUpdateUser = async (values: any) => {
+    if (!selectedUser) return;
+    
+    setIsSubmitting(true);
+    try {
+      const response = await userService.updateUser(selectedUser._id, values);
+      if (response.success) {
+        // Update the user in the local state
+        setUsers(users.map(user => 
+          user._id === selectedUser._id ? { ...user, ...values } : user
+        ));
+        message.success('User updated successfully');
+        setUserModalVisible(false);
+        editForm.resetFields();
+      }
+    } catch (error) {
+      console.error('Error updating user:', error);
+      message.error('Failed to update user. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDeleteUser = async (id: string) => {
+    try {
+      const response = await userService.deleteUser(id);
+      if (response.success) {
+        setUsers(users.filter(user => user._id !== id));
+        message.success('User deleted successfully');
+      }
+    } catch (error) {
+      console.error('Error deleting user:', error);
+      message.error('Failed to delete user. Please try again.');
+    }
+  };
+
+  const handleVerifyUser = async (userId: string) => {
+    try {
+      const response = await userService.verifyUser(userId);
+      if (response.success) {
+        // Update the user in the local state
+        setUsers(users.map(user => 
+          user._id === userId ? { ...user, isVerified: true } : user
+        ));
+        message.success('User verified successfully');
+      }
+    } catch (error) {
+      console.error('Error verifying user:', error);
+      message.error('Failed to verify user. Please try again.');
+    }
+  };
+
+  const handleBulkDelete = () => {
+    setUsers(users.filter(user => !bulkSelected.includes(user._id)));
+    setBulkSelected([]);
+    message.success(`${bulkSelected.length} users deleted successfully`);
+  };
+
+  const handleBulkVerify = async () => {
+    try {
+      const unverifiedUsers = users.filter(user => 
+        bulkSelected.includes(user._id) && !user.isVerified
+      );
+      
+      if (unverifiedUsers.length === 0) {
+        message.warning('No unverified users selected');
+        return;
+      }
+
+      // Verify each unverified user
+      for (const user of unverifiedUsers) {
+        await userService.verifyUser(user._id);
+      }
+
+      // Update local state
+      setUsers(users.map(user => 
+        bulkSelected.includes(user._id) && !user.isVerified 
+          ? { ...user, isVerified: true } 
+          : user
+      ));
+
+      setBulkSelected([]);
+      message.success(`${unverifiedUsers.length} users verified successfully`);
+    } catch (error) {
+      console.error('Error bulk verifying users:', error);
+      message.error('Failed to verify some users. Please try again.');
+    }
+  };
+
+  const handleImportUsers = () => {
+    message.info('Import functionality would be implemented here');
+  };
+
+  const handleExportUsers = () => {
+    message.info('Export functionality would be implemented here');
+  };
+
+  const filteredUsers = users.filter(user => {
+    const matchesSearch = user.name.toLowerCase().includes(searchText.toLowerCase()) ||
+                         user.email.toLowerCase().includes(searchText.toLowerCase());
+    const matchesRole = roleFilter === 'all' || user.role === roleFilter;
+    return matchesSearch && matchesRole;
+  });
+
+  const getRoleStats = () => {
+    const stats = {
+      admin: users?.filter(u => u.role === 'admin')?.length || 0,
+      company: users?.filter(u => u.role === 'company')?.length || 0,
+      user: users?.filter(u => u.role === 'user')?.length || 0,
+      agent: users?.filter(u => u.role === 'agent')?.length || 0,
+      total: users?.length || 0
+    };
+    return stats;
+  };
+
+  const getVerificationStats = () => {
+    const stats = {
+      verified: users?.filter(u => u.isVerified === true)?.length || 0,
+      unverified: users?.filter(u => u.isVerified === false)?.length || 0,
+      total: users?.length || 0
+    };
+    return stats;
+  };
+
+  // Calculate real analytics data
+  const calculateAnalytics = () => {
+    const now = new Date();
+    const currentMonth = now.getMonth();
+    const currentYear = now.getFullYear();
+    
+    // Calculate monthly growth starting from current month (website launch month)
+    const monthlyGrowth = [];
+    for (let i = 0; i <= 5; i++) {
+      const month = new Date(currentYear, currentMonth + i, 1);
+      const monthUsers = users.filter(user => {
+        const userDate = new Date(user.createdAt);
+        return userDate.getMonth() === month.getMonth() && 
+               userDate.getFullYear() === month.getFullYear();
+      }).length;
+      
+      monthlyGrowth.push({
+        month: month.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
+        users: monthUsers,
+        isCurrentMonth: i === 0,
+        isFutureMonth: i > 0
+      });
+    }
+
+    // Calculate user activity
+    const userActivity = {
+      newUsersThisMonth: users.filter(user => {
+        const userDate = new Date(user.createdAt);
+        return userDate.getMonth() === currentMonth && 
+               userDate.getFullYear() === currentYear;
+      }).length,
+      activeUsers: users.filter(user => {
+        const lastActive = new Date(user.updatedAt);
+        const daysSinceActive = (now.getTime() - lastActive.getTime()) / (1000 * 60 * 60 * 24);
+        return daysSinceActive <= 30;
+      }).length,
+      verificationRate: users.length > 0 ? 
+        Math.round((users.filter(u => u.isVerified).length / users.length) * 100) : 0,
+      avgUsersPerMonth: Math.round(users.length / 1) // Current month average (website just launched)
+    };
+
+    // Get top users by creation date (most recent)
+    const topUsers = users
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+      .slice(0, 5)
+      .map(user => ({
+        ...user,
+        daysSinceCreated: Math.floor((now.getTime() - new Date(user.createdAt).getTime()) / (1000 * 60 * 60 * 24))
+      }));
+
+    // Recent activity (last 10 users)
+    const recentActivity = users
+      .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
+      .slice(0, 10);
+
+    setAnalyticsData({
+      monthlyGrowth,
+      userActivity,
+      topUsers,
+      recentActivity
+    });
+  };
+
+  // Load analytics when users change
+  useEffect(() => {
+    if (users.length > 0) {
+      calculateAnalytics();
+    }
+  }, [users]);
+
+  const roleStats = getRoleStats();
+  const verificationStats = getVerificationStats();
+
+  // Simple error boundary to prevent blank page
+  if (!users) {
+    return (
+      <Layout style={{ minHeight: '100vh', background: '#f0f2f5' }}>
+        <Content style={{ padding: '24px', textAlign: 'center' }}>
+          <Card>
+            <Title level={3}>Loading User Management Dashboard...</Title>
+            <Text>Please wait while we load the user data.</Text>
+          </Card>
+        </Content>
+      </Layout>
+    );
+  }
+
+
+
+  return (
+    <Layout className="user-management-dashboard" style={{ minHeight: '100vh', background: '#f0f2f5' }}>
+      <Header style={{ 
+        background: '#fff', 
+        padding: isMobile ? '0 16px' : '0 24px', 
+        boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        height: isMobile ? '56px' : '64px'
+      }}>
+        <Title level={isMobile ? 4 : 3} style={{ margin: 0, color: '#1890ff' }}>
+          User Management Dashboard
+        </Title>
+        <Space size={isMobile ? 'small' : 'middle'}>
+          <Button icon={<ReloadOutlined />} size={isMobile ? 'small' : 'middle'}>Refresh</Button>
+          <Button type="primary" icon={<UserAddOutlined />} size={isMobile ? 'small' : 'middle'}>
+            {isMobile ? 'Add User' : 'Add New User'}
+          </Button>
+        </Space>
+      </Header>
+
+      <Content style={{ margin: isMobile ? '16px' : '24px', padding: 0 }}>
+        <Tabs 
+          activeKey={activeTab} 
+          onChange={setActiveTab} 
+          size={isMobile ? 'small' : 'large'}
+          items={[
+            {
+              key: 'users',
+              label: <span><TeamOutlined />Users</span>,
+              children: (
+                <Card>
+                  {/* Filters and Actions */}
+                  <Row gutter={[16, 16]} style={{ marginBottom: isMobile ? 16 : 24 }}>
+                    <Col xs={24} sm={12} md={8}>
+                      <Input
+                        placeholder="Search users..."
+                        prefix={<SearchOutlined />}
+                        value={searchText}
+                        onChange={(e) => setSearchText(e.target.value)}
+                        size={isMobile ? 'middle' : 'large'}
+                      />
+                    </Col>
+                    <Col xs={24} sm={12} md={4}>
+                      <Select
+                        placeholder="Filter by role"
+                        value={roleFilter}
+                        onChange={setRoleFilter}
+                        style={{ width: '100%' }}
+                        size={isMobile ? 'middle' : 'large'}
+                      >
+                        <Option value="all">All Roles</Option>
+                        <Option value="admin">Admin</Option>
+                        <Option value="company">Company</Option>
+                        <Option value="user">User</Option>
+                        <Option value="agent">Agent</Option>
+                      </Select>
+                    </Col>
+
+                    <Col xs={24} sm={12} md={8}>
+                      <Space direction={isMobile ? 'vertical' : 'horizontal'} style={{ width: '100%' }}>
+                        <Button icon={<ImportOutlined />} onClick={handleImportUsers} size={isMobile ? 'middle' : 'large'} style={isMobile ? { width: '100%' } : {}}>
+                          Import
+                        </Button>
+                        <Button icon={<ExportOutlined />} onClick={handleExportUsers} size={isMobile ? 'middle' : 'large'} style={isMobile ? { width: '100%' } : {}}>
+                          Export
+                        </Button>
+                        {bulkSelected.length > 0 && (
+                          <>
+                            <Button 
+                              icon={<SafetyCertificateOutlined />} 
+                              onClick={handleBulkVerify}
+                              size={isMobile ? 'middle' : 'large'} 
+                              style={isMobile ? { width: '100%' } : {}}
+                              type="primary"
+                            >
+                              Verify Selected
+                            </Button>
+                            <Popconfirm
+                              title={`Delete ${bulkSelected.length} selected users?`}
+                              onConfirm={handleBulkDelete}
+                            >
+                              <Button danger icon={<DeleteOutlined />} size={isMobile ? 'middle' : 'large'} style={isMobile ? { width: '100%' } : {}}>
+                                Delete Selected
+                              </Button>
+                            </Popconfirm>
+                          </>
+                        )}
+                      </Space>
+                    </Col>
+                  </Row>
+
+                  {/* User Statistics */}
+                  <Row gutter={[16, 16]} style={{ marginBottom: isMobile ? 16 : 24 }}>
+                    <Col xs={12} sm={6}>
+                      <Card size="small">
+                        <Statistic
+                          title={isMobile ? "Total" : "Total Users"}
+                          value={roleStats.total}
+                          prefix={<TeamOutlined />}
+                          valueStyle={{ fontSize: isMobile ? '16px' : '24px' }}
+                        />
+                      </Card>
+                    </Col>
+                    <Col xs={12} sm={6}>
+                      <Card size="small">
+                        <Statistic
+                          title={isMobile ? "Verified" : "Verified Users"}
+                          value={verificationStats.verified}
+                          valueStyle={{ color: '#52c41a', fontSize: isMobile ? '16px' : '24px' }}
+                        />
+                      </Card>
+                    </Col>
+                    <Col xs={12} sm={6}>
+                      <Card size="small">
+                        <Statistic
+                          title={isMobile ? "Unverified" : "Unverified Users"}
+                          value={verificationStats.unverified}
+                          valueStyle={{ color: '#faad14', fontSize: isMobile ? '16px' : '24px' }}
+                        />
+                      </Card>
+                    </Col>
+                  </Row>
+
+                  {/* Role Distribution */}
+                  <Row gutter={[16, 16]} style={{ marginBottom: isMobile ? 16 : 24 }}>
+                    <Col xs={6} sm={6}>
+                      <Card size="small">
+                        <Statistic
+                          title="Admins"
+                          value={roleStats.admin}
+                          valueStyle={{ color: '#ff4d4f', fontSize: isMobile ? '16px' : '24px' }}
+                        />
+                        <Progress 
+                          percent={roleStats.total > 0 ? Math.round((roleStats.admin / roleStats.total) * 100) : 0} 
+                          strokeColor="#ff4d4f"
+                          showInfo={false}
+                          size="small"
+                        />
+                      </Card>
+                    </Col>
+                    <Col xs={6} sm={6}>
+                      <Card size="small">
+                        <Statistic
+                          title="Companies"
+                          value={roleStats.company}
+                          valueStyle={{ color: '#1890ff', fontSize: isMobile ? '16px' : '24px' }}
+                        />
+                        <Progress 
+                          percent={roleStats.total > 0 ? Math.round((roleStats.company / roleStats.total) * 100) : 0} 
+                          strokeColor="#1890ff"
+                          showInfo={false}
+                          size="small"
+                        />
+                      </Card>
+                    </Col>
+                    <Col xs={6} sm={6}>
+                      <Card size="small">
+                        <Statistic
+                          title="Users"
+                          value={roleStats.user}
+                          valueStyle={{ color: '#52c41a', fontSize: isMobile ? '16px' : '24px' }}
+                        />
+                        <Progress 
+                          percent={roleStats.total > 0 ? Math.round((roleStats.user / roleStats.total) * 100) : 0} 
+                          strokeColor="#52c41a"
+                          showInfo={false}
+                          size="small"
+                        />
+                      </Card>
+                    </Col>
+                    <Col xs={6} sm={6}>
+                      <Card size="small">
+                        <Statistic
+                          title="Agents"
+                          value={roleStats.agent}
+                          valueStyle={{ color: '#722ed1', fontSize: isMobile ? '16px' : '24px' }}
+                        />
+                        <Progress 
+                          percent={roleStats.total > 0 ? Math.round((roleStats.agent / roleStats.total) * 100) : 0} 
+                          strokeColor="#722ed1"
+                          showInfo={false}
+                          size="small"
+                        />
+                      </Card>
+                    </Col>
+                  </Row>
+
+                  {/* Users Table */}
+                  <Table
+                    columns={userColumns}
+                    dataSource={filteredUsers}
+                    rowKey="_id"
+                    loading={loading}
+                    rowSelection={{
+                      selectedRowKeys: bulkSelected,
+                      onChange: (selectedRowKeys) => setBulkSelected(selectedRowKeys as string[]),
+                    }}
+                    pagination={{
+                      pageSize: isMobile ? 5 : 10,
+                      showSizeChanger: !isMobile,
+                      showQuickJumper: !isMobile,
+                      showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} users`,
+                      size: isMobile ? 'small' : 'default',
+                    }}
+                  />
+                </Card>
+              )
+            },
+            {
+              key: 'agent-approvals',
+              label: <span><SafetyCertificateOutlined />Agent Approvals</span>,
+              children: (
+                <Card>
+                  <Alert
+                    message="Agent Approval Management"
+                    description="Review and approve pending agent registrations. Agents must be approved before they can access the dashboard."
+                    type="info"
+                    showIcon
+                    style={{ marginBottom: 24 }}
+                  />
+                  
+                  {/* Agent Approval Statistics */}
+                  <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
+                    <Col xs={12} sm={6}>
+                      <Card size="small">
+                        <Statistic
+                          title="Pending Agents"
+                          value={users?.filter(u => u.role === 'agent' && !u.isVerified)?.length || 0}
+                          valueStyle={{ color: '#faad14', fontSize: isMobile ? '16px' : '24px' }}
+                          prefix={<ClockCircleOutlined />}
+                        />
+                      </Card>
+                    </Col>
+                    <Col xs={12} sm={6}>
+                      <Card size="small">
+                        <Statistic
+                          title="Approved Agents"
+                          value={users?.filter(u => u.role === 'agent' && u.isVerified)?.length || 0}
+                          valueStyle={{ color: '#52c41a', fontSize: isMobile ? '16px' : '24px' }}
+                          prefix={<CheckCircleOutlined />}
+                        />
+                      </Card>
+                    </Col>
+                    <Col xs={12} sm={6}>
+                      <Card size="small">
+                        <Statistic
+                          title="Total Agents"
+                          value={users?.filter(u => u.role === 'agent')?.length || 0}
+                          valueStyle={{ color: '#1890ff', fontSize: isMobile ? '16px' : '24px' }}
+                          prefix={<TeamOutlined />}
+                        />
+                      </Card>
+                    </Col>
+                    <Col xs={12} sm={6}>
+                      <Card size="small">
+                        <Statistic
+                          title="Approval Rate"
+                          value={users?.filter(u => u.role === 'agent')?.length > 0 ? 
+                            Math.round(((users?.filter(u => u.role === 'agent' && u.isVerified)?.length || 0) / 
+                            (users?.filter(u => u.role === 'agent')?.length || 1)) * 100) : 0}
+                          suffix="%"
+                          valueStyle={{ color: '#722ed1', fontSize: isMobile ? '16px' : '24px' }}
+                          prefix={<BarChartOutlined />}
+                        />
+                      </Card>
+                    </Col>
+                  </Row>
+
+                  {/* Pending Agents Table */}
+                  <Card title="Pending Agent Approvals" extra={
+                    <Space>
+                      <Button 
+                        icon={<SafetyCertificateOutlined />} 
+                        type="primary"
+                        onClick={() => {
+                          const pendingAgents = users?.filter(u => u.role === 'agent' && !u.isVerified) || [];
+                          if (pendingAgents.length > 0) {
+                            handleBulkVerify();
+                          } else {
+                            message.info('No pending agents to approve');
+                          }
+                        }}
+                        disabled={users?.filter(u => u.role === 'agent' && !u.isVerified)?.length === 0}
+                      >
+                        Approve All Pending
+                      </Button>
+                    </Space>
+                  }>
+                    <Table
+                      dataSource={users?.filter(u => u.role === 'agent' && !u.isVerified) || []}
+                      columns={[
+                        {
+                          title: 'Agent',
+                          key: 'agent',
+                          render: (_, record) => (
+                            <Space>
+                              <Avatar icon={<UserOutlined />} />
+                              <div>
+                                <div><Text strong>{record.name}</Text></div>
+                                <div><Text type="secondary">{record.email}</Text></div>
+                                {record.agentId && <div><Text type="secondary">ID: {record.agentId}</Text></div>}
+                              </div>
+                            </Space>
+                          ),
+                        },
+                        {
+                          title: 'Phone',
+                          dataIndex: 'phone',
+                          key: 'phone',
+                          render: (phone) => phone || <Text type="secondary">Not provided</Text>,
+                        },
+                        {
+                          title: 'Registration Date',
+                          dataIndex: 'createdAt',
+                          key: 'createdAt',
+                          render: (date) => new Date(date).toLocaleDateString(),
+                        },
+                        {
+                          title: 'Status',
+                          key: 'status',
+                          render: (_, record) => (
+                            <Tag color="orange" icon={<ClockCircleOutlined />}>
+                              Pending Approval
+                            </Tag>
+                          ),
+                        },
+                        {
+                          title: 'Actions',
+                          key: 'actions',
+                          render: (_, record) => (
+                            <Space>
+                              <Button 
+                                type="primary" 
+                                size="small"
+                                icon={<CheckCircleOutlined />}
+                                onClick={() => handleVerifyUser(record._id)}
+                              >
+                                Approve
+                              </Button>
+                              <Button 
+                                size="small"
+                                icon={<EyeOutlined />}
+                                onClick={() => handleViewUser(record)}
+                              >
+                                View
+                              </Button>
+                            </Space>
+                          ),
+                        },
+                      ]}
+                      pagination={{
+                        pageSize: isMobile ? 5 : 10,
+                        showSizeChanger: !isMobile,
+                        showQuickJumper: !isMobile,
+                        showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} pending agents`,
+                        size: isMobile ? 'small' : 'default',
+                      }}
+                    />
+                  </Card>
+
+                  {/* Approved Agents Table */}
+                  <Card title="Approved Agents" style={{ marginTop: 24 }}>
+                    <Table
+                      dataSource={users?.filter(u => u.role === 'agent' && u.isVerified) || []}
+                      columns={[
+                        {
+                          title: 'Agent',
+                          key: 'agent',
+                          render: (_, record) => (
+                            <Space>
+                              <Avatar icon={<UserOutlined />} />
+                              <div>
+                                <div><Text strong>{record.name}</Text></div>
+                                <div><Text type="secondary">{record.email}</Text></div>
+                                {record.agentId && <div><Text type="secondary">ID: {record.agentId}</Text></div>}
+                              </div>
+                            </Space>
+                          ),
+                        },
+                        {
+                          title: 'Phone',
+                          dataIndex: 'phone',
+                          key: 'phone',
+                          render: (phone) => phone || <Text type="secondary">Not provided</Text>,
+                        },
+                        {
+                          title: 'Approval Date',
+                          dataIndex: 'updatedAt',
+                          key: 'updatedAt',
+                          render: (date) => new Date(date).toLocaleDateString(),
+                        },
+                        {
+                          title: 'Status',
+                          key: 'status',
+                          render: (_, record) => (
+                            <Tag color="green" icon={<CheckCircleOutlined />}>
+                              Approved
+                            </Tag>
+                          ),
+                        },
+                        {
+                          title: 'Actions',
+                          key: 'actions',
+                          render: (_, record) => (
+                            <Space>
+                              <Button 
+                                size="small"
+                                icon={<EyeOutlined />}
+                                onClick={() => handleViewUser(record)}
+                              >
+                                View
+                              </Button>
+                            </Space>
+                          ),
+                        },
+                      ]}
+                      pagination={{
+                        pageSize: isMobile ? 5 : 10,
+                        showSizeChanger: !isMobile,
+                        showQuickJumper: !isMobile,
+                        showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} approved agents`,
+                        size: isMobile ? 'small' : 'default',
+                      }}
+                    />
+                  </Card>
+                </Card>
+              )
+            },
+            {
+              key: 'analytics',
+              label: <span><BarChartOutlined />Analytics</span>,
+              children: (
+                <Spin spinning={analyticsLoading}>
+                  <Row gutter={[24, 24]}>
+                    {/* Real-time Statistics */}
+                    <Col xs={24} lg={16}>
+                      <Card title="📊 Real-time User Analytics" extra={
+                        <Button icon={<ReloadOutlined />} size="small" onClick={calculateAnalytics}>
+                          Refresh
+                        </Button>
+                      }>
+                        <Row gutter={[16, 16]}>
+                          <Col xs={12} sm={6}>
+                            <Card size="small" style={{ background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', color: 'white' }}>
+                              <Statistic
+                                title={<span style={{ color: 'white' }}>New Users (This Month)</span>}
+                                value={analyticsData.userActivity.newUsersThisMonth}
+                                valueStyle={{ color: 'white', fontSize: isMobile ? '18px' : '24px' }}
+                                prefix={<UserAddOutlined />}
+                              />
+                            </Card>
+                          </Col>
+                          <Col xs={12} sm={6}>
+                            <Card size="small" style={{ background: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)', color: 'white' }}>
+                              <Statistic
+                                title={<span style={{ color: 'white' }}>Active Users</span>}
+                                value={analyticsData.userActivity.activeUsers}
+                                valueStyle={{ color: 'white', fontSize: isMobile ? '18px' : '24px' }}
+                                prefix={<TeamOutlined />}
+                              />
+                            </Card>
+                          </Col>
+                          <Col xs={12} sm={6}>
+                            <Card size="small" style={{ background: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)', color: 'white' }}>
+                              <Statistic
+                                title={<span style={{ color: 'white' }}>Verification Rate</span>}
+                                value={analyticsData.userActivity.verificationRate}
+                                suffix="%"
+                                valueStyle={{ color: 'white', fontSize: isMobile ? '18px' : '24px' }}
+                                prefix={<SafetyCertificateOutlined />}
+                              />
+                            </Card>
+                          </Col>
+                          <Col xs={12} sm={6}>
+                            <Card size="small" style={{ background: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)', color: 'white' }}>
+                              <Statistic
+                                title={<span style={{ color: 'white' }}>Avg/Month</span>}
+                                value={analyticsData.userActivity.avgUsersPerMonth}
+                                valueStyle={{ color: 'white', fontSize: isMobile ? '18px' : '24px' }}
+                                prefix={<BarChartOutlined />}
+                              />
+                            </Card>
+                          </Col>
+                        </Row>
+                      </Card>
+                    </Col>
+
+                    {/* User Growth Chart */}
+                    <Col xs={24} lg={8}>
+                      <Card title="📈 User Growth (Starting This Month)" extra={
+                        <Tag color="green">Website Launch</Tag>
+                      }>
+                        <div style={{ height: 200 }}>
+                          {analyticsData.monthlyGrowth.length > 0 ? (
+                            <div>
+                              {analyticsData.monthlyGrowth.map((item, index) => (
+                                <div key={index} style={{ marginBottom: 8 }}>
+                                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                                      <Text strong>{item.month}</Text>
+                                      {item.isCurrentMonth && <Tag color="green">Current</Tag>}
+                                      {item.isFutureMonth && <Tag color="orange">Future</Tag>}
+                                    </div>
+                                    <Text>{item.users} users</Text>
+                                  </div>
+                                  <Progress 
+                                    percent={Math.round((item.users / Math.max(...analyticsData.monthlyGrowth.map(m => m.users))) * 100)} 
+                                    strokeColor={
+                                      item.isCurrentMonth ? '#52c41a' : 
+                                      item.isFutureMonth ? '#faad14' : '#1890ff'
+                                    }
+                                    showInfo={false}
+                                    size="small"
+                                  />
+                                  {item.isFutureMonth && (
+                                    <Text type="secondary" style={{ fontSize: '10px' }}>
+                                      Projected growth
+                                    </Text>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                              <Text type="secondary">No data available</Text>
+                            </div>
+                          )}
+                        </div>
+                      </Card>
+                    </Col>
+
+                    {/* Recent Users */}
+                    <Col xs={24} lg={12}>
+                      <Card title="🆕 Recent Users" extra={
+                        <Button type="link" size="small">View All</Button>
+                      }>
+                        <List
+                          dataSource={analyticsData.topUsers}
+                          renderItem={(user) => (
+                            <List.Item>
+                              <List.Item.Meta
+                                avatar={<Avatar icon={<UserOutlined />} style={{ backgroundColor: user.isVerified ? '#52c41a' : '#faad14' }} />}
+                                title={
+                                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                    <span>{user.name}</span>
+                                    <Tag color={user.role === 'admin' ? 'red' : user.role === 'company' ? 'blue' : 'green'}>
+                                      {user.role?.toUpperCase() || 'USER'}
+                                    </Tag>
+                                  </div>
+                                }
+                                description={
+                                  <div>
+                                    <div>{user.email}</div>
+                                    <Text type="secondary" style={{ fontSize: '12px' }}>
+                                      Joined {user.daysSinceCreated} days ago
+                                    </Text>
+                                  </div>
+                                }
+                              />
+                            </List.Item>
+                          )}
+                        />
+                      </Card>
+                    </Col>
+
+                    {/* User Activity Timeline */}
+                    <Col xs={24} lg={12}>
+                      <Card title="⏰ Recent Activity" extra={
+                        <Button type="link" size="small">View All</Button>
+                      }>
+                        <Timeline>
+                          {analyticsData.recentActivity.slice(0, 5).map((user, index) => (
+                            <Timeline.Item 
+                              key={user._id}
+                              color={user.isVerified ? 'green' : 'orange'}
+                              dot={user.role === 'admin' ? <UserOutlined style={{ color: '#ff4d4f' }} /> : <UserOutlined />}
+                            >
+                              <div>
+                                <Text strong>{user.name}</Text>
+                                <br />
+                                <Text type="secondary" style={{ fontSize: '12px' }}>
+                                  {user.role} • {new Date(user.updatedAt).toLocaleDateString()}
+                                </Text>
+                              </div>
+                            </Timeline.Item>
+                          ))}
+                        </Timeline>
+                      </Card>
+                    </Col>
+
+                    {/* Role Distribution */}
+                    <Col xs={24}>
+                      <Card title="👥 Role Distribution" extra={
+                        <Space>
+                          <Tag color="red">Admin: {roleStats.admin}</Tag>
+                          <Tag color="blue">Company: {roleStats.company}</Tag>
+                          <Tag color="green">User: {roleStats.user}</Tag>
+                        </Space>
+                      }>
+                        <Row gutter={[16, 16]}>
+                          <Col xs={8}>
+                            <Card size="small" style={{ textAlign: 'center' }}>
+                              <Progress 
+                                type="circle" 
+                                percent={roleStats.total > 0 ? Math.round((roleStats.admin / roleStats.total) * 100) : 0}
+                                strokeColor="#ff4d4f"
+                                format={() => roleStats.admin}
+                              />
+                              <div style={{ marginTop: 8 }}>
+                                <Text strong>Admins</Text>
+                              </div>
+                            </Card>
+                          </Col>
+                          <Col xs={8}>
+                            <Card size="small" style={{ textAlign: 'center' }}>
+                              <Progress 
+                                type="circle" 
+                                percent={roleStats.total > 0 ? Math.round((roleStats.company / roleStats.total) * 100) : 0}
+                                strokeColor="#1890ff"
+                                format={() => roleStats.company}
+                              />
+                              <div style={{ marginTop: 8 }}>
+                                <Text strong>Companies</Text>
+                              </div>
+                            </Card>
+                          </Col>
+                          <Col xs={8}>
+                            <Card size="small" style={{ textAlign: 'center' }}>
+                              <Progress 
+                                type="circle" 
+                                percent={roleStats.total > 0 ? Math.round((roleStats.user / roleStats.total) * 100) : 0}
+                                strokeColor="#52c41a"
+                                format={() => roleStats.user}
+                              />
+                              <div style={{ marginTop: 8 }}>
+                                <Text strong>Users</Text>
+                              </div>
+                            </Card>
+                          </Col>
+                        </Row>
+                      </Card>
+                    </Col>
+                  </Row>
+                </Spin>
+              )
+            }
+          ]}
+        />
+
+        {/* User Detail Modal */}
+        <Modal
+          title="Edit User"
+          open={userModalVisible}
+          onCancel={() => {
+            setUserModalVisible(false);
+            editForm.resetFields();
+          }}
+          footer={[
+            <Button key="cancel" onClick={() => {
+              setUserModalVisible(false);
+              editForm.resetFields();
+            }}>
+              Cancel
+            </Button>,
+            <Button 
+              key="submit" 
+              type="primary" 
+              loading={isSubmitting}
+              onClick={() => editForm.submit()}
+            >
+              Save Changes
+            </Button>,
+          ]}
+          width={800}
+        >
+          {selectedUser && (
+            <Form 
+              form={editForm}
+              layout="vertical"
+              onFinish={handleUpdateUser}
+            >
+              <Row gutter={[16, 16]}>
+                <Col span={12}>
+                  <Form.Item 
+                    label="Name" 
+                    name="name"
+                    rules={[{ required: true, message: 'Please enter user name' }]}
+                  >
+                    <Input />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item 
+                    label="Email" 
+                    name="email"
+                    rules={[
+                      { required: true, message: 'Please enter email' },
+                      { type: 'email', message: 'Please enter a valid email' }
+                    ]}
+                  >
+                    <Input />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item 
+                    label="Role" 
+                    name="role"
+                    rules={[{ required: true, message: 'Please select a role' }]}
+                  >
+                    <Select>
+                      <Option value="admin">Admin</Option>
+                      <Option value="company">Company</Option>
+                      <Option value="user">User</Option>
+                    </Select>
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item label="Visa Type" name="visaType">
+                    <Input placeholder="Optional" />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item label="Phone" name="phone">
+                    <Input placeholder="Optional" />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item label="Verification Status">
+                    <Input 
+                      value={selectedUser.isVerified ? 'Verified' : 'Unverified'} 
+                      disabled 
+                    />
+                  </Form.Item>
+                </Col>
+              </Row>
+            </Form>
+          )}
+        </Modal>
+
+        {/* User Detail Drawer */}
+        <Drawer
+          title="User Details"
+          placement="right"
+          width={600}
+          open={userDrawerVisible}
+          onClose={() => setUserDrawerVisible(false)}
+        >
+          {selectedUser && (
+            <div>
+              <Card size="small" style={{ marginBottom: 16 }}>
+                <Row gutter={[16, 16]}>
+                  <Col span={8}>
+                    <Avatar size={80} icon={<UserOutlined />} />
+                  </Col>
+                  <Col span={16}>
+                    <Title level={4}>{selectedUser?.name || 'Unknown'}</Title>
+                    <Text type="secondary">{selectedUser?.email || 'No email'}</Text>
+                    <br />
+                    <Space style={{ marginTop: 8 }}>
+                      <Tag color={selectedUser?.role === 'admin' ? 'red' : selectedUser?.role === 'company' ? 'blue' : selectedUser?.role === 'agent' ? 'purple' : 'green'}>
+                        {selectedUser?.role?.toUpperCase() || 'USER'}
+                      </Tag>
+                      <Tag color={selectedUser?.isVerified ? 'green' : 'red'}>
+                        {selectedUser?.isVerified ? 'VERIFIED' : 'UNVERIFIED'}
+                      </Tag>
+                    </Space>
+                  </Col>
+                </Row>
+              </Card>
+
+              <Card size="small" style={{ marginBottom: 16 }}>
+                <Title level={5}>Contact Information</Title>
+                <Space direction="vertical" style={{ width: '100%' }}>
+                  <Text><MailOutlined /> {selectedUser?.email || 'No email'}</Text>
+                  {selectedUser?.phone && <Text><PhoneOutlined /> {selectedUser.phone}</Text>}
+                  <Text><CalendarOutlined /> Member since {selectedUser?.createdAt ? new Date(selectedUser.createdAt).toLocaleDateString() : 'Unknown'}</Text>
+                </Space>
+              </Card>
+
+              <Card size="small" style={{ marginBottom: 16 }}>
+                <Title level={5}>Account Information</Title>
+                <Row gutter={[16, 16]}>
+                  <Col span={12}>
+                    <Statistic
+                      title="Account Created"
+                      value={selectedUser?.createdAt ? new Date(selectedUser.createdAt).toLocaleDateString() : 'Unknown'}
+                      prefix={<CalendarOutlined />}
+                    />
+                  </Col>
+                  <Col span={12}>
+                    <Statistic
+                      title="Last Updated"
+                      value={selectedUser?.updatedAt ? new Date(selectedUser.updatedAt).toLocaleDateString() : 'Unknown'}
+                      prefix={<CalendarOutlined />}
+                    />
+                  </Col>
+                </Row>
+              </Card>
+
+              <Card size="small" style={{ marginBottom: 16 }}>
+                <Title level={5}>User Details</Title>
+                <Space direction="vertical" style={{ width: '100%' }}>
+                  <Text>Role: {selectedUser?.role?.toUpperCase() || 'USER'}</Text>
+                  <Text>Email: {selectedUser?.email || 'No email'}</Text>
+                  {selectedUser?.phone && <Text>Phone: {selectedUser.phone}</Text>}
+                  {selectedUser?.visaType && <Text>Visa Type: {selectedUser.visaType}</Text>}
+                  <Text>Verification: {selectedUser?.isVerified ? 'Verified' : 'Unverified'}</Text>
+                </Space>
+              </Card>
+
+              <Card size="small">
+                <Title level={5}>Quick Actions</Title>
+                <Space direction="vertical" style={{ width: '100%' }}>
+                  <Button icon={<MailOutlined />} block>
+                    Send Email
+                  </Button>
+                  <Button icon={<SettingOutlined />} block>
+                    Reset Password
+                  </Button>
+                  <Button icon={<KeyOutlined />} block>
+                    Manage Permissions
+                  </Button>
+                  {!selectedUser?.isVerified && (
+                    <Button 
+                      icon={<SafetyCertificateOutlined />} 
+                      block
+                      type="primary"
+                      onClick={() => {
+                        handleVerifyUser(selectedUser?._id || '');
+                        setUserDrawerVisible(false);
+                      }}
+                    >
+                      Verify Account
+                    </Button>
+                  )}
+                </Space>
+              </Card>
+            </div>
+          )}
+        </Drawer>
+      </Content>
+    </Layout>
+  );
+};
+
+export default UserManagementDashboard; 
