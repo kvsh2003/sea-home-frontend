@@ -4,7 +4,7 @@ export const testApiConnection = async () => {
   try {
     console.log('🔍 Testing API connection to:', API_BASE_URL);
     
-    const response = await fetch(`${API_BASE_URL}/health`, {
+    const response = await fetch(`${API_BASE_URL}/api/health`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
@@ -21,15 +21,15 @@ export const testApiConnection = async () => {
     }
   } catch (error) {
     console.error('❌ API connection error:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: error instanceof Error ? error.message : 'Unknown error' };
   }
 };
 
 export const testAuthEndpoint = async () => {
   try {
-    console.log('🔍 Testing auth endpoint at:', `${API_BASE_URL}/auth/login`);
+    console.log('🔍 Testing auth endpoint at:', `${API_BASE_URL}/api/auth/login`);
     
-    const response = await fetch(`${API_BASE_URL}/auth/login`, {
+    const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -51,6 +51,6 @@ export const testAuthEndpoint = async () => {
     }
   } catch (error) {
     console.error('❌ Auth endpoint error:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: error instanceof Error ? error.message : 'Unknown error' };
   }
 };

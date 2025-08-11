@@ -4,7 +4,7 @@ export const API_CONFIG = {
   BASE_URL: process.env.REACT_APP_API_URL || 'http://localhost:5000/api',
   
   // Azure backend URL (for production)
-  AZURE_URL: 'https://sh-net-hugdhsfzhsawg5d3.japanwest-01.azurewebsites.net/api',
+  AZURE_URL: 'https://sh-net-hugdhsfzhsawg5d3.japanwest-01.azurewebsites.net',
   
   // Determine which URL to use based on environment
   getApiUrl: () => {
