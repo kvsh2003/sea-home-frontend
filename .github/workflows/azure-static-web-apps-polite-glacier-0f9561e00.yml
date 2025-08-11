@@ -36,8 +36,17 @@ jobs:
           CI: false
           NODE_ENV: production
 
+      - name: Check for Azure Token
+        id: check_token
+        run: |
+          if [ -n "${{ secrets.AZURE_SWA_TOKEN }}" ]; then
+            echo "has_token=true" >> $GITHUB_OUTPUT
+          else
+            echo "has_token=false" >> $GITHUB_OUTPUT
+          fi
+
       - name: Deploy to Azure Static Web Apps
-        if: ${{ secrets.AZURE_SWA_TOKEN != '' }}
+        if: steps.check_token.outputs.has_token == 'true'
         uses: Azure/static-web-apps-deploy@v1
         with:
           azure_static_web_apps_api_token: ${{ secrets.AZURE_SWA_TOKEN }}
@@ -48,7 +57,7 @@ jobs:
           skip_app_build: false
 
       - name: Build Success (No Deployment)
-        if: ${{ secrets.AZURE_SWA_TOKEN == '' }}
+        if: steps.check_token.outputs.has_token == 'false'
         run: |
           echo "✅ Build completed successfully!"
           echo "📦 Build artifacts are available in the 'build' directory"
