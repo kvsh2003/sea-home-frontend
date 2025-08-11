@@ -1,0 +1,58 @@
+# SeaHome Net - Real Estate Website for Foreigners in Japan
+
+A comprehensive real estate platform built with React, TypeScript, and Ant Design.
+
+## Features
+
+- 🏠 Property listings and details
+- 👥 Agent management system
+- 🛋️ Furniture vendor system
+- 📝 Blog/news system
+- 💬 Chat functionality
+- 📋 Application forms
+- 👤 User dashboards
+- 🔧 Admin panels
+
+## Tech Stack
+
+- **Frontend**: React 18, TypeScript
+- **UI Framework**: Ant Design
+- **Routing**: React Router DOM
+- **Charts**: Recharts
+- **Real-time**: Socket.io
+- **Deployment**: Azure Static Web Apps
+
+## Getting Started
+
+1. **Clone the repository**
+   ```bash
+   git clone https://github.com/Kaishi-Innovations/seahome-net-frontend.git
+   cd seahome-net-frontend
+   ```
+
+2. **Install dependencies**
+   ```bash
+   npm install
+   ```
+
+3. **Start development server**
+   ```bash
+   npm start
+   ```
+
+4. **Build for production**
+   ```bash
+   npm run build
+   ```
+
+## Deployment
+
+This project is configured for automatic deployment to Azure Static Web Apps via GitHub Actions.
+
+## Live Demo
+
+Visit: https://polite-glacier-0f9561e00.1.azurestaticapps.net/
+
+## License
+
+Private - Kaishi Innovations
