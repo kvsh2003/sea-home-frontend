@@ -22,14 +22,18 @@ jobs:
         uses: actions/setup-node@v3
         with:
           node-version: 18
+          cache: 'npm'
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --legacy-peer-deps
 
       - name: Build app (ignore ESLint warnings in CI)
-        run: CI=false npm run build
+        run: |
+          export CI=false
+          npm run build
         env:
           CI: false
+          NODE_ENV: production
 
       - name: Deploy to Azure Static Web Apps
         uses: Azure/static-web-apps-deploy@v1
@@ -40,6 +44,7 @@ jobs:
           api_location: ""  # Leave blank if no API
           output_location: "build" # Change if your build folder is not 'build'
           skip_deploy_on_missing_secrets: true
+          app_build_command: "npm run build"
 
   close_pull_request_job:
     if: github.event_name == 'pull_request' && github.event.action == 'closed'
