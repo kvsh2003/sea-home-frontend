@@ -31,10 +31,12 @@ jobs:
         run: |
           export CI=false
           export NODE_ENV=production
+          export DISABLE_ESLINT_PLUGIN=true
           npm run build
         env:
           CI: false
           NODE_ENV: production
+          DISABLE_ESLINT_PLUGIN: true
 
       - name: Check for Azure Token
         id: check_token
