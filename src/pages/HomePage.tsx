@@ -66,7 +66,6 @@ import { Property, SearchFilters } from '../types/Property';
 import apartmentService from '../services/apartmentService';
 import { useAuth } from '../contexts/AuthContext';
 import dayjs from 'dayjs';
-import { testApiConnection, testAuthEndpoint } from '../utils/apiTest';
 
 const { Title, Text, Paragraph } = Typography;
 const { Option } = Select;
@@ -125,20 +124,6 @@ const HomePage: React.FC = () => {
   const [loginModalVisible, setLoginModalVisible] = useState(false);
   const [showStationSelect, setShowStationSelect] = useState(false);
   const [showCustomStationInput, setShowCustomStationInput] = useState(false);
-  const [apiTestResult, setApiTestResult] = useState<string>('');
-
-  // API Test Functions
-  const handleTestApiConnection = async () => {
-    setApiTestResult('Testing API connection...');
-    const result = await testApiConnection();
-    setApiTestResult(result.success ? '✅ API Connected!' : `❌ API Error: ${result.error}`);
-  };
-
-  const handleTestAuthEndpoint = async () => {
-    setApiTestResult('Testing auth endpoint...');
-    const result = await testAuthEndpoint();
-    setApiTestResult(result.success ? '✅ Auth endpoint working!' : `❌ Auth Error: ${result.error}`);
-  };
 
 
   // Agent data
@@ -757,47 +742,7 @@ const HomePage: React.FC = () => {
                       <MessageOutlined /> Multilingual
                     </Tag>
                     
-                    {/* API Test Section - Development Only */}
-                    {process.env.NODE_ENV === 'development' && (
-                      <div style={{ 
-                        marginTop: '20px', 
-                        padding: '16px', 
-                        backgroundColor: 'rgba(0,0,0,0.7)', 
-                        borderRadius: '8px',
-                        border: '1px solid #ffd700'
-                      }}>
-                        <Text style={{ color: '#ffd700', fontSize: '14px', marginBottom: '8px', display: 'block' }}>
-                          🔧 API Connection Test (Development)
-                        </Text>
-                        <Space>
-                          <Button 
-                            size="small" 
-                            onClick={handleTestApiConnection}
-                            style={{ backgroundColor: '#1890ff', borderColor: '#1890ff' }}
-                          >
-                            Test API Connection
-                          </Button>
-                          <Button 
-                            size="small" 
-                            onClick={handleTestAuthEndpoint}
-                            style={{ backgroundColor: '#52c41a', borderColor: '#52c41a' }}
-                          >
-                            Test Auth Endpoint
-                          </Button>
-                        </Space>
-                        {apiTestResult && (
-                          <div style={{ 
-                            marginTop: '8px', 
-                            padding: '8px', 
-                            backgroundColor: 'rgba(255,255,255,0.1)', 
-                            borderRadius: '4px',
-                            fontSize: '12px'
-                          }}>
-                            {apiTestResult}
-                          </div>
-                        )}
-                      </div>
-                    )}
+
                     <Tag 
                       color="white" 
                       style={{ 
