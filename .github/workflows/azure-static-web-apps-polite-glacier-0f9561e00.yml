@@ -37,6 +37,7 @@ jobs:
           app_location: "/" # Path to your app source code
           api_location: ""  # Leave blank if no API
           output_location: "build" # Change if your build folder is not 'build'
+          skip_deploy_on_missing_secrets: true
 
   close_pull_request_job:
     if: github.event_name == 'pull_request' && github.event.action == 'closed'
