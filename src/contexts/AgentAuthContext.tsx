@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { API_BASE_URL } from '../config/api';
 
 interface Agent {
   id: string;
@@ -42,8 +43,6 @@ export const useAgentAuth = () => {
 interface AgentAuthProviderProps {
   children: ReactNode;
 }
-
-import { API_BASE_URL } from '../config/api';
 
 export const AgentAuthProvider: React.FC<AgentAuthProviderProps> = ({ children }) => {
   const [agent, setAgent] = useState<Agent | null>(null);
