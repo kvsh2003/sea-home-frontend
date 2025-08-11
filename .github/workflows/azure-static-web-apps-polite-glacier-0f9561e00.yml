@@ -32,11 +32,15 @@ jobs:
           export CI=false
           export NODE_ENV=production
           export DISABLE_ESLINT_PLUGIN=true
+          export SKIP_PREFLIGHT_CHECK=true
+          export GENERATE_SOURCEMAP=false
           npm run build
         env:
           CI: false
           NODE_ENV: production
           DISABLE_ESLINT_PLUGIN: true
+          SKIP_PREFLIGHT_CHECK: true
+          GENERATE_SOURCEMAP: false
 
       - name: Check for Azure Token
         id: check_token
