@@ -49,7 +49,7 @@ A comprehensive real estate platform built with React, TypeScript, and Ant Desig
 
 This project is configured for automatic deployment to Azure Static Web Apps via GitHub Actions.
 
-**Status**: ✅ Correct deployment token identified - Testing deployment!
+**Status**: 🔄 Testing deployment with updated Azure token...
 
 ## Live Demo
 
