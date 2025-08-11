@@ -1,13 +1,14 @@
 import axios from 'axios';
 import { ChatSpotSessionService } from './chatspotSessionService';
+import { API_BASE_URL } from '../config/api';
 
-const API_BASE_URL = 'http://localhost:5000/api/chatspot';
+const CHATSPOT_API_URL = `${API_BASE_URL}/chatspot`;
 
 // Create axios instance with auth header using session service
 const createAuthInstance = () => {
   const token = ChatSpotSessionService.getSessionToken();
   return axios.create({
-    baseURL: API_BASE_URL,
+    baseURL: CHATSPOT_API_URL,
     headers: {
       Authorization: token ? `Bearer ${token}` : ''
     }

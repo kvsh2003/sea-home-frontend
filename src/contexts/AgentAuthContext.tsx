@@ -43,7 +43,7 @@ interface AgentAuthProviderProps {
   children: ReactNode;
 }
 
-const API_BASE_URL = 'http://localhost:5000/api';
+import { API_BASE_URL } from '../config/api';
 
 export const AgentAuthProvider: React.FC<AgentAuthProviderProps> = ({ children }) => {
   const [agent, setAgent] = useState<Agent | null>(null);

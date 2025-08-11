@@ -45,11 +45,27 @@ A comprehensive real estate platform built with React, TypeScript, and Ant Desig
    npm run build
    ```
 
+## API Configuration
+
+This application is configured to work with both local and Azure backends:
+
+### **Local Development**
+- **Backend URL**: `http://localhost:5000/api`
+- **Usage**: Default for development environment
+
+### **Azure Production**
+- **Backend URL**: `https://sh-net-hugdhsfzhsawg5d3.japanwest-01.azurewebsites.net/api`
+- **Usage**: Automatically used in production builds
+
+### **Environment Variables**
+- `REACT_APP_API_URL`: Override the default API URL
+- `NODE_ENV`: Determines which backend to use (development vs production)
+
 ## Deployment
 
 This project is configured for automatic deployment to Azure Static Web Apps via GitHub Actions.
 
-**Status**: 🚀 Final ESLint fix - Deploying now!
+**Status**: 🌐 API Configuration Updated - Local & Azure Ready!
 
 ## Live Demo
 
