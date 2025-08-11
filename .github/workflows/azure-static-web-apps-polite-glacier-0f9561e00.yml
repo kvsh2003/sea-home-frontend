@@ -51,9 +51,9 @@ jobs:
         with:
           azure_static_web_apps_api_token: ${{ secrets.AZURE_SWA_TOKEN }}
           action: "upload"
-          app_location: "." # Path to your app source code (current directory)
+          app_location: "." # Root of repo (adjust if your app lives elsewhere)
           api_location: ""  # Leave blank if no API
-          output_location: "build" # Change if your build folder is not 'build'
+          output_location: "build" # Adjust if your build output is different
           skip_app_build: false
 
       - name: Build Success (No Deployment)
