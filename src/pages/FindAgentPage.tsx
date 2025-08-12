@@ -399,7 +399,7 @@ const FindAgentPage: React.FC = () => {
               <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
                 <Avatar 
                   size={64} 
-                  src="https://images.unsplash.com/photo-1560250097-0b93528c311a?w=200&h=200&fit=crop&crop=face"
+                  src="/shiiho-kurosawa.jpg"
                   style={{ border: '3px solid #ff6b35' }}
                 />
                 <div>
