@@ -35,6 +35,7 @@ jobs:
           export SKIP_PREFLIGHT_CHECK=true
           export GENERATE_SOURCEMAP=false
           export REACT_APP_API_URL=https://sh-net-hugdhsfzhsawg5d3.japanwest-01.azurewebsites.net/api
+          export ESLINT_NO_DEV_ERRORS=true
           npm run build
         env:
           CI: false
@@ -43,6 +44,7 @@ jobs:
           SKIP_PREFLIGHT_CHECK: true
           GENERATE_SOURCEMAP: false
           REACT_APP_API_URL: https://sh-net-hugdhsfzhsawg5d3.japanwest-01.azurewebsites.net/api
+          ESLINT_NO_DEV_ERRORS: true
 
       - name: Check for Azure Token
         id: check_token
