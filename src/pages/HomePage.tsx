@@ -125,6 +125,58 @@ const HomePage: React.FC = () => {
   const [showStationSelect, setShowStationSelect] = useState(false);
   const [showCustomStationInput, setShowCustomStationInput] = useState(false);
 
+  // Hero search bar state
+  interface HeroSearchResult {
+    _id: string;
+    title: string;
+    location: string;
+    rent: number;
+    layout: string;
+    images: string[];
+  }
+
+  const [heroSearchValue, setHeroSearchValue] = useState('');
+  const [heroSearchOptions, setHeroSearchOptions] = useState<HeroSearchResult[]>([]);
+  const [heroLoadingSearch, setHeroLoadingSearch] = useState(false);
+  const [heroSearchVisible, setHeroSearchVisible] = useState(false);
+
+  const handleHeroSearch = async (value: string) => {
+    setHeroSearchValue(value);
+    if (!value.trim()) {
+      setHeroSearchOptions([]);
+      setHeroSearchVisible(false);
+      return;
+    }
+    try {
+      setHeroLoadingSearch(true);
+      setHeroSearchVisible(true);
+      const response = await apartmentService.searchApartments({ search: value, limit: 10 });
+      if ((response as any).success && (response as any).data) {
+        setHeroSearchOptions((response as any).data as HeroSearchResult[]);
+      } else {
+        setHeroSearchOptions([]);
+      }
+    } catch (error) {
+      console.error('Error searching properties from hero search:', error);
+      setHeroSearchOptions([]);
+    } finally {
+      setHeroLoadingSearch(false);
+    }
+  };
+
+  const handleHeroPropertySelect = (propertyId: string) => {
+    navigate(`/property/${propertyId}`);
+    setHeroSearchValue('');
+    setHeroSearchOptions([]);
+    setHeroSearchVisible(false);
+  };
+
+  const handleHeroSearchBlur = () => {
+    setTimeout(() => setHeroSearchVisible(false), 200);
+  };
+
+  // (Removed) Home search bar state
+
 
   // Agent data
   const agentsData = [
@@ -653,6 +705,8 @@ const HomePage: React.FC = () => {
 
 
       <Content style={{ padding: 0, margin: 0 }}>
+        {/* (Removed) Standalone Search Section (below nav, above hero) */}
+
         {/* Hero Section */}
         <div className="hero-section" style={{
           background: `linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url('https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=1200')`,
@@ -669,6 +723,86 @@ const HomePage: React.FC = () => {
           display: 'flex',
           alignItems: 'center'
         }}>
+          {/* Hero Top Search */}
+          <div style={{
+            position: 'absolute',
+            top: isMobile ? 24 : 96,
+            left: isMobile ? 12 : 32,
+            transform: 'none',
+            width: isMobile ? 'calc(100vw - 144px)' : 'min(520px, calc(100vw - 400px))',
+            padding: 0,
+            zIndex: 3
+          }}>
+            <div style={{ position: 'relative' }}>
+              <Input
+                prefix={<SearchOutlined style={{ color: '#999' }} />}
+                placeholder="Search homes..."
+                value={heroSearchValue}
+                onChange={(e) => handleHeroSearch(e.target.value)}
+                onBlur={handleHeroSearchBlur}
+                size={isMobile ? 'middle' : 'middle'}
+                allowClear
+                style={{
+                  borderRadius: 999,
+                  height: isMobile ? 40 : 38,
+                  backgroundColor: 'rgba(255,255,255,0.96)',
+                  border: '1px solid #f0f0f0',
+                  boxShadow: '0 4px 10px rgba(0,0,0,0.08)',
+                  width: '100%'
+                }}
+              />
+              {heroSearchVisible && (heroSearchValue.trim() !== '' || heroLoadingSearch) && (
+                <div style={{
+                  position: 'absolute',
+                  top: '100%',
+                  left: 0,
+                  right: 0,
+                  backgroundColor: '#fff',
+                  border: '1px solid #d9d9d9',
+                  borderRadius: 12,
+                  boxShadow: '0 6px 20px rgba(0,0,0,0.12)',
+                  zIndex: 4,
+                  maxHeight: 320,
+                  overflow: 'auto'
+                }}>
+                  {heroLoadingSearch ? (
+                    <div style={{ padding: '12px', textAlign: 'center', color: '#999' }}>Searching...</div>
+                  ) : heroSearchOptions.length > 0 ? (
+                    heroSearchOptions.map((property) => property && (
+                      <div
+                        key={property._id}
+                        style={{ padding: '12px', cursor: 'pointer', borderBottom: '1px solid #f0f0f0', display: 'flex', alignItems: 'center', backgroundColor: '#fff' }}
+                        onMouseEnter={(e) => { (e.currentTarget as HTMLDivElement).style.backgroundColor = '#f5f5f5'; }}
+                        onMouseLeave={(e) => { (e.currentTarget as HTMLDivElement).style.backgroundColor = '#fff'; }}
+                        onClick={() => handleHeroPropertySelect(property._id)}
+                      >
+                        {property.images && property.images.length > 0 && (
+                          <img
+                            src={property.images[0]}
+                            alt={property.title || 'Property'}
+                            style={{ width: 48, height: 36, objectFit: 'cover', borderRadius: 6, marginRight: 12 }}
+                          />
+                        )}
+                        <div style={{ flex: 1 }}>
+                          <div style={{ fontWeight: 600, fontSize: '14px', color: '#000', marginBottom: 2 }}>
+                            {property.title || 'Untitled Property'}
+                          </div>
+                          <div style={{ fontSize: '12px', color: '#666', marginBottom: 2 }}>
+                            {(property.location || 'Location TBD')} • {(property.layout || 'Layout TBD')}
+                          </div>
+                          <div style={{ fontSize: '12px', color: '#1890ff', fontWeight: 600 }}>
+                            ¥{(property.rent || 0).toLocaleString()}/month
+                          </div>
+                        </div>
+                      </div>
+                    ))
+                  ) : heroSearchValue.trim() ? (
+                    <div style={{ padding: '12px', textAlign: 'center', color: '#999' }}>No properties found</div>
+                  ) : null}
+                </div>
+              )}
+            </div>
+          </div>
           <div className="container" style={{ 
             maxWidth: '1200px', 
             margin: '0 auto', 

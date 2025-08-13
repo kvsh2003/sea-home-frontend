@@ -229,7 +229,7 @@ const Header: React.FC = () => {
 
   // Handle property selection
   const handlePropertySelect = (propertyId: string) => {
-    navigate(`/properties/${propertyId}`);
+    navigate(`/property/${propertyId}`);
     setSearchValue('');
     setSearchOptions([]);
     setSearchVisible(false);
@@ -380,523 +380,273 @@ const Header: React.FC = () => {
           </Link>
         </div>
 
-        {/* Center - Search Bar */}
-        <div style={{ 
-          display: 'flex', 
-          alignItems: 'center', 
-          gap: isMobile ? '8px' : '16px',
-          flex: 1,
-          justifyContent: 'center',
-          maxWidth: '600px'
-        }}>
-          <div style={{ 
-            position: 'relative', 
-            width: isMobile ? '200px' : '300px'
-          }}>
-            <Input
-              prefix={<SearchOutlined style={{ color: '#999' }} />}
-              placeholder="Search properties..."
-              value={searchValue}
-              onChange={(e) => handleSearch(e.target.value)}
-              onBlur={handleSearchBlur}
-              size="small"
-              allowClear
-              style={{ borderRadius: 6, fontSize: '12px' }}
-            />
-            {searchVisible && (searchValue.trim() !== '' || loadingSearch) && (
-              <div style={{
-                position: 'absolute',
-                top: '100%',
-                left: 0,
-                right: 0,
-                backgroundColor: '#fff',
-                border: '1px solid #d9d9d9',
-                borderRadius: 6,
-                boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
-                zIndex: 1000,
-                maxHeight: 300,
-                overflow: 'auto'
-              }}>
-                {loadingSearch ? (
-                  <div style={{ padding: '12px', textAlign: 'center', color: '#999' }}>
-                    Searching...
-                  </div>
-                ) : searchOptions.length > 0 ? (
-                  searchOptions.map(property => property && (
-                    <div
-                      key={property._id}
-                      style={{
-                        padding: '12px',
-                        cursor: 'pointer',
-                        borderBottom: '1px solid #f0f0f0',
-                        display: 'flex',
-                        alignItems: 'center'
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.backgroundColor = '#f5f5f5';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.backgroundColor = 'transparent';
-                      }}
-                      onClick={() => handlePropertySelect(property._id)}
-                    >
-                      {property.images && property.images.length > 0 && (
-                        <img 
-                          src={property.images[0]} 
-                          alt={property.title || 'Property'}
-                          style={{ 
-                            width: 40, 
-                            height: 30, 
-                            objectFit: 'cover', 
-                            borderRadius: 4, 
-                            marginRight: 12 
-                          }}
-                        />
-                      )}
-                      <div style={{ flex: 1 }}>
-                        <div style={{ 
-                          fontWeight: 500, 
-                          fontSize: '14px', 
-                          color: '#000',
-                          marginBottom: 2
-                        }}>
-                          {property.title || 'Untitled Property'}
-                        </div>
-                        <div style={{ 
-                          fontSize: '12px', 
-                          color: '#666',
-                          marginBottom: 2
-                        }}>
-                          {property.location || 'Location TBD'} • {property.layout || 'Layout TBD'}
-                        </div>
-                        <div style={{ 
-                          fontSize: '12px', 
-                          color: '#1890ff', 
-                          fontWeight: 500
-                        }}>
-                          ¥{(property.rent || 0).toLocaleString()}/month
-                        </div>
-                      </div>
-                    </div>
-                  ))
-                ) : searchValue.trim() ? (
-                  <div style={{ padding: '12px', textAlign: 'center', color: '#999' }}>
-                    No properties found
-                  </div>
-                ) : null}
-              </div>
-            )}
-          </div>
-        </div>
+        {/* Center - Removed desktop search bar */}
 
         {/* Right - Navigation Elements */}
-        <div style={{ 
-          display: 'flex', 
-          alignItems: 'center',
-          gap: isMobile ? '8px' : '12px'
-        }}>
-          {/* Social Media Icons */}
-          <div style={{ 
-            display: 'flex', 
-            alignItems: 'center', 
-            gap: isMobile ? '4px' : '8px'
-          }}>
-            <Button 
-              type="text" 
-              icon={<FacebookOutlined />} 
-              size="small"
-              style={{ color: '#1877f2' }}
-              onClick={() => window.open('https://facebook.com', '_blank')}
-            />
-            <Button 
-              type="text" 
-              icon={<TwitterOutlined />} 
-              size="small"
-              style={{ color: '#1da1f2' }}
-              onClick={() => window.open('https://twitter.com', '_blank')}
-            />
-            <Button 
-              type="text" 
-              icon={<InstagramOutlined />} 
-              size="small"
-              style={{ color: '#e4405f' }}
-              onClick={() => window.open('https://instagram.com', '_blank')}
-            />
-            <Button 
-              type="text" 
-              icon={<LinkedinOutlined />} 
-              size="small"
-              style={{ color: '#0077b5' }}
-              onClick={() => window.open('https://linkedin.com', '_blank')}
-            />
-            <Divider type="vertical" style={{ margin: '0 4px' }} />
-            <Button 
-              type="text" 
-              icon={<ShareAltOutlined />} 
-              size="small"
-              style={{ color: '#52c41a' }}
-              onClick={() => {
-                if (navigator.share) {
-                  navigator.share({
-                    title: 'SeaHome Net',
-                    text: 'Find your perfect accommodation in Japan with SeaHome Net',
-                    url: window.location.href
-                  });
-                } else {
-                  navigator.clipboard.writeText(window.location.href);
-                  message.success('Link copied to clipboard!');
-                }
-              }}
-            />
-          </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? '8px' : '12px' }}>
+          {isMobile ? (
+            <>
+              <Button
+                type="text"
+                icon={<MenuOutlined />}
+                onClick={showMobileMenu}
+                style={{ fontSize: '18px' }}
+                aria-label="Open menu"
+              />
+            </>
+          ) : (
+            <>
+              {/* Social Media Icons */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Button 
+                  type="text" 
+                  icon={<FacebookOutlined />} 
+                  size="small"
+                  style={{ color: '#1877f2' }}
+                  onClick={() => window.open('https://facebook.com', '_blank')}
+                />
+                <Button 
+                  type="text" 
+                  icon={<TwitterOutlined />} 
+                  size="small"
+                  style={{ color: '#1da1f2' }}
+                  onClick={() => window.open('https://twitter.com', '_blank')}
+                />
+                <Button 
+                  type="text" 
+                  icon={<InstagramOutlined />} 
+                  size="small"
+                  style={{ color: '#e4405f' }}
+                  onClick={() => window.open('https://instagram.com', '_blank')}
+                />
+                <Button 
+                  type="text" 
+                  icon={<LinkedinOutlined />} 
+                  size="small"
+                  style={{ color: '#0077b5' }}
+                  onClick={() => window.open('https://linkedin.com', '_blank')}
+                />
+                <Divider type="vertical" style={{ margin: '0 4px' }} />
+                <Button 
+                  type="text" 
+                  icon={<ShareAltOutlined />} 
+                  size="small"
+                  style={{ color: '#52c41a' }}
+                  onClick={() => {
+                    if (navigator.share) {
+                      navigator.share({
+                        title: 'SeaHome Net',
+                        text: 'Find your perfect accommodation in Japan with SeaHome Net',
+                        url: window.location.href
+                      });
+                    } else {
+                      navigator.clipboard.writeText(window.location.href);
+                      message.success('Link copied to clipboard!');
+                    }
+                  }}
+                />
+              </div>
 
-          {/* Navigation Menu */}
-          <Menu
-            mode="horizontal"
-            selectedKeys={[location.pathname]}
-            items={menuItems}
-            style={{ 
-              border: 'none', 
-              background: 'transparent', 
-              fontSize: '12px',
-              display: 'flex',
-              alignItems: 'center'
-            }}
-            className="desktop-navigation-menu"
-          />
+              {/* Navigation Menu */}
+              <Menu
+                mode="horizontal"
+                selectedKeys={[location.pathname]}
+                items={menuItems}
+                style={{ border: 'none', background: 'transparent', fontSize: '12px', display: 'flex', alignItems: 'center' }}
+                className="desktop-navigation-menu"
+              />
 
-          {/* Language Changer */}
-          <Select
-            value={language}
-            onChange={setLanguage}
-            style={{ 
-              width: 60, 
-              fontSize: '11px'
-            }}
-            size="small"
-            suffixIcon={<GlobalOutlined />}
-            className="desktop-language-select"
-          >
-            <Option value="EN">🇺🇸 EN</Option>
-            <Option value="JP">🇯🇵 JP</Option>
-            <Option value="CN">🇨🇳 CN</Option>
-            <Option value="KR">🇰🇷 KR</Option>
-          </Select>
+              {/* Language Changer */}
+              <Select
+                value={language}
+                onChange={setLanguage}
+                style={{ width: 60, fontSize: '11px' }}
+                size="small"
+                suffixIcon={<GlobalOutlined />}
+                className="desktop-language-select"
+              >
+                <Option value="EN">🇺🇸 EN</Option>
+                <Option value="JP">🇯🇵 JP</Option>
+                <Option value="CN">🇨🇳 CN</Option>
+                <Option value="KR">🇰🇷 KR</Option>
+              </Select>
 
-                    {/* Notification Button - Only show for authenticated users */}
-          {isAuthenticated && (
-            <Badge 
-              count={notifications.filter(n => n.status === 'unread').length}
-              size="small"
-              style={{ 
-                fontSize: '12px',
-                fontWeight: 'bold'
-              }}
-            >
-              <Popover
-                content={
-                  <div style={{ width: 350, maxHeight: 400, overflow: 'auto' }}>
-                    <div style={{ 
-                      display: 'flex', 
-                      justifyContent: 'space-between', 
-                      alignItems: 'center', 
-                      marginBottom: 12,
-                      paddingBottom: 8,
-                      borderBottom: '1px solid #f0f0f0'
-                    }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <Text strong>All Notifications</Text>
-                        <Badge count={notifications.length} size="small" style={{ backgroundColor: '#1890ff' }} />
-                      </div>
-                      <div style={{ display: 'flex', gap: 4 }}>
-                        <Button 
-                          type="link" 
-                          size="small" 
-                          onClick={loadNotifications}
-                          style={{ padding: 0, height: 'auto', fontSize: '11px' }}
-                          loading={loadingNotifications}
-                        >
-                          Refresh
-                        </Button>
-                        {notifications.filter(n => n.status === 'unread').length > 0 && (
-                          <Button 
-                            type="link" 
-                            size="small" 
-                            onClick={markAllAsRead}
-                            style={{ padding: 0, height: 'auto', fontSize: '11px' }}
-                          >
-                            Mark all as read
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                    {loadingNotifications ? (
-                      <div style={{ textAlign: 'center', padding: '20px', color: '#999' }}>
-                        <div>Loading notifications...</div>
-                      </div>
-                    ) : notifications.length === 0 ? (
-                      <div style={{ textAlign: 'center', padding: '20px', color: '#999' }}>
-                        <BellOutlined style={{ fontSize: 24, marginBottom: 8 }} />
-                        <div>No notifications</div>
-                      </div>
-                    ) : (
-                      <div style={{ maxHeight: '400px', overflow: 'auto' }}>
-                        <List
-                          size="small"
-                          dataSource={notifications}
-                          renderItem={(notification) => (
-                            <List.Item
-                              style={{ 
-                                padding: '12px 8px',
-                                cursor: 'pointer',
-                                backgroundColor: notification.status === 'read' ? 'transparent' : '#f6ffed',
-                                borderRadius: 6,
-                                marginBottom: 6,
-                                border: notification.status === 'read' ? '1px solid #f0f0f0' : '1px solid #d9f7be',
-                                transition: 'all 0.2s ease'
-                              }}
-                              onClick={() => handleNotificationClick(notification)}
-                              onMouseEnter={(e) => {
-                                e.currentTarget.style.backgroundColor = notification.status === 'read' ? '#fafafa' : '#f6ffed';
-                              }}
-                              onMouseLeave={(e) => {
-                                e.currentTarget.style.backgroundColor = notification.status === 'read' ? 'transparent' : '#f6ffed';
-                              }}
-                            >
-                              <List.Item.Meta
-                                avatar={
-                                  <div style={{ 
-                                    width: 10, 
-                                    height: 10, 
-                                    borderRadius: '50%', 
-                                    backgroundColor: notification.status === 'read' ? 'transparent' : '#52c41a',
-                                    marginTop: 8,
-                                    border: notification.status === 'read' ? '1px solid #d9d9d9' : 'none'
-                                  }} />
-                                }
-                                title={
-                                  <div style={{ 
-                                    display: 'flex', 
-                                    justifyContent: 'space-between', 
-                                    alignItems: 'flex-start',
-                                    marginBottom: 4
-                                  }}>
-                                    <Text 
-                                      strong={notification.status !== 'read'}
-                                      style={{ 
-                                        fontSize: '14px',
-                                        color: notification.status === 'read' ? '#666' : '#000',
-                                        lineHeight: '1.4'
-                                      }}
-                                    >
-                                      {notification.title}
-                                    </Text>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                                      <Tag 
-                                        color={
-                                          notification.type === 'communication' ? 'blue' :
-                                          notification.type === 'property_request' ? 'green' :
-                                          notification.type === 'email' ? 'purple' : 'orange'
-                                        }
-                                        style={{ fontSize: '10px', margin: 0 }}
-                                      >
-                                        {notification.type}
-                                      </Tag>
-                                      {notification.priority === 'high' && (
-                                        <Tag color="red" style={{ fontSize: '10px', margin: 0 }}>
-                                          HIGH
-                                        </Tag>
-                                      )}
-                                    </div>
-                                  </div>
-                                }
-                                description={
-                                  <div>
-                                    <Text 
-                                      type="secondary" 
-                                      style={{ 
-                                        fontSize: '13px',
-                                        color: notification.status === 'read' ? '#999' : '#666',
-                                        lineHeight: '1.4',
-                                        display: 'block',
-                                        marginBottom: 6
-                                      }}
-                                    >
-                                      {notification.message}
-                                    </Text>
-                                    <div style={{ 
-                                      display: 'flex', 
-                                      justifyContent: 'space-between', 
-                                      alignItems: 'center'
-                                    }}>
-                                      <Text 
-                                        type="secondary" 
-                                        style={{ fontSize: '11px' }}
-                                      >
-                                        {new Date(notification.createdAt).toLocaleDateString('en-US', {
-                                          year: 'numeric',
-                                          month: 'short',
-                                          day: 'numeric',
-                                          hour: '2-digit',
-                                          minute: '2-digit'
-                                        })}
-                                      </Text>
-                                      <div style={{ display: 'flex', gap: 4 }}>
-                                        {notification.type === 'communication' && (
-                                          <Button 
-                                            type="link" 
-                                            size="small" 
-                                            style={{ 
-                                              padding: 0, 
-                                              height: 'auto', 
-                                              fontSize: '11px',
-                                              color: '#1890ff'
-                                            }}
+              {/* Notification Button - Only show for authenticated users */}
+              {isAuthenticated && (
+                <Badge 
+                  count={notifications.filter(n => n.status === 'unread').length}
+                  size="small"
+                  style={{ fontSize: '12px', fontWeight: 'bold' }}
+                >
+                  <Popover
+                    content={
+                      <div style={{ width: 350, maxHeight: 400, overflow: 'auto' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, paddingBottom: 8, borderBottom: '1px solid #f0f0f0' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <Text strong>All Notifications</Text>
+                            <Badge count={notifications.length} size="small" style={{ backgroundColor: '#1890ff' }} />
+                          </div>
+                          <div style={{ display: 'flex', gap: 4 }}>
+                            <Button type="link" size="small" onClick={loadNotifications} style={{ padding: 0, height: 'auto', fontSize: '11px' }} loading={loadingNotifications}>
+                              Refresh
+                            </Button>
+                            {notifications.filter(n => n.status === 'unread').length > 0 && (
+                              <Button type="link" size="small" onClick={markAllAsRead} style={{ padding: 0, height: 'auto', fontSize: '11px' }}>
+                                Mark all as read
+                              </Button>
+                            )}
+                          </div>
+                        </div>
+                        {loadingNotifications ? (
+                          <div style={{ textAlign: 'center', padding: '20px', color: '#999' }}>
+                            <div>Loading notifications...</div>
+                          </div>
+                        ) : notifications.length === 0 ? (
+                          <div style={{ textAlign: 'center', padding: '20px', color: '#999' }}>
+                            <BellOutlined style={{ fontSize: 24, marginBottom: 8 }} />
+                            <div>No notifications</div>
+                          </div>
+                        ) : (
+                          <div style={{ maxHeight: '400px', overflow: 'auto' }}>
+                            <List
+                              size="small"
+                              dataSource={notifications}
+                              renderItem={(notification) => (
+                                <List.Item
+                                  style={{ padding: '12px 8px', cursor: 'pointer', backgroundColor: notification.status === 'read' ? 'transparent' : '#f6ffed', borderRadius: 6, marginBottom: 6, border: notification.status === 'read' ? '1px solid #f0f0f0' : '1px solid #d9f7be', transition: 'all 0.2s ease' }}
+                                  onClick={() => handleNotificationClick(notification)}
+                                  onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = notification.status === 'read' ? '#fafafa' : '#f6ffed'; }}
+                                  onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = notification.status === 'read' ? 'transparent' : '#f6ffed'; }}
+                                >
+                                  <List.Item.Meta
+                                    avatar={<div style={{ width: 10, height: 10, borderRadius: '50%', backgroundColor: notification.status === 'read' ? 'transparent' : '#52c41a', marginTop: 8, border: notification.status === 'read' ? '1px solid #d9d9d9' : 'none' }} />}
+                                    title={
+                                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 4 }}>
+                                        <Text strong={notification.status !== 'read'} style={{ fontSize: '14px', color: notification.status === 'read' ? '#666' : '#000', lineHeight: '1.4' }}>
+                                          {notification.title}
+                                        </Text>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                                          <Tag 
+                                            color={notification.type === 'communication' ? 'blue' : notification.type === 'property_request' ? 'green' : notification.type === 'email' ? 'purple' : 'orange'}
+                                            style={{ fontSize: '10px', margin: 0 }}
                                           >
-                                            View Message
-                                          </Button>
-                                        )}
-                                        {notification.type === 'property_request' && (
-                                          <Button 
-                                            type="link" 
-                                            size="small" 
-                                            style={{ 
-                                              padding: 0, 
-                                              height: 'auto', 
-                                              fontSize: '11px',
-                                              color: '#52c41a'
-                                            }}
-                                          >
-                                            View Request
-                                          </Button>
-                                        )}
+                                            {notification.type}
+                                          </Tag>
+                                          {notification.priority === 'high' && (
+                                            <Tag color="red" style={{ fontSize: '10px', margin: 0 }}>
+                                              HIGH
+                                            </Tag>
+                                          )}
+                                        </div>
                                       </div>
-                                    </div>
-                                  </div>
-                                }
-                              />
-                            </List.Item>
-                          )}
-                        />
-                        {notifications.length > 10 && (
-                          <div style={{ 
-                            textAlign: 'center', 
-                            padding: '12px', 
-                            borderTop: '1px solid #f0f0f0',
-                            marginTop: '8px'
-                          }}>
-                            <Text type="secondary" style={{ fontSize: '12px' }}>
-                              Showing all {notifications.length} notifications
-                            </Text>
+                                    }
+                                    description={
+                                      <div>
+                                        <Text type="secondary" style={{ fontSize: '13px', color: notification.status === 'read' ? '#999' : '#666', lineHeight: '1.4', display: 'block', marginBottom: 6 }}>
+                                          {notification.message}
+                                        </Text>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                          <Text type="secondary" style={{ fontSize: '11px' }}>
+                                            {new Date(notification.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                                          </Text>
+                                          <div style={{ display: 'flex', gap: 4 }}>
+                                            {notification.type === 'communication' && (
+                                              <Button type="link" size="small" style={{ padding: 0, height: 'auto', fontSize: '11px', color: '#1890ff' }}>
+                                                View Message
+                                              </Button>
+                                            )}
+                                            {notification.type === 'property_request' && (
+                                              <Button type="link" size="small" style={{ padding: 0, height: 'auto', fontSize: '11px', color: '#52c41a' }}>
+                                                View Request
+                                              </Button>
+                                            )}
+                                          </div>
+                                        </div>
+                                      </div>
+                                    }
+                                  />
+                                </List.Item>
+                              )}
+                            />
+                            {notifications.length > 10 && (
+                              <div style={{ textAlign: 'center', padding: '12px', borderTop: '1px solid #f0f0f0', marginTop: '8px' }}>
+                                <Text type="secondary" style={{ fontSize: '12px' }}>
+                                  Showing all {notifications.length} notifications
+                                </Text>
+                              </div>
+                            )}
                           </div>
                         )}
                       </div>
-                    )}
-                  </div>
-                }
-                placement="bottomRight"
-                trigger="click"
-                open={notificationsVisible}
-                onOpenChange={setNotificationsVisible}
-              >
-                <Button 
-                  type="text" 
-                  icon={<BellOutlined />} 
-                  size="middle"
-                  style={{ 
-                    borderRadius: 6,
-                    width: '40px',
-                    height: '40px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: '#666'
-                  }}
-                />
-              </Popover>
-            </Badge>
-          )}
+                    }
+                    placement="bottomRight"
+                    trigger="click"
+                    open={notificationsVisible}
+                    onOpenChange={setNotificationsVisible}
+                  >
+                    <Button 
+                      type="text" 
+                      icon={<BellOutlined />} 
+                      size="middle"
+                      style={{ borderRadius: 6, width: '40px', height: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#666' }}
+                    />
+                  </Popover>
+                </Badge>
+              )}
 
-          {/* User Avatar and Menu */}
-          {isAuthenticated ? (
-            <Dropdown
-              overlay={
-                <Menu>
-                  <Menu.Item key="profile" icon={<UserOutlined />}>
-                    <Link to={
-                      user?.role === 'admin' ? '/admin' : 
-                      user?.role === 'company' ? '/company-dashboard' : 
-                      '/user-dashboard'
-                    }>Dashboard</Link>
-                  </Menu.Item>
-                  {user?.role === 'admin' && (
-                    <Menu.Item key="agent-dashboard" icon={<TeamOutlined />}>
-                      <Link to="/agent-dashboard">Agent Dashboard</Link>
-                    </Menu.Item>
-                  )}
-                  <Menu.Item key="settings" icon={<SettingOutlined />}>
-                    <Link to="/settings">Settings</Link>
-                  </Menu.Item>
-                  <Menu.Divider />
-                  <Menu.Item key="logout" icon={<LogoutOutlined />} onClick={handleLogout}>
-                    Logout
-                  </Menu.Item>
-                </Menu>
-              }
-              placement="bottomRight"
-            >
-              <div style={{ 
-                display: 'flex', 
-                alignItems: 'center', 
-                cursor: 'pointer',
-                padding: '4px 8px',
-                borderRadius: 6,
-                marginLeft: 8
-              }}>
-                <Avatar 
-                  size="small"
-                  style={{ backgroundColor: '#1890ff', marginRight: 8 }}
+              {/* User Avatar and Menu */}
+              {isAuthenticated ? (
+                <Dropdown
+                  overlay={
+                    <Menu>
+                      <Menu.Item key="profile" icon={<UserOutlined />}>
+                        <Link to={
+                          user?.role === 'admin' ? '/admin' : 
+                          user?.role === 'company' ? '/company-dashboard' : 
+                          '/user-dashboard'
+                        }>Dashboard</Link>
+                      </Menu.Item>
+                      {user?.role === 'admin' && (
+                        <Menu.Item key="agent-dashboard" icon={<TeamOutlined />}>
+                          <Link to="/agent-dashboard">Agent Dashboard</Link>
+                        </Menu.Item>
+                      )}
+                      <Menu.Item key="settings" icon={<SettingOutlined />}>
+                        <Link to="/settings">Settings</Link>
+                      </Menu.Item>
+                      <Menu.Divider />
+                      <Menu.Item key="logout" icon={<LogoutOutlined />} onClick={handleLogout}>
+                        Logout
+                      </Menu.Item>
+                    </Menu>
+                  }
+                  placement="bottomRight"
                 >
-                  {user?.name?.charAt(0)?.toUpperCase() || 'U'}
-                </Avatar>
-                <Text style={{ fontSize: '12px', color: '#666' }}>
-                  {getFirstName(user?.name || '')}
-                </Text>
-              </div>
-            </Dropdown>
-          ) : (
-            <Button 
-              type="primary" 
-              size="small"
-              onClick={showAuthModal}
-              style={{ 
-                borderRadius: 6,
-                fontSize: '12px',
-                height: '32px',
-                padding: '0 16px'
-              }}
-            >
-              Login
-            </Button>
+                  <div style={{ display: 'flex', alignItems: 'center', cursor: 'pointer', padding: '4px 8px', borderRadius: 6, marginLeft: 8 }}>
+                    <Avatar size="small" style={{ backgroundColor: '#1890ff', marginRight: 8 }}>
+                      {user?.name?.charAt(0)?.toUpperCase() || 'U'}
+                    </Avatar>
+                    <Text style={{ fontSize: '12px', color: '#666' }}>
+                      {getFirstName(user?.name || '')}
+                    </Text>
+                  </div>
+                </Dropdown>
+              ) : (
+                <Button 
+                  type="primary" 
+                  size="small"
+                  onClick={showAuthModal}
+                  style={{ borderRadius: 6, fontSize: '12px', height: '32px', padding: '0 16px' }}
+                >
+                  Login
+                </Button>
+              )}
+            </>
           )}
-                </div>
+        </div>
       </div>
 
-      {/* Mobile Menu Button - Only show on mobile */}
-      <div style={{ 
-        display: (isLoaded && isMobile) ? 'block' : 'none',
-        visibility: isLoaded ? 'visible' : 'hidden',
-        opacity: isLoaded ? 1 : 0,
-        transition: 'opacity 0.3s ease-in-out'
-      }}>
-        <Button
-          type="text"
-          icon={<MenuOutlined />}
-          onClick={showMobileMenu}
-          style={{ fontSize: '16px' }}
-          data-mobile-menu="true"
-        />
-      </div>
+      
 
       {/* Mobile Drawer */}
       <Drawer
@@ -918,105 +668,7 @@ const Header: React.FC = () => {
           style={{ border: 'none', marginBottom: '16px' }}
         />
         
-        {/* Mobile Search Bar */}
-        <div style={{ marginBottom: '16px', position: 'relative' }}>
-          <Input
-            prefix={<SearchOutlined style={{ color: '#999' }} />}
-            placeholder="Search properties..."
-            value={searchValue}
-            onChange={(e) => handleSearch(e.target.value)}
-            onBlur={handleSearchBlur}
-            size="large"
-            allowClear
-            style={{ borderRadius: 6 }}
-          />
-          {searchVisible && (searchValue.trim() !== '' || loadingSearch) && (
-            <div style={{
-              position: 'absolute',
-              top: '100%',
-              left: 0,
-              right: 0,
-              backgroundColor: '#fff',
-              border: '1px solid #d9d9d9',
-              borderRadius: 6,
-              boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
-              zIndex: 1000,
-              maxHeight: 200,
-              overflow: 'auto'
-            }}>
-              {loadingSearch ? (
-                <div style={{ padding: '12px', textAlign: 'center', color: '#999' }}>
-                  Searching...
-                </div>
-              ) : searchOptions.length > 0 ? (
-                searchOptions.map(property => property && (
-                  <div
-                    key={property._id}
-                    style={{
-                      padding: '12px',
-                      cursor: 'pointer',
-                      borderBottom: '1px solid #f0f0f0',
-                      display: 'flex',
-                      alignItems: 'center'
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.backgroundColor = '#f5f5f5';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.backgroundColor = 'transparent';
-                    }}
-                    onClick={() => {
-                      handlePropertySelect(property._id);
-                      closeMobileMenu();
-                    }}
-                  >
-                    {property.images && property.images.length > 0 && (
-                      <img 
-                        src={property.images[0]} 
-                        alt={property.title || 'Property'}
-                        style={{ 
-                          width: 40, 
-                          height: 30, 
-                          objectFit: 'cover', 
-                          borderRadius: 4, 
-                          marginRight: 12 
-                        }}
-                      />
-                    )}
-                    <div style={{ flex: 1 }}>
-                      <div style={{ 
-                        fontWeight: 500, 
-                        fontSize: '14px', 
-                        color: '#000',
-                        marginBottom: 2
-                      }}>
-                        {property.title || 'Untitled Property'}
-                      </div>
-                      <div style={{ 
-                        fontSize: '12px', 
-                        color: '#666',
-                        marginBottom: 2
-                      }}>
-                        {property.location || 'Location TBD'} • {property.layout || 'Layout TBD'}
-                      </div>
-                      <div style={{ 
-                        fontSize: '12px', 
-                        color: '#1890ff', 
-                        fontWeight: 500
-                      }}>
-                        ¥{(property.rent || 0).toLocaleString()}/month
-                      </div>
-                    </div>
-                  </div>
-                ))
-              ) : searchValue.trim() ? (
-                <div style={{ padding: '12px', textAlign: 'center', color: '#999' }}>
-                  No properties found
-                </div>
-              ) : null}
-            </div>
-          )}
-        </div>
+        {/* Mobile Search Bar removed as requested */}
         
         {/* Mobile Language */}
         <div style={{ marginBottom: '16px' }}>
