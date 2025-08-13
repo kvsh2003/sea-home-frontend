@@ -2699,6 +2699,74 @@ const HomePage: React.FC = () => {
         </div>
 
 
+        {/* Apartment Layouts Section */}
+        <div className="apartment-layouts-section" style={{ 
+          padding: isMobile ? '60px 0' : '100px 0', 
+          background: 'white'
+        }}>
+          <div className="container" style={{ 
+            maxWidth: '1200px', 
+            margin: '0 auto', 
+            padding: isMobile ? '0 12px' : '0 24px' 
+          }}>
+            <Title level={isMobile ? 3 : 2} style={{ 
+              textAlign: 'center', 
+              marginBottom: isMobile ? 8 : 16,
+              fontSize: isMobile ? '1.6rem' : '2.4rem',
+              fontWeight: 'bold',
+              color: '#1f2937'
+            }}>
+              Learn Apartment Layouts in Japan
+            </Title>
+            <Paragraph style={{ 
+              textAlign: 'center', 
+              marginBottom: isMobile ? 32 : 48,
+              color: '#6b7280',
+              fontSize: isMobile ? '13px' : '16px',
+              maxWidth: 800,
+              margin: '0 auto'
+            }}>
+              Japanese listings use short codes like 1R, 1K, 1DK, and 1LDK to describe the number of rooms and the kitchen/living area. Here’s a quick guide.
+            </Paragraph>
+
+            <Row gutter={isMobile ? [12, 12] : [16, 16]}>
+              {[
+                { code: '1R', label: 'Studio (1 Room)', desc: 'Single room with kitchenette or compact kitchen area; no separate kitchen room.' },
+                { code: '1K', label: '1 Room + Kitchen', desc: 'One main room plus a separate small kitchen room.' },
+                { code: '1DK', label: '1 Room + Dining Kitchen', desc: 'One room plus a dining-kitchen space big enough for a table.' },
+                { code: '1LDK', label: '1 Room + Living Dining Kitchen', desc: 'One bedroom plus a combined living/dining/kitchen area.' },
+                { code: '2K', label: '2 Rooms + Kitchen', desc: 'Two rooms plus a separate small kitchen room.' },
+                { code: '2DK', label: '2 Rooms + Dining Kitchen', desc: 'Two rooms plus a dining-kitchen space.' },
+                { code: '2LDK', label: '2 Rooms + Living Dining Kitchen', desc: 'Two bedrooms plus a living/dining/kitchen area.' },
+                { code: '3K', label: '3 Rooms + Kitchen', desc: 'Three rooms plus a separate small kitchen room.' },
+                { code: '3DK', label: '3 Rooms + Dining Kitchen', desc: 'Three rooms plus a dining-kitchen space.' },
+                { code: '3LDK', label: '3 Rooms + Living Dining Kitchen', desc: 'Three bedrooms plus a living/dining/kitchen area.' },
+                { code: '4LDK', label: '4 Rooms + Living Dining Kitchen', desc: 'Four bedrooms plus a living/dining/kitchen area.' },
+                { code: '5K+', label: '5+ Rooms + Kitchen', desc: 'Larger homes; K/DK/LDK varies. Often for families.' },
+              ].map((item) => (
+                <Col xs={12} sm={8} lg={6} key={item.code}>
+                  <Card 
+                    hoverable
+                    style={{ 
+                      height: '100%', 
+                      borderRadius: 12, 
+                      border: 'none', 
+                      boxShadow: '0 6px 20px rgba(0,0,0,0.08)'
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                      <Tag color="#1890ff" style={{ fontSize: isMobile ? 12 : 14, padding: isMobile ? '2px 8px' : '4px 10px', borderRadius: 8 }}>{item.code}</Tag>
+                      <Text type="secondary" style={{ fontSize: isMobile ? 10 : 12 }}>Japan Standard</Text>
+                    </div>
+                    <Title level={4} style={{ fontSize: isMobile ? '14px' : '16px', margin: '0 0 6px 0', color: '#111827' }}>{item.label}</Title>
+                    <Paragraph style={{ fontSize: isMobile ? '12px' : '13px', color: '#4b5563', margin: 0 }}>{item.desc}</Paragraph>
+                  </Card>
+                </Col>
+              ))}
+            </Row>
+          </div>
+        </div>
+
         {/* FAQ Section */}
         <div className="faq-section" style={{ 
           padding: isMobile ? '60px 0' : '100px 0', 
