@@ -182,11 +182,12 @@ const HomePage: React.FC = () => {
   const agentsData = [
     {
       id: 1,
+      profileId: 4,
       name: "Kurosawa Shiiho",
       title: "Founder & CEO",
       company: "Seahome Real Estate Co,. Ltd",
       image: "/shiiho-kurosawa.jpg",
-      description: "I would like to work as a senior real estate agent who connects people from around the world to their dream properties in Japan. Whether you are looking to buy, rent, or sell apartments, hotels, or any type of real estate, I’m here to make the process smooth and transparent. Our mission is to help both residents and future residents of Japan find the perfect place — whether you already live here or are planning your move.",
+      description: "I help people worldwide find their ideal homes in Japan. Whether buying, renting, or selling, I make the process simple and transparent—for residents and newcomers alike.",
       fullBio: "Kurosawa Shiiho is a seasoned real estate professional with over 15 years of experience in residential and commercial property sales. As the Founder & CEO of Modern House Real Estate, he has helped thousands of families find their dream homes. Kurosawa specializes in luxury properties and has been recognized as a top performer in the industry multiple times.",
       email: "kurosawa.shiiho@modernhouse.com",
       phone: "+1 (555) 123-4567",
@@ -198,11 +199,12 @@ const HomePage: React.FC = () => {
     },
     {
       id: 2,
+      profileId: 1,
       name: "Sahan Abeysinghe",
-      title: "Company Agent",
-      company: "Country House Real Estate",
+      title: "Designer of Seahome Net, and Senior Agent",
+      company: "Seahome Real Estate Co., Ltd",
       image: "/sahan-abeysinghe.jpeg",
-      description: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+      description: "I blend design, technology, and real estate to connect buyers, sellers, and renters with the right opportunities in Japan.",
       fullBio: "Sahan Abeysinghe brings a fresh perspective to real estate with his innovative approach and deep understanding of market trends. He specializes in helping first-time homebuyers navigate the complex process of purchasing their first property. Sahan's dedication to his clients and attention to detail has earned him a reputation as one of the most reliable agents in the area.",
       email: "sahan.abeysinghe@countryhouse.com",
       phone: "+1 (555) 234-5678",
@@ -214,11 +216,12 @@ const HomePage: React.FC = () => {
     },
     {
       id: 3,
+      profileId: 2,
       name: "Kimura Yasushi",
-      title: "Senior Company Agent",
-      company: "All American Real Estate",
+      title: "Senior Company Agent and Owner",
+      company: "Seahome Interiors & Logistics",
       image: "/kimura-yasushi.jpg",
-      description: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+      description: "I deliver seamless real estate, interior design, and logistics services in Japan—creating functional, beautiful spaces with stress-free support.",
       fullBio: "Kimura Yasushi is a highly accomplished senior agent with a passion for matching families with their perfect homes. His expertise in market analysis and negotiation has saved his clients millions of dollars over his career. Kimura is known for his personalized service and ability to handle even the most complex transactions with ease.",
       email: "kimura.yasushi@allamerican.com",
       phone: "+1 (555) 345-6789",
@@ -230,11 +233,12 @@ const HomePage: React.FC = () => {
     },
     {
       id: 4,
+      profileId: 3,
       name: "Yuuki Nakayama",
-      title: "Company Agent",
+      title: "Senior Agent & Head of Short-Stay Services",
       company: "Modern House Real Estate",
       image: "/yuuki-nakayama.jpg",
-      description: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+      description: "Specializing in hotel bookings and short-term stays, she is also the head of all junior agents, supervising and supporting them to ensure every client receives a seamless and professional real estate experience.",
       fullBio: "Yuuki Nakayama is a dynamic and results-driven agent who specializes in urban properties and downtown living. Her deep knowledge of city neighborhoods and market dynamics makes her the go-to agent for clients looking to buy or sell in metropolitan areas. Yuuki's bilingual capabilities and cultural awareness make her particularly effective with diverse clientele.",
       email: "yuuki.nakayama@modernhouse.com",
       phone: "+1 (555) 456-7890",
@@ -1839,7 +1843,7 @@ const HomePage: React.FC = () => {
                   <Button 
                     type="primary" 
                     size="large"
-                    onClick={() => navigate('/properties?type=sale')}
+                    onClick={() => navigate('/buy-new-house')}
                     style={{
                       background: '#1890ff',
                       borderColor: '#1890ff',
@@ -1904,7 +1908,7 @@ const HomePage: React.FC = () => {
                     fontSize: isMobile ? '1.2rem' : '1.5rem',
                     color: '#1f2937'
                   }}>
-                    Rent a home
+                    Rent or Lend an Apartment
                   </Title>
                   <Paragraph style={{ 
                     color: '#6b7280',
@@ -1995,7 +1999,7 @@ const HomePage: React.FC = () => {
                   <Button 
                     type="primary" 
                     size="large"
-                    onClick={() => navigate('/list-property')}
+                    onClick={() => navigate('/sell-property')}
                     style={{
                       background: '#f59e0b',
                       borderColor: '#f59e0b',
@@ -2052,7 +2056,7 @@ const HomePage: React.FC = () => {
             }}>
               <Row gutter={isMobile ? [16, 24] : [24, 24]}>
                 {agentsData.map((agent) => (
-                  <Col xs={24} sm={12} lg={6} key={agent.id}>
+                  <Col xs={24} sm={12} lg={6} key={agent.id} style={{ display: 'flex' }}>
                     <Card
                       hoverable
                       style={{ 
@@ -2060,14 +2064,17 @@ const HomePage: React.FC = () => {
                         borderRadius: '12px',
                         boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
                         border: 'none',
-                        transition: 'all 0.3s ease'
+                        transition: 'all 0.3s ease',
+                        height: '100%',
+                        display: 'flex',
+                        flexDirection: 'column'
                       }}
-                      bodyStyle={{ padding: '20px' }}
+                      bodyStyle={{ padding: '20px', display: 'flex', flexDirection: 'column', height: '100%' }}
                     >
                       <Avatar 
                         size={isMobile ? 80 : 100}
                         src={agent.image}
-                        style={{ marginBottom: '16px' }}
+                        style={{ margin: '0 auto 16px', display: 'block' }}
                       />
                       <Title level={4} style={{ 
                         color: '#1890ff', 
@@ -2090,20 +2097,23 @@ const HomePage: React.FC = () => {
                         fontSize: isMobile ? '12px' : '14px',
                         textAlign: 'center',
                         margin: '0 0 16px 0',
-                        lineHeight: 1.5
+                        lineHeight: 1.5,
+                        flex: 1
                       }}>
                         {agent.description}
                   </Paragraph>
-                      <Button 
-                        type="link" 
-                        style={{ 
-                          color: '#1890ff', 
-                          padding: 0,
-                          fontSize: isMobile ? '12px' : '14px'
-                        }}
-                      >
-                        View Profile
-                      </Button>
+                      <Link to={`/agent/${agent.profileId}`} style={{ alignSelf: 'center' }}>
+                        <Button 
+                          type="link" 
+                          style={{ 
+                            color: '#1890ff', 
+                            padding: 0,
+                            fontSize: isMobile ? '12px' : '14px'
+                          }}
+                        >
+                          View Profile
+                        </Button>
+                      </Link>
                     </Card>
                   </Col>
                 ))}
@@ -2171,7 +2181,7 @@ const HomePage: React.FC = () => {
                     }}>
                       <Space>
                         <CalendarOutlined />
-                        <span>March 9, 2016</span>
+                        <span>January 12, 2025</span>
                       </Space>
                       <Space>
                         <span>📅</span>
@@ -2202,6 +2212,7 @@ const HomePage: React.FC = () => {
                         fontSize: isMobile ? '12px' : '14px',
                         marginBottom: '12px'
                       }}
+                      onClick={() => navigate('/blog/1')}
                     >
                       Continue reading
                     </Button>
@@ -2247,7 +2258,7 @@ const HomePage: React.FC = () => {
                     }}>
                       <Space>
                         <CalendarOutlined />
-                        <span>March 9, 2016</span>
+                        <span>February 18, 2025</span>
                       </Space>
                       <Space>
                         <span>🏗️</span>
@@ -2278,6 +2289,7 @@ const HomePage: React.FC = () => {
                         fontSize: isMobile ? '12px' : '14px',
                         marginBottom: '12px'
                       }}
+                      onClick={() => navigate('/blog/2')}
                     >
                       Continue reading
                     </Button>
@@ -2323,7 +2335,7 @@ const HomePage: React.FC = () => {
                     }}>
                       <Space>
                         <CalendarOutlined />
-                        <span>March 9, 2016</span>
+                        <span>March 5, 2025</span>
                       </Space>
                       <Space>
                         <span>🏠</span>
@@ -2354,6 +2366,7 @@ const HomePage: React.FC = () => {
                         fontSize: isMobile ? '12px' : '14px',
                         marginBottom: '12px'
                       }}
+                      onClick={() => navigate('/blog/3')}
                     >
                       Continue reading
                     </Button>
@@ -2399,7 +2412,7 @@ const HomePage: React.FC = () => {
                     }}>
                       <Space>
                         <CalendarOutlined />
-                        <span>March 9, 2016</span>
+                        <span>April 22, 2025</span>
                       </Space>
                       <Space>
                         <span>🏠</span>
@@ -2430,6 +2443,7 @@ const HomePage: React.FC = () => {
                         fontSize: isMobile ? '12px' : '14px',
                         marginBottom: '12px'
                       }}
+                      onClick={() => navigate('/blog/4')}
                     >
                       Continue reading
                     </Button>
@@ -2525,7 +2539,7 @@ const HomePage: React.FC = () => {
                       marginBottom: isMobile ? 16 : 24,
                       textAlign: 'left'
                   }}>
-                      Lorem ipsum dolor sit amet, consectetuer adipiscing elit, sed diam nonummy nibh euismod tincidunt ut laoreet dolore magna aliquam erat volutpat. Ut wisi enim ad minim veniam, quis nostrud exerci tation ullamcorper suscipit lobortis nisl ut aliquip ex ea commodo consequat.
+                      “SeaHome Net found us a beautiful apartment in Tokyo within days. The team handled everything in English and made the move stress‑free.”
                   </Paragraph>
                   <div style={{ 
                       display: 'flex', 
@@ -2539,11 +2553,11 @@ const HomePage: React.FC = () => {
                       />
                       <div>
                         <Text strong style={{ fontSize: isMobile ? '13px' : '16px', color: '#333' }}>
-                          Roy Bennett
+                          Daniel Park
                         </Text>
                         <br />
                         <Text type="secondary" style={{ fontSize: isMobile ? '11px' : '14px' }}>
-                          Envato
+                          Relocated from USA
                         </Text>
                       </div>
                     </div>
@@ -2590,7 +2604,7 @@ const HomePage: React.FC = () => {
                       marginBottom: isMobile ? 16 : 24,
                       textAlign: 'left'
                   }}>
-                      Lorem ipsum dolor sit amet, consectetuer adipiscing elit, sed diam nonummy nibh euismod tincidunt ut laoreet dolore magna aliquam erat volutpat. Ut wisi enim ad minim veniam, quis nostrud exerci tation ullamcorper suscipit lobortis nisl ut aliquip ex ea commodo consequat.
+                      “As a student coming to Kyoto, I was nervous about housing. SeaHome’s agent matched me to a safe dorm near campus and explained every step.”
                   </Paragraph>
                   <div style={{ 
                       display: 'flex', 
@@ -2604,11 +2618,11 @@ const HomePage: React.FC = () => {
                       />
                       <div>
                         <Text strong style={{ fontSize: isMobile ? '13px' : '16px', color: '#333' }}>
-                          Kenneth Sandoval
+                          Mei Lin
                         </Text>
                         <br />
                         <Text type="secondary" style={{ fontSize: isMobile ? '11px' : '14px' }}>
-                          Envato
+                          International Student
                         </Text>
                       </div>
                     </div>
@@ -2655,7 +2669,7 @@ const HomePage: React.FC = () => {
                       marginBottom: isMobile ? 16 : 24,
                       textAlign: 'left'
                   }}>
-                      Lorem ipsum dolor sit amet, consectetuer adipiscing elit, sed diam nonummy nibh euismod tincidunt ut laoreet dolore magna aliquam erat volutpat. Ut wisi enim ad minim veniam, quis nostrud exerci tation ullamcorper suscipit lobortis nisl ut aliquip ex ea commodo consequat.
+                      「私たちはSeaHomeでマンションを掲載しました。保証会社の手配から内見対応まで任せることができ、短期間で信頼できる入居者が決まりました。強くおすすめします。」
                   </Paragraph>
                   <div style={{ 
                       display: 'flex', 
@@ -2669,11 +2683,11 @@ const HomePage: React.FC = () => {
                       />
                     <div>
                         <Text strong style={{ fontSize: isMobile ? '13px' : '16px', color: '#333' }}>
-                          Mike Peterson
+                          佐藤ご一家
                         </Text>
                       <br />
                         <Text type="secondary" style={{ fontSize: isMobile ? '11px' : '14px' }}>
-                          Envato
+                          横浜の物件オーナー
                         </Text>
                     </div>
                   </div>

@@ -195,21 +195,49 @@ const mockAgents: Agent[] = [
   },
   {
     id: 4,
-    name: "Anuka Senarathne",
-    position: "Support Agent in Sinhala(Sri Lanka)",
-    image: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=400&h=400&fit=crop&crop=face",
-    rating: 4.8,
-    experience: "4+ Years",
-    specializations: ["Family Homes", "Suburban Properties", "Long-term Rentals"],
-    phone: "+81-45-1234-5678",
-    email: "anuka.senarathne@seahome.net",
-    location: "Yokohama, Japan",
-    isRegional: true,
-    region: "Kanto Region",
-    bio: "Anuka specializes in helping Sri Lankan families find their perfect home in Japan. With expertise in suburban properties and long-term rentals, she ensures families have comfortable and stable housing solutions.",
-    languages: ["Sinhala", "English", "Japanese"],
-    certifications: ["Family Housing Specialist", "Suburban Property Expert", "Long-term Rental Consultant"],
-    achievements: ["Family Choice Award", "200+ Family Clients", "Suburban Expert"]
+    name: "Kurosawa Shiiho",
+    position: "Owner, Founder & CEO — Seahome Real Estate Co., Ltd",
+    image: "/shiiho-kurosawa.jpg",
+    rating: 5,
+    experience: "15+ Years",
+    specializations: [
+      "Luxury Properties",
+      "Foreign Investment",
+      "Corporate Housing"
+    ],
+    phone: "+81-3-0000-0000",
+    email: "kurosawa.shiiho@seahome.net",
+    location: "Tokyo, Japan",
+    isTopAgent: true,
+    achievements: [
+      "Founder of Seahome Real Estate Co., Ltd",
+      "1000+ Successful Transactions",
+      "Top Industry Leader"
+    ],
+    bio: "As Owner, Founder and CEO of Seahome Real Estate Co., Ltd, Kurosawa Shiiho leads with a client-first vision, helping residents and newcomers find the ideal property across Japan—efficiently and transparently.",
+    languages: ["Japanese", "English"],
+    certifications: [
+      "Certified Real Estate Broker",
+      "International Property Specialist"
+    ],
+    recentProperties: [
+      {
+        id: "sh-1",
+        title: "Premium Residence in Minato",
+        location: "Minato, Tokyo",
+        price: "¥800,000/month",
+        image: "https://images.unsplash.com/photo-1523217582562-09d0def993a6?w=400"
+      }
+    ],
+    testimonials: [
+      {
+        id: "t-sh-1",
+        clientName: "Global Client",
+        rating: 5,
+        comment: "Kurosawa-san made our relocation to Tokyo seamless with expert guidance and outstanding service.",
+        date: "2024-02-01"
+      }
+    ]
   },
   {
     id: 5,
@@ -264,6 +292,55 @@ const mockAgents: Agent[] = [
     languages: ["Burmese", "English", "Japanese"],
     certifications: ["Startup Housing Specialist", "Co-working Space Expert", "International Community Consultant"],
     achievements: ["Startup Choice Award", "100+ Startup Clients", "Innovation Hub Expert"]
+  }
+  ,
+  {
+    id: 11,
+    name: "Tharushi Amarasiri",
+    position: "Support Agent in Sinhala (Sri Lanka)",
+    image: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=400&h=400&fit=crop&crop=face",
+    rating: 4.8,
+    experience: "3+ Years",
+    specializations: ["Apartments", "Short-term Stays", "Family Rentals"],
+    phone: "+81-3-5555-5555",
+    email: "tharushi.amarasiri@seahome.net",
+    location: "Tokyo, Japan",
+    isRegional: true,
+    region: "Sri Lanka",
+    achievements: ["Top Service Award", "150+ Happy Clients", "Short-stay Specialist"],
+    bio: "Tharushi helps clients find comfortable homes and short-stay options in Tokyo, combining attentive service with local market knowledge.",
+    languages: ["Sinhala", "English", "Japanese"],
+    certifications: ["Certified Rental Specialist", "Hospitality & Short-stay Advisor"],
+    recentProperties: [
+      { id: "tha-1", title: "Modern 1LDK near Ikebukuro", location: "Toshima, Tokyo", price: "¥150,000/month", image: "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=400" }
+    ],
+    testimonials: [
+      { id: "t-tha-1", clientName: "International Student", rating: 5, comment: "Found a perfect short-stay apartment within a week—excellent support!", date: "2024-01-20" }
+    ]
+  },
+  {
+    id: 12,
+    name: "Anuka Senarathne",
+    position: "Support Agent in Sinhala (Sri Lanka)",
+    image: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=400&h=400&fit=crop&crop=face",
+    rating: 4.8,
+    experience: "4+ Years",
+    specializations: ["Family Homes", "Suburban Properties", "Long-term Rentals"],
+    phone: "+81-45-1234-5678",
+    email: "anuka.senarathne@seahome.net",
+    location: "Yokohama, Japan",
+    isRegional: true,
+    region: "Kanto Region",
+    achievements: ["Family Choice Award", "200+ Family Clients", "Suburban Expert"],
+    bio: "Anuka specializes in helping Sri Lankan families find stable, comfortable homes in the Kanto area, focusing on long-term and suburban options.",
+    languages: ["Sinhala", "English", "Japanese"],
+    certifications: ["Family Housing Specialist", "Long-term Rental Consultant"],
+    recentProperties: [
+      { id: "anu-1", title: "Spacious 3LDK Family Home", location: "Tsurumi, Yokohama", price: "¥220,000/month", image: "https://images.unsplash.com/photo-1570129477492-45c003edd2be?w=400" }
+    ],
+    testimonials: [
+      { id: "t-anu-1", clientName: "Family of Four", rating: 5, comment: "Smooth process and a great neighborhood for our kids—thank you!", date: "2024-02-10" }
+    ]
   }
 ];
 

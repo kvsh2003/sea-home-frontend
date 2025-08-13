@@ -167,11 +167,13 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
         fontWeight: 'bold'
       }}>
         ¥{property.price.toLocaleString()}
-        <Text style={{ 
-          fontSize: '0.9rem', 
-          color: '#666',
-          fontWeight: 'normal'
-        }}>/mo</Text>
+        {getPropertyStatus() === 'FOR RENT' && (
+          <Text style={{ 
+            fontSize: '0.9rem', 
+            color: '#666',
+            fontWeight: 'normal'
+          }}>/mo</Text>
+        )}
       </Title>
 
       {/* Property Details with Icons */}

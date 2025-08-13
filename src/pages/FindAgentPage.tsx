@@ -17,6 +17,7 @@ const { Title, Paragraph, Text } = Typography;
 
 interface Agent {
   id: number;
+  profileId?: number;
   name: string;
   position: string;
   image?: string;
@@ -79,6 +80,7 @@ const mockAgents: Agent[] = [
   // International Regional Agents
   {
     id: 4,
+    profileId: 12,
     name: "Anuka Senarathne",
     position: "Support Agent in Sinhala (Sri Lanka)",
     image: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=400&h=400&fit=crop&crop=face",
@@ -132,6 +134,22 @@ const mockAgents: Agent[] = [
     location: "Fukuoka, Japan",
     isRegional: true,
     region: "Myanmar"
+  },
+
+  // Added per request: Tharushi Amarasiri under Local Experts Across the Japan
+  {
+    id: 11,
+    name: "Tharushi Amarasiri",
+    position: "Support Agent in Sinhala (Sri Lanka)",
+    image: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=400&h=400&fit=crop&crop=face",
+    rating: 4.8,
+    experience: "3+ Years",
+    specializations: ["Apartments", "Short-term Stays", "Family Rentals"],
+    phone: "+81-3-5555-5555",
+    email: "tharushi.amarasiri@seahome.net",
+    location: "Tokyo, Japan",
+    isRegional: true,
+    region: "Sri Lanka"
   },
 
   // Local Japanese Agents
@@ -813,7 +831,7 @@ const FindAgentPage: React.FC = () => {
                       borderColor: '#ff6b35',
                       borderRadius: 6
                     }}
-                    onClick={() => navigate(`/agent/${agent.id}`)}
+                    onClick={() => navigate(`/agent/${agent.profileId ?? agent.id}`)}
                   >
                     Contact
                   </Button>

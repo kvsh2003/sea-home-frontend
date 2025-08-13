@@ -39,6 +39,8 @@ import FurnitureVendorLogin from './pages/FurnitureVendorLogin';
 import FurnitureVendorRegister from './pages/FurnitureVendorRegister';
 import FurnitureVendorDashboard from './pages/FurnitureVendorDashboard';
 import AppliedApartmentsDashboard from './pages/AppliedApartmentsDashboard';
+import BuyNewHousePage from './pages/BuyNewHousePage';
+import SellPropertyPage from './pages/SellPropertyPage';
 
 
 
@@ -159,6 +161,8 @@ const App: React.FC = () => {
                   <AgentDashboard />
                 </AgentProtectedRoute>
               } />
+              <Route path="/buy-new-house" element={<BuyNewHousePage />} />
+              <Route path="/sell-property" element={<SellPropertyPage />} />
               
               {/* Furniture Vendor Routes */}
               <Route path="/furniture-vendor/login" element={<FurnitureVendorLogin />} />
