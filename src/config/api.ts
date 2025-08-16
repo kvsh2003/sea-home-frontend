@@ -4,7 +4,7 @@ export const API_CONFIG = {
   LOCAL_URL: 'http://localhost:5000/api',
   
   // Azure backend URL (for production)
-  AZURE_URL: 'https://sh-net-hugdhsfzhsawg5d3.japanwest-01.azurewebsites.net/api',
+  AZURE_URL: 'https://sh-net-backend-czcgbqg3daevhwff.japanwest-01.azurewebsites.net/api',
   
   // Determine which URL to use based on environment
   getApiUrl: () => {

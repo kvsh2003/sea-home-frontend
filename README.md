@@ -55,7 +55,7 @@ This application is configured to work with both local and Azure backends:
 - **How it works**: When `NODE_ENV` is not 'production', it uses localhost
 
 ### **Azure Production**
-- **Backend URL**: `https://sh-net-hugdhsfzhsawg5d3.japanwest-01.azurewebsites.net/api`
+- **Backend URL**: `https://sh-net-backend-czcgbqg3daevhwff.japanwest-01.azurewebsites.net/api`
 - **Usage**: Automatically used in production builds
 - **How it works**: When `NODE_ENV` is 'production', it uses Azure backend
 
@@ -66,7 +66,7 @@ This application is configured to work with both local and Azure backends:
 ### **Testing Different Backends**
 To test Azure backend locally, create a `.env.local` file:
 ```bash
-REACT_APP_API_URL=https://sh-net-hugdhsfzhsawg5d3.japanwest-01.azurewebsites.net/api
+REACT_APP_API_URL=https://sh-net-backend-czcgbqg3daevhwff.japanwest-01.azurewebsites.net/api
 ```
 
 To test local backend in production build:
