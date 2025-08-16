@@ -25,9 +25,11 @@ jobs:
           cache: 'npm'
 
       - name: Install dependencies
+        working-directory: seahome-net-frontend
         run: npm install --legacy-peer-deps
 
       - name: Build app
+        working-directory: seahome-net-frontend
         run: |
           export CI=false
           export NODE_ENV=production
@@ -49,7 +51,7 @@ jobs:
       - name: Check for Azure Token
         id: check_token
         run: |
-          if [ -n "${{ secrets.AZURE_SWA_TOKEN }}" ]; then
+          if [ -n "${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}" ]; then
             echo "has_token=true" >> $GITHUB_OUTPUT
           else
             echo "has_token=false" >> $GITHUB_OUTPUT
@@ -59,11 +61,11 @@ jobs:
         if: steps.check_token.outputs.has_token == 'true'
         uses: Azure/static-web-apps-deploy@v1
         with:
-          azure_static_web_apps_api_token: ${{ secrets.AZURE_SWA_TOKEN }}
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
           action: "upload"
-          app_location: "." # Path to your app source code (current directory)
+          app_location: "seahome-net-frontend" # Path to app source code
           api_location: ""  # Leave blank if no API
-          output_location: "build" # Change if your build folder is not 'build'
+          output_location: "build" # Build output inside app_location
           skip_app_build: false
 
       - name: Build Success (No Deployment)
