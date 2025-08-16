@@ -73,6 +73,7 @@ import {
 import apartmentService from '../services/apartmentService';
 import propertyRequestService from '../services/propertyRequestService';
 import appointmentService, { Appointment } from '../services/appointmentService';
+import visitRequestService, { VisitRequest } from '../services/visitRequestService';
 
 import { useAuth } from '../contexts/AuthContext';
 
@@ -84,23 +85,30 @@ const { RangePicker } = DatePicker;
 
 interface PropertyRequest {
   _id: string;
-  customerId: string;
+  customerId?: string;
   customerName: string;
   customerEmail: string;
   seahomeEmail?: string; // SeaHome Net email address
   requestDate: string;
-  status: 'pending' | 'in-progress' | 'completed' | 'cancelled';
-  rentBudget: number;
-  initialCost: number;
-  residents: number;
+  status: 'pending' | 'in-progress' | 'completed' | 'cancelled' | 'assigned';
+  rentBudget: string | number;
+  initialCost: string | number;
+  residents: string;
   moveInDate: string;
   layout: string;
   japaneseLevel: string;
   visaType: string;
   city: string;
+  stationName?: string;
   station?: string;
+  numberOfPersons?: string;
+  hasChildrenUnder10?: string;
   additionalNotes?: string;
   assignedAgent?: string;
+  assignedCompany?: string;
+  priority?: 'low' | 'medium' | 'high' | 'urgent';
+  notes?: string;
+  source?: 'homepage' | 'phone' | 'email' | 'chat' | 'referral';
   responseMessage?: string;
   createdAt: string;
   updatedAt: string;
@@ -154,30 +162,50 @@ const ApartmentInquiryDashboard: React.FC = () => {
     try {
       console.log('🔄 Loading property requests...');
       console.log('🔑 Token check:', localStorage.getItem('seahome_token') ? 'Present' : 'Missing');
-      const response = await propertyRequestService.getAllPropertyRequests();
-      console.log('📊 Property requests response:', response);
       
-      if (response.success) {
-        setPropertyRequests(response.data || []);
-        console.log('✅ Property requests loaded successfully:', response.data?.length || 0, 'requests');
-      } else {
-        console.error('❌ Failed to load property requests:', response.message);
-        
-        // Check if re-authentication is required
-        if (response.requiresReauth) {
-          console.log('❌ Re-authentication required');
-          message.error('Your session has expired. Please log in again.');
-          // Don't reload, let AdminRoute handle the redirect
-          return;
-        }
-        
-        // Don't show error message for auth issues, just log it
-        if (response.message?.includes('401') || response.message?.includes('Unauthorized')) {
-          console.log('⚠️ Property requests require authentication');
-        } else {
-          message.error(`Failed to load property requests: ${response.message}`);
-        }
+      // Fetch both regular property requests and homepage property requests
+      const [propertyRequestsResponse, homepageRequestsResponse] = await Promise.allSettled([
+        propertyRequestService.getAllPropertyRequests(),
+        fetch(`${process.env.REACT_APP_API_URL || 'http://localhost:5000'}/api/homepage-property-requests`, {
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('seahome_token')}`,
+            'Content-Type': 'application/json'
+          }
+        }).then(res => res.json())
+      ]);
+      
+      let allPropertyRequests: any[] = [];
+      
+      // Add regular property requests
+      if (propertyRequestsResponse.status === 'fulfilled' && propertyRequestsResponse.value.success) {
+        allPropertyRequests = [...allPropertyRequests, ...(propertyRequestsResponse.value.data || [])];
       }
+      
+      // Add homepage property requests
+      if (homepageRequestsResponse.status === 'fulfilled' && homepageRequestsResponse.value.success) {
+        allPropertyRequests = [...allPropertyRequests, ...(homepageRequestsResponse.value.data || [])];
+      }
+      
+      console.log('📊 Combined property requests response:', allPropertyRequests);
+      
+      if (allPropertyRequests.length > 0) {
+        setPropertyRequests(allPropertyRequests);
+        console.log('✅ Property requests loaded successfully:', allPropertyRequests.length, 'requests');
+      } else {
+        console.log('⚠️ No property requests found');
+        setPropertyRequests([]);
+      }
+      
+      // Handle errors for regular property requests
+      if (propertyRequestsResponse.status === 'rejected') {
+        console.error('❌ Failed to load regular property requests:', propertyRequestsResponse.reason);
+      }
+      
+      // Handle errors for homepage property requests
+      if (homepageRequestsResponse.status === 'rejected') {
+        console.error('❌ Failed to load homepage property requests:', homepageRequestsResponse.reason);
+      }
+      
     } catch (error: any) {
       console.error('❌ Error loading property requests:', error);
       // Don't show error message for auth issues, just log it
@@ -257,6 +285,8 @@ const ApartmentInquiryDashboard: React.FC = () => {
   
   // Visit requests (appointments) states
   const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [visitRequests, setVisitRequests] = useState<VisitRequest[]>([]);
+  const [allVisitRows, setAllVisitRows] = useState<Array<any>>([]);
   const [loadingAppointments, setLoadingAppointments] = useState(false);
   const [activeTab, setActiveTab] = useState('property-requests');
 
@@ -646,7 +676,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
         
         // Pass customer information as URL parameters
         const customerInfo: Record<string, string> = {
-          customerId: request.customerId,
+          customerId: request.customerId || '',
           customerName: request.customerName,
           customerEmail: request.customerEmail,
           requestId: request._id,
@@ -837,6 +867,49 @@ const ApartmentInquiryDashboard: React.FC = () => {
     return matchesSearch && matchesStatus;
   });
 
+  // Dedicated loader for visit requests (admin)
+  const loadVisitRequests = async () => {
+    try {
+      console.log('🔍 Admin: loading visit requests... token present:', !!localStorage.getItem('seahome_token'));
+      setLoadingAppointments(true);
+      const visits = await visitRequestService.getAllVisitRequests();
+      console.log('✅ Admin: visit requests response:', visits);
+      const appts = await appointmentService.getAllAppointments();
+      console.log('✅ Admin: legacy appointments response:', appts);
+
+      const legacyRows = (appts.success && appts.data ? appts.data : []).map((a: any) => ({
+        _id: a._id,
+        userName: a.userName || (a.user && typeof a.user === 'object' ? a.user.name : 'Unknown User'),
+        userEmail: a.userEmail || (a.user && typeof a.user === 'object' ? a.user.email : 'Unknown Email'),
+        apartmentTitle: a.apartmentTitle || (a.apartment && typeof a.apartment === 'object' ? a.apartment.title : 'Unknown Apartment'),
+        apartmentLocation: (a.apartment && typeof a.apartment === 'object' ? a.apartment.location : 'Unknown Location'),
+        preferredDate: a.date,
+        preferredTime: a.time,
+        status: a.status,
+        createdAt: a.createdAt
+      }));
+
+      const newRows: any[] = (visits.success && Array.isArray(visits.data)) ? visits.data : [];
+
+      setAppointments(appts.success ? appts.data : []);
+      setVisitRequests(newRows);
+      setAllVisitRows([...(newRows || []), ...legacyRows]);
+    } catch (err) {
+      console.error('❌ Admin: error loading visit requests:', err);
+      setVisitRequests([]);
+      setAllVisitRows([]);
+    } finally {
+      setLoadingAppointments(false);
+    }
+  };
+
+  // When authentication becomes ready, load visit requests
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    loadVisitRequests();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAuthenticated]);
+
   // Show loading while authentication is being checked
   if (authLoading) {
     return (
@@ -963,10 +1036,22 @@ const ApartmentInquiryDashboard: React.FC = () => {
                         key: 'requirements',
                         render: (_, record: PropertyRequest) => (
                           <div>
-                            <div><DollarOutlined /> Budget: ¥{record?.rentBudget ? record.rentBudget.toLocaleString() : '0'}</div>
+                            <div><DollarOutlined /> Budget: ¥{record?.rentBudget ? (typeof record.rentBudget === 'string' ? record.rentBudget : record.rentBudget.toLocaleString()) : '0'}</div>
                             <div><EnvironmentOutlined /> {record?.city || 'N/A'}</div>
                             <div>Layout: {record?.layout || 'N/A'}</div>
                             <div>Residents: {record?.residents || 'N/A'}</div>
+                            {record?.numberOfPersons && (
+                              <div>Persons: {record.numberOfPersons}</div>
+                            )}
+                            {record?.hasChildrenUnder10 && (
+                              <div>Children: {record.hasChildrenUnder10 === 'yes' ? 'Yes' : 'No'}</div>
+                            )}
+                            {record?.stationName && (
+                              <div>Station: {record.stationName}</div>
+                            )}
+                            {record?.source && (
+                              <Tag color="blue" style={{ fontSize: '12px' }}>{record.source}</Tag>
+                            )}
                           </div>
                         )
                       },
@@ -985,6 +1070,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
                             <Tag color={
                               status === 'pending' ? 'blue' : 
                               status === 'in-progress' ? 'orange' : 
+                              status === 'assigned' ? 'purple' :
                               status === 'completed' ? 'green' : 'red'
                             }>
                               {status ? status.replace('-', ' ').charAt(0).toUpperCase() + status.slice(1) : 'Pending'}
@@ -1005,6 +1091,13 @@ const ApartmentInquiryDashboard: React.FC = () => {
                                     disabled={status === 'in-progress'}
                                   >
                                     In Progress
+                                  </Menu.Item>
+                                  <Menu.Item 
+                                    key="assigned" 
+                                    onClick={() => handleUpdateStatus(record._id, 'assigned')}
+                                    disabled={status === 'assigned'}
+                                  >
+                                    Assigned
                                   </Menu.Item>
                                   <Menu.Item 
                                     key="completed" 
@@ -1097,7 +1190,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
               label: (
                 <span>
                   <CalendarOutlined />
-                  Visit Requests ({appointments.length}) {!isAuthenticated && <Tag color="orange">Login Required</Tag>}
+                  Visit Requests ({allVisitRows.length}) {!isAuthenticated && <Tag color="orange">Login Required</Tag>}
                 </span>
               ),
               children: (
@@ -1140,25 +1233,26 @@ const ApartmentInquiryDashboard: React.FC = () => {
                         >
                           Delete Selected ({selectedVisitRowKeys.length})
                         </Button>
+                        <Button onClick={loadVisitRequests}>Refresh</Button>
                       </Space>
                     </Col>
                   </Row>
 
                   <Table
-                    dataSource={appointments}
+                    dataSource={allVisitRows}
                     loading={loadingAppointments}
                     rowSelection={visitRowSelection}
                     columns={[
                       {
                         title: 'Customer',
                         key: 'customer',
-                        render: (_, record: Appointment) => (
+                        render: (_, record: any) => (
                           <div>
                             <div style={{ fontWeight: 'bold' }}>
-                              {record.user && typeof record.user === 'object' ? record.user?.name || 'Unknown User' : 'Unknown User'}
+                              {record.userName || 'Unknown User'}
                             </div>
                             <div style={{ fontSize: '12px', color: '#666' }}>
-                              {record.user && typeof record.user === 'object' ? record.user?.email || 'Unknown Email' : 'Unknown Email'}
+                              {record.userEmail || 'Unknown Email'}
                             </div>
                           </div>
                         )
@@ -1166,13 +1260,13 @@ const ApartmentInquiryDashboard: React.FC = () => {
                       {
                         title: 'Apartment',
                         key: 'apartment',
-                        render: (_, record: Appointment) => (
+                        render: (_, record: any) => (
                           <div>
                             <div style={{ fontWeight: 'bold' }}>
-                              {record.apartment && typeof record.apartment === 'object' ? record.apartment?.title || 'Unknown Apartment' : 'Unknown Apartment'}
+                              {record.apartmentTitle || 'Unknown Apartment'}
                             </div>
                             <div style={{ fontSize: '12px', color: '#666' }}>
-                              {record.apartment && typeof record.apartment === 'object' ? record.apartment?.location || 'Unknown Location' : 'Unknown Location'}
+                              {record.apartmentLocation || 'Unknown Location'}
                             </div>
                           </div>
                         )
@@ -1180,13 +1274,13 @@ const ApartmentInquiryDashboard: React.FC = () => {
                       {
                         title: 'Visit Date & Time',
                         key: 'visitDateTime',
-                        render: (_, record: Appointment) => (
+                        render: (_, record: any) => (
                           <div>
                             <div style={{ fontWeight: 'bold' }}>
-                              {record.date ? new Date(record.date).toLocaleDateString() : 'N/A'}
+                              {record.preferredDate ? new Date(record.preferredDate).toLocaleDateString() : 'N/A'}
                             </div>
                             <div style={{ fontSize: '12px', color: '#666' }}>
-                              {record.time || 'N/A'}
+                              {record.preferredTime || 'N/A'}
                             </div>
                           </div>
                         )
@@ -1195,89 +1289,21 @@ const ApartmentInquiryDashboard: React.FC = () => {
                         title: 'Status',
                         dataIndex: 'status',
                         key: 'status',
-                        render: (status: string, record: Appointment) => (
-                          <Space>
-                            <Tag color={
-                              status === 'pending' ? 'blue' : 
-                              status === 'confirmed' ? 'green' : 'red'
-                            }>
-                              {status?.charAt(0).toUpperCase() + status?.slice(1) || 'Pending'}
-                            </Tag>
-                            <Dropdown
-                              overlay={
-                                <Menu>
-                                  <Menu.Item 
-                                    key="pending" 
-                                    disabled={status === 'pending'}
-                                  >
-                                    Pending
-                                  </Menu.Item>
-                                  <Menu.Item 
-                                    key="confirmed" 
-                                    disabled={status === 'confirmed'}
-                                  >
-                                    Confirmed
-                                  </Menu.Item>
-                                  <Menu.Item 
-                                    key="cancelled" 
-                                    disabled={status === 'cancelled'}
-                                    style={{ color: '#ff4d4f' }}
-                                  >
-                                    Cancelled
-                                  </Menu.Item>
-                                </Menu>
-                              }
-                              trigger={['click']}
-                              placement="bottomLeft"
-                            >
-                              <Button 
-                                type="text" 
-                                size="small" 
-                                icon={<EditOutlined />}
-                                style={{ padding: '2px 4px' }}
-                              />
-                            </Dropdown>
-                          </Space>
+                        render: (status: string) => (
+                          <Tag color={
+                            status === 'pending' ? 'blue' : 
+                            status === 'confirmed' ? 'green' : status === 'completed' ? 'purple' : 'red'
+                          }>
+                            {status?.charAt(0).toUpperCase() + status?.slice(1)}
+                          </Tag>
                         )
                       },
                       {
                         title: 'Created Date',
                         dataIndex: 'createdAt',
                         key: 'createdAt',
-                        render: (date: string) => date ? new Date(date).toLocaleDateString() : 'N/A'
+                        render: (date: string) => new Date(date).toLocaleDateString()
                       },
-                      {
-                        title: 'Actions',
-                        key: 'actions',
-                        render: (_, record: Appointment) => (
-                          <Space>
-                            <Button type="link" icon={<EyeOutlined />}>
-                              View
-                            </Button>
-                            <Button type="link" icon={<MailOutlined />}>
-                              Email
-                            </Button>
-                            <Button 
-                              type="primary" 
-                              size="small"
-                              icon={<CheckOutlined />}
-                            >
-                              Confirm
-                            </Button>
-                            <Popconfirm
-                              title="Delete this visit request?"
-                              description="Are you sure you want to delete this visit request? This action cannot be undone."
-                              okText="Yes"
-                              cancelText="No"
-                              okType="danger"
-                            >
-                              <Button type="link" danger icon={<DeleteOutlined />}>
-                                Delete
-                              </Button>
-                            </Popconfirm>
-                          </Space>
-                        )
-                      }
                     ]}
                     rowKey="_id"
                     pagination={{

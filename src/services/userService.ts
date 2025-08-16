@@ -122,6 +122,30 @@ class UserService {
       throw error;
     }
   }
+
+  // Get all agents and companies
+  async getAgents() {
+    try {
+      console.log('👥 Fetching agents');
+      
+      const token = localStorage.getItem('seahome_token');
+      if (!token) {
+        throw new Error('Authentication token not found. Please log in.');
+      }
+      
+      const response = await axios.get(`${API_BASE_URL}/users/agents`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      
+      console.log('✅ Agents fetched successfully:', response.data);
+      return response.data;
+    } catch (error) {
+      console.error('❌ Error fetching agents:', error);
+      throw error;
+    }
+  }
 }
 
 export default new UserService(); 

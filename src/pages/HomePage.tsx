@@ -64,6 +64,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import PropertyCard from '../components/PropertyCard';
 import { Property, SearchFilters } from '../types/Property';
 import apartmentService from '../services/apartmentService';
+import { furnitureService, Furniture } from '../services/furnitureService';
 import { useAuth } from '../contexts/AuthContext';
 import dayjs from 'dayjs';
 
@@ -117,6 +118,8 @@ const HomePage: React.FC = () => {
   const [searchFilters, setSearchFilters] = useState<SearchFilters>({});
   const [properties, setProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(false);
+  const [furniture, setFurniture] = useState<Furniture[]>([]);
+  const [furnitureLoading, setFurnitureLoading] = useState(false);
   const [mobileMenuVisible, setMobileMenuVisible] = useState(false);
   const [contactModalVisible, setContactModalVisible] = useState(false);
   const [contactForm] = Form.useForm();
@@ -279,8 +282,10 @@ const HomePage: React.FC = () => {
             const bedroomMatch = apartment.layout.match(/\d+/);
             const bedrooms = bedroomMatch ? parseInt(bedroomMatch[0]) : 1;
             
-            // Extract city from location (e.g., "Tokyo, Shibuya" -> "Tokyo")
-            const city = apartment.location ? apartment.location.split(',')[0].trim() : 'Tokyo';
+            // Clean location data to prevent undefined values
+            const locationParts = apartment.location ? apartment.location.split(',').map((part: string) => part.trim()).filter((part: string) => part && part !== 'undefined') : [];
+            const cleanLocation = locationParts[0] || 'Location TBD';
+            const cleanCity = locationParts[1] || '';
             
             return {
               id: apartment._id,
@@ -288,8 +293,8 @@ const HomePage: React.FC = () => {
               description: apartment.description || 'No description available',
               price: apartment.rent || 0,
               currency: 'JPY',
-              location: apartment.location || 'Location not specified',
-              city: city,
+              location: cleanLocation,
+              city: cleanCity,
               propertyType: 'apartment',
               apartmentType: apartment.layout as any,
               bedrooms: bedrooms,
@@ -337,6 +342,32 @@ const HomePage: React.FC = () => {
     loadProperties();
   }, []);
 
+  // Fetch furniture for homepage
+  useEffect(() => {
+    const loadFurniture = async () => {
+      setFurnitureLoading(true);
+      try {
+        console.log('🪑 Fetching furniture for homepage...');
+        const response = await furnitureService.getAllFurniture({
+          limit: 6,
+          sort: 'createdAt',
+          order: 'desc'
+        });
+        console.log('🪑 Furniture API response:', response);
+        const furnitureData = response.furniture || response.data || response || [];
+        console.log('🪑 Furniture data:', furnitureData);
+        setFurniture(furnitureData);
+      } catch (error) {
+        console.error('Error loading furniture:', error);
+        // Don't show error message for furniture as it's optional
+      } finally {
+        setFurnitureLoading(false);
+      }
+    };
+
+    loadFurniture();
+  }, []);
+
 
 
   const handleSearch = async () => {
@@ -359,6 +390,15 @@ const HomePage: React.FC = () => {
         'visaType',
         'city'
       ];
+
+      // Add conditional required fields
+      if (searchFilters.residents === 'family' || searchFilters.residents === 'friends') {
+        requiredFields.push('numberOfPersons');
+      }
+      
+      if (searchFilters.residents === 'family') {
+        requiredFields.push('hasChildrenUnder10');
+      }
 
       const missingFields = requiredFields.filter(field => 
         !searchFilters[field as keyof SearchFilters] || 
@@ -396,6 +436,8 @@ const HomePage: React.FC = () => {
         visaType: searchFilters.visaType,
         city: searchFilters.city,
         stationName: searchFilters.stationName,
+        numberOfPersons: searchFilters.numberOfPersons,
+        hasChildrenUnder10: searchFilters.hasChildrenUnder10,
         additionalNotes: searchFilters.additionalNotes || ''
       };
       
@@ -690,7 +732,8 @@ const HomePage: React.FC = () => {
     }
   };
 
-
+  // Debug furniture section
+  
 
   return (
     <Layout className="home-page">
@@ -831,7 +874,7 @@ const HomePage: React.FC = () => {
                   }}>
                     Your Stay, Your Way.{' '}
                     <span style={{ color: '#ffd700' }}>Seahome's</span>{' '}
-                    Personalized Real Estate.
+                    Personalized Real Estate in Japan.
                   </Title>
                   <Paragraph style={{ 
                     color: 'white', 
@@ -1025,7 +1068,17 @@ const HomePage: React.FC = () => {
                       fontSize: isMobile ? '12px' : '16px'
                           }}
                           value={searchFilters.residents}
-                          onChange={(value) => setSearchFilters({ ...searchFilters, residents: value })}
+                          onChange={(value) => {
+                            // Clear conditional fields when residents selection changes
+                            const newFilters = { ...searchFilters, residents: value };
+                            if (value !== 'family' && value !== 'friends') {
+                              delete newFilters.numberOfPersons;
+                            }
+                            if (value !== 'family') {
+                              delete newFilters.hasChildrenUnder10;
+                            }
+                            setSearchFilters(newFilters);
+                          }}
                           suffixIcon={<TeamOutlined style={{ color: '#722ed1' }} />}
                         >
                           <Option value="alone">Alone</Option>
@@ -1034,6 +1087,69 @@ const HomePage: React.FC = () => {
                           <Option value="couple">Couple</Option>
                         </Select>
                       </Col>
+                      
+                      {/* Conditional Questions for Family/Friends */}
+                      {(searchFilters.residents === 'family' || searchFilters.residents === 'friends') && (
+                        <Col xs={24} sm={12} md={8}>
+                          <div style={{ marginBottom: isMobile ? '4px' : '8px' }}>
+                            <Text style={{ 
+                              fontSize: isMobile ? '10px' : '12px', 
+                              color: '#666', 
+                              fontWeight: 500 
+                            }}>Number of Persons</Text>
+                          </div>
+                          <Select
+                            placeholder="Select number of persons"
+                            style={{ 
+                              width: '100%',
+                              height: isMobile ? '40px' : '48px',
+                              borderRadius: isMobile ? '6px' : '12px',
+                              border: '1px solid #e8e8e8',
+                              boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
+                              fontSize: isMobile ? '12px' : '16px'
+                            }}
+                            value={searchFilters.numberOfPersons}
+                            onChange={(value) => setSearchFilters({ ...searchFilters, numberOfPersons: value })}
+                            suffixIcon={<TeamOutlined style={{ color: '#722ed1' }} />}
+                          >
+                            <Option value="2">2 persons</Option>
+                            <Option value="3">3 persons</Option>
+                            <Option value="4">4 persons</Option>
+                            <Option value="5">5 persons</Option>
+                            <Option value="6+">6+ persons</Option>
+                          </Select>
+                        </Col>
+                      )}
+                      
+                      {/* Conditional Question for Family Only */}
+                      {searchFilters.residents === 'family' && (
+                        <Col xs={24} sm={12} md={8}>
+                          <div style={{ marginBottom: isMobile ? '4px' : '8px' }}>
+                            <Text style={{ 
+                              fontSize: isMobile ? '10px' : '12px', 
+                              color: '#666', 
+                              fontWeight: 500 
+                            }}>Children Under 10</Text>
+                          </div>
+                          <Select
+                            placeholder="Do you have children under 10?"
+                            style={{ 
+                              width: '100%',
+                              height: isMobile ? '40px' : '48px',
+                              borderRadius: isMobile ? '6px' : '12px',
+                              border: '1px solid #e8e8e8',
+                              boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
+                              fontSize: isMobile ? '12px' : '16px'
+                            }}
+                            value={searchFilters.hasChildrenUnder10}
+                            onChange={(value) => setSearchFilters({ ...searchFilters, hasChildrenUnder10: value })}
+                            suffixIcon={<TeamOutlined style={{ color: '#722ed1' }} />}
+                          >
+                            <Option value="yes">Yes, I have children under 10</Option>
+                            <Option value="no">No children under 10</Option>
+                          </Select>
+                        </Col>
+                      )}
                       
                       {/* Row 2 */}
                       <Col xs={24} sm={12} md={8}>
@@ -1088,6 +1204,7 @@ const HomePage: React.FC = () => {
                           onChange={(value) => setSearchFilters({ ...searchFilters, layout: value })}
                           suffixIcon={<HomeOutlined style={{ color: '#13c2c2' }} />}
                         >
+                          <Option value="1R">1R (1 Room)</Option>
                           <Option value="1K">1K (1 Room)</Option>
                           <Option value="1DK">1DK (1 Room + Kitchen)</Option>
                           <Option value="1LDK">1LDK (1 Room + Living + Kitchen)</Option>
@@ -1217,7 +1334,7 @@ const HomePage: React.FC = () => {
                             }}
                             value={searchFilters.stationName}
                             onChange={(value) => {
-                              if (value === 'no-station') {
+                              if (value === 'other') {
                                 setSearchFilters({ ...searchFilters, stationName: undefined });
                                 setShowCustomStationInput(true);
                               } else {
@@ -1228,7 +1345,7 @@ const HomePage: React.FC = () => {
                             suffixIcon={<EnvironmentOutlined style={{ color: '#1890ff' }} />}
                             allowClear={true}
                           >
-                            <Option value="no-station">No station - Type custom station name</Option>
+                            <Option value="other">Other</Option>
                             {japaneseCities[searchFilters.city as keyof typeof japaneseCities]?.stations.map((station, index) => (
                               <Option key={index} value={station}>{station}</Option>
                             ))}
@@ -1236,11 +1353,11 @@ const HomePage: React.FC = () => {
                         </Col>
                       )}
                       
-                      {/* Custom Station Input - Only show when "No station" is selected */}
+                      {/* Custom Station Input - Only show when "Other" is selected */}
                       {showCustomStationInput && searchFilters.city && (
                         <Col xs={24} sm={12} md={8}>
                           <div style={{ marginBottom: '8px' }}>
-                            <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>Custom Station Name</Text>
+                            <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>Station Name</Text>
                           </div>
                           <Input
                             placeholder="Type the name of your nearest station"
@@ -1696,10 +1813,8 @@ const HomePage: React.FC = () => {
             ) : featuredProperties.length > 0 ? (
               <Row gutter={isMobile ? [12, 12] : [24, 24]}>
                 {featuredProperties.map(property => (
-                  <Col xs={24} sm={12} lg={8} key={property.id}>
-                    <PropertyCard 
-                      property={property}
-                    />
+                  <Col xs={24} sm={12} md={8} lg={8} xl={8} key={property.id}>
+                    <PropertyCard property={property} />
                   </Col>
                 ))}
               </Row>
@@ -1748,6 +1863,180 @@ const HomePage: React.FC = () => {
           </div>
         </div>
 
+        {/* Featured Furniture Section */}
+        {furniture.length > 0 && (
+          <div className="featured-furniture-section" style={{ 
+            padding: isMobile ? '60px 0' : '100px 0', 
+            background: '#ffffff' 
+          }}>
+            <div className="container" style={{ 
+              maxWidth: '1200px', 
+              margin: '0 auto', 
+              padding: isMobile ? '0 12px' : '0 16px' 
+            }}>
+              <Title level={2} style={{ 
+                textAlign: 'center', 
+                marginBottom: '8px',
+                fontSize: isMobile ? '1.8rem' : '2.5rem',
+                fontWeight: 'bold',
+                color: '#1f2937'
+              }}>
+                Premium Furniture Collection
+              </Title>
+              <Paragraph style={{ 
+                textAlign: 'center', 
+                color: '#6b7280',
+                fontSize: isMobile ? '16px' : '18px',
+                maxWidth: '800px',
+                margin: '0 auto 60px auto'
+              }}>
+                Discover our latest high-quality furniture pieces perfect for Japanese apartments and modern living spaces.
+              </Paragraph>
+
+              {furnitureLoading ? (
+                <div style={{ textAlign: 'center', padding: '60px 0' }}>
+                  <Spin size="large" />
+                  <div style={{ marginTop: '16px' }}>
+                    <Text type="secondary">Loading furniture...</Text>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <Row gutter={isMobile ? [16, 24] : [24, 24]}>
+                    {furniture.slice(0, 6).map((product) => (
+                      <Col xs={24} sm={12} md={8} key={product._id}>
+                        <Card
+                          hoverable
+                          style={{ 
+                            borderRadius: '12px',
+                            overflow: 'hidden',
+                            height: '100%',
+                            boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+                            border: 'none'
+                          }}
+                          cover={
+                            <div style={{ position: 'relative', height: '200px', overflow: 'hidden' }}>
+                              <img
+                                alt={product.name}
+                                src={product.thumbnail}
+                                style={{
+                                  width: '100%',
+                                  height: '100%',
+                                  objectFit: 'cover'
+                                }}
+                              />
+                              {/* Status badges */}
+                              <div style={{ position: 'absolute', top: '8px', left: '8px' }}>
+                                {product.isNewProduct && (
+                                  <Tag color="green" style={{ margin: '0 0 4px 0', display: 'block' }}>
+                                    NEW
+                                  </Tag>
+                                )}
+                                {product.isFeatured && (
+                                  <Tag color="gold" style={{ margin: '0 0 4px 0', display: 'block' }}>
+                                    FEATURED
+                                  </Tag>
+                                )}
+                                {product.isBestSeller && (
+                                  <Tag color="red" style={{ margin: 0, display: 'block' }}>
+                                    BEST SELLER
+                                  </Tag>
+                                )}
+                              </div>
+                            </div>
+                          }
+                          styles={{
+                            body: {
+                              padding: '16px'
+                            }
+                          }}
+                        >
+                          <div style={{ marginBottom: '8px' }}>
+                            <Tag color="blue" style={{ fontSize: '10px' }}>
+                              {product.category.toUpperCase()}
+                            </Tag>
+                          </div>
+                          
+                          <Title level={5} style={{ 
+                            margin: '0 0 8px 0', 
+                            fontSize: '16px',
+                            height: '44px',
+                            overflow: 'hidden',
+                            display: '-webkit-box',
+                            WebkitLineClamp: 2,
+                            WebkitBoxOrient: 'vertical'
+                          }}>
+                            {product.name}
+                          </Title>
+                          
+                          <div style={{ marginBottom: '12px' }}>
+                            <Space align="center">
+                              <Rate disabled value={product.rating} style={{ fontSize: '14px' }} />
+                              <Text type="secondary" style={{ fontSize: '12px' }}>
+                                ({product.reviewCount})
+                              </Text>
+                            </Space>
+                          </div>
+                          
+                          <div style={{ marginBottom: '12px' }}>
+                            <Space align="baseline">
+                              <Text strong style={{ fontSize: '18px', color: '#ff6b35' }}>
+                                ¥{product.price.toLocaleString()}
+                              </Text>
+                            </Space>
+                          </div>
+
+                          <div style={{ marginBottom: '12px' }}>
+                            <Space>
+                              <Avatar size="small" icon={<UserOutlined />} />
+                              <Text type="secondary" style={{ fontSize: '12px' }}>
+                                {product.vendor?.companyName}
+                              </Text>
+                            </Space>
+                          </div>
+                          
+                          <Button
+                            type="primary"
+                            size="small"
+                            block
+                            onClick={() => navigate('/furniture')}
+                            style={{ 
+                              borderRadius: '6px',
+                              background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                              border: 'none'
+                            }}
+                          >
+                            View Details
+                          </Button>
+                        </Card>
+                      </Col>
+                    ))}
+                  </Row>
+
+                  <div style={{ textAlign: 'center', marginTop: '40px' }}>
+                    <Button
+                      type="primary"
+                      size="large"
+                      onClick={() => navigate('/furniture')}
+                      style={{
+                        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                        border: 'none',
+                        borderRadius: '8px',
+                        padding: '0 32px',
+                        height: '48px',
+                        fontSize: '16px',
+                        fontWeight: 'bold'
+                      }}
+                    >
+                      View All Furniture
+                    </Button>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* Buy, Rent, Sell Section */}
         <div className="buy-rent-sell-section" style={{ 
           padding: isMobile ? '60px 0' : '100px 0', 
@@ -1769,7 +2058,6 @@ const HomePage: React.FC = () => {
             </Title>
             <Paragraph style={{ 
                   textAlign: 'center', 
-              marginBottom: isMobile ? 40 : 60,
               color: '#6b7280',
               fontSize: isMobile ? '16px' : '18px',
               maxWidth: '800px',
@@ -1818,11 +2106,13 @@ const HomePage: React.FC = () => {
                       </div>
                     </div>
                   }
-                  bodyStyle={{ 
-                    padding: '24px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    flex: 1
+                  styles={{
+                    body: {
+                      padding: '24px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      flex: 1
+                    }
                   }}
                 >
                   <Title level={3} style={{ 
@@ -1896,11 +2186,13 @@ const HomePage: React.FC = () => {
                       </div>
                     </div>
                   }
-                  bodyStyle={{ 
-                    padding: '24px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    flex: 1
+                  styles={{
+                    body: {
+                      padding: '24px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      flex: 1
+                    }
                   }}
                 >
                   <Title level={3} style={{ 
@@ -1974,11 +2266,13 @@ const HomePage: React.FC = () => {
                       </div>
                     </div>
                   }
-                  bodyStyle={{ 
-                    padding: '24px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    flex: 1
+                  styles={{
+                    body: {
+                      padding: '24px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      flex: 1
+                    }
                   }}
                 >
                   <Title level={3} style={{ 
@@ -2069,7 +2363,14 @@ const HomePage: React.FC = () => {
                         display: 'flex',
                         flexDirection: 'column'
                       }}
-                      bodyStyle={{ padding: '20px', display: 'flex', flexDirection: 'column', height: '100%' }}
+                      styles={{
+                        body: {
+                          padding: '20px',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          height: '100%'
+                        }
+                      }}
                     >
                       <Avatar 
                         size={isMobile ? 80 : 100}
@@ -2539,7 +2840,7 @@ const HomePage: React.FC = () => {
                       marginBottom: isMobile ? 16 : 24,
                       textAlign: 'left'
                   }}>
-                      “SeaHome Net found us a beautiful apartment in Tokyo within days. The team handled everything in English and made the move stress‑free.”
+                      "SeaHome Net found us a beautiful apartment in Tokyo within days. The team handled everything in English and made the move stress‑free."
                   </Paragraph>
                   <div style={{ 
                       display: 'flex', 
@@ -2604,7 +2905,7 @@ const HomePage: React.FC = () => {
                       marginBottom: isMobile ? 16 : 24,
                       textAlign: 'left'
                   }}>
-                      “As a student coming to Kyoto, I was nervous about housing. SeaHome’s agent matched me to a safe dorm near campus and explained every step.”
+                      "As a student coming to Kyoto, I was nervous about housing. SeaHome's agent matched me to a safe dorm near campus and explained every step."
                   </Paragraph>
                   <div style={{ 
                       display: 'flex', 
@@ -2726,7 +3027,7 @@ const HomePage: React.FC = () => {
               maxWidth: 800,
               margin: '0 auto'
             }}>
-              Japanese listings use short codes like 1R, 1K, 1DK, and 1LDK to describe the number of rooms and the kitchen/living area. Here’s a quick guide.
+              Japanese listings use short codes like 1R, 1K, 1DK, and 1LDK to describe the number of rooms and the kitchen/living area. Here's a quick guide.
             </Paragraph>
 
             <Row gutter={isMobile ? [12, 12] : [16, 16]}>
@@ -2788,7 +3089,6 @@ const HomePage: React.FC = () => {
             </Title>
             <Paragraph style={{ 
               textAlign: 'center', 
-              marginBottom: isMobile ? 40 : 60,
               color: '#6b7280',
               fontSize: isMobile ? '16px' : '18px',
               maxWidth: '800px',

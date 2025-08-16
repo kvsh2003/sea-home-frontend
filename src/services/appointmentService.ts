@@ -1,275 +1,176 @@
 import axios from 'axios';
+import { API_BASE_URL } from '../config/api';
 
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
-
-// Appointment interface
 export interface Appointment {
   _id: string;
-  user: string | { _id: string; name: string; email: string };
-  apartment: string | { _id: string; title: string; location: string; company?: string };
+  apartmentId: string;
+  apartmentTitle: string;
+  userId: string;
+  userName: string;
+  userEmail: string;
+  userPhone: string;
   date: string;
   time: string;
   status: 'pending' | 'confirmed' | 'cancelled';
   notes?: string;
   createdAt: string;
-  updatedAt: string;
+  // Backward compatibility fields
+  user?: string | { _id: string; name: string; email: string };
+  apartment?: string | { _id: string; title: string; location: string; company?: string };
+  updatedAt?: string;
 }
 
-// Create appointment service
-const appointmentService = {
-  // Create a new appointment (visit request)
-  createAppointment: async (appointmentData: {
-    apartmentId: string;
-    date: string;
-    time: string;
-    notes?: string;
-  }): Promise<{ success: boolean; data?: Appointment; message?: string }> => {
+export interface CreateAppointmentRequest {
+  apartmentId: string;
+  date: string;
+  time: string;
+  notes?: string;
+}
+
+export interface UpdateAppointmentRequest {
+  date?: string;
+  time?: string;
+  notes?: string;
+  status?: string;
+}
+
+class AppointmentService {
+  private getAuthHeaders() {
+    const token = localStorage.getItem('seahome_token');
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  }
+
+  // Get all appointments for a company
+  async getCompanyAppointments() {
     try {
-      const token = localStorage.getItem('seahome_token');
-      if (!token) {
-        throw new Error('No authentication token found');
-      }
-
-      const response = await axios.post(
-        `${API_BASE_URL}/appointments`,
-        appointmentData,
-        {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-        }
-      );
-
+      const response = await axios.get(`${API_BASE_URL}/appointments/company`, {
+        headers: this.getAuthHeaders(),
+      });
       return response.data;
-    } catch (error: any) {
-      console.error('Create appointment error:', error);
-      return {
-        success: false,
-        message: error.response?.data?.message || 'Failed to create appointment',
-      };
+    } catch (error) {
+      console.error('Error fetching company appointments:', error);
+      throw error;
     }
-  },
+  }
 
-  // Get user's appointments
-  getMyAppointments: async (): Promise<{ success: boolean; data?: Appointment[]; message?: string }> => {
+  // Get all appointments (admin only) - for backward compatibility
+  async getAllAppointments() {
     try {
-      const token = localStorage.getItem('seahome_token');
-      if (!token) {
-        throw new Error('No authentication token found');
-      }
-
-      const response = await axios.get(
-        `${API_BASE_URL}/appointments/me`,
-        {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-          },
-        }
-      );
-
+      const response = await axios.get(`${API_BASE_URL}/appointments/admin/all`, {
+        headers: this.getAuthHeaders(),
+      });
       return response.data;
-    } catch (error: any) {
-      console.error('Get appointments error:', error);
-      return {
-        success: false,
-        message: error.response?.data?.message || 'Failed to fetch appointments',
-      };
+    } catch (error) {
+      console.error('Error fetching all appointments:', error);
+      throw error;
     }
-  },
+  }
 
-  // Update appointment (only for pending appointments)
-  updateAppointment: async (
-    appointmentId: string,
-    updateData: {
-      date?: string;
-      time?: string;
-      notes?: string;
-    }
-  ): Promise<{ success: boolean; data?: Appointment; message?: string }> => {
+  // Get user's appointments - for backward compatibility
+  async getMyAppointments() {
     try {
-      const token = localStorage.getItem('seahome_token');
-      if (!token) {
-        throw new Error('No authentication token found');
-      }
-
-      const response = await axios.put(
-        `${API_BASE_URL}/appointments/${appointmentId}`,
-        updateData,
-        {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-        }
-      );
-
+      const response = await axios.get(`${API_BASE_URL}/appointments/me`, {
+        headers: this.getAuthHeaders(),
+      });
       return response.data;
-    } catch (error: any) {
-      console.error('Update appointment error:', error);
-      return {
-        success: false,
-        message: error.response?.data?.message || 'Failed to update appointment',
-      };
+    } catch (error) {
+      console.error('Error fetching user appointments:', error);
+      throw error;
     }
-  },
+  }
 
-  // Get all appointments (admin only)
-  getAllAppointments: async (): Promise<{ success: boolean; data?: Appointment[]; message?: string; requiresReauth?: boolean }> => {
+  // Create a new appointment
+  async createAppointment(appointmentData: CreateAppointmentRequest) {
     try {
-      const token = localStorage.getItem('seahome_token');
-      if (!token) {
-        return {
-          success: false,
-          message: 'No authentication token found',
-          requiresReauth: true
-        };
-      }
-
-      const response = await axios.get(
-        `${API_BASE_URL}/appointments/admin/all`,
-        {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-          },
-        }
-      );
-
+      const response = await axios.post(`${API_BASE_URL}/appointments`, appointmentData, {
+        headers: this.getAuthHeaders(),
+      });
       return response.data;
-    } catch (error: any) {
-      console.error('Get all appointments error:', error);
-      
-      // Check if it's an authentication error
-      if (error.response?.status === 401) {
-        console.log('❌ Authentication failed, returning error without clearing tokens');
-        return {
-          success: false,
-          message: 'Your session has expired. Please log in again.',
-          requiresReauth: true
-        };
-      }
-      
-      return {
-        success: false,
-        message: error.response?.data?.message || 'Failed to fetch appointments',
-      };
+    } catch (error) {
+      console.error('Error creating appointment:', error);
+      throw error;
     }
-  },
+  }
 
-  // Delete appointment (admin only)
-  deleteAppointment: async (appointmentId: string): Promise<{ success: boolean; message?: string }> => {
+  // Update appointment status
+  async updateAppointmentStatus(appointmentId: string, status: string) {
     try {
-      const token = localStorage.getItem('seahome_token');
-      if (!token) {
-        throw new Error('No authentication token found');
-      }
-
-      const response = await axios.delete(
-        `${API_BASE_URL}/appointments/${appointmentId}`,
-        {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-          },
-        }
-      );
-
+      const response = await axios.patch(`${API_BASE_URL}/appointments/${appointmentId}/status`, { status }, {
+        headers: this.getAuthHeaders(),
+      });
       return response.data;
-    } catch (error: any) {
-      console.error('Delete appointment error:', error);
-      return {
-        success: false,
-        message: error.response?.data?.message || 'Failed to delete appointment',
-      };
+    } catch (error) {
+      console.error('Error updating appointment status:', error);
+      throw error;
     }
-  },
+  }
 
-  // Confirm appointment (company/admin only)
-  confirmAppointment: async (appointmentId: string): Promise<{ success: boolean; data?: Appointment; message?: string }> => {
+  // Update appointment details
+  async updateAppointment(appointmentId: string, appointmentData: UpdateAppointmentRequest) {
     try {
-      const token = localStorage.getItem('seahome_token');
-      if (!token) {
-        throw new Error('No authentication token found');
-      }
-
-      const response = await axios.put(
-        `${API_BASE_URL}/appointments/${appointmentId}/confirm`,
-        {},
-        {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-        }
-      );
-
+      const response = await axios.put(`${API_BASE_URL}/appointments/${appointmentId}`, appointmentData, {
+        headers: this.getAuthHeaders(),
+      });
       return response.data;
-    } catch (error: any) {
-      console.error('Confirm appointment error:', error);
-      return {
-        success: false,
-        message: error.response?.data?.message || 'Failed to confirm appointment',
-      };
+    } catch (error) {
+      console.error('Error updating appointment:', error);
+      throw error;
     }
-  },
+  }
 
-  // Cancel appointment (company/admin only)
-  cancelAppointment: async (appointmentId: string): Promise<{ success: boolean; data?: Appointment; message?: string }> => {
+  // Cancel appointment
+  async cancelAppointment(appointmentId: string) {
     try {
-      const token = localStorage.getItem('seahome_token');
-      if (!token) {
-        throw new Error('No authentication token found');
-      }
-
-      const response = await axios.put(
-        `${API_BASE_URL}/appointments/${appointmentId}/cancel`,
-        {},
-        {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-        }
-      );
-
+      const response = await axios.delete(`${API_BASE_URL}/appointments/${appointmentId}`, {
+        headers: this.getAuthHeaders(),
+      });
       return response.data;
-    } catch (error: any) {
-      console.error('Cancel appointment error:', error);
-      return {
-        success: false,
-        message: error.response?.data?.message || 'Failed to cancel appointment',
-      };
+    } catch (error) {
+      console.error('Error cancelling appointment:', error);
+      throw error;
     }
-  },
+  }
 
-  // Delete multiple appointments (admin only)
-  deleteMultipleAppointments: async (appointmentIds: string[]): Promise<{ successful: number; failed: number; message?: string }> => {
+  // Get appointment analytics
+  async getAppointmentAnalytics() {
     try {
-      const token = localStorage.getItem('seahome_token');
-      if (!token) {
-        throw new Error('No authentication token found');
-      }
-
-      const response = await axios.delete(
-        `${API_BASE_URL}/appointments/bulk-delete`,
-        {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-          data: { appointmentIds }
-        }
-      );
-
+      const response = await axios.get(`${API_BASE_URL}/appointments/analytics`, {
+        headers: this.getAuthHeaders(),
+      });
       return response.data;
-    } catch (error: any) {
-      console.error('Delete multiple appointments error:', error);
-      return {
-        successful: 0,
-        failed: appointmentIds.length,
-        message: error.response?.data?.message || 'Failed to delete appointments',
-      };
+    } catch (error) {
+      console.error('Error fetching appointment analytics:', error);
+      throw error;
     }
-  },
-};
+  }
 
-export default appointmentService; 
+  // Get appointments by date range
+  async getAppointmentsByDateRange(startDate: string, endDate: string) {
+    try {
+      const response = await axios.get(`${API_BASE_URL}/appointments/range`, {
+        params: { startDate, endDate },
+        headers: this.getAuthHeaders(),
+      });
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching appointments by date range:', error);
+      throw error;
+    }
+  }
+
+  // Delete multiple appointments (admin only) - for backward compatibility
+  async deleteMultipleAppointments(appointmentIds: string[]) {
+    try {
+      const response = await axios.delete(`${API_BASE_URL}/appointments/bulk-delete`, {
+        headers: this.getAuthHeaders(),
+        data: { appointmentIds }
+      });
+      return response.data;
+    } catch (error) {
+      console.error('Error deleting multiple appointments:', error);
+      throw error;
+    }
+  }
+}
+
+export default new AppointmentService(); 

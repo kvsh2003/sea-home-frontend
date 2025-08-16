@@ -3,12 +3,15 @@ import { API_BASE_URL } from '../config/api';
 
 interface User {
   id: string;
+  _id?: string;
   name: string;
   email: string;
-  role: 'user' | 'admin' | 'company';
+  role: 'user' | 'admin' | 'company' | 'agent';
   avatar?: string;
   seahomeEmail?: string;
   seahomeId?: string;
+  phone?: string;
+  isVerified?: boolean;
 }
 
 interface AuthContextType {
@@ -42,12 +45,18 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   // Check for existing user data on app load
   useEffect(() => {
+    console.log('🔍 AuthContext - Checking for existing user data...');
     const savedUser = localStorage.getItem('seahome_user');
     const token = localStorage.getItem('seahome_token');
+    
+    console.log('🔍 AuthContext - localStorage check:');
+    console.log('  - savedUser:', savedUser ? 'EXISTS' : 'NOT FOUND');
+    console.log('  - token:', token ? 'EXISTS' : 'NOT FOUND');
     
     if (savedUser && token) {
       try {
         const userData = JSON.parse(savedUser);
+        console.log('✅ AuthContext - Found saved user data:', userData);
         
         // Set user data immediately for better UX
         setUser(userData);
@@ -62,7 +71,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           },
         }).then(response => {
           if (!response.ok) {
-            console.log('Token validation failed, but keeping user data for now');
             // Don't clear data immediately, let the API calls handle it
           }
         }).catch(error => {
@@ -70,7 +78,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           // Don't clear data on network errors
         });
       } catch (error) {
-        console.error('Error parsing saved user data:', error);
+        console.error('❌ AuthContext - Error parsing saved user data:', error);
         localStorage.removeItem('seahome_user');
         localStorage.removeItem('seahome_token');
         setUser(null);
@@ -78,11 +86,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         setLoading(false);
       }
     } else {
+      console.log('❌ AuthContext - No saved user data found, setting unauthenticated state');
       setUser(null);
       setIsAuthenticated(false);
       setLoading(false);
     }
   }, []);
+
+  
 
   const login = async (email: string, password: string): Promise<{ success: boolean; message?: string }> => {
     setLoading(true);
@@ -101,30 +112,60 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         // Store the JWT token
         localStorage.setItem('seahome_token', data.token);
         
-        // Fetch user details
-        const userResponse = await fetch(`${API_BASE_URL}/users/profile`, {
-          headers: {
-            'Authorization': `Bearer ${data.token}`,
-            'Content-Type': 'application/json',
-          },
-        });
-
-        if (userResponse.ok) {
-          const userData = await userResponse.json();
+        // Use the user data directly from login response instead of fetching profile
+        if (data.user) {
           const user: User = {
-            id: userData._id,
-            name: userData.name,
-            email: userData.email,
-            role: userData.role,
-            avatar: userData.name?.charAt(0).toUpperCase(),
-            seahomeEmail: userData.seahomeEmail,
-            seahomeId: userData.seahomeId,
+            id: data.user._id || data.user.id,
+            name: data.user.name,
+            email: data.user.email,
+            role: data.user.role,
+            avatar: data.user.name?.charAt(0).toUpperCase(),
+            seahomeEmail: data.user.seahomeEmail,
+            seahomeId: data.user.seahomeId,
           };
           
           setUser(user);
           setIsAuthenticated(true);
           localStorage.setItem('seahome_user', JSON.stringify(user));
+          
+          // Force a page reload to ensure all components update
+          setTimeout(() => {
+            window.location.reload();
+          }, 100);
+          
           return { success: true };
+        } else {
+          // Fallback: try to fetch user profile
+          const userResponse = await fetch(`${API_BASE_URL}/users/profile`, {
+            headers: {
+              'Authorization': `Bearer ${data.token}`,
+              'Content-Type': 'application/json',
+            },
+          });
+
+          if (userResponse.ok) {
+            const userData = await userResponse.json();
+            
+            const user: User = {
+              id: userData.data._id || userData.data.id,
+              name: userData.data.name,
+              email: userData.data.email,
+              role: userData.data.role,
+              avatar: userData.data.name?.charAt(0).toUpperCase(),
+              seahomeEmail: userData.data.seahomeEmail,
+              seahomeId: userData.data.seahomeId,
+            };
+            
+            setUser(user);
+            setIsAuthenticated(true);
+            localStorage.setItem('seahome_user', JSON.stringify(user));
+            
+            setTimeout(() => {
+              window.location.reload();
+            }, 100);
+            
+            return { success: true };
+          }
         }
       }
       

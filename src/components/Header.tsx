@@ -43,6 +43,8 @@ const Header: React.FC = () => {
   const { user, isAuthenticated, login, logout, signup } = useAuth();
   const navigate = useNavigate();
   
+
+  
   // Helper function to get first name only
   const getFirstName = (fullName: string) => {
     if (!fullName) return '';
@@ -320,6 +322,19 @@ const Header: React.FC = () => {
     if (result.success) {
       message.success('Logged in successfully! Welcome back!');
       closeAuthModal();
+      
+      // Redirect to appropriate dashboard based on user role
+      setTimeout(() => {
+        if (user?.role === 'admin') {
+          window.location.href = '/admin';
+        } else if (user?.role === 'company') {
+          window.location.href = '/company-dashboard';
+        } else if (user?.role === 'agent') {
+          window.location.href = '/agent-dashboard';
+        } else {
+          window.location.href = '/user-dashboard';
+        }
+      }, 500);
     } else {
       message.error(result.message || 'Invalid email or password. Please check your credentials or sign up first.');
     }
@@ -594,6 +609,8 @@ const Header: React.FC = () => {
                 </Badge>
               )}
 
+
+
               {/* User Avatar and Menu */}
               {isAuthenticated ? (
                 <Dropdown
@@ -607,9 +624,23 @@ const Header: React.FC = () => {
                         }>Dashboard</Link>
                       </Menu.Item>
                       {user?.role === 'admin' && (
-                        <Menu.Item key="agent-dashboard" icon={<TeamOutlined />}>
-                          <Link to="/agent-dashboard">Agent Dashboard</Link>
-                        </Menu.Item>
+                        <>
+                          <Menu.Item key="admin-users" icon={<TeamOutlined />}>
+                            <Link to="/admin/users">User Management</Link>
+                          </Menu.Item>
+                          <Menu.Item key="admin-support" icon={<MessageOutlined />}>
+                            <Link to="/admin/support-agent">Support Agent</Link>
+                          </Menu.Item>
+                          <Menu.Item key="admin-analytics" icon={<BarChartOutlined />}>
+                            <Link to="/admin/analytics-financial">Analytics & Financial</Link>
+                          </Menu.Item>
+                          <Menu.Item key="admin-inquiries" icon={<FileTextOutlined />}>
+                            <Link to="/admin/apartments-inquiries">Apartment Inquiries</Link>
+                          </Menu.Item>
+                          <Menu.Item key="admin-agents" icon={<TeamOutlined />}>
+                            <Link to="/admin/agent-management">Agent Management</Link>
+                          </Menu.Item>
+                        </>
                       )}
                       <Menu.Item key="settings" icon={<SettingOutlined />}>
                         <Link to="/settings">Settings</Link>
@@ -623,12 +654,30 @@ const Header: React.FC = () => {
                   placement="bottomRight"
                 >
                   <div style={{ display: 'flex', alignItems: 'center', cursor: 'pointer', padding: '4px 8px', borderRadius: 6, marginLeft: 8 }}>
-                    <Avatar size="small" style={{ backgroundColor: '#1890ff', marginRight: 8 }}>
+                    <Avatar 
+                      size="small" 
+                      style={{ 
+                        backgroundColor: user?.role === 'admin' ? '#ff4d4f' : 
+                                       user?.role === 'company' ? '#52c41a' : '#1890ff', 
+                        marginRight: 8 
+                      }}
+                    >
                       {user?.name?.charAt(0)?.toUpperCase() || 'U'}
                     </Avatar>
-                    <Text style={{ fontSize: '12px', color: '#666' }}>
-                      {getFirstName(user?.name || '')}
-                    </Text>
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
+                      <Text style={{ fontSize: '12px', color: '#666', lineHeight: '1.2' }}>
+                        {getFirstName(user?.name || '')}
+                      </Text>
+                      <Text style={{ 
+                        fontSize: '10px', 
+                        color: user?.role === 'admin' ? '#ff4d4f' : 
+                               user?.role === 'company' ? '#52c41a' : '#1890ff',
+                        fontWeight: 'bold',
+                        textTransform: 'uppercase'
+                      }}>
+                        {user?.role || 'User'}
+                      </Text>
+                    </div>
                   </div>
                 </Dropdown>
               ) : (
@@ -883,12 +932,27 @@ const Header: React.FC = () => {
               backgroundColor: '#f0f8ff', 
               borderRadius: '8px' 
             }}>
-              <Avatar size="small" style={{ marginRight: '8px', backgroundColor: '#1890ff' }}>
-                {user?.avatar}
+              <Avatar 
+                size="small" 
+                style={{ 
+                  marginRight: '8px', 
+                  backgroundColor: user?.role === 'admin' ? '#ff4d4f' : 
+                                   user?.role === 'company' ? '#52c41a' : '#1890ff' 
+                }}
+              >
+                {user?.name?.charAt(0)?.toUpperCase() || 'U'}
               </Avatar>
               <div>
                 <div style={{ fontWeight: 500, fontSize: '14px' }}>{getFirstName(user?.name || '')}</div>
-                <div style={{ fontSize: '12px', color: '#666' }}>Logged in</div>
+                <div style={{ 
+                  fontSize: '12px', 
+                  color: user?.role === 'admin' ? '#ff4d4f' : 
+                         user?.role === 'company' ? '#52c41a' : '#1890ff',
+                  fontWeight: 'bold',
+                  textTransform: 'uppercase'
+                }}>
+                  {user?.role || 'User'}
+                </div>
               </div>
             </div>
             <Button type="default" size="large" style={{ width: '100%', marginBottom: '8px' }} onClick={() => { 

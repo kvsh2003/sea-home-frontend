@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
+import { io, Socket } from 'socket.io-client';
 import { useAuth } from '../contexts/AuthContext';
 import CommunicationDashboard from '../components/CommunicationDashboard';
 
 import appointmentService, { Appointment } from '../services/appointmentService';
+import visitRequestService, { VisitRequest } from '../services/visitRequestService';
 import {
   Layout,
   Menu,
@@ -34,7 +36,8 @@ import {
   message,
   Timeline,
   Rate,
-  Drawer
+  Drawer,
+  Collapse
 } from 'antd';
 import {
   HomeOutlined,
@@ -483,13 +486,13 @@ interface Withdrawal {
 
 interface PropertyRequest {
   _id: string;
-  customerId: string;
+  customerId?: string;
   customerName: string;
   customerEmail: string;
   requestDate: string;
-  status: 'pending' | 'in_progress' | 'completed' | 'cancelled';
-  rentBudget: string;
-  initialCost: string;
+  status: 'pending' | 'in_progress' | 'completed' | 'cancelled' | 'assigned';
+  rentBudget: string | number;
+  initialCost: string | number;
   residents: string;
   moveInDate: string;
   layout: string;
@@ -497,14 +500,20 @@ interface PropertyRequest {
   visaType: string;
   city: string;
   stationName?: string;
+  numberOfPersons?: string;
+  hasChildrenUnder10?: string;
   additionalNotes?: string;
   assignedAgent?: string;
+  assignedCompany?: string;
+  priority?: 'low' | 'medium' | 'high' | 'urgent';
+  notes?: string;
+  source?: 'homepage' | 'phone' | 'email' | 'chat' | 'referral';
   responseMessage?: string;
   createdAt: string;
   updatedAt: string;
   // Process tracking fields
-  processStage: 'request_sent' | 'company_searching' | 'apartments_sent' | 'user_applied' | 'management_review' | 'owner_examination' | 'result';
-  processHistory: ProcessStage[];
+  processStage?: 'request_sent' | 'company_searching' | 'apartments_sent' | 'user_applied' | 'management_review' | 'owner_examination' | 'result';
+  processHistory?: ProcessStage[];
   appliedApartments?: AppliedApartment[];
   currentStage?: ProcessStage;
 }
@@ -538,7 +547,7 @@ const UserDashboard: React.FC = () => {
   const [selectedMenu, setSelectedMenu] = useState('overview');
   const [properties, setProperties] = useState<Property[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
-  const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [appointments, setAppointments] = useState<VisitRequest[]>([]);
   const [loadingAppointments, setLoadingAppointments] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
@@ -557,6 +566,13 @@ const UserDashboard: React.FC = () => {
   const [workWithUsModalVisible, setWorkWithUsModalVisible] = useState(false);
   const [workWithUsForm] = Form.useForm();
   const [propertyRequests, setPropertyRequests] = useState<PropertyRequest[]>([]);
+  
+  // Real-time socket states
+  const [socket, setSocket] = useState<Socket | null>(null);
+  const [socketConnected, setSocketConnected] = useState(false);
+  const [autoRefresh, setAutoRefresh] = useState(true);
+  const [refreshInterval, setRefreshInterval] = useState(30000); // 30 seconds
+  const [lastUpdateTime, setLastUpdateTime] = useState<Date>(new Date());
   
   // SeaHome Email states
   const [creatingEmail, setCreatingEmail] = useState(false);
@@ -577,13 +593,22 @@ const UserDashboard: React.FC = () => {
     return () => window.removeEventListener('resize', checkIsMobile);
   }, []);
 
-
-
-
-
-
-
-
+  useEffect(() => {
+    // Auto-select sections via query params
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const section = params.get('section');
+      const from = params.get('from');
+      if (section === 'communications') {
+        setSelectedMenu('communications');
+        if (from === 'visit') {
+          message.info('Create your SeaHome Email to request a property visit.');
+        }
+      }
+    } catch (e) {
+      // ignore if URLSearchParams not available
+    }
+  }, []);
 
   const mockMaintenanceRequests: MaintenanceRequest[] = [
     {
@@ -968,6 +993,57 @@ const UserDashboard: React.FC = () => {
     }
   ];
 
+  // Load real property requests function
+  const loadPropertyRequests = async () => {
+    try {
+      console.log('🔍 Loading property requests for user...');
+      console.log('👤 Current user:', user?.email, user?.id);
+      
+      // Fetch both regular property requests and homepage property requests
+      const [propertyRequestsResponse, homepageRequestsResponse] = await Promise.allSettled([
+        apartmentService.getUserPropertyRequests(),
+        apartmentService.getUserHomepagePropertyRequests()
+      ]);
+      
+      let allPropertyRequests: any[] = [];
+      
+      // Add regular property requests
+      if (propertyRequestsResponse.status === 'fulfilled' && propertyRequestsResponse.value.success && propertyRequestsResponse.value.data) {
+        console.log('📋 Regular property requests:', propertyRequestsResponse.value.data);
+        allPropertyRequests = [...allPropertyRequests, ...propertyRequestsResponse.value.data];
+      } else {
+        console.log('❌ Regular property requests failed:', propertyRequestsResponse.status, 
+          propertyRequestsResponse.status === 'fulfilled' ? propertyRequestsResponse.value : 'Rejected');
+      }
+      
+      // Add homepage property requests for this user
+      if (homepageRequestsResponse.status === 'fulfilled' && homepageRequestsResponse.value.success && homepageRequestsResponse.value.data) {
+        console.log('🏠 Homepage property requests:', homepageRequestsResponse.value.data);
+        allPropertyRequests = [...allPropertyRequests, ...homepageRequestsResponse.value.data];
+      } else {
+        console.log('❌ Homepage property requests failed:', homepageRequestsResponse.status, 
+          homepageRequestsResponse.status === 'fulfilled' ? homepageRequestsResponse.value : 'Rejected');
+      }
+      
+      console.log('✅ Combined property requests response:', allPropertyRequests);
+      
+      // Only set real data, don't fallback to mock data
+      setPropertyRequests(allPropertyRequests);
+      setLastUpdateTime(new Date());
+      
+      if (allPropertyRequests.length === 0) {
+        console.log('ℹ️ No property requests found for user');
+        message.info('No property requests found. Submit a new request to get started!');
+      } else {
+        console.log(`✅ Loaded ${allPropertyRequests.length} property requests`);
+      }
+    } catch (error) {
+      console.error('❌ Error loading property requests:', error);
+      setPropertyRequests([]);
+      message.error('Failed to load property requests. Please try refreshing.');
+    }
+  };
+
   useEffect(() => {
     console.log('🔍 UserDashboard loaded for user:', user);
     console.log('🔍 User ID:', user?.id);
@@ -980,70 +1056,115 @@ const UserDashboard: React.FC = () => {
     setMaintenanceRequests([]);
     setDocuments([]);
 
-    setFavourites([]);
-    setEarnings([]);
-    setWithdrawals([]);
-    
-    // Load real property requests
-    const loadPropertyRequests = async () => {
-      try {
-        console.log('🔍 Loading property requests for user...');
-        const response = await apartmentService.getUserPropertyRequests();
-        console.log('✅ Property requests response:', response);
-        if (response.success && response.data) {
-          setPropertyRequests(response.data);
-        } else {
-          // Fallback to mock data if no real data
-          setPropertyRequests(mockPropertyRequests);
-        }
-      } catch (error) {
-        console.error('❌ Error loading property requests:', error);
-        // Fallback to mock data on error
-        setPropertyRequests(mockPropertyRequests);
+    loadPropertyRequests();
+
+    // Initialize real-time socket connection
+    const initializeSocket = () => {
+      const token = localStorage.getItem('seahome_token');
+      const currentUser = user;
+      
+      if (token && currentUser) {
+        console.log('🔌 Initializing Socket.IO connection for property requests...');
+        
+        const newSocket = io('http://localhost:5000', {
+          auth: {
+            token: token
+          },
+          transports: ['websocket', 'polling']
+        });
+        
+        newSocket.on('connect', () => {
+          console.log('✅ Socket.IO connected for property requests with ID:', newSocket.id);
+          setSocketConnected(true);
+          
+          // Join user-specific room for property request updates
+          newSocket.emit('join_property_requests', {
+            userId: currentUser.id,
+            userEmail: currentUser.email
+          });
+        });
+        
+        newSocket.on('connect_error', (error) => {
+          console.error('❌ Socket.IO connection error:', error);
+          setSocketConnected(false);
+        });
+        
+        // Listen for property request updates
+        newSocket.on('property_request_updated', (data) => {
+          console.log('🔄 Property request updated via socket:', data);
+          message.info('Property request status updated!');
+          setLastUpdateTime(new Date());
+          loadPropertyRequests(); // Refresh data
+        });
+        
+        newSocket.on('property_request_created', (data) => {
+          console.log('🆕 New property request created via socket:', data);
+          message.success('New property request received!');
+          setLastUpdateTime(new Date());
+          loadPropertyRequests(); // Refresh data
+        });
+        
+        newSocket.on('property_request_deleted', (data) => {
+          console.log('🗑️ Property request deleted via socket:', data);
+          message.warning('Property request was removed.');
+          setLastUpdateTime(new Date());
+          loadPropertyRequests(); // Refresh data
+        });
+        
+        newSocket.on('disconnect', () => {
+          console.log('❌ Socket.IO disconnected');
+          setSocketConnected(false);
+        });
+        
+        setSocket(newSocket);
+      } else {
+        console.log('⚠️ Socket.IO connection skipped - missing token or currentUser');
       }
     };
     
-    loadPropertyRequests();
+    initializeSocket();
     
+    // Set up auto-refresh interval
+    let refreshTimer: NodeJS.Timeout;
+    if (autoRefresh) {
+      refreshTimer = setInterval(() => {
+        console.log('🔄 Auto-refreshing property requests...');
+        loadPropertyRequests();
+      }, refreshInterval);
+    }
+    
+    // Cleanup function
+    return () => {
+      if (socket) {
+        console.log('🧹 Cleaning up Socket.IO connection');
+        socket.disconnect();
+      }
+      if (refreshTimer) {
+        clearInterval(refreshTimer);
+      }
+    };
+  }, []);
 
-    
-    // Load appointments (visit requests)
-    const loadAppointments = async () => {
+  // Load visit requests (my visits) on mount
+  useEffect(() => {
+    const loadMyVisitRequests = async () => {
       try {
-        console.log('🔍 Loading appointments for user...');
-        const response = await appointmentService.getMyAppointments();
-        console.log('✅ Appointments response:', response);
+        console.log('🔍 Loading visit requests for user (standalone effect)...');
+        const response = await visitRequestService.getMyVisitRequests();
+        console.log('✅ Visit requests response:', response);
         if (response.success && response.data) {
           setAppointments(response.data);
         } else {
-          console.log('❌ No appointments found or error:', response.message);
+          console.log('❌ No visit requests found or error:', response.message);
           setAppointments([]);
         }
       } catch (error) {
-        console.error('❌ Error loading appointments:', error);
+        console.error('❌ Error loading visit requests (standalone):', error);
         setAppointments([]);
       }
     };
-    
-    loadAppointments();
-    
-    // Load favorites
-    const loadFavorites = () => {
-      try {
-        const userFavorites = favoritesService.getFavorites();
-        setFavourites(userFavorites);
-      } catch (error) {
-        console.error('Error loading favorites:', error);
-        setFavourites([]);
-      }
-    };
-    
-    loadFavorites();
+    loadMyVisitRequests();
   }, []);
-
-
-
-
 
   // Check if user has rented properties
   const hasRentedProperties = properties.some(p => p.status === 'rented' || p.status === 'owned');
@@ -1091,6 +1212,109 @@ const UserDashboard: React.FC = () => {
   const handleWorkWithUsClick = () => {
     setWorkWithUsModalVisible(true);
   };
+
+  // Manual refresh function for property requests
+  const handleRefreshPropertyRequests = async () => {
+    try {
+      console.log('🔄 Manually refreshing property requests...');
+      message.loading('Refreshing property requests...', 1);
+      
+      // Fetch both regular property requests and homepage property requests
+      const [propertyRequestsResponse, homepageRequestsResponse] = await Promise.allSettled([
+        apartmentService.getUserPropertyRequests(),
+        apartmentService.getUserHomepagePropertyRequests()
+      ]);
+      
+      let allPropertyRequests: any[] = [];
+      
+      // Add regular property requests
+      if (propertyRequestsResponse.status === 'fulfilled' && propertyRequestsResponse.value.success && propertyRequestsResponse.value.data) {
+        allPropertyRequests = [...allPropertyRequests, ...propertyRequestsResponse.value.data];
+      }
+      
+      // Add homepage property requests for this user
+      if (homepageRequestsResponse.status === 'fulfilled' && homepageRequestsResponse.value.success && homepageRequestsResponse.value.data) {
+        allPropertyRequests = [...allPropertyRequests, ...homepageRequestsResponse.value.data];
+      }
+      
+      // Only set real data, don't fallback to mock data
+      setPropertyRequests(allPropertyRequests);
+      setLastUpdateTime(new Date());
+      
+      if (allPropertyRequests.length > 0) {
+        message.success(`Refreshed ${allPropertyRequests.length} property requests successfully!`);
+      } else {
+        message.info('No property requests found. Submit a new request to get started!');
+      }
+    } catch (error) {
+      console.error('❌ Error refreshing property requests:', error);
+      message.error('Failed to refresh property requests');
+    }
+  };
+
+  // Clear all property requests function
+  const handleClearAllPropertyRequests = () => {
+    Modal.confirm({
+      title: 'Clear All Property Requests',
+      content: 'Are you sure you want to clear all property requests? This action cannot be undone.',
+      okText: 'Clear All',
+      okType: 'danger',
+      cancelText: 'Cancel',
+      onOk: () => {
+        setPropertyRequests([]);
+        setLastUpdateTime(new Date());
+        message.success('All property requests cleared successfully!');
+      }
+    });
+  };
+
+  // Delete individual property request function
+  const handleDeletePropertyRequest = (record: PropertyRequest) => {
+    Modal.confirm({
+      title: 'Delete Property Request',
+      content: `Are you sure you want to delete this property request for ${record.city}? This action cannot be undone.`,
+      okText: 'Delete',
+      okType: 'danger',
+      cancelText: 'Cancel',
+      onOk: () => {
+        setPropertyRequests(prev => prev.filter(req => req._id !== record._id));
+        setLastUpdateTime(new Date());
+        message.success('Property request deleted successfully!');
+      }
+    });
+  };
+
+  // Force reload data from server
+  const handleForceReload = async () => {
+    try {
+      console.log('🔄 Force reloading property requests from server...');
+      message.loading('Force reloading data from server...', 2);
+      
+      // Clear current data first
+      setPropertyRequests([]);
+      
+      // Wait a moment then reload
+      setTimeout(async () => {
+        await loadPropertyRequests();
+        message.success('Data force reloaded from server!');
+      }, 1000);
+    } catch (error) {
+      console.error('❌ Error force reloading:', error);
+      message.error('Failed to force reload data');
+    }
+  };
+
+  // Handle auto-refresh interval changes
+  useEffect(() => {
+    if (autoRefresh) {
+      const timer = setInterval(() => {
+        console.log('🔄 Auto-refreshing property requests...');
+        handleRefreshPropertyRequests();
+      }, refreshInterval);
+      
+      return () => clearInterval(timer);
+    }
+  }, [autoRefresh, refreshInterval]);
 
   const handleWorkWithUsSubmit = (values: any) => {
     console.log('Work with us form values:', values);
@@ -1415,7 +1639,7 @@ const UserDashboard: React.FC = () => {
                 color: 'white',
                 boxShadow: '0 4px 12px rgba(102, 126, 234, 0.3)'
               }}>
-                <Title level={3} style={{ color: 'white', margin: 0, marginBottom: 8 }}>
+                <Title level={3} style={{ color: 'white', margin: '0 0 8px 0' }}>
                   Welcome back, {user?.name || 'User'}! 👋
                 </Title>
                 <Paragraph style={{ color: 'rgba(255,255,255,0.9)', margin: 0, fontSize: '16px' }}>
@@ -2319,13 +2543,13 @@ const UserDashboard: React.FC = () => {
                                 {
                                   title: 'Apartment',
                                   key: 'apartment',
-                                  render: (_, record: Appointment) => (
+                                  render: (_, record: VisitRequest) => (
                                     <div>
                                       <div style={{ fontWeight: 'bold' }}>
-                                        {record.apartment && typeof record.apartment === 'object' ? record.apartment.title || 'Unknown Apartment' : 'Unknown Apartment'}
+                                        {record.apartmentTitle || 'Unknown Apartment'}
                                       </div>
                                       <div style={{ fontSize: '12px', color: '#666' }}>
-                                        {record.apartment && typeof record.apartment === 'object' ? record.apartment.location || 'Unknown Location' : 'Unknown Location'}
+                                        {record.apartmentLocation || 'Unknown Location'}
                                       </div>
                                     </div>
                                   )
@@ -2333,13 +2557,13 @@ const UserDashboard: React.FC = () => {
                                 {
                                   title: 'Visit Date & Time',
                                   key: 'visitDateTime',
-                                  render: (_, record: Appointment) => (
+                                  render: (_, record: VisitRequest) => (
                                     <div>
                                       <div style={{ fontWeight: 'bold' }}>
-                                        {new Date(record.date).toLocaleDateString()}
+                                        {new Date(record.preferredDate).toLocaleDateString()}
                                       </div>
                                       <div style={{ fontSize: '12px', color: '#666' }}>
-                                        {record.time}
+                                        {record.preferredTime}
                                       </div>
                                     </div>
                                   )
@@ -2366,7 +2590,7 @@ const UserDashboard: React.FC = () => {
                                 {
                                   title: 'Actions',
                                   key: 'actions',
-                                  render: (_, record: Appointment) => (
+                                  render: (_, record: VisitRequest) => (
                                     <Space>
                                       <Button type="link" icon={<EyeOutlined />}>
                                         View
@@ -3120,6 +3344,65 @@ const UserDashboard: React.FC = () => {
 
           {selectedMenu === 'property-requests' && (
             <div>
+              {/* Real-time Status Indicator */}
+              <Row style={{ marginBottom: 16 }}>
+                <Col span={24}>
+                  <Alert
+                    message={
+                      <Space>
+                        <Tag color={socketConnected ? 'green' : 'red'}>
+                          {socketConnected ? '🟢 Real-time Connected' : '🔴 Real-time Disconnected'}
+                        </Tag>
+                        <span>Property requests are updating in real-time</span>
+                        {autoRefresh && (
+                          <Tag color="blue">Auto-refresh: {refreshInterval / 1000}s</Tag>
+                        )}
+                      </Space>
+                    }
+                    type={socketConnected ? 'success' : 'warning'}
+                    showIcon
+                    closable={false}
+                    style={{ borderRadius: 6 }}
+                  />
+                </Col>
+              </Row>
+
+              {/* Debug Information */}
+              <Row style={{ marginBottom: 16 }}>
+                <Col span={24}>
+                  <Collapse size="small" style={{ borderRadius: 6 }}>
+                    <Collapse.Panel header="🔧 Debug Information" key="debug">
+                      <Row gutter={[16, 8]}>
+                        <Col span={12}>
+                          <Text strong>User Email:</Text> {user?.email || 'Not available'}
+                        </Col>
+                        <Col span={12}>
+                          <Text strong>User ID:</Text> {user?.id || 'Not available'}
+                        </Col>
+                        <Col span={12}>
+                          <Text strong>Token Status:</Text> 
+                          <Tag color={localStorage.getItem('seahome_token') ? 'green' : 'red'}>
+                            {localStorage.getItem('seahome_token') ? 'Present' : 'Missing'}
+                          </Tag>
+                        </Col>
+                        <Col span={12}>
+                          <Text strong>Data Count:</Text> {propertyRequests.length} requests
+                        </Col>
+                        <Col span={12}>
+                          <Text strong>Last Update:</Text> {lastUpdateTime.toLocaleString()}
+                        </Col>
+                        <Col span={12}>
+                          <Text strong>Auto-refresh:</Text> 
+                          <Tag color={autoRefresh ? 'green' : 'red'}>
+                            {autoRefresh ? 'Enabled' : 'Disabled'}
+                          </Tag>
+                        </Col>
+                      </Row>
+                    </Collapse.Panel>
+                  </Collapse>
+                </Col>
+              </Row>
+              
               {/* Property Requests Header */}
               <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
                 <Col xs={24} sm={12} md={8}>
@@ -3163,9 +3446,42 @@ const UserDashboard: React.FC = () => {
                     <Button
                       icon={<ReloadOutlined />}
                       style={{ borderRadius: 6, fontWeight: '500' }}
+                      onClick={handleRefreshPropertyRequests}
                     >
                       Refresh
                     </Button>
+                    <Tooltip title="Toggle auto-refresh">
+                      <Button
+                        icon={autoRefresh ? <CheckOutlined /> : <CloseOutlined />}
+                        type={autoRefresh ? 'primary' : 'default'}
+                        style={{ borderRadius: 6, fontWeight: '500' }}
+                        onClick={() => setAutoRefresh(!autoRefresh)}
+                      >
+                        Auto
+                      </Button>
+                    </Tooltip>
+                    {propertyRequests.length > 0 && (
+                      <Tooltip title="Clear all property requests">
+                        <Button
+                          icon={<DeleteOutlined />}
+                          danger
+                          style={{ borderRadius: 6, fontWeight: '500' }}
+                          onClick={handleClearAllPropertyRequests}
+                        >
+                          Clear All
+                        </Button>
+                      </Tooltip>
+                    )}
+                    <Tooltip title="Force reload from server">
+                      <Button
+                        icon={<ReloadOutlined />}
+                        type="dashed"
+                        style={{ borderRadius: 6, fontWeight: '500' }}
+                        onClick={handleForceReload}
+                      >
+                        Force Reload
+                      </Button>
+                    </Tooltip>
                   </Space>
                 </Col>
               </Row>
@@ -3218,12 +3534,29 @@ const UserDashboard: React.FC = () => {
               <Row gutter={[16, 16]}>
                 <Col xs={24}>
                   <Card
-                    title="My Property Requests"
+                    title={
+                      <Space>
+                        <span>My Property Requests</span>
+                        {socketConnected && (
+                          <Tag color="green" style={{ fontSize: '10px' }}>
+                            Live
+                          </Tag>
+                        )}
+                      </Space>
+                    }
                     style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     extra={
                       <Space>
                         <Text type="secondary">Total: {propertyRequests.length} requests</Text>
                         <Text type="secondary">Active: {propertyRequests.filter(r => r.status === 'pending' || r.status === 'in_progress').length}</Text>
+                        {socketConnected && (
+                          <Tag color="blue" style={{ fontSize: '10px' }}>
+                            Last updated: {lastUpdateTime.toLocaleTimeString()}
+                          </Tag>
+                        )}
+                        <Tag color={propertyRequests.length > 0 ? 'green' : 'orange'} style={{ fontSize: '10px' }}>
+                          {propertyRequests.length > 0 ? 'Real Data' : 'No Data'}
+                        </Tag>
                       </Space>
                     }
                   >
@@ -3241,12 +3574,12 @@ const UserDashboard: React.FC = () => {
                               </div>
                               <div style={{ marginBottom: 4 }}>
                                 <Text type="secondary" style={{ fontSize: 12 }}>
-                                  Budget: {record.rentBudget}
+                                  Budget: {typeof record.rentBudget === 'string' ? record.rentBudget : `¥${record.rentBudget?.toLocaleString()}`}
                                 </Text>
                               </div>
                               <div style={{ marginBottom: 4 }}>
                                 <Text type="secondary" style={{ fontSize: 12 }}>
-                                  Initial Cost: {record.initialCost}
+                                  Initial Cost: {typeof record.initialCost === 'string' ? record.initialCost : `¥${record.initialCost?.toLocaleString()}`}
                                 </Text>
                               </div>
                               <div>
@@ -3285,11 +3618,30 @@ const UserDashboard: React.FC = () => {
                                   Japanese: {record.japaneseLevel}
                                 </Text>
                               </div>
-                              <div>
+                              <div style={{ marginBottom: 4 }}>
                                 <Text type="secondary" style={{ fontSize: 12 }}>
                                   Visa: {record.visaType}
                                 </Text>
                               </div>
+                              {record.numberOfPersons && (
+                                <div style={{ marginBottom: 4 }}>
+                                  <Text type="secondary" style={{ fontSize: 12 }}>
+                                    Persons: {record.numberOfPersons}
+                                  </Text>
+                                </div>
+                              )}
+                              {record.hasChildrenUnder10 && (
+                                <div style={{ marginBottom: 4 }}>
+                                  <Text type="secondary" style={{ fontSize: 12 }}>
+                                    Children: {record.hasChildrenUnder10 === 'yes' ? 'Yes' : 'No'}
+                                  </Text>
+                                </div>
+                              )}
+                              {record.source && (
+                                <div>
+                                  <Tag color="blue" style={{ fontSize: '12px' }}>{record.source}</Tag>
+                                </div>
+                              )}
                             </div>
                           )
                         },
@@ -3330,6 +3682,7 @@ const UserDashboard: React.FC = () => {
                               color={
                                 status === 'pending' ? 'orange' :
                                 status === 'in_progress' ? 'blue' :
+                                status === 'assigned' ? 'purple' :
                                 status === 'completed' ? 'green' :
                                 'red'
                               }
@@ -3408,7 +3761,14 @@ const UserDashboard: React.FC = () => {
                                   items: [
                                     { key: 'details', label: 'View Details', icon: <EyeOutlined /> },
                                     { key: 'contact', label: 'Contact Agent', icon: <MessageOutlined /> },
-                                    { key: 'cancel', label: 'Cancel Request', icon: <CloseOutlined />, danger: true }
+                                    { key: 'cancel', label: 'Cancel Request', icon: <CloseOutlined />, danger: true },
+                                    { 
+                                      key: 'delete', 
+                                      label: 'Delete Request', 
+                                      icon: <DeleteOutlined />, 
+                                      danger: true,
+                                      onClick: () => handleDeletePropertyRequest(record)
+                                    }
                                   ]
                                 }}
                               >

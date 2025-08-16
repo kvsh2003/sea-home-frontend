@@ -372,18 +372,18 @@ const ApplicationFormPage: React.FC = () => {
         email: user.email || '',
         firstName: '',
         lastName: '',
-        desiredMoveInDate: '',
-        dateOfBirth: '',
-        age: 0,
-        maritalStatus: 'single',
+        desiredMoveInDate: undefined,
+        dateOfBirth: undefined,
+        age: undefined,
+        maritalStatus: undefined,
         phone: '',
         currentAddress: '',
-        currentHomeType: 'rent-house',
-        currentRent: 0,
+        currentHomeType: undefined,
+        currentRent: undefined,
         howLongAtCurrentAddress: '',
-        yearsInJapan: 0,
+        yearsInJapan: undefined,
         reasonForMoving: '',
-        insuranceType: '',
+        insuranceType: undefined,
         otherInsuranceType: '',
         occupation: '',
         companyName: '',
@@ -392,9 +392,9 @@ const ApplicationFormPage: React.FC = () => {
         industryCategory: '',
         otherIndustryCategory: '',
         department: '',
-        monthlySalary: 0,
-        yearlySalary: 0,
-        yearsAtCompany: 0
+        monthlySalary: undefined,
+        yearlySalary: undefined,
+        yearsAtCompany: undefined
       };
       
       console.log('🔧 Initial values:', initialValues);
@@ -565,65 +565,31 @@ const ApplicationFormPage: React.FC = () => {
     try {
       setLoading(true);
       
-      // Get form values with better error handling
+      // Get current step values and merge with accumulated formData across steps
       let formValues;
-      let allFormValues;
       try {
         formValues = await form.validateFields();
         console.log('✅ Form validation passed');
-        console.log('📋 Form values:', formValues);
-        console.log('📋 Form values keys:', Object.keys(formValues));
-        console.log('📋 firstName:', formValues.firstName);
-        console.log('📋 lastName:', formValues.lastName);
-        console.log('📋 email:', formValues.email);
+        const currentStepKey = steps[currentStep].content as keyof ApplicationFormData;
+        const merged = { ...formData, [currentStepKey]: formValues } as ApplicationFormData;
+        console.log('📋 Merged form data for submission:', merged);
         
-        // Debug: Check if form has the fields
-        const allFields = form.getFieldsValue();
-        console.log('🔍 All form fields:', allFields);
-        console.log('🔍 Form field names:', Object.keys(allFields));
+        // Replace formData with merged for subsequent usage
+        setFormData(merged);
         
-        // Check if required fields are filled
-        console.log('🔍 Form validation check - Raw values:');
-        console.log('formValues object:', formValues);
-        console.log('firstName type:', typeof formValues.firstName, 'value:', formValues.firstName);
-        console.log('lastName type:', typeof formValues.lastName, 'value:', formValues.lastName);
-        console.log('email type:', typeof formValues.email, 'value:', formValues.email);
-        console.log('isViewMode:', isViewMode);
-        
-        // Get all form values to see what's actually captured
-        allFormValues = form.getFieldsValue();
-        console.log('🔍 All form values:', allFormValues);
-        console.log('🔍 All form keys:', Object.keys(allFormValues));
-        
-        // Additional debugging for firstName and lastName specifically
-        console.log('🔍 CRITICAL DEBUG - Name fields:');
-        console.log('allFormValues.firstName:', allFormValues.firstName, 'type:', typeof allFormValues.firstName);
-        console.log('allFormValues.lastName:', allFormValues.lastName, 'type:', typeof allFormValues.lastName);
-        console.log('formValues.firstName:', formValues.firstName, 'type:', typeof formValues.firstName);
-        console.log('formValues.lastName:', formValues.lastName, 'type:', typeof formValues.lastName);
-        
-        // All fields are now optional, so we don't need to check for required fields
-        console.log('🔍 All fields are optional - proceeding with submission');
-        
-        // Additional validation for other important fields
-        console.log('🔍 Form validation check:');
-        console.log('First Name:', formValues.firstName);
-        console.log('Last Name:', formValues.lastName);
-        console.log('Email:', formValues.email);
-        console.log('Phone:', formValues.phone);
-        console.log('Occupation:', formValues.occupation);
-        console.log('Company Name:', formValues.companyName);
-        console.log('Current Address:', formValues.currentAddress);
-        console.log('Years in Japan:', formValues.yearsInJapan);
+        // Use merged for building payloads
+        var allFormValues: any = {
+          ...merged.personalInfo,
+          ...merged.employmentInfo,
+          emergencyContactJapan: merged.emergencyContactJapan,
+          emergencyContactHomeCountry: merged.emergencyContactHomeCountry,
+          documents: merged.documents,
+        };
       } catch (validationError: any) {
         console.error('❌ Form validation failed:', validationError);
         console.log('❌ Validation error details:', validationError.errorFields);
         console.log('❌ Error fields:', validationError.errorFields?.map((field: any) => field.name));
         
-        // Debug: Check what fields are actually in the form
-        const allFields = form.getFieldsValue();
-        console.log('🔍 All form fields:', allFields);
-        console.log('🔍 Form field names:', Object.keys(allFields));
         
         message.error('Please fill in all required fields correctly. Check the form for highlighted errors.');
         setLoading(false);
@@ -641,6 +607,23 @@ const ApplicationFormPage: React.FC = () => {
       }
       
       // Prepare application data with proper structure
+      // Normalize documents to simple metadata arrays
+      const rawDocs = allFormValues.documents || {};
+      const serialize = (arr: any[]) => Array.isArray(arr) ? arr.map((f: any) => ({
+        name: f.name,
+        size: f.size,
+        type: f.type,
+        uid: f.uid,
+        status: f.status,
+        url: (f.response && (f.response.url || f.response.path)) || f.url || undefined
+      })) : [];
+
+      // Normalize nested emergency contact shapes from the form across steps
+      const emergencyJapanSrc: any = (formData as any).emergencyContactJapan;
+      const emergencyHomeSrc: any = (formData as any).emergencyContactHomeCountry;
+      const emergencyContactJapanNormalized: any = emergencyJapanSrc?.emergencyContactJapan || emergencyJapanSrc || allFormValues.emergencyContactJapan || {};
+      const emergencyContactHomeNormalized: any = emergencyHomeSrc?.emergencyContactHomeCountry || emergencyHomeSrc || allFormValues.emergencyContactHomeCountry || {};
+
       const applicationData = {
         apartmentId,
         personalInfo: {
@@ -648,6 +631,7 @@ const ApplicationFormPage: React.FC = () => {
           firstName: allFormValues.firstName || '',
           lastName: allFormValues.lastName || '',
           japaneseName: allFormValues.japaneseName || '',
+          japaneseNameKatakana: allFormValues.japaneseNameKatakana || '',
           dateOfBirth: allFormValues.dateOfBirth?.format?.('YYYY-MM-DD') || allFormValues.dateOfBirth || '',
           age: allFormValues.age || 0,
           maritalStatus: allFormValues.maritalStatus || 'single',
@@ -675,24 +659,30 @@ const ApplicationFormPage: React.FC = () => {
           yearsAtCompany: allFormValues.yearsAtCompany || 0
         },
         emergencyContactJapan: {
-          name: allFormValues.emergencyContactJapan?.name || '',
-          japaneseName: allFormValues.emergencyContactJapan?.japaneseName || '',
-          gender: allFormValues.emergencyContactJapan?.gender || 'male',
-          dateOfBirth: allFormValues.emergencyContactJapan?.dateOfBirth?.format?.('YYYY-MM-DD') || allFormValues.emergencyContactJapan?.dateOfBirth || '',
-          address: allFormValues.emergencyContactJapan?.address || '',
-          relationship: allFormValues.emergencyContactJapan?.relationship || '',
-          phone: allFormValues.emergencyContactJapan?.phone || ''
+          name: emergencyContactJapanNormalized?.name || '',
+          japaneseName: emergencyContactJapanNormalized?.japaneseName || '',
+          gender: emergencyContactJapanNormalized?.gender || 'male',
+          dateOfBirth: emergencyContactJapanNormalized?.dateOfBirth?.format?.('YYYY-MM-DD') || emergencyContactJapanNormalized?.dateOfBirth || '',
+          address: emergencyContactJapanNormalized?.address || '',
+          relationship: emergencyContactJapanNormalized?.relationship || '',
+          phone: emergencyContactJapanNormalized?.phone || ''
         },
         emergencyContactHomeCountry: {
-          name: allFormValues.emergencyContactHomeCountry?.name || '',
-          japaneseName: allFormValues.emergencyContactHomeCountry?.japaneseName || '',
-          gender: allFormValues.emergencyContactHomeCountry?.gender || 'female',
-          dateOfBirth: allFormValues.emergencyContactHomeCountry?.dateOfBirth?.format?.('YYYY-MM-DD') || allFormValues.emergencyContactHomeCountry?.dateOfBirth || '',
-          address: allFormValues.emergencyContactHomeCountry?.address || '',
-          relationship: allFormValues.emergencyContactHomeCountry?.relationship || '',
-          phone: allFormValues.emergencyContactHomeCountry?.phone || ''
+          name: emergencyContactHomeNormalized?.name || '',
+          japaneseName: emergencyContactHomeNormalized?.japaneseName || '',
+          gender: emergencyContactHomeNormalized?.gender || 'female',
+          dateOfBirth: emergencyContactHomeNormalized?.dateOfBirth?.format?.('YYYY-MM-DD') || emergencyContactHomeNormalized?.dateOfBirth || '',
+          address: emergencyContactHomeNormalized?.address || '',
+          relationship: emergencyContactHomeNormalized?.relationship || '',
+          phone: emergencyContactHomeNormalized?.phone || ''
         },
-        documents: allFormValues.documents || {}
+        documents: {
+          residentCard: serialize(rawDocs.residentCard),
+          schoolIdCard: serialize(rawDocs.schoolIdCard),
+          passport: serialize(rawDocs.passport),
+          bankBook: serialize(rawDocs.bankBook),
+          salarySheets: serialize(rawDocs.salarySheets)
+        }
       };
       
       console.log('Submitting application:', applicationData);
@@ -801,18 +791,20 @@ const ApplicationFormPage: React.FC = () => {
       };
 
       // Submit application using BOTH the old service (for compatibility) AND new service
-      console.log('🔍 Calling applicationService.submitApplicationForm (original format)...');
-      const originalResult = await applicationService.submitApplicationForm(applicationData);
-      console.log('🔍 Original service result:', originalResult);
+      // Ensure token exists
+      const token = localStorage.getItem('seahome_token');
+      if (!token) {
+        message.error('Please log in to submit the application.');
+        setLoading(false);
+        return;
+      }
       
-      console.log('🔍 Calling apartmentApplicationService.submitApplication (new format)...');
-      console.log('🔍 Transformed data:', transformedData);
-      
-      const result = await apartmentApplicationService.submitApplication(transformedData);
+      console.log('🔍 Submitting to /api/apartment-applications with payload:', applicationData);
+      const result = await apartmentApplicationService.submitApplication(applicationData);
       console.log('🔍 New service result:', result);
       
       if (result.success) {
-        const applicationId = result.data?.applicationId;
+        const applicationId = result.data?._id || result.data?.applicationId;
         if (applicationId) {
           message.success(`Application submitted successfully! Your application ID is: ${applicationId}`);
           console.log('Application ID:', applicationId);
@@ -857,6 +849,7 @@ const ApplicationFormPage: React.FC = () => {
             <Form.Item
               name="desiredMoveInDate"
               label="Desired Move-In Date"
+            rules={[{ required: true, message: 'Please select desired move-in date' }]}
             >
               <DatePicker style={{ width: '100%' }} placeholder="Select desired move-in date" />
             </Form.Item>
@@ -868,6 +861,7 @@ const ApplicationFormPage: React.FC = () => {
             <Form.Item
               name="firstName"
               label="First Name"
+            rules={[{ required: true, message: 'Please enter your first name' }]}
             >
               <Input 
                 placeholder="Enter your first name" 
@@ -883,6 +877,7 @@ const ApplicationFormPage: React.FC = () => {
             <Form.Item
               name="lastName"
               label="Last Name"
+            rules={[{ required: true, message: 'Please enter your last name' }]}
             >
               <Input 
                 placeholder="Enter your last name" 
@@ -914,6 +909,7 @@ const ApplicationFormPage: React.FC = () => {
             <Form.Item
               name="dateOfBirth"
               label="Date of Birth"
+            rules={[{ required: true, message: 'Please select date of birth' }]}
             >
               <DatePicker 
                 style={{ width: '100%' }} 
@@ -939,6 +935,7 @@ const ApplicationFormPage: React.FC = () => {
             <Form.Item
               name="age"
               label="Age"
+            rules={[{ required: true, message: 'Age is required' }]}
             >
               <Input type="number" placeholder="Age will be calculated automatically" disabled />
             </Form.Item>
@@ -947,6 +944,7 @@ const ApplicationFormPage: React.FC = () => {
             <Form.Item
               name="maritalStatus"
               label="Marital Status"
+            rules={[{ required: true, message: 'Please select marital status' }]}
             >
               <Select placeholder="Select marital status">
                 <Option value="single">Single</Option>
@@ -977,6 +975,7 @@ const ApplicationFormPage: React.FC = () => {
             <Form.Item
               name="phone"
               label="Phone Number"
+              rules={[{ required: true, message: 'Please enter your phone number' }]}
             >
               <Input placeholder="Enter your phone number" />
             </Form.Item>
@@ -985,6 +984,7 @@ const ApplicationFormPage: React.FC = () => {
             <Form.Item
               name="currentAddress"
               label="Current Address"
+            rules={[{ required: true, message: 'Please enter your current address' }]}
             >
               <TextArea rows={3} placeholder="Enter your complete current address" />
             </Form.Item>
@@ -993,6 +993,7 @@ const ApplicationFormPage: React.FC = () => {
             <Form.Item
               name="currentHomeType"
               label="Current Home Type"
+            rules={[{ required: true, message: 'Please select your current home type' }]}
             >
               <Select placeholder="Select current home type">
                 <Option value="owned-house">Owned House</Option>
@@ -1064,6 +1065,7 @@ const ApplicationFormPage: React.FC = () => {
             <Form.Item
               name="howLongAtCurrentAddress"
               label="How long have you lived at this address?"
+            rules={[{ required: true, message: 'Please enter how long you have lived at this address' }]}
             >
               <Input placeholder="e.g., 2 years, 6 months" />
             </Form.Item>
@@ -1072,6 +1074,7 @@ const ApplicationFormPage: React.FC = () => {
             <Form.Item
               name="yearsInJapan"
               label="How many years have you lived in Japan?"
+            rules={[{ required: true, message: 'Please enter how many years you have lived in Japan' }]}
             >
               <Input type="number" placeholder="Enter years in Japan" />
             </Form.Item>
@@ -1080,6 +1083,7 @@ const ApplicationFormPage: React.FC = () => {
             <Form.Item
               name="reasonForMoving"
               label="Reason for Moving"
+            rules={[{ required: true, message: 'Please enter your reason for moving' }]}
             >
               <TextArea rows={3} placeholder="Enter your reason for moving" />
             </Form.Item>
@@ -1088,6 +1092,7 @@ const ApplicationFormPage: React.FC = () => {
             <Form.Item
               name="insuranceType"
               label="Type of Insurance"
+            rules={[{ required: true, message: 'Please select your insurance type' }]}
             >
               <Select 
                 placeholder="Select insurance type"

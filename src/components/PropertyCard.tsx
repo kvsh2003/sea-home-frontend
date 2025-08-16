@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Card, Tag, Space, Typography, Button, Row, Col, message } from 'antd';
+import { Card, Tag, Space, Typography, Button, Row, Col, message, Avatar, Divider } from 'antd';
 import { Link } from 'react-router-dom';
 import { 
   HomeOutlined, 
@@ -10,7 +10,10 @@ import {
   CarOutlined as TrainOutlined,
   HeartOutlined,
   HeartFilled,
-  AreaChartOutlined
+  AreaChartOutlined,
+  ShareAltOutlined,
+  MoreOutlined,
+  UserOutlined as AgentOutlined
 } from '@ant-design/icons';
 import { Property } from '../types/Property';
 import favoritesService from '../services/favoritesService';
@@ -57,8 +60,29 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
     return property.propertyType === 'apartment' ? 'FOR RENT' : 'FOR SALE';
   };
 
-  const getPropertyStatusColor = () => {
-    return getPropertyStatus() === 'FOR RENT' ? '#52c41a' : '#1890ff';
+  const getPropertyType = () => {
+    return property.propertyType?.toUpperCase() || 'APARTMENT';
+  };
+
+  // Function to clean and format address
+  const getCleanAddress = () => {
+    const location = property.location || '';
+    const city = property.city || '';
+    
+    // If both location and city exist, combine them
+    if (location && city) {
+      return `${location}, ${city}`;
+    }
+    // If only location exists, use it
+    if (location) {
+      return location;
+    }
+    // If only city exists, use it
+    if (city) {
+      return city;
+    }
+    // Fallback
+    return 'Location TBD';
   };
 
   return (
@@ -94,49 +118,105 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
             borderRadius: '4px',
             fontSize: '11px',
             fontWeight: 'bold',
-            textTransform: 'uppercase'
+            textTransform: 'uppercase',
+            zIndex: 2
           }}>
             FEATURED
           </div>
 
-          {/* FOR RENT/FOR SALE Tag - Top Right */}
+          {/* FOR RENT/FOR SALE Tag - Below FEATURED */}
           <div style={{
             position: 'absolute',
-            top: 12,
-            right: 12,
-            background: '#333',
+            top: 40,
+            left: 12,
+            background: '#1890ff',
             color: 'white',
             padding: '4px 8px',
             borderRadius: '4px',
             fontSize: '11px',
             fontWeight: 'bold',
-            textTransform: 'uppercase'
+            textTransform: 'uppercase',
+            zIndex: 2
           }}>
             {getPropertyStatus()}
           </div>
 
-          {/* Favorite Button */}
-          <Button
-            type="text"
-            icon={isFavorite ? <HeartFilled /> : <HeartOutlined />}
-            onClick={handleFavoriteToggle}
-            style={{
-              position: 'absolute',
-              bottom: 12,
-              right: 12,
-              background: 'rgba(255,255,255,0.9)',
-              border: 'none',
-              borderRadius: '50%',
-              width: 32,
-              height: 32,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: isFavorite ? '#ff4d4f' : '#666',
-              fontSize: '14px',
-              zIndex: 1
-            }}
-          />
+          {/* Property Type Label - Bottom Left */}
+          <div style={{
+            position: 'absolute',
+            bottom: 12,
+            left: 12,
+            background: 'rgba(255,255,255,0.9)',
+            color: '#333',
+            padding: '4px 8px',
+            borderRadius: '6px',
+            fontSize: '11px',
+            fontWeight: 'bold',
+            textTransform: 'uppercase',
+            zIndex: 2
+          }}>
+            {getPropertyType()}
+          </div>
+
+          {/* Action Icons - Top Right */}
+          <div style={{
+            position: 'absolute',
+            top: 12,
+            right: 12,
+            display: 'flex',
+            gap: '8px',
+            zIndex: 2
+          }}>
+            <Button
+              type="text"
+              icon={<HeartOutlined />}
+              onClick={handleFavoriteToggle}
+              style={{
+                background: 'rgba(255,255,255,0.9)',
+                border: 'none',
+                borderRadius: '50%',
+                width: 32,
+                height: 32,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: isFavorite ? '#ff4d4f' : '#666',
+                fontSize: '14px'
+              }}
+            />
+            <Button
+              type="text"
+              icon={<ShareAltOutlined />}
+              style={{
+                background: 'rgba(255,255,255,0.9)',
+                border: 'none',
+                borderRadius: '50%',
+                width: 32,
+                height: 32,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#666',
+                fontSize: '14px'
+              }}
+            />
+            <Button
+              type="text"
+              icon={<MoreOutlined />}
+              style={{
+                background: 'rgba(255,255,255,0.9)',
+                border: 'none',
+                borderRadius: '50%',
+                width: 32,
+                height: 32,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#666',
+                fontSize: '14px'
+              }}
+            />
+          </div>
         </div>
       }
       styles={{
@@ -154,74 +234,127 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
         margin: '0 0 8px 0', 
         fontSize: '1.1rem',
         fontWeight: 'bold',
-        color: '#333'
+        color: '#333',
+        lineHeight: '1.3'
       }}>
         {property.title || 'Untitled Property'}
       </Title>
 
-      {/* Price */}
-      <Title level={3} style={{ 
-        color: '#1890ff', 
-        margin: '0 0 16px 0',
-        fontSize: '1.4rem',
-        fontWeight: 'bold'
+      {/* Address/Location */}
+      <Text style={{ 
+        color: '#666', 
+        fontSize: '14px',
+        marginBottom: '16px',
+        display: 'block'
       }}>
-        ¥{property.price.toLocaleString()}
-        {getPropertyStatus() === 'FOR RENT' && (
-          <Text style={{ 
-            fontSize: '0.9rem', 
-            color: '#666',
-            fontWeight: 'normal'
-          }}>/mo</Text>
-        )}
-      </Title>
+        {getCleanAddress()}
+      </Text>
 
       {/* Property Details with Icons */}
       <div style={{ 
         display: 'flex', 
         alignItems: 'center', 
-        gap: '20px',
-        marginTop: 'auto'
+        gap: '24px',
+        marginBottom: '16px'
       }}>
         <Space>
           <HomeOutlined style={{ color: '#666', fontSize: '16px' }} />
-          <Text style={{ color: '#666', fontSize: '14px' }}>
-            {property.bedrooms}
+          <Text style={{ color: '#666', fontSize: '14px', fontWeight: '500' }}>
+            {property.bedrooms || 1}
           </Text>
         </Space>
         
         <Space>
           <UserOutlined style={{ color: '#666', fontSize: '16px' }} />
-          <Text style={{ color: '#666', fontSize: '14px' }}>
+          <Text style={{ color: '#666', fontSize: '14px', fontWeight: '500' }}>
             {property.bathrooms || 1}
           </Text>
         </Space>
         
         <Space>
           <AreaChartOutlined style={{ color: '#666', fontSize: '16px' }} />
-          <Text style={{ color: '#666', fontSize: '14px' }}>
-            {property.size} {property.sizeUnit || 'Sq Ft'}
+          <Text style={{ color: '#666', fontSize: '14px', fontWeight: '500' }}>
+            {property.size || 0} {property.sizeUnit || 'Sq Ft'}
           </Text>
         </Space>
       </div>
 
-      {/* View Details Button */}
-      <div style={{ marginTop: '16px' }}>
-        <Link to={`/property/${property.id}`}>
-          <Button 
-            type="primary" 
-            style={{ 
-              width: '100%',
-              background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-              border: 'none',
-              borderRadius: '8px'
-            }}
-          >
-            View Details
-          </Button>
-        </Link>
-      </div>
-    </Card>
+      {/* Separator Line */}
+      <Divider style={{ margin: '16px 0' }} />
+
+      {/* Agent and Price Section */}
+      <div style={{ 
+        display: 'flex', 
+        justifyContent: 'space-between', 
+        alignItems: 'center',
+        marginTop: 'auto'
+      }}>
+        {/* Agent Information */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <Avatar 
+            size={32} 
+            icon={<AgentOutlined />}
+            style={{ backgroundColor: '#1890ff' }}
+          />
+          <div>
+            <Text style={{ 
+              fontSize: '14px', 
+              fontWeight: '500',
+              color: '#333',
+              display: 'block'
+            }}>
+              SeaHome Agent
+            </Text>
+            <Text style={{ 
+              fontSize: '12px', 
+              color: '#666',
+              display: 'block'
+            }}>
+              Professional
+            </Text>
+          </div>
+        </div>
+
+        {/* Price */}
+        <div style={{ textAlign: 'right' }}>
+          <Title level={3} style={{ 
+            color: '#1890ff', 
+            margin: '0',
+            fontSize: '1.3rem',
+            fontWeight: 'bold'
+          }}>
+            ¥{property.price.toLocaleString()}
+          </Title>
+          <Text style={{ 
+            fontSize: '12px', 
+            color: '#666',
+            display: 'block'
+          }}>
+            {getPropertyStatus() === 'FOR RENT' ? '/month' : '/sqft'}
+          </Text>
+                 </div>
+       </div>
+
+       {/* View Details Button */}
+       <div style={{ marginTop: '16px' }}>
+         <Link to={`/property/${property.id}`}>
+           <Button 
+             type="primary" 
+             style={{ 
+               width: '100%',
+               background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+               border: 'none',
+               borderRadius: '8px',
+               height: '40px',
+               fontSize: '14px',
+               fontWeight: '500'
+             }}
+           >
+             View Details
+           </Button>
+         </Link>
+       </div>
+     </Card>
   );
 };
 

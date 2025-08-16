@@ -157,7 +157,8 @@ export const submitApplicationForm = async (formData: ApplicationFormData) => {
     console.log('🔍 Personal info keys:', Object.keys(formData.personalInfo || {}));
     console.log('🔍 Employment info keys:', Object.keys(formData.employmentInfo || {}));
     
-    const response = await api.post('/property-requests/submit-application', formData);
+    // Updated to new backend endpoint
+    const response = await api.post('/apartment-applications', formData);
     
     console.log('✅ Application submitted successfully:', response.data);
     

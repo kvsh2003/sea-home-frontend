@@ -29,7 +29,7 @@ export interface ChatSpotMessage {
   receiverId: string | { _id: string; name: string; email: string };
   content: string;
   messageType: 'text' | 'image' | 'file' | 'location' | 'voice';
-  status: 'sent' | 'delivered' | 'read';
+  status: 'sent' | 'delivered' | 'read' | 'failed';
   files?: any[];
   attachments?: Array<{
     gridfsId: string;

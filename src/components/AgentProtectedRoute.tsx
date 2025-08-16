@@ -1,6 +1,5 @@
 import React from 'react';
 import { Navigate } from 'react-router-dom';
-import { useAgentAuth } from '../contexts/AgentAuthContext';
 import { useAuth } from '../contexts/AuthContext';
 import { Spin } from 'antd';
 
@@ -9,15 +8,19 @@ interface AgentProtectedRouteProps {
 }
 
 const AgentProtectedRoute: React.FC<AgentProtectedRouteProps> = ({ children }) => {
-  const { isAgentAuthenticated, loading: agentLoading } = useAgentAuth();
-  const { isAuthenticated, user, loading: userLoading } = useAuth();
+  const { isAuthenticated, user, loading } = useAuth();
 
-  console.log('AgentProtectedRoute - isAgentAuthenticated:', isAgentAuthenticated, 'agentLoading:', agentLoading);
-  console.log('AgentProtectedRoute - isAuthenticated:', isAuthenticated, 'user role:', user?.role, 'userLoading:', userLoading);
+  console.log('🔒 AgentProtectedRoute - Authentication Check:');
+  console.log('  - isAuthenticated:', isAuthenticated);
+  console.log('  - user:', user);
+  console.log('  - user role:', user?.role);
+  console.log('  - loading:', loading);
+  console.log('  - localStorage seahome_user:', localStorage.getItem('seahome_user'));
+  console.log('  - localStorage seahome_token:', localStorage.getItem('seahome_token') ? 'EXISTS' : 'NOT FOUND');
 
-  // Show loading if either auth system is loading
-  if (agentLoading || userLoading) {
-    console.log('AgentProtectedRoute - showing loading spinner');
+  // Show loading while authentication is being checked
+  if (loading) {
+    console.log('⏳ AgentProtectedRoute - showing loading spinner');
     return (
       <div style={{
         display: 'flex',
@@ -31,17 +34,23 @@ const AgentProtectedRoute: React.FC<AgentProtectedRouteProps> = ({ children }) =
     );
   }
 
-  // Allow access if user is either:
-  // 1. An authenticated agent, OR
-  // 2. An authenticated admin
-  const hasAccess = isAgentAuthenticated || (isAuthenticated && user?.role === 'admin');
-
-  if (!hasAccess) {
-    console.log('AgentProtectedRoute - redirecting to agent login (no access)');
+  // Check if user is authenticated
+  if (!isAuthenticated || !user) {
+    console.log('❌ AgentProtectedRoute - redirecting to agent login (not authenticated)');
     return <Navigate to="/agent-login" replace />;
   }
 
-  console.log('AgentProtectedRoute - rendering children (access granted)');
+  // Allow access if user is either:
+  // 1. An authenticated user with 'agent' role, OR
+  // 2. An authenticated admin
+  const hasAccess = user.role === 'agent' || user.role === 'admin';
+
+  if (!hasAccess) {
+    console.log('❌ AgentProtectedRoute - redirecting to agent login (wrong role:', user.role, ')');
+    return <Navigate to="/agent-login" replace />;
+  }
+
+  console.log('✅ AgentProtectedRoute - rendering children (access granted for role:', user.role, ')');
   return <>{children}</>;
 };
 

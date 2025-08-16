@@ -1,6 +1,10 @@
 import axios from 'axios';
+import { API_BASE_URL } from '../config/api';
 
-const API_BASE_URL = 'http://localhost:5000/api';
+export interface RentItem {
+  information: string;
+  price: number;
+}
 
 export interface ApartmentData {
   title: string;
@@ -19,12 +23,19 @@ export interface ApartmentData {
   latitude?: number;
   longitude?: number;
   images?: File[];
+  rentItems?: RentItem[];
+  initialCostItems?: RentItem[];
+  agentId?: string;
+  agentName?: string;
+  contactEmail?: string;
+  contactPhone?: string;
 }
 
 export interface Company {
   _id: string;
   name: string;
   email: string;
+  phone?: string;
 }
 
 export interface NearbyStation {
@@ -53,6 +64,9 @@ export interface Apartment {
   latitude?: number;
   longitude?: number;
   images: string[];
+  amenities: string[];
+  rentItems: RentItem[];
+  initialCostItems: RentItem[];
   company: Company | string;
   status: 'active' | 'rejected';
   createdAt: string;
@@ -95,10 +109,20 @@ class ApartmentService {
       
       // Add text fields
       Object.keys(apartmentData).forEach(key => {
-        if (key !== 'images') {
+        if (key !== 'images' && key !== 'rentItems' && key !== 'initialCostItems') {
           formData.append(key, apartmentData[key as keyof ApartmentData] as string);
         }
       });
+
+      // Add rentItems as JSON string
+      if (apartmentData.rentItems && apartmentData.rentItems.length > 0) {
+        formData.append('rentItems', JSON.stringify(apartmentData.rentItems));
+      }
+
+      // Add initialCostItems as JSON string
+      if (apartmentData.initialCostItems && apartmentData.initialCostItems.length > 0) {
+        formData.append('initialCostItems', JSON.stringify(apartmentData.initialCostItems));
+      }
 
       // Add images
       if (apartmentData.images) {
@@ -234,14 +258,9 @@ class ApartmentService {
     try {
       console.log('📝 Submitting property request:', requestData);
       
-      const token = localStorage.getItem('seahome_token');
-      if (!token) {
-        throw new Error('Authentication token not found. Please log in.');
-      }
-      
-      const response = await axios.post(`${API_BASE_URL}/property-requests`, requestData, {
+      // Use the new homepage property request endpoint (no auth required)
+      const response = await axios.post(`${API_BASE_URL}/homepage-property-requests`, requestData, {
         headers: {
-          Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
       });
@@ -274,6 +293,30 @@ class ApartmentService {
       return response.data;
     } catch (error) {
       console.error('❌ Error fetching user property requests:', error);
+      throw error;
+    }
+  }
+
+  // Get user's homepage property requests
+  async getUserHomepagePropertyRequests() {
+    try {
+      console.log('📋 Fetching user homepage property requests');
+      
+      const token = localStorage.getItem('seahome_token');
+      if (!token) {
+        throw new Error('Authentication token not found. Please log in.');
+      }
+      
+      const response = await axios.get(`${API_BASE_URL}/homepage-property-requests/user`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      
+      console.log('✅ User homepage property requests fetched successfully:', response.data);
+      return response.data;
+    } catch (error) {
+      console.error('❌ Error fetching user homepage property requests:', error);
       throw error;
     }
   }

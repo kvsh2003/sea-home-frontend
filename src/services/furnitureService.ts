@@ -27,8 +27,7 @@ export interface Furniture {
   _id: string;
   name: string;
   description: string;
-  originalPrice: number;
-  currentPrice: number;
+  price: number;
   category: string;
   subcategory?: string;
   brand?: string;
@@ -44,14 +43,12 @@ export interface Furniture {
   images: string[];
   thumbnail: string;
   stock: number;
-  minStock: number;
   sku: string;
   tags: string[];
   features: string[];
   assemblyRequired: boolean;
   warranty: {
     duration: number;
-    unit: 'months' | 'years';
     terms: string;
   };
   vendor: {
@@ -64,7 +61,7 @@ export interface Furniture {
   reviewCount: number;
   totalSales: number;
   status: 'active' | 'inactive' | 'out_of_stock' | 'discontinued';
-  isNew: boolean;
+  isNewProduct: boolean;
   isFeatured: boolean;
   isBestSeller: boolean;
   isOnSale: boolean;
@@ -87,8 +84,7 @@ export interface Furniture {
 export interface CreateFurnitureData {
   name: string;
   description: string;
-  originalPrice: number;
-  currentPrice: number;
+  price: number;
   category: string;
   subcategory?: string;
   brand?: string;
@@ -104,14 +100,12 @@ export interface CreateFurnitureData {
   images: string[];
   thumbnail?: string;
   stock: number;
-  minStock?: number;
   sku?: string;
   tags?: string[];
   features?: string[];
   assemblyRequired?: boolean;
   warranty: {
     duration: number;
-    unit: 'months' | 'years';
     terms: string;
   };
   shipping: {
@@ -188,7 +182,7 @@ export const furnitureVendorService = {
   // Get vendor's furniture (vendor only)
   getVendorFurniture: async (filters?: FurnitureFilters) => {
     const api = createAxiosInstance(true); // Use vendor token
-    const response = await api.get('/furniture/vendor/my-furniture', { params: filters });
+    const response = await api.get('/furniture/vendor/me', { params: filters });
     return response.data;
   },
 
@@ -243,15 +237,16 @@ export const furnitureAdminService = {
 
 // Category constants
 export const FURNITURE_CATEGORIES = [
-  { value: 'bedding', label: 'Bedding', icon: '🛏️' },
+  { value: 'sofas', label: 'Sofas', icon: '🛋️' },
+  { value: 'tables', label: 'Tables', icon: '🪑' },
+  { value: 'chairs', label: 'Chairs', icon: '🪑' },
+  { value: 'beds', label: 'Beds', icon: '🛏️' },
   { value: 'storage', label: 'Storage', icon: '🗄️' },
-  { value: 'table', label: 'Tables', icon: '🪑' },
-  { value: 'chair', label: 'Chairs', icon: '🪑' },
-  { value: 'kitchen', label: 'Kitchen', icon: '🍳' },
-  { value: 'desk', label: 'Desks', icon: '💻' },
-  { value: 'flooring', label: 'Flooring', icon: '🏠' },
   { value: 'lighting', label: 'Lighting', icon: '💡' },
-  { value: 'decoration', label: 'Decoration', icon: '🎨' },
+  { value: 'decor', label: 'Decor', icon: '🎨' },
+  { value: 'kitchen', label: 'Kitchen', icon: '🍳' },
+  { value: 'bathroom', label: 'Bathroom', icon: '🚿' },
+  { value: 'office', label: 'Office', icon: '💻' },
   { value: 'outdoor', label: 'Outdoor', icon: '🌿' }
 ];
 

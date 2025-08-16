@@ -53,7 +53,6 @@ import {
   FURNITURE_MATERIALS,
   FURNITURE_COLORS,
   DIMENSION_UNITS,
-  WARRANTY_UNITS,
   Furniture,
   CreateFurnitureData 
 } from '../services/furnitureService';
@@ -147,26 +146,130 @@ const FurnitureVendorDashboard: React.FC = () => {
 
   const handleSubmitFurniture = async (values: any) => {
     try {
+      console.log('🪑 Submitting furniture form with values:', values);
+      console.log('🪑 Images value type:', typeof values.images);
+      console.log('🪑 Images value:', values.images);
+      
+      // Extract image URLs from uploaded files
+      let images: string[] = [];
+      
+      if (values.images && Array.isArray(values.images)) {
+        console.log('🪑 Processing images as array');
+        images = values.images.map((img: any) => {
+          console.log('🪑 Processing image:', img);
+          if (img.response?.files && img.response.files.length > 0) {
+            // New upload response format
+            return `${process.env.REACT_APP_API_URL || 'http://localhost:5000'}${img.response.files[0].path}`;
+          } else if (img.response?.url) {
+            // Old format
+            return img.response.url;
+          } else if (img.url) {
+            // Existing URL
+            return img.url;
+          }
+          return '';
+        }).filter((url: string) => url);
+      } else if (values.images && values.images.fileList) {
+        console.log('🪑 Processing images as fileList object');
+        images = values.images.fileList.map((file: any) => {
+          console.log('🪑 Processing file:', file);
+          if (file.response?.files && file.response.files.length > 0) {
+            return `${process.env.REACT_APP_API_URL || 'http://localhost:5000'}${file.response.files[0].path}`;
+          } else if (file.response?.url) {
+            return file.response.url;
+          } else if (file.url) {
+            return file.url;
+          }
+          return '';
+        }).filter((url: string) => url);
+      } else {
+        console.log('🪑 No valid images found in values.images');
+      }
+      
+      // If no images uploaded, use a placeholder
+      if (images.length === 0) {
+        images = ['https://via.placeholder.com/300x200/667eea/ffffff?text=Furniture+Image'];
+        console.log('🪑 Using placeholder image');
+      }
+      
+      const thumbnail = images.length > 0 ? images[0] : ''; // Use first image as thumbnail
+      
+      // Handle optional fields with default values
+      const dimensions = values.dimensions?.length || values.dimensions?.width || values.dimensions?.height ? {
+        length: values.dimensions?.length || 0,
+        width: values.dimensions?.width || 0,
+        height: values.dimensions?.height || 0,
+        unit: values.dimensions?.unit || 'cm'
+      } : undefined;
+      
+      const shipping = {
+        weight: values.shipping?.weight || 0,
+        deliveryTime: values.shipping?.deliveryTime || '3-5 business days',
+        cost: values.shipping?.cost || 0
+      };
+      
       const formData: CreateFurnitureData = {
         ...values,
         material: values.materialList || [],
         color: values.colorList || [],
         tags: values.tagList || [],
         features: values.featureList || [],
-        images: values.images?.map((img: any) => img.response?.url || img.url) || []
+        images: images,
+        thumbnail: thumbnail,
+        weight: values.weight || 0,
+        dimensions: dimensions,
+        shipping: shipping
       };
+      
+      console.log('🪑 Processed form data:', formData);
+      console.log('🪑 Images array:', images);
+      console.log('🪑 Thumbnail:', thumbnail);
 
       if (editingFurniture) {
         await vendorFurnitureService.updateFurniture(editingFurniture._id, formData);
         message.success('Furniture updated successfully');
       } else {
-        await vendorFurnitureService.createFurniture(formData);
+        console.log('🪑 Creating new furniture...');
+        const response = await vendorFurnitureService.createFurniture(formData);
+        console.log('🪑 Create furniture response:', response);
         message.success('Furniture created successfully');
+        
+        // Broadcast new furniture to other pages
+        const newFurniture = response.furniture || {
+          ...formData,
+          _id: response._id || Date.now().toString(),
+          vendor: {
+            _id: vendor?._id || '',
+            companyName: vendor?.companyName || '',
+            rating: 0
+          },
+          rating: 0,
+          reviewCount: 0,
+          totalSales: 0,
+          status: 'active',
+                     isNewProduct: true,
+          isFeatured: false,
+          isBestSeller: false,
+          isOnSale: false,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        };
+
+        // Send message to other pages
+        window.postMessage({
+          type: 'NEW_FURNITURE_ADDED',
+          furniture: newFurniture
+        }, '*');
+
+        // Also store in localStorage as fallback
+        localStorage.setItem('newFurniture', JSON.stringify(newFurniture));
       }
 
       setModalVisible(false);
       loadDashboardData();
     } catch (error: any) {
+      console.error('🪑 Error creating furniture:', error);
+      console.error('🪑 Error response:', error.response?.data);
       message.error(error.response?.data?.message || 'Failed to save furniture');
     }
   };
@@ -225,30 +328,22 @@ const FurnitureVendorDashboard: React.FC = () => {
     },
     {
       title: 'Price',
-      dataIndex: 'currentPrice',
-      key: 'currentPrice',
-      render: (price: number, record: Furniture) => (
-        <div>
-          <div style={{ fontWeight: 'bold' }}>¥{price.toLocaleString()}</div>
-          {record.originalPrice !== price && (
-            <Text type="secondary" delete>¥{record.originalPrice.toLocaleString()}</Text>
-          )}
-        </div>
+      dataIndex: 'price',
+      key: 'price',
+      render: (price: number) => (
+        <div style={{ fontWeight: 'bold' }}>¥{price.toLocaleString()}</div>
       ),
     },
     {
       title: 'Stock',
       dataIndex: 'stock',
       key: 'stock',
-      render: (stock: number, record: Furniture) => (
+      render: (stock: number) => (
         <div>
           <Badge 
-            status={stock > record.minStock ? 'success' : stock > 0 ? 'warning' : 'error'} 
+            status={stock > 0 ? 'success' : 'error'} 
             text={stock.toString()} 
           />
-          {stock <= record.minStock && stock > 0 && (
-            <div><Text type="warning" style={{ fontSize: '12px' }}>Low Stock</Text></div>
-          )}
         </div>
       ),
     },
@@ -528,9 +623,9 @@ const FurnitureVendorDashboard: React.FC = () => {
           <Row gutter={16}>
             <Col span={12}>
               <Form.Item
-                name="originalPrice"
-                label="Original Price (¥)"
-                rules={[{ required: true, message: 'Please enter original price' }]}
+                name="price"
+                label="Price (¥)"
+                rules={[{ required: true, message: 'Please enter price' }]}
               >
                 <InputNumber
                   min={0}
@@ -541,23 +636,14 @@ const FurnitureVendorDashboard: React.FC = () => {
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item
-                name="currentPrice"
-                label="Current Price (¥)"
-                rules={[{ required: true, message: 'Please enter current price' }]}
-              >
-                <InputNumber
-                  min={0}
-                  style={{ width: '100%' }}
-                  placeholder="0"
-                  formatter={value => `¥ ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
-                />
+              <Form.Item name="brand" label="Brand">
+                <Input placeholder="Enter brand name" />
               </Form.Item>
             </Col>
           </Row>
 
           <Row gutter={16}>
-            <Col span={8}>
+            <Col span={12}>
               <Form.Item
                 name="stock"
                 label="Stock Quantity"
@@ -566,14 +652,9 @@ const FurnitureVendorDashboard: React.FC = () => {
                 <InputNumber min={0} style={{ width: '100%' }} placeholder="0" />
               </Form.Item>
             </Col>
-            <Col span={8}>
-              <Form.Item name="minStock" label="Minimum Stock">
-                <InputNumber min={0} style={{ width: '100%' }} placeholder="5" />
-              </Form.Item>
-            </Col>
-            <Col span={8}>
-              <Form.Item name="brand" label="Brand">
-                <Input placeholder="Enter brand name" />
+            <Col span={12}>
+              <Form.Item name="sku" label="SKU">
+                <Input placeholder="Enter SKU code" />
               </Form.Item>
             </Col>
           </Row>
@@ -607,75 +688,58 @@ const FurnitureVendorDashboard: React.FC = () => {
             </Col>
           </Row>
 
-          {/* Dimensions */}
-          <Row gutter={16}>
-            <Col span={6}>
-              <Form.Item
-                name={['dimensions', 'length']}
-                label="Length"
-                rules={[{ required: true, message: 'Required' }]}
-              >
-                <InputNumber min={0} style={{ width: '100%' }} placeholder="0" />
-              </Form.Item>
-            </Col>
-            <Col span={6}>
-              <Form.Item
-                name={['dimensions', 'width']}
-                label="Width"
-                rules={[{ required: true, message: 'Required' }]}
-              >
-                <InputNumber min={0} style={{ width: '100%' }} placeholder="0" />
-              </Form.Item>
-            </Col>
-            <Col span={6}>
-              <Form.Item
-                name={['dimensions', 'height']}
-                label="Height"
-                rules={[{ required: true, message: 'Required' }]}
-              >
-                <InputNumber min={0} style={{ width: '100%' }} placeholder="0" />
-              </Form.Item>
-            </Col>
-            <Col span={6}>
-              <Form.Item
-                name={['dimensions', 'unit']}
-                label="Unit"
-                rules={[{ required: true, message: 'Required' }]}
-              >
-                <Select placeholder="Unit">
-                  {DIMENSION_UNITS.map(unit => (
-                    <Option key={unit.value} value={unit.value}>{unit.label}</Option>
-                  ))}
-                </Select>
-              </Form.Item>
-            </Col>
-          </Row>
+                     {/* Dimensions */}
+           <Row gutter={16}>
+             <Col span={6}>
+               <Form.Item
+                 name={['dimensions', 'length']}
+                 label="Length (Optional)"
+               >
+                 <InputNumber min={0} style={{ width: '100%' }} placeholder="0" />
+               </Form.Item>
+             </Col>
+             <Col span={6}>
+               <Form.Item
+                 name={['dimensions', 'width']}
+                 label="Width (Optional)"
+               >
+                 <InputNumber min={0} style={{ width: '100%' }} placeholder="0" />
+               </Form.Item>
+             </Col>
+             <Col span={6}>
+               <Form.Item
+                 name={['dimensions', 'height']}
+                 label="Height (Optional)"
+               >
+                 <InputNumber min={0} style={{ width: '100%' }} placeholder="0" />
+               </Form.Item>
+             </Col>
+             <Col span={6}>
+               <Form.Item
+                 name={['dimensions', 'unit']}
+                 label="Unit (Optional)"
+               >
+                 <Select placeholder="Unit">
+                   {DIMENSION_UNITS.map(unit => (
+                     <Option key={unit.value} value={unit.value}>{unit.label}</Option>
+                   ))}
+                 </Select>
+               </Form.Item>
+             </Col>
+           </Row>
 
           {/* Warranty */}
           <Row gutter={16}>
-            <Col span={8}>
+            <Col span={12}>
               <Form.Item
                 name={['warranty', 'duration']}
-                label="Warranty Duration"
+                label="Warranty Duration (months)"
                 rules={[{ required: true, message: 'Required' }]}
               >
                 <InputNumber min={0} style={{ width: '100%' }} placeholder="12" />
               </Form.Item>
             </Col>
-            <Col span={8}>
-              <Form.Item
-                name={['warranty', 'unit']}
-                label="Warranty Unit"
-                rules={[{ required: true, message: 'Required' }]}
-              >
-                <Select placeholder="Select unit">
-                  {WARRANTY_UNITS.map(unit => (
-                    <Option key={unit.value} value={unit.value}>{unit.label}</Option>
-                  ))}
-                </Select>
-              </Form.Item>
-            </Col>
-            <Col span={8}>
+            <Col span={12}>
               <Form.Item
                 name={['shipping', 'deliveryTime']}
                 label="Delivery Time"
@@ -694,22 +758,40 @@ const FurnitureVendorDashboard: React.FC = () => {
             <TextArea rows={2} placeholder="Enter warranty terms" />
           </Form.Item>
 
+                     <Row gutter={16}>
+             <Col span={8}>
+               <Form.Item
+                 name="weight"
+                 label="Weight (kg) (Optional)"
+               >
+                 <InputNumber min={0} style={{ width: '100%' }} placeholder="0" />
+               </Form.Item>
+             </Col>
+             <Col span={8}>
+               <Form.Item
+                 name={['shipping', 'weight']}
+                 label="Shipping Weight (kg) (Optional)"
+               >
+                 <InputNumber min={0} style={{ width: '100%' }} placeholder="0" />
+               </Form.Item>
+             </Col>
+             <Col span={8}>
+               <Form.Item
+                 name={['shipping', 'cost']}
+                 label="Shipping Cost (¥) (Optional)"
+               >
+                 <InputNumber min={0} style={{ width: '100%' }} placeholder="0" />
+               </Form.Item>
+             </Col>
+           </Row>
+
           <Row gutter={16}>
-            <Col span={8}>
-              <Form.Item
-                name={['shipping', 'weight']}
-                label="Shipping Weight (kg)"
-                rules={[{ required: true, message: 'Required' }]}
-              >
-                <InputNumber min={0} style={{ width: '100%' }} placeholder="0" />
-              </Form.Item>
-            </Col>
-            <Col span={8}>
+            <Col span={12}>
               <Form.Item name="tagList" label="Tags">
                 <Select mode="tags" placeholder="Add tags" />
               </Form.Item>
             </Col>
-            <Col span={8}>
+            <Col span={12}>
               <Form.Item name="featureList" label="Features">
                 <Select mode="tags" placeholder="Add features" />
               </Form.Item>
@@ -718,14 +800,43 @@ const FurnitureVendorDashboard: React.FC = () => {
 
           <Form.Item
             name="images"
-            label="Product Images"
-            rules={[{ required: true, message: 'Please upload at least one image' }]}
+            label="Product Images (Optional)"
+            valuePropName="fileList"
+            getValueFromEvent={(e) => {
+              if (Array.isArray(e)) {
+                return e;
+              }
+              return e?.fileList;
+            }}
           >
             <Upload
               listType="picture-card"
               multiple
-              action="/api/upload"
-              beforeUpload={() => false}
+              action={`${process.env.REACT_APP_API_URL || 'http://localhost:5000'}/api/furniture/upload-images`}
+              headers={{
+                Authorization: `Bearer ${localStorage.getItem('furnitureVendorToken') || localStorage.getItem('token')}`
+              }}
+              beforeUpload={(file) => {
+                const isImage = file.type.startsWith('image/');
+                if (!isImage) {
+                  message.error('You can only upload image files!');
+                  return false;
+                }
+                const isLt5M = file.size / 1024 / 1024 < 5;
+                if (!isLt5M) {
+                  message.error('Image must be smaller than 5MB!');
+                  return false;
+                }
+                return true;
+              }}
+              onChange={(info) => {
+                console.log('🪑 Upload onChange info:', info);
+                if (info.file.status === 'done') {
+                  message.success(`${info.file.name} uploaded successfully`);
+                } else if (info.file.status === 'error') {
+                  message.error(`${info.file.name} upload failed`);
+                }
+              }}
             >
               <div>
                 <UploadOutlined />

@@ -19,8 +19,8 @@ import {
   Dropdown,
   Menu,
   Select,
-  DatePicker,
-  TimePicker
+
+  Alert
 } from 'antd';
 import { 
   SendOutlined, 
@@ -38,10 +38,7 @@ import {
   FilePdfOutlined,
   FileWordOutlined,
   PhoneOutlined,
-  VideoCameraOutlined,
-  CalendarOutlined,
-  FileTextOutlined,
-  HomeOutlined
+  VideoCameraOutlined
 } from '@ant-design/icons';
 import { 
   chatspotAuthService, 
@@ -97,16 +94,13 @@ const ChatSpotDashboard: React.FC = () => {
   const [showAttachmentMenu, setShowAttachmentMenu] = useState(false);
   const [isCallActive, setIsCallActive] = useState(false);
   const [isVideoCallActive, setIsVideoCallActive] = useState(false);
-  const [documentAction, setDocumentAction] = useState<'ask-for-visit' | 'apply-now' | null>(null);
-  const [showDocumentActionButtons, setShowDocumentActionButtons] = useState(false);
+
   const [downloadedFiles, setDownloadedFiles] = useState<Set<string>>(new Set());
   const [apartments, setApartments] = useState<Apartment[]>([]);
   const [selectedApartment, setSelectedApartment] = useState<Apartment | null>(null);
+  const [propertyInquiry, setPropertyInquiry] = useState<any>(null);
   const [isApartmentSelectionModalVisible, setIsApartmentSelectionModalVisible] = useState(false);
-  const [isActionModalVisible, setIsActionModalVisible] = useState(false);
-  const [pendingAction, setPendingAction] = useState<'ask-for-visit' | 'apply-now' | null>(null);
-  const [visitDate, setVisitDate] = useState<Date | null>(null);
-  const [visitTime, setVisitTime] = useState<string>('11:00');
+
   const [loadingApartments, setLoadingApartments] = useState(false);
   const [apartmentSearchTerm, setApartmentSearchTerm] = useState<string>('');
 
@@ -171,7 +165,7 @@ const ChatSpotDashboard: React.FC = () => {
         console.log('📨 Received new message:', data);
         const { message: newMessage, conversationId } = data;
         
-        // Add new message to messages list
+        // Add new message to messages list if we're currently viewing this conversation
         setMessages(prevMessages => {
           console.log('📝 Previous messages count:', prevMessages.length);
           // Check if message already exists
@@ -180,26 +174,79 @@ const ChatSpotDashboard: React.FC = () => {
             console.log('⚠️ Message already exists, skipping');
             return prevMessages;
           }
-          console.log('✅ Adding new message to state');
-          return [...prevMessages, newMessage];
+          
+          // Only add message if we're viewing the conversation with the sender
+          const isFromSelectedUser = selectedUser && (
+            newMessage.senderId === selectedUser._id || 
+            newMessage.senderId._id === selectedUser._id
+          );
+          
+          if (isFromSelectedUser) {
+            console.log('✅ Adding new message to current conversation');
+            return [...prevMessages, newMessage];
+          } else {
+            console.log('📨 Message from different user, not adding to current view');
+            return prevMessages;
+          }
         });
 
-        // Update conversations list
+        // Update conversations list - find or create conversation
         setConversations(prevConversations => {
-          return prevConversations.map(conv => {
-            if (conv._id === conversationId) {
-              return {
-                ...conv,
-                lastMessage: newMessage,
-                updatedAt: new Date()
-              };
-            }
-            return conv;
+          const senderId = newMessage.senderId._id || newMessage.senderId;
+          const currentUserId = currentUser?._id;
+          
+          // Find existing conversation with this sender
+          const existingConversation = prevConversations.find(conv => {
+            const participants = Array.isArray(conv.participants) ? conv.participants : [];
+            return participants.some((p: any) => 
+              (p._id === senderId || p === senderId) && 
+              participants.some((p2: any) => 
+                (p2._id === currentUserId || p2 === currentUserId)
+              )
+            );
           });
+          
+          if (existingConversation) {
+            // Update existing conversation
+            return prevConversations.map(conv => {
+              if (conv._id === existingConversation._id) {
+                return {
+                  ...conv,
+                  lastMessage: newMessage,
+                  updatedAt: new Date()
+                };
+              }
+              return conv;
+            });
+          } else {
+            // Create new conversation if it doesn't exist
+            const newConversation: ChatSpotConversation = {
+              _id: `temp_${Date.now()}`,
+              participants: [
+                { 
+                  _id: senderId, 
+                  name: newMessage.senderId.name || 'Unknown User',
+                  email: newMessage.senderId.email || 'unknown@example.com',
+                  status: 'online' as const
+                },
+                { 
+                  _id: currentUserId, 
+                  name: currentUser?.name || 'You',
+                  email: currentUser?.email || 'you@example.com',
+                  status: 'online' as const
+                }
+              ],
+              lastMessage: newMessage,
+              updatedAt: new Date(),
+              unreadCount: 1
+            };
+            return [newConversation, ...prevConversations];
+          }
         });
 
-        // Show notification
-        message.success('New message received!');
+        // Show notification with sender name
+        const senderName = newMessage.senderId.name || newMessage.senderId.email || 'Someone';
+        message.success(`New message from ${senderName}!`);
       });
 
       newSocket.on('message_sent', (data) => {
@@ -313,6 +360,46 @@ const ChatSpotDashboard: React.FC = () => {
     }
   }, [users, location.search, autoSelectUserAttempted]);
 
+  // Handle property inquiry from localStorage
+  useEffect(() => {
+    if (token && currentUser && users.length > 0) {
+      const propertyInquiryData = localStorage.getItem('chatspot_property_inquiry');
+      if (propertyInquiryData) {
+        try {
+          const inquiry = JSON.parse(propertyInquiryData);
+          console.log('🏠 Property inquiry detected:', inquiry);
+          
+          // Find the agent by email
+          const agentUser = users.find(user => user.email === inquiry.agentEmail);
+          
+          if (agentUser) {
+            console.log('✅ Found agent for property inquiry:', agentUser);
+            setSelectedUser(agentUser);
+            fetchMessages(agentUser._id);
+            
+            // Set property inquiry data for display
+            setPropertyInquiry(inquiry);
+            
+            // Show property inquiry context
+            message.success(`Property inquiry: ${inquiry.propertyTitle} - ${inquiry.propertyLocation}`);
+            
+            // Clear the localStorage data after processing
+            localStorage.removeItem('chatspot_property_inquiry');
+          } else {
+            console.log('❌ Agent not found for property inquiry:', inquiry.agentEmail);
+            message.info(`Agent ${inquiry.agentName} not found in ChatSpot. You can search for them manually.`);
+            
+            // Clear the localStorage data
+            localStorage.removeItem('chatspot_property_inquiry');
+          }
+        } catch (error) {
+          console.error('❌ Error parsing property inquiry data:', error);
+          localStorage.removeItem('chatspot_property_inquiry');
+        }
+      }
+    }
+  }, [token, currentUser, users]);
+
   // Auto-login with SeaHome credentials if user is authenticated
   useEffect(() => {
     console.log('🔍 Auto-login useEffect triggered');
@@ -344,7 +431,10 @@ const ChatSpotDashboard: React.FC = () => {
     if (isAuthenticated && seahomeUser && !token && !autoLoginAttempted) {
       console.log('🚀 Attempting auto-login...');
       console.log('👤 SeaHome user data:', seahomeUser);
-      handleAutoLogin();
+      // Add a small delay to ensure all state is properly set
+      setTimeout(() => {
+        handleAutoLogin();
+      }, 100);
     } else {
       console.log('⏭️ Auto-login conditions not met:');
       console.log('  - isAuthenticated:', isAuthenticated);
@@ -390,9 +480,15 @@ const ChatSpotDashboard: React.FC = () => {
       // Handle the response structure: { success: true, data: {...} }
       const userData = response.data.data || response.data;
       setCurrentUser(userData);
-    } catch (error) {
+    } catch (error: any) {
+      console.error('Error fetching current user:', error);
+      // Check if it's an authentication error
+      if (error.response?.status === 401) {
+        console.log('Authentication error in fetchCurrentUser, clearing token');
+      }
       ChatSpotSessionService.clearSessionToken();
       setToken(null);
+      setCurrentUser(null);
     }
   };
 
@@ -408,8 +504,15 @@ const ChatSpotDashboard: React.FC = () => {
         console.error('Expected users to be an array, got:', usersData);
         setUsers([]);
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error fetching users:', error);
+      // Check if it's an authentication error
+      if (error.response?.status === 401) {
+        console.log('Authentication error in fetchUsers, clearing token');
+        ChatSpotSessionService.clearSessionToken();
+        setToken(null);
+        setCurrentUser(null);
+      }
       setUsers([]);
     }
   };
@@ -426,8 +529,15 @@ const ChatSpotDashboard: React.FC = () => {
         console.error('Expected conversations to be an array, got:', conversationsData);
         setConversations([]);
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error fetching conversations:', error);
+      // Check if it's an authentication error
+      if (error.response?.status === 401) {
+        console.log('Authentication error in fetchConversations, clearing token');
+        ChatSpotSessionService.clearSessionToken();
+        setToken(null);
+        setCurrentUser(null);
+      }
       setConversations([]);
     }
   };
@@ -674,28 +784,56 @@ const ChatSpotDashboard: React.FC = () => {
       console.log('🔄 Starting auto-login with SeaHome user:', seahomeUser);
       setAutoLoginAttempted(true);
       
-      const response = await chatspotAuthService.loginWithMainCredentials({
-        email: seahomeUser.email,
-        name: seahomeUser.name
-      });
-      
-      console.log('📡 Auto-login API response:', response);
-      
-      // Handle the response structure: { success: true, data: { token, user } }
-      const { token: newToken, user } = response.data.data || response.data;
-      
-      console.log('🔑 New token received:', newToken ? 'Yes' : 'No');
-      console.log('👤 ChatSpot user data:', user);
-      
-      ChatSpotSessionService.setSessionToken(newToken);
-      setToken(newToken);
-      setCurrentUser(user);
-      message.success('Welcome to ChatSpot!');
-      
-      console.log('✅ Auto-login completed successfully');
+      // First try to login with main credentials
+      try {
+        const response = await chatspotAuthService.loginWithMainCredentials({
+          email: seahomeUser.email,
+          name: seahomeUser.name
+        });
+        
+        console.log('📡 Auto-login API response:', response);
+        
+        // Handle the response structure: { success: true, data: { token, user } }
+        const { token: newToken, user } = response.data.data || response.data;
+        
+        console.log('🔑 New token received:', newToken ? 'Yes' : 'No');
+        console.log('👤 ChatSpot user data:', user);
+        
+        ChatSpotSessionService.setSessionToken(newToken);
+        setToken(newToken);
+        setCurrentUser(user);
+        message.success('Welcome to ChatSpot!');
+        
+        console.log('✅ Auto-login completed successfully');
+        return;
+      } catch (loginError: any) {
+        console.log('⚠️ Main credentials login failed, trying to create account:', loginError.response?.data);
+        
+        // If login fails, try to create a new ChatSpot account
+        const newUser = await createChatSpotUser(seahomeUser.name, seahomeUser.email);
+        if (newUser) {
+          // Try login again with the newly created account
+          const retryResponse = await chatspotAuthService.loginWithMainCredentials({
+            email: seahomeUser.email,
+            name: seahomeUser.name
+          });
+          
+          const { token: newToken, user } = retryResponse.data.data || retryResponse.data;
+          
+          ChatSpotSessionService.setSessionToken(newToken);
+          setToken(newToken);
+          setCurrentUser(user);
+          message.success('ChatSpot account created and logged in successfully!');
+          
+          console.log('✅ Auto-login with account creation completed successfully');
+          return;
+        }
+      }
     } catch (error: any) {
       console.error('❌ Auto-login failed:', error);
       console.error('📄 Error details:', error.response?.data);
+      // Reset auto-login attempt so user can try again
+      setAutoLoginAttempted(false);
       // Don't show error message for auto-login failure
     }
   };
@@ -890,9 +1028,6 @@ const ChatSpotDashboard: React.FC = () => {
       file.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
     );
     console.log('Has documents:', hasDocuments);
-    if (hasDocuments) {
-      setShowDocumentActionButtons(true);
-    }
     // Reset the input value to allow selecting the same file again
     event.target.value = '';
   };
@@ -983,7 +1118,6 @@ const ChatSpotDashboard: React.FC = () => {
       return newFiles;
     });
     setShowAttachmentMenu(false);
-    setShowDocumentActionButtons(true);
     // Reset the input value to allow selecting the same file again
     event.target.value = '';
   };
@@ -999,10 +1133,6 @@ const ChatSpotDashboard: React.FC = () => {
         file.type === 'application/vnd.ms-excel' ||
         file.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
       );
-      if (!hasDocuments) {
-        setShowDocumentActionButtons(false);
-        setDocumentAction(null);
-      }
       return newFiles;
     });
   };
@@ -1043,204 +1173,9 @@ const ChatSpotDashboard: React.FC = () => {
     }
   };
 
-  const handleAskForVisit = () => {
-    if (!selectedUser) {
-      message.warning('Please select a user first');
-      return;
-    }
-    
-    // For regular users, implement the new apartment selection flow
-    if (currentUser && (currentUser as any).role === 'user') {
-      if (!selectedApartment) {
-        // First click: Show apartment selection modal
-        setPendingAction('ask-for-visit');
-        setApartmentSearchTerm('');
-        setIsApartmentSelectionModalVisible(true);
-        fetchApartments();
-      } else {
-        // Second click: Show action modal
-        setPendingAction('ask-for-visit');
-        setIsActionModalVisible(true);
-      }
-    } else {
-      // For document actions (existing functionality)
-      if (selectedFiles.length === 0) {
-        message.warning('Please select documents first');
-        return;
-      }
-      setDocumentAction('ask-for-visit');
-      message.success('Documents will be sent with "Ask For Visit" request');
-    }
-  };
 
-  const handleApplyNow = () => {
-    if (!selectedUser) {
-      message.warning('Please select a user first');
-      return;
-    }
-    
-    // For regular users, implement the new apartment selection flow
-    if (currentUser && (currentUser as any).role === 'user') {
-      if (!selectedApartment) {
-        // First click: Show apartment selection modal
-        setPendingAction('apply-now');
-        setApartmentSearchTerm('');
-        setIsApartmentSelectionModalVisible(true);
-        fetchApartments();
-      } else {
-        // Second click: Show action modal
-        setPendingAction('apply-now');
-        setIsActionModalVisible(true);
-      }
-    } else {
-      // For document actions (existing functionality)
-      if (selectedFiles.length === 0) {
-        message.warning('Please select documents first');
-        return;
-      }
-      setDocumentAction('apply-now');
-      message.success('Documents will be sent with "Apply Now" request');
-    }
-  };
 
-  const handleSendWithAction = async () => {
-    if (!documentAction || !selectedUser || selectedFiles.length === 0) {
-      message.warning('Please select documents and an action first');
-      return;
-    }
 
-    // Check authentication
-    if (!token) {
-      message.error('You are not authenticated. Please log in first.');
-      return;
-    }
-
-    if (!currentUser) {
-      message.error('User session not found. Please log in again.');
-      return;
-    }
-
-    try {
-      // Upload files first
-      const formData = new FormData();
-      selectedFiles.forEach(file => {
-        formData.append('files', file);
-      });
-      
-      console.log('Uploading files:', selectedFiles.map(f => f.name));
-      console.log('Token:', token);
-      console.log('Current user:', currentUser);
-      console.log('Selected user:', selectedUser);
-      
-      // Get ChatSpot token from session service and validate it
-      const chatspotToken = ChatSpotSessionService.getSessionToken();
-      console.log('ChatSpot token:', chatspotToken);
-      
-      if (!chatspotToken) {
-        throw new Error('ChatSpot token not found. Please log in to ChatSpot first.');
-      }
-      
-      // Validate the session before uploading
-      const isSessionValid = await ChatSpotSessionService.validateSession();
-      if (!isSessionValid) {
-        throw new Error('Session has expired. Please log in again.');
-      }
-      
-      const uploadResponse = await fetch('http://localhost:5000/api/chatspot/upload', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${chatspotToken}`
-        },
-        body: formData
-      });
-      
-      console.log('Upload response status:', uploadResponse.status);
-      console.log('Upload response headers:', uploadResponse.headers);
-      
-      if (!uploadResponse.ok) {
-        const errorText = await uploadResponse.text();
-        console.error('Upload error response:', errorText);
-        
-        // Try to parse error as JSON for better error messages
-        try {
-          const errorJson = JSON.parse(errorText);
-          throw new Error(errorJson.message || `Upload failed: ${uploadResponse.status}`);
-        } catch (parseError) {
-          throw new Error(`Failed to upload files: ${uploadResponse.status} - ${errorText}`);
-        }
-      }
-      
-      const uploadResult = await uploadResponse.json();
-      console.log('Upload result:', uploadResult);
-      const uploadedFiles = uploadResult.data;
-
-      // Create message content based on action
-      let messageContent = '';
-      if (documentAction === 'ask-for-visit') {
-        messageContent = `📋 **Ask For Visit Request**\n\nI would like to schedule a visit to view the property. Please find the attached documents for your review.`;
-      } else if (documentAction === 'apply-now') {
-        messageContent = `📝 **Application Documents**\n\nI am submitting my application for the property. Please find the attached documents for your review.`;
-      }
-
-      console.log('Sending message with content:', messageContent);
-      console.log('Uploaded files:', uploadedFiles);
-
-      // Send message with files and action
-      const response = await chatspotMessageService.sendMessage({
-        receiverId: selectedUser._id,
-        content: messageContent,
-        messageType: 'file',
-        files: uploadedFiles
-      });
-
-      console.log('Message sent successfully:', response);
-
-      // Handle the response structure: { success: true, data: { ... } }
-      const messageData = response.data.data || response.data;
-      
-      // Add message to local state immediately for instant feedback
-      setMessages(prev => Array.isArray(prev) ? [...prev, messageData] : [messageData]);
-      setSelectedFiles([]);
-      setDocumentAction(null);
-      setShowDocumentActionButtons(false);
-      
-      // Update conversations list
-      setConversations(prevConversations => {
-        return prevConversations.map(conv => {
-          const participants = Array.isArray(conv.participants) ? conv.participants : [];
-          const hasSelectedUser = participants.some((p: any) => 
-            p._id === selectedUser._id || p === selectedUser._id
-          );
-          const hasCurrentUser = participants.some((p: any) => 
-            p._id === currentUser?._id || p === currentUser?._id
-          );
-          
-          if (hasSelectedUser && hasCurrentUser) {
-            return {
-              ...conv,
-              lastMessage: messageData,
-              updatedAt: new Date()
-            };
-          }
-          return conv;
-        });
-      });
-      
-      // Scroll to bottom
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-      
-      message.success(`Documents sent successfully with ${documentAction === 'ask-for-visit' ? 'Visit Request' : 'Application'} action!`);
-    } catch (error) {
-      console.error('Error in handleSendWithAction:', error);
-      message.error(`Failed to send documents: ${error instanceof Error ? error.message : 'Unknown error'}`);
-    }
-  };
-
-  const handleCancelDocumentAction = () => {
-    setDocumentAction(null);
-    setShowDocumentActionButtons(false);
-    setSelectedFiles([]);
-  };
 
   const handleFileDownload = (fileId: string, fileName: string) => {
     console.log('📥 Downloading file:', fileId, fileName);
@@ -1301,8 +1236,10 @@ const ChatSpotDashboard: React.FC = () => {
   };
 
   const filteredUsers = Array.isArray(users) ? users.filter(user =>
-    user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    user.email.toLowerCase().includes(searchTerm.toLowerCase())
+    // Exclude current user from the list
+    user._id !== currentUser?._id &&
+    (user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    user.email.toLowerCase().includes(searchTerm.toLowerCase()))
   ) : [];
 
   const filteredConversations = Array.isArray(conversations) ? conversations.filter(conversation => {
@@ -1379,63 +1316,11 @@ const ChatSpotDashboard: React.FC = () => {
     }
   };
 
-  // Handle action modal submit
-  const handleActionSubmit = async () => {
-    if (!selectedApartment) {
-      message.error('Please select an apartment first');
-      return;
-    }
 
-    if (pendingAction === 'ask-for-visit') {
-      if (!visitDate) {
-        message.error('Please select a visit date');
-        return;
-      }
-      if (!visitTime) {
-        message.error('Please select a visit time');
-        return;
-      }
-
-      try {
-        // Create appointment for visit request
-        const appointmentData = {
-          apartmentId: selectedApartment._id,
-          date: visitDate.toISOString(),
-          time: visitTime,
-          notes: `Visit request from ChatSpot for ${selectedApartment?.title || 'Unknown Property'}`
-        };
-
-        const response = await appointmentService.createAppointment(appointmentData);
-        
-        if (response.success) {
-          message.success(`Visit request submitted for ${selectedApartment?.title || 'Unknown Property'} on ${visitDate.toLocaleDateString()} at ${visitTime}`);
-          console.log('✅ Visit request saved as appointment:', response.data);
-        } else {
-          message.error(response.message || 'Failed to submit visit request');
-          console.error('❌ Failed to create appointment:', response.message);
-        }
-      } catch (error) {
-        console.error('❌ Error creating appointment:', error);
-        message.error('Failed to submit visit request. Please try again.');
-      }
-    } else if (pendingAction === 'apply-now') {
-      message.success(`Application initiated for ${selectedApartment?.title || 'Unknown Property'}`);
-      // Redirect to application form with apartment ID
-      navigate(`/application-form?apartmentId=${selectedApartment._id}`);
-    }
-
-    setIsActionModalVisible(false);
-    setPendingAction(null);
-    setVisitDate(null);
-    setVisitTime('11:00');
-  };
 
   // Reset apartment selection
   const handleResetApartmentSelection = () => {
     setSelectedApartment(null);
-    setPendingAction(null);
-    setVisitDate(null);
-    setVisitTime('11:00');
     setApartmentSearchTerm('');
     message.info('Apartment selection reset');
   };
@@ -1467,6 +1352,17 @@ const ChatSpotDashboard: React.FC = () => {
                   : 'Connect with your team in real-time'
                 }
               </Text>
+              
+              {/* SeaHome Auto-Login Notification */}
+              {isAuthenticated && seahomeUser && (
+                <Alert
+                  message="SeaHome Account Detected"
+                  description="You're logged into SeaHome! Click 'Login with SeaHome Account' to automatically connect to ChatSpot."
+                  type="info"
+                  showIcon
+                  style={{ marginTop: 16, textAlign: 'left' }}
+                />
+              )}
             </div>
             
             {!isAuthenticated && (
@@ -1498,12 +1394,30 @@ const ChatSpotDashboard: React.FC = () => {
                   <Text type="secondary">Auto-connecting with your SeaHome account...</Text>
                 </div>
                 <div style={{ marginTop: 24 }}>
-                  <Button 
-                    type="link" 
-                    onClick={() => setIsLoginModalVisible(true)}
-                  >
-                    Use different account
-                  </Button>
+                  <Space direction="vertical" style={{ width: '100%' }}>
+                    <Button 
+                      type="primary"
+                      size="large"
+                      block
+                      onClick={async () => {
+                        setAutoLoginAttempted(false);
+                        await handleAutoLogin();
+                      }}
+                      style={{ 
+                        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                        border: 'none',
+                        borderRadius: 8
+                      }}
+                    >
+                      Login with SeaHome Account
+                    </Button>
+                    <Button 
+                      type="link" 
+                      onClick={() => setIsLoginModalVisible(true)}
+                    >
+                      Use different account
+                    </Button>
+                  </Space>
                 </div>
               </div>
             )}
@@ -1537,6 +1451,32 @@ const ChatSpotDashboard: React.FC = () => {
                 Sign In
               </Button>
             </Form.Item>
+            
+            {/* SeaHome Auto-Login Button */}
+            {isAuthenticated && seahomeUser && (
+              <>
+                <Divider>Or</Divider>
+                <Form.Item>
+                  <Button 
+                    type="default" 
+                    size="large" 
+                    block
+                    onClick={async () => {
+                      setIsLoginModalVisible(false);
+                      setAutoLoginAttempted(false);
+                      await handleAutoLogin();
+                    }}
+                    style={{ 
+                      background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                      border: 'none',
+                      color: 'white'
+                    }}
+                  >
+                    Login with SeaHome Account
+                  </Button>
+                </Form.Item>
+              </>
+            )}
           </Form>
         </Modal>
 
@@ -1790,6 +1730,35 @@ const ChatSpotDashboard: React.FC = () => {
                   <Tag color={getStatusColor(selectedUser.status)}>
                     {selectedUser.status}
                   </Tag>
+                  
+                  {/* Property Inquiry Banner */}
+                  {propertyInquiry && (
+                    <div style={{ marginTop: 8 }}>
+                      <Alert
+                        message={
+                          <div>
+                            <Text strong>🏠 Property Inquiry</Text>
+                            <br />
+                            <Text type="secondary" style={{ fontSize: 12 }}>
+                              {propertyInquiry.propertyTitle} - {propertyInquiry.propertyLocation}
+                            </Text>
+                            <br />
+                            <Text type="secondary" style={{ fontSize: 12 }}>
+                              Rent: ¥{propertyInquiry.propertyRent?.toLocaleString()}
+                            </Text>
+                          </div>
+                        }
+                        type="info"
+                        showIcon={false}
+                        style={{ 
+                          fontSize: 12, 
+                          padding: '8px 12px',
+                          backgroundColor: '#e6f7ff',
+                          border: '1px solid #91d5ff'
+                        }}
+                      />
+                    </div>
+                  )}
                   {/* Show customer information if available from URL params */}
                   {(() => {
                     const searchParams = new URLSearchParams(location.search);
@@ -1822,54 +1791,6 @@ const ChatSpotDashboard: React.FC = () => {
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <Text type="secondary" style={{ marginRight: 16 }}>{selectedUser.email}</Text>
-                
-                {/* Ask for Visit and Apply Now buttons - Only for regular users */}
-                {currentUser && (currentUser as any).role === 'user' && (
-                  <>
-                                               <Button
-                type="primary"
-                size="small"
-                icon={<CalendarOutlined />}
-                onClick={handleAskForVisit}
-                style={{
-                  background: selectedApartment ? '#52c41a' : '#1890ff',
-                  borderColor: selectedApartment ? '#52c41a' : '#1890ff',
-                  borderRadius: '6px',
-                  fontWeight: 'bold'
-                }}
-              >
-                                 {selectedApartment ? 'Select Time' : 'Ask for Visit'}
-               </Button>
-               <Button
-                 type="primary"
-                 size="small"
-                 icon={<FileTextOutlined />}
-                 onClick={handleApplyNow}
-                 style={{
-                   background: selectedApartment ? '#1890ff' : '#1890ff',
-                   borderColor: selectedApartment ? '#1890ff' : '#1890ff',
-                   borderRadius: '6px',
-                   fontWeight: 'bold'
-                 }}
-               >
-                 {selectedApartment ? 'Fill Application' : 'Apply Now'}
-              </Button>
-                    {selectedApartment && (
-                      <Button
-                        type="text"
-                        size="small"
-                        icon={<HomeOutlined />}
-                        onClick={handleResetApartmentSelection}
-                        style={{ 
-                          color: '#ff4d4f',
-                          borderRadius: '6px'
-                        }}
-                      >
-                        Reset
-                      </Button>
-                    )}
-                  </>
-                )}
                 
                 {/* Call Button */}
                 <Button
@@ -2098,39 +2019,7 @@ const ChatSpotDashboard: React.FC = () => {
                                           gridfsIdType: typeof file.gridfsId
                                         });
                                         return isDownloaded;
-                                      })() && (
-                                        <div style={{ 
-                                          display: 'flex', 
-                                          gap: 4, 
-                                          marginTop: 4,
-                                          marginBottom: 8
-                                        }}>
-                                          <Button 
-                                            type="primary" 
-                                            size="small"
-                                            onClick={() => handleAskForVisit()}
-                                            style={{ 
-                                              fontSize: 10,
-                                              height: 24,
-                                              padding: '0 8px'
-                                            }}
-                                          >
-                                            Ask For Visit
-                                          </Button>
-                                          <Button 
-                                            type="default" 
-                                            size="small"
-                                            onClick={() => handleApplyNow()}
-                                            style={{ 
-                                              fontSize: 10,
-                                              height: 24,
-                                              padding: '0 8px'
-                                            }}
-                                          >
-                                            Apply Now
-                                          </Button>
-                                        </div>
-                                      )}
+                                      })()}
                                     </div>
                                   );
                                 })}
@@ -2268,70 +2157,7 @@ const ChatSpotDashboard: React.FC = () => {
                  </div>
                )}
 
-               {/* Document Action Buttons */}
-               {showDocumentActionButtons && selectedFiles.length > 0 && (
-                 <div style={{ 
-                   marginBottom: 2, 
-                   padding: 2, 
-                   background: '#f0f8ff', 
-                   borderRadius: 8,
-                   border: '1px solid #91d5ff'
-                 }}>
-                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                     <Text strong style={{ color: '#1890ff' }}>Document Actions</Text>
-                     <Button 
-                       type="text" 
-                       size="small" 
-                       onClick={handleCancelDocumentAction}
-                       style={{ padding: 0, color: '#ff4d4f' }}
-                     >
-                       Cancel
-                     </Button>
-                   </div>
-                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                     <Button
-                       type="primary"
-                       icon={<span>🏠</span>}
-                       onClick={handleAskForVisit}
-                       style={{
-                         background: documentAction === 'ask-for-visit' ? '#52c41a' : '#1890ff',
-                         borderColor: documentAction === 'ask-for-visit' ? '#52c41a' : '#1890ff',
-                         borderRadius: '6px',
-                         height: '36px'
-                       }}
-                     >
-                       Ask For Visit
-                     </Button>
-                     <Button
-                       type="primary"
-                       icon={<span>📝</span>}
-                       onClick={handleApplyNow}
-                       style={{
-                         background: documentAction === 'apply-now' ? '#52c41a' : '#1890ff',
-                         borderColor: documentAction === 'apply-now' ? '#52c41a' : '#1890ff',
-                         borderRadius: '6px',
-                         height: '36px'
-                       }}
-                     >
-                       Apply Now
-                     </Button>
-                     {documentAction && (
-                       <Button
-                         type="primary"
-                         onClick={handleSendWithAction}
-                         style={{
-                           background: '#52c41a',
-                           borderColor: '#52c41a',
-                           borderRadius: '6px',
-                           height: '36px'
-                         }}
-                       >
-                         Send with {documentAction === 'ask-for-visit' ? 'Visit Request' : 'Application'}
-                       </Button>
-                     )}
-                   </div>
-                 </div>
-               )}
+               
 
                <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8 }}>
                                    {/* Emoji Picker Button */}
@@ -2683,7 +2509,7 @@ const ChatSpotDashboard: React.FC = () => {
          width={600}
        >
          <div style={{ marginBottom: 16 }}>
-           <Text>Please select the apartment document you want to {pendingAction === 'ask-for-visit' ? 'visit' : 'apply for'}:</Text>
+           <Text>Please select the apartment document:</Text>
          </div>
          
          {/* Search Bar */}
@@ -2760,75 +2586,7 @@ const ChatSpotDashboard: React.FC = () => {
          )}
        </Modal>
 
-       {/* Action Modal */}
-       <Modal
-         title={pendingAction === 'ask-for-visit' ? 'Schedule Visit Request' : 'Application Request'}
-         open={isActionModalVisible}
-         onCancel={() => setIsActionModalVisible(false)}
-         footer={[
-           <Button key="cancel" onClick={() => setIsActionModalVisible(false)}>
-             Cancel
-           </Button>,
-           <Button 
-             key="submit" 
-             type="primary" 
-             onClick={handleActionSubmit}
-             disabled={pendingAction === 'ask-for-visit' && (!visitDate || !visitTime)}
-           >
-             {pendingAction === 'ask-for-visit' ? 'Submit Visit Request' : 'Fill Application'}
-           </Button>
-         ]}
-         width={500}
-       >
-         {selectedApartment && (
-           <div>
-             <div style={{ marginBottom: 16 }}>
-               <Text strong>Selected Apartment:</Text>
-               <br />
-               <Text>{selectedApartment?.title || 'Unknown Property'}</Text>
-               <br />
-                               <Text type="secondary">{selectedApartment?.location || 'Location TBD'}</Text>
-             </div>
-             
-             {pendingAction === 'ask-for-visit' && (
-               <div style={{ marginBottom: 16 }}>
-                 <div style={{ marginBottom: 12 }}>
-                   <Text strong>Visit Date:</Text>
-                   <br />
-                   <DatePicker
-                     style={{ width: '100%', marginTop: 8 }}
-                     placeholder="Select visit date"
-                     onChange={(date) => setVisitDate(date?.toDate() || null)}
-                     disabledDate={(current) => {
-                       return current && current.isBefore(new Date(), 'day');
-                     }}
-                   />
-                 </div>
-                              <div style={{ marginBottom: 12 }}>
-               <Text strong>Visit Time:</Text>
-               <br />
-               <TimePicker
-                 style={{ width: '100%', marginTop: 8 }}
-                 placeholder="Select visit time"
-                 format="HH:mm"
-                 minuteStep={15}
-                 defaultValue={dayjs('11:00', 'HH:mm')}
-                 onChange={(time) => setVisitTime(time ? time.format('HH:mm') : '11:00')}
-                 disabledHours={() => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 18, 19, 20, 21, 22, 23]}
-                 hideDisabledOptions={true}
-               />
-             </div>
-               </div>
-             )}
-             
-             {pendingAction === 'apply-now' && (
-               <div style={{ marginBottom: 16 }}>
-                 <Text>Click "Fill Application" to proceed with the application process for this apartment.</Text>
-               </div>
-             )}
-           </div>
-         )}
-       </Modal>
+
      </div>
    );
  };

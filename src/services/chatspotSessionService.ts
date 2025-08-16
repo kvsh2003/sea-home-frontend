@@ -2,6 +2,7 @@ import axios from 'axios';
 import { API_BASE_URL } from '../config/api';
 
 const CHATSPOT_API_URL = `${API_BASE_URL}/chatspot`;
+const CHATSPOT_AUTH_API_URL = `${API_BASE_URL}/chatspot-auth`;
 const TOKEN_KEY = 'chatspot_session_token';
 
 export class ChatSpotSessionService {
@@ -54,7 +55,7 @@ export class ChatSpotSessionService {
   // Login with credentials
   static async login(credentials: { email: string; password: string }) {
     try {
-      const response = await axios.post(`${CHATSPOT_API_URL}/auth/login`, credentials);
+      const response = await axios.post(`${CHATSPOT_AUTH_API_URL}/login`, credentials);
       const { token } = response.data.data;
       this.setSessionToken(token);
       return response.data;
@@ -66,7 +67,7 @@ export class ChatSpotSessionService {
   // Login with main SeaHome credentials
   static async loginWithMainCredentials(credentials: { email: string; name: string }) {
     try {
-      const response = await axios.post(`${CHATSPOT_API_URL}/auth/login-main`, credentials);
+      const response = await axios.post(`${CHATSPOT_AUTH_API_URL}/login-main`, credentials);
       const { token } = response.data.data;
       this.setSessionToken(token);
       return response.data;
@@ -78,7 +79,7 @@ export class ChatSpotSessionService {
   // Register new user
   static async register(userData: { email: string; name: string; password: string }) {
     try {
-      const response = await axios.post(`${CHATSPOT_API_URL}/auth/register`, userData);
+      const response = await axios.post(`${CHATSPOT_AUTH_API_URL}/register`, userData);
       const { token } = response.data.data;
       this.setSessionToken(token);
       return response.data;
@@ -91,7 +92,7 @@ export class ChatSpotSessionService {
   static async logout() {
     try {
       const authInstance = this.createAuthInstance();
-      await authInstance.post('/auth/logout');
+      await authInstance.post(`${CHATSPOT_AUTH_API_URL}/logout`);
       this.clearSessionToken();
     } catch (error) {
       // Even if logout fails, clear the token locally

@@ -1,3 +1,5 @@
+import { API_BASE_URL } from '../config/api';
+
 class NotificationService {
   private getAuthHeaders() {
     const token = localStorage.getItem('seahome_token');
@@ -15,7 +17,7 @@ class NotificationService {
       params.append('page', page.toString());
       params.append('limit', limit.toString());
 
-      const response = await fetch(`http://localhost:5000/api/notifications/my-notifications?${params}`, {
+      const response = await fetch(`${API_BASE_URL}/notifications/my-notifications?${params}`, {
         method: 'GET',
         headers: this.getAuthHeaders(),
       });
@@ -33,7 +35,7 @@ class NotificationService {
 
   async markAsRead(notificationId: string) {
     try {
-      const response = await fetch(`http://localhost:5000/api/notifications/${notificationId}/read`, {
+      const response = await fetch(`${API_BASE_URL}/notifications/${notificationId}/read`, {
         method: 'PUT',
         headers: this.getAuthHeaders(),
       });
@@ -51,7 +53,7 @@ class NotificationService {
 
   async markAllAsRead() {
     try {
-      const response = await fetch('http://localhost:5000/api/notifications/mark-all-read', {
+      const response = await fetch(`${API_BASE_URL}/notifications/mark-all-read`, {
         method: 'PUT',
         headers: this.getAuthHeaders(),
       });
@@ -69,7 +71,7 @@ class NotificationService {
 
   async deleteNotification(notificationId: string) {
     try {
-      const response = await fetch(`http://localhost:5000/api/notifications/${notificationId}`, {
+      const response = await fetch(`${API_BASE_URL}/notifications/${notificationId}`, {
         method: 'DELETE',
         headers: this.getAuthHeaders(),
       });
@@ -87,7 +89,7 @@ class NotificationService {
 
   async getNotificationStats() {
     try {
-      const response = await fetch('http://localhost:5000/api/notifications/stats', {
+      const response = await fetch(`${API_BASE_URL}/notifications/stats`, {
         method: 'GET',
         headers: this.getAuthHeaders(),
       });

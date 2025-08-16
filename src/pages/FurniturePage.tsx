@@ -33,6 +33,7 @@ import {
 import { Link } from 'react-router-dom';
 import Footer from '../components/Footer';
 import { furnitureService, Furniture, FURNITURE_CATEGORIES } from '../services/furnitureService';
+import { useCart } from '../contexts/CartContext';
 
 const { Title, Text, Paragraph } = Typography;
 const { Option } = Select;
@@ -53,10 +54,40 @@ const FurniturePage: React.FC = () => {
     total: 0
   });
 
+  const { addItem, toggleCart, getTotalItems } = useCart();
+
   // Load furniture data
   useEffect(() => {
     loadFurniture();
   }, [activeTab, selectedCategory, sortBy, sortOrder, pagination.current, pagination.pageSize]);
+
+  // Listen for new furniture added
+  useEffect(() => {
+    const handleNewFurniture = (event: MessageEvent) => {
+      if (event.data.type === 'NEW_FURNITURE_ADDED') {
+        message.success('New furniture added! Refreshing list...');
+        loadFurniture();
+      }
+    };
+
+    // Check for new furniture in localStorage on page focus
+    const handleFocus = () => {
+      const newFurniture = localStorage.getItem('newFurniture');
+      if (newFurniture) {
+        localStorage.removeItem('newFurniture');
+        message.success('New furniture detected! Refreshing list...');
+        loadFurniture();
+      }
+    };
+
+    window.addEventListener('message', handleNewFurniture);
+    window.addEventListener('focus', handleFocus);
+
+    return () => {
+      window.removeEventListener('message', handleNewFurniture);
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, []);
 
   const loadFurniture = async () => {
     try {
@@ -70,7 +101,7 @@ const FurniturePage: React.FC = () => {
       };
 
       // Apply tab filters
-      if (activeTab === 'new') filters.isNew = true;
+      if (activeTab === 'new') filters.isNewProduct = true;
       if (activeTab === 'featured') filters.isFeatured = true;
       if (activeTab === 'bestseller') filters.isBestSeller = true;
 
@@ -102,6 +133,16 @@ const FurniturePage: React.FC = () => {
   };
 
   const handleAddToCart = (product: Furniture) => {
+    addItem({
+      _id: product._id,
+      name: product.name,
+      price: product.price,
+      thumbnail: product.thumbnail,
+      vendor: {
+        companyName: product.vendor?.companyName || 'Unknown Vendor',
+        email: product.vendor?.email || ''
+      }
+    });
     message.success(`${product.name} added to cart!`);
   };
 
@@ -146,44 +187,72 @@ const FurniturePage: React.FC = () => {
 
   return (
     <div style={{ backgroundColor: '#fafafa' }}>
-      {/* Hero Section */}
-      <div style={{
-        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-        padding: '80px 0',
-        textAlign: 'center'
-      }}>
-        <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '0 24px' }}>
-          <Title level={1} style={{ color: 'white', fontSize: '48px', marginBottom: '16px' }}>
-            Premium Furniture Collection
-          </Title>
-          <Paragraph style={{ 
-            color: 'rgba(255, 255, 255, 0.9)', 
-            fontSize: '20px',
-            maxWidth: '600px',
-            margin: '0 auto 32px auto'
-          }}>
-            Discover high-quality furniture pieces perfect for Japanese apartments and modern living spaces.
-          </Paragraph>
-          
-          <div style={{ maxWidth: '500px', margin: '0 auto' }}>
-            <Search
-              placeholder="Search for furniture..."
-              allowClear
-              enterButton={<SearchOutlined />}
-              size="large"
-              onSearch={handleSearch}
-              style={{ borderRadius: '8px' }}
-            />
-          </div>
-        </div>
-      </div>
+             {/* Hero Section */}
+       <div style={{
+         background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+         padding: '80px 0',
+         textAlign: 'center',
+         position: 'relative'
+       }}>
+         {/* Cart Button - Top Right Corner */}
+         <div style={{
+           position: 'absolute',
+           top: '20px',
+           right: '20px',
+           zIndex: 10
+         }}>
+           <Button
+             type="primary"
+             size="large"
+             icon={<ShoppingCartOutlined />}
+             onClick={toggleCart}
+             style={{
+               background: 'rgba(255, 255, 255, 0.2)',
+               border: '2px solid white',
+               borderRadius: '8px',
+               color: 'white',
+               backdropFilter: 'blur(10px)',
+               boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)'
+             }}
+           >
+             Cart ({getTotalItems()})
+           </Button>
+         </div>
+         
+         <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '0 24px' }}>
+           <Title level={1} style={{ color: 'white', fontSize: '48px', marginBottom: '16px' }}>
+             Premium Furniture Collection
+           </Title>
+           <Paragraph style={{ 
+             color: 'rgba(255, 255, 255, 0.9)', 
+             fontSize: '20px',
+             maxWidth: '600px',
+             margin: '0 auto 32px auto'
+           }}>
+             Discover high-quality furniture pieces perfect for Japanese apartments and modern living spaces.
+           </Paragraph>
+           
+           <div style={{ maxWidth: '500px', margin: '0 auto' }}>
+             <Search
+               placeholder="Search for furniture..."
+               allowClear
+               enterButton={<SearchOutlined />}
+               size="large"
+               onSearch={handleSearch}
+               style={{ borderRadius: '8px' }}
+             />
+           </div>
+         </div>
+       </div>
 
       {/* Main Content */}
       <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '40px 24px' }}>
         
-        {/* Filters Section */}
-        <Card style={{ marginBottom: '24px' }}>
-          <Row gutter={[16, 16]} align="middle">
+                 {/* Filters Section */}
+         <Card style={{ marginBottom: '24px' }}>
+           <Row gutter={[16, 16]} align="middle" justify="space-between">
+             <Col xs={24} sm={16}>
+               <Row gutter={[16, 16]} align="middle">
             <Col xs={24} sm={8} md={6}>
               <Text strong>Category:</Text>
               <Select
@@ -231,23 +300,42 @@ const FurniturePage: React.FC = () => {
               </Select>
             </Col>
             
-            <Col xs={24} md={6}>
-              <Text strong>Price Range: ¥{priceRange[0].toLocaleString()} - ¥{priceRange[1].toLocaleString()}</Text>
-              <Slider
-                range
-                min={0}
-                max={100000}
-                step={1000}
-                value={priceRange}
-                onChange={(value) => setPriceRange(value as [number, number])}
-                onAfterChange={() => {
-                  setPagination(prev => ({ ...prev, current: 1 }));
-                  loadFurniture();
-                }}
-                style={{ marginTop: '8px' }}
-              />
-            </Col>
-          </Row>
+                         <Col xs={24} md={6}>
+               <Text strong>Price Range: ¥{priceRange[0].toLocaleString()} - ¥{priceRange[1].toLocaleString()}</Text>
+               <Slider
+                 range
+                 min={0}
+                 max={100000}
+                 step={1000}
+                 value={priceRange}
+                 onChange={(value) => setPriceRange(value as [number, number])}
+                 onAfterChange={() => {
+                   setPagination(prev => ({ ...prev, current: 1 }));
+                   loadFurniture();
+                 }}
+                 style={{ marginTop: '8px' }}
+               />
+             </Col>
+               </Row>
+             </Col>
+             
+             <Col xs={24} sm={8}>
+               <Button
+                 type="primary"
+                 icon={<ShoppingCartOutlined />}
+                 onClick={toggleCart}
+                 size="large"
+                 style={{
+                   background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                   border: 'none',
+                   borderRadius: '8px',
+                   width: '100%'
+                 }}
+               >
+                 Cart ({getTotalItems()})
+               </Button>
+             </Col>
+           </Row>
         </Card>
 
         {/* Tabs */}
@@ -314,13 +402,13 @@ const FurniturePage: React.FC = () => {
                         />
                         {/* Status badges */}
                         <div style={{ position: 'absolute', top: '8px', left: '8px' }}>
-                          {product.isNew && (
-                            <Tag color="green" style={{ margin: 0, marginBottom: '4px', display: 'block' }}>
-                              NEW
-                            </Tag>
-                          )}
+                                                   {product.isNewProduct && (
+                           <Tag color="green" style={{ margin: '0 0 4px 0', display: 'block' }}>
+                             NEW
+                           </Tag>
+                         )}
                           {product.isFeatured && (
-                            <Tag color="gold" style={{ margin: 0, marginBottom: '4px', display: 'block' }}>
+                            <Tag color="gold" style={{ margin: '0 0 4px 0', display: 'block' }}>
                               FEATURED
                             </Tag>
                           )}
@@ -331,17 +419,19 @@ const FurniturePage: React.FC = () => {
                           )}
                         </div>
                         
-                        {/* Discount badge */}
-                        {product.originalPrice > product.currentPrice && (
-                          <div style={{ position: 'absolute', top: '8px', right: '8px' }}>
-                            <Tag color="volcano">
-                              {Math.round((1 - product.currentPrice / product.originalPrice) * 100)}% OFF
-                            </Tag>
-                          </div>
-                        )}
+                        {/* Price badge */}
+                        <div style={{ position: 'absolute', top: '8px', right: '8px' }}>
+                          <Tag color="green">
+                            NEW
+                          </Tag>
+                        </div>
                       </div>
                     }
-                    bodyStyle={{ padding: '16px' }}
+                    styles={{
+              body: {
+                padding: '16px'
+              }
+            }}
                   >
                     <div style={{ marginBottom: '8px' }}>
                       <Tag color="blue" style={{ fontSize: '10px' }}>
@@ -373,13 +463,8 @@ const FurniturePage: React.FC = () => {
                     <div style={{ marginBottom: '12px' }}>
                       <Space align="baseline">
                         <Text strong style={{ fontSize: '18px', color: '#ff6b35' }}>
-                          ¥{product.currentPrice.toLocaleString()}
+                          ¥{product.price.toLocaleString()}
                         </Text>
-                        {product.originalPrice > product.currentPrice && (
-                          <Text delete type="secondary" style={{ fontSize: '14px' }}>
-                            ¥{product.originalPrice.toLocaleString()}
-                          </Text>
-                        )}
                       </Space>
                     </div>
 
@@ -491,9 +576,9 @@ const FurniturePage: React.FC = () => {
         </div>
       </div>
       
-      <Footer />
-    </div>
-  );
-};
+             <Footer />
+     </div>
+   );
+ };
 
 export default FurniturePage;

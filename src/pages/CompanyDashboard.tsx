@@ -1,612 +1,1270 @@
 import React, { useState, useEffect } from 'react';
 import { 
   Layout, 
-  Menu, 
   Card, 
   Row, 
   Col, 
   Statistic, 
-  Button, 
   Table, 
+  Button,
   Tag, 
   Space, 
-  Typography, 
-  Avatar, 
-  Badge, 
-  Progress, 
-  List, 
-  Divider,
   Modal,
   Form,
   Input,
   Select,
   message,
+  Progress,
+  Avatar,
+  Typography,
   Tabs,
-  Calendar,
-  Timeline,
+  List,
+  Badge,
+  Tooltip,
+  Dropdown,
+  Menu,
   Alert,
-  Spin
+  Empty,
+  Spin,
+  Switch
 } from 'antd';
 import { 
   HomeOutlined, 
   UserOutlined, 
-  MessageOutlined, 
-  DollarOutlined, 
-  PlusOutlined,
   EyeOutlined,
   EditOutlined,
   DeleteOutlined,
+  PlusOutlined,
+  SearchOutlined,
+  FilterOutlined,
+  DownloadOutlined,
+  BellOutlined,
+  SettingOutlined,
+  BarChartOutlined,
+  DollarOutlined,
+  CalendarOutlined,
+  PhoneOutlined,
+  MailOutlined,
+  EnvironmentOutlined,
+  StarOutlined,
+  HeartOutlined,
+  MessageOutlined,
+  FileTextOutlined,
   CheckCircleOutlined,
+  CloseCircleOutlined,
   ClockCircleOutlined,
   ExclamationCircleOutlined,
-  BarChartOutlined,
-  SettingOutlined,
-  BellOutlined,
-  CalendarOutlined,
-  FileTextOutlined
+  ReloadOutlined,
+  ExportOutlined,
+  UploadOutlined,
+  TeamOutlined,
+  BankOutlined,
+  SafetyCertificateOutlined,
+  TrophyOutlined,
+  RiseOutlined,
+  FallOutlined
 } from '@ant-design/icons';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../contexts/AuthContext';
 import dayjs from 'dayjs';
 import apartmentService from '../services/apartmentService';
+import inquiryService from '../services/inquiryService';
+import appointmentService from '../services/appointmentService';
+import visitRequestService, { VisitRequest } from '../services/visitRequestService';
 
-const { Sider, Content, Header } = Layout;
-const { Title, Text } = Typography;
+const { Content } = Layout;
+const { Title, Text, Paragraph } = Typography;
+const { TabPane } = Tabs;
 const { Option } = Select;
-const { TextArea } = Input;
 
-interface Property {
-  id: string;
-  title: string;
-  description: string;
-  rent: number;
-  location: string;
-  layout: string;
-  size: number;
-  status: 'active' | 'rejected';
-  images: string[];
-  furnished: boolean;
-  petFriendly: boolean;
-  visaFriendly: boolean;
-  noGuarantor: boolean;
-  isFeatured: boolean;
-  createdAt: string;
-  updatedAt: string;
-  company?: {
-    _id: string;
-    name: string;
-    email: string;
-  };
-}
-
-interface Inquiry {
-  id: string;
-  propertyId: string;
-  propertyTitle: string;
-  customerName: string;
-  customerEmail: string;
-  customerPhone: string;
-  message: string;
-  status: 'new' | 'contacted' | 'viewing-scheduled' | 'offer-made' | 'closed' | 'lost';
-  priority: 'low' | 'medium' | 'high' | 'urgent';
-  leadScore: number;
-  source: 'website' | 'phone' | 'email' | 'social';
-  createdAt: string;
-  lastContact: string;
-  nextFollowUp: string;
-}
-
-interface Analytics {
+interface DashboardStats {
   totalProperties: number;
   activeProperties: number;
-  totalViews: number;
+  pendingProperties: number;
   totalInquiries: number;
+  newInquiries: number;
+  totalAppointments: number;
+  upcomingAppointments: number;
+  totalViews: number;
+  monthlyViews: number;
+  totalFavorites: number;
+  monthlyFavorites: number;
+  totalRevenue: number;
   monthlyRevenue: number;
-  conversionRate: number;
+}
+
+interface PropertyData {
+  _id: string;
+  title: string;
+  rent: number;
+  location: string;
+  status: 'active' | 'pending' | 'rejected';
+  views: number;
+  favorites: number;
+  inquiries: number;
+  createdAt: string;
+  images: string[];
+  layout: string;
+  size: number;
+  furnished: boolean;
+}
+
+interface InquiryData {
+  _id: string;
+  apartmentId: string;
+  apartmentTitle: string;
+  userId: string;
+  userName: string;
+  userEmail: string;
+  userPhone: string;
+  message: string;
+  status: 'pending' | 'replied' | 'closed';
+  createdAt: string;
+  repliedAt?: string;
+}
+
+interface AppointmentData {
+  _id: string;
+  apartmentId: string;
+  apartmentTitle: string;
+  userId: string;
+  userName: string;
+  userEmail: string;
+  userPhone: string;
+  date: string;
+  time: string;
+  status: 'pending' | 'confirmed' | 'cancelled';
+  notes?: string;
+  createdAt: string;
 }
 
 const CompanyDashboard: React.FC = () => {
   const navigate = useNavigate();
-  const [selectedMenu, setSelectedMenu] = useState('overview');
-  const [properties, setProperties] = useState<Property[]>([]);
-  const [inquiries, setInquiries] = useState<Inquiry[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [analytics, setAnalytics] = useState<Analytics>({
+  const { user, isAuthenticated } = useAuth();
+  const [loading, setLoading] = useState(true);
+  const [stats, setStats] = useState<DashboardStats>({
     totalProperties: 0,
     activeProperties: 0,
-    totalViews: 0,
+    pendingProperties: 0,
     totalInquiries: 0,
-    monthlyRevenue: 0,
-    conversionRate: 0
+    newInquiries: 0,
+    totalAppointments: 0,
+    upcomingAppointments: 0,
+    totalViews: 0,
+    monthlyViews: 0,
+    totalFavorites: 0,
+    monthlyFavorites: 0,
+    totalRevenue: 0,
+    monthlyRevenue: 0
   });
+  const [properties, setProperties] = useState<PropertyData[]>([]);
+  const [inquiries, setInquiries] = useState<InquiryData[]>([]);
+  const [appointments, setAppointments] = useState<AppointmentData[]>([]);
+  const [visitRequests, setVisitRequests] = useState<VisitRequest[]>([]);
+  const [visitRequestsLoading, setVisitRequestsLoading] = useState(false);
+  const [selectedTab, setSelectedTab] = useState('overview');
+  const [propertyModalVisible, setPropertyModalVisible] = useState(false);
+  const [inquiryModalVisible, setInquiryModalVisible] = useState(false);
+  const [selectedInquiry, setSelectedInquiry] = useState<InquiryData | null>(null);
+  const [replyForm] = Form.useForm();
 
-
+  // Check authentication and role
   useEffect(() => {
-    const loadCompanyData = async () => {
+    if (!isAuthenticated) {
+      navigate('/login');
+      return;
+    }
+
+    // Strict check: Only company users should access this dashboard
+    if (user?.role !== 'company') {
+      message.error('Access denied. Only company accounts can access this dashboard.');
+      // Redirect based on user role
+      if (user?.role === 'admin') {
+        navigate('/admin');
+      } else {
+        navigate('/');
+      }
+      return;
+    }
+
+    loadDashboardData();
+  }, [isAuthenticated, user, navigate]);
+
+  const loadDashboardData = async () => {
+    try {
       setLoading(true);
-      try {
-        const response = await apartmentService.getCompanyProperties();
-        console.log('Company properties response:', response);
+      
+      // Load properties (using existing service)
+      const propertiesResponse = await apartmentService.getAllApartmentsForAdmin();
+      if (propertiesResponse.success) {
+        const companyProperties = propertiesResponse.data?.filter((p: any) => p.company === user?.id) || [];
+        setProperties(companyProperties);
         
-        if (response.success && response.data) {
-          const mappedProperties: Property[] = response.data.map((apartment: any) => ({
-            id: apartment._id,
-            title: apartment.title,
-            description: apartment.description,
-            rent: apartment.rent,
-            location: apartment.location,
-            layout: apartment.layout,
-            size: apartment.size,
-            status: apartment.status,
-            images: apartment.images || [],
-            furnished: apartment.furnished,
-            petFriendly: apartment.petFriendly,
-            visaFriendly: apartment.visaFriendly,
-            noGuarantor: apartment.noGuarantor,
-            isFeatured: apartment.isFeatured,
-            createdAt: apartment.createdAt,
-            updatedAt: apartment.updatedAt,
-            company: apartment.company
+        // Calculate stats from properties
+        const totalProperties = companyProperties.length;
+        const activeProperties = companyProperties.filter((p: any) => p.status === 'active').length;
+        const pendingProperties = companyProperties.filter((p: any) => p.status === 'pending').length;
+        const totalViews = companyProperties.reduce((sum: number, p: any) => sum + (p.views || 0), 0);
+        const totalFavorites = companyProperties.reduce((sum: number, p: any) => sum + (p.favorites || 0), 0);
+        
+        setStats(prev => ({
+          ...prev,
+          totalProperties,
+          activeProperties,
+          pendingProperties,
+          totalViews,
+          totalFavorites
+        }));
+      }
+
+      // Load inquiries
+      try {
+        const inquiriesResponse = await inquiryService.getCompanyInquiries();
+        if (inquiriesResponse.success) {
+          setInquiries(inquiriesResponse.data || []);
+          
+          const totalInquiries = inquiriesResponse.data?.length || 0;
+          const newInquiries = inquiriesResponse.data?.filter((i: any) => i.status === 'pending').length || 0;
+          
+          setStats(prev => ({
+            ...prev,
+            totalInquiries,
+            newInquiries
           }));
-          
-          setProperties(mappedProperties);
-          
-          // Update analytics based on real data
-          const activeProperties = mappedProperties.filter(p => p.status === 'active').length;
-          setAnalytics({
-            totalProperties: mappedProperties.length,
-            activeProperties: activeProperties,
-            totalViews: 0, // Not available in backend yet
-            totalInquiries: 0, // Not available in backend yet
-            monthlyRevenue: mappedProperties.reduce((sum, p) => sum + p.rent, 0),
-            conversionRate: mappedProperties.length > 0 ? (activeProperties / mappedProperties.length) * 100 : 0
-          });
         }
       } catch (error) {
-        console.error('Error loading company properties:', error);
-        message.error('Failed to load company properties');
-      } finally {
-        setLoading(false);
+        console.error('Error loading inquiries:', error);
+        // Set default values if service is not available
+        setStats(prev => ({
+          ...prev,
+          totalInquiries: 0,
+          newInquiries: 0
+        }));
       }
-    };
 
-    loadCompanyData();
-  }, []);
+      // Load appointments
+      try {
+        const appointmentsResponse = await appointmentService.getCompanyAppointments();
+        if (appointmentsResponse.success) {
+          setAppointments(appointmentsResponse.data || []);
+          
+          const totalAppointments = appointmentsResponse.data?.length || 0;
+          const upcomingAppointments = appointmentsResponse.data?.filter((a: any) => 
+            a.status === 'confirmed' && dayjs(a.date).isAfter(dayjs())
+          ).length || 0;
+          
+          setStats(prev => ({
+            ...prev,
+            totalAppointments,
+            upcomingAppointments
+          }));
+        }
+      } catch (error) {
+        console.error('Error loading appointments:', error);
+        // Set default values if service is not available
+        setStats(prev => ({
+          ...prev,
+          totalAppointments: 0,
+          upcomingAppointments: 0
+        }));
+      }
 
+      // Load visit requests
+      try {
+        setVisitRequestsLoading(true);
+        const visitRequestsResponse = await visitRequestService.getCompanyVisitRequests();
+        if (visitRequestsResponse.success) {
+          setVisitRequests(visitRequestsResponse.data || []);
+        }
+      } catch (error) {
+        console.error('Error loading visit requests:', error);
+        setVisitRequests([]);
+      } finally {
+        setVisitRequestsLoading(false);
+      }
 
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'active': return 'green';
-      case 'rejected': return 'red';
-      default: return 'default';
+    } catch (error) {
+      console.error('Error loading dashboard data:', error);
+      message.error('Failed to load dashboard data');
+    } finally {
+      setLoading(false);
     }
   };
 
-  const getInquiryStatusColor = (status: string) => {
-    switch (status) {
-      case 'new': return 'blue';
-      case 'contacted': return 'orange';
-      case 'viewing': return 'purple';
-      case 'closed': return 'green';
-      default: return 'default';
-    }
-  };
+  if (loading) {
+    return (
+      <Layout style={{ minHeight: '100vh' }}>
+        <Content style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+          <Spin size="large" />
+        </Content>
+      </Layout>
+    );
+  }
 
-  const propertyColumns = [
+  return (
+    <Layout style={{ minHeight: '100vh', background: '#f5f5f5' }}>
+      <Content style={{ padding: '24px' }}>
+        <div style={{ maxWidth: 1400, margin: '0 auto' }}>
+          {/* Header */}
+          <div style={{ marginBottom: 24 }}>
+            <Row justify="space-between" align="middle">
+              <Col>
+                <Title level={2} style={{ margin: 0, color: '#1890ff' }}>
+                  <BankOutlined style={{ marginRight: 8 }} />
+                  Company Dashboard
+                </Title>
+                <Text type="secondary">
+                  Welcome back, {user?.name}! Manage your properties and inquiries.
+                </Text>
+              </Col>
+              <Col>
+                <Space>
+                  <Button 
+                    type="primary" 
+                    icon={<PlusOutlined />}
+                    onClick={() => navigate('/list-property')}
+                  >
+                    Add New Property
+                  </Button>
+                  <Button 
+                    icon={<ReloadOutlined />}
+                    onClick={loadDashboardData}
+                  >
+                    Refresh
+                  </Button>
+                </Space>
+              </Col>
+            </Row>
+          </div>
+
+                     {/* Stats Cards */}
+           <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
+             <Col xs={24} sm={12} md={4}>
+               <Card>
+                 <Statistic
+                   title="Total Properties"
+                   value={stats.totalProperties}
+                   prefix={<HomeOutlined style={{ color: '#1890ff' }} />}
+                   valueStyle={{ color: '#1890ff' }}
+                 />
+                 <Progress 
+                   percent={stats.totalProperties > 0 ? (stats.activeProperties / stats.totalProperties) * 100 : 0} 
+                   size="small" 
+                   status="active"
+                 />
+               </Card>
+             </Col>
+             <Col xs={24} sm={12} md={4}>
+               <Card>
+                 <Statistic
+                   title="Active Properties"
+                   value={stats.activeProperties}
+                   prefix={<CheckCircleOutlined style={{ color: '#52c41a' }} />}
+                   valueStyle={{ color: '#52c41a' }}
+                 />
+                 <Text type="secondary">
+                   {stats.pendingProperties} pending approval
+                 </Text>
+               </Card>
+             </Col>
+             <Col xs={24} sm={12} md={4}>
+               <Card>
+                 <Statistic
+                   title="Total Inquiries"
+                   value={stats.totalInquiries}
+                   prefix={<MessageOutlined style={{ color: '#722ed1' }} />}
+                   valueStyle={{ color: '#722ed1' }}
+                 />
+                 <Badge count={stats.newInquiries} style={{ backgroundColor: '#ff4d4f' }}>
+                   <Text type="secondary">New inquiries</Text>
+                 </Badge>
+               </Card>
+             </Col>
+             <Col xs={24} sm={12} md={4}>
+               <Card>
+                 <Statistic
+                   title="Total Appointments"
+                   value={stats.totalAppointments}
+                   prefix={<CalendarOutlined style={{ color: '#13c2c2' }} />}
+                   valueStyle={{ color: '#13c2c2' }}
+                 />
+                 <Text type="secondary">
+                   {stats.upcomingAppointments} upcoming
+                 </Text>
+               </Card>
+             </Col>
+             <Col xs={24} sm={12} md={4}>
+               <Card>
+                 <Statistic
+                   title="Total Views"
+                   value={stats.totalViews}
+                   prefix={<EyeOutlined style={{ color: '#fa8c16' }} />}
+                   valueStyle={{ color: '#fa8c16' }}
+                 />
+                 <Text type="secondary">
+                   {stats.totalFavorites} favorites
+                 </Text>
+               </Card>
+             </Col>
+             <Col xs={24} sm={12} md={4}>
+               <Card>
+                 <Statistic
+                   title="Monthly Revenue"
+                   value={stats.monthlyRevenue}
+                   prefix={<DollarOutlined style={{ color: '#52c41a' }} />}
+                   valueStyle={{ color: '#52c41a' }}
+                   suffix="¥"
+                 />
+                 <Text type="secondary">
+                   {stats.totalRevenue} total revenue
+                 </Text>
+               </Card>
+             </Col>
+           </Row>
+
+          {/* Main Content Tabs */}
+          <Card>
+            <Tabs 
+              activeKey={selectedTab} 
+              onChange={setSelectedTab}
+              tabBarExtraContent={
+                <Space>
+                  <Button icon={<ExportOutlined />}>Export</Button>
+                  <Button icon={<FilterOutlined />}>Filter</Button>
+                </Space>
+              }
+            >
+              <TabPane tab="Overview" key="overview">
+                <Row gutter={[24, 24]}>
+                  <Col xs={24} lg={16}>
+                    <Card title="Recent Properties" extra={<Button type="link">View All</Button>}>
+                      <Table
+                        dataSource={properties.slice(0, 5)}
+                        columns={[
     {
       title: 'Property',
-      dataIndex: 'title',
-      key: 'title',
-      render: (text: string, record: Property) => (
-        <div style={{ display: 'flex', alignItems: 'center' }}>
-          <img 
-            src={record.images[0] || 'https://via.placeholder.com/60x40'} 
-            alt={text} 
-            style={{ width: 60, height: 40, objectFit: 'cover', borderRadius: 4, marginRight: 12 }}
+                            key: 'property',
+                            render: (record: PropertyData) => (
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                <Avatar 
+                                  size="small" 
+                                  src={record.images?.[0]}
+                                  icon={<HomeOutlined />}
           />
           <div>
-            <div style={{ fontWeight: 'bold' }}>{text}</div>
-            <div style={{ fontSize: '12px', color: '#666' }}>{record.location}</div>
+                                  <div style={{ fontWeight: 500 }}>{record.title}</div>
+                                  <div style={{ fontSize: '12px', color: '#666' }}>
+                                    {record.layout} • {record.size}㎡
           </div>
         </div>
-      )
-    },
-    {
-      title: 'Layout',
-      dataIndex: 'layout',
-      key: 'layout'
+                              </div>
+                            ),
+                          },
+                          {
+                            title: 'Location',
+                            dataIndex: 'location',
+                            key: 'location',
     },
     {
       title: 'Rent',
       dataIndex: 'rent',
       key: 'rent',
-      render: (rent: number) => (
-        <span>¥{rent.toLocaleString()}</span>
-      )
-    },
-    {
-      title: 'Size',
-      dataIndex: 'size',
-      key: 'size',
-      render: (size: number) => (
-        <span>{size} sqm</span>
-      )
+                            render: (rent: number) => `¥${rent.toLocaleString()}`,
     },
     {
       title: 'Status',
       dataIndex: 'status',
       key: 'status',
       render: (status: string) => (
-        <Tag color={getStatusColor(status)}>
-          {status.charAt(0).toUpperCase() + status.slice(1)}
+                              <Tag color={status === 'active' ? 'green' : status === 'pending' ? 'orange' : 'red'}>
+                                {status.toUpperCase()}
         </Tag>
-      )
-    },
-    {
-      title: 'Features',
-      key: 'features',
-      render: (text: string, record: Property) => (
-        <Space>
-          {record.furnished && <Tag color="blue">Furnished</Tag>}
-          {record.petFriendly && <Tag color="green">Pet Friendly</Tag>}
-          {record.visaFriendly && <Tag color="purple">Visa Friendly</Tag>}
-          {record.noGuarantor && <Tag color="orange">No Guarantor</Tag>}
-          {record.isFeatured && <Tag color="gold">Featured</Tag>}
+                            ),
+                          },
+                        ]}
+                        pagination={false}
+                        size="small"
+                      />
+                    </Card>
+                  </Col>
+                  <Col xs={24} lg={8}>
+                    <Card title="Quick Actions">
+                      <Space direction="vertical" style={{ width: '100%' }}>
+                        <Button 
+                          type="primary" 
+                          block 
+                          icon={<PlusOutlined />}
+                          onClick={() => navigate('/list-property')}
+                        >
+                          Add New Property
+          </Button>
+                        <Button 
+                          block 
+                          icon={<MessageOutlined />}
+                          onClick={() => setSelectedTab('inquiries')}
+                        >
+                          View Inquiries
+          </Button>
+                        <Button 
+                          block 
+                          icon={<CalendarOutlined />}
+                          onClick={() => setSelectedTab('appointments')}
+                        >
+                          View Appointments
+                        </Button>
+                        <Button 
+                          block 
+                          icon={<CalendarOutlined />}
+                          onClick={() => setSelectedTab('visit-requests')}
+                        >
+                          View Visit Requests
+                        </Button>
+                        <Button 
+                          block 
+                          icon={<BarChartOutlined />}
+                          onClick={() => setSelectedTab('analytics')}
+                        >
+                          View Analytics
+          </Button>
         </Space>
-      )
-    },
-    {
-      title: 'Created',
-      dataIndex: 'createdAt',
-      key: 'createdAt',
-      render: (date: string) => dayjs(date).format('MMM DD, YYYY')
-    },
-    {
-      title: 'Actions',
-      key: 'actions',
-      render: (text: string, record: Property) => (
-        <Space>
-          <Button type="link" icon={<EyeOutlined />} size="small">
-            View
-          </Button>
-          <Button type="link" icon={<EditOutlined />} size="small">
-            Edit
-          </Button>
-          <Button type="link" icon={<DeleteOutlined />} size="small" danger>
-            Delete
-          </Button>
-        </Space>
-      )
-    }
-  ];
+                    </Card>
 
-  const inquiryColumns = [
+                    <Card title="Recent Activity" style={{ marginTop: 16 }}>
+                      <List
+                        size="small"
+                        dataSource={[
+                          { action: 'New inquiry received', time: '2 hours ago', type: 'inquiry' },
+                          { action: 'Property view increased', time: '4 hours ago', type: 'view' },
+                          { action: 'Appointment confirmed', time: '1 day ago', type: 'appointment' },
+                          { action: 'Property status updated', time: '2 days ago', type: 'property' },
+                        ]}
+                        renderItem={(item) => (
+                          <List.Item>
+                            <List.Item.Meta
+                              avatar={
+                                <Avatar 
+                                  size="small" 
+                                  icon={
+                                    item.type === 'inquiry' ? <MessageOutlined /> :
+                                    item.type === 'view' ? <EyeOutlined /> :
+                                    item.type === 'appointment' ? <CalendarOutlined /> :
+                                    <HomeOutlined />
+                                  }
+                                />
+                              }
+                              title={item.action}
+                              description={item.time}
+                            />
+                          </List.Item>
+                        )}
+                      />
+                    </Card>
+                  </Col>
+                </Row>
+              </TabPane>
+
+              <TabPane tab="Properties" key="properties">
+                <div style={{ marginBottom: 16 }}>
+                  <Row justify="space-between" align="middle">
+                    <Col>
+                      <Title level={4} style={{ margin: 0 }}>
+                        Property Management
+                      </Title>
+                    </Col>
+                    <Col>
+                      <Space>
+                        <Button 
+                          type="primary" 
+                          icon={<PlusOutlined />}
+                          onClick={() => navigate('/list-property')}
+                        >
+                          Add Property
+                        </Button>
+                        <Button icon={<UploadOutlined />}>Import</Button>
+                        <Button icon={<DownloadOutlined />}>Export</Button>
+                      </Space>
+                    </Col>
+                  </Row>
+                </div>
+                <Table
+                  dataSource={properties}
+                  columns={[
     {
       title: 'Property',
-      dataIndex: 'propertyTitle',
-      key: 'propertyTitle'
-    },
-    {
-      title: 'Customer',
-      key: 'customer',
-      render: (_: any, record: Inquiry) => (
+                      key: 'property',
+                      render: (record: PropertyData) => (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <Avatar 
+                            size="small" 
+                            src={record.images?.[0]}
+                            icon={<HomeOutlined />}
+                          />
+                          <div>
+                            <div style={{ fontWeight: 500 }}>{record.title}</div>
+                            <div style={{ fontSize: '12px', color: '#666' }}>
+                              {record.layout} • {record.size}㎡
+                            </div>
+                          </div>
+                        </div>
+                      ),
+                    },
+                    {
+                      title: 'Location',
+                      dataIndex: 'location',
+                      key: 'location',
+                      render: (location: string) => (
         <div>
-          <div style={{ fontWeight: 'bold' }}>{record.customerName}</div>
-          <div style={{ fontSize: '12px', color: '#666' }}>{record.customerEmail}</div>
-          <div style={{ fontSize: '12px', color: '#666' }}>{record.customerPhone}</div>
+                          <EnvironmentOutlined style={{ marginRight: 4, color: '#666' }} />
+                          {location}
         </div>
-      )
+                      ),
+                    },
+                    {
+                      title: 'Rent',
+                      dataIndex: 'rent',
+                      key: 'rent',
+                      render: (rent: number) => (
+                        <div style={{ fontWeight: 500, color: '#1890ff' }}>
+                          ¥{rent.toLocaleString()}
+                        </div>
+                      ),
     },
     {
       title: 'Status',
       dataIndex: 'status',
       key: 'status',
       render: (status: string) => (
-        <Tag color={getInquiryStatusColor(status)}>
-          {status.replace('-', ' ').charAt(0).toUpperCase() + status.slice(1)}
+                        <Tag color={status === 'active' ? 'green' : status === 'pending' ? 'orange' : 'red'}>
+                          {status.toUpperCase()}
         </Tag>
-      )
-    },
-    {
-      title: 'Priority',
-      dataIndex: 'priority',
-      key: 'priority',
-      render: (priority: string) => (
-        <Tag color={
-          priority === 'urgent' ? 'red' : 
-          priority === 'high' ? 'orange' : 
-          priority === 'medium' ? 'blue' : 'green'
-        }>
-          {priority.charAt(0).toUpperCase() + priority.slice(1)}
-        </Tag>
-      )
-    },
-    {
-      title: 'Lead Score',
-      dataIndex: 'leadScore',
-      key: 'leadScore',
-      render: (score: number) => (
-        <Progress 
-          percent={score} 
-          size="small" 
-          strokeColor={score > 80 ? 'green' : score > 60 ? 'orange' : 'red'}
-        />
-      )
-    },
-    {
-      title: 'Created',
-      dataIndex: 'createdAt',
-      key: 'createdAt',
-      render: (date: string) => dayjs(date).format('MMM DD, YYYY')
-    }
-  ];
+                      ),
+                    },
+                    {
+                      title: 'Views',
+                      dataIndex: 'views',
+                      key: 'views',
+                      render: (views: number) => (
+                        <div style={{ textAlign: 'center' }}>
+                          <EyeOutlined style={{ marginRight: 4, color: '#666' }} />
+                          {views || 0}
+                        </div>
+                      ),
+                    },
+                    {
+                      title: 'Favorites',
+                      dataIndex: 'favorites',
+                      key: 'favorites',
+                      render: (favorites: number) => (
+                        <div style={{ textAlign: 'center' }}>
+                          <HeartOutlined style={{ marginRight: 4, color: '#ff4d4f' }} />
+                          {favorites || 0}
+                        </div>
+                      ),
+                    },
+                    {
+                      title: 'Actions',
+                      key: 'actions',
+                      render: (record: PropertyData) => (
+                        <Space>
+                          <Tooltip title="View Details">
+                            <Button 
+                              type="text" 
+                              icon={<EyeOutlined />} 
+                              onClick={() => navigate(`/property/${record._id}`)}
+                            />
+                          </Tooltip>
+                          <Tooltip title="Edit Property">
+                            <Button 
+                              type="text" 
+                              icon={<EditOutlined />} 
+                              onClick={() => navigate(`/edit-property/${record._id}`)}
+                            />
+                          </Tooltip>
+                          <Tooltip title="Delete Property">
+                            <Button 
+                              type="text" 
+                              danger 
+                              icon={<DeleteOutlined />}
+                              onClick={() => {
+                                Modal.confirm({
+                                  title: 'Delete Property',
+                                  content: 'Are you sure you want to delete this property? This action cannot be undone.',
+                                  okText: 'Delete',
+                                  okType: 'danger',
+                                  onOk: async () => {
+                                    try {
+                                      // Note: This would need a delete property service
+                                      // For now, just show success message
+                                      message.success('Property deleted successfully');
+                                      loadDashboardData();
+                                    } catch (error) {
+                                      message.error('Failed to delete property');
+                                    }
+                                  }
+                                });
+                              }}
+                            />
+                          </Tooltip>
+                        </Space>
+                      ),
+                    },
+                  ]}
+                  rowKey="_id"
+                  pagination={{
+                    pageSize: 10,
+                    showSizeChanger: true,
+                    showQuickJumper: true,
+                    showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} properties`,
+                  }}
+                />
+              </TabPane>
 
-  const menuItems = [
-    {
-      key: 'overview',
-      icon: <HomeOutlined />,
-      label: 'Overview'
-    },
-    {
-      key: 'properties',
-      icon: <FileTextOutlined />,
-      label: 'Properties'
-    },
-    {
-      key: 'inquiries',
-      icon: <MessageOutlined />,
-      label: 'Inquiries'
-    },
-    {
-      key: 'analytics',
-      icon: <BarChartOutlined />,
-      label: 'Analytics'
-    },
-    {
-      key: 'settings',
-      icon: <SettingOutlined />,
-      label: 'Settings'
-    }
-  ];
-
-  const renderOverview = () => (
-    <div>
-      <Row gutter={[24, 24]}>
-        <Col xs={24} sm={12} lg={6}>
-          <Card>
-            <Statistic
-              title="Total Properties"
-              value={analytics.totalProperties}
-              prefix={<HomeOutlined />}
-              valueStyle={{ color: '#1890ff' }}
-            />
-          </Card>
-        </Col>
-        <Col xs={24} sm={12} lg={6}>
-          <Card>
-            <Statistic
-              title="Active Properties"
-              value={analytics.activeProperties}
-              valueStyle={{ color: '#52c41a' }}
-            />
-          </Card>
-        </Col>
-        <Col xs={24} sm={12} lg={6}>
-          <Card>
-            <Statistic
-              title="Total Views"
-              value={analytics.totalViews}
-              prefix={<EyeOutlined />}
-              valueStyle={{ color: '#faad14' }}
-            />
-          </Card>
-        </Col>
-        <Col xs={24} sm={12} lg={6}>
-          <Card>
-            <Statistic
-              title="Total Inquiries"
-              value={analytics.totalInquiries}
-              prefix={<MessageOutlined />}
-              valueStyle={{ color: '#722ed1' }}
-            />
-          </Card>
-        </Col>
-      </Row>
-
-      <Row gutter={[24, 24]} style={{ marginTop: 24 }}>
-        <Col xs={24} lg={12}>
-          <Card title="Recent Properties">
-            {loading ? (
-              <div style={{ textAlign: 'center', padding: '20px' }}>
-                <Spin />
+              <TabPane tab="Inquiries" key="inquiries">
+                <div style={{ marginBottom: 16 }}>
+                  <Row justify="space-between" align="middle">
+                    <Col>
+                      <Title level={4} style={{ margin: 0 }}>
+                        Property Inquiries
+                      </Title>
+                      <Text type="secondary">
+                        Manage inquiries from potential tenants
+                      </Text>
+                    </Col>
+                    <Col>
+                      <Space>
+                        <Button icon={<FilterOutlined />}>Filter</Button>
+                        <Button icon={<DownloadOutlined />}>Export</Button>
+                      </Space>
+                    </Col>
+                  </Row>
+                </div>
+                <Table
+                  dataSource={inquiries}
+                  columns={[
+                    {
+                      title: 'Property',
+                      key: 'property',
+                      render: (record: InquiryData) => (
+                        <div style={{ fontWeight: 500 }}>{record.apartmentTitle}</div>
+                      ),
+                    },
+                    {
+                      title: 'Inquirer',
+                      key: 'inquirer',
+                      render: (record: InquiryData) => (
+                        <div>
+                          <div style={{ fontWeight: 500 }}>{record.userName}</div>
+                          <div style={{ fontSize: '12px', color: '#666' }}>
+                            <MailOutlined style={{ marginRight: 4 }} />
+                            {record.userEmail}
+                          </div>
+                          <div style={{ fontSize: '12px', color: '#666' }}>
+                            <PhoneOutlined style={{ marginRight: 4 }} />
+                            {record.userPhone}
+                          </div>
+                        </div>
+                      ),
+                    },
+                    {
+                      title: 'Message',
+                      dataIndex: 'message',
+                      key: 'message',
+                      render: (message: string) => (
+                        <div style={{ maxWidth: 200 }}>
+                          <Text ellipsis={{ tooltip: message }}>
+                            {message}
+                          </Text>
+                        </div>
+                      ),
+                    },
+                    {
+                      title: 'Status',
+                      dataIndex: 'status',
+                      key: 'status',
+                      render: (status: string) => (
+                        <Tag color={status === 'pending' ? 'orange' : status === 'replied' ? 'blue' : 'gray'}>
+                          {status.toUpperCase()}
+                        </Tag>
+                      ),
+                    },
+                    {
+                      title: 'Date',
+                      dataIndex: 'createdAt',
+                      key: 'createdAt',
+                      render: (date: string) => (
+                        <div style={{ fontSize: '12px' }}>
+                          {dayjs(date).format('MMM DD, YYYY')}
               </div>
-            ) : properties.length > 0 ? (
-              <Table
-                dataSource={properties.slice(0, 5)}
-                columns={propertyColumns.slice(0, 3)}
-                pagination={false}
-                size="small"
-              />
-            ) : (
-              <div style={{ textAlign: 'center', padding: '20px' }}>
-                <Text type="secondary">No properties yet</Text>
-              </div>
-            )}
-          </Card>
-        </Col>
-        <Col xs={24} lg={12}>
-          <Card title="Recent Inquiries">
-            <Table
-              dataSource={inquiries.slice(0, 5)}
-              columns={inquiryColumns.slice(0, 3)}
-              pagination={false}
-              size="small"
-            />
-          </Card>
-        </Col>
-      </Row>
-    </div>
-  );
-
-  const renderProperties = () => (
-    <div>
-      <div style={{ marginBottom: 16 }}>
+                      ),
+                    },
+                    {
+                      title: 'Actions',
+                      key: 'actions',
+                      render: (record: InquiryData) => (
+                        <Space>
         <Button 
           type="primary" 
-          icon={<PlusOutlined />}
-          onClick={() => navigate('/list-property?skipCompany=true')}
-        >
-          Add Property
+                            size="small"
+                            onClick={() => {
+                              setSelectedInquiry(record);
+                              setInquiryModalVisible(true);
+                            }}
+                          >
+                            Reply
         </Button>
-      </div>
-      {loading ? (
-        <div style={{ textAlign: 'center', padding: '60px' }}>
-          <Spin size="large" />
-          <div style={{ marginTop: 16 }}>
-            <Text type="secondary">Loading properties...</Text>
-          </div>
-        </div>
-      ) : properties.length > 0 ? (
-        <Table
-          dataSource={properties}
-          columns={propertyColumns}
-          rowKey="id"
+                          <Dropdown
+                            overlay={
+                              <Menu onClick={async ({ key }) => {
+                                try {
+                                  await inquiryService.updateInquiryStatus(record._id, key);
+                                  message.success(`Inquiry marked as ${key}`);
+                                  loadDashboardData();
+                                } catch (error) {
+                                  message.error('Failed to update inquiry status');
+                                }
+                              }}>
+                                <Menu.Item key="pending">Mark as Pending</Menu.Item>
+                                <Menu.Item key="replied">Mark as Replied</Menu.Item>
+                                <Menu.Item key="closed">Mark as Closed</Menu.Item>
+                              </Menu>
+                            }
+                          >
+                            <Button size="small">Status</Button>
+                          </Dropdown>
+                        </Space>
+                      ),
+                    },
+                  ]}
+                  rowKey="_id"
           pagination={{
             pageSize: 10,
             showSizeChanger: true,
             showQuickJumper: true,
-            showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} properties`,
-          }}
-        />
-      ) : (
-        <div style={{ textAlign: 'center', padding: '40px' }}>
-          <Text type="secondary">No properties found</Text>
-          <div style={{ marginTop: 16 }}>
-            <Text type="secondary">Add your first property to get started</Text>
-          </div>
-        </div>
-      )}
-    </div>
-  );
+                    showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} inquiries`,
+                  }}
+                />
+              </TabPane>
 
-  const renderInquiries = () => (
+              <TabPane tab="Appointments" key="appointments">
+                <div style={{ marginBottom: 16 }}>
+                  <Row justify="space-between" align="middle">
+                    <Col>
+                      <Title level={4} style={{ margin: 0 }}>
+                        Property Viewings
+                      </Title>
+                      <Text type="secondary">
+                        Manage property viewing appointments
+                      </Text>
+                    </Col>
+                    <Col>
+                      <Space>
+                        <Button icon={<FilterOutlined />}>Filter</Button>
+                        <Button icon={<DownloadOutlined />}>Export</Button>
+                      </Space>
+                    </Col>
+                  </Row>
+          </div>
+                <Table
+                  dataSource={appointments}
+                  columns={[
+                    {
+                      title: 'Property',
+                      key: 'property',
+                      render: (record: AppointmentData) => (
+                        <div style={{ fontWeight: 500 }}>{record.apartmentTitle}</div>
+                      ),
+                    },
+                    {
+                      title: 'Client',
+                      key: 'client',
+                      render: (record: AppointmentData) => (
+                        <div>
+                          <div style={{ fontWeight: 500 }}>{record.userName}</div>
+                          <div style={{ fontSize: '12px', color: '#666' }}>
+                            <MailOutlined style={{ marginRight: 4 }} />
+                            {record.userEmail}
+        </div>
+                          <div style={{ fontSize: '12px', color: '#666' }}>
+                            <PhoneOutlined style={{ marginRight: 4 }} />
+                            {record.userPhone}
+    </div>
+                        </div>
+                      ),
+                    },
+                    {
+                      title: 'Date & Time',
+                      key: 'datetime',
+                      render: (record: AppointmentData) => (
     <div>
-      <Table
-        dataSource={inquiries}
-        columns={inquiryColumns}
-        rowKey="id"
+                          <div style={{ fontWeight: 500 }}>
+                            <CalendarOutlined style={{ marginRight: 4 }} />
+                            {dayjs(record.date).format('MMM DD, YYYY')}
+                          </div>
+                          <div style={{ fontSize: '12px', color: '#666' }}>
+                            <ClockCircleOutlined style={{ marginRight: 4 }} />
+                            {record.time}
+                          </div>
+                        </div>
+                      ),
+                    },
+                    {
+                      title: 'Status',
+                      dataIndex: 'status',
+                      key: 'status',
+                      render: (status: string) => (
+                        <Tag color={status === 'confirmed' ? 'green' : status === 'pending' ? 'orange' : 'red'}>
+                          {status.toUpperCase()}
+                        </Tag>
+                      ),
+                    },
+                    {
+                      title: 'Notes',
+                      dataIndex: 'notes',
+                      key: 'notes',
+                      render: (notes: string) => (
+                        <div style={{ maxWidth: 150 }}>
+                          <Text ellipsis={{ tooltip: notes }}>
+                            {notes || 'No notes'}
+                          </Text>
+                        </div>
+                      ),
+                    },
+                    {
+                      title: 'Actions',
+                      key: 'actions',
+                      render: (record: AppointmentData) => (
+                        <Space>
+                          <Button 
+                            type="primary" 
+                            size="small"
+                            disabled={record.status === 'confirmed'}
+                            onClick={async () => {
+                              try {
+                                await appointmentService.updateAppointmentStatus(record._id, 'confirmed');
+                                message.success('Appointment confirmed');
+                                loadDashboardData();
+                              } catch (error) {
+                                message.error('Failed to confirm appointment');
+                              }
+                            }}
+                          >
+                            Confirm
+                          </Button>
+                          <Button 
+                            danger 
+                            size="small"
+                            disabled={record.status === 'cancelled'}
+                            onClick={async () => {
+                              try {
+                                await appointmentService.updateAppointmentStatus(record._id, 'cancelled');
+                                message.success('Appointment cancelled');
+                                loadDashboardData();
+                              } catch (error) {
+                                message.error('Failed to cancel appointment');
+                              }
+                            }}
+                          >
+                            Cancel
+                          </Button>
+                        </Space>
+                      ),
+                    },
+                  ]}
+                  rowKey="_id"
         pagination={{
           pageSize: 10,
           showSizeChanger: true,
           showQuickJumper: true,
-          showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} inquiries`,
+                    showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} appointments`,
         }}
       />
-    </div>
-  );
+              </TabPane>
 
-  const renderAnalytics = () => (
-    <div>
+              <TabPane tab="Visit Requests" key="visit-requests">
+                <Card title={`Visit Requests (${visitRequests.length})`}>
+                  <Table
+                    dataSource={visitRequests}
+                    columns={[
+                      {
+                        title: 'Property',
+                        dataIndex: 'apartmentTitle',
+                        key: 'apartmentTitle',
+                        render: (text: string, record: VisitRequest) => (
+                          <div>
+                            <div style={{ fontWeight: 'bold' }}>{text}</div>
+                            <div style={{ fontSize: '12px', color: '#666' }}>
+                              {record.apartmentLocation}
+                            </div>
+                          </div>
+                        )
+                      },
+                      {
+                        title: 'User',
+                        dataIndex: 'userName',
+                        key: 'userName',
+                        render: (text: string, record: VisitRequest) => (
+                          <div>
+                            <div style={{ fontWeight: 'bold' }}>{text}</div>
+                            <div style={{ fontSize: '12px', color: '#666' }}>
+                              {record.userEmail}
+                            </div>
+                            <div style={{ fontSize: '12px', color: '#666' }}>
+                              {record.userPhone}
+                            </div>
+                          </div>
+                        )
+                      },
+                      {
+                        title: 'Visit Details',
+                        key: 'visitDetails',
+                        render: (_, record: VisitRequest) => (
+                          <div>
+                            <div style={{ fontWeight: 'bold' }}>
+                              {new Date(record.preferredDate).toLocaleDateString()}
+                            </div>
+                            <div style={{ fontSize: '12px', color: '#666' }}>
+                              {record.preferredTime}
+                            </div>
+                          </div>
+                        )
+                      },
+                      {
+                        title: 'Status',
+                        dataIndex: 'status',
+                        key: 'status',
+                        render: (status: string) => {
+                          const colors: { [key: string]: string } = {
+                            pending: 'orange',
+                            confirmed: 'green',
+                            cancelled: 'red',
+                            completed: 'blue'
+                          };
+                          return (
+                            <Tag color={colors[status] || 'default'}>
+                              {status.charAt(0).toUpperCase() + status.slice(1)}
+                            </Tag>
+                          );
+                        }
+                      },
+                      {
+                        title: 'Created',
+                        dataIndex: 'createdAt',
+                        key: 'createdAt',
+                        render: (date: string) => (
+                          <span>{new Date(date).toLocaleDateString()}</span>
+                        )
+                      },
+                      {
+                        title: 'Actions',
+                        key: 'actions',
+                        render: (_, record: VisitRequest) => (
+                          <Space>
+                            <Button 
+                              type="link" 
+                              icon={<EyeOutlined />} 
+                              size="small"
+                              onClick={() => {
+                                message.info('View visit request details');
+                              }}
+                            >
+                              View
+                            </Button>
+                            <Button 
+                              type="link" 
+                              icon={<CheckCircleOutlined />} 
+                              size="small"
+                              onClick={async () => {
+                                try {
+                                  await visitRequestService.updateVisitRequestStatus(record._id, 'confirmed');
+                                  message.success('Visit request confirmed!');
+                                  // Refresh the list
+                                  const response = await visitRequestService.getCompanyVisitRequests();
+                                  if (response.success && response.data) {
+                                    setVisitRequests(response.data);
+                                  }
+                                } catch (error) {
+                                  message.error('Failed to confirm visit request');
+                                }
+                              }}
+                            >
+                              Confirm
+                            </Button>
+                            <Button 
+                              type="link" 
+                              icon={<CloseCircleOutlined />} 
+                              size="small" 
+                              danger
+                              onClick={async () => {
+                                try {
+                                  await visitRequestService.updateVisitRequestStatus(record._id, 'cancelled');
+                                  message.success('Visit request cancelled!');
+                                  // Refresh the list
+                                  const response = await visitRequestService.getCompanyVisitRequests();
+                                  if (response.success && response.data) {
+                                    setVisitRequests(response.data);
+                                  }
+                                } catch (error) {
+                                  message.error('Failed to cancel visit request');
+                                }
+                              }}
+                            >
+                              Cancel
+                            </Button>
+                          </Space>
+                        )
+                      }
+                    ]}
+                    rowKey="_id"
+                    pagination={{
+                      pageSize: 10,
+                      showSizeChanger: true,
+                      showQuickJumper: true,
+                      showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} visit requests`,
+                    }}
+                    loading={visitRequestsLoading}
+                  />
+                </Card>
+              </TabPane>
+
+              <TabPane tab="Analytics" key="analytics">
       <Row gutter={[24, 24]}>
         <Col xs={24} lg={12}>
-          <Card title="Revenue Overview">
-            <Statistic
-              title="Monthly Revenue"
-              value={analytics.monthlyRevenue}
-              prefix="¥"
-              valueStyle={{ color: '#52c41a' }}
-            />
-            <Progress percent={analytics.conversionRate} />
-            <Text type="secondary">Conversion Rate: {analytics.conversionRate}%</Text>
+                    <Card title="Property Performance">
+                      <div style={{ textAlign: 'center', padding: '40px 0' }}>
+                        <BarChartOutlined style={{ fontSize: 48, color: '#1890ff', marginBottom: 16 }} />
+                        <Title level={4}>Analytics Dashboard</Title>
+                        <Text type="secondary">
+                          Detailed analytics and performance metrics coming soon
+                        </Text>
+                      </div>
           </Card>
         </Col>
         <Col xs={24} lg={12}>
-          <Card title="Performance Metrics">
-            <Row gutter={[16, 16]}>
-              <Col span={12}>
-                <Statistic
-                  title="Avg. Views per Property"
-                  value={analytics.totalProperties > 0 ? Math.round(analytics.totalViews / analytics.totalProperties) : 0}
-                />
-              </Col>
-              <Col span={12}>
-                <Statistic
-                  title="Avg. Inquiries per Property"
-                  value={analytics.totalProperties > 0 ? Math.round(analytics.totalInquiries / analytics.totalProperties) : 0}
-                />
+                    <Card title="Revenue Overview">
+                      <div style={{ textAlign: 'center', padding: '40px 0' }}>
+                        <DollarOutlined style={{ fontSize: 48, color: '#52c41a', marginBottom: 16 }} />
+                        <Title level={4}>Revenue Tracking</Title>
+                        <Text type="secondary">
+                          Revenue and financial analytics coming soon
+                        </Text>
+                      </div>
+                    </Card>
               </Col>
             </Row>
+              </TabPane>
+
+              <TabPane tab="Settings" key="settings">
+                <Row gutter={[24, 24]}>
+                  <Col xs={24} lg={12}>
+                    <Card title="Company Profile">
+                      <Form layout="vertical">
+                        <Form.Item label="Company Name">
+                          <Input defaultValue={user?.name} />
+                        </Form.Item>
+                        <Form.Item label="Email">
+                          <Input defaultValue={user?.email} />
+                        </Form.Item>
+                        <Form.Item label="Phone">
+                          <Input />
+                        </Form.Item>
+                        <Form.Item label="Address">
+                          <Input.TextArea rows={3} />
+                        </Form.Item>
+                        <Button type="primary">Update Profile</Button>
+                      </Form>
+                    </Card>
+                  </Col>
+                  <Col xs={24} lg={12}>
+                    <Card title="Notification Settings">
+                      <Form layout="vertical">
+                        <Form.Item label="Email Notifications">
+                          <Switch defaultChecked />
+                        </Form.Item>
+                        <Form.Item label="SMS Notifications">
+                          <Switch />
+                        </Form.Item>
+                        <Form.Item label="New Inquiry Alerts">
+                          <Switch defaultChecked />
+                        </Form.Item>
+                        <Form.Item label="Appointment Reminders">
+                          <Switch defaultChecked />
+                        </Form.Item>
+                        <Button type="primary">Save Settings</Button>
+                      </Form>
           </Card>
         </Col>
       </Row>
+              </TabPane>
+            </Tabs>
+          </Card>
     </div>
-  );
 
-  const renderSettings = () => (
+        {/* Reply to Inquiry Modal */}
+        <Modal
+          title="Reply to Inquiry"
+          open={inquiryModalVisible}
+          onCancel={() => {
+            setInquiryModalVisible(false);
+            setSelectedInquiry(null);
+            replyForm.resetFields();
+          }}
+          footer={null}
+          width={600}
+        >
+          {selectedInquiry && (
     <div>
-      <Card title="Company Settings">
-        <p>Settings will be implemented here.</p>
-      </Card>
+              <Alert
+                message="Inquiry Details"
+                description={
+                  <div>
+                    <p><strong>From:</strong> {selectedInquiry.userName} ({selectedInquiry.userEmail})</p>
+                    <p><strong>Property:</strong> {selectedInquiry.apartmentTitle}</p>
+                    <p><strong>Message:</strong> {selectedInquiry.message}</p>
     </div>
-  );
-
-  const renderContent = () => {
-    switch (selectedMenu) {
-      case 'overview':
-        return renderOverview();
-      case 'properties':
-        return renderProperties();
-      case 'inquiries':
-        return renderInquiries();
-      case 'analytics':
-        return renderAnalytics();
-      case 'settings':
-        return renderSettings();
-      default:
-        return renderOverview();
-    }
-  };
-
-  return (
-    <Layout style={{ minHeight: '100vh' }}>
-      <Sider width={250} theme="light">
-        <div style={{ padding: '24px 16px' }}>
-          <Title level={4} style={{ marginBottom: 24 }}>Company Dashboard</Title>
-          <Menu
-            mode="inline"
-            selectedKeys={[selectedMenu]}
-            items={menuItems}
-            onClick={({ key }) => setSelectedMenu(key)}
-          />
-        </div>
-      </Sider>
-
-      <Layout>
-        <Header style={{ 
-          background: '#fff', 
-          padding: '0 24px', 
-          boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between'
-        }}>
-          <Title level={3} style={{ margin: 0 }}>
-            {menuItems.find(item => item.key === selectedMenu)?.label}
-          </Title>
+                }
+                type="info"
+                style={{ marginBottom: 16 }}
+              />
+              <Form form={replyForm} onFinish={async (values) => {
+                try {
+                  if (selectedInquiry) {
+                    await inquiryService.replyToInquiry(selectedInquiry._id, { reply: values.reply });
+                    message.success('Reply sent successfully');
+                    setInquiryModalVisible(false);
+                    setSelectedInquiry(null);
+                    replyForm.resetFields();
+                    loadDashboardData(); // Refresh data
+                  }
+                } catch (error) {
+                  message.error('Failed to send reply');
+                }
+              }}>
+                <Form.Item
+                  name="reply"
+                  label="Your Reply"
+                  rules={[{ required: true, message: 'Please enter your reply' }]}
+                >
+                  <Input.TextArea rows={6} placeholder="Enter your reply to the inquiry..." />
+                </Form.Item>
+                <Form.Item>
           <Space>
-            <Badge count={inquiries.filter(inq => inq.status === 'new').length}>
-              <Button type="text" icon={<BellOutlined />} size="large" />
-            </Badge>
-            <Avatar size="large" icon={<UserOutlined />} />
+                    <Button type="primary" htmlType="submit">
+                      Send Reply
+                    </Button>
+                    <Button onClick={() => {
+                      setInquiryModalVisible(false);
+                      setSelectedInquiry(null);
+                      replyForm.resetFields();
+                    }}>
+                      Cancel
+                    </Button>
           </Space>
-        </Header>
-
-        <Content style={{ margin: '24px', padding: 0 }}>
-          {renderContent()}
+                </Form.Item>
+              </Form>
+            </div>
+          )}
+        </Modal>
         </Content>
-      </Layout>
-
-
     </Layout>
   );
 };

@@ -113,7 +113,9 @@ export interface ApplicationFilters {
 export const apartmentApplicationService = {
   // Submit application (public)
   submitApplication: async (data: any) => {
-    const response = await axios.post(`${API_BASE_URL}/apartment-applications/submit`, data);
+    // Auth required by backend for apartment applications
+    const api = createAxiosInstance();
+    const response = await api.post('/apartment-applications', data);
     return response.data;
   }
 };

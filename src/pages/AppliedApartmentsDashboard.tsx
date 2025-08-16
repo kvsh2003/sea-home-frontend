@@ -105,9 +105,21 @@ const AppliedApartmentsDashboard: React.FC = () => {
     }
   };
 
-  const handleViewDetails = (application: ApartmentApplication) => {
-    setSelectedApplication(application);
-    setDetailsVisible(true);
+  const handleViewDetails = async (application: ApartmentApplication) => {
+    try {
+      setLoading(true);
+      // Fetch full doc by id to get nested sections
+      const response = await apartmentApplicationAdminService.getApplicationById(application._id);
+      const fullDoc = response?.data || application;
+      setSelectedApplication(fullDoc as any);
+      setDetailsVisible(true);
+    } catch (e) {
+      // Fallback to given record if fetch fails
+      setSelectedApplication(application);
+      setDetailsVisible(true);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleEditStatus = (application: ApartmentApplication) => {
@@ -190,29 +202,84 @@ const AppliedApartmentsDashboard: React.FC = () => {
     }
   };
 
+  // Normalize emergency contact shapes from different data versions
+  const normalizeContact = (
+    primary: any,
+    legacyCombined?: any,
+    nested?: any
+  ) => {
+    const src = primary || nested || {};
+    const legacy = legacyCombined || {};
+    return {
+      name: src.name || legacy.name || '',
+      japaneseName: src.japaneseName || '',
+      gender: src.gender || legacy.gender || '',
+      dateOfBirth: src.dateOfBirth || legacy.dateOfBirth || '',
+      address: src.address || legacy.address || '',
+      relationship: src.relationship || legacy.relationship || '',
+      phone: src.phone || legacy.phone || ''
+    };
+  };
+
+  const findEmergencyContactCandidate = (app: any, type: 'japan' | 'home') => {
+    if (!app) return null;
+    const pi = app.personalInfo || {};
+    // Direct known locations
+    const direct = type === 'japan' ? app.emergencyContactJapan : app.emergencyContactHomeCountry;
+    const nested = type === 'japan' ? pi.emergencyContactJapan : pi.emergencyContactHomeCountry;
+    if (direct && typeof direct === 'object') return direct;
+    if (nested && typeof nested === 'object') return nested;
+    // Legacy combined
+    if (app.emergencyContact && typeof app.emergencyContact === 'object') return app.emergencyContact;
+    // Heuristic: scan personalInfo for keys
+    for (const [key, value] of Object.entries(pi)) {
+      const k = key.toLowerCase();
+      if (
+        k.includes('emergency') &&
+        ((type === 'japan' && k.includes('japan')) || (type === 'home' && (k.includes('home') || k.includes('country')))) &&
+        value && typeof value === 'object'
+      ) {
+        return value;
+      }
+    }
+    // Heuristic: scan top-level keys for emergency contact shapes
+    for (const [key, value] of Object.entries(app)) {
+      const k = key.toLowerCase();
+      if (
+        k.includes('emergency') &&
+        ((type === 'japan' && k.includes('japan')) || (type === 'home' && (k.includes('home') || k.includes('country')))) &&
+        value && typeof value === 'object'
+      ) {
+        return value as any;
+      }
+    }
+    return null;
+  };
+
   const columns: ColumnsType<ApartmentApplication> = [
     {
       title: 'Applicant',
       key: 'applicant',
-      render: (_, record) => (
-        <Space>
-          <Avatar icon={<UserOutlined />} />
-          <div>
-            <div style={{ fontWeight: 'bold' }}>
-              {record.applicantName || 'No Name'}
+      render: (_, record: any) => {
+        const firstName = record.personalInfo?.firstName;
+        const lastName = record.personalInfo?.lastName;
+        const displayName = record.applicantName || [firstName, lastName].filter(Boolean).join(' ') || 'No Name';
+        const email = record.email || record.personalInfo?.email || 'No Email';
+        return (
+          <Space>
+            <Avatar icon={<UserOutlined />} />
+            <div>
+              <div style={{ fontWeight: 'bold' }}>{displayName}</div>
+              <Text type="secondary" style={{ fontSize: '12px' }}>{email}</Text>
             </div>
-            <Text type="secondary" style={{ fontSize: '12px' }}>
-              {record.email || 'No Email'}
-            </Text>
-          </div>
-        </Space>
-      ),
+          </Space>
+        );
+      },
     },
     {
       title: 'Phone',
-      dataIndex: 'phone',
       key: 'phone',
-      render: (phone) => phone || '-',
+      render: (_: any, record: any) => record.phone || record.personalInfo?.phone || '-',
     },
     {
       title: 'Nationality',
@@ -234,9 +301,11 @@ const AppliedApartmentsDashboard: React.FC = () => {
     },
     {
       title: 'Move-in Date',
-      dataIndex: 'moveInDate',
       key: 'moveInDate',
-      render: (date) => date ? dayjs(date).format('MMM DD, YYYY') : '-',
+      render: (_: any, record: any) => {
+        const date = record.moveInDate || record.personalInfo?.desiredMoveInDate;
+        return date ? dayjs(date).format('MMM DD, YYYY') : '-';
+      },
     },
     {
       title: 'Status',
@@ -261,16 +330,16 @@ const AppliedApartmentsDashboard: React.FC = () => {
     },
     {
       title: 'Submitted',
-      dataIndex: 'submittedAt',
       key: 'submittedAt',
-      render: (date) => (
-        <div>
-          <div>{dayjs(date).format('MMM DD, YYYY')}</div>
-          <Text type="secondary" style={{ fontSize: '12px' }}>
-            {dayjs(date).format('HH:mm')}
-          </Text>
-        </div>
-      ),
+      render: (_: any, record: any) => {
+        const date = record.submittedAt || record.createdAt;
+        return date ? (
+          <div>
+            <div>{dayjs(date).format('MMM DD, YYYY')}</div>
+            <Text type="secondary" style={{ fontSize: '12px' }}>{dayjs(date).format('HH:mm')}</Text>
+          </div>
+        ) : '-';
+      },
       sorter: true,
     },
     {
@@ -439,174 +508,207 @@ const AppliedApartmentsDashboard: React.FC = () => {
         width={920}
         open={detailsVisible}
         onClose={() => setDetailsVisible(false)}
-        extra={
-          selectedApplication && (
-            <Space>
-              <Button
-                type="primary"
-                icon={<EditOutlined />}
-                onClick={() => {
-                  setDetailsVisible(false);
-                  handleEditStatus(selectedApplication);
-                }}
-              >
-                Update Status
-              </Button>
-            </Space>
-          )
-        }
       >
         {selectedApplication && (
           <div>
-            {/* Application Information */}
-            <Card title="Application Information" style={{ marginBottom: 16 }}>
+            <Card title="Personal Information" style={{ marginBottom: 16 }}>
               <Descriptions bordered column={2} size="small">
-                <Descriptions.Item label="Applicant Name">
-                  {selectedApplication.applicantName || '-'}
+                <Descriptions.Item label="Desired Move-In Date">
+                  {((selectedApplication as any).personalInfo?.desiredMoveInDate) ? dayjs((selectedApplication as any).personalInfo.desiredMoveInDate).format('MMM DD, YYYY') : '-'}
                 </Descriptions.Item>
-                <Descriptions.Item label="Email">
-                  {selectedApplication.email || '-'}
+                <Descriptions.Item label="Note" span={1}>
+                  Application process will take two to three weeks
                 </Descriptions.Item>
-                <Descriptions.Item label="Phone">
-                  {selectedApplication.phone || '-'}
+                <Descriptions.Item label="First Name">
+                  {(selectedApplication as any).personalInfo?.firstName || '-'}
+                </Descriptions.Item>
+                <Descriptions.Item label="Last Name">
+                  {(selectedApplication as any).personalInfo?.lastName || '-'}
+                </Descriptions.Item>
+                <Descriptions.Item label="Japanese Name">
+                  {(selectedApplication as any).personalInfo?.japaneseName || '-'}
+                </Descriptions.Item>
+                <Descriptions.Item label="Japanese Name (Katakana)">
+                  {(selectedApplication as any).personalInfo?.japaneseNameKatakana || '-'}
                 </Descriptions.Item>
                 <Descriptions.Item label="Date of Birth">
-                  {selectedApplication.dateOfBirth 
-                    ? dayjs(selectedApplication.dateOfBirth).format('MMM DD, YYYY')
-                    : '-'}
+                  {((selectedApplication as any).personalInfo?.dateOfBirth) ? dayjs((selectedApplication as any).personalInfo.dateOfBirth).format('MMM DD, YYYY') : '-'}
                 </Descriptions.Item>
-                <Descriptions.Item label="Nationality">
-                  {selectedApplication.nationality || '-'}
+                <Descriptions.Item label="Age">
+                  {(selectedApplication as any).personalInfo?.age ?? '-'}
                 </Descriptions.Item>
-                <Descriptions.Item label="Passport Number">
-                  {selectedApplication.passportNumber || '-'}
+                <Descriptions.Item label="Marital Status">
+                  {(selectedApplication as any).personalInfo?.maritalStatus || '-'}
                 </Descriptions.Item>
-                <Descriptions.Item label="Visa Type">
-                  {selectedApplication.visaType || '-'}
+                <Descriptions.Item label="Email Address">
+                  {(selectedApplication as any).personalInfo?.email || '-'}
                 </Descriptions.Item>
-                <Descriptions.Item label="Visa Number">
-                  {selectedApplication.visaNumber || '-'}
+                <Descriptions.Item label="Phone Number">
+                  {(selectedApplication as any).personalInfo?.phone || '-'}
                 </Descriptions.Item>
-                <Descriptions.Item label="Visa Expiry Date">
-                  {selectedApplication.visaExpiryDate 
-                    ? dayjs(selectedApplication.visaExpiryDate).format('MMM DD, YYYY')
-                    : '-'}
+                <Descriptions.Item label="Current Address" span={2}>
+                  {(selectedApplication as any).personalInfo?.currentAddress || '-'}
                 </Descriptions.Item>
-                <Descriptions.Item label="Has Japanese Guarantor">
-                  {selectedApplication.hasJapaneseGuarantor ? 'Yes' : 'No'}
+                <Descriptions.Item label="Current Home Type">
+                  {(selectedApplication as any).personalInfo?.currentHomeType || '-'}
                 </Descriptions.Item>
-                <Descriptions.Item label="Employment Status">
-                  {selectedApplication.employmentStatus || '-'}
+                <Descriptions.Item label="Current Monthly Rent">
+                  {(selectedApplication as any).personalInfo?.currentRent ? `¥${Number((selectedApplication as any).personalInfo.currentRent).toLocaleString()}` : '-'}
+                </Descriptions.Item>
+                <Descriptions.Item label="How long lived at this address?">
+                  {(selectedApplication as any).personalInfo?.howLongAtCurrentAddress || '-'}
+                </Descriptions.Item>
+                <Descriptions.Item label="Years in Japan">
+                  {(selectedApplication as any).personalInfo?.yearsInJapan ?? '-'}
+                </Descriptions.Item>
+                <Descriptions.Item label="Reason for Moving" span={2}>
+                  {(selectedApplication as any).personalInfo?.reasonForMoving || '-'}
+                </Descriptions.Item>
+                <Descriptions.Item label="Insurance Type">
+                  {(selectedApplication as any).personalInfo?.insuranceType || '-'}
+                </Descriptions.Item>
+                <Descriptions.Item label="Other Insurance Type">
+                  {(selectedApplication as any).personalInfo?.otherInsuranceType || '-'}
+                </Descriptions.Item>
+              </Descriptions>
+            </Card>
+
+            <Card title="Employment Details" style={{ marginBottom: 16 }}>
+              <Descriptions bordered column={2} size="small">
+                <Descriptions.Item label="Occupation">
+                  {(selectedApplication as any).employmentInfo?.occupation || (selectedApplication as any).jobTitle || '-'}
                 </Descriptions.Item>
                 <Descriptions.Item label="Company Name">
-                  {selectedApplication.companyName || '-'}
+                  {(selectedApplication as any).employmentInfo?.companyName || (selectedApplication as any).companyName || '-'}
                 </Descriptions.Item>
-                <Descriptions.Item label="Job Title">
-                  {selectedApplication.jobTitle || '-'}
+                <Descriptions.Item label="Company Phone">
+                  {(selectedApplication as any).employmentInfo?.companyPhone || (selectedApplication as any).companyPhone || '-'}
                 </Descriptions.Item>
-                <Descriptions.Item label="Monthly Income">
-                  {selectedApplication.monthlyIncome 
-                    ? `¥${selectedApplication.monthlyIncome.toLocaleString()}`
+                <Descriptions.Item label="Company Address" span={2}>
+                  {(selectedApplication as any).employmentInfo?.companyAddress || (selectedApplication as any).workAddress || '-'}
+                </Descriptions.Item>
+                <Descriptions.Item label="Industry Category">
+                  {(selectedApplication as any).employmentInfo?.industryCategory || (selectedApplication as any).industryCategory || '-'}
+                </Descriptions.Item>
+                <Descriptions.Item label="Other Industry Category">
+                  {(selectedApplication as any).employmentInfo?.otherIndustryCategory || (selectedApplication as any).otherIndustryCategory || '-'}
+                </Descriptions.Item>
+                <Descriptions.Item label="Department">
+                  {(selectedApplication as any).employmentInfo?.department || (selectedApplication as any).department || '-'}
+                </Descriptions.Item>
+                <Descriptions.Item label="Monthly Salary">
+                  {((selectedApplication as any).employmentInfo?.monthlySalary || (selectedApplication as any).monthlyIncome)
+                    ? `¥${Number((selectedApplication as any).employmentInfo?.monthlySalary ?? (selectedApplication as any).monthlyIncome).toLocaleString()}`
                     : '-'}
                 </Descriptions.Item>
-                <Descriptions.Item label="Move-in Date">
-                  {selectedApplication.moveInDate 
-                    ? dayjs(selectedApplication.moveInDate).format('MMM DD, YYYY')
+                <Descriptions.Item label="Yearly Salary">
+                  {((selectedApplication as any).employmentInfo?.yearlySalary)
+                    ? `¥${Number((selectedApplication as any).employmentInfo.yearlySalary).toLocaleString()}`
                     : '-'}
                 </Descriptions.Item>
-                <Descriptions.Item label="Room Type">
-                  {selectedApplication.roomType || '-'}
-                </Descriptions.Item>
-                <Descriptions.Item label="Budget Range">
-                  {selectedApplication.budgetRange 
-                    ? `¥${selectedApplication.budgetRange.min.toLocaleString()} - ¥${selectedApplication.budgetRange.max.toLocaleString()}`
-                    : '-'}
-                </Descriptions.Item>
-                <Descriptions.Item label="Lease Duration">
-                  {selectedApplication.leaseDuration || '-'}
-                </Descriptions.Item>
-                <Descriptions.Item label="Pet Friendly">
-                  {selectedApplication.petFriendly ? 'Yes' : 'No'}
-                </Descriptions.Item>
-                <Descriptions.Item label="Furnished">
-                  {selectedApplication.furnished ? 'Yes' : 'No'}
-                </Descriptions.Item>
-                <Descriptions.Item label="Preferred Locations" span={2}>
-                  {selectedApplication.preferredLocation?.join(', ') || '-'}
-                </Descriptions.Item>
-                <Descriptions.Item label="Number of Occupants">
-                  {selectedApplication.numberOfOccupants || '-'}
-                </Descriptions.Item>
-                <Descriptions.Item label="Has Children">
-                  {selectedApplication.hasChildren ? 'Yes' : 'No'}
-                </Descriptions.Item>
-                <Descriptions.Item label="Smoking Status">
-                  {selectedApplication.smokingStatus || '-'}
-                </Descriptions.Item>
-                <Descriptions.Item label="Additional Requests" span={2}>
-                  {selectedApplication.additionalRequests || '-'}
+                <Descriptions.Item label="Years at Company">
+                  {((selectedApplication as any).employmentInfo?.yearsAtCompany ?? (selectedApplication as any).yearsAtCompany) ?? '-'}
                 </Descriptions.Item>
               </Descriptions>
             </Card>
 
-            {/* Emergency Contact */}
-            <Card title="Emergency Contact" style={{ marginBottom: 16 }}>
-              <Descriptions bordered column={2} size="small">
-                <Descriptions.Item label="Name">
-                  {selectedApplication.emergencyContact?.name || '-'}
-                </Descriptions.Item>
-                <Descriptions.Item label="Relationship">
-                  {selectedApplication.emergencyContact?.relationship || '-'}
-                </Descriptions.Item>
-                <Descriptions.Item label="Phone">
-                  {selectedApplication.emergencyContact?.phone || '-'}
-                </Descriptions.Item>
-                <Descriptions.Item label="Address">
-                  {selectedApplication.emergencyContact?.address || '-'}
-                </Descriptions.Item>
-              </Descriptions>
+            <Card title="Emergency Contact (Japan)" style={{ marginBottom: 16 }}>
+              {(() => {
+                const app: any = selectedApplication;
+                const candidate = findEmergencyContactCandidate(app, 'japan');
+                const contact = normalizeContact(
+                  candidate,
+                  app.emergencyContact,
+                  app.personalInfo?.emergencyContactJapan
+                );
+                return (
+                  <Descriptions bordered column={2} size="small">
+                    <Descriptions.Item label="Name">{contact.name || '-'}</Descriptions.Item>
+                    <Descriptions.Item label="Japanese Name">{contact.japaneseName || '-'}</Descriptions.Item>
+                    <Descriptions.Item label="Gender">{contact.gender || '-'}</Descriptions.Item>
+                    <Descriptions.Item label="Date of Birth">
+                      {contact.dateOfBirth ? dayjs(contact.dateOfBirth).format('MMM DD, YYYY') : '-'}
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Address" span={2}>{contact.address || '-'}</Descriptions.Item>
+                    <Descriptions.Item label="Relationship">{contact.relationship || '-'}</Descriptions.Item>
+                    <Descriptions.Item label="Phone Number">{contact.phone || '-'}</Descriptions.Item>
+                  </Descriptions>
+                );
+              })()}
             </Card>
 
-            {/* Guarantor Information */}
-            {selectedApplication.hasJapaneseGuarantor && selectedApplication.guarantorInfo && (
-              <Card title="Guarantor Information" style={{ marginBottom: 16 }}>
-                <Descriptions bordered column={2} size="small">
-                  <Descriptions.Item label="Name">
-                    {selectedApplication.guarantorInfo.name || '-'}
-                  </Descriptions.Item>
-                  <Descriptions.Item label="Relationship">
-                    {selectedApplication.guarantorInfo.relationship || '-'}
-                  </Descriptions.Item>
-                  <Descriptions.Item label="Phone">
-                    {selectedApplication.guarantorInfo.phone || '-'}
-                  </Descriptions.Item>
-                  <Descriptions.Item label="Address">
-                    {selectedApplication.guarantorInfo.address || '-'}
-                  </Descriptions.Item>
-                </Descriptions>
-              </Card>
-            )}
+            <Card title="Emergency Contact (Home Country)" style={{ marginBottom: 16 }}>
+              {(() => {
+                const app: any = selectedApplication;
+                const candidate = findEmergencyContactCandidate(app, 'home');
+                const contact = normalizeContact(
+                  candidate,
+                  app.emergencyContact,
+                  app.personalInfo?.emergencyContactHomeCountry
+                );
+                return (
+                  <Descriptions bordered column={2} size="small">
+                    <Descriptions.Item label="Name">{contact.name || '-'}</Descriptions.Item>
+                    <Descriptions.Item label="Japanese Name">{contact.japaneseName || '-'}</Descriptions.Item>
+                    <Descriptions.Item label="Gender">{contact.gender || '-'}</Descriptions.Item>
+                    <Descriptions.Item label="Date of Birth">
+                      {contact.dateOfBirth ? dayjs(contact.dateOfBirth).format('MMM DD, YYYY') : '-'}
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Address" span={2}>{contact.address || '-'}</Descriptions.Item>
+                    <Descriptions.Item label="Relationship">{contact.relationship || '-'}</Descriptions.Item>
+                    <Descriptions.Item label="Phone Number">{contact.phone || '-'}</Descriptions.Item>
+                  </Descriptions>
+                );
+              })()}
+            </Card>
 
-            {/* Application Status */}
-            <Card title="Application Status">
+            <Card title="Documents">
               <Descriptions bordered column={2} size="small">
-                <Descriptions.Item label="Status">
-                  <Tag color={getStatusColor(selectedApplication.status)}>
-                    {selectedApplication.status?.replace('_', ' ').toUpperCase()}
-                  </Tag>
+                <Descriptions.Item label="Resident Card">
+                  {((selectedApplication as any).documents?.residentCard?.length || 0) > 0 ? `${(selectedApplication as any).documents.residentCard.length} file(s)` : 'Not uploaded'}
                 </Descriptions.Item>
-                <Descriptions.Item label="Submitted At">
-                  {dayjs(selectedApplication.submittedAt).format('MMM DD, YYYY HH:mm')}
+                <Descriptions.Item label="School ID Card">
+                  {((selectedApplication as any).documents?.schoolIdCard?.length || 0) > 0 ? `${(selectedApplication as any).documents.schoolIdCard.length} file(s)` : 'Optional'}
                 </Descriptions.Item>
-                <Descriptions.Item label="Reviewed At">
-                  {selectedApplication.reviewedAt
-                    ? dayjs(selectedApplication.reviewedAt).format('MMM DD, YYYY HH:mm')
-                    : '-'}
+                <Descriptions.Item label="Passport">
+                  {((selectedApplication as any).documents?.passport?.length || 0) > 0 ? `${(selectedApplication as any).documents.passport.length} file(s)` : 'Not uploaded'}
                 </Descriptions.Item>
-                <Descriptions.Item label="Review Notes" span={2}>
-                  {selectedApplication.reviewNotes || '-'}
+                <Descriptions.Item label="Bank Book">
+                  {((selectedApplication as any).documents?.bankBook?.length || 0) > 0 ? `${(selectedApplication as any).documents.bankBook.length} file(s)` : 'Not uploaded'}
+                </Descriptions.Item>
+                <Descriptions.Item label="Salary Sheets">
+                  {((selectedApplication as any).documents?.salarySheets?.length || 0) > 0 ? `${(selectedApplication as any).documents.salarySheets.length} file(s)` : 'Not uploaded'}
                 </Descriptions.Item>
               </Descriptions>
+              <Divider />
+              <div>
+                {['residentCard','schoolIdCard','passport','bankBook','salarySheets'].map((key) => {
+                  const files = (selectedApplication as any).documents?.[key] || [];
+                  if (!files.length) return null;
+                  return (
+                    <Card key={key} size="small" style={{ marginBottom: 12 }} title={key}>
+                      {(files as any[]).map((f: any, idx: number) => {
+                        const fileName = f?.name || 'file';
+                        const fileUrl = f?.url;
+                        return (
+                          <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0' }}>
+                            <span>
+                              {fileUrl ? (
+                                <a href={fileUrl} target="_blank" rel="noopener noreferrer" download>
+                                  {fileName}
+                                </a>
+                              ) : (
+                                fileName
+                              )}
+                            </span>
+                            <span style={{ color: '#888' }}>{(f?.size ? (f.size/1024/1024).toFixed(2) + ' MB' : '')}</span>
+                          </div>
+                        );
+                      })}
+                    </Card>
+                  );
+                })}
+              </div>
             </Card>
           </div>
         )}

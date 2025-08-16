@@ -7,7 +7,7 @@ interface ProtectedRouteProps {
 }
 
 const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
-  const { isAuthenticated, loading } = useAuth();
+  const { isAuthenticated, user, loading } = useAuth();
 
   if (loading) {
     return (
@@ -26,6 +26,16 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
 
   if (!isAuthenticated) {
     return <Navigate to="/" replace />;
+  }
+
+  // Redirect admin users to admin dashboard if they're trying to access user dashboard
+  if (user?.role === 'admin' && window.location.pathname === '/user-dashboard') {
+    return <Navigate to="/admin" replace />;
+  }
+
+  // Redirect company users to company dashboard if they're trying to access user dashboard
+  if (user?.role === 'company' && window.location.pathname === '/user-dashboard') {
+    return <Navigate to="/company-dashboard" replace />;
   }
 
   return <>{children}</>;

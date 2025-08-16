@@ -16,10 +16,10 @@ jobs:
     name: Build and Deploy Job
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
       - name: Setup Node.js
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v4
         with:
           node-version: 18
           cache: 'npm'
@@ -27,14 +27,14 @@ jobs:
       - name: Install dependencies
         run: npm install --legacy-peer-deps
 
-      - name: Build app (ignore ESLint warnings in CI)
+      - name: Build app
         run: |
           export CI=false
           export NODE_ENV=production
           export DISABLE_ESLINT_PLUGIN=true
           export SKIP_PREFLIGHT_CHECK=true
           export GENERATE_SOURCEMAP=false
-          export REACT_APP_API_URL=https://sh-net-hugdhsfzhsawg5d3.japanwest-01.azurewebsites.net/api
+          export REACT_APP_API_URL=https://seahome-net-backend.azurewebsites.net/api
           export ESLINT_NO_DEV_ERRORS=true
           npm run build
         env:
@@ -43,7 +43,7 @@ jobs:
           DISABLE_ESLINT_PLUGIN: true
           SKIP_PREFLIGHT_CHECK: true
           GENERATE_SOURCEMAP: false
-          REACT_APP_API_URL: https://sh-net-hugdhsfzhsawg5d3.japanwest-01.azurewebsites.net/api
+          REACT_APP_API_URL: https://seahome-net-backend.azurewebsites.net/api
           ESLINT_NO_DEV_ERRORS: true
 
       - name: Check for Azure Token

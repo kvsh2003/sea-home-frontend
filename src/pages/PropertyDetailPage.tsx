@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { 
   Typography, 
   Row, 
@@ -23,10 +23,13 @@ import {
   Spin,
   Alert,
   Badge,
-  Tooltip
+  Tooltip,
+  Collapse,
+  TimePicker
 } from 'antd';
 import { 
   HeartOutlined, 
+  HeartFilled,
   ShareAltOutlined, 
   PhoneOutlined, 
   MailOutlined, 
@@ -51,12 +54,15 @@ import {
   FormOutlined,
   DollarOutlined,
   BuildOutlined,
-  LinkOutlined
+  LinkOutlined,
+  EditOutlined
 } from '@ant-design/icons';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useAuth } from '../contexts/AuthContext';
 import PropertyCard from '../components/PropertyCard';
 import { Property } from '../types/Property';
 import apartmentService, { Apartment, Company, NearbyStation } from '../services/apartmentService';
+import visitRequestService from '../services/visitRequestService';
 import nearbyStationsService from '../services/nearbyStationsService';
 
 const { Title, Text, Paragraph } = Typography;
@@ -66,52 +72,121 @@ const { Option } = Select;
 const PropertyDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [apartment, setApartment] = useState<Apartment | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [contactModalVisible, setContactModalVisible] = useState(false);
   const [contactForm] = Form.useForm();
+  const [visitRequestModalVisible, setVisitRequestModalVisible] = useState(false);
+  const [visitRequestForm] = Form.useForm();
   const [nearbyStations, setNearbyStations] = useState<NearbyStation[]>([]);
   const [stationsLoading, setStationsLoading] = useState(false);
+  const [editModalVisible, setEditModalVisible] = useState(false);
+  const [editForm] = Form.useForm();
+  const [editLoading, setEditLoading] = useState(false);
+  const [editableStations, setEditableStations] = useState<NearbyStation[]>([]);
+  const [refreshingStations, setRefreshingStations] = useState(false);
+  const [editableAmenities, setEditableAmenities] = useState<string[]>([]);
+  const [newAmenity, setNewAmenity] = useState<string>('');
+  const [isFavorited, setIsFavorited] = useState<boolean>(false);
 
   // Fetch nearby stations based on apartment coordinates
-  const fetchNearbyStations = async (apartment: Apartment): Promise<void> => {
+  const fetchNearbyStations = useCallback(async (apartment: Apartment): Promise<void> => {
     try {
+      console.log('🚀 Starting fetchNearbyStations for apartment:', apartment.title);
       setStationsLoading(true);
       let latitude: number, longitude: number;
+      
+      console.log('🔍 Apartment coordinates:', { 
+        lat: apartment.latitude, 
+        lng: apartment.longitude,
+        location: apartment.location 
+      });
       
       // Use apartment coordinates if available
       if (apartment.latitude && apartment.longitude) {
         latitude = apartment.latitude;
         longitude = apartment.longitude;
+        console.log('✅ Using apartment coordinates:', { latitude, longitude });
       } else {
         // Try to get coordinates from location string
         const defaultCoords = getDefaultCoordinates(apartment.location);
         if (defaultCoords) {
           latitude = defaultCoords.latitude;
           longitude = defaultCoords.longitude;
+          console.log('✅ Using default coordinates from location:', { latitude, longitude });
         } else {
           // Fallback to Tokyo coordinates
           latitude = 35.6762;
           longitude = 139.6503;
+          console.log('✅ Using fallback Tokyo coordinates:', { latitude, longitude });
         }
       }
       
       console.log('🔍 Fetching nearby stations for coordinates:', { latitude, longitude });
       const stations = await nearbyStationsService.getNearbyStations(latitude, longitude);
+      console.log('✅ Received stations from service:', stations);
       setNearbyStations(stations);
-      console.log('✅ Fetched nearby stations:', stations);
+      console.log('✅ Set nearby stations in state:', stations);
     } catch (error) {
       console.error('❌ Error fetching nearby stations:', error);
       // Set empty array on error
       setNearbyStations([]);
     } finally {
       setStationsLoading(false);
+      console.log('🏁 Finished fetchNearbyStations');
     }
-  };
+  }, []);
+
+  // Helper function to get default coordinates for Tokyo areas (for testing)
+  const getDefaultCoordinates = useCallback((location: string): { latitude: number; longitude: number } | null => {
+    const tokyoAreas: { [key: string]: { latitude: number; longitude: number } } = {
+      'shibuya': { latitude: 35.6598, longitude: 139.7036 },
+      'shinjuku': { latitude: 35.6938, longitude: 139.7034 },
+      'harajuku': { latitude: 35.6704, longitude: 139.7026 },
+      'roppongi': { latitude: 35.6627, longitude: 139.7314 },
+      'ginza': { latitude: 35.6762, longitude: 139.7651 },
+      'tokyo': { latitude: 35.6762, longitude: 139.6503 },
+      'akihabara': { latitude: 35.7022, longitude: 139.7745 },
+      'ikebukuro': { latitude: 35.7295, longitude: 139.7109 },
+      'ueno': { latitude: 35.7142, longitude: 139.7774 },
+      'asakusa': { latitude: 35.7148, longitude: 139.7967 },
+      'tsukiji': { latitude: 35.6654, longitude: 139.7704 },
+      'odaiba': { latitude: 35.6300, longitude: 139.7804 },
+      'yokohama': { latitude: 35.4437, longitude: 139.6380 },
+      'kawasaki': { latitude: 35.5206, longitude: 139.7172 },
+      'chiba': { latitude: 35.6073, longitude: 140.1063 },
+      'saitama': { latitude: 35.8616, longitude: 139.6455 },
+      'default': { latitude: 35.6762, longitude: 139.6503 } // Tokyo Station
+    };
+
+    if (!location) return tokyoAreas.default;
+
+    const locationLower = location.toLowerCase();
+    for (const area in tokyoAreas) {
+      if (locationLower.includes(area)) {
+        return tokyoAreas[area];
+      }
+    }
+    
+    return tokyoAreas.default;
+  }, []);
+
+  // Helper function to clean address by removing undefined values
+  const cleanAddress = useCallback((address: string): string => {
+    if (!address) return 'Address TBD';
+    
+    // Split by comma and filter out undefined, null, or empty values
+    const parts = address.split(',').map(part => part.trim()).filter(part => 
+      part && part !== 'undefined' && part !== 'null' && part.length > 0
+    );
+    
+    return parts.join(', ') || 'Address TBD';
+  }, []);
 
   // Helper function to get map URL
-  const getMapEmbedUrl = (apartment: Apartment): string | null => {
+  const getMapEmbedUrl = useCallback((apartment: Apartment): string | null => {
     // If we have coordinates, use them
     if (apartment.latitude && apartment.longitude) {
       return `https://maps.google.com/maps?q=${apartment.latitude},${apartment.longitude}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
@@ -130,29 +205,7 @@ const PropertyDetailPage: React.FC = () => {
     }
     
     return null;
-  };
-
-  // Helper function to get default coordinates for Tokyo areas (for testing)
-  const getDefaultCoordinates = (location: string): { latitude: number; longitude: number } | null => {
-    const tokyoAreas: { [key: string]: { latitude: number; longitude: number } } = {
-      'shibuya': { latitude: 35.6598, longitude: 139.7036 },
-      'shinjuku': { latitude: 35.6938, longitude: 139.7034 },
-      'harajuku': { latitude: 35.6704, longitude: 139.7026 },
-      'roppongi': { latitude: 35.6627, longitude: 139.7314 },
-      'ginza': { latitude: 35.6762, longitude: 139.7651 },
-      'tokyo': { latitude: 35.6762, longitude: 139.6503 },
-      'default': { latitude: 35.6762, longitude: 139.6503 } // Tokyo Station
-    };
-
-    const locationLower = location.toLowerCase();
-    for (const area in tokyoAreas) {
-      if (locationLower.includes(area)) {
-        return tokyoAreas[area];
-      }
-    }
-    
-    return tokyoAreas.default;
-  };
+  }, [getDefaultCoordinates]);
 
   useEffect(() => {
     const loadProperty = async () => {
@@ -164,11 +217,16 @@ const PropertyDetailPage: React.FC = () => {
         
         const response = await apartmentService.getApartmentById(id);
         
+        console.log('🔍 API Response:', response);
+        
         if (response.success && response.data) {
           const apartmentData = response.data as Apartment;
           
+          console.log('🏠 Loaded apartment data:', apartmentData);
+          
           // Validate that we have the required data
           if (!apartmentData.title || !apartmentData.description) {
+            console.error('❌ Invalid apartment data - missing title or description');
             setError('Invalid property data');
             return;
           }
@@ -178,7 +236,8 @@ const PropertyDetailPage: React.FC = () => {
           // Fetch nearby stations based on apartment coordinates
           await fetchNearbyStations(apartmentData);
         } else {
-          setError('Property not found');
+          console.error('❌ Property not found or API error:', response);
+          setError(response.message || 'Property not found');
         }
       } catch (error: any) {
         console.error('Error loading property:', error);
@@ -198,8 +257,72 @@ const PropertyDetailPage: React.FC = () => {
     contactForm.resetFields();
   };
 
+  // Require SeaHome Email before opening the visit request modal
+  const handleOpenVisitRequest = () => {
+    if (!user) {
+      message.error('Please log in to request a visit.');
+      return;
+    }
+    if (!user.seahomeEmail) {
+      message.warning('Please create your SeaHome Email address first to request a visit. Redirecting to your dashboard...');
+      navigate('/user-dashboard?section=communications&from=visit');
+      return;
+    }
+
+    // Prefill form with user data
+    visitRequestForm.setFieldsValue({
+      name: user.name || '',
+      phone: user.phone || '',
+      email: user.seahomeEmail || user.email || ''
+    });
+
+    setVisitRequestModalVisible(true);
+  };
+
+  const handleVisitRequestSubmit = async (values: any) => {
+    if (!apartment || !user) {
+      message.error('Please log in to submit a visit request.');
+      return;
+    }
+    if (!user.seahomeEmail) {
+      message.warning('Please create your SeaHome Email address first in your dashboard.');
+      setVisitRequestModalVisible(false);
+      navigate('/user-dashboard?section=communications&from=visit');
+      return;
+    }
+
+    try {
+      const preferredTimeStr = typeof values.preferredTime === 'string' 
+        ? values.preferredTime 
+        : (values.preferredTime && values.preferredTime.format ? values.preferredTime.format('HH:mm') : '');
+
+      const visitRequestData = {
+        apartmentId: apartment._id,
+        apartmentTitle: apartment.title,
+        apartmentLocation: apartment.location,
+        preferredDate: values.preferredDate,
+        preferredTime: preferredTimeStr,
+        additionalNotes: ''
+      };
+
+      await visitRequestService.createVisitRequest(visitRequestData);
+      
+      message.success('Your visit request has been submitted! We will contact you to schedule the visit.');
+      setVisitRequestModalVisible(false);
+      visitRequestForm.resetFields();
+    } catch (error) {
+      console.error('Error submitting visit request:', error);
+      message.error('Failed to submit visit request. Please try again.');
+    }
+  };
+
   const handleFavorite = () => {
-    message.success('Property added to favorites!');
+    setIsFavorited(!isFavorited);
+    if (!isFavorited) {
+      message.success('Property added to favorites!');
+    } else {
+      message.success('Property removed from favorites!');
+    }
   };
 
   const handleShare = () => {
@@ -216,6 +339,201 @@ const PropertyDetailPage: React.FC = () => {
 
   const handleApplyNow = () => {
     navigate(`/application-form?apartmentId=${apartment?._id}`);
+  };
+
+  // Role-based access control
+  const canEditProperty = () => {
+    if (!user || !apartment) return false;
+    
+    // Admin can edit any property
+    if (user.role === 'admin') return true;
+    
+    // Company can edit their own properties
+    if (user.role === 'company') {
+      return apartment.company && 
+             (typeof apartment.company === 'object' ? 
+               apartment.company._id === user._id || apartment.company._id === user.id :
+               false);
+    }
+    
+    return false;
+  };
+
+  const handleEditProperty = () => {
+    if (!apartment) return;
+    
+    // Pre-fill the form with current values
+    editForm.setFieldsValue({
+      title: apartment.title,
+      rent: apartment.rent,
+      deposit: apartment.deposit,
+      keyMoney: apartment.keyMoney,
+      maintenanceFee: apartment.maintenanceFee,
+      size: apartment.size,
+      layout: apartment.layout,
+      location: apartment.location,
+      furnished: apartment.furnished,
+      visaFriendly: apartment.visaFriendly,
+      petFriendly: apartment.petFriendly,
+      noGuarantor: apartment.noGuarantor,
+      isFeatured: apartment.isFeatured
+    });
+    
+    // Set current nearby stations for editing
+    setEditableStations([...nearbyStations]);
+    
+    // Set current amenities for editing
+    setEditableAmenities([...(apartment.amenities || [])]);
+    
+    setEditModalVisible(true);
+  };
+
+  const handleEditSubmit = async (values: any) => {
+    if (!apartment) return;
+    
+    try {
+      setEditLoading(true);
+      
+      const updatedApartment = {
+        ...apartment,
+        ...values
+      };
+      
+      const response = await apartmentService.updateApartment(apartment._id, updatedApartment);
+      
+      if (response.success) {
+        message.success('Property updated successfully!');
+        setApartment(response.data);
+        
+        // Update nearby stations if they were modified
+        if (JSON.stringify(editableStations) !== JSON.stringify(nearbyStations)) {
+          setNearbyStations([...editableStations]);
+          message.success('Nearby stations updated!');
+        }
+        
+        // Update amenities if they were modified
+        if (JSON.stringify(editableAmenities) !== JSON.stringify(apartment.amenities)) {
+          setApartment(prev => prev ? { ...prev, amenities: [...editableAmenities] } : null);
+          message.success('Amenities updated!');
+        }
+        
+        setEditModalVisible(false);
+        editForm.resetFields();
+      } else {
+        message.error(response.message || 'Failed to update property');
+      }
+    } catch (error: any) {
+      console.error('Error updating property:', error);
+      message.error(error.response?.data?.message || 'Failed to update property');
+    } finally {
+      setEditLoading(false);
+    }
+  };
+
+  // Handle refreshing nearby stations
+  const handleRefreshStations = async () => {
+    if (!apartment) return;
+    
+    try {
+      setRefreshingStations(true);
+      await fetchNearbyStations(apartment);
+      setEditableStations([...nearbyStations]);
+      message.success('Nearby stations refreshed!');
+    } catch (error) {
+      console.error('Error refreshing stations:', error);
+      message.error('Failed to refresh nearby stations');
+    } finally {
+      setRefreshingStations(false);
+    }
+  };
+
+  // Handle adding a new station
+  const handleAddStation = () => {
+    const newStation: NearbyStation = {
+      name: '',
+      line: '',
+      distance: 0,
+      walkingTime: 0
+    };
+    setEditableStations([...editableStations, newStation]);
+  };
+
+  // Handle removing a station
+  const handleRemoveStation = (index: number) => {
+    const updatedStations = editableStations.filter((_, i) => i !== index);
+    setEditableStations(updatedStations);
+  };
+
+  // Handle updating a station
+  const handleUpdateStation = (index: number, field: keyof NearbyStation, value: any) => {
+    const updatedStations = [...editableStations];
+    updatedStations[index] = {
+      ...updatedStations[index],
+      [field]: value
+    };
+    setEditableStations(updatedStations);
+  };
+
+  // Handle adding a new amenity
+  const handleAddAmenity = () => {
+    if (newAmenity.trim()) {
+      setEditableAmenities([...editableAmenities, newAmenity.trim()]);
+      setNewAmenity('');
+    }
+  };
+
+  // Handle removing an amenity
+  const handleRemoveAmenity = (index: number) => {
+    const updatedAmenities = editableAmenities.filter((_, i) => i !== index);
+    setEditableAmenities(updatedAmenities);
+  };
+
+  // Handle updating an amenity
+  const handleUpdateAmenity = (index: number, value: string) => {
+    const updatedAmenities = [...editableAmenities];
+    updatedAmenities[index] = value;
+    setEditableAmenities(updatedAmenities);
+  };
+
+  // Handle pressing Enter to add amenity
+  const handleAmenityKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      handleAddAmenity();
+    }
+  };
+
+  // Handle Contact Agent button click - redirect to ChatSpot
+  const handleContactAgent = () => {
+    if (!apartment) return;
+
+    // Get agent/company information
+    const agentName = typeof apartment.company === 'object' && apartment.company !== null 
+      ? apartment.company.name 
+      : 'Property Agent';
+    const agentEmail = typeof apartment.company === 'object' && apartment.company !== null 
+      ? apartment.company.email 
+      : '';
+
+    // Store property and agent information for ChatSpot
+    const chatspotData = {
+      propertyId: apartment._id,
+      propertyTitle: apartment.title,
+      propertyLocation: apartment.location,
+      propertyRent: apartment.rent,
+      agentName: agentName,
+      agentEmail: agentEmail,
+      timestamp: new Date().toISOString()
+    };
+
+    // Store in localStorage for ChatSpot to access
+    localStorage.setItem('chatspot_property_inquiry', JSON.stringify(chatspotData));
+
+    // Show success message
+    message.success(`Redirecting to ChatSpot to chat with ${agentName}...`);
+
+    // Navigate to ChatSpot
+    navigate('/ChatSpot');
   };
 
   if (loading) {
@@ -248,6 +566,24 @@ const PropertyDetailPage: React.FC = () => {
     );
   }
 
+  // Additional safety check to prevent null access errors
+  if (!apartment || typeof apartment !== 'object') {
+    return (
+      <div style={{ padding: '40px', textAlign: 'center' }}>
+        <Text type="danger">Invalid property data</Text>
+        <br />
+        <Space style={{ marginTop: 16 }}>
+          <Button type="primary" onClick={() => navigate('/properties')}>
+            Back to Properties
+          </Button>
+          <Button onClick={() => window.location.reload()}>
+            Retry
+          </Button>
+        </Space>
+      </div>
+    );
+  }
+
   return (
     <div className="property-detail-page" style={{ padding: '24px', maxWidth: '1200px', margin: '0 auto' }}>
       {/* Header Section */}
@@ -255,18 +591,27 @@ const PropertyDetailPage: React.FC = () => {
         <Row justify="space-between" align="middle">
           <Col>
             <Title level={2} style={{ margin: 0 }}>
-              {apartment.title}
+              {apartment?.title || 'Property Title'}
             </Title>
             <Space style={{ marginTop: 8 }}>
-              <Tag icon={<EnvironmentOutlined />} color="blue">{apartment.location}</Tag>
-              <Tag color={apartment.status === 'active' ? 'green' : 'red'}>
-                {apartment.status.toUpperCase()}
+                             <Tag icon={<EnvironmentOutlined />} color="blue">{cleanAddress(apartment?.location || '')}</Tag>
+              <Tag color={apartment?.status === 'active' ? 'green' : 'red'}>
+                {apartment?.status?.toUpperCase() || 'UNKNOWN'}
               </Tag>
-              {apartment.isFeatured && <Tag color="gold">FEATURED</Tag>}
+              {apartment?.isFeatured && <Tag color="gold">FEATURED</Tag>}
             </Space>
           </Col>
           <Col>
             <Space>
+              {canEditProperty() && (
+                <Button 
+                  type="primary" 
+                  icon={<EditOutlined />} 
+                  onClick={handleEditProperty}
+                >
+                  Edit Property
+                </Button>
+              )}
               <Button icon={<HeartOutlined />} onClick={handleFavorite}>
                 Favorite
               </Button>
@@ -283,13 +628,13 @@ const PropertyDetailPage: React.FC = () => {
         <Col xs={24} lg={16}>
           {/* Image Carousel */}
           <Card style={{ marginBottom: 24 }}>
-            {apartment.images && apartment.images.length > 0 ? (
+            {apartment?.images && apartment.images.length > 0 ? (
               <Carousel autoplay>
                 {apartment.images.map((image, index) => (
                   <div key={index}>
                     <img 
                       src={image} 
-                      alt={`${apartment.title} - Image ${index + 1}`}
+                      alt={`${apartment?.title || 'Property'} - Image ${index + 1}`}
                       style={{ width: '100%', height: '400px', objectFit: 'cover' }}
                       onError={(e) => {
                         e.currentTarget.src = 'https://via.placeholder.com/600x400?text=No+Image+Available';
@@ -316,188 +661,215 @@ const PropertyDetailPage: React.FC = () => {
             )}
           </Card>
 
-          {/* Pricing Information */}
-          <Card title={<><DollarOutlined /> Pricing Details</>} style={{ marginBottom: 24 }}>
-            <Row gutter={[16, 16]}>
-              <Col xs={24} sm={12}>
-                <Statistic
-                  title="Monthly Rent"
-                  value={apartment.rent}
-                  prefix="¥"
-                  suffix="/month"
-                  valueStyle={{ color: '#1890ff', fontSize: '28px', fontWeight: 'bold' }}
-                />
-              </Col>
-              <Col xs={24} sm={12}>
-                <Statistic
-                  title="Initial Payment"
-                  value={apartment.deposit || 0}
-                  prefix="¥"
-                  valueStyle={{ color: '#52c41a' }}
-                />
-              </Col>
-              <Col xs={24} sm={12}>
-                <Statistic
-                  title="Key Money"
-                  value={apartment.keyMoney || 0}
-                  prefix="¥"
-                  valueStyle={{ color: '#faad14' }}
-                />
-              </Col>
-              <Col xs={24} sm={12}>
-                <Statistic
-                  title="Maintenance Fee"
-                  value={apartment.maintenanceFee || 0}
-                  prefix="¥"
-                  suffix="/month"
-                  valueStyle={{ color: '#722ed1' }}
-                />
-              </Col>
-            </Row>
+                     {/* Pricing Information */}
+           <Card title={<><DollarOutlined /> Pricing Details</>} style={{ marginBottom: 24 }}>
+             <Row gutter={[16, 16]}>
+               <Col xs={24} sm={12}>
+                 <div style={{ marginBottom: 16 }}>
+                   <Text strong>Property Title:</Text>
+                   <div style={{ marginTop: 4 }}>
+                     <Text>{apartment.title}</Text>
+                   </div>
+                 </div>
+               </Col>
+               <Col xs={24} sm={12}>
+                 <div style={{ marginBottom: 16 }}>
+                   <Text strong>Property Type:</Text>
+                   <div style={{ marginTop: 4 }}>
+                     <Text>{apartment.layout || 'N/A'}</Text>
+                   </div>
+                 </div>
+               </Col>
+               <Col xs={24} sm={12}>
+                 <div style={{ marginBottom: 16 }}>
+                   <Text strong>Initial Cost (Japanese Yen):</Text>
+                   <div style={{ marginTop: 4 }}>
+                     <Text>¥{apartment.deposit ? apartment.deposit.toLocaleString() : '0'}</Text>
+                   </div>
+                 </div>
+               </Col>
+               <Col xs={24} sm={12}>
+                 <div style={{ marginBottom: 16 }}>
+                   <Text strong>Rent (Japanese Yen):</Text>
+                   <div style={{ marginTop: 4 }}>
+                     <Text>¥{apartment.rent ? apartment.rent.toLocaleString() : '0'}</Text>
+                   </div>
+                 </div>
+               </Col>
+               <Col xs={24} sm={12}>
+                 <div style={{ marginBottom: 16 }}>
+                   <Text strong>Maintenance Fee (Japanese Yen):</Text>
+                   <div style={{ marginTop: 4 }}>
+                     <Text>¥{apartment.maintenanceFee ? apartment.maintenanceFee.toLocaleString() : '0'}</Text>
+                   </div>
+                 </div>
+               </Col>
+               <Col xs={24} sm={12}>
+                 <div style={{ marginBottom: 16 }}>
+                   <Text strong>Key Money (Japanese Yen):</Text>
+                   <div style={{ marginTop: 4 }}>
+                     <Text>¥{apartment.keyMoney ? apartment.keyMoney.toLocaleString() : '0'}</Text>
+                   </div>
+                 </div>
+               </Col>
+               <Col xs={24}>
+                 <div style={{ marginBottom: 16 }}>
+                   <Text strong>Rent Description:</Text>
+                   <div style={{ marginTop: 4 }}>
+                     <Text>
+                                               {apartment.rentItems && apartment.rentItems.length > 0 
+                          ? apartment.rentItems.map((item: any, index: number) => (
+                              <div key={index}>
+                                {item.information}: ¥{item.price.toLocaleString()}
+                              </div>
+                            ))
+                          : 'No additional rent items'
+                        }
+                     </Text>
+                   </div>
+                 </div>
+               </Col>
+               <Col xs={24}>
+                 <div style={{ marginBottom: 16 }}>
+                   <Text strong>Initial Cost Description:</Text>
+                   <div style={{ marginTop: 4 }}>
+                     <Text>
+                                               {apartment.initialCostItems && apartment.initialCostItems.length > 0 
+                          ? apartment.initialCostItems.map((item: any, index: number) => (
+                              <div key={index}>
+                                {item.information}: ¥{item.price.toLocaleString()}
+                              </div>
+                            ))
+                          : 'No additional initial cost items'
+                        }
+                     </Text>
+                   </div>
+                 </div>
+               </Col>
+             </Row>
+           </Card>
 
-            <Alert
-              style={{ marginTop: 16 }}
-              message="Initial Cost Breakdown"
-              description={
-                <div>
-                  <Text>Total Initial Cost: <Text strong>¥{((apartment.deposit || 0) + (apartment.keyMoney || 0)).toLocaleString()}</Text></Text>
-                  <br />
-                  <Text>Monthly Total: <Text strong>¥{(apartment.rent + (apartment.maintenanceFee || 0)).toLocaleString()}</Text></Text>
-                </div>
-              }
-              type="info"
-              showIcon
-            />
-          </Card>
+                     {/* Property Information */}
+           <Card title={<><HomeOutlined /> Property Details</>} style={{ marginBottom: 24 }}>
+             <Row gutter={[16, 16]}>
+               <Col xs={24} sm={12}>
+                 <div style={{ marginBottom: 16 }}>
+                   <Text strong>Layout:</Text>
+                   <div style={{ marginTop: 4 }}>
+                     <Text>{apartment.layout}</Text>
+                   </div>
+                 </div>
+               </Col>
+               <Col xs={24} sm={12}>
+                 <div style={{ marginBottom: 16 }}>
+                   <Text strong>Bedrooms:</Text>
+                   <div style={{ marginTop: 4 }}>
+                     <Text>
+                       {apartment.layout ? 
+                         (() => {
+                           const layout = apartment.layout;
+                           if (layout.includes('K')) {
+                             return layout.split('K')[0].replace('L', '');
+                           } else if (layout.includes('R')) {
+                             return layout.split('R')[0];
+                           } else if (layout.includes('DK')) {
+                             return layout.split('DK')[0];
+                           } else if (layout.includes('LDK')) {
+                             return layout.split('LDK')[0];
+                           } else {
+                             return layout;
+                           }
+                         })() 
+                         : 'N/A'
+                       }
+                     </Text>
+                   </div>
+                 </div>
+               </Col>
+               <Col xs={24} sm={12}>
+                 <div style={{ marginBottom: 16 }}>
+                   <Text strong>Area (sqm):</Text>
+                   <div style={{ marginTop: 4 }}>
+                     <Text>{apartment.size} sqm</Text>
+                   </div>
+                 </div>
+               </Col>
 
-          {/* Property Information */}
-          <Card title={<><HomeOutlined /> Property Details</>} style={{ marginBottom: 24 }}>
-            <Descriptions bordered column={2} size="small">
-              <Descriptions.Item label="Size">{apartment.size} sqm</Descriptions.Item>
-              <Descriptions.Item label="Layout">{apartment.layout}</Descriptions.Item>
-              <Descriptions.Item label="Location" span={2}>
-                <Space>
-                  <EnvironmentOutlined />
-                  {apartment.location}
-                </Space>
-              </Descriptions.Item>
-            </Descriptions>
+               <Col xs={24}>
+                 <div style={{ marginBottom: 16 }}>
+                   <Text strong>Property Address:</Text>
+                   <div style={{ marginTop: 4 }}>
+                     <Text>
+                       {apartment.location ? cleanAddress(apartment.location) : 'Address not available'}
+                     </Text>
+                   </div>
+                 </div>
+               </Col>
+               <Col xs={24}>
+                 <div style={{ marginBottom: 16 }}>
+                   <Text strong>Nearby Stations:</Text>
+                   <div style={{ marginTop: 4 }}>
+                     {(() => {
+                       console.log('🎯 Rendering nearby stations section:', {
+                         stationsLoading,
+                         nearbyStationsLength: nearbyStations?.length,
+                         nearbyStations,
+                         apartmentLat: apartment?.latitude,
+                         apartmentLng: apartment?.longitude
+                       });
+                       
+                       if (stationsLoading) {
+                         return <Text type="secondary">Loading nearby stations...</Text>;
+                       } else if (nearbyStations && nearbyStations.length > 0) {
+                         return (
+                           <div>
+                             {nearbyStations.map((station: any, index: number) => (
+                               <div key={index} style={{ marginBottom: '4px' }}>
+                                 <Text>
+                                   🚇 {station.name} ({station.line}) - {station.walkingTime} min walk
+                                 </Text>
+                               </div>
+                             ))}
+                           </div>
+                         );
+                       } else {
+                         return (
+                           <Text type="secondary">
+                             {apartment?.latitude && apartment?.longitude 
+                               ? 'No nearby stations found for this location' 
+                               : 'Location coordinates not available for nearby stations'
+                             }
+                           </Text>
+                         );
+                       }
+                     })()}
+                   </div>
+                 </div>
+               </Col>
+             </Row>
+           </Card>
 
-            <Divider />
-
-            <div>
-              <Title level={4}>Description</Title>
-              <div style={{ 
-                background: '#fafafa', 
-                border: '1px solid #d9d9d9', 
-                borderRadius: '8px',
-                padding: '16px',
-                marginTop: '12px'
-              }}>
-                <table style={{ 
-                  width: '100%', 
-                  borderCollapse: 'collapse',
-                  fontSize: '14px',
-                  lineHeight: '1.6'
-                }}>
-                  <tbody>
-                    <tr>
-                      <td style={{ 
-                        padding: '12px', 
-                        borderBottom: '1px solid #f0f0f0',
-                        verticalAlign: 'top',
-                        fontWeight: '500',
-                        color: '#262626',
-                        width: '120px'
-                      }}>
-                        Property Details:
-                      </td>
-                      <td style={{ 
-                        padding: '12px', 
-                        borderBottom: '1px solid #f0f0f0',
-                        verticalAlign: 'top',
-                        color: '#595959'
-                      }}>
-                        {apartment.description}
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </Card>
-
-          {/* Property Features */}
-          <Card title={<><CheckCircleOutlined /> Property Features</>} style={{ marginBottom: 24 }}>
-            <Row gutter={[16, 16]}>
-              <Col xs={24} sm={8}>
-                <div style={{ textAlign: 'center', padding: '20px' }}>
-                  <Badge 
-                    status={apartment.furnished ? 'success' : 'default'} 
-                    text={apartment.furnished ? 'Furnished' : 'Unfurnished'}
-                  />
-                  <div style={{ marginTop: 8 }}>
-                    <HomeOutlined style={{ fontSize: '24px', color: apartment.furnished ? '#52c41a' : '#d9d9d9' }} />
+                                {/* Property Agent Details */}
+            <Card title={<><CheckCircleOutlined /> Property Agent Details</>} style={{ marginBottom: 24 }}>
+              <Row gutter={[16, 16]}>
+                <Col xs={24} sm={12}>
+                  <div style={{ marginBottom: 16 }}>
+                    <Text strong>Agent Name:</Text>
+                    <div style={{ marginTop: 4 }}>
+                      <Text>{typeof apartment.company === 'object' && apartment.company !== null ? apartment.company.name : 'N/A'}</Text>
+                    </div>
                   </div>
-                </div>
-              </Col>
-              <Col xs={24} sm={8}>
-                <div style={{ textAlign: 'center', padding: '20px' }}>
-                  <Badge 
-                    status={apartment.petFriendly ? 'success' : 'default'} 
-                    text={apartment.petFriendly ? 'Pet Friendly' : 'No Pets Allowed'}
-                  />
-                  <div style={{ marginTop: 8 }}>
-                    <span style={{ fontSize: '24px' }}>🐕</span>
+                </Col>
+                <Col xs={24}>
+                  <div style={{ marginBottom: 16 }}>
+                    <Text strong>Contact Email:</Text>
+                    <div style={{ marginTop: 4 }}>
+                      <Text>{typeof apartment.company === 'object' && apartment.company !== null ? apartment.company.email : 'N/A'}</Text>
+                    </div>
                   </div>
-                </div>
-              </Col>
-              <Col xs={24} sm={8}>
-                <div style={{ textAlign: 'center', padding: '20px' }}>
-                  <Badge 
-                    status={apartment.visaFriendly ? 'success' : 'default'} 
-                    text={apartment.visaFriendly ? 'Visa Friendly' : 'Visa Requirements Apply'}
-                  />
-                  <div style={{ marginTop: 8 }}>
-                    <FormOutlined style={{ fontSize: '24px', color: apartment.visaFriendly ? '#52c41a' : '#d9d9d9' }} />
-                  </div>
-                </div>
-              </Col>
-              <Col xs={24} sm={8}>
-                <div style={{ textAlign: 'center', padding: '20px' }}>
-                  <Badge 
-                    status={apartment.noGuarantor ? 'success' : 'default'} 
-                    text={apartment.noGuarantor ? 'No Guarantor Required' : 'Guarantor Required'}
-                  />
-                  <div style={{ marginTop: 8 }}>
-                    <SafetyOutlined style={{ fontSize: '24px', color: apartment.noGuarantor ? '#52c41a' : '#d9d9d9' }} />
-                  </div>
-                </div>
-              </Col>
-              <Col xs={24} sm={8}>
-                <div style={{ textAlign: 'center', padding: '20px' }}>
-                  <Badge 
-                    status={apartment.isFeatured ? 'success' : 'default'} 
-                    text={apartment.isFeatured ? 'Featured Property' : 'Standard Listing'}
-                  />
-                  <div style={{ marginTop: 8 }}>
-                    <StarOutlined style={{ fontSize: '24px', color: apartment.isFeatured ? '#faad14' : '#d9d9d9' }} />
-                  </div>
-                </div>
-              </Col>
-              <Col xs={24} sm={8}>
-                <div style={{ textAlign: 'center', padding: '20px' }}>
-                  <Badge 
-                    status={apartment.status === 'active' ? 'success' : 'error'} 
-                    text={apartment.status === 'active' ? 'Available Now' : 'Not Available'}
-                  />
-                  <div style={{ marginTop: 8 }}>
-                    <CheckCircleOutlined style={{ fontSize: '24px', color: apartment.status === 'active' ? '#52c41a' : '#ff4d4f' }} />
-                  </div>
-                </div>
-              </Col>
-            </Row>
-          </Card>
+                </Col>
+              </Row>
+            </Card>
 
           {/* Location & Transportation */}
           <Card title={<><EnvironmentOutlined /> Location & Transportation</>} style={{ marginBottom: 24 }}>
@@ -536,7 +908,7 @@ const PropertyDetailPage: React.FC = () => {
                     <div style={{ textAlign: 'center' }}>
                       <EnvironmentOutlined style={{ fontSize: '48px', marginBottom: '16px' }} />
                       <div>Map not available</div>
-                      <Text type="secondary">Location: {apartment.location}</Text>
+                                             <Text type="secondary">Location: {cleanAddress(apartment.location)}</Text>
                     </div>
                   </div>
                   );
@@ -568,80 +940,7 @@ const PropertyDetailPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Nearby Stations */}
-            <div>
-              <Title level={5} style={{ marginBottom: 16 }}>
-                <span style={{ marginRight: 8 }}>🚇</span>
-                Nearby Train Stations
-              </Title>
-              
-              {stationsLoading ? (
-                <div style={{ 
-                  textAlign: 'center', 
-                  padding: '40px 20px',
-                  background: '#fafafa',
-                  borderRadius: '8px'
-                }}>
-                  <Spin size="large" />
-                  <div style={{ marginTop: 16 }}>
-                    <Text type="secondary">Finding nearby train stations...</Text>
-                  </div>
-                </div>
-              ) : (
-                <>
-                  <Row gutter={[16, 16]}>
-                    {nearbyStations.map((station, index) => (
-                      <Col xs={24} sm={8} key={index}>
-                        <Card 
-                          size="small" 
-                          style={{ 
-                            textAlign: 'center',
-                            background: index === 0 ? 'linear-gradient(135deg, #e8f5e8 0%, #f0f9ff 100%)' : '#fafafa',
-                            border: index === 0 ? '2px solid #52c41a' : '1px solid #d9d9d9'
-                          }}
-                        >
-                          <div style={{ marginBottom: 8 }}>
-                            <Text strong style={{ fontSize: '16px', color: '#1890ff' }}>
-                              {station.name}
-                            </Text>
-                            {index === 0 && <Tag color="green" style={{ marginLeft: 8 }}>Nearest</Tag>}
-                          </div>
-                          <div style={{ marginBottom: 8 }}>
-                            <Text type="secondary" style={{ fontSize: '12px' }}>
-                              {station.line}
-                            </Text>
-                          </div>
-                          <Space direction="vertical" size={4}>
-                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                              <EnvironmentOutlined style={{ color: '#52c41a', marginRight: 4 }} />
-                              <Text strong>{station.distance}km</Text>
-                            </div>
-                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                              <span style={{ marginRight: 4 }}>🚶</span>
-                              <Text>{station.walkingTime} min walk</Text>
-                            </div>
-                          </Space>
-                        </Card>
-                      </Col>
-                    ))}
-                  </Row>
-                  
-                  {nearbyStations.length === 0 && (
-                    <div style={{ 
-                      textAlign: 'center', 
-                      padding: '40px 20px',
-                      background: '#fafafa',
-                      borderRadius: '8px'
-                    }}>
-                      <Text type="secondary">
-                        <span style={{ fontSize: '24px', marginRight: 8 }}>🚇</span>
-                        No nearby train stations found
-                      </Text>
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
+            
           </Card>
 
           {/* Additional Information */}
@@ -697,19 +996,38 @@ const PropertyDetailPage: React.FC = () => {
                 size="large" 
                 icon={<PhoneOutlined />}
                 block
-                onClick={() => setContactModalVisible(true)}
+                onClick={handleContactAgent}
                 style={{ height: '45px' }}
               >
                 Contact Agent
               </Button>
               <Button 
-                icon={<HeartOutlined />} 
+                size="large" 
+                icon={<CalendarOutlined />}
+                block
+                onClick={handleOpenVisitRequest}
+                style={{ 
+                  height: '45px',
+                  background: 'linear-gradient(135deg, #52c41a 0%, #389e0d 100%)',
+                  border: 'none',
+                  color: 'white'
+                }}
+              >
+                Request for visit Apartment
+              </Button>
+              <Button 
+                icon={isFavorited ? <HeartFilled /> : <HeartOutlined />} 
                 size="large"
                 block
                 onClick={handleFavorite}
-                style={{ height: '45px' }}
+                style={{ 
+                  height: '45px',
+                  color: isFavorited ? 'white' : 'inherit',
+                  backgroundColor: isFavorited ? '#ff4d4f' : 'inherit',
+                  borderColor: isFavorited ? '#ff4d4f' : 'inherit'
+                }}
               >
-                Add to Favorites
+                {isFavorited ? 'Remove from Favorites' : 'Add to Favorites'}
               </Button>
               <Button 
                 icon={<ShareAltOutlined />} 
@@ -738,58 +1056,94 @@ const PropertyDetailPage: React.FC = () => {
                 <Text><BuildOutlined /> Layout:</Text>
                 <Text strong>{apartment.layout}</Text>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Text><EnvironmentOutlined /> Location:</Text>
-                <Text strong style={{ textAlign: 'right', maxWidth: '60%' }}>{apartment.location}</Text>
-              </div>
+              
+
             </Space>
           </Card>
 
-          {/* Features Summary */}
-          <Card title="Key Features" style={{ marginBottom: 24 }}>
-            <List
-              dataSource={[
-                { 
-                  icon: <HomeOutlined style={{ color: apartment.furnished ? '#52c41a' : '#d9d9d9' }} />, 
-                  text: 'Furnished', 
-                  value: apartment.furnished 
-                },
-                { 
-                  icon: <span style={{ fontSize: '16px' }}>🐕</span>, 
-                  text: 'Pet Friendly', 
-                  value: apartment.petFriendly 
-                },
-                { 
-                  icon: <FormOutlined style={{ color: apartment.visaFriendly ? '#52c41a' : '#d9d9d9' }} />, 
-                  text: 'Visa Friendly', 
-                  value: apartment.visaFriendly 
-                },
-                { 
-                  icon: <SafetyOutlined style={{ color: apartment.noGuarantor ? '#52c41a' : '#d9d9d9' }} />, 
-                  text: 'No Guarantor', 
-                  value: apartment.noGuarantor 
-                },
-                { 
-                  icon: <StarOutlined style={{ color: apartment.isFeatured ? '#faad14' : '#d9d9d9' }} />, 
-                  text: 'Featured', 
-                  value: apartment.isFeatured 
-                }
-              ]}
-              renderItem={item => (
-                <List.Item style={{ padding: '8px 0', borderBottom: '1px solid #f0f0f0' }}>
-                  <List.Item.Meta
-                    avatar={item.icon}
-                    title={<Text style={{ fontSize: '14px' }}>{item.text}</Text>}
-                    description={
-                      <Tag color={item.value ? 'green' : 'default'}>
-                        {item.value ? 'Yes' : 'No'}
-                      </Tag>
-                    }
-                  />
-                </List.Item>
-              )}
-            />
-          </Card>
+                     {/* Features Summary */}
+           <Card title="Key Features" style={{ marginBottom: 24 }}>
+             <Space direction="vertical" style={{ width: '100%' }}>
+               {/* Amenities */}
+               {apartment?.amenities && apartment.amenities.length > 0 && (
+                 <div>
+                   <div style={{ display: 'flex', alignItems: 'center', marginBottom: '12px' }}>
+                     <span style={{ fontSize: '16px', marginRight: '8px' }}>🏠</span>
+                     <Text strong>Amenities</Text>
+                   </div>
+                   <div style={{ 
+                     display: 'flex', 
+                     flexWrap: 'wrap', 
+                     gap: '8px',
+                     padding: '12px',
+                     background: 'linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%)',
+                     borderRadius: '8px',
+                     border: '1px solid #bae7ff'
+                   }}>
+                     {apartment.amenities.map((amenity: string, index: number) => (
+                       <Tag 
+                         key={index}
+                         color="blue"
+                         style={{ 
+                           margin: 0,
+                           padding: '4px 8px',
+                           borderRadius: '4px',
+                           fontSize: '12px'
+                         }}
+                       >
+                         {amenity}
+                       </Tag>
+                     ))}
+                   </div>
+                 </div>
+               )}
+               
+               {/* Property Features */}
+               <div>
+                 <div style={{ display: 'flex', alignItems: 'center', marginBottom: '12px' }}>
+                   <span style={{ fontSize: '16px', marginRight: '8px' }}>✨</span>
+                   <Text strong>Property Features</Text>
+                 </div>
+                 <div style={{ 
+                   display: 'flex', 
+                   flexWrap: 'wrap', 
+                   gap: '8px',
+                   padding: '12px',
+                   background: 'linear-gradient(135deg, #fff7e6 0%, #ffe7ba 100%)',
+                   borderRadius: '8px',
+                   border: '1px solid #ffd591'
+                 }}>
+                   {apartment?.furnished && (
+                     <Tag color="orange" style={{ margin: 0, padding: '4px 8px', borderRadius: '4px', fontSize: '12px' }}>
+                       Furnished
+                     </Tag>
+                   )}
+                   {apartment?.visaFriendly && (
+                     <Tag color="green" style={{ margin: 0, padding: '4px 8px', borderRadius: '4px', fontSize: '12px' }}>
+                       Visa Friendly
+                     </Tag>
+                   )}
+                   {apartment?.petFriendly && (
+                     <Tag color="purple" style={{ margin: 0, padding: '4px 8px', borderRadius: '4px', fontSize: '12px' }}>
+                       Pet Friendly
+                     </Tag>
+                   )}
+                   {apartment?.noGuarantor && (
+                     <Tag color="cyan" style={{ margin: 0, padding: '4px 8px', borderRadius: '4px', fontSize: '12px' }}>
+                       No Guarantor Required
+                     </Tag>
+                   )}
+                   {apartment?.isFeatured && (
+                     <Tag color="gold" style={{ margin: 0, padding: '4px 8px', borderRadius: '4px', fontSize: '12px' }}>
+                       Featured Property
+                     </Tag>
+                   )}
+                 </div>
+               </div>
+             </Space>
+           </Card>
+
+
 
           {/* Location Summary */}
           <Card title="Location Summary" style={{ marginBottom: 24 }}>
@@ -804,7 +1158,7 @@ const PropertyDetailPage: React.FC = () => {
                   <EnvironmentOutlined style={{ color: '#1890ff', marginRight: '8px', fontSize: '16px' }} />
                   <Text strong style={{ color: '#1890ff' }}>Address</Text>
                 </div>
-                <Text style={{ fontSize: '14px' }}>{apartment.location}</Text>
+                                 <Text style={{ fontSize: '14px' }}>{cleanAddress(apartment.location)}</Text>
               </div>
               
               {nearbyStations.length > 0 && (
@@ -918,10 +1272,10 @@ const PropertyDetailPage: React.FC = () => {
           message="Property Information"
           description={
             <div>
-              <Text strong>Property:</Text> {apartment.title}<br />
-              <Text strong>Rent:</Text> ¥{apartment.rent.toLocaleString()}/month<br />
-              <Text strong>Location:</Text> {apartment.location}<br />
-              <Text strong>Size:</Text> {apartment.size} sqm ({apartment.layout})
+              <Text strong>Property:</Text> {apartment?.title || 'Property'}<br />
+              <Text strong>Rent:</Text> ¥{apartment?.rent?.toLocaleString() || '0'}/month<br />
+              <Text strong>Location:</Text> {apartment?.location?.split(',')[0] || 'Location TBD'}<br />
+              <Text strong>Size:</Text> {apartment?.size || '0'} sqm ({apartment?.layout || 'N/A'})
             </div>
           }
           type="info"
@@ -998,6 +1352,597 @@ const PropertyDetailPage: React.FC = () => {
               </Button>
               <Button type="primary" htmlType="submit" icon={<MessageOutlined />}>
                 Send Message
+              </Button>
+            </Space>
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      {/* Visit Request Modal */}
+      <Modal
+        title={
+          <div style={{ display: 'flex', alignItems: 'center' }}>
+            <CalendarOutlined style={{ marginRight: 8, color: '#52c41a' }} />
+            Request Visit for {apartment?.title || 'Property'}
+          </div>
+        }
+        open={visitRequestModalVisible}
+        onCancel={() => setVisitRequestModalVisible(false)}
+        footer={null}
+        width={600}
+      >
+        <Alert
+          message="Property Information"
+          description={
+            <div>
+              <Text strong>Property:</Text> {apartment?.title || 'Property'}<br />
+              <Text strong>Rent:</Text> ¥{apartment?.rent?.toLocaleString() || '0'}/month<br />
+              <Text strong>Location:</Text> {apartment?.location?.split(',')[0] || 'Location TBD'}<br />
+              <Text strong>Size:</Text> {apartment?.size || '0'} sqm ({apartment?.layout || 'N/A'})
+            </div>
+          }
+          type="success"
+          style={{ marginBottom: 24 }}
+          showIcon
+        />
+
+        <Form
+          form={visitRequestForm}
+          layout="vertical"
+          onFinish={handleVisitRequestSubmit}
+        >
+          <Row gutter={16}>
+            <Col xs={24} sm={12}>
+              <Form.Item
+                name="name"
+                label="Your Name"
+                rules={[{ required: true, message: 'Please enter your name' }]}
+              >
+                <Input placeholder="Enter your full name" />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={12}>
+              <Form.Item
+                name="phone"
+                label="Phone Number"
+                rules={[{ required: true, message: 'Please enter your phone number' }]}
+              >
+                <Input placeholder="Enter your phone number" />
+              </Form.Item>
+            </Col>
+          </Row>
+          
+          <Form.Item
+            name="email"
+            label="Email Address"
+            rules={[
+              { required: true, message: 'Please enter your email' },
+              { type: 'email', message: 'Please enter a valid email' }
+            ]}
+            extra={user?.seahomeEmail ? 'This is your SeaHome Email and will be used for communications.' : undefined}
+          >
+            <Input placeholder="Enter your email address" disabled={!!user?.seahomeEmail} />
+          </Form.Item>
+
+          <Row gutter={16}>
+            <Col xs={24} sm={12}>
+              <Form.Item
+                name="preferredDate"
+                label="Preferred Date"
+                rules={[{ required: true, message: 'Please select a preferred date' }]}
+              >
+                <Input type="date" placeholder="Select preferred date" />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={12}>
+              <Form.Item
+                name="preferredTime"
+                label="Preferred Time"
+                rules={[{ required: true, message: 'Please select a preferred time' }]}
+              >
+                <TimePicker 
+                  use12Hours 
+                  format="h:mm a"
+                  disabledHours={() => Array.from({ length: 24 }, (_, h) => h).filter(h => h < 11 || h > 18)}
+                  minuteStep={5}
+                  style={{ width: '100%' }}
+                />
+              </Form.Item>
+            </Col>
+          </Row>
+
+
+          
+
+          
+          <Form.Item style={{ marginBottom: 0, textAlign: 'right' }}>
+            <Space>
+              <Button onClick={() => setVisitRequestModalVisible(false)}>
+                Cancel
+              </Button>
+              <Button 
+                type="primary" 
+                htmlType="submit" 
+                icon={<CalendarOutlined />}
+                style={{
+                  background: 'linear-gradient(135deg, #52c41a 0%, #389e0d 100%)',
+                  border: 'none'
+                }}
+              >
+                Submit Visit Request
+              </Button>
+            </Space>
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      {/* Edit Property Modal */}
+      <Modal
+        title={
+          <Space>
+            <EditOutlined />
+            <span>Edit Property Details</span>
+          </Space>
+        }
+        open={editModalVisible}
+        onCancel={() => setEditModalVisible(false)}
+        footer={null}
+        width={800}
+      >
+        <Form
+          form={editForm}
+          layout="vertical"
+          onFinish={handleEditSubmit}
+        >
+          <Row gutter={16}>
+            <Col xs={24} sm={12}>
+              <Form.Item
+                name="title"
+                label="Property Title"
+                rules={[{ required: true, message: 'Please enter property title' }]}
+              >
+                <Input placeholder="Enter property title" />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={12}>
+              <Form.Item
+                name="layout"
+                label="Layout"
+                rules={[{ required: true, message: 'Please enter layout' }]}
+              >
+                <Input placeholder="e.g., 1DK, 2LDK" />
+              </Form.Item>
+            </Col>
+          </Row>
+
+
+
+          <Row gutter={16}>
+            <Col xs={24} sm={12}>
+              <Form.Item
+                name="rent"
+                label="Monthly Rent (¥)"
+                rules={[{ required: true, message: 'Please enter monthly rent' }]}
+              >
+                <Input type="number" placeholder="Enter monthly rent" />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={12}>
+              <Form.Item
+                name="deposit"
+                label="Deposit (¥)"
+                rules={[{ required: true, message: 'Please enter deposit amount' }]}
+              >
+                <Input type="number" placeholder="Enter deposit amount" />
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Row gutter={16}>
+            <Col xs={24} sm={12}>
+              <Form.Item
+                name="keyMoney"
+                label="Key Money (¥)"
+                rules={[{ required: true, message: 'Please enter key money' }]}
+              >
+                <Input type="number" placeholder="Enter key money" />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={12}>
+              <Form.Item
+                name="maintenanceFee"
+                label="Maintenance Fee (¥)"
+                rules={[{ required: true, message: 'Please enter maintenance fee' }]}
+              >
+                <Input type="number" placeholder="Enter maintenance fee" />
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Row gutter={16}>
+            <Col xs={24} sm={12}>
+              <Form.Item
+                name="size"
+                label="Size (sqm)"
+                rules={[{ required: true, message: 'Please enter property size' }]}
+              >
+                <Input type="number" placeholder="Enter property size" />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={12}>
+              <Form.Item
+                name="location"
+                label="Location"
+                rules={[{ required: true, message: 'Please enter location' }]}
+              >
+                <Input placeholder="Enter property location" />
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Row gutter={16}>
+            <Col xs={24} sm={8}>
+              <Form.Item
+                name="furnished"
+                label="Furnished"
+                valuePropName="checked"
+              >
+                <Select placeholder="Select furnished status">
+                  <Option value={true}>Yes</Option>
+                  <Option value={false}>No</Option>
+                </Select>
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={8}>
+              <Form.Item
+                name="visaFriendly"
+                label="Visa Friendly"
+                valuePropName="checked"
+              >
+                <Select placeholder="Select visa friendly status">
+                  <Option value={true}>Yes</Option>
+                  <Option value={false}>No</Option>
+                </Select>
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={8}>
+              <Form.Item
+                name="petFriendly"
+                label="Pet Friendly"
+                valuePropName="checked"
+              >
+                <Select placeholder="Select pet friendly status">
+                  <Option value={true}>Yes</Option>
+                  <Option value={false}>No</Option>
+                </Select>
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Row gutter={16}>
+            <Col xs={24} sm={12}>
+              <Form.Item
+                name="noGuarantor"
+                label="No Guarantor Required"
+                valuePropName="checked"
+              >
+                <Select placeholder="Select guarantor requirement">
+                  <Option value={true}>Yes</Option>
+                  <Option value={false}>No</Option>
+                </Select>
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={12}>
+              <Form.Item
+                name="isFeatured"
+                label="Featured Property"
+                valuePropName="checked"
+              >
+                <Select placeholder="Select featured status">
+                  <Option value={true}>Yes</Option>
+                  <Option value={false}>No</Option>
+                </Select>
+              </Form.Item>
+            </Col>
+          </Row>
+
+          {/* Nearby Stations Section */}
+          <Divider orientation="left">Nearby Stations</Divider>
+          
+          <div style={{ marginBottom: 16 }}>
+            <Space style={{ marginBottom: 16 }}>
+              <Button 
+                type="dashed" 
+                onClick={handleAddStation}
+                icon={<EditOutlined />}
+              >
+                Add Station
+              </Button>
+              <Button 
+                onClick={handleRefreshStations}
+                loading={refreshingStations}
+                icon={<EnvironmentOutlined />}
+              >
+                Refresh from API
+              </Button>
+            </Space>
+          </div>
+
+          {editableStations.map((station, index) => (
+            <Card 
+              key={index} 
+              size="small" 
+              style={{ marginBottom: 12 }}
+              title={`Station ${index + 1}`}
+              extra={
+                <Button 
+                  type="text" 
+                  danger 
+                  size="small"
+                  onClick={() => handleRemoveStation(index)}
+                >
+                  Remove
+                </Button>
+              }
+            >
+              <Row gutter={16}>
+                <Col xs={24} sm={12}>
+                  <Form.Item label="Station Name">
+                    <Input
+                      value={station.name}
+                      onChange={(e) => handleUpdateStation(index, 'name', e.target.value)}
+                      placeholder="Enter station name"
+                    />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={12}>
+                  <Form.Item label="Train Line">
+                    <Select
+                      value={station.line}
+                      onChange={(value) => handleUpdateStation(index, 'line', value)}
+                      placeholder="Select or enter train line"
+                      showSearch
+                      allowClear
+                      filterOption={(input, option) =>
+                        (option?.children as unknown as string)?.toLowerCase().includes(input.toLowerCase())
+                      }
+                    >
+                      <Option value="JR Yamanote Line">JR Yamanote Line</Option>
+                      <Option value="JR Chuo Line">JR Chuo Line</Option>
+                      <Option value="JR Sobu Line">JR Sobu Line</Option>
+                      <Option value="JR Tokaido Line">JR Tokaido Line</Option>
+                      <Option value="Tokyo Metro Ginza Line">Tokyo Metro Ginza Line</Option>
+                      <Option value="Tokyo Metro Marunouchi Line">Tokyo Metro Marunouchi Line</Option>
+                      <Option value="Tokyo Metro Hibiya Line">Tokyo Metro Hibiya Line</Option>
+                      <Option value="Tokyo Metro Tozai Line">Tokyo Metro Tozai Line</Option>
+                      <Option value="Tokyo Metro Chiyoda Line">Tokyo Metro Chiyoda Line</Option>
+                      <Option value="Tokyo Metro Yurakucho Line">Tokyo Metro Yurakucho Line</Option>
+                      <Option value="Tokyo Metro Hanzomon Line">Tokyo Metro Hanzomon Line</Option>
+                      <Option value="Tokyo Metro Namboku Line">Tokyo Metro Namboku Line</Option>
+                      <Option value="Tokyo Metro Fukutoshin Line">Tokyo Metro Fukutoshin Line</Option>
+                      <Option value="Toei Asakusa Line">Toei Asakusa Line</Option>
+                      <Option value="Toei Mita Line">Toei Mita Line</Option>
+                      <Option value="Toei Shinjuku Line">Toei Shinjuku Line</Option>
+                      <Option value="Toei Oedo Line">Toei Oedo Line</Option>
+                      <Option value="Keikyu Line">Keikyu Line</Option>
+                      <Option value="Keio Line">Keio Line</Option>
+                      <Option value="Odakyu Line">Odakyu Line</Option>
+                      <Option value="Seibu Line">Seibu Line</Option>
+                      <Option value="Tobu Line">Tobu Line</Option>
+                      <Option value="Tsukuba Express">Tsukuba Express</Option>
+                      <Option value="Yurikamome">Yurikamome</Option>
+                      <Option value="Rinkai Line">Rinkai Line</Option>
+                    </Select>
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Row gutter={16}>
+                <Col xs={24} sm={12}>
+                  <Form.Item label="Distance (km)">
+                    <Input
+                      type="number"
+                      step="0.1"
+                      value={station.distance}
+                      onChange={(e) => handleUpdateStation(index, 'distance', parseFloat(e.target.value) || 0)}
+                      placeholder="Enter distance"
+                    />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={12}>
+                  <Form.Item label="Walking Time (min)">
+                    <Input
+                      type="number"
+                      value={station.walkingTime}
+                      onChange={(e) => handleUpdateStation(index, 'walkingTime', parseInt(e.target.value) || 0)}
+                      placeholder="Enter walking time"
+                    />
+                  </Form.Item>
+                </Col>
+              </Row>
+            </Card>
+          ))}
+
+          {editableStations.length === 0 && (
+            <Alert
+              message="No nearby stations"
+              description="Click 'Add Station' to add nearby train stations or 'Refresh from API' to fetch real nearby stations."
+              type="info"
+              showIcon
+              style={{ marginBottom: 16 }}
+            />
+          )}
+
+          {/* Amenities Section */}
+          <Divider orientation="left">Amenities</Divider>
+          
+          <div style={{ marginBottom: 16 }}>
+            <Space style={{ marginBottom: 16 }}>
+              <Select
+                placeholder="Select common amenity or type custom"
+                value={newAmenity}
+                onChange={(value) => setNewAmenity(value)}
+                onSelect={(value) => setNewAmenity(value)}
+                style={{ width: 250 }}
+                showSearch
+                allowClear
+                filterOption={(input, option) =>
+                  (option?.children as unknown as string)?.toLowerCase().includes(input.toLowerCase())
+                }
+              >
+                <Option value="WiFi">WiFi</Option>
+                <Option value="Air Conditioning">Air Conditioning</Option>
+                <Option value="Heating">Heating</Option>
+                <Option value="Kitchen">Kitchen</Option>
+                <Option value="Washing Machine">Washing Machine</Option>
+                <Option value="Dryer">Dryer</Option>
+                <Option value="Dishwasher">Dishwasher</Option>
+                <Option value="Microwave">Microwave</Option>
+                <Option value="Refrigerator">Refrigerator</Option>
+                <Option value="Oven">Oven</Option>
+                <Option value="Balcony">Balcony</Option>
+                <Option value="Garden">Garden</Option>
+                <Option value="Parking">Parking</Option>
+                <Option value="Bicycle Storage">Bicycle Storage</Option>
+                <Option value="Elevator">Elevator</Option>
+                <Option value="Security System">Security System</Option>
+                <Option value="Intercom">Intercom</Option>
+                <Option value="Built-in Wardrobe">Built-in Wardrobe</Option>
+                <Option value="Walk-in Closet">Walk-in Closet</Option>
+                <Option value="En-suite Bathroom">En-suite Bathroom</Option>
+                <Option value="Bath Tub">Bath Tub</Option>
+                <Option value="Shower">Shower</Option>
+                <Option value="Bidet">Bidet</Option>
+                <Option value="Gym">Gym</Option>
+                <Option value="Pool">Pool</Option>
+                <Option value="Sauna">Sauna</Option>
+                <Option value="Concierge">Concierge</Option>
+                <Option value="Rooftop Terrace">Rooftop Terrace</Option>
+                <Option value="BBQ Area">BBQ Area</Option>
+                <Option value="Playground">Playground</Option>
+                <Option value="Pet Area">Pet Area</Option>
+                <Option value="Bike Path">Bike Path</Option>
+                <Option value="Furnished">Furnished</Option>
+                <Option value="Pet Friendly">Pet Friendly</Option>
+                <Option value="Wheelchair Accessible">Wheelchair Accessible</Option>
+                <Option value="Convenience Store Nearby">Convenience Store Nearby</Option>
+                <Option value="Train Station Nearby">Train Station Nearby</Option>
+                <Option value="Supermarket Nearby">Supermarket Nearby</Option>
+                <Option value="Gas Bill Free">Gas Bill Free</Option>
+                <Option value="Water Bill Free">Water Bill Free</Option>
+                <Option value="Electricity Bill Free">Electricity Bill Free</Option>
+                <Option value="Nearby Restaurant">Nearby Restaurant</Option>
+                <Option value="Nearby Hospital">Nearby Hospital</Option>
+                <Option value="Nearby School">Nearby School</Option>
+                <Option value="Nearby Park">Nearby Park</Option>
+                <Option value="Nearby Bank">Nearby Bank</Option>
+                <Option value="Nearby Post Office">Nearby Post Office</Option>
+                <Option value="Nearby Pharmacy">Nearby Pharmacy</Option>
+              </Select>
+              <Button 
+                type="dashed" 
+                onClick={handleAddAmenity}
+                icon={<EditOutlined />}
+                disabled={!newAmenity.trim()}
+              >
+                Add Amenity
+              </Button>
+            </Space>
+            
+            {/* Quick Add Common Amenities */}
+            <div style={{ marginTop: 8 }}>
+              <Text type="secondary" style={{ marginRight: 8 }}>Quick add:</Text>
+              <Space wrap>
+                {[
+                  'WiFi',
+                  'Air Conditioning',
+                  'Heating',
+                  'Kitchen',
+                  'Washing Machine',
+                  'Dryer',
+                  'Parking',
+                  'Balcony',
+                  'Garden',
+                  'Pool',
+                  'Gym',
+                  'Elevator',
+                  'Security System',
+                  'Furnished',
+                  'Pet Friendly',
+                  'Wheelchair Accessible',
+                  'Convenience Store Nearby',
+                  'Train Station Nearby',
+                  'Supermarket Nearby',
+                  'Gas Bill Free',
+                  'Water Bill Free',
+                  'Electricity Bill Free'
+                ].map((amenity) => (
+                  <Button
+                    key={amenity}
+                    size="small"
+                    type="link"
+                    onClick={() => {
+                      if (!editableAmenities.includes(amenity)) {
+                        setEditableAmenities([...editableAmenities, amenity]);
+                      }
+                    }}
+                    disabled={editableAmenities.includes(amenity)}
+                  >
+                    + {amenity}
+                  </Button>
+                ))}
+              </Space>
+            </div>
+          </div>
+
+          {editableAmenities.map((amenity, index) => (
+            <Card 
+              key={index} 
+              size="small" 
+              style={{ marginBottom: 12 }}
+              title={`Amenity ${index + 1}`}
+              extra={
+                <Button 
+                  type="text" 
+                  danger 
+                  size="small"
+                  onClick={() => handleRemoveAmenity(index)}
+                >
+                  Remove
+                </Button>
+              }
+            >
+              <Form.Item label="Amenity Name">
+                <Input
+                  value={amenity}
+                  onChange={(e) => handleUpdateAmenity(index, e.target.value)}
+                  placeholder="Enter amenity name"
+                />
+              </Form.Item>
+            </Card>
+          ))}
+
+          {editableAmenities.length === 0 && (
+            <Alert
+              message="No amenities"
+              description="Click 'Add Amenity' to add property amenities like WiFi, Air Conditioning, etc."
+              type="info"
+              showIcon
+              style={{ marginBottom: 16 }}
+            />
+          )}
+
+          <Form.Item style={{ marginBottom: 0, textAlign: 'right' }}>
+            <Space>
+              <Button onClick={() => setEditModalVisible(false)}>
+                Cancel
+              </Button>
+              <Button 
+                type="primary" 
+                htmlType="submit" 
+                icon={<EditOutlined />}
+                loading={editLoading}
+              >
+                Update Property
               </Button>
             </Space>
           </Form.Item>

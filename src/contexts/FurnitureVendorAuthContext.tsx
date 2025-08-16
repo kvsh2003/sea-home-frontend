@@ -34,7 +34,9 @@ export const FurnitureVendorAuthProvider: React.FC<FurnitureVendorAuthProviderPr
             
             // Fetch latest profile data
             try {
-              const { vendor: latestVendor } = await furnitureVendorService.getProfile();
+              const response = await furnitureVendorService.getProfile();
+              // Backend returns vendor data in response.data
+              const latestVendor = response.data || response.vendor;
               setVendor(latestVendor);
             } catch (error) {
               // If profile fetch fails, user might be logged out
@@ -63,7 +65,9 @@ export const FurnitureVendorAuthProvider: React.FC<FurnitureVendorAuthProviderPr
       setLoading(true);
       const response = await furnitureVendorService.login({ email, password });
       
-      setVendor(response.vendor);
+      // Backend returns vendor data in response.data
+      const vendorData = response.data || response.vendor;
+      setVendor(vendorData);
       setIsAuthenticated(true);
       
       return response;
@@ -97,7 +101,9 @@ export const FurnitureVendorAuthProvider: React.FC<FurnitureVendorAuthProviderPr
   const updateVendor = async (data: Partial<FurnitureVendor>) => {
     try {
       const response = await furnitureVendorService.updateProfile(data);
-      setVendor(response.vendor);
+      // Backend returns vendor data in response.data
+      const vendorData = response.data || response.vendor;
+      setVendor(vendorData);
       return response;
     } catch (error: any) {
       throw error;

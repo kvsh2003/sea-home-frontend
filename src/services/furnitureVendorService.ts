@@ -82,7 +82,9 @@ export const furnitureVendorService = {
     
     if (response.data.token) {
       localStorage.setItem('seahome_furniture_vendor_token', response.data.token);
-      localStorage.setItem('seahome_furniture_vendor', JSON.stringify(response.data.vendor));
+      // Backend returns vendor data in response.data.data
+      const vendorData = response.data.data || response.data.vendor;
+      localStorage.setItem('seahome_furniture_vendor', JSON.stringify(vendorData));
     }
     
     return response.data;
@@ -113,7 +115,9 @@ export const furnitureVendorService = {
     const response = await api.get('/furniture-vendors/profile');
     
     // Update localStorage with latest data
-    localStorage.setItem('seahome_furniture_vendor', JSON.stringify(response.data.vendor));
+    // Backend returns vendor data in response.data.data
+    const vendorData = response.data.data || response.data.vendor;
+    localStorage.setItem('seahome_furniture_vendor', JSON.stringify(vendorData));
     
     return response.data;
   },
@@ -124,7 +128,9 @@ export const furnitureVendorService = {
     const response = await api.put('/furniture-vendors/profile', data);
     
     // Update localStorage with latest data
-    localStorage.setItem('seahome_furniture_vendor', JSON.stringify(response.data.vendor));
+    // Backend returns vendor data in response.data.data
+    const vendorData = response.data.data || response.data.vendor;
+    localStorage.setItem('seahome_furniture_vendor', JSON.stringify(vendorData));
     
     return response.data;
   },
@@ -143,7 +149,10 @@ export const furnitureVendorService = {
   getStats: async (): Promise<{ stats: VendorStats }> => {
     const api = createAxiosInstance();
     const response = await api.get('/furniture-vendors/stats');
-    return response.data;
+    // Backend returns stats in response.data
+    return {
+      stats: response.data.data || response.data.stats
+    };
   }
 };
 

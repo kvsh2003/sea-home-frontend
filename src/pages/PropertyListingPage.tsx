@@ -34,6 +34,7 @@ import {
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import dayjs from 'dayjs';
 import apartmentService, { ApartmentData } from '../services/apartmentService';
+import userService from '../services/userService';
 import { useAuth } from '../contexts/AuthContext';
 import axios from 'axios';
 
@@ -63,6 +64,18 @@ interface StationInfo {
   distance: number;
 }
 
+interface Agent {
+  _id: string;
+  name: string;
+  email: string;
+  phone?: string;
+}
+
+interface RentItem {
+  information: string;
+  price: number;
+}
+
 interface PropertyInfo {
   title: string;
   description: string;
@@ -71,6 +84,8 @@ interface PropertyInfo {
   maintenanceFee: number;
   keyMoney: number;
   rentDescription: string;
+  rentItems: RentItem[];
+  initialCostItems: RentItem[];
   propertyType: string;
   layout: string;
   bedrooms: number;
@@ -88,6 +103,7 @@ interface PropertyInfo {
   contactPhone: string;
   contactEmail: string;
   agentName: string;
+  agentId: string;
   stations: StationInfo[];
 }
 
@@ -108,22 +124,20 @@ const PropertyListingPage: React.FC = () => {
       return false;
     }
     
-    try {
-      console.log('🔍 Validating token using apartments endpoint...');
-      // Use a simple protected endpoint to test the token
-      const response = await axios.get('http://localhost:5000/api/apartments/admin/all', {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      console.log('✅ Token validation successful');
-      return true;
-    } catch (error: any) {
-      console.error('❌ Token validation failed:', {
-        status: error.response?.status,
-        message: error.response?.data?.message,
-        fullError: error.response?.data
-      });
+    // Check if user is authenticated through AuthContext
+    if (!isAuthenticated || !user) {
+      console.log('❌ User not authenticated in context');
       return false;
     }
+    
+    // Check if user has the correct role
+    if (user.role !== 'admin' && user.role !== 'company') {
+      console.log('❌ User does not have correct role:', user.role);
+      return false;
+    }
+    
+    console.log('✅ Token validation successful - user authenticated and has correct role');
+    return true;
   };
   
   const [companyForm] = Form.useForm();
@@ -134,6 +148,8 @@ const PropertyListingPage: React.FC = () => {
   const [imageFileList, setImageFileList] = useState<any[]>([]);
   const [propertyFormData, setPropertyFormData] = useState<PropertyInfo | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
+  const [agents, setAgents] = useState<Agent[]>([]);
+  const [loadingAgents, setLoadingAgents] = useState(false);
 
     // Cleanup object URLs when component unmounts
   useEffect(() => {
@@ -162,6 +178,28 @@ const PropertyListingPage: React.FC = () => {
       setAuthChecked(true);
     }
   }, []);
+
+  // Fetch agents when component mounts
+  useEffect(() => {
+    const fetchAgents = async () => {
+      try {
+        setLoadingAgents(true);
+        const response = await userService.getAgents();
+        if (response.success) {
+          setAgents(response.data);
+        }
+      } catch (error) {
+        console.error('Error fetching agents:', error);
+        message.error('Failed to load agents');
+      } finally {
+        setLoadingAgents(false);
+      }
+    };
+
+    if (isAuthenticated) {
+      fetchAgents();
+    }
+  }, [isAuthenticated]);
 
   // Reset forms when step changes to prevent useForm warnings
   useEffect(() => {
@@ -227,10 +265,22 @@ const PropertyListingPage: React.FC = () => {
     'WiFi', 'Air Conditioning', 'Heating', 'Kitchen', 'Washing Machine',
     'Dryer', 'Parking', 'Balcony', 'Garden', 'Pool', 'Gym', 'Elevator',
     'Security System', 'Furnished', 'Pet Friendly', 'Wheelchair Accessible',
-    'Convenience Store Nearby', 'Train Station Nearby', 'Supermarket Nearby'
+    'Convenience Store Nearby', 'Train Station Nearby', 'Supermarket Nearby',
+    'Gas Bill Free', 'Water Bill Free', 'Electricity Bill Free'
   ];
 
 
+
+  // Handle agent selection and auto-fill contact email
+  const handleAgentChange = (agentId: string) => {
+    const selectedAgent = agents.find(agent => agent._id === agentId);
+    if (selectedAgent) {
+      propertyForm.setFieldsValue({
+        agentName: selectedAgent.name,
+        contactEmail: selectedAgent.email
+      });
+    }
+  };
 
   const handleCompanySubmit = async (values: CompanyInfo) => {
     try {
@@ -316,37 +366,30 @@ const PropertyListingPage: React.FC = () => {
     try {
       setUploading(true);
       
-      // Check if user is authenticated
-      const token = localStorage.getItem('seahome_token');
-      if (!token) {
+      // Check if user is authenticated through AuthContext
+      if (!isAuthenticated || !user) {
         message.error('Please log in to create a property listing');
         setUploading(false);
         return;
       }
 
-      // Debug: Log token and user info
+      // Debug: Log user info
       console.log('🔍 Authentication Debug:', {
-        tokenExists: !!token,
-        tokenLength: token?.length,
         user: user,
         userRole: user?.role,
         isAuthenticated: isAuthenticated
       });
-
-      // Validate token before proceeding
-      const isTokenValid = await validateToken();
-      if (!isTokenValid) {
-        message.error('Your session has expired. Please log in again.');
-        localStorage.removeItem('seahome_token');
-        localStorage.removeItem('seahome_user');
-        window.location.href = '/login';
+      
+      // Check if user has the correct role
+      if (user.role !== 'admin' && user.role !== 'company') {
+        message.error('Only admin and company users can create property listings');
         setUploading(false);
         return;
       }
       
-      // Check if user has the correct role
-      if (user && user.role !== 'admin' && user.role !== 'company') {
-        message.error('Only admin and company users can create property listings');
+      // Validate that at least one image is uploaded
+      if (!imageFileList || imageFileList.length === 0) {
+        message.error('Please upload at least one property image');
         setUploading(false);
         return;
       }
@@ -381,14 +424,26 @@ const PropertyListingPage: React.FC = () => {
         visaFriendly: true, // Default value
         petFriendly: false, // Default value
         noGuarantor: false, // Default value
-        location: `${propertyValues.address}, ${propertyValues.city}, ${propertyValues.prefecture}`,
-        images: imageFileList.map(file => file.originFileObj).filter(Boolean) as File[]
+        location: `${propertyValues.address}${propertyValues.city ? `, ${propertyValues.city}` : ''}${propertyValues.prefecture ? `, ${propertyValues.prefecture}` : ''}`,
+        images: imageFileList.map(file => file.originFileObj).filter(Boolean) as File[],
+        rentItems: propertyValues.rentItems || [],
+        initialCostItems: propertyValues.initialCostItems || [],
+        agentId: propertyValues.agentId,
+        agentName: propertyValues.agentName,
+        contactEmail: propertyValues.contactEmail,
+        contactPhone: propertyValues.contactPhone
       };
       
       // Send apartment data to API
-      
-      // Save to MongoDB via API
       console.log('🚀 Sending apartment data to API:', apartmentData);
+      console.log('👤 Selected agent info:', {
+        agentId: apartmentData.agentId,
+        agentName: apartmentData.agentName,
+        contactEmail: apartmentData.contactEmail,
+        contactPhone: apartmentData.contactPhone
+      });
+      console.log('📸 Number of images:', apartmentData.images?.length || 0);
+      
       const response = await apartmentService.createApartment(apartmentData);
       console.log('📊 API Response:', response);
       
@@ -401,12 +456,15 @@ const PropertyListingPage: React.FC = () => {
           apartmentData: response.data
         }, '*');
         
+        // Also store in localStorage as fallback
+        localStorage.setItem('pendingNewApartment', JSON.stringify(response.data));
+        
         message.success('Property listed successfully and saved to database!');
         setSuccessModalVisible(true);
         
-        // Redirect to appropriate dashboard after 3 seconds
+        // Redirect to properties page after 3 seconds
         setTimeout(() => {
-          navigate((skipCompanyRegistration || canCreateProperty) ? '/admin/apartments-inquiries' : '/company-dashboard');
+          navigate('/properties');
         }, 3000);
       } else {
         message.error('Failed to save property to database');
@@ -423,9 +481,19 @@ const PropertyListingPage: React.FC = () => {
       // Handle specific authentication errors
       if (error.response?.status === 401) {
         message.error('Your session has expired. Please log in again.');
-        // Clear the invalid token
-        localStorage.removeItem('seahome_token');
-        window.location.href = '/login';
+        // Don't clear localStorage immediately, let the user try again
+        return;
+      }
+      
+      // Handle image upload errors
+      if (error.response?.status === 400 && error.response?.data?.message?.includes('images')) {
+        message.error(`Image upload error: ${error.response.data.message}`);
+        return;
+      }
+      
+      // Handle other specific errors
+      if (error.response?.status === 403) {
+        message.error('Access denied. You do not have permission to create property listings.');
         return;
       }
       
@@ -452,6 +520,150 @@ const PropertyListingPage: React.FC = () => {
     const newStations = [...stations];
     newStations[index] = { ...newStations[index], [field]: value };
     setStations(newStations);
+  };
+
+  // Function to extract address from Google Maps URL
+  const extractAddressFromGoogleMaps = (url: string) => {
+    try {
+      // Handle different Google Maps URL formats
+      let address = '';
+      
+      if (url.includes('maps.google.com') || url.includes('google.com/maps')) {
+        // Extract from URL parameters
+        const urlObj = new URL(url);
+        const query = urlObj.searchParams.get('q') || urlObj.searchParams.get('address');
+        
+        if (query) {
+          address = decodeURIComponent(query);
+        } else {
+          // Try to extract from path
+          const pathParts = urlObj.pathname.split('/');
+          const placeIndex = pathParts.findIndex(part => part === 'place');
+          if (placeIndex !== -1 && pathParts[placeIndex + 1]) {
+            address = decodeURIComponent(pathParts[placeIndex + 1].replace(/\+/g, ' '));
+          }
+        }
+      }
+      
+      return address;
+    } catch (error) {
+      console.error('Error extracting address from Google Maps URL:', error);
+      return '';
+    }
+  };
+
+  // Function to parse address components
+  const parseAddressComponents = (address: string) => {
+    const components = {
+      address: '',
+      city: '',
+      prefecture: '',
+      postalCode: ''
+    };
+
+    if (!address) return components;
+
+    // Remove postal code from the beginning if present
+    let cleanAddress = address.replace(/^\d{3}-?\d{4}\s*/, '');
+    
+    // Split address by commas and clean up
+    const parts = cleanAddress.split(',').map(part => part.trim()).filter(part => part.length > 0);
+    
+    // Handle different address formats
+    if (parts.length >= 1) {
+      // First part is usually the street address
+      components.address = parts[0];
+    }
+    
+    if (parts.length >= 2) {
+      // Second part is usually the city
+      components.city = parts[1];
+    }
+    
+    if (parts.length >= 3) {
+      // Third part is usually the prefecture
+      components.prefecture = parts[2];
+    }
+    
+    // Look for postal code pattern (3-4 digits followed by 4 digits)
+    const postalCodeMatch = address.match(/\d{3}-?\d{4}/);
+    if (postalCodeMatch) {
+      components.postalCode = postalCodeMatch[0];
+    }
+
+    // Clean up prefecture names (remove common suffixes)
+    if (components.prefecture) {
+      components.prefecture = components.prefecture
+        .replace(/\s*Prefecture\s*$/i, '')
+        .replace(/\s*都\s*$/, '')
+        .replace(/\s*道\s*$/, '')
+        .replace(/\s*府\s*$/, '')
+        .replace(/\s*県\s*$/, '');
+    }
+
+    // Clean up city names (remove common suffixes)
+    if (components.city) {
+      components.city = components.city
+        .replace(/\s*City\s*$/i, '')
+        .replace(/\s*市\s*$/, '')
+        .replace(/\s*区\s*$/, '')
+        .replace(/\s*町\s*$/, '')
+        .replace(/\s*村\s*$/, '');
+    }
+
+    return components;
+  };
+
+  // Function to handle Google Maps URL change
+  const handleGoogleMapsUrlChange = (url: string) => {
+    const extractedAddress = extractAddressFromGoogleMaps(url);
+    if (extractedAddress) {
+      const addressComponents = parseAddressComponents(extractedAddress);
+      
+      // Update form fields
+      propertyForm.setFieldsValue({
+        address: addressComponents.address,
+        postalCode: addressComponents.postalCode
+      });
+      
+      message.success('Address and postal code extracted from Google Maps URL!');
+    }
+  };
+
+  // Function to parse Japanese address and extract location details
+  const parseJapaneseAddress = (address: string) => {
+    try {
+      let postalCode = '';
+
+      // Extract postal code (3-4 digits followed by 4 digits)
+      const postalCodeMatch = address.match(/\d{3}-?\d{4}/);
+      if (postalCodeMatch) {
+        postalCode = postalCodeMatch[0];
+      }
+
+      return { postalCode };
+    } catch (error) {
+      console.error('Error parsing Japanese address:', error);
+      return { postalCode: '' };
+    }
+  };
+
+  // Function to handle address input change with debouncing
+  const handleAddressChange = (value: string) => {
+    if (value && value.length > 5) {
+      // Debounce the address parsing
+      const timeoutId = setTimeout(() => {
+        const locationData = parseJapaneseAddress(value);
+        if (locationData.postalCode) {
+          propertyForm.setFieldsValue({
+            postalCode: locationData.postalCode
+          });
+          message.success('Postal code automatically filled!');
+        }
+      }, 1000); // Wait 1 second after user stops typing
+      
+      return () => clearTimeout(timeoutId);
+    }
   };
 
   const renderCompanyForm = () => {
@@ -729,25 +941,173 @@ const PropertyListingPage: React.FC = () => {
         </Row>
 
         <Form.Item
-          name="rentDescription"
           label="Rent Description"
-          rules={[{ required: true, message: 'Please enter rent description' }]}
+          required
+          rules={[
+            {
+              validator: async (_, value) => {
+                const rentItems = propertyForm.getFieldValue('rentItems') || [];
+                if (!rentItems || rentItems.length === 0) {
+                  throw new Error('Please add at least one rent item');
+                }
+              }
+            }
+          ]}
         >
-          <TextArea 
-            rows={3} 
-            placeholder="Describe what's included in the rent (utilities, services, etc.)..."
-          />
+          <div style={{ marginBottom: 16 }}>
+            <Text type="secondary" style={{ fontSize: '12px', marginBottom: 8, display: 'block' }}>
+              Add up to 10 items that are included in the rent with their prices
+            </Text>
+          </div>
+          
+          <Form.List name="rentItems">
+            {(fields, { add, remove }) => (
+              <>
+                {fields.map(({ key, name, ...restField }) => (
+                  <Row gutter={16} key={key} style={{ marginBottom: 16, alignItems: 'center' }}>
+                    <Col xs={24} md={16}>
+                      <Form.Item
+                        {...restField}
+                        name={[name, 'information']}
+                        rules={[{ required: true, message: 'Please enter information' }]}
+                        style={{ marginBottom: 0 }}
+                      >
+                        <Input 
+                          placeholder="e.g., Electricity, Water, Internet, etc."
+                          size="large"
+                        />
+                      </Form.Item>
+                    </Col>
+                    <Col xs={24} md={6}>
+                      <Form.Item
+                        {...restField}
+                        name={[name, 'price']}
+                        rules={[{ required: true, message: 'Please enter price' }]}
+                        style={{ marginBottom: 0 }}
+                      >
+                        <InputNumber 
+                          placeholder="¥0"
+                          style={{ width: '100%' }} 
+                          size="large"
+                          formatter={value => `¥ ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                          parser={(value: string | undefined) => value ? value.replace(/¥\s?|(,*)/g, '') : ''}
+                        />
+                      </Form.Item>
+                    </Col>
+                    <Col xs={24} md={2}>
+                      <Button 
+                        type="text" 
+                        danger 
+                        icon={<MinusCircleOutlined />} 
+                        onClick={() => remove(name)}
+                        size="large"
+                        style={{ marginTop: 4 }}
+                      />
+                    </Col>
+                  </Row>
+                ))}
+                
+                {fields.length < 10 && (
+                  <Form.Item>
+                    <Button 
+                      type="dashed" 
+                      onClick={() => add()} 
+                      block 
+                      icon={<PlusOutlined />}
+                      size="large"
+                    >
+                      Add Rent Item
+                    </Button>
+                  </Form.Item>
+                )}
+              </>
+            )}
+          </Form.List>
         </Form.Item>
 
         <Form.Item
-          name="description"
-          label="Property Description"
-          rules={[{ required: true, message: 'Please enter property description' }]}
+          label="Initial Cost Description"
+          required
+          rules={[
+            {
+              validator: async (_, value) => {
+                const initialCostItems = propertyForm.getFieldValue('initialCostItems') || [];
+                if (!initialCostItems || initialCostItems.length === 0) {
+                  throw new Error('Please add at least one initial cost item');
+                }
+              }
+            }
+          ]}
         >
-          <TextArea 
-            rows={4} 
-            placeholder="Describe the property in detail..."
-          />
+          <div style={{ marginBottom: 16 }}>
+            <Text type="secondary" style={{ fontSize: '12px', marginBottom: 8, display: 'block' }}>
+              Add up to 10 items that are included in the initial cost with their prices
+            </Text>
+          </div>
+          
+          <Form.List name="initialCostItems">
+            {(fields, { add, remove }) => (
+              <>
+                {fields.map(({ key, name, ...restField }) => (
+                  <Row gutter={16} key={key} style={{ marginBottom: 16, alignItems: 'center' }}>
+                    <Col xs={24} md={16}>
+                      <Form.Item
+                        {...restField}
+                        name={[name, 'information']}
+                        rules={[{ required: true, message: 'Please enter information' }]}
+                        style={{ marginBottom: 0 }}
+                      >
+                        <Input 
+                          placeholder="e.g., Deposit, Key Money, Agency Fee, etc."
+                          size="large"
+                        />
+                      </Form.Item>
+                    </Col>
+                    <Col xs={24} md={6}>
+                      <Form.Item
+                        {...restField}
+                        name={[name, 'price']}
+                        rules={[{ required: true, message: 'Please enter price' }]}
+                        style={{ marginBottom: 0 }}
+                      >
+                        <InputNumber 
+                          placeholder="¥0"
+                          style={{ width: '100%' }} 
+                          size="large"
+                          formatter={value => `¥ ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                          parser={(value: string | undefined) => value ? value.replace(/¥\s?|(,*)/g, '') : ''}
+                        />
+                      </Form.Item>
+                    </Col>
+                    <Col xs={24} md={2}>
+                      <Button 
+                        type="text" 
+                        danger 
+                        icon={<MinusCircleOutlined />} 
+                        onClick={() => remove(name)}
+                        size="large"
+                        style={{ marginTop: 4 }}
+                      />
+                    </Col>
+                  </Row>
+                ))}
+                
+                {fields.length < 10 && (
+                  <Form.Item>
+                    <Button 
+                      type="dashed" 
+                      onClick={() => add()} 
+                      block 
+                      icon={<PlusOutlined />}
+                      size="large"
+                    >
+                      Add Initial Cost Item
+                    </Button>
+                  </Form.Item>
+                )}
+              </>
+            )}
+          </Form.List>
         </Form.Item>
 
                  <Row gutter={16}>
@@ -824,38 +1184,36 @@ const PropertyListingPage: React.FC = () => {
            </Col>
          </Row>
 
-        <Form.Item
-          name="address"
-          label="Property Address"
-          rules={[{ required: true, message: 'Please enter property address' }]}
-        >
-          <Input placeholder="Enter property address" size="large" />
-        </Form.Item>
+                 <Form.Item
+           name="address"
+           label="Property Address"
+           rules={[{ required: true, message: 'Please enter property address' }]}
+         >
+           <div>
+             <Input 
+               placeholder="Enter property address" 
+               size="large"
+               onChange={(e) => handleAddressChange(e.target.value)}
+               onBlur={(e) => {
+                 if (e.target.value && e.target.value.length > 5) {
+                   const locationData = parseJapaneseAddress(e.target.value);
+                   if (locationData.postalCode) {
+                     propertyForm.setFieldsValue({
+                       postalCode: locationData.postalCode
+                     });
+                     message.success('Postal code automatically filled!');
+                   }
+                 }
+               }}
+             />
+             <div style={{ marginTop: 4, fontSize: '12px', color: '#666' }}>
+               💡 Tip: Type a Japanese address and the Postal Code will be automatically filled
+             </div>
+           </div>
+         </Form.Item>
 
         <Row gutter={16}>
-          <Col xs={24} md={8}>
-            <Form.Item
-              name="city"
-              label="City"
-              rules={[{ required: true, message: 'Please enter city' }]}
-            >
-              <Input placeholder="Enter city" size="large" />
-            </Form.Item>
-          </Col>
-          <Col xs={24} md={8}>
-            <Form.Item
-              name="prefecture"
-              label="Prefecture"
-              rules={[{ required: true, message: 'Please select prefecture' }]}
-            >
-              <Select placeholder="Select prefecture" size="large">
-                {prefectures.map(pref => (
-                  <Option key={pref} value={pref}>{pref}</Option>
-                ))}
-              </Select>
-            </Form.Item>
-          </Col>
-          <Col xs={24} md={8}>
+          <Col xs={24} md={12}>
             <Form.Item
               name="postalCode"
               label="Postal Code"
@@ -866,20 +1224,37 @@ const PropertyListingPage: React.FC = () => {
           </Col>
         </Row>
 
-                 <Form.Item
-           name="googleMapsUrl"
-           label="Google Maps URL"
-           rules={[
-             { required: true, message: 'Please enter Google Maps URL' },
-             { type: 'url', message: 'Please enter a valid URL' }
-           ]}
-         >
-           <Input 
-             placeholder="https://maps.google.com/..." 
-             size="large"
-             addonBefore="🗺️"
-           />
-         </Form.Item>
+                                   <Form.Item
+            name="googleMapsUrl"
+            label="Google Maps URL"
+            rules={[
+              { required: true, message: 'Please enter Google Maps URL' },
+              { type: 'url', message: 'Please enter a valid URL' }
+            ]}
+          >
+            <div>
+              <Input 
+                placeholder="https://maps.google.com/..." 
+                size="large"
+                addonBefore="🗺️"
+                onBlur={(e) => {
+                  const url = e.target.value;
+                  if (url && (url.includes('maps.google.com') || url.includes('google.com/maps'))) {
+                    handleGoogleMapsUrlChange(url);
+                  }
+                }}
+                onPressEnter={(e) => {
+                  const url = (e.target as HTMLInputElement).value;
+                  if (url && (url.includes('maps.google.com') || url.includes('google.com/maps'))) {
+                    handleGoogleMapsUrlChange(url);
+                  }
+                }}
+              />
+                             <div style={{ marginTop: 4, fontSize: '12px', color: '#666' }}>
+                 💡 Tip: Paste a Google Maps URL and press Enter or click outside to automatically fill the address and postal code fields below
+               </div>
+            </div>
+          </Form.Item>
 
         <Form.Item label="Nearby Stations">
           <div style={{ marginBottom: 16 }}>
@@ -1118,17 +1493,40 @@ const PropertyListingPage: React.FC = () => {
                  { type: 'email', message: 'Please enter a valid email' }
                ]}
              >
-               <Input placeholder="Enter contact email" size="large" />
+               <Input placeholder="Contact email will be auto-filled" size="large" disabled />
              </Form.Item>
            </Col>
          </Row>
+
+         <Form.Item
+           name="agentId"
+           label="Select Agent"
+           rules={[{ required: true, message: 'Please select an agent' }]}
+         >
+           <Select
+             placeholder="Select an agent"
+             size="large"
+             loading={loadingAgents}
+             onChange={handleAgentChange}
+             showSearch
+             filterOption={(input, option) =>
+               (option?.children as unknown as string)?.toLowerCase().includes(input.toLowerCase())
+             }
+           >
+             {agents.map(agent => (
+               <Option key={agent._id} value={agent._id}>
+                 {agent.name} ({agent.email})
+               </Option>
+             ))}
+           </Select>
+         </Form.Item>
 
          <Form.Item
            name="agentName"
            label="Agent Name"
            rules={[{ required: true, message: 'Please enter agent name' }]}
          >
-           <Input placeholder="Enter agent name" size="large" />
+           <Input placeholder="Agent name will be auto-filled" size="large" disabled />
          </Form.Item>
 
         <Form.Item>
@@ -1174,11 +1572,48 @@ const PropertyListingPage: React.FC = () => {
               <p><strong>Title:</strong> {propertyFormData?.title || propertyForm.getFieldValue('title')}</p>
               <p><strong>Type:</strong> {propertyFormData?.propertyType || propertyForm.getFieldValue('propertyType')}</p>
               <p><strong>Layout:</strong> {propertyFormData?.layout || propertyForm.getFieldValue('layout')}</p>
-              <p><strong>Initial Cost:</strong> ¥{(propertyFormData?.initialCost || propertyForm.getFieldValue('initialCost'))?.toLocaleString()}</p>
-              <p><strong>Rent:</strong> ¥{(propertyFormData?.rent || propertyForm.getFieldValue('rent'))?.toLocaleString()}</p>
-              <p><strong>Maintenance Fee:</strong> ¥{(propertyFormData?.maintenanceFee || propertyForm.getFieldValue('maintenanceFee') || 0)?.toLocaleString()}</p>
-              <p><strong>Key Money:</strong> ¥{(propertyFormData?.keyMoney || propertyForm.getFieldValue('keyMoney') || 0)?.toLocaleString()}</p>
-              <p><strong>Rent Description:</strong> {propertyFormData?.rentDescription || propertyForm.getFieldValue('rentDescription')}</p>
+                             <p><strong>Initial Cost:</strong> ¥{(propertyFormData?.initialCost || propertyForm.getFieldValue('initialCost'))?.toLocaleString()}</p>
+               {(propertyFormData?.initialCostItems || propertyForm.getFieldValue('initialCostItems') || []).length > 0 && (
+                 <div>
+                   <p><strong>Initial Cost Items:</strong></p>
+                   <div style={{ marginLeft: '16px' }}>
+                     {(propertyFormData?.initialCostItems || propertyForm.getFieldValue('initialCostItems') || []).map((item: RentItem, index: number) => (
+                       <div key={index} style={{ 
+                         display: 'flex', 
+                         justifyContent: 'space-between', 
+                         alignItems: 'center',
+                         padding: '4px 0',
+                         borderBottom: index < (propertyFormData?.initialCostItems || propertyForm.getFieldValue('initialCostItems') || []).length - 1 ? '1px solid #f0f0f0' : 'none'
+                       }}>
+                         <span>{item.information}</span>
+                         <span style={{ fontWeight: 'bold', color: '#1890ff' }}>¥{item.price?.toLocaleString()}</span>
+                       </div>
+                     ))}
+                   </div>
+                 </div>
+               )}
+               <p><strong>Rent:</strong> ¥{(propertyFormData?.rent || propertyForm.getFieldValue('rent'))?.toLocaleString()}</p>
+               <p><strong>Maintenance Fee:</strong> ¥{(propertyFormData?.maintenanceFee || propertyForm.getFieldValue('maintenanceFee') || 0)?.toLocaleString()}</p>
+               <p><strong>Key Money:</strong> ¥{(propertyFormData?.keyMoney || propertyForm.getFieldValue('keyMoney') || 0)?.toLocaleString()}</p>
+              {(propertyFormData?.rentItems || propertyForm.getFieldValue('rentItems') || []).length > 0 && (
+                <div>
+                  <p><strong>Rent Items:</strong></p>
+                  <div style={{ marginLeft: '16px' }}>
+                    {(propertyFormData?.rentItems || propertyForm.getFieldValue('rentItems') || []).map((item: RentItem, index: number) => (
+                      <div key={index} style={{ 
+                        display: 'flex', 
+                        justifyContent: 'space-between', 
+                        alignItems: 'center',
+                        padding: '4px 0',
+                        borderBottom: index < (propertyFormData?.rentItems || propertyForm.getFieldValue('rentItems') || []).length - 1 ? '1px solid #f0f0f0' : 'none'
+                      }}>
+                        <span>{item.information}</span>
+                        <span style={{ fontWeight: 'bold', color: '#1890ff' }}>¥{item.price?.toLocaleString()}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
                              <p><strong>Bedrooms:</strong> {propertyFormData?.bedrooms || propertyForm.getFieldValue('bedrooms')}</p>
                <p><strong>Area:</strong> {propertyFormData?.area || propertyForm.getFieldValue('area')} sqm</p>
                              <p><strong>Address:</strong> {propertyFormData?.address || propertyForm.getFieldValue('address')}</p>

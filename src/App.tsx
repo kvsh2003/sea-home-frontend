@@ -1,15 +1,19 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { ConfigProvider } from 'antd';
 import { AuthProvider } from './contexts/AuthContext';
 import { AgentAuthProvider } from './contexts/AgentAuthContext';
 import { FurnitureVendorAuthProvider } from './contexts/FurnitureVendorAuthContext';
+import { CartProvider } from './contexts/CartContext';
 import Header from './components/Header';
 import GoToTop from './components/GoToTop';
+import CartWrapper from './components/CartWrapper';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminRoute from './components/AdminRoute';
+import CompanyRoute from './components/CompanyRoute';
 import AgentProtectedRoute from './components/AgentProtectedRoute';
 import FurnitureVendorProtectedRoute from './components/FurnitureVendorProtectedRoute';
+import RoleBasedRedirect from './components/RoleBasedRedirect';
 import HomePage from './pages/HomePage';
 import PropertyListPage from './pages/PropertyListPage';
 import PropertyDetailPage from './pages/PropertyDetailPage';
@@ -34,158 +38,190 @@ import AgentProfilePage from './pages/AgentProfilePage';
 import AgentDashboard from './pages/AgentDashboard';
 import AgentLoginPage from './pages/AgentLoginPage';
 import AgentSignupPage from './pages/AgentSignupPage';
-import BlogArticlePage from './pages/BlogArticlePage';
+import BuyNewHousePage from './pages/BuyNewHousePage';
+import SellPropertyPage from './pages/SellPropertyPage';
 import FurnitureVendorLogin from './pages/FurnitureVendorLogin';
 import FurnitureVendorRegister from './pages/FurnitureVendorRegister';
 import FurnitureVendorDashboard from './pages/FurnitureVendorDashboard';
 import AppliedApartmentsDashboard from './pages/AppliedApartmentsDashboard';
-import BuyNewHousePage from './pages/BuyNewHousePage';
-import SellPropertyPage from './pages/SellPropertyPage';
-
-
+import HomepagePropertyRequestsDashboard from './pages/HomepagePropertyRequestsDashboard';
+import AboutPage from './pages/AboutPage';
+import ContactPage from './pages/ContactPage';
+import BlogArticlePage from './pages/BlogArticlePage';
+import CheckoutPage from './pages/CheckoutPage';
 
 const App: React.FC = () => {
   return (
-    <ConfigProvider>
+    <ConfigProvider
+      theme={{
+        token: {
+          colorPrimary: '#1890ff',
+          borderRadius: 6,
+        },
+      }}
+    >
       <AuthProvider>
         <AgentAuthProvider>
           <FurnitureVendorAuthProvider>
-          <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-                           <div className="App">
-                   <Header />
-                   <GoToTop />
-                   <Routes>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/properties" element={<PropertyListPage />} />
-              <Route path="/property/:id" element={<PropertyDetailPage />} />
-              <Route path="/agents" element={<FindAgentPage />} />
-              <Route path="/find-agent" element={<FindAgentPage />} />
-              <Route path="/agent/:agentId" element={<AgentProfilePage />} />
-              <Route path="/admin" element={
-                <AdminRoute>
-                  <AdminDashboard />
-                </AdminRoute>
-              } />
-              <Route path="/admin/users" element={
-                <AdminRoute>
-                  <UserManagementDashboard />
-                </AdminRoute>
-              } />
-              <Route path="/admin/support-agent" element={
-                <AdminRoute>
-                  <SupportAgentDashboard />
-                </AdminRoute>
-              } />
-              <Route path="/admin/analytics-financial" element={
-                <AdminRoute>
-                  <AnalyticsFinancialDashboard />
-                </AdminRoute>
-              } />
-              <Route path="/admin/apartments-inquiries" element={
-                <AdminRoute>
-                  <ApartmentInquiryDashboard />
-                </AdminRoute>
-              } />
-              <Route path="/admin/agent-management" element={
-                <AdminRoute>
-                  <AdminAgentDashboard />
-                </AdminRoute>
-              } />
-              <Route path="/user-management" element={
-                <AdminRoute>
-                  <UserManagementDashboard />
-                </AdminRoute>
-              } />
-              <Route path="/support" element={
-                <AdminRoute>
-                  <SupportAgentDashboard />
-                </AdminRoute>
-              } />
-              <Route path="/marketing" element={
-                <AdminRoute>
-                  <MarketingDashboard />
-                </AdminRoute>
-              } />
-              <Route path="/analytics" element={
-                <AdminRoute>
-                  <AnalyticsFinancialDashboard />
-                </AdminRoute>
-              } />
-              <Route path="/inquiries" element={
-                <AdminRoute>
-                  <ApartmentInquiryDashboard />
-                </AdminRoute>
-              } />
-              <Route path="/blog" element={<BlogPage />} />
-              <Route path="/blog/:id" element={<BlogArticlePage />} />
-              <Route path="/furniture" element={<FurniturePage />} />
-              <Route path="/user-dashboard" element={
-                <ProtectedRoute>
-                  <UserDashboard />
-                </ProtectedRoute>
-              } />
-              <Route path="/list-property" element={
-                <ProtectedRoute>
-                  <PropertyListingPage />
-                </ProtectedRoute>
-              } />
-              <Route path="/company-dashboard" element={
-                <AdminRoute>
-                  <CompanyDashboard />
-                </AdminRoute>
-              } />
-              <Route path="/admin/news-blog" element={
-                <AdminRoute>
-                  <NewsBlogDashboard />
-                </AdminRoute>
-              } />
-              <Route path="/ChatSpot" element={
-                <ProtectedRoute>
-                  <ChatSpotDashboard />
-                </ProtectedRoute>
-              } />
-              <Route path="/application-form" element={
-                <ProtectedRoute>
-                  <ApplicationFormPage />
-                </ProtectedRoute>
-              } />
-              <Route path="/company-application/:applicationId" element={
-                <ProtectedRoute>
-                  <CompanyApplicationView />
-                </ProtectedRoute>
-              } />
-              <Route path="/agent-login" element={<AgentLoginPage />} />
-              <Route path="/agent-signup" element={<AgentSignupPage />} />
-              <Route path="/agent-dashboard" element={
-                <AgentProtectedRoute>
-                  <AgentDashboard />
-                </AgentProtectedRoute>
-              } />
-              <Route path="/buy-new-house" element={<BuyNewHousePage />} />
-              <Route path="/sell-property" element={<SellPropertyPage />} />
-              
-              {/* Furniture Vendor Routes */}
-              <Route path="/furniture-vendor/login" element={<FurnitureVendorLogin />} />
-              <Route path="/furniture-vendor/register" element={<FurnitureVendorRegister />} />
-              <Route path="/furniture-vendor/dashboard" element={
-                <FurnitureVendorProtectedRoute>
-                  <FurnitureVendorDashboard />
-                </FurnitureVendorProtectedRoute>
-              } />
-              
-              {/* Applied Apartments Dashboard */}
-              <Route path="/admin/applied-apartments" element={
-                <AdminRoute>
-                  <AppliedApartmentsDashboard />
-                </AdminRoute>
-              } />
-              
-              {/* Catch-all route to redirect invalid URLs to homepage */}
-              <Route path="*" element={<HomePage />} />
-
-            </Routes>
-          </div>
-        </Router>
+            <CartProvider>
+              <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+              <RoleBasedRedirect>
+                <div className="App">
+                  <Header />
+                  <GoToTop />
+                  <CartWrapper />
+                  <Routes>
+                    <Route path="/" element={<HomePage />} />
+                    <Route path="/properties" element={<PropertyListPage />} />
+                    <Route path="/property/:id" element={<PropertyDetailPage />} />
+                    <Route path="/agents" element={<FindAgentPage />} />
+                    <Route path="/find-agent" element={<FindAgentPage />} />
+                    <Route path="/agent/:agentId" element={<AgentProfilePage />} />
+                    <Route path="/admin" element={
+                      <AdminRoute>
+                        <AdminDashboard />
+                      </AdminRoute>
+                    } />
+                    <Route path="/admin/users" element={
+                      <AdminRoute>
+                        <UserManagementDashboard />
+                      </AdminRoute>
+                    } />
+                    <Route path="/admin/support-agent" element={
+                      <AdminRoute>
+                        <SupportAgentDashboard />
+                      </AdminRoute>
+                    } />
+                    <Route path="/admin/analytics-financial" element={
+                      <AdminRoute>
+                        <AnalyticsFinancialDashboard />
+                      </AdminRoute>
+                    } />
+                    <Route path="/admin/apartments-inquiries" element={
+                      <AdminRoute>
+                        <ApartmentInquiryDashboard />
+                      </AdminRoute>
+                    } />
+                    <Route path="/admin/homepage-property-requests" element={
+                      <AdminRoute>
+                        <HomepagePropertyRequestsDashboard />
+                      </AdminRoute>
+                    } />
+                    <Route path="/admin/agent-management" element={
+                      <AdminRoute>
+                        <AdminAgentDashboard />
+                      </AdminRoute>
+                    } />
+                    <Route path="/user-management" element={
+                      <AdminRoute>
+                        <UserManagementDashboard />
+                      </AdminRoute>
+                    } />
+                    <Route path="/support" element={
+                      <AdminRoute>
+                        <SupportAgentDashboard />
+                      </AdminRoute>
+                    } />
+                    <Route path="/marketing" element={
+                      <AdminRoute>
+                        <MarketingDashboard />
+                      </AdminRoute>
+                    } />
+                    <Route path="/analytics" element={
+                      <AdminRoute>
+                        <AnalyticsFinancialDashboard />
+                      </AdminRoute>
+                    } />
+                    <Route path="/inquiries" element={
+                      <AdminRoute>
+                        <ApartmentInquiryDashboard />
+                      </AdminRoute>
+                    } />
+                    <Route path="/blog" element={<BlogPage />} />
+                    <Route path="/blog/:id" element={<BlogArticlePage />} />
+                    <Route path="/furniture" element={<FurniturePage />} />
+                    <Route path="/user-dashboard" element={
+                      <ProtectedRoute>
+                        <UserDashboard />
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/list-property" element={
+                      <ProtectedRoute>
+                        <PropertyListingPage />
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/company-dashboard" element={
+                      <CompanyRoute>
+                        <CompanyDashboard />
+                      </CompanyRoute>
+                    } />
+                    <Route path="/admin/news-blog" element={
+                      <AdminRoute>
+                        <NewsBlogDashboard />
+                      </AdminRoute>
+                    } />
+                    <Route path="/ChatSpot" element={
+                      <ProtectedRoute>
+                        <ChatSpotDashboard />
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/application-form" element={
+                      <ProtectedRoute>
+                        <ApplicationFormPage />
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/company-application/:applicationId" element={
+                      <ProtectedRoute>
+                        <CompanyApplicationView />
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/agent-login" element={<AgentLoginPage />} />
+                    <Route path="/agent-signup" element={<AgentSignupPage />} />
+                    <Route path="/agent-dashboard" element={
+                      <AgentProtectedRoute>
+                        <AgentDashboard />
+                      </AgentProtectedRoute>
+                    } />
+                    <Route path="/buy-new-house" element={<BuyNewHousePage />} />
+                    <Route path="/sell-property" element={<SellPropertyPage />} />
+                    
+                    {/* Furniture Vendor Routes */}
+                    <Route path="/furniture-vendor/login" element={<FurnitureVendorLogin />} />
+                    <Route path="/furniture-vendor-login" element={<FurnitureVendorLogin />} />
+                    <Route path="/furniture-vendor/register" element={<FurnitureVendorRegister />} />
+                    <Route path="/furniture-vendor-register" element={<FurnitureVendorRegister />} />
+                    <Route path="/furniture-vendor/dashboard" element={
+                      <FurnitureVendorProtectedRoute>
+                        <FurnitureVendorDashboard />
+                      </FurnitureVendorProtectedRoute>
+                    } />
+                    <Route path="/furniture-vendor-dashboard" element={
+                      <FurnitureVendorProtectedRoute>
+                        <FurnitureVendorDashboard />
+                      </FurnitureVendorProtectedRoute>
+                    } />
+                    
+                    {/* Applied Apartments Dashboard */}
+                    <Route path="/admin/applied-apartments" element={
+                      <AdminRoute>
+                        <AppliedApartmentsDashboard />
+                      </AdminRoute>
+                    } />
+                    
+                                         {/* About and Contact Pages */}
+                     <Route path="/about" element={<AboutPage />} />
+                     <Route path="/contact" element={<ContactPage />} />
+                     
+                     {/* Checkout Page */}
+                     <Route path="/checkout" element={<CheckoutPage />} />
+                     
+                     {/* Catch-all route to redirect invalid URLs to homepage */}
+                     <Route path="*" element={<HomePage />} />
+                  </Routes>
+                </div>
+              </RoleBasedRedirect>
+            </Router>
+            </CartProvider>
           </FurnitureVendorAuthProvider>
         </AgentAuthProvider>
       </AuthProvider>

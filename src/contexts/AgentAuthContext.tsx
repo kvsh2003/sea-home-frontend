@@ -71,10 +71,16 @@ export const AgentAuthProvider: React.FC<AgentAuthProviderProps> = ({ children }
           },
         }).then(response => {
           if (!response.ok) {
-            console.log('Agent token validation failed, but keeping agent data for now');
+            // Silently handle 401 errors as they're expected when no agent is logged in
+            if (response.status !== 401) {
+              console.log('Agent token validation failed, but keeping agent data for now');
+            }
           }
         }).catch(error => {
-          console.error('Error validating agent token:', error);
+          // Only log non-401 errors
+          if (error.message && !error.message.includes('401')) {
+            console.error('Error validating agent token:', error);
+          }
         });
       } catch (error) {
         console.error('Error parsing saved agent data:', error);

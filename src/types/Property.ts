@@ -97,4 +97,7 @@ export interface SearchFilters {
   japaneseLevel?: string;
   visaType?: string;
   additionalNotes?: string;
+  // New conditional fields for family/friends
+  numberOfPersons?: string;
+  hasChildrenUnder10?: string;
 } 

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { 
   Typography, 
   Row, 
@@ -31,14 +31,19 @@ const PropertyListPage: React.FC = () => {
 
   // Function to convert API apartment to Property format
   const convertApiApartmentToProperty = (apiApartment: Apartment): Property => {
+    // Clean location data to prevent undefined values
+    const locationParts = apiApartment.location ? apiApartment.location.split(',').map(part => part.trim()).filter(part => part && part !== 'undefined') : [];
+    const cleanLocation = locationParts[0] || 'Location TBD';
+    const cleanCity = locationParts[1] || '';
+    
     const convertedProperty = {
       id: apiApartment._id,
       title: apiApartment.title,
       description: apiApartment.description,
       price: apiApartment.rent,
       currency: 'JPY',
-      location: apiApartment.location.split(',')[0] || 'Location TBD',
-      city: apiApartment.location.split(',')[1]?.trim() || 'Tokyo',
+      location: cleanLocation,
+      city: cleanCity,
       propertyType: 'apartment' as PropertyType,
       apartmentType: apiApartment.layout as ApartmentType,
       distanceToStation: 10, // Default value
@@ -70,7 +75,7 @@ const PropertyListPage: React.FC = () => {
   };
 
   // Function to fetch apartments from API
-  const fetchApartments = async () => {
+  const fetchApartments = useCallback(async () => {
     try {
       setLoading(true);
       const response = await apartmentService.getPublicApartments();
@@ -78,9 +83,7 @@ const PropertyListPage: React.FC = () => {
       if (response.success && response.data) {
         const properties = response.data.map(convertApiApartmentToProperty);
         setAllProperties(properties);
-        // Fetched apartments from API
       } else {
-        // No apartments found or API error
         setAllProperties([]);
       }
     } catch (error) {
@@ -90,31 +93,48 @@ const PropertyListPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   // Function to refresh apartments
-  const handleRefresh = async () => {
+  const handleRefresh = useCallback(async () => {
     setRefreshing(true);
     await fetchApartments();
     setRefreshing(false);
-  };
+  }, [fetchApartments]);
 
   // Initial load
   useEffect(() => {
     fetchApartments();
   }, []);
 
+  // Listen for new apartment notifications from PropertyListingPage
+  useEffect(() => {
+    const handleNewApartment = (event: MessageEvent) => {
+      if (event.data.type === 'NEW_APARTMENT_ADDED') {
+        console.log('🆕 PropertyListPage: Received new apartment notification:', event.data.apartmentData);
+        // Refresh the properties list to show the new apartment
+        fetchApartments();
+        message.success('New property added! Refreshing the list...');
+      }
+    };
+
+    // Add event listener for postMessage
+    window.addEventListener('message', handleNewApartment);
+
+    // Cleanup
+    return () => {
+      window.removeEventListener('message', handleNewApartment);
+    };
+  }, []); // Remove fetchApartments from dependencies to prevent infinite loops
+
   // Check for newly added properties from localStorage (for backward compatibility)
   useEffect(() => {
     const checkForNewProperties = () => {
       try {
-        // Checking for new properties
         const pendingNewApartment = localStorage.getItem('pendingNewApartment');
-                  // Check pendingNewApartment from localStorage
         
         if (pendingNewApartment) {
           const newApartmentData = JSON.parse(pendingNewApartment);
-          // Parsed newApartmentData
           
           // Convert the apartment data to Property format
           const newProperty: Property = {
@@ -127,14 +147,14 @@ const PropertyListPage: React.FC = () => {
             city: newApartmentData.location?.split(',')[1]?.trim() || 'Tokyo',
             propertyType: (newApartmentData.propertyType as PropertyType) || 'apartment',
             apartmentType: (newApartmentData.layout as ApartmentType) || '1R',
-            distanceToStation: 10, // Default value
+            distanceToStation: 10,
             stationName: newApartmentData.stations?.[0]?.name || 'Nearest Station',
-            visaTypes: ['work', 'student'], // Default visa types
+            visaTypes: ['work', 'student'],
             bedrooms: newApartmentData.bedrooms || 1,
-            bathrooms: 0, // No bathroom information available
+            bathrooms: 0,
             size: newApartmentData.area || 30,
             sizeUnit: 'sqm',
-            images: ['https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=500'], // Default image
+            images: ['https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=500'],
             amenities: newApartmentData.amenities || ['Air Conditioning', 'Kitchen'],
             availableFrom: new Date().toISOString().split('T')[0],
             isAvailable: true,
@@ -153,29 +173,18 @@ const PropertyListPage: React.FC = () => {
             updatedAt: new Date().toISOString().split('T')[0]
           };
 
-          // Created newProperty
-
           // Add the new property to the list
           setAllProperties(prev => {
-            console.log('PropertyListPage: Current allProperties length:', prev.length);
             // Check if property already exists to avoid duplicates
             const exists = prev.some(p => p.id === newProperty.id);
             if (!exists) {
-              // Adding new property to list
-              const updatedProperties = [...prev, newProperty];
-              console.log('PropertyListPage: Updated properties length:', updatedProperties.length);
-              return updatedProperties;
-                          } else {
-                // Property already exists, not adding
-              }
+              return [...prev, newProperty];
+            }
             return prev;
           });
 
           // Clear the localStorage after processing
           localStorage.removeItem('pendingNewApartment');
-          // Cleared pendingNewApartment from localStorage
-        } else {
-          // No pendingNewApartment found in localStorage
         }
       } catch (error) {
         console.error('Error processing new property:', error);
@@ -185,108 +194,23 @@ const PropertyListPage: React.FC = () => {
     // Check immediately
     checkForNewProperties();
 
-    // Also check periodically to catch any missed updates
-    const interval = setInterval(checkForNewProperties, 2000);
-
-    // Set up event listener for postMessage
-    const handleMessage = (event: MessageEvent) => {
-      // Received message
-      if (event.data && event.data.type === 'NEW_APARTMENT_ADDED') {
-        // Processing NEW_APARTMENT_ADDED message
-        // Also try to process the data directly from the message
-        if (event.data.apartmentData) {
-          // Processing apartmentData from message
-          try {
-            const newApartmentData = event.data.apartmentData;
-            // Processing newApartmentData from message
-            
-            // Convert the apartment data to Property format
-            const newProperty: Property = {
-              id: Date.now().toString(),
-              title: newApartmentData.propertyName || 'New Property',
-              description: newApartmentData.description || 'Newly added property',
-              price: newApartmentData.initialCost || newApartmentData.rent || 0,
-              currency: 'JPY',
-              location: newApartmentData.location?.split(',')[0] || 'Location TBD',
-              city: newApartmentData.location?.split(',')[1]?.trim() || 'Tokyo',
-              propertyType: (newApartmentData.propertyType as PropertyType) || 'apartment',
-              apartmentType: (newApartmentData.layout as ApartmentType) || '1R',
-              distanceToStation: 10, // Default value
-              stationName: newApartmentData.stations?.[0]?.name || 'Nearest Station',
-              visaTypes: ['work', 'student'], // Default visa types
-              bedrooms: newApartmentData.bedrooms || 1,
-              bathrooms: 0, // No bathroom information available
-              size: newApartmentData.area || 30,
-              sizeUnit: 'sqm',
-              images: ['https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=500'], // Default image
-              amenities: newApartmentData.amenities || ['Air Conditioning', 'Kitchen'],
-              availableFrom: new Date().toISOString().split('T')[0],
-              isAvailable: true,
-              isFurnished: true,
-              hasParking: false,
-              hasGarden: false,
-              hasBalcony: false,
-              isPetFriendly: false,
-              isStudentFriendly: true,
-              contactInfo: {
-                name: newApartmentData.agentName || 'Property Agent',
-                email: newApartmentData.contactEmail || 'agent@seahome.net',
-                phone: newApartmentData.contactPhone || '+81-3-1234-5678'
-              },
-              createdAt: new Date().toISOString().split('T')[0],
-              updatedAt: new Date().toISOString().split('T')[0]
-            };
-
-            // Created newProperty from message
-
-            // Add the new property to the list
-            setAllProperties(prev => {
-              console.log('PropertyListPage: Current allProperties length:', prev.length);
-              // Check if property already exists to avoid duplicates
-              const exists = prev.some(p => p.id === newProperty.id);
-              if (!exists) {
-                // Adding new property to list from message
-                const updatedProperties = [...prev, newProperty];
-                // Updated properties length
-                return updatedProperties;
-              } else {
-                console.log('PropertyListPage: Property already exists, not adding');
-              }
-              return prev;
-            });
-          } catch (error) {
-            console.error('Error processing apartmentData from message:', error);
-          }
-        }
-        checkForNewProperties();
-      }
-    };
-
-    // Handle focus events (when user returns to this tab)
-    const handleFocus = () => {
-              // Tab focused, checking for new properties
-      checkForNewProperties();
-    };
+    // Check periodically (every 10 seconds instead of 2 seconds)
+    const interval = setInterval(checkForNewProperties, 10000);
 
     // Handle storage events (when localStorage changes in other tabs)
     const handleStorageChange = (event: StorageEvent) => {
       if (event.key === 'pendingNewApartment') {
-        // Storage changed, checking for new properties
         checkForNewProperties();
       }
     };
 
-    window.addEventListener('message', handleMessage);
-    window.addEventListener('focus', handleFocus);
     window.addEventListener('storage', handleStorageChange);
 
     return () => {
-      window.removeEventListener('message', handleMessage);
-      window.removeEventListener('focus', handleFocus);
       window.removeEventListener('storage', handleStorageChange);
       clearInterval(interval);
     };
-  }, []);
+  }, []); // Remove fetchApartments from dependencies to prevent infinite loops
 
   const filteredProperties = useMemo(() => {
     return allProperties.filter(property => {
@@ -389,6 +313,17 @@ const PropertyListPage: React.FC = () => {
             <Text className="section-subtitle">
               Browse through our real properties in Japan
             </Text>
+          </Col>
+          <Col>
+            <Button 
+              type="primary" 
+              icon={<ReloadOutlined />} 
+              onClick={handleRefresh}
+              loading={refreshing}
+              size="large"
+            >
+              Refresh Properties
+            </Button>
           </Col>
         </Row>
 
@@ -643,14 +578,6 @@ const PropertyListPage: React.FC = () => {
                 </Col>
                 <Col>
                   <Space>
-                    <Button
-                      size="small"
-                      icon={<ReloadOutlined spin={refreshing} />}
-                      loading={refreshing}
-                      onClick={handleRefresh}
-                    >
-                      Refresh Properties
-                    </Button>
                     <Select
                       defaultValue="newest"
                       style={{ width: 120 }}

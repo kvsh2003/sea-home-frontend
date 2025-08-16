@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import apartmentService from '../services/apartmentService';
+import { furnitureService, Furniture } from '../services/furnitureService';
+import visitRequestService, { VisitRequest } from '../services/visitRequestService';
+import { useAuth } from '../contexts/AuthContext';
 import { 
   Layout, 
   Row, 
@@ -52,12 +55,15 @@ import {
   StarOutlined,
   ClearOutlined,
   WarningOutlined,
-  ShoppingOutlined
+  ShoppingOutlined,
+  CheckOutlined,
+  CloseOutlined
 } from '@ant-design/icons';
 
 const { Title, Text } = Typography;
 const { Header, Content, Sider } = Layout;
 
+// Interface definitions moved outside the component
 interface DashboardMetric {
   title: string;
   value: number;
@@ -118,12 +124,17 @@ interface Property {
 }
 
 const AdminDashboard: React.FC = () => {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+
   const [loading, setLoading] = useState(false);
   const [properties, setProperties] = useState<Property[]>([]);
   const [selectedProperty, setSelectedProperty] = useState<Property | null>(null);
   const [propertyModalVisible, setPropertyModalVisible] = useState(false);
-
-  const navigate = useNavigate();
+  const [furniture, setFurniture] = useState<Furniture[]>([]);
+  const [furnitureLoading, setFurnitureLoading] = useState(false);
+  const [visitRequests, setVisitRequests] = useState<VisitRequest[]>([]);
+  const [visitRequestsLoading, setVisitRequestsLoading] = useState(false);
 
   // Mock data for dashboard metrics
   const dashboardMetrics: DashboardMetric[] = [
@@ -256,6 +267,104 @@ const AdminDashboard: React.FC = () => {
     };
 
     fetchProperties();
+  }, []);
+
+  // Load furniture on component mount
+  useEffect(() => {
+    const fetchFurniture = async () => {
+      try {
+        setFurnitureLoading(true);
+        const response = await furnitureService.getAllFurniture();
+        if (response.furniture) {
+          setFurniture(response.furniture);
+        } else {
+          console.error('Failed to fetch furniture:', response);
+        }
+      } catch (error) {
+        console.error('Error fetching furniture:', error);
+      } finally {
+        setFurnitureLoading(false);
+      }
+    };
+
+    fetchFurniture();
+  }, []);
+
+  // Load visit requests on component mount
+  useEffect(() => {
+    const fetchVisitRequests = async () => {
+      try {
+        setVisitRequestsLoading(true);
+        const response = await visitRequestService.getAllVisitRequests();
+        if (response.success && response.data) {
+          setVisitRequests(response.data);
+        } else {
+          console.error('Failed to fetch visit requests:', response.message);
+        }
+      } catch (error) {
+        console.error('Error fetching visit requests:', error);
+      } finally {
+        setVisitRequestsLoading(false);
+      }
+    };
+
+    fetchVisitRequests();
+  }, []);
+
+  // Listen for new furniture added
+  useEffect(() => {
+    const handleNewFurniture = (event: MessageEvent) => {
+      if (event.data.type === 'NEW_FURNITURE_ADDED') {
+        message.success('New furniture added! Refreshing admin dashboard...');
+        // Refresh furniture list
+        const fetchFurniture = async () => {
+          try {
+            setFurnitureLoading(true);
+            const response = await furnitureService.getAllFurniture();
+            if (response.furniture) {
+              setFurniture(response.furniture);
+            }
+          } catch (error) {
+            console.error('Error fetching furniture:', error);
+          } finally {
+            setFurnitureLoading(false);
+          }
+        };
+        fetchFurniture();
+      }
+    };
+
+    // Check for new furniture in localStorage on page focus
+    const handleFocus = () => {
+      const newFurniture = localStorage.getItem('newFurniture');
+      if (newFurniture) {
+        localStorage.removeItem('newFurniture');
+        message.success('New furniture detected! Refreshing admin dashboard...');
+        // Refresh furniture list
+        const fetchFurniture = async () => {
+          try {
+            setFurnitureLoading(true);
+            const response = await furnitureService.getAllFurniture();
+            if (response.furniture) {
+              setFurniture(response.furniture);
+            }
+          } catch (error) {
+            console.error('Error fetching furniture:', error);
+          } finally {
+            setFurnitureLoading(false);
+          }
+        };
+        fetchFurniture();
+      }
+    };
+
+    window.addEventListener('message', handleNewFurniture);
+    window.addEventListener('focus', handleFocus);
+
+    return () => {
+      window.removeEventListener('message', handleNewFurniture);
+      window.removeEventListener('focus', handleFocus);
+    };
   }, []);
 
   const getActivityIcon = (type: string) => {
@@ -445,6 +554,125 @@ const AdminDashboard: React.FC = () => {
     }
   ];
 
+  const furnitureColumns = [
+    {
+      title: 'Product',
+      dataIndex: 'name',
+      key: 'name',
+      render: (text: string, record: Furniture) => (
+        <div style={{ display: 'flex', alignItems: 'center' }}>
+          <img 
+            src={record.thumbnail || 'https://via.placeholder.com/60x40?text=No+Image'} 
+            alt={text} 
+            style={{ width: 60, height: 40, objectFit: 'cover', borderRadius: 4, marginRight: 12 }}
+          />
+          <div>
+            <div style={{ fontWeight: 'bold' }}>{text}</div>
+            <div style={{ fontSize: '12px', color: '#666' }}>
+              {record.sku}
+            </div>
+          </div>
+        </div>
+      )
+    },
+    {
+      title: 'Vendor',
+      dataIndex: 'vendor',
+      key: 'vendor',
+      render: (vendor: Furniture['vendor']) => (
+        <div>
+          <div style={{ fontWeight: 'bold' }}>{vendor.companyName}</div>
+          <div style={{ fontSize: '12px', color: '#666' }}>{vendor.email}</div>
+        </div>
+      )
+    },
+    {
+      title: 'Category',
+      dataIndex: 'category',
+      key: 'category',
+      render: (category: string) => (
+        <Tag color="blue">{category.charAt(0).toUpperCase() + category.slice(1)}</Tag>
+      )
+    },
+    {
+      title: 'Price',
+      dataIndex: 'price',
+      key: 'price',
+      render: (price: number) => (
+        <span style={{ fontWeight: 'bold', color: '#1890ff' }}>
+          ¥{price.toLocaleString()}
+        </span>
+      )
+    },
+    {
+      title: 'Stock',
+      dataIndex: 'stock',
+      key: 'stock',
+      render: (stock: number) => (
+        <Badge 
+          status={stock > 0 ? 'success' : 'error'} 
+          text={stock.toString()} 
+        />
+      )
+    },
+    {
+      title: 'Status',
+      dataIndex: 'status',
+      key: 'status',
+      render: (status: string) => {
+        const colors: { [key: string]: string } = {
+          active: 'green',
+          inactive: 'orange',
+          out_of_stock: 'red',
+          discontinued: 'gray'
+        };
+        return <Tag color={colors[status]}>{status.replace('_', ' ').toUpperCase()}</Tag>;
+      }
+    },
+    {
+      title: 'Rating',
+      dataIndex: 'rating',
+      key: 'rating',
+      render: (rating: number, record: Furniture) => (
+        <Space>
+          <StarOutlined style={{ color: '#faad14' }} />
+          <span>{rating.toFixed(1)}</span>
+          <Text type="secondary">({record.reviewCount})</Text>
+        </Space>
+      )
+    },
+    {
+      title: 'Actions',
+      key: 'actions',
+      render: (_: any, record: Furniture) => (
+        <Space>
+          <Button 
+            type="link" 
+            icon={<EyeOutlined />} 
+            size="small"
+          >
+            View
+          </Button>
+          <Button 
+            type="link" 
+            icon={<EditOutlined />} 
+            size="small"
+          >
+            Edit
+          </Button>
+          <Button 
+            type="link" 
+            icon={<DeleteOutlined />} 
+            size="small" 
+            danger
+          >
+            Delete
+          </Button>
+        </Space>
+      )
+    }
+  ];
+
   const quickActions = [
     {
       title: 'User Management',
@@ -522,6 +750,13 @@ const AdminDashboard: React.FC = () => {
       color: '#52c41a',
       description: 'View and manage apartment applications',
       action: () => navigate('/admin/applied-apartments')
+    },
+    {
+      title: 'Visit Requests',
+      icon: <CalendarOutlined />,
+      color: '#13c2c2',
+      description: 'Manage property visit requests',
+      action: () => navigate('/admin/visit-requests')
     }
   ];
 
@@ -629,7 +864,11 @@ const AdminDashboard: React.FC = () => {
                     cursor: 'pointer',
                     transition: 'all 0.3s ease'
                   }}
-                  bodyStyle={{ padding: '20px' }}
+                  styles={{
+          body: {
+            padding: '20px'
+          }
+        }}
                   onClick={action.action}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', marginBottom: 8 }}>
@@ -728,7 +967,11 @@ const AdminDashboard: React.FC = () => {
                               overflow: 'hidden',
                               position: 'relative'
                             }}
-                            bodyStyle={{ padding: '24px' }}
+                            styles={{
+          body: {
+            padding: '24px'
+          }
+        }}
                           >
                             <div style={{ 
                               position: 'absolute', 
@@ -1003,6 +1246,388 @@ const AdminDashboard: React.FC = () => {
                         }}
                         scroll={{ x: 1200 }}
                         loading={loading}
+                      />
+                    </Card>
+                  </div>
+                )
+              },
+              {
+                key: 'furniture',
+                label: (
+                  <span style={{ 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    gap: 8,
+                    fontWeight: 500
+                  }}>
+                    <ShoppingOutlined />
+                    All Furniture
+                  </span>
+                ),
+                children: (
+                  <div style={{ padding: '0 8px' }}>
+                    <Card 
+                      title={
+                        <Space>
+                          <ShoppingOutlined style={{ color: '#fa8c16' }} />
+                          <span style={{ fontWeight: 600, fontSize: 16 }}>
+                            All Furniture ({furniture.length})
+                          </span>
+                        </Space>
+                      }
+                      style={{ 
+                        borderRadius: 16, 
+                        boxShadow: '0 8px 24px rgba(0,0,0,0.1)',
+                        background: 'linear-gradient(135deg, rgba(255,255,255,0.9), rgba(255,255,255,0.7))',
+                        backdropFilter: 'blur(10px)',
+                        border: '1px solid rgba(255,255,255,0.2)'
+                      }}
+                      extra={
+                        <Space>
+                          <Button 
+                            type="primary" 
+                            icon={<PlusOutlined />}
+                            onClick={() => navigate('/furniture-vendor/dashboard')}
+                            style={{ 
+                              borderRadius: 8,
+                              background: 'linear-gradient(135deg, #fa8c16, #ffa940)',
+                              border: 'none',
+                              boxShadow: '0 4px 12px rgba(250, 140, 22, 0.3)'
+                            }}
+                          >
+                            Add Furniture
+                          </Button>
+                        </Space>
+                      }
+                    >
+                      <Table
+                        dataSource={furniture}
+                        columns={furnitureColumns}
+                        rowKey="_id"
+                        pagination={{
+                          pageSize: 10,
+                          showSizeChanger: true,
+                          showQuickJumper: true,
+                          showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} furniture items`,
+                        }}
+                        scroll={{ x: 1200 }}
+                        loading={furnitureLoading}
+                      />
+                    </Card>
+                  </div>
+                )
+              },
+              {
+                key: 'profile',
+                label: (
+                  <span style={{ 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    gap: 8,
+                    fontWeight: 500
+                  }}>
+                    <UserOutlined />
+                    Admin Profile
+                  </span>
+                ),
+                children: (
+                  <div style={{ padding: '0 8px' }}>
+                    <Card 
+                      title={
+                        <Space>
+                          <UserOutlined style={{ color: '#1890ff' }} />
+                          <span style={{ fontWeight: 600, fontSize: 16 }}>
+                            Admin Profile Details
+                          </span>
+                        </Space>
+                      }
+                      style={{ 
+                        borderRadius: 16, 
+                        boxShadow: '0 8px 24px rgba(0,0,0,0.1)',
+                        background: 'linear-gradient(135deg, rgba(255,255,255,0.9), rgba(255,255,255,0.7))',
+                        backdropFilter: 'blur(10px)',
+                        border: '1px solid rgba(255,255,255,0.2)'
+                      }}
+                    >
+                      {user ? (
+                        <div>
+                          <Row gutter={[24, 24]}>
+                            <Col xs={24} md={12}>
+                              <Card 
+                                title="Personal Information" 
+                                size="small"
+                                style={{ 
+                                  borderRadius: 12,
+                                  background: 'rgba(255,255,255,0.8)',
+                                  border: '1px solid rgba(24, 144, 255, 0.2)'
+                                }}
+                              >
+                                <Descriptions column={1} size="small">
+                                  <Descriptions.Item label="Name">
+                                    <Text strong>{user.name || 'N/A'}</Text>
+                                  </Descriptions.Item>
+                                  <Descriptions.Item label="Email">
+                                    <Text strong>{user.email || 'N/A'}</Text>
+                                  </Descriptions.Item>
+                                  <Descriptions.Item label="Phone">
+                                    <Text strong>{user.phone || 'N/A'}</Text>
+                                  </Descriptions.Item>
+                                  <Descriptions.Item label="Role">
+                                    <Tag color="blue">{user.role || 'N/A'}</Tag>
+                                  </Descriptions.Item>
+                                  <Descriptions.Item label="User ID">
+                                    <Text code>{user._id || user.id || 'N/A'}</Text>
+                                  </Descriptions.Item>
+                                </Descriptions>
+                              </Card>
+                            </Col>
+                            <Col xs={24} md={12}>
+                              <Card 
+                                title="Account Status" 
+                                size="small"
+                                style={{ 
+                                  borderRadius: 12,
+                                  background: 'rgba(255,255,255,0.8)',
+                                  border: '1px solid rgba(82, 196, 26, 0.2)'
+                                }}
+                              >
+                                <Descriptions column={1} size="small">
+                                  <Descriptions.Item label="Verification Status">
+                                    <Tag color={user.isVerified ? 'green' : 'orange'}>
+                                      {user.isVerified ? 'Verified' : 'Not Verified'}
+                                    </Tag>
+                                  </Descriptions.Item>
+                                  <Descriptions.Item label="Account Type">
+                                    <Tag color="purple">Administrator</Tag>
+                                  </Descriptions.Item>
+                                  <Descriptions.Item label="Permissions">
+                                    <Tag color="cyan">Full Access</Tag>
+                                  </Descriptions.Item>
+                                </Descriptions>
+                              </Card>
+                            </Col>
+                          </Row>
+                          
+                          <Card 
+                            title="System Information" 
+                            size="small"
+                            style={{ 
+                              marginTop: 24,
+                              borderRadius: 12,
+                              background: 'rgba(255,255,255,0.8)',
+                              border: '1px solid rgba(250, 173, 20, 0.2)'
+                            }}
+                          >
+                            <Descriptions column={2} size="small">
+                              <Descriptions.Item label="Login Time">
+                                <Text>{new Date().toLocaleString()}</Text>
+                              </Descriptions.Item>
+                              <Descriptions.Item label="Session Status">
+                                <Tag color="green">Active</Tag>
+                              </Descriptions.Item>
+                              <Descriptions.Item label="Last Activity">
+                                <Text>{new Date().toLocaleString()}</Text>
+                              </Descriptions.Item>
+                              <Descriptions.Item label="IP Address">
+                                <Text code>127.0.0.1</Text>
+                              </Descriptions.Item>
+                            </Descriptions>
+                          </Card>
+                        </div>
+                      ) : (
+                        <Alert
+                          message="Profile Not Available"
+                          description="Unable to load admin profile information. Please try refreshing the page."
+                          type="warning"
+                          showIcon
+                        />
+                      )}
+                    </Card>
+                  </div>
+                )
+              },
+              {
+                key: 'visit-requests',
+                label: (
+                  <span style={{ 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    gap: 8,
+                    fontWeight: 500
+                  }}>
+                    <CalendarOutlined />
+                    Visit Requests
+                  </span>
+                ),
+                children: (
+                  <div style={{ padding: '0 8px' }}>
+                    <Card 
+                      title={
+                        <Space>
+                          <CalendarOutlined style={{ color: '#13c2c2' }} />
+                          <span style={{ fontWeight: 600, fontSize: 16 }}>
+                            All Visit Requests ({visitRequests.length})
+                          </span>
+                        </Space>
+                      }
+                      style={{ 
+                        borderRadius: 16, 
+                        boxShadow: '0 8px 24px rgba(0,0,0,0.1)',
+                        background: 'linear-gradient(135deg, rgba(255,255,255,0.9), rgba(255,255,255,0.7))',
+                        backdropFilter: 'blur(10px)',
+                        border: '1px solid rgba(255,255,255,0.2)'
+                      }}
+                    >
+                      <Table
+                        dataSource={visitRequests}
+                        columns={[
+                          {
+                            title: 'Property',
+                            dataIndex: 'apartmentTitle',
+                            key: 'apartmentTitle',
+                            render: (text: string, record: VisitRequest) => (
+                              <div>
+                                <div style={{ fontWeight: 'bold' }}>{text}</div>
+                                <div style={{ fontSize: '12px', color: '#666' }}>
+                                  {record.apartmentLocation}
+                                </div>
+                              </div>
+                            )
+                          },
+                          {
+                            title: 'User',
+                            dataIndex: 'userName',
+                            key: 'userName',
+                            render: (text: string, record: VisitRequest) => (
+                              <div>
+                                <div style={{ fontWeight: 'bold' }}>{text}</div>
+                                <div style={{ fontSize: '12px', color: '#666' }}>
+                                  {record.userEmail}
+                                </div>
+                                <div style={{ fontSize: '12px', color: '#666' }}>
+                                  {record.userPhone}
+                                </div>
+                              </div>
+                            )
+                          },
+                          {
+                            title: 'Visit Details',
+                            key: 'visitDetails',
+                            render: (_, record: VisitRequest) => (
+                              <div>
+                                <div style={{ fontWeight: 'bold' }}>
+                                  {new Date(record.preferredDate).toLocaleDateString()}
+                                </div>
+                                <div style={{ fontSize: '12px', color: '#666' }}>
+                                  {record.preferredTime}
+                                </div>
+                              </div>
+                            )
+                          },
+                          {
+                            title: 'Status',
+                            dataIndex: 'status',
+                            key: 'status',
+                            render: (status: string) => {
+                              const colors: { [key: string]: string } = {
+                                pending: 'orange',
+                                confirmed: 'green',
+                                cancelled: 'red',
+                                completed: 'blue'
+                              };
+                              return (
+                                <Tag color={colors[status] || 'default'}>
+                                  {status.charAt(0).toUpperCase() + status.slice(1)}
+                                </Tag>
+                              );
+                            }
+                          },
+                          {
+                            title: 'Company',
+                            dataIndex: 'companyName',
+                            key: 'companyName',
+                            render: (text: string) => (
+                              <span>{text || 'N/A'}</span>
+                            )
+                          },
+                          {
+                            title: 'Created',
+                            dataIndex: 'createdAt',
+                            key: 'createdAt',
+                            render: (date: string) => (
+                              <span>{new Date(date).toLocaleDateString()}</span>
+                            )
+                          },
+                          {
+                            title: 'Actions',
+                            key: 'actions',
+                            render: (_, record: VisitRequest) => (
+                              <Space>
+                                <Button 
+                                  type="link" 
+                                  icon={<EyeOutlined />} 
+                                  size="small"
+                                  onClick={() => {
+                                    // View visit request details
+                                    message.info('View visit request details');
+                                  }}
+                                >
+                                  View
+                                </Button>
+                                <Button 
+                                  type="link" 
+                                  icon={<CheckOutlined />} 
+                                  size="small"
+                                  onClick={async () => {
+                                    try {
+                                      await visitRequestService.updateVisitRequestStatus(record._id, 'confirmed');
+                                      message.success('Visit request confirmed!');
+                                      // Refresh the list
+                                      const response = await visitRequestService.getAllVisitRequests();
+                                      if (response.success && response.data) {
+                                        setVisitRequests(response.data);
+                                      }
+                                    } catch (error) {
+                                      message.error('Failed to confirm visit request');
+                                    }
+                                  }}
+                                >
+                                  Confirm
+                                </Button>
+                                <Button 
+                                  type="link" 
+                                  icon={<CloseOutlined />} 
+                                  size="small" 
+                                  danger
+                                  onClick={async () => {
+                                    try {
+                                      await visitRequestService.updateVisitRequestStatus(record._id, 'cancelled');
+                                      message.success('Visit request cancelled!');
+                                      // Refresh the list
+                                      const response = await visitRequestService.getAllVisitRequests();
+                                      if (response.success && response.data) {
+                                        setVisitRequests(response.data);
+                                      }
+                                    } catch (error) {
+                                      message.error('Failed to cancel visit request');
+                                    }
+                                  }}
+                                >
+                                  Cancel
+                                </Button>
+                              </Space>
+                            )
+                          }
+                        ]}
+                        rowKey="_id"
+                        pagination={{
+                          pageSize: 10,
+                          showSizeChanger: true,
+                          showQuickJumper: true,
+                          showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} visit requests`,
+                        }}
+                        scroll={{ x: 1200 }}
+                        loading={visitRequestsLoading}
                       />
                     </Card>
                   </div>
