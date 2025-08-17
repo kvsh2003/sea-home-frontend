@@ -25,7 +25,7 @@ jobs:
           cache: 'npm'
 
       - name: Install dependencies
-        run: npm ci --legacy-peer-deps --prefix seahome-net-frontend
+        run: npm install --legacy-peer-deps --prefix seahome-net-frontend
 
       - name: Build app
         run: |
@@ -56,7 +56,7 @@ jobs:
           action: "upload"
           app_location: "seahome-net-frontend" # Path to app source code
           api_location: ""  # Leave blank if no API
-          output_location: "seahome-net-frontend/build" # Explicit build path
+          output_location: "build" # Build output inside app_location
           skip_app_build: false
 
       - name: Build Success (No Deployment)
