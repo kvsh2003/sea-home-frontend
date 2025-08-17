@@ -34,20 +34,20 @@ jobs:
           REACT_APP_API_URL: https://sh-net-backend-czcgbqg3daevhwff.japanwest-01.azurewebsites.net/api
           ESLINT_NO_DEV_ERRORS: true
 
-      - name: Check for Azure Token
+      - name: Check for Azure Token (polite-glacier)
         id: check_token
         run: |
-          if [ -n "${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}" ]; then
+          if [ -n "${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_POLITE_GLACIER_0F9561E00 }}" ]; then
             echo "has_token=true" >> $GITHUB_OUTPUT
           else
             echo "has_token=false" >> $GITHUB_OUTPUT
           fi
 
-      - name: Deploy to Azure Static Web Apps
+      - name: Deploy to Azure Static Web Apps (polite-glacier)
         if: steps.check_token.outputs.has_token == 'true'
         uses: Azure/static-web-apps-deploy@v1
         with:
-          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_POLITE_GLACIER_0F9561E00 }}
           action: "upload"
           app_location: "/" # app is at repo root
           api_location: ""  # Leave blank if no API
@@ -67,7 +67,7 @@ jobs:
         run: |
           echo "✅ Build completed successfully!"
           echo "📦 Build artifacts are available in the 'build' directory"
-          echo "🚀 To enable deployment to Azure, add AZURE_SWA_TOKEN to your repository secrets"
+          echo "🚀 To enable deployment to Azure, add AZURE_STATIC_WEB_APPS_API_TOKEN_POLITE_GLACIER_0F9561E00 to your repository secrets"
           echo "🔗 Go to: Settings > Secrets and variables > Actions > New repository secret"
 
   close_pull_request_job:
@@ -75,8 +75,8 @@ jobs:
     runs-on: ubuntu-latest
     name: Close Pull Request Job
     steps:
-      - name: Close Pull Request Environment
+      - name: Close Pull Request Environment (polite-glacier)
         uses: Azure/static-web-apps-deploy@v1
         with:
-          azure_static_web_apps_api_token: ${{ secrets.AZURE_SWA_TOKEN }}
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_POLITE_GLACIER_0F9561E00 }}
           action: "close"
