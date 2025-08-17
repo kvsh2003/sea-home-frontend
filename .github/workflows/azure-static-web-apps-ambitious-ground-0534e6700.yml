@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     name: Build and Deploy Job
     env:
-       SWA_TOKEN: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_AMBITIOUS_GROUND_0534E6700 || secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+       SWA_TOKEN: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_AMBITIOUS_GROUND_0534E6700 }}
     permissions:
        id-token: write
        contents: read
@@ -62,7 +62,7 @@ jobs:
         run: |
           echo "✅ Build completed successfully!"
           echo "📦 Build artifacts are available in the 'build' directory"
-          echo "🚀 To enable deployment to Azure, add AZURE_STATIC_WEB_APPS_API_TOKEN_AMBITIOUS_GROUND_0534E6700 or AZURE_STATIC_WEB_APPS_API_TOKEN to your repository secrets"
+          echo "🚀 To enable deployment to Azure, add AZURE_STATIC_WEB_APPS_API_TOKEN_AMBITIOUS_GROUND_0534E6700 to your repository secrets"
           echo "🔗 Go to: Settings > Secrets and variables > Actions > New repository secret"
 
   close_pull_request_job:
