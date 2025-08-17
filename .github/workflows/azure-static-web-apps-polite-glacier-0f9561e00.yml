@@ -25,11 +25,11 @@ jobs:
           cache: 'npm'
 
       - name: Install dependencies
-        run: npm install --legacy-peer-deps --prefix seahome-net-frontend
+        run: npm install --legacy-peer-deps
 
       - name: Build app
         run: |
-          npm run build --prefix seahome-net-frontend
+          npm run build
         env:
           CI: false
           NODE_ENV: production
@@ -54,7 +54,7 @@ jobs:
         with:
           azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
           action: "upload"
-          app_location: "seahome-net-frontend" # Path to app source code
+          app_location: "." # Path to app source code (repo root)
           api_location: ""  # Leave blank if no API
           output_location: "build" # Build output inside app_location
           skip_app_build: false
