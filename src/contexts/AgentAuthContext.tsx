@@ -188,9 +188,8 @@ export const AgentAuthProvider: React.FC<AgentAuthProviderProps> = ({ children }
       const data = await response.json();
 
       if (response.ok && data.success) {
-        // Automatically log in the agent after successful registration
-        const loginResult = await agentLogin(agentData.email, agentData.password);
-        return loginResult;
+        // Do not auto-login; require OTP verification first
+        return { success: true };
       }
       
       return { success: false, message: data.message || 'Agent registration failed' };

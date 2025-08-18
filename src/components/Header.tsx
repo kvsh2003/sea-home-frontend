@@ -4,6 +4,9 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { MenuOutlined, SearchOutlined, HomeOutlined, UserOutlined, BookOutlined, GlobalOutlined, MailOutlined, LockOutlined, SettingOutlined, BarChartOutlined, FileTextOutlined, LogoutOutlined, MessageOutlined, BellOutlined, FacebookOutlined, TwitterOutlined, InstagramOutlined, LinkedinOutlined, ShareAltOutlined, TeamOutlined } from '@ant-design/icons';
 import { useAuth } from '../contexts/AuthContext';
 import PasswordReset from './PasswordReset';
+import AgentOtpModal from './AgentOtpModal';
+import OtpPanel from './OtpPanel';
+import otpService from '../services/otpService';
 import notificationService from '../services/notificationService';
 import apartmentService from '../services/apartmentService';
 
@@ -61,6 +64,8 @@ const Header: React.FC = () => {
   const [signupForm] = Form.useForm();
   const [loginForm] = Form.useForm();
   const location = useLocation();
+  const [otpOpen, setOtpOpen] = useState(false);
+  const [pendingEmail, setPendingEmail] = useState<string>('');
 
   // Notification states
   const [notifications, setNotifications] = useState<Notification[]>([]);
@@ -309,12 +314,18 @@ const Header: React.FC = () => {
     };
     
     const result = await signup(newUser);
-    if (result.success) {
-      message.success('Account created successfully! Welcome to SeaHome Net!');
-      closeAuthModal();
+    if (result.success || /verify|otp|code/i.test(result.message || '')) {
+      // Redirect to dedicated verification page per backend guidance
+      window.location.href = `/verify-email?email=${encodeURIComponent(values.email)}`;
     } else {
       message.error(result.message || 'User with this email already exists. Please try logging in instead.');
     }
+  };
+
+  const handleOtpVerified = async () => {
+    setOtpOpen(false);
+    message.success('Email verified. You can now log in.');
+    setActiveTab('login');
   };
 
   const handleLogin = async (values: any) => {
@@ -1253,6 +1264,15 @@ const Header: React.FC = () => {
               )
             }
           ]}
+        />
+
+        {/* OTP Panel for user signup */}
+        <OtpPanel
+          open={otpOpen}
+          email={pendingEmail}
+          onVerified={handleOtpVerified}
+          onCancel={() => setOtpOpen(false)}
+          style={{ marginTop: 12 }}
         />
 
         <div style={{ textAlign: 'center', marginTop: 20, paddingTop: 20, borderTop: '1px solid #f0f0f0' }}>
