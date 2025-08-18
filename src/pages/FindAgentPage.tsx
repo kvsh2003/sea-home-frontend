@@ -136,6 +136,22 @@ const mockAgents: Agent[] = [
     region: "Myanmar"
   },
 
+  // Added per request: Chinthaka Wijerathana under Local Experts Across the Japan
+  {
+    id: 12,
+    name: "Chinthaka Wijerathana",
+    position: "Support Agent in Sinhala (Sri Lanka)",
+    image: "https://images.unsplash.com/photo-1607746882042-944635dfe10e?w=400&h=400&fit=crop&crop=face",
+    rating: 4.8,
+    experience: "4+ Years",
+    specializations: ["Relocations", "Family Rentals", "Apartments"],
+    phone: "+81-3-9876-5432",
+    email: "chinthaka.wijerathana@seahome.net",
+    location: "Tokyo, Japan",
+    isRegional: true,
+    region: "Sri Lanka"
+  },
+
   // Added per request: Tharushi Amarasiri under Local Experts Across the Japan
   {
     id: 11,
