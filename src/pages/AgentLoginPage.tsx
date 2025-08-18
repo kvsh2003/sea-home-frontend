@@ -3,6 +3,8 @@ import { Form, Input, Button, Card, Typography, message, Divider, Space } from '
 import { UserOutlined, LockOutlined, MailOutlined, PhoneOutlined } from '@ant-design/icons';
 import { useAgentAuth } from '../contexts/AgentAuthContext';
 import { Link, useNavigate } from 'react-router-dom';
+import OtpPanel from '../components/OtpPanel';
+import otpService from '../services/otpService';
 
 const { Title, Text } = Typography;
 
@@ -11,6 +13,8 @@ const AgentLoginPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const { agentLogin } = useAgentAuth();
   const navigate = useNavigate();
+  const [otpOpen, setOtpOpen] = useState(false);
+  const [loginEmail, setLoginEmail] = useState('');
 
   const handleLogin = async (values: any) => {
     setLoading(true);
@@ -28,7 +32,12 @@ const AgentLoginPage: React.FC = () => {
           navigate('/agent-dashboard');
         }, 100);
       } else {
-        message.error(result.message || 'Login failed');
+        // If backend indicates unverified, route to dedicated verification page
+        if ((result as any).code === 'UNVERIFIED' || /verify/i.test(result.message || '')) {
+          window.location.href = `/verify-email?email=${encodeURIComponent(values.email)}`;
+        } else {
+          message.error(result.message || 'Login failed');
+        }
       }
     } catch (error) {
       console.error('Agent login error:', error);
@@ -115,6 +124,7 @@ const AgentLoginPage: React.FC = () => {
               Sign In
             </Button>
           </Form.Item>
+          {/* OTP handled in dedicated /verify-email page */}
         </Form>
 
         <Divider>

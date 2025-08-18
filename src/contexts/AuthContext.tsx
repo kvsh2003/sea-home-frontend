@@ -122,6 +122,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             avatar: data.user.name?.charAt(0).toUpperCase(),
             seahomeEmail: data.user.seahomeEmail,
             seahomeId: data.user.seahomeId,
+            isVerified: data.user.isVerified,
           };
           
           setUser(user);
@@ -154,6 +155,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
               avatar: userData.data.name?.charAt(0).toUpperCase(),
               seahomeEmail: userData.data.seahomeEmail,
               seahomeId: userData.data.seahomeId,
+              isVerified: userData.data.isVerified,
             };
             
             setUser(user);
@@ -207,10 +209,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       const data = await response.json();
 
       if (response.ok && data.success) {
-        // For now, we'll automatically log in the user after successful registration
-        // In a real app, you might want to require email verification first
-        const loginResult = await login(userData.email, userData.password);
-        return loginResult;
+        // Do not auto-login — require email verification (OTP)
+        return { success: true };
       }
       
       return { success: false, message: data.message || 'Registration failed' };

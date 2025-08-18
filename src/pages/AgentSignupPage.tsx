@@ -3,13 +3,19 @@ import { Form, Input, Button, Card, Typography, message, Divider, Space, Checkbo
 import { UserOutlined, LockOutlined, MailOutlined, PhoneOutlined, IdcardOutlined } from '@ant-design/icons';
 import { useAgentAuth } from '../contexts/AgentAuthContext';
 import { Link, useNavigate } from 'react-router-dom';
+import AgentOtpModal from '../components/AgentOtpModal';
+import OtpPanel from '../components/OtpPanel';
+import otpService from '../services/otpService';
 
 const { Title, Text } = Typography;
 
 const AgentSignupPage: React.FC = () => {
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
-  const { agentSignup } = useAgentAuth();
+  const [otpOpen, setOtpOpen] = useState(false);
+  const [pendingEmail, setPendingEmail] = useState<string>('');
+  const [pendingPassword, setPendingPassword] = useState<string>('');
+  const { agentSignup, agentLogin } = useAgentAuth();
   const navigate = useNavigate();
 
   const handleSignup = async (values: any) => {
@@ -24,10 +30,9 @@ const AgentSignupPage: React.FC = () => {
       };
 
       const result = await agentSignup(agentData);
-      
-      if (result.success) {
-        message.success('Agent registration successful! Welcome to SeaHome Net.');
-        navigate('/agent-dashboard');
+      if (result.success || /verify|otp|code/i.test(result.message || '')) {
+        // Redirect to verification page with email
+        window.location.href = `/verify-email?email=${encodeURIComponent(values.email)}`;
       } else {
         message.error(result.message || 'Registration failed');
       }
@@ -35,6 +40,18 @@ const AgentSignupPage: React.FC = () => {
       message.error('An error occurred during registration');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleOtpVerified = async () => {
+    setOtpOpen(false);
+    const loginResult = await agentLogin(pendingEmail, pendingPassword);
+    if (loginResult.success) {
+      message.success('Email verified. Welcome!');
+      navigate('/agent-dashboard');
+    } else {
+      message.success('Email verified. Please log in.');
+      navigate('/agent-login');
     }
   };
 
@@ -191,6 +208,12 @@ const AgentSignupPage: React.FC = () => {
               Create Agent Account
             </Button>
           </Form.Item>
+          <OtpPanel
+            open={otpOpen}
+            email={pendingEmail}
+            onVerified={handleOtpVerified}
+            onCancel={() => setOtpOpen(false)}
+          />
         </Form>
 
         <Divider>

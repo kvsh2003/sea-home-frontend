@@ -56,6 +56,14 @@ jobs:
           output_location: "build" # Built app content directory - optional
           github_id_token: ${{ steps.idtoken.outputs.result }}
           ###### End of Repository/Build Configurations ######
+        env:
+          CI: false
+          NODE_ENV: production
+          DISABLE_ESLINT_PLUGIN: true
+          SKIP_PREFLIGHT_CHECK: true
+          GENERATE_SOURCEMAP: false
+          REACT_APP_API_URL: https://sh-net-backend-czcgbqg3daevhwff.japanwest-01.azurewebsites.net/api
+          REACT_APP_SOCKET_URL: wss://sh-net-backend-czcgbqg3daevhwff.japanwest-01.azurewebsites.net
 
       - name: Build Success (No Deployment)
         if: steps.check_token.outputs.has_token == 'false'
