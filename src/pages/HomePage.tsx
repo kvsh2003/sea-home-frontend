@@ -2280,7 +2280,7 @@ const HomePage: React.FC = () => {
                     fontSize: isMobile ? '1.2rem' : '1.5rem',
                     color: '#1f2937'
                   }}>
-                    Sell a home
+                    Ask for Seahome Manage
                   </Title>
                   <Paragraph style={{ 
                     color: '#6b7280',
@@ -2288,12 +2288,12 @@ const HomePage: React.FC = () => {
                     lineHeight: 1.6,
                     flex: 1
                   }}>
-                    We make the process easy and understandable. We make sure to clarify your options and offer you strategies to get your home sold quickly.
+                    Our team will handle listings, marketing, inquiries, and viewings end‑to‑end. Get expert strategy and transparent reporting while we manage your property for the best outcome.
                   </Paragraph>
                   <Button 
                     type="primary" 
                     size="large"
-                    onClick={() => navigate('/sell-property')}
+                    onClick={() => navigate('/contact')}
                     style={{
                       background: '#f59e0b',
                       borderColor: '#f59e0b',
@@ -2302,7 +2302,7 @@ const HomePage: React.FC = () => {
                       marginTop: 'auto'
                     }}
                   >
-                    List Property
+                    Request Management
                   </Button>
                 </Card>
               </Col>
