@@ -50,6 +50,7 @@ import ContactPage from './pages/ContactPage';
 import BlogArticlePage from './pages/BlogArticlePage';
 import CheckoutPage from './pages/CheckoutPage';
 import VerifyEmailPage from './pages/VerifyEmailPage';
+import TermsPage from './pages/TermsPage';
 
 const App: React.FC = () => {
   return (
@@ -215,6 +216,7 @@ const App: React.FC = () => {
                      
                      {/* Checkout Page */}
                      <Route path="/checkout" element={<CheckoutPage />} />
+                     <Route path="/terms" element={<TermsPage />} />
                      <Route path="/verify-email" element={<VerifyEmailPage />} />
                      
                      {/* Catch-all route to redirect invalid URLs to homepage */}
