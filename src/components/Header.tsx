@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Layout, Menu, Button, Drawer, Input, Select, Space, Modal, Tabs, Form, message, Divider, Dropdown, Avatar, Badge, Popover, List, Typography, Tag, AutoComplete } from 'antd';
+import { Layout, Menu, Button, Drawer, Input, Select, Space, Modal, Tabs, Form, message, Divider, Dropdown, Avatar, Badge, Popover, List, Typography, Tag, AutoComplete, Checkbox } from 'antd';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { MenuOutlined, SearchOutlined, HomeOutlined, UserOutlined, BookOutlined, GlobalOutlined, MailOutlined, LockOutlined, SettingOutlined, BarChartOutlined, FileTextOutlined, LogoutOutlined, MessageOutlined, BellOutlined, FacebookOutlined, TwitterOutlined, InstagramOutlined, LinkedinOutlined, ShareAltOutlined, TeamOutlined } from '@ant-design/icons';
 import { useAuth } from '../contexts/AuthContext';
@@ -1142,6 +1142,23 @@ const Header: React.FC = () => {
                         size={isMobile ? 'middle' : 'large'}
                         id="signup-confirm-password"
                       />
+                    </Form.Item>
+
+                    <Form.Item
+                      name="agreement"
+                      valuePropName="checked"
+                      rules={[
+                        {
+                          validator: (_, value) =>
+                            value ? Promise.resolve() : Promise.reject(new Error('You must agree to the Terms and Privacy Policy')),
+                        },
+                      ]}
+                    >
+                      <Checkbox>
+                        I agree to the{' '}
+                        <a href="/terms" target="_blank" rel="noopener noreferrer">Terms and Conditions</a>{' '}and{' '}
+                        <a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
+                      </Checkbox>
                     </Form.Item>
 
                     <Form.Item>
