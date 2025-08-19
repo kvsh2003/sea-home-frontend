@@ -10,7 +10,8 @@ import {
   Button, 
   Avatar,
   Divider,
-  Breadcrumb
+  Breadcrumb,
+  Grid
 } from 'antd';
 import { 
   CalendarOutlined, 
@@ -48,6 +49,8 @@ interface BlogPost {
 
 const BlogArticlePage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
+  const screens = Grid.useBreakpoint();
+  const isMobile = !screens.md;
 
   // Mock blog data - in a real app, this would come from an API
   const blogPosts: BlogPost[] = [
@@ -514,7 +517,7 @@ const BlogArticlePage: React.FC = () => {
       </div>
 
       <div className="page-container" style={{ padding: '0 20px 40px' }}>
-        <Row gutter={[48, 48]}>
+        <Row gutter={[isMobile ? 24 : 48, isMobile ? 24 : 48]}>
           {/* Main Content */}
           <Col xs={24} lg={16}>
             <Card style={{ borderRadius: 16, border: 'none', boxShadow: '0 4px 20px rgba(0,0,0,0.1)' }}>
@@ -525,11 +528,11 @@ const BlogArticlePage: React.FC = () => {
                   {post.featured && <Tag color="green">Featured</Tag>}
                 </Space>
                 
-                <Title level={1} style={{ marginBottom: 16, fontSize: '2.2rem', lineHeight: 1.3 }}>
+                <Title level={1} style={{ marginBottom: 16, fontSize: isMobile ? '1.6rem' : '2.2rem', lineHeight: 1.3 }}>
                   {post.title}
                 </Title>
                 
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
+                <div style={{ display: 'flex', alignItems: isMobile ? 'flex-start' : 'center', justifyContent: 'space-between', marginBottom: 24, gap: isMobile ? 12 : 0, flexDirection: isMobile ? 'column' : 'row' }}>
                   <Space>
                     <Avatar size="small" icon={<UserOutlined />} />
                     <div>
@@ -554,7 +557,7 @@ const BlogArticlePage: React.FC = () => {
                   alt={post.title}
                   style={{ 
                     width: '100%', 
-                    height: 400, 
+                    height: isMobile ? 200 : 400, 
                     objectFit: 'cover',
                     borderRadius: 12
                   }}
@@ -564,7 +567,7 @@ const BlogArticlePage: React.FC = () => {
               {/* Article Content */}
               <div 
                 style={{ 
-                  fontSize: '1.1rem', 
+                  fontSize: isMobile ? '1rem' : '1.1rem', 
                   lineHeight: 1.8,
                   color: '#333'
                 }}
@@ -585,8 +588,8 @@ const BlogArticlePage: React.FC = () => {
 
               {/* Article Stats */}
               <Divider style={{ margin: '40px 0' }} />
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <Space size="large">
+              <div style={{ display: 'flex', alignItems: isMobile ? 'flex-start' : 'center', justifyContent: 'space-between', flexDirection: isMobile ? 'column' : 'row', gap: isMobile ? 12 : 0 }}>
+                <Space size={isMobile ? 'middle' : 'large'}>
                   <Space>
                     <EyeOutlined />
                     <Text type="secondary">{post.views} views</Text>
@@ -609,7 +612,7 @@ const BlogArticlePage: React.FC = () => {
 
           {/* Sidebar */}
           <Col xs={24} lg={8}>
-            <div style={{ position: 'sticky', top: 20 }}>
+            <div style={{ position: isMobile ? 'static' : 'sticky', top: 20 }}>
               {/* Author Info */}
               <Card style={{ marginBottom: 24, borderRadius: 16, border: 'none', boxShadow: '0 4px 20px rgba(0,0,0,0.1)' }}>
                 <div style={{ textAlign: 'center' }}>

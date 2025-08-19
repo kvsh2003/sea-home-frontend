@@ -12,7 +12,8 @@ import {
   Avatar,
   Divider,
   List,
-  Pagination
+  Pagination,
+  Grid
 } from 'antd';
 import { 
   SearchOutlined, 
@@ -58,6 +59,8 @@ const BlogPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [currentPage, setCurrentPage] = useState(1);
+  const screens = Grid.useBreakpoint();
+  const isMobile = !screens.md;
 
   // Mock blog data
   const blogPosts: BlogPost[] = [
@@ -222,22 +225,22 @@ const BlogPage: React.FC = () => {
       <div style={{ 
         background: 'linear-gradient(135deg, #1890ff 0%, #722ed1 100%)',
         color: 'white',
-        padding: '60px 0',
+        padding: isMobile ? '40px 0' : '60px 0',
         textAlign: 'center'
       }}>
         <div className="page-container">
-          <Title level={1} style={{ color: 'white', marginBottom: 16 }}>
+          <Title level={1} style={{ color: 'white', marginBottom: 16, fontSize: isMobile ? '1.8rem' : undefined }}>
             SeaHome Net Blog
           </Title>
-          <Paragraph style={{ fontSize: '1.2rem', color: 'rgba(255,255,255,0.9)', marginBottom: 32 }}>
+          <Paragraph style={{ fontSize: isMobile ? '1rem' : '1.2rem', color: 'rgba(255,255,255,0.9)', marginBottom: 32 }}>
             Expert insights, guides, and tips for living in Japan
           </Paragraph>
           
           {/* Search Bar */}
-          <div style={{ maxWidth: 600, margin: '0 auto' }}>
+          <div style={{ maxWidth: isMobile ? '100%' : 600, margin: '0 auto' }}>
             <Search
               placeholder="Search articles, topics, or keywords..."
-              size="large"
+              size={isMobile ? 'middle' : 'large'}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               style={{ borderRadius: 8 }}
@@ -249,7 +252,7 @@ const BlogPage: React.FC = () => {
       <div className="page-container" style={{ padding: '40px 20px' }}>
         {/* Category Filter */}
         <div style={{ marginBottom: 40 }}>
-          <Row gutter={[16, 16]} justify="center">
+          <Row gutter={[8, 8]} justify="center">
             {categories.map(category => (
               <Col key={category.value}>
                 <Button
@@ -258,8 +261,8 @@ const BlogPage: React.FC = () => {
                   onClick={() => setSelectedCategory(category.value)}
                   style={{
                     borderRadius: 20,
-                    height: 40,
-                    padding: '0 20px',
+                    height: isMobile ? 36 : 40,
+                    padding: isMobile ? '0 12px' : '0 20px',
                     background: selectedCategory === category.value ? 
                       'linear-gradient(135deg, #1890ff 0%, #722ed1 100%)' : 'white',
                     border: selectedCategory === category.value ? 'none' : '1px solid #d9d9d9'
@@ -278,7 +281,7 @@ const BlogPage: React.FC = () => {
             <Title level={2} style={{ marginBottom: 32, textAlign: 'center' }}>
               Featured Articles
             </Title>
-            <Row gutter={[32, 32]}>
+            <Row gutter={[isMobile ? 16 : 32, isMobile ? 16 : 32]}>
               {featuredPosts.map(post => (
                 <Col xs={24} lg={12} key={post.id}>
                   <Card
@@ -290,7 +293,7 @@ const BlogPage: React.FC = () => {
                       border: 'none'
                     }}
                     cover={
-                      <div style={{ height: 250, overflow: 'hidden' }}>
+                      <div style={{ height: isMobile ? 180 : 250, overflow: 'hidden' }}>
                         <img
                           alt={post.title}
                           src={post.image}
@@ -305,13 +308,13 @@ const BlogPage: React.FC = () => {
                         <Tag color="green">Featured</Tag>
                       </Space>
                       
-                      <Title level={3} style={{ marginBottom: 12, fontSize: '1.3rem' }}>
+                      <Title level={3} style={{ marginBottom: 12, fontSize: isMobile ? '1.1rem' : '1.3rem' }}>
                         <Link to={`/blog/${post.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>
                           {post.title}
                         </Link>
                       </Title>
                       
-                      <Paragraph style={{ color: '#666', marginBottom: 16 }}>
+                      <Paragraph style={{ color: '#666', marginBottom: 16, fontSize: isMobile ? '0.95rem' : undefined }}>
                         {post.excerpt}
                       </Paragraph>
                       
@@ -353,7 +356,7 @@ const BlogPage: React.FC = () => {
             Latest Articles
           </Title>
           
-          <Row gutter={[32, 32]}>
+          <Row gutter={[isMobile ? 16 : 32, isMobile ? 16 : 32]}>
             {currentPosts.map(post => (
               <Col xs={24} sm={12} lg={8} key={post.id}>
                 <Card
@@ -366,7 +369,7 @@ const BlogPage: React.FC = () => {
                     height: '100%'
                   }}
                   cover={
-                    <div style={{ height: 200, overflow: 'hidden' }}>
+                    <div style={{ height: isMobile ? 160 : 200, overflow: 'hidden' }}>
                       <img
                         alt={post.title}
                         src={post.image}
@@ -378,22 +381,22 @@ const BlogPage: React.FC = () => {
                   <div style={{ padding: '16px 0' }}>
                     <Tag color="blue" style={{ marginBottom: 12 }}>{post.category}</Tag>
                     
-                    <Title level={4} style={{ marginBottom: 12, fontSize: '1.1rem' }}>
+                    <Title level={4} style={{ marginBottom: 12, fontSize: isMobile ? '1rem' : '1.1rem' }}>
                       <Link to={`/blog/${post.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>
                         {post.title}
                       </Link>
                     </Title>
                     
-                    <Paragraph style={{ color: '#666', marginBottom: 16, fontSize: '0.9rem' }}>
+                    <Paragraph style={{ color: '#666', marginBottom: 16, fontSize: isMobile ? '0.85rem' : '0.9rem' }}>
                       {post.excerpt.length > 120 ? post.excerpt.substring(0, 120) + '...' : post.excerpt}
                     </Paragraph>
                     
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                       <Space>
                         <Avatar size="small" icon={<UserOutlined />} />
-                        <Text type="secondary" style={{ fontSize: '0.8rem' }}>{post.author.name}</Text>
+                        <Text type="secondary" style={{ fontSize: isMobile ? '0.75rem' : '0.8rem' }}>{post.author.name}</Text>
                       </Space>
-                      <Text type="secondary" style={{ fontSize: '0.8rem' }}>{post.readTime} min</Text>
+                      <Text type="secondary" style={{ fontSize: isMobile ? '0.75rem' : '0.8rem' }}>{post.readTime} min</Text>
                     </div>
                   </div>
                 </Card>
