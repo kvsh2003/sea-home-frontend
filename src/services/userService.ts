@@ -26,6 +26,72 @@ class UserService {
     }
   }
 
+  // Create Seahome email for a user (admin only)
+  async createSeahomeEmail(userId: string, localPart: string) {
+    try {
+      const token = localStorage.getItem('seahome_token');
+      if (!token) {
+        throw new Error('Authentication token not found. Please log in.');
+      }
+      const response = await axios.post(
+        `${API_BASE_URL}/admin/users/${userId}/seahome-email`,
+        { localPart },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      return response.data;
+    } catch (error: any) {
+      console.error('❌ Error creating Seahome email:', error);
+      return {
+        success: false,
+        message: error.response?.data?.message || 'Failed to create Seahome email'
+      };
+    }
+  }
+
+  // Update admin profile
+  async updateAdminProfile(profile: Partial<{ name: string; phone: string }>) {
+    try {
+      const token = localStorage.getItem('seahome_token');
+      if (!token) {
+        throw new Error('Authentication token not found. Please log in.');
+      }
+      const response = await axios.put(
+        `${API_BASE_URL}/admin/profile`,
+        profile,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      return response.data;
+    } catch (error: any) {
+      console.error('❌ Error updating admin profile:', error);
+      return {
+        success: false,
+        message: error.response?.data?.message || 'Failed to update profile'
+      };
+    }
+  }
+
+  // Change admin password
+  async changeAdminPassword(currentPassword: string, newPassword: string) {
+    try {
+      const token = localStorage.getItem('seahome_token');
+      if (!token) {
+        throw new Error('Authentication token not found. Please log in.');
+      }
+      const response = await axios.post(
+        `${API_BASE_URL}/admin/change-password`,
+        { currentPassword, newPassword },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      return response.data;
+    } catch (error: any) {
+      console.error('❌ Error changing admin password:', error);
+      return {
+        success: false,
+        message: error.response?.data?.message || 'Failed to change password'
+      };
+    }
+  }
+
   // Get user profile
   async getUserProfile() {
     try {

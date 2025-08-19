@@ -52,6 +52,7 @@ import CheckoutPage from './pages/CheckoutPage';
 import VerifyEmailPage from './pages/VerifyEmailPage';
 import TermsPage from './pages/TermsPage';
 import PrivacyPage from './pages/PrivacyPage';
+import AdminSettingsPage from './pages/AdminSettingsPage';
 
 const App: React.FC = () => {
   return (
@@ -83,6 +84,11 @@ const App: React.FC = () => {
                     <Route path="/admin" element={
                       <AdminRoute>
                         <AdminDashboard />
+                      </AdminRoute>
+                    } />
+                    <Route path="/settings" element={
+                      <AdminRoute>
+                        <AdminSettingsPage />
                       </AdminRoute>
                     } />
                     <Route path="/admin/users" element={

@@ -29,8 +29,10 @@ const OtpPanel: React.FC<OtpPanelProps> = ({ open, email, onVerified, onCancel, 
 			if (result?.success) {
 				await onVerified();
 			} else {
-				setError(result?.message || 'Invalid code');
+				setError(result?.message || 'Invalid or expired code');
 			}
+		} catch (e: any) {
+			setError(e?.response?.data?.message || 'Failed to verify code. Please try again.');
 		} finally {
 			setSubmitting(false);
 		}
@@ -44,6 +46,8 @@ const OtpPanel: React.FC<OtpPanelProps> = ({ open, email, onVerified, onCancel, 
 			if (!resp?.success) {
 				setError(resp?.message || 'Failed to resend OTP');
 			}
+		} catch (e: any) {
+			setError(e?.response?.data?.message || 'Failed to resend OTP. Please try again later.');
 		} finally {
 			setResending(false);
 		}
