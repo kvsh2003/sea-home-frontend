@@ -365,6 +365,9 @@ import dayjs from 'dayjs';
 import apartmentService from '../services/apartmentService';
 import favoritesService, { FavoriteProperty, MinimalProperty } from '../services/favoritesService';
 
+import { API_BASE_URL } from '../config/api';
+
+
 const { Header, Sider, Content } = Layout;
 const { Title, Text, Paragraph } = Typography;
 const { TabPane } = Tabs;
@@ -1336,7 +1339,7 @@ const UserDashboard: React.FC = () => {
         return;
       }
 
-      const response = await fetch(`http://localhost:5000/api/users/${user?.id}/generate-seahome-credentials`, {
+      const response = await fetch(`${API_BASE_URL}/users/${user?.id}/generate-seahome-credentials`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
