@@ -43,7 +43,9 @@ const VerifyEmailPage: React.FC = () => {
 					<OtpPanel
 						open={panelOpen && !!email}
 						email={email}
-						onVerified={() => { message.success('Email verified'); navigate('/user-dashboard'); }}
+						onVerified={() => { message.success('Email verified');     
+						navigate('/', { state: { openAuth: true, mode: 'login' } }); 
+ }}
 						onCancel={() => setPanelOpen(false)}
 					/>
 				</Space>
