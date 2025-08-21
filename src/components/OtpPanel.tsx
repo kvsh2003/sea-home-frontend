@@ -22,10 +22,13 @@ const OtpPanel: React.FC<OtpPanelProps> = ({ open, email, onVerified, onCancel, 
 
 	const handleVerify = async () => {
 		setError(null);
+		console.log("hi")
 		try {
 			const { code } = await form.validateFields();
+			console.log(code)
 			setSubmitting(true);
 			const result = await otpService.verifyOtp(email, code);
+			console.log("sss",result)
 			if (result?.success) {
 				await onVerified();
 			} else {

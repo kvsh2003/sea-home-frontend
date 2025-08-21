@@ -78,6 +78,17 @@ const Header: React.FC = () => {
   const [loadingSearch, setLoadingSearch] = useState(false);
   const [searchVisible, setSearchVisible] = useState(false);
 
+  
+    useEffect(() => {
+    if (location.state?.openAuth) {
+      setActiveTab(location.state.mode || 'login');
+      setAuthModalVisible(true);
+
+      // ✅ clear state so it won’t reopen on refresh/back
+      navigate(location.pathname, { replace: true });
+    }
+  }, [location, navigate]);
+
   // Improved mobile detection with better reliability
   useEffect(() => {
     const checkIsMobile = () => {
