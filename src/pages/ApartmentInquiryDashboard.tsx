@@ -76,6 +76,7 @@ import appointmentService, { Appointment } from '../services/appointmentService'
 import visitRequestService, { VisitRequest } from '../services/visitRequestService';
 
 import { useAuth } from '../contexts/AuthContext';
+import { API_BASE_URL } from '../config/api';
 
 const { Title, Text, Paragraph } = Typography;
 const { Header, Content, Sider } = Layout;
@@ -166,7 +167,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
       // Fetch both regular property requests and homepage property requests
       const [propertyRequestsResponse, homepageRequestsResponse] = await Promise.allSettled([
         propertyRequestService.getAllPropertyRequests(),
-        fetch(`${process.env.REACT_APP_API_URL || 'http://localhost:5000'}/api/homepage-property-requests`, {
+        fetch(`${API_BASE_URL}/homepage-property-requests`, {
           headers: {
             'Authorization': `Bearer ${localStorage.getItem('seahome_token')}`,
             'Content-Type': 'application/json'
