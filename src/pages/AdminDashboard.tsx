@@ -27,7 +27,8 @@ import {
   Modal,
   Descriptions,
   Rate,
-  message
+  message,
+  Popconfirm
 } from 'antd';
 import { 
   HomeOutlined, 
@@ -428,8 +429,18 @@ const AdminDashboard: React.FC = () => {
     setPropertyModalVisible(true);
   };
 
-  const handleDeleteProperty = (propertyId: string) => {
-    setProperties(properties.filter(p => p._id !== propertyId));
+  const handleDeleteProperty = async (propertyId: string) => {
+    try {
+      setLoading(true);
+      await apartmentService.deleteApartment(propertyId);
+      setProperties(prev => prev.filter(p => p._id !== propertyId));
+      message.success('Apartment deleted successfully');
+    } catch (error) {
+      console.error('Error deleting apartment:', error);
+      message.error('Failed to delete apartment');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleToggleFeatured = (propertyId: string) => {
@@ -540,15 +551,23 @@ const AdminDashboard: React.FC = () => {
           >
             Edit
           </Button>
-          <Button 
-            type="link" 
-            icon={<DeleteOutlined />} 
-            size="small" 
-            danger
-            onClick={() => handleDeleteProperty(record._id)}
+          <Popconfirm 
+            title="Delete this apartment?"
+            description="This action cannot be undone."
+            okText="Delete"
+            okType="danger"
+            cancelText="Cancel"
+            onConfirm={() => handleDeleteProperty(record._id)}
           >
-            Delete
-          </Button>
+            <Button 
+              type="link" 
+              icon={<DeleteOutlined />} 
+              size="small" 
+              danger
+            >
+              Delete
+            </Button>
+          </Popconfirm>
         </Space>
       )
     }
