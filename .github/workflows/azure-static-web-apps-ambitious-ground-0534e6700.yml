@@ -24,7 +24,28 @@ jobs:
         with:
           submodules: true
           lfs: false
-      - name: Check for Azure Token (ambitious-ground)
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: '18'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Build application
+        run: npm run build
+        env:
+          CI: false
+          NODE_ENV: production
+          DISABLE_ESLINT_PLUGIN: true
+          SKIP_PREFLIGHT_CHECK: true
+          GENERATE_SOURCEMAP: false
+          REACT_APP_API_URL: https://sh-net-backend-czcgbqg3daevhwff.japanwest-01.azurewebsites.net/api
+          REACT_APP_SOCKET_URL: wss://sh-net-backend-czcgbqg3daevhwff.japanwest-01.azurewebsites.net
+      
+      - name: Check for Azure Token
         id: check_token
         run: |
            if [ -n "${SWA_TOKEN}" ]; then
@@ -32,19 +53,17 @@ jobs:
            else
              echo "has_token=false" >> $GITHUB_OUTPUT
            fi
-      - name: Build And Deploy (root app)
+      
+      - name: Deploy to Azure Static Web Apps
         if: steps.check_token.outputs.has_token == 'true'
         id: builddeploy
         uses: Azure/static-web-apps-deploy@v1
         with:
           azure_static_web_apps_api_token: ${{ env.SWA_TOKEN }}
           action: "upload"
-          ###### Repository/Build Configurations - These values can be configured to match your app requirements. ######
-          # For more information regarding Static Web App workflow configurations, please visit: https://aka.ms/swaworkflowconfig
           app_location: "/" # App at repo root
           api_location: "" # Api source code path - optional
           output_location: "build" # Built app content directory - optional
-          ###### End of Repository/Build Configurations ######
         env:
           CI: false
           NODE_ENV: production
@@ -59,8 +78,16 @@ jobs:
         run: |
           echo "✅ Build completed successfully!"
           echo "📦 Build artifacts are available in the 'build' directory"
-          echo "🚀 To enable deployment to Azure, add AZURE_STATIC_WEB_APPS_API_TOKEN_AMBITIOUS_GROUND_0534E6700 to your repository secrets"
-          echo "🔗 Go to: Settings > Secrets and variables > Actions > New repository secret"
+          echo ""
+          echo "🚀 To enable deployment to Azure Static Web Apps:"
+          echo "1. Go to Azure Portal: https://portal.azure.com"
+          echo "2. Create a new Static Web App or use existing one"
+          echo "3. Go to your GitHub repository: https://github.com/Kaishi-Innovations/seahome-net-frontend"
+          echo "4. Go to Settings > Secrets and variables > Actions"
+          echo "5. Add new repository secret: AZURE_STATIC_WEB_APPS_API_TOKEN_AMBITIOUS_GROUND_0534E6700"
+          echo "6. Copy the deployment token from your Azure Static Web App"
+          echo ""
+          echo "🔗 Azure Static Web Apps Documentation: https://docs.microsoft.com/en-us/azure/static-web-apps/"
 
   close_pull_request_job:
     if: github.event_name == 'pull_request' && github.event.action == 'closed'
@@ -71,4 +98,6 @@ jobs:
         id: closepullrequest
         uses: Azure/static-web-apps-deploy@v1
         with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_AMBITIOUS_GROUND_0534E6700 }}
           action: "close"
+          app_location: "/"
