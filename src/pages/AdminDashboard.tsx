@@ -769,13 +769,6 @@ const AdminDashboard: React.FC = () => {
       color: '#52c41a',
       description: 'View and manage apartment applications',
       action: () => navigate('/admin/applied-apartments')
-    },
-    {
-      title: 'Visit Requests',
-      icon: <CalendarOutlined />,
-      color: '#13c2c2',
-      description: 'Manage property visit requests',
-      action: () => navigate('/admin/visit-requests')
     }
   ];
 
