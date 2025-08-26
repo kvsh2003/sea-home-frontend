@@ -50,11 +50,9 @@ interface CompanyInfo {
   email: string;
   password: string;
   confirmPassword: string;
-  phone: string;
   address: string;
   city: string;
   prefecture: string;
-  postalCode: string;
   website?: string;
   description?: string;
 }
@@ -94,13 +92,11 @@ interface PropertyInfo {
   address: string;
   city: string;
   prefecture: string;
-  postalCode: string;
   googleMapsUrl: string;
   availableFrom: dayjs.Dayjs | null;
   availableTo: dayjs.Dayjs | null;
   amenities: string[];
   images: any[];
-  contactPhone: string;
   contactEmail: string;
   agentName: string;
   agentId: string;
@@ -297,7 +293,7 @@ const PropertyListingPage: React.FC = () => {
           password: values.password,
           name: values.companyName,
           role: 'company',
-          phone: values.phone,
+          // phone removed
         }),
       });
 
@@ -430,8 +426,7 @@ const PropertyListingPage: React.FC = () => {
         initialCostItems: propertyValues.initialCostItems || [],
         agentId: propertyValues.agentId,
         agentName: propertyValues.agentName,
-        contactEmail: propertyValues.contactEmail,
-        contactPhone: propertyValues.contactPhone
+        contactEmail: propertyValues.contactEmail
       };
       
       // Send apartment data to API
@@ -439,8 +434,7 @@ const PropertyListingPage: React.FC = () => {
       console.log('👤 Selected agent info:', {
         agentId: apartmentData.agentId,
         agentName: apartmentData.agentName,
-        contactEmail: apartmentData.contactEmail,
-        contactPhone: apartmentData.contactPhone
+        contactEmail: apartmentData.contactEmail
       });
       console.log('📸 Number of images:', apartmentData.images?.length || 0);
       
@@ -557,8 +551,7 @@ const PropertyListingPage: React.FC = () => {
     const components = {
       address: '',
       city: '',
-      prefecture: '',
-      postalCode: ''
+      prefecture: ''
     };
 
     if (!address) return components;
@@ -585,11 +578,7 @@ const PropertyListingPage: React.FC = () => {
       components.prefecture = parts[2];
     }
     
-    // Look for postal code pattern (3-4 digits followed by 4 digits)
-    const postalCodeMatch = address.match(/\d{3}-?\d{4}/);
-    if (postalCodeMatch) {
-      components.postalCode = postalCodeMatch[0];
-    }
+    // Postal code intentionally ignored
 
     // Clean up prefecture names (remove common suffixes)
     if (components.prefecture) {
@@ -622,49 +611,13 @@ const PropertyListingPage: React.FC = () => {
       
       // Update form fields
       propertyForm.setFieldsValue({
-        address: addressComponents.address,
-        postalCode: addressComponents.postalCode
+        address: addressComponents.address
       });
       
-      message.success('Address and postal code extracted from Google Maps URL!');
+      message.success('Address extracted from Google Maps URL!');
     }
   };
 
-  // Function to parse Japanese address and extract location details
-  const parseJapaneseAddress = (address: string) => {
-    try {
-      let postalCode = '';
-
-      // Extract postal code (3-4 digits followed by 4 digits)
-      const postalCodeMatch = address.match(/\d{3}-?\d{4}/);
-      if (postalCodeMatch) {
-        postalCode = postalCodeMatch[0];
-      }
-
-      return { postalCode };
-    } catch (error) {
-      console.error('Error parsing Japanese address:', error);
-      return { postalCode: '' };
-    }
-  };
-
-  // Function to handle address input change with debouncing
-  const handleAddressChange = (value: string) => {
-    if (value && value.length > 5) {
-      // Debounce the address parsing
-      const timeoutId = setTimeout(() => {
-        const locationData = parseJapaneseAddress(value);
-        if (locationData.postalCode) {
-          propertyForm.setFieldsValue({
-            postalCode: locationData.postalCode
-          });
-          message.success('Postal code automatically filled!');
-        }
-      }, 1000); // Wait 1 second after user stops typing
-      
-      return () => clearTimeout(timeoutId);
-    }
-  };
 
   const renderCompanyForm = () => {
     // Only render if we need company registration
@@ -748,15 +701,6 @@ const PropertyListingPage: React.FC = () => {
         <Row gutter={16}>
           <Col xs={24} md={12}>
             <Form.Item
-              name="phone"
-              label="Phone Number"
-              rules={[{ required: true, message: 'Please enter phone number' }]}
-            >
-              <Input placeholder="Enter phone number" size="large" />
-            </Form.Item>
-          </Col>
-          <Col xs={24} md={12}>
-            <Form.Item
               name="website"
               label="Website (Optional)"
             >
@@ -774,7 +718,7 @@ const PropertyListingPage: React.FC = () => {
         </Form.Item>
 
         <Row gutter={16}>
-          <Col xs={24} md={8}>
+          <Col xs={24} md={12}>
             <Form.Item
               name="city"
               label="City"
@@ -783,7 +727,7 @@ const PropertyListingPage: React.FC = () => {
               <Input placeholder="Enter city" size="large" />
             </Form.Item>
           </Col>
-          <Col xs={24} md={8}>
+          <Col xs={24} md={12}>
             <Form.Item
               name="prefecture"
               label="Prefecture"
@@ -794,15 +738,6 @@ const PropertyListingPage: React.FC = () => {
                   <Option key={pref} value={pref}>{pref}</Option>
                 ))}
               </Select>
-            </Form.Item>
-          </Col>
-          <Col xs={24} md={8}>
-            <Form.Item
-              name="postalCode"
-              label="Postal Code"
-              rules={[{ required: true, message: 'Please enter postal code' }]}
-            >
-              <Input placeholder="Enter postal code" size="large" />
             </Form.Item>
           </Col>
         </Row>
@@ -1189,40 +1124,16 @@ const PropertyListingPage: React.FC = () => {
            label="Property Address"
            rules={[{ required: true, message: 'Please enter property address' }]}
          >
-           <div>
-             <Input 
-               placeholder="Enter property address" 
-               size="large"
-               onChange={(e) => handleAddressChange(e.target.value)}
-               onBlur={(e) => {
-                 if (e.target.value && e.target.value.length > 5) {
-                   const locationData = parseJapaneseAddress(e.target.value);
-                   if (locationData.postalCode) {
-                     propertyForm.setFieldsValue({
-                       postalCode: locationData.postalCode
-                     });
-                     message.success('Postal code automatically filled!');
-                   }
-                 }
-               }}
-             />
-             <div style={{ marginTop: 4, fontSize: '12px', color: '#666' }}>
-               💡 Tip: Type a Japanese address and the Postal Code will be automatically filled
-             </div>
-           </div>
+           <Input 
+              placeholder="Enter property address" 
+              size="large"
+            />
+            <div style={{ marginTop: 4, fontSize: '12px', color: '#666' }}>
+              💡 Tip: Type a Japanese address and the Postal Code will be automatically filled
+            </div>
          </Form.Item>
 
-        <Row gutter={16}>
-          <Col xs={24} md={12}>
-            <Form.Item
-              name="postalCode"
-              label="Postal Code"
-              rules={[{ required: true, message: 'Please enter postal code' }]}
-            >
-              <Input placeholder="Enter postal code" size="large" />
-            </Form.Item>
-          </Col>
-        </Row>
+        {/* Postal Code field removed */}
 
                                    <Form.Item
             name="googleMapsUrl"
@@ -1250,9 +1161,9 @@ const PropertyListingPage: React.FC = () => {
                   }
                 }}
               />
-                             <div style={{ marginTop: 4, fontSize: '12px', color: '#666' }}>
-                 💡 Tip: Paste a Google Maps URL and press Enter or click outside to automatically fill the address and postal code fields below
-               </div>
+              <div style={{ marginTop: 4, fontSize: '12px', color: '#666' }}>
+                💡 Tip: Paste a Google Maps URL and press Enter or click outside to automatically fill the address field below
+              </div>
             </div>
           </Form.Item>
 
@@ -1475,28 +1386,19 @@ const PropertyListingPage: React.FC = () => {
         </Form.Item>
 
                  <Row gutter={16}>
-           <Col xs={24} md={12}>
-             <Form.Item
-               name="contactPhone"
-               label="Contact Phone"
-               rules={[{ required: true, message: 'Please enter contact phone' }]}
-             >
-               <Input placeholder="Enter contact phone" size="large" />
-             </Form.Item>
-           </Col>
-           <Col xs={24} md={12}>
-             <Form.Item
-               name="contactEmail"
-               label="Contact Email"
-               rules={[
-                 { required: true, message: 'Please enter contact email' },
-                 { type: 'email', message: 'Please enter a valid email' }
-               ]}
-             >
-               <Input placeholder="Contact email will be auto-filled" size="large" disabled />
-             </Form.Item>
-           </Col>
-         </Row>
+          <Col xs={24} md={12}>
+            <Form.Item
+              name="contactEmail"
+              label="Contact Email"
+              rules={[
+                { required: true, message: 'Please enter contact email' },
+                { type: 'email', message: 'Please enter a valid email' }
+              ]}
+            >
+              <Input placeholder="Contact email will be auto-filled" size="large" disabled />
+            </Form.Item>
+          </Col>
+        </Row>
 
          <Form.Item
            name="agentId"
@@ -1560,7 +1462,7 @@ const PropertyListingPage: React.FC = () => {
             <Card title="Company Information" size="small" style={{ marginBottom: 16 }}>
               <p><strong>Company:</strong> {companyForm.getFieldValue('companyName')}</p>
               <p><strong>Email:</strong> {companyForm.getFieldValue('email')}</p>
-              <p><strong>Phone:</strong> {companyForm.getFieldValue('phone')}</p>
+              {/* Phone removed from company info */}
               <p><strong>Address:</strong> {companyForm.getFieldValue('address')}</p>
               <p><strong>City:</strong> {companyForm.getFieldValue('city')}</p>
               <p><strong>Prefecture:</strong> {companyForm.getFieldValue('prefecture')}</p>
@@ -1618,7 +1520,7 @@ const PropertyListingPage: React.FC = () => {
                <p><strong>Area:</strong> {propertyFormData?.area || propertyForm.getFieldValue('area')} sqm</p>
                              <p><strong>Address:</strong> {propertyFormData?.address || propertyForm.getFieldValue('address')}</p>
                 <p><strong>Google Maps:</strong> <a href={propertyFormData?.googleMapsUrl || propertyForm.getFieldValue('googleMapsUrl')} target="_blank" rel="noopener noreferrer">View on Map</a></p>
-                <p><strong>Contact Phone:</strong> {propertyFormData?.contactPhone || propertyForm.getFieldValue('contactPhone')}</p>
+                {/* Contact Phone removed */}
                 <p><strong>Contact Email:</strong> {propertyFormData?.contactEmail || propertyForm.getFieldValue('contactEmail')}</p>
                 <p><strong>Agent Name:</strong> {propertyFormData?.agentName || propertyForm.getFieldValue('agentName')}</p>
               {stations.length > 0 && (
