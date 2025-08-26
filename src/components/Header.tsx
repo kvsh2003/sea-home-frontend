@@ -269,7 +269,7 @@ const Header: React.FC = () => {
     {
       key: '/furniture',
       icon: <HomeOutlined />,
-      label: <Link to="/furniture">Furnitures</Link>,
+      label: <Link to="/furniture">Furniture</Link>,
     },
     {
       key: '/find-agent',
