@@ -1025,7 +1025,7 @@ const AgentDashboard: React.FC = () => {
         title="Communications"
         extra={
           <Space>
-            <Button icon={<PlusOutlined />} type="primary" onClick={() => setCommunicationModalVisible(true)}>
+            <Button icon={<PlusOutlined />} type="primary" onClick={() => navigate('/ChatSpot')}>
               Send Message
             </Button>
             <Button icon={<MailOutlined />}>
