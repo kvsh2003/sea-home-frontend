@@ -26,6 +26,7 @@ export interface ApartmentData {
   rentItems?: RentItem[];
   initialCostItems?: RentItem[];
   roomNumbers?: string[];
+  nearbyStations?: NearbyStation[];
   agentId?: string;
   agentName?: string;
   contactEmail?: string;
@@ -110,7 +111,13 @@ class ApartmentService {
       
       // Add text fields
       Object.keys(apartmentData).forEach(key => {
-        if (key !== 'images' && key !== 'rentItems' && key !== 'initialCostItems') {
+        if (
+          key !== 'images' &&
+          key !== 'rentItems' &&
+          key !== 'initialCostItems' &&
+          key !== 'roomNumbers' &&
+          key !== 'nearbyStations'
+        ) {
           formData.append(key, apartmentData[key as keyof ApartmentData] as string);
         }
       });
@@ -123,6 +130,16 @@ class ApartmentService {
       // Add initialCostItems as JSON string
       if (apartmentData.initialCostItems && apartmentData.initialCostItems.length > 0) {
         formData.append('initialCostItems', JSON.stringify(apartmentData.initialCostItems));
+      }
+
+      // Add roomNumbers as JSON string
+      if (apartmentData.roomNumbers && apartmentData.roomNumbers.length > 0) {
+        formData.append('roomNumbers', JSON.stringify(apartmentData.roomNumbers));
+      }
+
+      // Add nearbyStations as JSON string
+      if (apartmentData.nearbyStations && apartmentData.nearbyStations.length > 0) {
+        formData.append('nearbyStations', JSON.stringify(apartmentData.nearbyStations));
       }
 
       // Add images

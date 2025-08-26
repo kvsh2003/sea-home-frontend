@@ -233,8 +233,12 @@ const PropertyDetailPage: React.FC = () => {
           
           setApartment(apartmentData);
           
-          // Fetch nearby stations based on apartment coordinates
-          await fetchNearbyStations(apartmentData);
+          // Use saved nearby stations if provided; otherwise fetch from API
+          if (Array.isArray(apartmentData.nearbyStations) && apartmentData.nearbyStations.length > 0) {
+            setNearbyStations(apartmentData.nearbyStations);
+          } else {
+            await fetchNearbyStations(apartmentData);
+          }
         } else {
           console.error('❌ Property not found or API error:', response);
           setError(response.message || 'Property not found');

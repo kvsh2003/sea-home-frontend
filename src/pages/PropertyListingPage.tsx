@@ -59,7 +59,9 @@ interface CompanyInfo {
 
 interface StationInfo {
   name: string;
+  line?: string;
   distance: number;
+  walkingTime?: number;
 }
 
 interface Agent {
@@ -425,6 +427,12 @@ const PropertyListingPage: React.FC = () => {
         images: imageFileList.map(file => file.originFileObj).filter(Boolean) as File[],
         rentItems: propertyValues.rentItems || [],
         initialCostItems: propertyValues.initialCostItems || [],
+        nearbyStations: stations.map(s => ({
+          name: s.name,
+          line: s.line || 'Train Station',
+          distance: s.distance || 0,
+          walkingTime: s.walkingTime || 0
+        })),
         roomNumbers: propertyValues.roomNumbers || [],
         agentId: propertyValues.agentId,
         agentName: propertyValues.agentName,
@@ -505,14 +513,14 @@ const PropertyListingPage: React.FC = () => {
       message.warning('Maximum 4 stations allowed');
       return;
     }
-    setStations([...stations, { name: '', distance: 0 }]);
+    setStations([...stations, { name: '', line: '', distance: 0, walkingTime: 0 }]);
   };
 
   const handleRemoveStation = (index: number) => {
     setStations(stations.filter((_, i) => i !== index));
   };
 
-  const handleStationChange = (index: number, field: 'name' | 'distance', value: string | number) => {
+  const handleStationChange = (index: number, field: 'name' | 'line' | 'distance' | 'walkingTime', value: string | number) => {
     const newStations = [...stations];
     newStations[index] = { ...newStations[index], [field]: value };
     setStations(newStations);
@@ -1241,7 +1249,7 @@ const PropertyListingPage: React.FC = () => {
               }
             >
               <Row gutter={16}>
-                <Col xs={24} md={14}>
+                <Col xs={24} md={12}>
                   <Form.Item
                     label="Station Name"
                     style={{ marginBottom: 8 }}
@@ -1254,17 +1262,49 @@ const PropertyListingPage: React.FC = () => {
                     />
                   </Form.Item>
                 </Col>
-                <Col xs={24} md={10}>
+                <Col xs={24} md={12}>
                   <Form.Item
-                    label="Walking Distance (minutes)"
+                    label="Train Line (optional)"
+                    style={{ marginBottom: 8 }}
+                  >
+                    <Input
+                      placeholder="e.g., JR Yamanote Line"
+                      value={station.line}
+                      onChange={(e) => handleStationChange(index, 'line', e.target.value)}
+                      size="large"
+                    />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Row gutter={16}>
+                <Col xs={24} md={12}>
+                  <Form.Item
+                    label="Distance (km)"
+                    style={{ marginBottom: 8 }}
+                  >
+                    <InputNumber
+                      placeholder="0.5"
+                      min={0}
+                      step={0.1}
+                      value={station.distance}
+                      onChange={(value) => handleStationChange(index, 'distance', value || 0)}
+                      style={{ width: '100%' }}
+                      size="large"
+                      addonAfter="km"
+                    />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} md={12}>
+                  <Form.Item
+                    label="Walking Time (minutes)"
                     style={{ marginBottom: 8 }}
                   >
                     <InputNumber
                       placeholder="5"
-                      min={1}
-                      max={60}
-                      value={station.distance}
-                      onChange={(value) => handleStationChange(index, 'distance', value || 0)}
+                      min={0}
+                      max={120}
+                      value={station.walkingTime}
+                      onChange={(value) => handleStationChange(index, 'walkingTime', value || 0)}
                       style={{ width: '100%' }}
                       size="large"
                       addonAfter="min"
