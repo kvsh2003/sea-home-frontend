@@ -1,5 +1,6 @@
 import axios from 'axios';
-import { API_BASE_URL } from '../config/api';
+import { API_BASE_URL, getApiUrl } from '../config/api';
+import { getAuthToken } from '../config/environment';
 
 export interface RentItem {
   information: string;
@@ -80,7 +81,7 @@ export interface Apartment {
 
 class ApartmentService {
   private getAuthHeaders() {
-    const token = localStorage.getItem('seahome_token');
+    const token = getAuthToken();
     return token ? { Authorization: `Bearer ${token}` } : {};
   }
 
@@ -163,7 +164,7 @@ class ApartmentService {
         });
       }
 
-      const token = localStorage.getItem('seahome_token');
+      const token = getAuthToken();
       if (!token) {
         throw new Error('Authentication token not found. Please log in.');
       }

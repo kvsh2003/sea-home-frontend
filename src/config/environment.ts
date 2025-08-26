@@ -1,0 +1,81 @@
+// Environment Configuration - Centralized settings for the entire application
+export const ENV_CONFIG = {
+  // API Configuration
+  API: {
+    BASE_URL: process.env.REACT_APP_API_URL || 'http://localhost:5000/api',
+    SOCKET_URL: process.env.REACT_APP_SOCKET_URL || 'ws://localhost:5000',
+    UPLOAD_URL: process.env.REACT_APP_UPLOAD_URL || 'http://localhost:5000',
+  },
+
+  // Authentication Configuration
+  AUTH: {
+    TOKEN_KEY: process.env.REACT_APP_AUTH_TOKEN_KEY || 'seahome_token',
+    USER_KEY: process.env.REACT_APP_USER_KEY || 'seahome_user',
+    USER_ID_KEY: process.env.REACT_APP_USER_ID_KEY || 'seahome_user_id',
+  },
+
+  // Business Configuration
+  BUSINESS: {
+    CURRENCY: process.env.REACT_APP_CURRENCY || 'JPY',
+    CURRENCY_SYMBOL: process.env.REACT_APP_CURRENCY_SYMBOL || '¥',
+    DEFAULT_LANGUAGE: process.env.REACT_APP_DEFAULT_LANGUAGE || 'en',
+    TIMEZONE: process.env.REACT_APP_TIMEZONE || 'Asia/Tokyo',
+  },
+
+  // Application Configuration
+  APP: {
+    NAME: process.env.REACT_APP_NAME || 'SeaHome',
+    VERSION: process.env.REACT_APP_VERSION || '1.0.0',
+    ENVIRONMENT: process.env.NODE_ENV || 'development',
+  },
+
+  // Feature Flags
+  FEATURES: {
+    ENABLE_CHAT: process.env.REACT_APP_ENABLE_CHAT !== 'false',
+    ENABLE_NOTIFICATIONS: process.env.REACT_APP_ENABLE_NOTIFICATIONS !== 'false',
+    ENABLE_ANALYTICS: process.env.REACT_APP_ENABLE_ANALYTICS !== 'false',
+  }
+};
+
+// Helper functions
+export const getApiUrl = (endpoint: string = '') => {
+  return `${ENV_CONFIG.API.BASE_URL}${endpoint}`;
+};
+
+export const getSocketUrl = () => {
+  return ENV_CONFIG.API.SOCKET_URL;
+};
+
+export const getUploadUrl = (endpoint: string = '') => {
+  return `${ENV_CONFIG.API.UPLOAD_URL}${endpoint}`;
+};
+
+export const getAuthToken = () => {
+  return localStorage.getItem(ENV_CONFIG.AUTH.TOKEN_KEY);
+};
+
+export const setAuthToken = (token: string) => {
+  localStorage.setItem(ENV_CONFIG.AUTH.TOKEN_KEY, token);
+};
+
+export const removeAuthToken = () => {
+  localStorage.removeItem(ENV_CONFIG.AUTH.TOKEN_KEY);
+};
+
+export const getUserData = () => {
+  const userData = localStorage.getItem(ENV_CONFIG.AUTH.USER_KEY);
+  return userData ? JSON.parse(userData) : null;
+};
+
+export const setUserData = (userData: any) => {
+  localStorage.setItem(ENV_CONFIG.AUTH.USER_KEY, JSON.stringify(userData));
+};
+
+export const removeUserData = () => {
+  localStorage.removeItem(ENV_CONFIG.AUTH.USER_KEY);
+};
+
+// Log configuration in development
+if (process.env.NODE_ENV === 'development') {
+  console.log('🌍 Environment Configuration:', ENV_CONFIG);
+}

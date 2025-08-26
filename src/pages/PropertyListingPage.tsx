@@ -37,6 +37,8 @@ import apartmentService, { ApartmentData } from '../services/apartmentService';
 import userService from '../services/userService';
 import { useAuth } from '../contexts/AuthContext';
 import axios from 'axios';
+import { BUSINESS_CONSTANTS } from '../constants/business';
+import { getApiUrl, setAuthToken } from '../config/environment';
 
 const { Content } = Layout;
 const { TextArea } = Input;
@@ -256,22 +258,9 @@ const PropertyListingPage: React.FC = () => {
     'Townhouse', 'Villa', 'Guesthouse', 'Hotel', 'Ryokan', 'Minshuku'
   ];
 
-  const layoutTypes = [
-    '1R', '1K', '1DK', '1LDK', '2K', '2DK', '2LDK', '3K', '3DK', '3LDK',
-    '4K', '4DK', '4LDK', '5K', '5DK', '5LDK', '6K+', '6DK+', '6LDK+'
-  ];
-
-  const amenities = [
-    'WiFi', 'Air Conditioning', 'Heating', 'Kitchen', 'Washing Machine',
-    'Dryer', 'Parking', 'Balcony', 'Garden', 'Pool', 'Gym', 'Elevator',
-    'Security System', 'Furnished', 'Pet Friendly', 'Wheelchair Accessible',
-    'Convenience Store Nearby', 'Train Station Nearby', 'Supermarket Nearby',
-    'Gas Bill Free', 'Water Bill Free', 'Electricity Bill Free'
-  ];
-
-  const visaTypes = [
-    'Student Visa', 'Working Visa', 'Permanent Resident', 'Citizen', 'Refugee Visa'
-  ];
+  const layoutTypes = BUSINESS_CONSTANTS.LAYOUTS;
+  const amenities = BUSINESS_CONSTANTS.AMENITIES;
+  const visaTypes = BUSINESS_CONSTANTS.VISA_TYPES;
 
 
 
@@ -291,7 +280,7 @@ const PropertyListingPage: React.FC = () => {
       // Company registration logic
       
       // Register the company user
-      const response = await fetch('http://localhost:5000/api/auth/register', {
+      const response = await fetch(`${getApiUrl('/auth/register')}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -312,7 +301,7 @@ const PropertyListingPage: React.FC = () => {
       }
 
       // Login the user automatically
-      const loginResponse = await fetch('http://localhost:5000/api/auth/login', {
+      const loginResponse = await fetch(`${getApiUrl('/auth/login')}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -330,7 +319,7 @@ const PropertyListingPage: React.FC = () => {
       }
 
       const loginData = await loginResponse.json();
-      localStorage.setItem('seahome_token', loginData.token);
+      setAuthToken(loginData.token);
       
       message.success('Company account created and logged in successfully!');
       setCurrentStep(1);
