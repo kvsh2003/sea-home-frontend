@@ -90,6 +90,7 @@ interface PropertyInfo {
   layout: string;
   bedrooms: number;
   roomNumbers?: string[];
+  visaType: string[];
 
   area: number;
   address: string;
@@ -268,6 +269,10 @@ const PropertyListingPage: React.FC = () => {
     'Gas Bill Free', 'Water Bill Free', 'Electricity Bill Free'
   ];
 
+  const visaTypes = [
+    'Student Visa', 'Working Visa', 'Permanent Resident', 'Citizen', 'Refugee Visa'
+  ];
+
 
 
   // Handle agent selection and auto-fill contact email
@@ -434,6 +439,8 @@ const PropertyListingPage: React.FC = () => {
           walkingTime: s.walkingTime || 0
         })),
         roomNumbers: propertyValues.roomNumbers || [],
+        amenities: propertyValues.amenities || [],
+        visaType: propertyValues.visaType || [],
         agentId: propertyValues.agentId,
         agentName: propertyValues.agentName,
         contactEmail: propertyValues.contactEmail
@@ -869,6 +876,26 @@ const PropertyListingPage: React.FC = () => {
             </Form.Item>
           </Col>
         </Row>
+
+        <Form.Item
+          name="visaType"
+          label="Visa Types Accepted"
+          rules={[{ required: true, message: 'Please select at least one visa type' }]}
+        >
+          <Select
+            mode="multiple"
+            placeholder="Select visa types"
+            size="large"
+            style={{ width: '100%' }}
+            optionLabelProp="label"
+          >
+            {visaTypes.map(type => (
+              <Option key={type} value={type} label={type}>
+                {type}
+              </Option>
+            ))}
+          </Select>
+        </Form.Item>
 
         <Row gutter={16}>
           <Col xs={24} md={12}>
@@ -1563,6 +1590,17 @@ const PropertyListingPage: React.FC = () => {
           <Card title="Property Information" size="small" style={{ marginBottom: 16 }}>
               <p><strong>Title:</strong> {propertyFormData?.title || propertyForm.getFieldValue('title')}</p>
               <p><strong>Type:</strong> {propertyFormData?.propertyType || propertyForm.getFieldValue('propertyType')}</p>
+              <p><strong>Visa Types Accepted:</strong> 
+                {(propertyFormData?.visaType || propertyForm.getFieldValue('visaType') || []).length > 0 ? (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
+                    {(propertyFormData?.visaType || propertyForm.getFieldValue('visaType') || []).map((visa: string, idx: number) => (
+                      <Tag key={idx} color="blue">{visa}</Tag>
+                    ))}
+                  </div>
+                ) : (
+                  <span style={{ color: '#999' }}>None selected</span>
+                )}
+              </p>
               <p><strong>Layout:</strong> {propertyFormData?.layout || propertyForm.getFieldValue('layout')}</p>
                              <p><strong>Initial Cost:</strong> ¥{(propertyFormData?.initialCost || propertyForm.getFieldValue('initialCost'))?.toLocaleString()}</p>
                {(propertyFormData?.initialCostItems || propertyForm.getFieldValue('initialCostItems') || []).length > 0 && (
