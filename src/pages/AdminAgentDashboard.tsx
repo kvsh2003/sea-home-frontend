@@ -72,6 +72,7 @@ import {
   LineChartOutlined
 } from '@ant-design/icons';
 import { useAuth } from '../contexts/AuthContext';
+import { API_BASE_URL } from '../config/api';
 import dayjs from 'dayjs';
 
 const { Title, Text, Paragraph } = Typography;
@@ -268,7 +269,7 @@ const AdminAgentDashboard: React.FC = () => {
       const token = localStorage.getItem('seahome_token');
       if (!token) return;
 
-      const response = await fetch('http://localhost:5000/api/admin/agents', {
+      const response = await fetch(`${API_BASE_URL}/admin/agents`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json',
@@ -291,7 +292,7 @@ const AdminAgentDashboard: React.FC = () => {
       const token = localStorage.getItem('seahome_token');
       if (!token) return;
 
-      const response = await fetch('http://localhost:5000/api/admin/agent-salaries', {
+      const response = await fetch(`${API_BASE_URL}/admin/agent-salaries`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json',
@@ -314,7 +315,7 @@ const AdminAgentDashboard: React.FC = () => {
       const token = localStorage.getItem('seahome_token');
       if (!token) return;
 
-      const response = await fetch('http://localhost:5000/api/admin/agent-properties', {
+      const response = await fetch(`${API_BASE_URL}/admin/agent-properties`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json',
@@ -365,7 +366,7 @@ const AdminAgentDashboard: React.FC = () => {
       const token = localStorage.getItem('seahome_token');
       if (!token) return;
 
-      const response = await fetch(`http://localhost:5000/api/admin/agents/${agentId}`, {
+      const response = await fetch(`${API_BASE_URL}/admin/agents/${agentId}`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -391,8 +392,8 @@ const AdminAgentDashboard: React.FC = () => {
       if (!token) return;
 
       const url = isEditMode 
-        ? `http://localhost:5000/api/admin/agents/${selectedAgent?._id}`
-        : 'http://localhost:5000/api/admin/agents';
+        ? `${API_BASE_URL}/admin/agents/${selectedAgent?._id}`
+        : `${API_BASE_URL}/admin/agents`;
       
       const method = isEditMode ? 'PUT' : 'POST';
 
@@ -433,7 +434,7 @@ const AdminAgentDashboard: React.FC = () => {
       const token = localStorage.getItem('seahome_token');
       if (!token) return;
 
-      const response = await fetch(`http://localhost:5000/api/admin/agents/${agentId}/status`, {
+      const response = await fetch(`${API_BASE_URL}/admin/agents/${agentId}/status`, {
         method: 'PATCH',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -459,7 +460,7 @@ const AdminAgentDashboard: React.FC = () => {
       const token = localStorage.getItem('seahome_token');
       if (!token) return;
 
-      const response = await fetch(`http://localhost:5000/api/admin/agents/${agentId}/verify`, {
+      const response = await fetch(`${API_BASE_URL}/admin/agents/${agentId}/verify`, {
         method: 'PATCH',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -511,8 +512,8 @@ const AdminAgentDashboard: React.FC = () => {
       const totalSalary = (values.baseSalary || 0) + (values.commission || 0) + (values.bonuses || 0) - (values.deductions || 0);
 
       const url = selectedSalary 
-        ? `http://localhost:5000/api/admin/agent-salaries/${selectedSalary._id}`
-        : 'http://localhost:5000/api/admin/agent-salaries';
+        ? `${API_BASE_URL}/admin/agent-salaries/${selectedSalary._id}`
+        : `${API_BASE_URL}/admin/agent-salaries`;
       
       const method = selectedSalary ? 'PUT' : 'POST';
 
@@ -547,7 +548,7 @@ const AdminAgentDashboard: React.FC = () => {
       const token = localStorage.getItem('seahome_token');
       if (!token) return;
 
-      const response = await fetch(`http://localhost:5000/api/admin/agent-salaries/${salaryId}/mark-paid`, {
+      const response = await fetch(`${API_BASE_URL}/admin/agent-salaries/${salaryId}/mark-paid`, {
         method: 'PATCH',
         headers: {
           'Authorization': `Bearer ${token}`,
