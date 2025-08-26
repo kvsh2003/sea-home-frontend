@@ -6,7 +6,8 @@ export const BUSINESS_CONSTANTS = {
     'Working Visa', 
     'Permanent Resident',
     'Citizen',
-    'Refugee Visa'
+    'Refugee Visa',
+    'SSW Visa'
   ],
 
   // Property Amenities

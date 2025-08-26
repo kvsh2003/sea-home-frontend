@@ -400,7 +400,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
       console.log('🔍 Request method: POST');
       console.log('🔍 Authorization header present:', !!token);
       
-      const response = await fetch('http://localhost:5000/api/communications/send', {
+      const response = await fetch(`${getApiUrl('/communications/send')}`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,

@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { API_BASE_URL } from '../config/api';
+import { getAuthToken, setAuthToken, removeAuthToken, getUserData, setUserData, removeUserData } from '../config/environment';
 
 interface User {
   id: string;
@@ -43,62 +43,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [loading, setLoading] = useState(true); // Start with loading true
 
-  // Check for existing user data on app load
-  useEffect(() => {
-    console.log('🔍 AuthContext - Checking for existing user data...');
-    const savedUser = localStorage.getItem('seahome_user');
-    const token = localStorage.getItem('seahome_token');
-    
-    console.log('🔍 AuthContext - localStorage check:');
-    console.log('  - savedUser:', savedUser ? 'EXISTS' : 'NOT FOUND');
-    console.log('  - token:', token ? 'EXISTS' : 'NOT FOUND');
-    
-    if (savedUser && token) {
-      try {
-        const userData = JSON.parse(savedUser);
-        console.log('✅ AuthContext - Found saved user data:', userData);
-        
-        // Set user data immediately for better UX
-        setUser(userData);
-        setIsAuthenticated(true);
-        setLoading(false);
-        
-        // Validate token in the background (but don't clear data immediately)
-        fetch(`${API_BASE_URL}/users/profile`, {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-        }).then(response => {
-          if (!response.ok) {
-            // Don't clear data immediately, let the API calls handle it
-          }
-        }).catch(error => {
-          console.error('Error validating token:', error);
-          // Don't clear data on network errors
-        });
-      } catch (error) {
-        console.error('❌ AuthContext - Error parsing saved user data:', error);
-        localStorage.removeItem('seahome_user');
-        localStorage.removeItem('seahome_token');
-        setUser(null);
-        setIsAuthenticated(false);
-        setLoading(false);
-      }
-    } else {
-      console.log('❌ AuthContext - No saved user data found, setting unauthenticated state');
-      setUser(null);
-      setIsAuthenticated(false);
-      setLoading(false);
-    }
-  }, []);
-
-  
-
-  const login = async (email: string, password: string): Promise<{ success: boolean; message?: string }> => {
-    setLoading(true);
+  const login = async (email: string, password: string) => {
     try {
-      const response = await fetch(`${API_BASE_URL}/auth/login`, {
+      setLoading(true);
+      const response = await fetch(`${process.env.REACT_APP_API_URL || 'http://localhost:5000/api'}/auth/login`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -108,92 +56,44 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
       const data = await response.json();
 
-      if (response.ok && data.success) {
-        // Store the JWT token
-        localStorage.setItem('seahome_token', data.token);
-        
-        // Use the user data directly from login response instead of fetching profile
-        if (data.user) {
-          const user: User = {
-            id: data.user._id || data.user.id,
-            name: data.user.name,
-            email: data.user.email,
-            role: data.user.role,
-            avatar: data.user.name?.charAt(0).toUpperCase(),
-            seahomeEmail: data.user.seahomeEmail,
-            seahomeId: data.user.seahomeId,
-            isVerified: data.user.isVerified,
-          };
-          
-          setUser(user);
-          setIsAuthenticated(true);
-          localStorage.setItem('seahome_user', JSON.stringify(user));
-          
-          // Force a page reload to ensure all components update
-          setTimeout(() => {
-            window.location.reload();
-          }, 100);
-          
-          return { success: true };
-        } else {
-          // Fallback: try to fetch user profile
-          const userResponse = await fetch(`${API_BASE_URL}/users/profile`, {
-            headers: {
-              'Authorization': `Bearer ${data.token}`,
-              'Content-Type': 'application/json',
-            },
-          });
-
-          if (userResponse.ok) {
-            const userData = await userResponse.json();
-            
-            const user: User = {
-              id: userData.data._id || userData.data.id,
-              name: userData.data.name,
-              email: userData.data.email,
-              role: userData.data.role,
-              avatar: userData.data.name?.charAt(0).toUpperCase(),
-              seahomeEmail: userData.data.seahomeEmail,
-              seahomeId: userData.data.seahomeId,
-              isVerified: userData.data.isVerified,
-            };
-            
-            setUser(user);
-            setIsAuthenticated(true);
-            localStorage.setItem('seahome_user', JSON.stringify(user));
-            
-            setTimeout(() => {
-              window.location.reload();
-            }, 100);
-            
-            return { success: true };
-          }
-        }
+      if (data.success) {
+        setAuthToken(data.token);
+        setUserData(data.user);
+        setUser(data.user);
+        setIsAuthenticated(true);
+        return { success: true };
+      } else {
+        return { success: false, message: data.message };
       }
-      
-      return { success: false, message: data.message || 'Login failed' };
     } catch (error) {
       console.error('Login error:', error);
-      return { success: false, message: 'Network error occurred' };
+      return { success: false, message: 'Login failed' };
     } finally {
       setLoading(false);
     }
   };
 
   const logout = () => {
+    removeAuthToken();
+    removeUserData();
     setUser(null);
     setIsAuthenticated(false);
-    localStorage.removeItem('seahome_user');
-    localStorage.removeItem('seahome_token');
-    
-    // Redirect to homepage after logout
-    window.location.href = '/';
   };
+
+  useEffect(() => {
+    const token = getAuthToken();
+    const userData = getUserData();
+    
+    if (token && userData) {
+      setUser(userData);
+      setIsAuthenticated(true);
+    }
+  }, []);
 
   const signup = async (userData: User & { password: string }): Promise<{ success: boolean; message?: string }> => {
     setLoading(true);
     try {
-      const response = await fetch(`${API_BASE_URL}/auth/register`, {
+      const response = await fetch(`${process.env.REACT_APP_API_URL || 'http://localhost:5000/api'}/auth/register`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -226,7 +126,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     if (user) {
       const updatedUser = { ...user, ...userData };
       setUser(updatedUser);
-      localStorage.setItem('seahome_user', JSON.stringify(updatedUser));
+      setUserData(updatedUser); // Update centralized storage
     }
   };
 
