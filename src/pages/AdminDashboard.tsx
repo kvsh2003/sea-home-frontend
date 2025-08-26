@@ -60,6 +60,10 @@ import {
   CheckOutlined,
   CloseOutlined
 } from '@ant-design/icons';
+import userService from '../services/userService';
+import notificationService from '../services/notificationService';
+import inquiryService from '../services/inquiryService';
+import propertyRequestService from '../services/propertyRequestService';
 
 const { Title, Text } = Typography;
 const { Header, Content, Sider } = Layout;
@@ -137,114 +141,23 @@ const AdminDashboard: React.FC = () => {
   const [visitRequests, setVisitRequests] = useState<VisitRequest[]>([]);
   const [visitRequestsLoading, setVisitRequestsLoading] = useState(false);
 
-  // Mock data for dashboard metrics
+  // Real overview data state
+  const [totalApartments, setTotalApartments] = useState(0);
+  const [activeUsers, setActiveUsers] = useState(0);
+  const [newInquiriesCount, setNewInquiriesCount] = useState(0);
+  const [monthlyRevenueYen, setMonthlyRevenueYen] = useState(0);
+  const [activities, setActivities] = useState<RecentActivity[]>([]);
+
   const dashboardMetrics: DashboardMetric[] = [
-    {
-      title: 'Total Apartments',
-      value: 1247,
-      prefix: <HomeOutlined />,
-      color: '#1890ff',
-      trend: 'up',
-      trendValue: 12.5
-    },
-    {
-      title: 'Active Users',
-      value: 8923,
-      prefix: <UserOutlined />,
-      color: '#52c41a',
-      trend: 'up',
-      trendValue: 8.2
-    },
-    {
-      title: 'New Inquiries',
-      value: 156,
-      prefix: <MessageOutlined />,
-      color: '#faad14',
-      trend: 'down',
-      trendValue: 3.1
-    },
-    {
-      title: 'Monthly Revenue',
-      value: 28475000,
-      prefix: <DollarOutlined />,
-      suffix: '¥',
-      color: '#722ed1',
-      trend: 'up',
-      trendValue: 15.7
-    }
+    { title: 'Total Apartments', value: totalApartments, prefix: <HomeOutlined />, color: '#1890ff' },
+    { title: 'Active Users', value: activeUsers, prefix: <UserOutlined />, color: '#52c41a' },
+    { title: 'New Inquiries', value: newInquiriesCount, prefix: <MessageOutlined />, color: '#faad14' },
+    { title: 'Monthly Revenue', value: monthlyRevenueYen, prefix: <DollarOutlined />, suffix: '¥', color: '#722ed1' }
   ];
 
-  // Mock data for recent activities
-  const recentActivities: RecentActivity[] = [
-    {
-      id: '1',
-      type: 'apartment',
-      action: 'New apartment added',
-      user: 'Yuki Tanaka',
-      timestamp: '2 minutes ago',
-      status: 'completed'
-    },
-    {
-      id: '2',
-      type: 'user',
-      action: 'New user registration',
-      user: 'John Smith',
-      timestamp: '5 minutes ago',
-      status: 'completed'
-    },
-    {
-      id: '3',
-      type: 'inquiry',
-      action: 'Inquiry received',
-      user: 'Maria Garcia',
-      timestamp: '12 minutes ago',
-      status: 'pending'
-    },
-    {
-      id: '4',
-      type: 'payment',
-      action: 'Payment processed',
-      user: 'David Kim',
-      timestamp: '25 minutes ago',
-      status: 'completed'
-    },
-    {
-      id: '5',
-      type: 'apartment',
-      action: 'Apartment updated',
-      user: 'Hiroshi Yamamoto',
-      timestamp: '1 hour ago',
-      status: 'completed'
-    }
-  ];
+  const recentActivities: RecentActivity[] = activities;
 
-  // Mock data for system health
-  const systemHealth: SystemHealth[] = [
-    {
-      metric: 'Server Uptime',
-      value: 99.8,
-      status: 'good',
-      color: '#52c41a'
-    },
-    {
-      metric: 'Database Performance',
-      value: 87.5,
-      status: 'warning',
-      color: '#faad14'
-    },
-    {
-      metric: 'API Response Time',
-      value: 95.2,
-      status: 'good',
-      color: '#52c41a'
-    },
-    {
-      metric: 'Storage Usage',
-      value: 78.3,
-      status: 'warning',
-      color: '#faad14'
-    }
-  ];
+  const systemHealth: SystemHealth[] = [];
 
   // Mock property data (will be replaced with real data)
   const mockProperties: Property[] = [];
@@ -258,16 +171,70 @@ const AdminDashboard: React.FC = () => {
         if (response.success && response.data) {
           setProperties(response.data);
         } else {
-          console.error('Failed to fetch properties:', response.message);
+          setProperties([]);
         }
       } catch (error) {
         console.error('Error fetching properties:', error);
+        setProperties([]);
       } finally {
         setLoading(false);
       }
     };
 
     fetchProperties();
+  }, []);
+
+  // Load overview metrics from real endpoints
+  useEffect(() => {
+    const loadOverview = async () => {
+      try {
+        // Total apartments
+        const props = await apartmentService.getAllApartmentsForAdmin();
+        setTotalApartments(props?.data?.length || 0);
+
+        // Active users (approximate: all users count)
+        const users = await userService.getUsers();
+        setActiveUsers(users?.data?.length || 0);
+
+        // New inquiries (analytics endpoint)
+        const inquiryStats = await inquiryService.getInquiryAnalytics().catch(() => null);
+        const inquiriesCount = inquiryStats?.data?.totalInquiries ?? inquiryStats?.totalInquiries ?? 0;
+        setNewInquiriesCount(inquiriesCount);
+
+        // Property request stats could include revenue if backend provides; else set 0
+        const prStats = await propertyRequestService.getPropertyRequestStats().catch(() => null);
+        const revenue = prStats?.data?.monthlyRevenueYen ?? prStats?.monthlyRevenueYen ?? 0;
+        setMonthlyRevenueYen(revenue);
+
+        // Recent activities (compose from latest properties and visit requests)
+        const visits = await visitRequestService.getAllVisitRequests().catch(() => ({ data: [] }));
+        const latestProps = (props?.data || []).slice(0, 5).map((p: any, idx: number) => ({
+          id: `p-${p._id || idx}`,
+          type: 'apartment',
+          action: 'Apartment updated',
+          user: p.company?.name || 'Company',
+          timestamp: new Date(p.updatedAt || p.createdAt || Date.now()).toLocaleString(),
+          status: 'completed' as const
+        }));
+        const latestVisits = (visits?.data || []).slice(0, 5).map((v: any, idx: number) => ({
+          id: `v-${v._id || idx}`,
+          type: 'inquiry' as const,
+          action: 'Visit request received',
+          user: v?.customerName || 'User',
+          timestamp: new Date(v?.createdAt || Date.now()).toLocaleString(),
+          status: (v?.status as any) || 'pending'
+        }));
+        setActivities([...latestProps, ...latestVisits].slice(0, 5));
+      } catch (e) {
+        console.error('Error loading overview metrics:', e);
+        setTotalApartments(0);
+        setActiveUsers(0);
+        setNewInquiriesCount(0);
+        setMonthlyRevenueYen(0);
+        setActivities([]);
+      }
+    };
+    loadOverview();
   }, []);
 
   // Load furniture on component mount
