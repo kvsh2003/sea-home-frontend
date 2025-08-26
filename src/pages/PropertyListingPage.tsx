@@ -1181,9 +1181,6 @@ const PropertyListingPage: React.FC = () => {
               placeholder="Enter property address" 
               size="large"
             />
-            <div style={{ marginTop: 4, fontSize: '12px', color: '#666' }}>
-              💡 Tip: Type a Japanese address and the Postal Code will be automatically filled
-            </div>
          </Form.Item>
 
         {/* Postal Code field removed */}
