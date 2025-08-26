@@ -1924,7 +1924,7 @@ const UserDashboard: React.FC = () => {
                                     <Text type="secondary">•</Text>
                                     <Text type="secondary">{property.bathrooms} baths</Text>
                                     <Text type="secondary">•</Text>
-                                    <Text type="secondary">{property.area} sq ft</Text>
+                                    <Text type="secondary">{property.area} sq m</Text>
                                   </Space>
                                   <br />
                                   <Text strong>${property.monthlyPayment}/month</Text>

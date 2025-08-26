@@ -80,6 +80,7 @@ export interface SearchFilters {
   maxPrice?: number;
   bedrooms?: number;
   bathrooms?: number;
+  prefecture?: string;
   city?: string;
   distanceToStation?: number;
   stationName?: string;

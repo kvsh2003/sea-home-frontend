@@ -65,7 +65,7 @@ const mockAgents: Agent[] = [
   },
   {
     id: 3,
-    name: "Yuuki Nakayama",
+    name: "Nakayama Yuuki",
     position: "Senior Real Estate Consultant",
     image: "/yuuki-nakayama.jpg",
     rating: 5,

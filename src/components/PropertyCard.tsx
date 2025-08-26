@@ -274,7 +274,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
         <Space>
           <AreaChartOutlined style={{ color: '#666', fontSize: '16px' }} />
           <Text style={{ color: '#666', fontSize: '14px', fontWeight: '500' }}>
-            {property.size || 0} {property.sizeUnit || 'Sq Ft'}
+            {property.size || 0} {property.sizeUnit || 'sq m'}
           </Text>
         </Space>
       </div>

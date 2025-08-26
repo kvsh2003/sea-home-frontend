@@ -65,6 +65,7 @@ import PropertyCard from '../components/PropertyCard';
 import { Property, SearchFilters } from '../types/Property';
 import apartmentService from '../services/apartmentService';
 import { furnitureService, Furniture } from '../services/furnitureService';
+import stationService from '../services/stationService';
 import { useAuth } from '../contexts/AuthContext';
 import dayjs from 'dayjs';
 
@@ -127,6 +128,14 @@ const HomePage: React.FC = () => {
   const [loginModalVisible, setLoginModalVisible] = useState(false);
   const [showStationSelect, setShowStationSelect] = useState(false);
   const [showCustomStationInput, setShowCustomStationInput] = useState(false);
+  const [featuredPrefecture, setFeaturedPrefecture] = useState<string | undefined>(undefined);
+  const [featuredCity, setFeaturedCity] = useState<string | undefined>(undefined);
+  const [stationsLoading, setStationsLoading] = useState(false);
+  const [cityStations, setCityStations] = useState<string[]>([]);
+  const [featuredStationQuery, setFeaturedStationQuery] = useState('');
+  const [stationSearchQuery, setStationSearchQuery] = useState('');
+  const [stationSearchLoading, setStationSearchLoading] = useState(false);
+  const [stationSearchResults, setStationSearchResults] = useState<any[]>([]);
 
   // Hero search bar state
   interface HeroSearchResult {
@@ -237,7 +246,7 @@ const HomePage: React.FC = () => {
     {
       id: 4,
       profileId: 3,
-      name: "Yuuki Nakayama",
+      name: "Nakayama Yuuki",
       title: "Senior Agent & Head of Short-Stay Services",
       company: "Modern House Real Estate",
       image: "/yuuki-nakayama.jpg",
@@ -732,6 +741,26 @@ const HomePage: React.FC = () => {
     }
   };
 
+  // Prefecture to City/Ward mapping for dependent selection
+  const prefectureToCities: Record<string, string[]> = {
+    tokyo: [
+      'Chiyoda', 'Chuo', 'Minato', 'Shinjuku', 'Bunkyo', 'Taito', 'Sumida', 'Koto', 'Shinagawa', 'Meguro',
+      'Ota', 'Setagaya', 'Shibuya', 'Nakano', 'Suginami', 'Toshima', 'Kita', 'Arakawa', 'Itabashi', 'Nerima',
+      'Adachi', 'Katsushika', 'Edogawa'
+    ],
+    kanagawa: ['Yokohama', 'Kawasaki', 'Sagamihara', 'Yokosuka', 'Fujisawa'],
+    osaka: ['Osaka', 'Sakai', 'Higashiosaka', 'Moriguchi'],
+    kyoto: ['Kyoto', 'Uji'],
+    hokkaido: ['Sapporo', 'Hakodate', 'Asahikawa'],
+    aichi: ['Nagoya', 'Toyota', 'Okazaki'],
+    fukuoka: ['Fukuoka', 'Kitakyushu'],
+    okinawa: ['Naha', 'Okinawa City'],
+    chiba: ['Chiba', 'Funabashi', 'Matsudo', 'Kashiwa'],
+    saitama: ['Saitama', 'Kawaguchi', 'Koshigaya'],
+    hyogo: ['Kobe', 'Himeji', 'Amagasaki']
+    // Add more as needed
+  };
+
   // Debug furniture section
   
 
@@ -1013,9 +1042,14 @@ const HomePage: React.FC = () => {
                           onChange={(value) => setSearchFilters({ ...searchFilters, rentBudget: value })}
                           suffixIcon={<DollarOutlined style={{ color: '#1890ff' }} />}
                         >
-                          <Option value="0-50000">¥0 - ¥50,000</Option>
-                          <Option value="50000-80000">¥50,000 - ¥80,000</Option>
-                          <Option value="80000-120000">¥80,000 - ¥120,000</Option>
+                          <Option value="0-30000">¥30,000 below</Option>
+                          <Option value="30000-40000">¥30,000 - ¥40,000</Option>
+                          <Option value="40000-50000">¥40,000 - ¥50,000</Option>
+                          <Option value="50000-60000">¥50,000 - ¥60,000</Option>
+                          <Option value="60000-70000">¥60,000 - ¥70,000</Option>
+                          <Option value="70000-80000">¥70,000 - ¥80,000</Option>
+                          <Option value="80000-100000">¥80,000 - ¥100,000</Option>
+                          <Option value="100000-120000">¥100,000 - ¥120,000</Option>
                           <Option value="120000-150000">¥120,000 - ¥150,000</Option>
                           <Option value="150000+">¥150,000+</Option>
                         </Select>
@@ -1043,10 +1077,13 @@ const HomePage: React.FC = () => {
                           suffixIcon={<BankOutlined style={{ color: '#52c41a' }} />}
                         >
                           <Option value="0-100000">¥0 - ¥100,000</Option>
-                          <Option value="100000-200000">¥100,000 - ¥200,000</Option>
-                          <Option value="200000-300000">¥200,000 - ¥300,000</Option>
-                          <Option value="300000-500000">¥300,000 - ¥500,000</Option>
-                          <Option value="500000+">¥500,000+</Option>
+                          <Option value="100000-150000">¥100,000 - ¥150,000</Option>
+                          <Option value="150000-200000">¥150,000 - ¥200,000</Option>
+                          <Option value="200000-250000">¥200,000 - ¥250,000</Option>
+                          <Option value="250000-300000">¥250,000 - ¥300,000</Option>
+                          <Option value="300000-350000">¥300,000 - ¥350,000</Option>
+                          <Option value="350000-400000">¥350,000 - ¥400,000</Option>
+                          <Option value="400000+">¥400,000+</Option>
                         </Select>
                       </Col>
                       <Col xs={24} sm={12} md={8}>
@@ -1282,10 +1319,10 @@ const HomePage: React.FC = () => {
                       fontSize: isMobile ? '10px' : '12px', 
                       color: '#666', 
                       fontWeight: 500 
-                    }}>Location</Text>
+                    }}>Prefecture</Text>
                         </div>
                         <Select
-                          placeholder="Select location"
+                          placeholder="Select prefecture"
                           style={{ 
                             width: '100%',
                             height: '48px',
@@ -1293,29 +1330,118 @@ const HomePage: React.FC = () => {
                             border: '1px solid #e8e8e8',
                             boxShadow: '0 2px 8px rgba(0,0,0,0.04)'
                           }}
-                          value={searchFilters.city}
+                          value={searchFilters.prefecture}
                           onChange={(value) => {
-                            setSearchFilters({ ...searchFilters, city: value, stationName: undefined });
+                            setSearchFilters({ ...searchFilters, prefecture: value, city: undefined, stationName: undefined });
                             setShowStationSelect(true);
                             setShowCustomStationInput(false);
                           }}
                           suffixIcon={<EnvironmentOutlined style={{ color: '#52c41a' }} />}
                         >
-                          <Option value="tokyo">Tokyo</Option>
-                          <Option value="osaka">Osaka</Option>
-                          <Option value="kyoto">Kyoto</Option>
-                          <Option value="yokohama">Yokohama</Option>
-                          <Option value="nagoya">Nagoya</Option>
-                          <Option value="sapporo">Sapporo</Option>
-                          <Option value="fukuoka">Fukuoka</Option>
-                          <Option value="kobe">Kobe</Option>
-                          <Option value="sendai">Sendai</Option>
-                          <Option value="hiroshima">Hiroshima</Option>
-                          <Option value="niigata">Niigata</Option>
-                          <Option value="kumamoto">Kumamoto</Option>
-                          <Option value="okinawa">Okinawa</Option>
+                          <Select.OptGroup label="Hokkaidō Region (北海道地方)">
+                            <Option value="hokkaido">Hokkaidō (北海道)</Option>
+                          </Select.OptGroup>
+                          <Select.OptGroup label="Tōhoku Region (東北地方)">
+                            <Option value="aomori">Aomori (青森県)</Option>
+                            <Option value="iwate">Iwate (岩手県)</Option>
+                            <Option value="miyagi">Miyagi (宮城県)</Option>
+                            <Option value="akita">Akita (秋田県)</Option>
+                            <Option value="yamagata">Yamagata (山形県)</Option>
+                            <Option value="fukushima">Fukushima (福島県)</Option>
+                          </Select.OptGroup>
+                          <Select.OptGroup label="Kantō Region (関東地方)">
+                            <Option value="ibaraki">Ibaraki (茨城県)</Option>
+                            <Option value="tochigi">Tochigi (栃木県)</Option>
+                            <Option value="gunma">Gunma (群馬県)</Option>
+                            <Option value="saitama">Saitama (埼玉県)</Option>
+                            <Option value="chiba">Chiba (千葉県)</Option>
+                            <Option value="tokyo">Tokyo (東京都)</Option>
+                            <Option value="kanagawa">Kanagawa (神奈川県)</Option>
+                          </Select.OptGroup>
+                          <Select.OptGroup label="Chūbu Region (中部地方)">
+                            <Option value="niigata">Niigata (新潟県)</Option>
+                            <Option value="toyama">Toyama (富山県)</Option>
+                            <Option value="ishikawa">Ishikawa (石川県)</Option>
+                            <Option value="fukui">Fukui (福井県)</Option>
+                            <Option value="yamanashi">Yamanashi (山梨県)</Option>
+                            <Option value="nagano">Nagano (長野県)</Option>
+                            <Option value="gifu">Gifu (岐阜県)</Option>
+                            <Option value="shizuoka">Shizuoka (静岡県)</Option>
+                            <Option value="aichi">Aichi (愛知県)</Option>
+                          </Select.OptGroup>
+                          <Select.OptGroup label="Kinki / Kansai Region (近畿地方)">
+                            <Option value="mie">Mie (三重県)</Option>
+                            <Option value="shiga">Shiga (滋賀県)</Option>
+                            <Option value="kyoto">Kyoto (京都府)</Option>
+                            <Option value="osaka">Osaka (大阪府)</Option>
+                            <Option value="hyogo">Hyōgo (兵庫県)</Option>
+                            <Option value="nara">Nara (奈良県)</Option>
+                            <Option value="wakayama">Wakayama (和歌山県)</Option>
+                          </Select.OptGroup>
+                          <Select.OptGroup label="Chūgoku Region (中国地方)">
+                            <Option value="tottori">Tottori (鳥取県)</Option>
+                            <Option value="shimane">Shimane (島根県)</Option>
+                            <Option value="okayama">Okayama (岡山県)</Option>
+                            <Option value="hiroshima">Hiroshima (広島県)</Option>
+                            <Option value="yamaguchi">Yamaguchi (山口県)</Option>
+                          </Select.OptGroup>
+                          <Select.OptGroup label="Shikoku Region (四国地方)">
+                            <Option value="tokushima">Tokushima (徳島県)</Option>
+                            <Option value="kagawa">Kagawa (香川県)</Option>
+                            <Option value="ehime">Ehime (愛媛県)</Option>
+                            <Option value="kochi">Kōchi (高知県)</Option>
+                          </Select.OptGroup>
+                          <Select.OptGroup label="Kyūshū & Okinawa Region (九州・沖縄地方)">
+                            <Option value="fukuoka">Fukuoka (福岡県)</Option>
+                            <Option value="saga">Saga (佐賀県)</Option>
+                            <Option value="nagasaki">Nagasaki (長崎県)</Option>
+                            <Option value="kumamoto">Kumamoto (熊本県)</Option>
+                            <Option value="oita">Ōita (大分県)</Option>
+                            <Option value="miyazaki">Miyazaki (宮崎県)</Option>
+                            <Option value="kagoshima">Kagoshima (鹿児島県)</Option>
+                            <Option value="okinawa">Okinawa (沖縄県)</Option>
+                          </Select.OptGroup>
                         </Select>
                       </Col>
+
+                      {/* City / Ward - depends on prefecture */}
+                      {searchFilters.prefecture && (
+                        <Col xs={24} sm={12} md={8}>
+                          <div style={{ marginBottom: isMobile ? '4px' : '8px' }}>
+                            <Text style={{ 
+                              fontSize: isMobile ? '10px' : '12px', 
+                              color: '#666', 
+                              fontWeight: 500 
+                            }}>City / Ward</Text>
+                          </div>
+                          <Select
+                            placeholder="Select city or ward"
+                            style={{ 
+                              width: '100%',
+                              height: '48px',
+                              borderRadius: '12px',
+                              border: '1px solid #e8e8e8',
+                              boxShadow: '0 2px 8px rgba(0,0,0,0.04)'
+                            }}
+                            value={searchFilters.city}
+                            onChange={async (value) => {
+                              setSearchFilters({ ...searchFilters, city: value, stationName: undefined });
+                              setShowStationSelect(true);
+                              setShowCustomStationInput(false);
+                              setStationsLoading(true);
+                              const stations = await stationService.fetchStationsForCity(searchFilters.prefecture || '', value);
+                              setCityStations(stations);
+                              setStationsLoading(false);
+                            }}
+                            suffixIcon={<EnvironmentOutlined style={{ color: '#13c2c2' }} />}
+                          >
+                            {(prefectureToCities[searchFilters.prefecture as string] || []).map((c) => (
+                              <Option key={c.toLowerCase()} value={c.toLowerCase()}>{c}</Option>
+                            ))}
+                          </Select>
+                        </Col>
+                      )}
+
                       
                       {/* Station Selection - Only show after location is selected */}
                       {showStationSelect && searchFilters.city && (
@@ -1324,7 +1450,7 @@ const HomePage: React.FC = () => {
                             <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>Nearest Station</Text>
                           </div>
                           <Select
-                            placeholder={`Select station in ${japaneseCities[searchFilters.city as keyof typeof japaneseCities]?.name || 'selected city'}`}
+                            placeholder={`Select station in ${searchFilters.city || 'selected city'}`}
                             style={{ 
                               width: '100%',
                               height: '48px',
@@ -1333,6 +1459,7 @@ const HomePage: React.FC = () => {
                               boxShadow: '0 2px 8px rgba(0,0,0,0.04)'
                             }}
                             value={searchFilters.stationName}
+                            loading={stationsLoading}
                             onChange={(value) => {
                               if (value === 'other') {
                                 setSearchFilters({ ...searchFilters, stationName: undefined });
@@ -1346,8 +1473,8 @@ const HomePage: React.FC = () => {
                             allowClear={true}
                           >
                             <Option value="other">Other</Option>
-                            {japaneseCities[searchFilters.city as keyof typeof japaneseCities]?.stations.map((station, index) => (
-                              <Option key={index} value={station}>{station}</Option>
+                            {cityStations.map((station) => (
+                              <Option key={station} value={station}>{station}</Option>
                             ))}
                           </Select>
                         </Col>
@@ -1395,7 +1522,78 @@ const HomePage: React.FC = () => {
                         />
                       </Col>
 
-
+                      {/* Station Search Input */}
+                      <Col xs={24}>
+                        <Input.Search
+                          placeholder="Search station (auto-fills Prefecture, City/Ward, Station)"
+                          value={stationSearchQuery}
+                          onChange={async (e) => {
+                            const q = e.target.value;
+                            setStationSearchQuery(q);
+                            if (q && q.length >= 2) {
+                              setStationSearchLoading(true);
+                              try {
+                                const results = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q + ' station, Japan')}&limit=10&addressdetails=1`, { headers: { 'Accept': 'application/json' } });
+                                const json = await results.json();
+                                setStationSearchResults(Array.isArray(json) ? json : []);
+                              } finally {
+                                setStationSearchLoading(false);
+                              }
+                            } else {
+                              setStationSearchResults([]);
+                            }
+                          }}
+                          enterButton
+                          loading={stationSearchLoading}
+                          onSearch={async (q) => {
+                            if (!q || q.length < 2) return;
+                            setStationSearchLoading(true);
+                            try {
+                              const results = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q + ' station, Japan')}&limit=10&addressdetails=1`, { headers: { 'Accept': 'application/json' } });
+                              const json = await results.json();
+                              const arr = Array.isArray(json) ? json : [];
+                              setStationSearchResults(arr);
+                              if (arr.length > 0) {
+                                const top = arr[0];
+                                const address = top?.address || {};
+                                const prefRaw = (address?.state || address?.province || '').toLowerCase();
+                                const cityRaw = (address?.city || address?.town || address?.village || address?.municipality || address?.suburb || '').toLowerCase();
+                                const name = top?.namedetails?.['name:en'] || top?.namedetails?.name || top?.name || top?.display_name || q;
+                                setSearchFilters({ ...searchFilters, prefecture: prefRaw || searchFilters.prefecture, city: cityRaw || searchFilters.city, stationName: name });
+                                setShowStationSelect(true);
+                                setShowCustomStationInput(false);
+                              }
+                            } finally {
+                              setStationSearchLoading(false);
+                            }
+                          }}
+                          allowClear
+                        />
+                        {stationSearchResults.length > 0 && (
+                          <div style={{ marginTop: 8 }}>
+                            <Select
+                              style={{ width: '100%' }}
+                              placeholder="Select a result to auto-fill"
+                              onChange={(val) => {
+                                const picked = stationSearchResults.find((r: any) => (r?.display_name || '') === val);
+                                if (picked) {
+                                  const address = picked?.address || {};
+                                  const prefRaw = (address?.state || address?.province || '').toLowerCase();
+                                  const cityRaw = (address?.city || address?.town || address?.village || address?.municipality || address?.suburb || '').toLowerCase();
+                                  const name = picked?.namedetails?.['name:en'] || picked?.namedetails?.name || picked?.name || picked?.display_name || '';
+                                  setSearchFilters({ ...searchFilters, prefecture: prefRaw || searchFilters.prefecture, city: cityRaw || searchFilters.city, stationName: name });
+                                  setShowStationSelect(true);
+                                  setShowCustomStationInput(false);
+                                }
+                              }}
+                            >
+                              {stationSearchResults.map((r: any) => (
+                                <Option key={`${r.display_name}-${r.lat}-${r.lon}`} value={r.display_name}>{r.display_name}</Option>
+                              ))}
+                            </Select>
+                          </div>
+                        )}
+                      </Col>
                       
                       {/* Submit Request Button - Full Width */}
                       <Col xs={24}>
@@ -1504,6 +1702,35 @@ const HomePage: React.FC = () => {
               marginBottom: isMobile ? 24 : 32
             }}>
 
+              {/* Station Search for Featured Properties */}
+              <Row gutter={[12, 12]} style={{ marginBottom: '16px' }}>
+                <Col xs={24}>
+                  <Input.Search
+                    placeholder="Search station to show nearby apartments"
+                    value={featuredStationQuery}
+                    onChange={(e) => setFeaturedStationQuery(e.target.value)}
+                    enterButton
+                    onSearch={async (q) => {
+                      if (!q || q.trim().length < 2) return;
+                      try {
+                        const results = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q + ' station, Japan')}&limit=1&addressdetails=1`, { headers: { 'Accept': 'application/json' } });
+                        const json = await results.json();
+                        if (Array.isArray(json) && json.length > 0) {
+                          const item = json[0];
+                          const name = item?.namedetails?.['name:en'] || item?.namedetails?.name || item?.name || item?.display_name || q;
+                          // Set the station name filter; if backend supports, you could trigger fetch here
+                          setSearchFilters({ ...searchFilters, stationName: name });
+                          // Optionally filter existing loaded properties by station proximity if available
+                        }
+                      } catch (e) {
+                        // no-op
+                      }
+                    }}
+                    allowClear
+                  />
+                </Col>
+              </Row>
+
               {/* First Row - Basic Filters */}
               <Row gutter={[12, 12]} style={{ marginBottom: '20px' }}>
                 <Col xs={24} sm={12} md={6}>
@@ -1529,30 +1756,92 @@ const HomePage: React.FC = () => {
                 </Col>
                 <Col xs={24} sm={12} md={6}>
                   <Select
-                    placeholder="Status"
+                    placeholder="Prefecture"
                     style={{ width: '100%' }}
                     allowClear
+                    value={featuredPrefecture}
+                    onChange={(value) => { setFeaturedPrefecture(value); setFeaturedCity(undefined); }}
                   >
-                    <Option value="for-rent">For Rent</Option>
-                    <Option value="for-sale">For Sale</Option>
-                    <Option value="sold">Sold</Option>
-                    <Option value="pending">Pending</Option>
+                    <Select.OptGroup label="Hokkaidō Region (北海道地方)">
+                      <Option value="hokkaido">Hokkaidō (北海道)</Option>
+                    </Select.OptGroup>
+                    <Select.OptGroup label="Tōhoku Region (東北地方)">
+                      <Option value="aomori">Aomori (青森県)</Option>
+                      <Option value="iwate">Iwate (岩手県)</Option>
+                      <Option value="miyagi">Miyagi (宮城県)</Option>
+                      <Option value="akita">Akita (秋田県)</Option>
+                      <Option value="yamagata">Yamagata (山形県)</Option>
+                      <Option value="fukushima">Fukushima (福島県)</Option>
+                    </Select.OptGroup>
+                    <Select.OptGroup label="Kantō Region (関東地方)">
+                      <Option value="ibaraki">Ibaraki (茨城県)</Option>
+                      <Option value="tochigi">Tochigi (栃木県)</Option>
+                      <Option value="gunma">Gunma (群馬県)</Option>
+                      <Option value="saitama">Saitama (埼玉県)</Option>
+                      <Option value="chiba">Chiba (千葉県)</Option>
+                      <Option value="tokyo">Tokyo (東京都)</Option>
+                      <Option value="kanagawa">Kanagawa (神奈川県)</Option>
+                    </Select.OptGroup>
+                    <Select.OptGroup label="Chūbu Region (中部地方)">
+                      <Option value="niigata">Niigata (新潟県)</Option>
+                      <Option value="toyama">Toyama (富山県)</Option>
+                      <Option value="ishikawa">Ishikawa (石川県)</Option>
+                      <Option value="fukui">Fukui (福井県)</Option>
+                      <Option value="yamanashi">Yamanashi (山梨県)</Option>
+                      <Option value="nagano">Nagano (長野県)</Option>
+                      <Option value="gifu">Gifu (岐阜県)</Option>
+                      <Option value="shizuoka">Shizuoka (静岡県)</Option>
+                      <Option value="aichi">Aichi (愛知県)</Option>
+                    </Select.OptGroup>
+                    <Select.OptGroup label="Kinki / Kansai Region (近畿地方)">
+                      <Option value="mie">Mie (三重県)</Option>
+                      <Option value="shiga">Shiga (滋賀県)</Option>
+                      <Option value="kyoto">Kyoto (京都府)</Option>
+                      <Option value="osaka">Osaka (大阪府)</Option>
+                      <Option value="hyogo">Hyōgo (兵庫県)</Option>
+                      <Option value="nara">Nara (奈良県)</Option>
+                      <Option value="wakayama">Wakayama (和歌山県)</Option>
+                    </Select.OptGroup>
+                    <Select.OptGroup label="Chūgoku Region (中国地方)">
+                      <Option value="tottori">Tottori (鳥取県)</Option>
+                      <Option value="shimane">Shimane (島根県)</Option>
+                      <Option value="okayama">Okayama (岡山県)</Option>
+                      <Option value="hiroshima">Hiroshima (広島県)</Option>
+                      <Option value="yamaguchi">Yamaguchi (山口県)</Option>
+                    </Select.OptGroup>
+                    <Select.OptGroup label="Shikoku Region (四国地方)">
+                      <Option value="tokushima">Tokushima (徳島県)</Option>
+                      <Option value="kagawa">Kagawa (香川県)</Option>
+                      <Option value="ehime">Ehime (愛媛県)</Option>
+                      <Option value="kochi">Kōchi (高知県)</Option>
+                    </Select.OptGroup>
+                    <Select.OptGroup label="Kyūshū & Okinawa Region (九州・沖縄地方)">
+                      <Option value="fukuoka">Fukuoka (福岡県)</Option>
+                      <Option value="saga">Saga (佐賀県)</Option>
+                      <Option value="nagasaki">Nagasaki (長崎県)</Option>
+                      <Option value="kumamoto">Kumamoto (熊本県)</Option>
+                      <Option value="oita">Ōita (大分県)</Option>
+                      <Option value="miyazaki">Miyazaki (宮崎県)</Option>
+                      <Option value="kagoshima">Kagoshima (鹿児島県)</Option>
+                      <Option value="okinawa">Okinawa (沖縄県)</Option>
+                    </Select.OptGroup>
                   </Select>
                 </Col>
-                <Col xs={24} sm={12} md={6}>
-                  <Select
-                    placeholder="Location"
-                    style={{ width: '100%' }}
-                    allowClear
-                  >
-                    <Option value="tokyo">Tokyo</Option>
-                    <Option value="osaka">Osaka</Option>
-                    <Option value="kyoto">Kyoto</Option>
-                    <Option value="yokohama">Yokohama</Option>
-                    <Option value="nagoya">Nagoya</Option>
-                    <Option value="sapporo">Sapporo</Option>
-                  </Select>
-                </Col>
+                {featuredPrefecture && (
+                  <Col xs={24} sm={12} md={6}>
+                    <Select
+                      placeholder="City / Ward"
+                      style={{ width: '100%' }}
+                      allowClear
+                      value={featuredCity}
+                      onChange={(value) => setFeaturedCity(value)}
+                    >
+                      {(prefectureToCities[featuredPrefecture as string] || []).map((c) => (
+                        <Option key={c.toLowerCase()} value={c.toLowerCase()}>{c}</Option>
+                      ))}
+                    </Select>
+                  </Col>
+                )}
               </Row>
 
               {/* Second Row - Price & Area */}
@@ -1587,15 +1876,15 @@ const HomePage: React.FC = () => {
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Input
-                    placeholder="Min Area (sq ft)"
-                    suffix="sq ft"
+                    placeholder="Min Area (sq m)"
+                    suffix="sq m"
                     style={{ width: '100%' }}
                   />
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Input
-                    placeholder="Max Area (sq ft)"
-                    suffix="sq ft"
+                    placeholder="Max Area (sq m)"
+                    suffix="sq m"
                     style={{ width: '100%' }}
                   />
                 </Col>
@@ -1610,18 +1899,6 @@ const HomePage: React.FC = () => {
                     <Option value="3">3 Bedrooms</Option>
                     <Option value="4">4 Bedrooms</Option>
                     <Option value="5">5+ Bedrooms</Option>
-                  </Select>
-                </Col>
-                <Col xs={24} sm={12} md={4}>
-                  <Select
-                    placeholder="Bathrooms"
-                    style={{ width: '100%' }}
-                    allowClear
-                  >
-                    <Option value="1">1 Bathroom</Option>
-                    <Option value="2">2 Bathrooms</Option>
-                    <Option value="3">3 Bathrooms</Option>
-                    <Option value="4">4+ Bathrooms</Option>
                   </Select>
                 </Col>
               </Row>
@@ -1647,10 +1924,8 @@ const HomePage: React.FC = () => {
                     style={{ width: '100%' }}
                     allowClear
                   >
-                    <Option value="included">Included</Option>
                     <Option value="available">Available</Option>
                     <Option value="not-available">Not Available</Option>
-                    <Option value="street">Street Parking</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={6}>
@@ -2054,7 +2329,7 @@ const HomePage: React.FC = () => {
               fontWeight: 'bold',
               color: '#1f2937'
             }}>
-              We help people buy, rent and sell homes
+              We help people buy, rent and manage homes
             </Title>
             <Paragraph style={{ 
                   textAlign: 'center', 
