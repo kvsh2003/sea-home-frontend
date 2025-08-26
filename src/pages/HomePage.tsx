@@ -1828,19 +1828,19 @@ const HomePage: React.FC = () => {
                   </Select>
                 </Col>
                 {featuredPrefecture && (
-                  <Col xs={24} sm={12} md={6}>
-                    <Select
+                <Col xs={24} sm={12} md={6}>
+                  <Select
                       placeholder="City / Ward"
-                      style={{ width: '100%' }}
-                      allowClear
+                    style={{ width: '100%' }}
+                    allowClear
                       value={featuredCity}
                       onChange={(value) => setFeaturedCity(value)}
                     >
                       {(prefectureToCities[featuredPrefecture as string] || []).map((c) => (
                         <Option key={c.toLowerCase()} value={c.toLowerCase()}>{c}</Option>
                       ))}
-                    </Select>
-                  </Col>
+                  </Select>
+                </Col>
                 )}
               </Row>
 

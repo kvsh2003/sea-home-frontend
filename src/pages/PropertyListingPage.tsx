@@ -87,6 +87,7 @@ interface PropertyInfo {
   propertyType: string;
   layout: string;
   bedrooms: number;
+  roomNumbers?: string[];
 
   area: number;
   address: string;
@@ -424,6 +425,7 @@ const PropertyListingPage: React.FC = () => {
         images: imageFileList.map(file => file.originFileObj).filter(Boolean) as File[],
         rentItems: propertyValues.rentItems || [],
         initialCostItems: propertyValues.initialCostItems || [],
+        roomNumbers: propertyValues.roomNumbers || [],
         agentId: propertyValues.agentId,
         agentName: propertyValues.agentName,
         contactEmail: propertyValues.contactEmail
@@ -663,6 +665,57 @@ const PropertyListingPage: React.FC = () => {
             </Form.Item>
           </Col>
         </Row>
+
+        <Form.Item label="Room Numbers (optional)">
+          <div style={{ marginBottom: 8 }}>
+            <Text type="secondary" style={{ fontSize: '12px' }}>
+              Add up to 15 room numbers (e.g., 101, 402, 5A)
+            </Text>
+          </div>
+          <Form.List name="roomNumbers">
+            {(fields, { add, remove }) => (
+              <>
+                {fields.map(({ key, name, ...restField }) => (
+                  <Row gutter={16} key={key} style={{ marginBottom: 12, alignItems: 'center' }}>
+                    <Col xs={24} md={20}>
+                      <Form.Item
+                        {...restField}
+                        name={name}
+                        style={{ marginBottom: 0 }}
+                        rules={[{ required: true, message: 'Please enter room number' }]}
+                      >
+                        <Input placeholder="Enter room number (e.g., 101)" size="large" />
+                      </Form.Item>
+                    </Col>
+                    <Col xs={24} md={4}>
+                      <Button 
+                        type="text" 
+                        danger 
+                        icon={<MinusCircleOutlined />} 
+                        onClick={() => remove(name)}
+                        size="large"
+                        style={{ marginTop: 4 }}
+                      />
+                    </Col>
+                  </Row>
+                ))}
+                {fields.length < 15 && (
+                  <Form.Item>
+                    <Button 
+                      type="dashed" 
+                      onClick={() => add()} 
+                      block 
+                      icon={<PlusOutlined />}
+                      size="large"
+                    >
+                      Add Room Number
+                    </Button>
+                  </Form.Item>
+                )}
+              </>
+            )}
+          </Form.List>
+        </Form.Item>
 
         <Row gutter={16}>
           <Col xs={24} md={12}>
@@ -1520,7 +1573,16 @@ const PropertyListingPage: React.FC = () => {
                <p><strong>Area:</strong> {propertyFormData?.area || propertyForm.getFieldValue('area')} sqm</p>
                              <p><strong>Address:</strong> {propertyFormData?.address || propertyForm.getFieldValue('address')}</p>
                 <p><strong>Google Maps:</strong> <a href={propertyFormData?.googleMapsUrl || propertyForm.getFieldValue('googleMapsUrl')} target="_blank" rel="noopener noreferrer">View on Map</a></p>
-                {/* Contact Phone removed */}
+               {(propertyFormData?.roomNumbers || propertyForm.getFieldValue('roomNumbers') || []).length > 0 && (
+                 <div>
+                   <p><strong>Room Numbers:</strong></p>
+                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                     {(propertyFormData?.roomNumbers || propertyForm.getFieldValue('roomNumbers') || []).map((room: string, idx: number) => (
+                       <Tag key={idx}>{room}</Tag>
+                     ))}
+                   </div>
+                 </div>
+               )}
                 <p><strong>Contact Email:</strong> {propertyFormData?.contactEmail || propertyForm.getFieldValue('contactEmail')}</p>
                 <p><strong>Agent Name:</strong> {propertyFormData?.agentName || propertyForm.getFieldValue('agentName')}</p>
               {stations.length > 0 && (

@@ -25,6 +25,7 @@ export interface ApartmentData {
   images?: File[];
   rentItems?: RentItem[];
   initialCostItems?: RentItem[];
+  roomNumbers?: string[];
   agentId?: string;
   agentName?: string;
   contactEmail?: string;
