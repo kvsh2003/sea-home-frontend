@@ -7,7 +7,7 @@ import { FurnitureVendorAuthProvider } from './contexts/FurnitureVendorAuthConte
 import { CartProvider } from './contexts/CartContext';
 import Header from './components/Header';
 import GoToTop from './components/GoToTop';
-import CartWrapper from './components/CartWrapper';
+import CartWrapper from './components/CartWrapper'; 
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminRoute from './components/AdminRoute';
 import CompanyRoute from './components/CompanyRoute';
