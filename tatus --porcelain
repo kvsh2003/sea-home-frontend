@@ -1,0 +1,5 @@
+[33m8e47b28[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m)[m Fix: Add Visa Types Accepted section and production build script
+[33mcb6e17a[m Fix: Add production build script and ensure Visa Types Accepted section is properly deployed
+[33m78aa458[m Fix: Ensure Visa Types Accepted section is properly included in PropertyListingPage
+[33m6a74370[m[33m ([m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m Add Netlify deployment configuration - Add netlify.toml for easy deployment - Update package.json build script to ignore ESLint warnings - Configure environment variables for production build - Add SPA redirects for React Router
+[33mfc96836[m Add simple deployment workflow - Create deploy.yml workflow for easy deployment - Provide multiple deployment options (Azure, Netlify, Vercel, GitHub Pages) - Ensure visa type section is properly implemented and ready for deployment
