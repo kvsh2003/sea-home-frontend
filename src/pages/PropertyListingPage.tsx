@@ -366,13 +366,6 @@ const PropertyListingPage: React.FC = () => {
         return;
       }
 
-      // Debug: Log user info
-      console.log('🔍 Authentication Debug:', {
-        user: user,
-        userRole: user?.role,
-        isAuthenticated: isAuthenticated
-      });
-      
       // Check if user has the correct role
       if (user.role !== 'admin' && user.role !== 'company') {
         message.error('Only admin and company users can create property listings');
@@ -436,16 +429,7 @@ const PropertyListingPage: React.FC = () => {
       };
       
       // Send apartment data to API
-      console.log('🚀 Sending apartment data to API:', apartmentData);
-      console.log('👤 Selected agent info:', {
-        agentId: apartmentData.agentId,
-        agentName: apartmentData.agentName,
-        contactEmail: apartmentData.contactEmail
-      });
-      console.log('📸 Number of images:', apartmentData.images?.length || 0);
-      
       const response = await apartmentService.createApartment(apartmentData);
-      console.log('📊 API Response:', response);
       
       if (response.success) {
         // Apartment saved successfully
