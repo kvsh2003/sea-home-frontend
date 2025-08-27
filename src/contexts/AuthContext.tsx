@@ -88,6 +88,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       setUser(userData);
       setIsAuthenticated(true);
     }
+    
+    // Always set loading to false after checking authentication
+    setLoading(false);
   }, []);
 
   const signup = async (userData: User & { password: string }): Promise<{ success: boolean; message?: string }> => {

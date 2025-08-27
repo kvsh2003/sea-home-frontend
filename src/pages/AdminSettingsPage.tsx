@@ -25,7 +25,7 @@ const AdminSettingsPage: React.FC = () => {
   const handleUpdateProfile = async (values: any) => {
     setLoadingProfile(true);
     try {
-      const res = await userService.updateAdminProfile({ name: values.name, phone: values.phone });
+      const res = await userService.updateUserProfile({ name: values.name, phone: values.phone });
       if (res?.success) {
         message.success('Profile updated');
       } else {

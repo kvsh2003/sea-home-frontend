@@ -1,7 +1,7 @@
 import { getAuthToken } from '../config/environment';
 
 class UserService {
-  private getAuthHeaders() {
+  private getAuthHeaders(): Record<string, string> {
     const token = getAuthToken();
     return token ? { Authorization: `Bearer ${token}` } : {};
   }
@@ -246,6 +246,117 @@ class UserService {
       return await response.json();
     } catch (error) {
       console.error('Error deleting user:', error);
+      throw error;
+    }
+  }
+
+  // Change admin password
+  async changeAdminPassword(currentPassword: string, newPassword: string) {
+    try {
+      const token = getAuthToken();
+      if (!token) {
+        throw new Error('Authentication token not found');
+      }
+
+      const response = await fetch(`${process.env.REACT_APP_API_URL || 'http://localhost:5000/api'}/users/change-password`, {
+        method: 'POST',
+        headers: {
+          ...this.getAuthHeaders(),
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to change password');
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error('Error changing password:', error);
+      throw error;
+    }
+  }
+
+  // Create Seahome email
+  async createSeahomeEmail(userId: string, localPart: string) {
+    try {
+      const token = getAuthToken();
+      if (!token) {
+        throw new Error('Authentication token not found');
+      }
+
+      const response = await fetch(`${process.env.REACT_APP_API_URL || 'http://localhost:5000/api'}/users/${userId}/seahome-email`, {
+        method: 'POST',
+        headers: {
+          ...this.getAuthHeaders(),
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ localPart }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to create Seahome email');
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error('Error creating Seahome email:', error);
+      throw error;
+    }
+  }
+
+  // Update user
+  async updateUser(userId: string, userData: any) {
+    try {
+      const token = getAuthToken();
+      if (!token) {
+        throw new Error('Authentication token not found');
+      }
+
+      const response = await fetch(`${process.env.REACT_APP_API_URL || 'http://localhost:5000/api'}/users/${userId}`, {
+        method: 'PUT',
+        headers: {
+          ...this.getAuthHeaders(),
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(userData),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to update user');
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error('Error updating user:', error);
+      throw error;
+    }
+  }
+
+  // Verify user
+  async verifyUser(userId: string) {
+    try {
+      const token = getAuthToken();
+      if (!token) {
+        throw new Error('Authentication token not found');
+      }
+
+      const response = await fetch(`${process.env.REACT_APP_API_URL || 'http://localhost:5000/api'}/users/${userId}/verify`, {
+        method: 'POST',
+        headers: {
+          ...this.getAuthHeaders(),
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to verify user');
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error('Error verifying user:', error);
       throw error;
     }
   }

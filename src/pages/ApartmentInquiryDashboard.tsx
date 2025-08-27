@@ -77,6 +77,7 @@ import visitRequestService, { VisitRequest } from '../services/visitRequestServi
 
 import { useAuth } from '../contexts/AuthContext';
 import { API_BASE_URL } from '../config/api';
+import { getApiUrl, getAuthToken, getUserData } from '../config/environment';
 
 const { Title, Text, Paragraph } = Typography;
 const { Header, Content, Sider } = Layout;
@@ -162,14 +163,14 @@ const ApartmentInquiryDashboard: React.FC = () => {
     setLoading(true);
     try {
       console.log('🔄 Loading property requests...');
-      console.log('🔑 Token check:', localStorage.getItem('seahome_token') ? 'Present' : 'Missing');
+      console.log('🔑 Token check:', getAuthToken() ? 'Present' : 'Missing');
       
       // Fetch both regular property requests and homepage property requests
       const [propertyRequestsResponse, homepageRequestsResponse] = await Promise.allSettled([
         propertyRequestService.getAllPropertyRequests(),
-        fetch(`${API_BASE_URL}/homepage-property-requests`, {
+        fetch(`${getApiUrl('/homepage-property-requests')}`, {
           headers: {
-            'Authorization': `Bearer ${localStorage.getItem('seahome_token')}`,
+            'Authorization': `Bearer ${getAuthToken()}`,
             'Content-Type': 'application/json'
           }
         }).then(res => res.json())
@@ -329,7 +330,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
 
   const handleEmailSubmit = async (values: any) => {
     try {
-      const token = localStorage.getItem('seahome_token');
+      const token = getAuthToken();
       if (!token) {
         message.error('Authentication required. Please log in again.');
         return;
@@ -396,7 +397,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
       });
 
       // Send communication using the communication system
-      console.log('🔍 Sending request to:', 'http://localhost:5000/api/communications/send');
+      console.log('🔍 Sending request to:', `${getApiUrl('/communications/send')}`);
       console.log('🔍 Request method: POST');
       console.log('🔍 Authorization header present:', !!token);
       
@@ -505,7 +506,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
         formData.append('files', attachment.file);
       });
 
-      const token = localStorage.getItem('seahome_token');
+      const token = getAuthToken();
       if (!token) {
         message.error('Authentication required. Please log in again.');
         return;
@@ -513,7 +514,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
 
       console.log('🔍 Merging PDF files:', attachments.length);
 
-      const response = await fetch('http://localhost:5000/api/communications/merge-pdf', {
+      const response = await fetch(`${getApiUrl('/communications/merge-pdf')}`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -565,7 +566,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
         formData.append('files', file.file);
       });
 
-      const token = localStorage.getItem('seahome_token');
+      const token = getAuthToken();
       if (!token) {
         message.error('Authentication required. Please log in again.');
         return;
@@ -573,7 +574,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
 
       console.log('🔍 Merging standalone PDF files:', mergePdfFiles.length);
 
-      const response = await fetch('http://localhost:5000/api/communications/merge-pdf', {
+      const response = await fetch(`${getApiUrl('/communications/merge-pdf')}`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -625,7 +626,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
     setProcessingRequests(prev => new Set(prev).add(request._id));
 
     try {
-      const token = localStorage.getItem('seahome_token');
+      const token = getAuthToken();
       if (!token) {
         message.error('Authentication required. Please log in again.');
         return;
@@ -665,8 +666,8 @@ const ApartmentInquiryDashboard: React.FC = () => {
       // Navigate to ChatSpot after a short delay
       setTimeout(() => {
         // Ensure user is properly authenticated before navigating
-        const token = localStorage.getItem('seahome_token');
-        const user = localStorage.getItem('seahome_user');
+        const token = getAuthToken();
+        const user = getUserData();
         
         if (!token || !user) {
           message.error('Authentication required. Please log in again.');
@@ -871,7 +872,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
   // Dedicated loader for visit requests (admin)
   const loadVisitRequests = async () => {
     try {
-      console.log('🔍 Admin: loading visit requests... token present:', !!localStorage.getItem('seahome_token'));
+      console.log('🔍 Admin: loading visit requests... token present:', !!getAuthToken());
       setLoadingAppointments(true);
       const visits = await visitRequestService.getAllVisitRequests();
       console.log('✅ Admin: visit requests response:', visits);

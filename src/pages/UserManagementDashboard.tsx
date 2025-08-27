@@ -197,7 +197,7 @@ const UserManagementDashboard: React.FC = () => {
     const loadUsers = async () => {
       try {
         setLoading(true);
-        const response = await userService.getUsers();
+        const response = await userService.getAllUsers();
         if (response.success && response.data) {
           setUsers(response.data);
         } else {

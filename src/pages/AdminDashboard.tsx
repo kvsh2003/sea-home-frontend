@@ -193,7 +193,7 @@ const AdminDashboard: React.FC = () => {
         setTotalApartments(props?.data?.length || 0);
 
         // Active users (approximate: all users count)
-        const users = await userService.getUsers();
+        const users = await userService.getAllUsers();
         setActiveUsers(users?.data?.length || 0);
 
         // New inquiries (analytics endpoint)
