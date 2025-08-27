@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Card, Tag, Space, Typography, Button, Row, Col, message, Avatar, Divider } from 'antd';
+import { Card, Tag, Space, Typography, Button, Row, Col, message, Avatar, Divider, Dropdown, Menu } from 'antd';
 import { Link } from 'react-router-dom';
 import { 
   HomeOutlined, 
@@ -13,7 +13,12 @@ import {
   AreaChartOutlined,
   ShareAltOutlined,
   MoreOutlined,
-  UserOutlined as AgentOutlined
+  UserOutlined as AgentOutlined,
+  CopyOutlined,
+  FacebookOutlined,
+  TwitterOutlined,
+  LinkedinOutlined,
+  WhatsAppOutlined
 } from '@ant-design/icons';
 import { Property } from '../types/Property';
 import favoritesService from '../services/favoritesService';
@@ -54,6 +59,84 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
       }
     }
   };
+
+  const handleShare = (type: string) => {
+    const propertyUrl = `${window.location.origin}/property/${property.id}`;
+    const shareText = `Check out this amazing property: ${property.title} - ¥${property.price.toLocaleString()}/month in ${getCleanAddress()}`;
+    
+    switch (type) {
+      case 'copy':
+        navigator.clipboard.writeText(`${shareText}\n\n${propertyUrl}`).then(() => {
+          message.success('Property link copied to clipboard!');
+        }).catch(() => {
+          message.error('Failed to copy link');
+        });
+        break;
+        
+      case 'facebook':
+        window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(propertyUrl)}&quote=${encodeURIComponent(shareText)}`, '_blank');
+        break;
+        
+      case 'twitter':
+        window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(propertyUrl)}`, '_blank');
+        break;
+        
+      case 'linkedin':
+        window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(propertyUrl)}`, '_blank');
+        break;
+        
+      case 'whatsapp':
+        window.open(`https://wa.me/?text=${encodeURIComponent(`${shareText}\n\n${propertyUrl}`)}`, '_blank');
+        break;
+        
+      case 'native':
+        if (navigator.share) {
+          navigator.share({
+            title: property.title,
+            text: shareText,
+            url: propertyUrl
+          }).catch((error) => {
+            console.log('Error sharing:', error);
+            message.info('Sharing cancelled');
+          });
+        } else {
+          // Fallback to copy link
+          navigator.clipboard.writeText(`${shareText}\n\n${propertyUrl}`).then(() => {
+            message.success('Property link copied to clipboard!');
+          }).catch(() => {
+            message.error('Failed to copy link');
+          });
+        }
+        break;
+        
+      default:
+        break;
+    }
+  };
+
+  const shareMenu = (
+    <Menu>
+      <Menu.Item key="native" icon={<ShareAltOutlined />} onClick={() => handleShare('native')}>
+        Share via...
+      </Menu.Item>
+      <Menu.Divider />
+      <Menu.Item key="copy" icon={<CopyOutlined />} onClick={() => handleShare('copy')}>
+        Copy Link
+      </Menu.Item>
+      <Menu.Item key="facebook" icon={<FacebookOutlined />} onClick={() => handleShare('facebook')}>
+        Share on Facebook
+      </Menu.Item>
+      <Menu.Item key="twitter" icon={<TwitterOutlined />} onClick={() => handleShare('twitter')}>
+        Share on Twitter
+      </Menu.Item>
+      <Menu.Item key="linkedin" icon={<LinkedinOutlined />} onClick={() => handleShare('linkedin')}>
+        Share on LinkedIn
+      </Menu.Item>
+      <Menu.Item key="whatsapp" icon={<WhatsAppOutlined />} onClick={() => handleShare('whatsapp')}>
+        Share on WhatsApp
+      </Menu.Item>
+    </Menu>
+  );
 
   const getPropertyStatus = () => {
     // Determine if property is for rent or sale based on property type or other criteria
@@ -184,22 +267,24 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
                 fontSize: '14px'
               }}
             />
-            <Button
-              type="text"
-              icon={<ShareAltOutlined />}
-              style={{
-                background: 'rgba(255,255,255,0.9)',
-                border: 'none',
-                borderRadius: '50%',
-                width: 32,
-                height: 32,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#666',
-                fontSize: '14px'
-              }}
-            />
+            <Dropdown overlay={shareMenu} trigger={['click']}>
+              <Button
+                type="text"
+                icon={<ShareAltOutlined />}
+                style={{
+                  background: 'rgba(255,255,255,0.9)',
+                  border: 'none',
+                  borderRadius: '50%',
+                  width: 32,
+                  height: 32,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#666',
+                  fontSize: '14px'
+                }}
+              />
+            </Dropdown>
             <Button
               type="text"
               icon={<MoreOutlined />}
