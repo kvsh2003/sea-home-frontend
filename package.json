@@ -38,7 +38,8 @@
       "no-useless-escape": "off",
       "no-useless-concat": "off",
       "unicode-bom": "off",
-      "jsx-a11y/img-redundant-alt": "off"
+      "jsx-a11y/img-redundant-alt": "off",
+      "import/no-anonymous-default-export": "off"
     }
   },
   "browserslist": {

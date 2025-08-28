@@ -205,14 +205,18 @@ const PropertyListingPage: React.FC = () => {
 
   // Reset forms when step changes to prevent useForm warnings
   useEffect(() => {
-    if (currentStep === 0 && !(skipCompanyRegistration || canCreateProperty)) {
-      companyForm.resetFields();
-    }
-    if (currentStep === 1 && !(skipCompanyRegistration || canCreateProperty) || 
-        currentStep === 0 && (skipCompanyRegistration || canCreateProperty)) {
-      propertyForm.resetFields();
-    }
-  }, [currentStep, skipCompanyRegistration, canCreateProperty, companyForm, propertyForm]);
+  if (currentStep === 0 && !(skipCompanyRegistration || canCreateProperty)) {
+    companyForm.resetFields();
+  }
+
+  if (
+    (currentStep === 1 && !(skipCompanyRegistration || canCreateProperty)) ||
+    (currentStep === 0 && (skipCompanyRegistration || canCreateProperty))
+  ) {
+    propertyForm.resetFields();
+  }
+}, [currentStep, skipCompanyRegistration, canCreateProperty, companyForm, propertyForm]);
+
 
   const steps = (skipCompanyRegistration || canCreateProperty) ? [
     {
