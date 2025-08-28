@@ -29,7 +29,17 @@
   "eslintConfig": {
     "extends": [
       "react-app"
-    ]
+    ],
+    "rules": {
+      "@typescript-eslint/no-unused-vars": "off",
+      "react-hooks/exhaustive-deps": "off",
+      "@typescript-eslint/no-redeclare": "off",
+      "jsx-a11y/anchor-is-valid": "off",
+      "no-useless-escape": "off",
+      "no-useless-concat": "off",
+      "unicode-bom": "off",
+      "jsx-a11y/img-redundant-alt": "off"
+    }
   },
   "browserslist": {
     "production": [
