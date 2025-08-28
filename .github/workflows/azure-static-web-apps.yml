@@ -52,7 +52,7 @@ jobs:
           app_location: "/"
           api_location: ""
           output_location: "build"
-        continue-on-error: true
+        
 
       - name: Deployment Status
         run: |
