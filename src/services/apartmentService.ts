@@ -9,13 +9,18 @@ export interface RentItem {
 
 export interface ApartmentData {
   title: string;
+  type: string;
   description: string;
   rent: number;
   deposit?: number;
   keyMoney?: number;
   maintenanceFee?: number;
-  size: number;
+  area: number; 
   layout: string;
+  bedrooms: number; 
+  availableFrom: string | Date; 
+  availableTo?: string | Date;
+  propertyAddress: string; 
   furnished: boolean;
   visaFriendly: boolean;
   petFriendly: boolean;
@@ -34,7 +39,9 @@ export interface ApartmentData {
   agentName?: string;
   contactEmail?: string;
   contactPhone?: string;
+  googleMapsUrl?: string; // optional but backend supports it
 }
+
 
 export interface Company {
   _id: string;

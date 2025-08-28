@@ -331,7 +331,7 @@ const PropertyListingPage: React.FC = () => {
 
   const handlePropertySubmit = (values: PropertyInfo) => {
     // Store property form data
-    
+    console.log(values)
     // Validate that at least one image is uploaded
     if (!imageFileList || imageFileList.length === 0) {
       message.error('Please upload at least one property image');
@@ -398,34 +398,40 @@ const PropertyListingPage: React.FC = () => {
       
       // Convert form data to API format
       const apartmentData: ApartmentData = {
-        title: propertyValues.title,
-        description: propertyValues.description,
-        rent: propertyValues.rent,
-        deposit: propertyValues.initialCost || 0,
-        keyMoney: propertyValues.keyMoney || 0,
-        maintenanceFee: propertyValues.maintenanceFee || 0,
-        size: propertyValues.area,
-        layout: propertyValues.layout,
-        furnished: propertyValues.amenities?.includes('Furnished') || false,
-        visaFriendly: true, // Default value
-        petFriendly: false, // Default value
-        noGuarantor: false, // Default value
-        location: `${propertyValues.address}${propertyValues.city ? `, ${propertyValues.city}` : ''}${propertyValues.prefecture ? `, ${propertyValues.prefecture}` : ''}`,
-        images: imageFileList.map(file => file.originFileObj).filter(Boolean) as File[],
-        rentItems: propertyValues.rentItems || [],
-        initialCostItems: propertyValues.initialCostItems || [],
-        nearbyStations: stations.map(s => ({
-          name: s.name,
-          line: s.line || 'Train Station',
-          distance: s.distance || 0,
-          walkingTime: s.walkingTime || 0
-        })),
-        roomNumbers: propertyValues.roomNumbers || [],
-        amenities: propertyValues.amenities || [],
-        visaType: propertyValues.visaType || [],
-        agentId: propertyValues.agentId,
-        agentName: propertyValues.agentName,
-        contactEmail: propertyValues.contactEmail
+         title: propertyValues.title,
+  description: propertyValues.description,
+  type: propertyValues.propertyType,
+  rent: propertyValues.rent,
+  deposit: propertyValues.initialCost || 0,
+  keyMoney: propertyValues.keyMoney || 0,
+  maintenanceFee: propertyValues.maintenanceFee || 0,
+  area: propertyValues.area,  
+  layout: propertyValues.layout,
+  bedrooms: propertyValues.bedrooms, 
+  availableFrom: propertyValues.availableFrom 
+  ? propertyValues.availableFrom.toISOString()
+  : new Date().toISOString(),
+  propertyAddress: propertyValues.address, 
+  furnished: propertyValues.amenities?.includes('Furnished') || false,
+  visaFriendly: true,
+  petFriendly: false,
+  noGuarantor: false,
+  location: `${propertyValues.address}${propertyValues.city ? `, ${propertyValues.city}` : ''}${propertyValues.prefecture ? `, ${propertyValues.prefecture}` : ''}`,
+  images: imageFileList.map(file => file.originFileObj).filter(Boolean) as File[],
+  rentItems: propertyValues.rentItems || [],
+  initialCostItems: propertyValues.initialCostItems || [],
+  nearbyStations: stations.map(s => ({
+    name: s.name,
+    line: s.line || 'Train Station',
+    distance: s.distance || 0,
+    walkingTime: s.walkingTime || 0
+  })),
+  roomNumbers: propertyValues.roomNumbers || [],
+  amenities: propertyValues.amenities || [],
+  visaType: propertyValues.visaType || [],
+  agentId: propertyValues.agentId,
+  agentName: propertyValues.agentName,
+  contactEmail: propertyValues.contactEmail
       };
       
       // Send apartment data to API
