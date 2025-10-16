@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { useParams, Link } from 'react-router-dom';
 import { 
   Typography, 
@@ -48,6 +49,7 @@ interface BlogPost {
 }
 
 const BlogArticlePage: React.FC = () => {
+  const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const screens = Grid.useBreakpoint();
   const isMobile = !screens.md;
@@ -479,10 +481,10 @@ const BlogArticlePage: React.FC = () => {
   if (!post) {
     return (
       <div style={{ padding: '100px 20px', textAlign: 'center' }}>
-        <Title level={2}>Article Not Found</Title>
-        <Paragraph>Sorry, the article you're looking for doesn't exist.</Paragraph>
+        <Title level={2}>{t('blogArticle.notFound')}</Title>
+        <Paragraph>{t('blogArticle.notFoundMessage')}</Paragraph>
         <Button type="primary" onClick={() => window.history.back()}>
-          Go Back
+          {t('blogArticle.goBack')}
         </Button>
       </div>
     );
@@ -503,10 +505,10 @@ const BlogArticlePage: React.FC = () => {
         <Breadcrumb
           items={[
             {
-              title: <Link to="/">Home</Link>,
+              title: <Link to="/">{t('blogArticle.home')}</Link>,
             },
             {
-              title: <Link to="/blog">Blog</Link>,
+              title: <Link to="/blog">{t('blogArticle.blog')}</Link>,
             },
             {
               title: post.title,
@@ -525,7 +527,7 @@ const BlogArticlePage: React.FC = () => {
               <div style={{ marginBottom: 32 }}>
                 <Space style={{ marginBottom: 16 }}>
                   <Tag color="blue">{post.category}</Tag>
-                  {post.featured && <Tag color="green">Featured</Tag>}
+                  {post.featured && <Tag color="green">{t('blogArticle.featured')}</Tag>}
                 </Space>
                 
                 <Title level={1} style={{ marginBottom: 16, fontSize: isMobile ? '1.6rem' : '2.2rem', lineHeight: 1.3 }}>
@@ -545,7 +547,7 @@ const BlogArticlePage: React.FC = () => {
                     <CalendarOutlined />
                     <Text type="secondary">{formatDate(post.publishDate)}</Text>
                     <ClockCircleOutlined />
-                    <Text type="secondary">{post.readTime} min read</Text>
+                    <Text type="secondary">{post.readTime} {t('blogArticle.minRead')}</Text>
                   </Space>
                 </div>
               </div>
@@ -592,19 +594,19 @@ const BlogArticlePage: React.FC = () => {
                 <Space size={isMobile ? 'middle' : 'large'}>
                   <Space>
                     <EyeOutlined />
-                    <Text type="secondary">{post.views} views</Text>
+                    <Text type="secondary">{post.views} {t('blogArticle.views')}</Text>
                   </Space>
                   <Space>
                     <LikeOutlined />
-                    <Text type="secondary">{post.likes} likes</Text>
+                    <Text type="secondary">{post.likes} {t('blogArticle.likes')}</Text>
                   </Space>
                   <Space>
                     <MessageOutlined />
-                    <Text type="secondary">{post.comments} comments</Text>
+                    <Text type="secondary">{post.comments} {t('blogArticle.comments')}</Text>
                   </Space>
                 </Space>
                 <Button type="primary" icon={<LikeOutlined />}>
-                  Like Article
+                  {t('blogArticle.likeArticle')}
                 </Button>
               </div>
             </Card>
@@ -624,7 +626,7 @@ const BlogArticlePage: React.FC = () => {
 
               {/* Related Articles */}
               <Card 
-                title="Related Articles" 
+                title={t('blogArticle.relatedArticles')} 
                 style={{ borderRadius: 16, border: 'none', boxShadow: '0 4px 20px rgba(0,0,0,0.1)' }}
               >
                 {blogPosts

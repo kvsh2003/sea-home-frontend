@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Layout,
   Typography,
@@ -84,6 +85,7 @@ interface HomepagePropertyRequest {
 }
 
 const HomepagePropertyRequestsDashboard: React.FC = () => {
+  const { t } = useTranslation();
   const { user, isAuthenticated } = useAuth();
   const [requests, setRequests] = useState<HomepagePropertyRequest[]>([]);
   const [loading, setLoading] = useState(false);
@@ -125,7 +127,7 @@ const HomepagePropertyRequestsDashboard: React.FC = () => {
       setRequests(data.data || []);
     } catch (error) {
       console.error('Error loading requests:', error);
-      message.error('Failed to load property requests');
+      message.error(t('dashboard.messages.loadError'));
     } finally {
       setLoading(false);
     }
@@ -183,22 +185,22 @@ const HomepagePropertyRequestsDashboard: React.FC = () => {
         throw new Error('Failed to update request');
       }
       
-      message.success('Request updated successfully');
+      message.success(t('dashboard.messages.updateSuccess'));
       setEditModalVisible(false);
       loadRequests();
     } catch (error) {
       console.error('Error updating request:', error);
-      message.error('Failed to update request');
+      message.error(t('dashboard.messages.updateError'));
     }
   };
 
   const handleDeleteRequest = async (requestId: string) => {
     Modal.confirm({
-      title: 'Are you sure you want to delete this request?',
-      content: 'This action cannot be undone.',
-      okText: 'Yes',
+      title: t('dashboard.deleteConfirm.title'),
+      content: t('dashboard.deleteConfirm.content'),
+      okText: t('dashboard.deleteConfirm.okText'),
       okType: 'danger',
-      cancelText: 'No',
+      cancelText: t('dashboard.deleteConfirm.cancelText'),
       onOk: async () => {
         try {
           const token = localStorage.getItem('seahome_token');
@@ -214,11 +216,11 @@ const HomepagePropertyRequestsDashboard: React.FC = () => {
             throw new Error('Failed to delete request');
           }
           
-          message.success('Request deleted successfully');
+          message.success(t('dashboard.messages.deleteSuccess'));
           loadRequests();
         } catch (error) {
           console.error('Error deleting request:', error);
-          message.error('Failed to delete request');
+          message.error(t('dashboard.messages.deleteError'));
         }
       }
     });
@@ -247,7 +249,7 @@ const HomepagePropertyRequestsDashboard: React.FC = () => {
 
   const columns = [
     {
-      title: 'Customer',
+      title: t('dashboard.table.customer'),
       key: 'customer',
       render: (record: HomepagePropertyRequest) => (
         <Space direction="vertical" size="small">
@@ -257,56 +259,56 @@ const HomepagePropertyRequestsDashboard: React.FC = () => {
       )
     },
     {
-      title: 'Request Details',
+      title: t('dashboard.table.requestDetails'),
       key: 'details',
       render: (record: HomepagePropertyRequest) => (
         <Space direction="vertical" size="small">
-          <Text>Budget: {record.rentBudget}</Text>
-          <Text>Layout: {record.layout}</Text>
-          <Text>City: {record.city}</Text>
+          <Text>{t('dashboard.table.budget')}: {record.rentBudget}</Text>
+          <Text>{t('dashboard.table.layout')}: {record.layout}</Text>
+          <Text>{t('dashboard.table.city')}: {record.city}</Text>
         </Space>
       )
     },
     {
-      title: 'Residents',
+      title: t('dashboard.table.residents'),
       dataIndex: 'residents',
       key: 'residents',
       render: (residents: string, record: HomepagePropertyRequest) => (
         <Space direction="vertical" size="small">
           <Text>{residents}</Text>
           {record.numberOfPersons && (
-            <Text type="secondary">{record.numberOfPersons} persons</Text>
+            <Text type="secondary">{record.numberOfPersons} {t('dashboard.table.persons')}</Text>
           )}
           {record.hasChildrenUnder10 && (
             <Text type="secondary">
-              Children under 10: {record.hasChildrenUnder10 === 'yes' ? 'Yes' : 'No'}
+              {t('dashboard.table.childrenUnder10')}: {record.hasChildrenUnder10 === 'yes' ? t('dashboard.table.yes') : t('dashboard.table.no')}
             </Text>
           )}
         </Space>
       )
     },
     {
-      title: 'Status',
+      title: t('dashboard.table.status'),
       dataIndex: 'status',
       key: 'status',
       render: (status: string) => (
         <Tag color={getStatusColor(status)}>
-          {status.replace('_', ' ').toUpperCase()}
+          {t(`dashboard.status.${status === 'in_progress' ? 'inProgress' : status}`)}
         </Tag>
       )
     },
     {
-      title: 'Priority',
+      title: t('dashboard.table.priority'),
       dataIndex: 'priority',
       key: 'priority',
       render: (priority: string) => (
         <Tag color={getPriorityColor(priority)}>
-          {priority.toUpperCase()}
+          {t(`dashboard.priority.${priority}`)}
         </Tag>
       )
     },
     {
-      title: 'Date',
+      title: t('dashboard.table.date'),
       dataIndex: 'createdAt',
       key: 'createdAt',
       render: (date: string) => (
@@ -314,25 +316,25 @@ const HomepagePropertyRequestsDashboard: React.FC = () => {
       )
     },
     {
-      title: 'Actions',
+      title: t('dashboard.table.actions'),
       key: 'actions',
       render: (record: HomepagePropertyRequest) => (
         <Space>
-          <Tooltip title="View Details">
+          <Tooltip title={t('dashboard.actions.viewDetails')}>
             <Button
               type="text"
               icon={<EyeOutlined />}
               onClick={() => handleViewRequest(record)}
             />
           </Tooltip>
-          <Tooltip title="Edit">
+          <Tooltip title={t('dashboard.actions.edit')}>
             <Button
               type="text"
               icon={<EditOutlined />}
               onClick={() => handleEditRequest(record)}
             />
           </Tooltip>
-          <Tooltip title="Delete">
+          <Tooltip title={t('dashboard.actions.delete')}>
             <Button
               type="text"
               danger
@@ -349,8 +351,8 @@ const HomepagePropertyRequestsDashboard: React.FC = () => {
     return (
       <Layout style={{ minHeight: '100vh', padding: '50px' }}>
         <Content style={{ textAlign: 'center' }}>
-          <Title level={2}>Access Denied</Title>
-          <Paragraph>You need admin privileges to access this page.</Paragraph>
+          <Title level={2}>{t('dashboard.accessDenied')}</Title>
+          <Paragraph>{t('dashboard.accessDeniedMessage')}</Paragraph>
         </Content>
       </Layout>
     );
@@ -368,7 +370,7 @@ const HomepagePropertyRequestsDashboard: React.FC = () => {
         <div style={{ display: 'flex', alignItems: 'center' }}>
           <HomeOutlined style={{ fontSize: '24px', color: 'white', marginRight: '12px' }} />
           <Title level={3} style={{ color: 'white', margin: 0 }}>
-            Homepage Property Requests Dashboard
+            {t('dashboard.title')}
           </Title>
         </div>
         <Space>
@@ -377,7 +379,7 @@ const HomepagePropertyRequestsDashboard: React.FC = () => {
             onClick={loadRequests}
             style={{ color: 'white', borderColor: 'white' }}
           >
-            Refresh
+            {t('dashboard.refresh')}
           </Button>
         </Space>
       </Header>
@@ -388,7 +390,7 @@ const HomepagePropertyRequestsDashboard: React.FC = () => {
           <Col xs={24} sm={12} lg={6}>
             <Card>
               <Statistic
-                title="Total Requests"
+                title={t('dashboard.stats.totalRequests')}
                 value={stats.total || 0}
                 prefix={<HomeOutlined style={{ color: '#1890ff' }} />}
               />
@@ -397,7 +399,7 @@ const HomepagePropertyRequestsDashboard: React.FC = () => {
           <Col xs={24} sm={12} lg={6}>
             <Card>
               <Statistic
-                title="Pending"
+                title={t('dashboard.stats.pending')}
                 value={stats.pending || 0}
                 prefix={<UserOutlined style={{ color: '#faad14' }} />}
               />
@@ -406,7 +408,7 @@ const HomepagePropertyRequestsDashboard: React.FC = () => {
           <Col xs={24} sm={12} lg={6}>
             <Card>
               <Statistic
-                title="In Progress"
+                title={t('dashboard.stats.inProgress')}
                 value={stats.inProgress || 0}
                 prefix={<CalendarOutlined style={{ color: '#52c41a' }} />}
               />
@@ -415,7 +417,7 @@ const HomepagePropertyRequestsDashboard: React.FC = () => {
           <Col xs={24} sm={12} lg={6}>
             <Card>
               <Statistic
-                title="Completed"
+                title={t('dashboard.stats.completed')}
                 value={stats.completed || 0}
                 prefix={<HomeOutlined style={{ color: '#722ed1' }} />}
               />
@@ -424,10 +426,10 @@ const HomepagePropertyRequestsDashboard: React.FC = () => {
         </Row>
 
         {/* Requests Table */}
-        <Card title="Property Requests" extra={
+        <Card title={t('dashboard.table.propertyRequests')} extra={
           <Space>
-            <Button icon={<FilterOutlined />}>Filter</Button>
-            <Button icon={<ExportOutlined />}>Export</Button>
+            <Button icon={<FilterOutlined />}>{t('dashboard.table.filter')}</Button>
+            <Button icon={<ExportOutlined />}>{t('dashboard.table.export')}</Button>
           </Space>
         }>
           <Table
@@ -446,76 +448,76 @@ const HomepagePropertyRequestsDashboard: React.FC = () => {
 
         {/* View Request Modal */}
         <Modal
-          title="Property Request Details"
+          title={t('dashboard.modal.viewTitle')}
           open={viewModalVisible}
           onCancel={() => setViewModalVisible(false)}
           footer={[
             <Button key="close" onClick={() => setViewModalVisible(false)}>
-              Close
+              {t('dashboard.modal.close')}
             </Button>
           ]}
           width={800}
         >
           {selectedRequest && (
             <Descriptions column={2} bordered>
-              <Descriptions.Item label="Customer Name" span={2}>
+              <Descriptions.Item label={t('dashboard.modal.customerName')} span={2}>
                 {selectedRequest.customerName}
               </Descriptions.Item>
-              <Descriptions.Item label="Email">
+              <Descriptions.Item label={t('dashboard.modal.email')}>
                 {selectedRequest.customerEmail}
               </Descriptions.Item>
-              <Descriptions.Item label="Request Date">
+              <Descriptions.Item label={t('dashboard.modal.requestDate')}>
                 {dayjs(selectedRequest.requestDate).format('MMM DD, YYYY HH:mm')}
               </Descriptions.Item>
-              <Descriptions.Item label="Rent Budget">
+              <Descriptions.Item label={t('dashboard.modal.rentBudget')}>
                 {selectedRequest.rentBudget}
               </Descriptions.Item>
-              <Descriptions.Item label="Initial Cost">
+              <Descriptions.Item label={t('dashboard.modal.initialCost')}>
                 {selectedRequest.initialCost}
               </Descriptions.Item>
-              <Descriptions.Item label="Residents">
+              <Descriptions.Item label={t('dashboard.modal.residents')}>
                 {selectedRequest.residents}
               </Descriptions.Item>
-              <Descriptions.Item label="Move-in Date">
+              <Descriptions.Item label={t('dashboard.modal.moveInDate')}>
                 {selectedRequest.moveInDate}
               </Descriptions.Item>
-              <Descriptions.Item label="Layout">
+              <Descriptions.Item label={t('dashboard.modal.layout')}>
                 {selectedRequest.layout}
               </Descriptions.Item>
-              <Descriptions.Item label="Japanese Level">
+              <Descriptions.Item label={t('dashboard.modal.japaneseLevel')}>
                 {selectedRequest.japaneseLevel}
               </Descriptions.Item>
-              <Descriptions.Item label="Visa Type">
+              <Descriptions.Item label={t('dashboard.modal.visaType')}>
                 {selectedRequest.visaType}
               </Descriptions.Item>
-              <Descriptions.Item label="City">
+              <Descriptions.Item label={t('dashboard.modal.city')}>
                 {selectedRequest.city}
               </Descriptions.Item>
-              <Descriptions.Item label="Station">
-                {selectedRequest.stationName || 'Not specified'}
+              <Descriptions.Item label={t('dashboard.modal.station')}>
+                {selectedRequest.stationName || t('dashboard.modal.notSpecified')}
               </Descriptions.Item>
               {selectedRequest.numberOfPersons && (
-                <Descriptions.Item label="Number of Persons">
+                <Descriptions.Item label={t('dashboard.modal.numberOfPersons')}>
                   {selectedRequest.numberOfPersons}
                 </Descriptions.Item>
               )}
               {selectedRequest.hasChildrenUnder10 && (
-                <Descriptions.Item label="Children Under 10">
-                  {selectedRequest.hasChildrenUnder10 === 'yes' ? 'Yes' : 'No'}
+                <Descriptions.Item label={t('dashboard.modal.childrenUnder10')}>
+                  {selectedRequest.hasChildrenUnder10 === 'yes' ? t('dashboard.table.yes') : t('dashboard.table.no')}
                 </Descriptions.Item>
               )}
-              <Descriptions.Item label="Status" span={2}>
+              <Descriptions.Item label={t('dashboard.modal.status')} span={2}>
                 <Tag color={getStatusColor(selectedRequest.status)}>
-                  {selectedRequest.status.replace('_', ' ').toUpperCase()}
+                  {t(`dashboard.status.${selectedRequest.status === 'in_progress' ? 'inProgress' : selectedRequest.status}`)}
                 </Tag>
               </Descriptions.Item>
-              <Descriptions.Item label="Priority" span={2}>
+              <Descriptions.Item label={t('dashboard.modal.priority')} span={2}>
                 <Tag color={getPriorityColor(selectedRequest.priority)}>
-                  {selectedRequest.priority.toUpperCase()}
+                  {t(`dashboard.priority.${selectedRequest.priority}`)}
                 </Tag>
               </Descriptions.Item>
               {selectedRequest.additionalNotes && (
-                <Descriptions.Item label="Additional Notes" span={2}>
+                <Descriptions.Item label={t('dashboard.modal.additionalNotes')} span={2}>
                   {selectedRequest.additionalNotes}
                 </Descriptions.Item>
               )}
@@ -525,15 +527,15 @@ const HomepagePropertyRequestsDashboard: React.FC = () => {
 
         {/* Edit Request Modal */}
         <Modal
-          title="Edit Property Request"
+          title={t('dashboard.modal.editTitle')}
           open={editModalVisible}
           onCancel={() => setEditModalVisible(false)}
           footer={[
             <Button key="cancel" onClick={() => setEditModalVisible(false)}>
-              Cancel
+              {t('dashboard.modal.cancel')}
             </Button>,
             <Button key="submit" type="primary" onClick={() => editForm.submit()}>
-              Update
+              {t('dashboard.modal.update')}
             </Button>
           ]}
         >
@@ -544,34 +546,34 @@ const HomepagePropertyRequestsDashboard: React.FC = () => {
           >
             <Form.Item
               name="status"
-              label="Status"
-              rules={[{ required: true, message: 'Please select status' }]}
+              label={t('dashboard.modal.status')}
+              rules={[{ required: true, message: t('dashboard.messages.selectStatus') }]}
             >
               <Select>
-                <Option value="pending">Pending</Option>
-                <Option value="assigned">Assigned</Option>
-                <Option value="in_progress">In Progress</Option>
-                <Option value="completed">Completed</Option>
-                <Option value="cancelled">Cancelled</Option>
+                <Option value="pending">{t('dashboard.statusOptions.pending')}</Option>
+                <Option value="assigned">{t('dashboard.statusOptions.assigned')}</Option>
+                <Option value="in_progress">{t('dashboard.statusOptions.inProgress')}</Option>
+                <Option value="completed">{t('dashboard.statusOptions.completed')}</Option>
+                <Option value="cancelled">{t('dashboard.statusOptions.cancelled')}</Option>
               </Select>
             </Form.Item>
             <Form.Item
               name="priority"
-              label="Priority"
-              rules={[{ required: true, message: 'Please select priority' }]}
+              label={t('dashboard.modal.priority')}
+              rules={[{ required: true, message: t('dashboard.messages.selectPriority') }]}
             >
               <Select>
-                <Option value="low">Low</Option>
-                <Option value="medium">Medium</Option>
-                <Option value="high">High</Option>
-                <Option value="urgent">Urgent</Option>
+                <Option value="low">{t('dashboard.priorityOptions.low')}</Option>
+                <Option value="medium">{t('dashboard.priorityOptions.medium')}</Option>
+                <Option value="high">{t('dashboard.priorityOptions.high')}</Option>
+                <Option value="urgent">{t('dashboard.priorityOptions.urgent')}</Option>
               </Select>
             </Form.Item>
             <Form.Item
               name="notes"
-              label="Admin Notes"
+              label={t('dashboard.modal.adminNotes')}
             >
-              <TextArea rows={4} placeholder="Add admin notes..." />
+              <TextArea rows={4} placeholder={t('dashboard.modal.adminNotesPlaceholder')} />
             </Form.Item>
           </Form>
         </Modal>

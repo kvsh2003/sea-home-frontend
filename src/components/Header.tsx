@@ -1,11 +1,45 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Layout, Menu, Button, Drawer, Input, Select, Space, Modal, Tabs, Form, message, Divider, Dropdown, Avatar, Badge, Popover, List, Typography, Tag, AutoComplete, Checkbox } from 'antd';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { MenuOutlined, SearchOutlined, HomeOutlined, UserOutlined, BookOutlined, GlobalOutlined, MailOutlined, LockOutlined, SettingOutlined, BarChartOutlined, FileTextOutlined, LogoutOutlined, MessageOutlined, BellOutlined, FacebookOutlined, TwitterOutlined, InstagramOutlined, LinkedinOutlined, ShareAltOutlined, TeamOutlined } from '@ant-design/icons';
+import { 
+  Menu as MenuIcon, 
+  Home, 
+  User, 
+  BookOpen, 
+  Globe, 
+  Mail, 
+  Lock, 
+  Settings, 
+  BarChart3, 
+  FileText, 
+  LogOut, 
+  MessageSquare, 
+  Bell, 
+  Facebook, 
+  Twitter, 
+  Instagram, 
+  Linkedin, 
+  Share2, 
+  Users,
+  Building2,
+  Sofa,
+  Briefcase,
+  Newspaper,
+  UserCircle,
+  LayoutDashboard,
+  HeadphonesIcon,
+  TrendingUp,
+  ClipboardList,
+  UsersRound,
+  Megaphone,
+  PenTool
+} from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import PasswordReset from './PasswordReset';
 import AgentOtpModal from './AgentOtpModal';
 import OtpPanel from './OtpPanel';
+import LanguageSwitcher from './LanguageSwitcher';
 import otpService from '../services/otpService';
 import notificationService from '../services/notificationService';
 import apartmentService from '../services/apartmentService';
@@ -43,6 +77,7 @@ interface Property {
 }
 
 const Header: React.FC = () => {
+  const { t } = useTranslation();
   const { user, isAuthenticated, login, logout, signup } = useAuth();
   const navigate = useNavigate();
   
@@ -54,8 +89,6 @@ const Header: React.FC = () => {
     return fullName.split(' ')[0];
   };
   const [mobileMenuVisible, setMobileMenuVisible] = useState(false);
-
-  const [language, setLanguage] = useState('EN');
   const [authModalVisible, setAuthModalVisible] = useState(false);
   const [passwordResetVisible, setPasswordResetVisible] = useState(false);
   const [activeTab, setActiveTab] = useState('signup');
@@ -77,6 +110,7 @@ const Header: React.FC = () => {
   const [searchOptions, setSearchOptions] = useState<Property[]>([]);
   const [loadingSearch, setLoadingSearch] = useState(false);
   const [searchVisible, setSearchVisible] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
 
   
     useEffect(() => {
@@ -140,6 +174,20 @@ const Header: React.FC = () => {
     
     return () => clearTimeout(timer);
   }, [isMobile, isLoaded]);
+
+  // Scroll effect for header
+  useEffect(() => {
+    const handleScroll = () => {
+      if (window.scrollY > 50) {
+        setScrolled(true);
+      } else {
+        setScrolled(false);
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   // Load notifications when user is authenticated
   useEffect(() => {
@@ -206,10 +254,10 @@ const Header: React.FC = () => {
       setNotifications(prev =>
         prev.map(n => ({ ...n, status: 'read' }))
       );
-      message.success('All notifications marked as read');
+      message.success(t('header.notifications.allMarkedRead'));
     } catch (error) {
       console.error('Error marking all notifications as read:', error);
-      message.error('Failed to mark all notifications as read');
+      message.error(t('header.notifications.markError'));
     }
   };
 
@@ -263,23 +311,31 @@ const Header: React.FC = () => {
   const menuItems = [
     {
       key: '/properties',
-      icon: <HomeOutlined />,
-      label: <Link to="/properties">Properties</Link>,
+      label: <Link to="/properties" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <Building2 size={16} strokeWidth={2.5} />
+        <span>{t('header.menu.properties')}</span>
+      </Link>,
     },
     {
       key: '/furniture',
-      icon: <HomeOutlined />,
-      label: <Link to="/furniture">Furniture</Link>,
+      label: <Link to="/furniture" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <Sofa size={16} strokeWidth={2.5} />
+        <span>{t('header.menu.furniture')}</span>
+      </Link>,
     },
     {
       key: '/find-agent',
-      icon: <UserOutlined />,
-      label: <Link to="/find-agent">Find Agents</Link>,
+      label: <Link to="/find-agent" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <Briefcase size={16} strokeWidth={2.5} />
+        <span>{t('header.menu.findAgents')}</span>
+      </Link>,
     },
     {
       key: '/blog',
-      icon: <BookOutlined />,
-      label: <Link to="/blog">Blog</Link>,
+      label: <Link to="/blog" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <Newspaper size={16} strokeWidth={2.5} />
+        <span>{t('header.menu.blog')}</span>
+      </Link>,
     },
   ];
 
@@ -335,14 +391,14 @@ const Header: React.FC = () => {
 
   const handleOtpVerified = async () => {
     setOtpOpen(false);
-    message.success('Email verified. You can now log in.');
+    message.success(t('header.messages.emailVerified'));
     setActiveTab('login');
   };
 
   const handleLogin = async (values: any) => {
     const result = await login(values.email, values.password);
     if (result.success) {
-      message.success('Logged in successfully! Welcome back!');
+      message.success(t('header.messages.loginSuccess'));
       closeAuthModal();
       
       // Redirect to appropriate dashboard based on user role
@@ -358,62 +414,180 @@ const Header: React.FC = () => {
         }
       }, 500);
     } else {
-      message.error(result.message || 'Invalid email or password. Please check your credentials or sign up first.');
+      message.error(result.message || t('header.messages.loginError'));
     }
   };
 
   const handleLogout = () => {
     logout();
-    message.success('Logged out successfully!');
+    message.success(t('header.messages.logoutSuccess'));
   };
 
   const handleGoogleSignup = () => {
-    message.info('Google signup functionality will be implemented here');
+    message.info(t('header.messages.googleSignup'));
     // Add Google OAuth integration here
   };
 
   const handleLinkedInSignup = () => {
-    message.info('LinkedIn signup functionality will be implemented here');
+    message.info(t('header.messages.linkedinSignup'));
     // Add LinkedIn OAuth integration here
   };
 
   return (
     <>
-      {/* Unified Navigation Bar */}
+      {/* Logo Animations */}
+      <style>
+        {`
+          @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+          }
+          
+          @keyframes bounce {
+            0%, 100% { transform: scale(1) rotate(0deg); }
+            25% { transform: scale(1.1) rotate(-5deg); }
+            50% { transform: scale(1.05) rotate(0deg); }
+            75% { transform: scale(1.1) rotate(5deg); }
+          }
+          
+          @keyframes shimmer {
+            0% { background-position: -200% center; }
+            100% { background-position: 200% center; }
+          }
+          
+          @keyframes sparkle {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.7; transform: scale(1.2); }
+          }
+          
+          @keyframes wave {
+            0%, 100% { transform: translateX(0px); }
+            25% { transform: translateX(-2px); }
+            75% { transform: translateX(2px); }
+          }
+          
+          .logo-text {
+            animation: float 3s ease-in-out infinite;
+            background: linear-gradient(
+              90deg,
+              #1a237e 0%,
+              #667eea 25%,
+              #1a237e 50%,
+              #667eea 75%,
+              #1a237e 100%
+            );
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: float 3s ease-in-out infinite, shimmer 3s linear infinite;
+          }
+          
+          .logo-icon {
+            animation: bounce 2s ease-in-out infinite;
+          }
+          
+          .logo-tagline {
+            animation: wave 2s ease-in-out infinite;
+          }
+          
+          .logo-stars {
+            animation: sparkle 1.5s ease-in-out infinite;
+          }
+        `}
+      </style>
+      
+      {/* Unified Navigation Bar - Glass Morphism White */}
       <div style={{
-        background: '#fff',
-        borderBottom: '1px solid #e8e8e8',
-        padding: isMobile ? '8px 16px' : '12px 24px',
+        background: scrolled 
+          ? 'rgba(255, 255, 255, 0.7)' 
+          : 'rgba(255, 255, 255, 0.85)',
+        backdropFilter: scrolled ? 'blur(20px) saturate(180%)' : 'blur(10px) saturate(150%)',
+        WebkitBackdropFilter: scrolled ? 'blur(20px) saturate(180%)' : 'blur(10px) saturate(150%)',
+        borderBottom: scrolled 
+          ? '1px solid rgba(0, 0, 0, 0.08)' 
+          : '1px solid rgba(0, 0, 0, 0.05)',
+        padding: isMobile ? '10px 20px' : '16px 32px',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
         width: '100%',
         boxSizing: 'border-box',
-        boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+        boxShadow: scrolled 
+          ? '0 8px 32px rgba(0, 0, 0, 0.12)' 
+          : '0 4px 20px rgba(0, 0, 0, 0.08)',
         position: 'fixed',
         top: 0,
         left: 0,
         right: 0,
-        zIndex: 1000
+        zIndex: 1000,
+        transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)'
       }}>
-        {/* Left - Logo and Text */}
+        {/* Left - Logo and Text with Unique Design */}
         <div style={{ display: 'flex', alignItems: 'center' }}>
-          <Link to="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center' }}>
-            <img 
-              src="/logo-image.png" 
-              alt="SeaHome Net Logo" 
-              style={{ 
-                height: isMobile ? '32px' : '40px', 
-                marginRight: isMobile ? '8px' : '12px' 
-              }}
-            />
-            <span style={{ 
-              color: '#1890ff', 
-              fontSize: isMobile ? '1.2rem' : '1.4rem', 
-              fontWeight: 'bold' 
-            }}>
-              SeaHome Net
-            </span>
+          <Link to="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: isMobile ? '10px' : '14px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <span 
+                  className="logo-text"
+                  style={{ 
+                    fontSize: isMobile ? '1.3rem' : '1.6rem', 
+                    fontWeight: '900',
+                    letterSpacing: isMobile ? '0.5px' : '1px',
+                    color: '#1a237e',
+                    textShadow: '2px 2px 4px rgba(102, 126, 234, 0.2)',
+                    fontFamily: '"Poppins", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+                    lineHeight: 1
+                  }}
+                >
+                  SeaHome
+                </span>
+                <div 
+                  className="logo-icon"
+                  style={{ 
+                    position: 'relative',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                    borderRadius: '10px',
+                    padding: '6px',
+                    boxShadow: '0 4px 15px rgba(102, 126, 234, 0.3)',
+                    border: '1px solid rgba(102, 126, 234, 0.2)'
+                  }}
+                >
+                  <img 
+                    src="/logo-image.png" 
+                    alt="SeaHome Net Logo" 
+                    style={{ 
+                      height: isMobile ? '28px' : '34px',
+                      filter: 'brightness(0) invert(1) drop-shadow(0 2px 4px rgba(102, 126, 234, 0.3))'
+                    }}
+                  />
+                </div>
+              </div>
+              <div 
+                className="logo-tagline"
+                style={{ 
+                  color: '#667eea',
+                  fontSize: isMobile ? '0.65rem' : '0.75rem',
+                  fontWeight: '600',
+                  letterSpacing: isMobile ? '2px' : '3px',
+                  textTransform: 'uppercase',
+                  opacity: 0.85,
+                  fontFamily: '"Roboto", sans-serif',
+                  textShadow: '1px 1px 2px rgba(102, 126, 234, 0.2)',
+                  marginLeft: '2px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '4px'
+                }}
+              >
+                <span className="logo-stars" style={{ color: '#ff6b6b' }}>✦</span>
+                <span>Your Dream Home in Japan</span>
+                <span className="logo-stars" style={{ color: '#ff6b6b' }}>✦</span>
+              </div>
+            </div>
           </Link>
         </div>
 
@@ -425,123 +599,223 @@ const Header: React.FC = () => {
             <>
               <Button
                 type="text"
-                icon={<MenuOutlined />}
+                icon={<MenuIcon size={22} strokeWidth={2.5} color="#1a237e" />}
                 onClick={showMobileMenu}
-                style={{ fontSize: '18px' }}
+                style={{ 
+                  fontSize: '20px',
+                  color: '#1a237e',
+                  background: 'rgba(102, 126, 234, 0.1)',
+                  backdropFilter: 'blur(10px)',
+                  borderRadius: '10px',
+                  padding: '8px 12px',
+                  border: '1px solid rgba(102, 126, 234, 0.2)',
+                  boxShadow: '0 4px 12px rgba(102, 126, 234, 0.15)',
+                  transition: 'all 0.3s ease'
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.background = 'rgba(102, 126, 234, 0.2)';
+                  e.currentTarget.style.transform = 'scale(1.05)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.background = 'rgba(102, 126, 234, 0.1)';
+                  e.currentTarget.style.transform = 'scale(1)';
+                }}
                 aria-label="Open menu"
               />
             </>
           ) : (
             <>
-              {/* Social Media Icons */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              {/* Social Media Dropdown */}
+              <Dropdown
+                overlay={
+                  <Menu>
+                    <Menu.Item 
+                      key="facebook" 
+                      icon={<Facebook size={16} strokeWidth={2} />}
+                      onClick={() => window.open('https://facebook.com', '_blank')}
+                    >
+                      Facebook
+                    </Menu.Item>
+                    <Menu.Item 
+                      key="twitter" 
+                      icon={<Twitter size={16} strokeWidth={2} />}
+                      onClick={() => window.open('https://twitter.com', '_blank')}
+                    >
+                      Twitter
+                    </Menu.Item>
+                    <Menu.Item 
+                      key="instagram" 
+                      icon={<Instagram size={16} strokeWidth={2} />}
+                      onClick={() => window.open('https://instagram.com', '_blank')}
+                    >
+                      Instagram
+                    </Menu.Item>
+                    <Menu.Item 
+                      key="linkedin" 
+                      icon={<Linkedin size={16} strokeWidth={2} />}
+                      onClick={() => window.open('https://linkedin.com', '_blank')}
+                    >
+                      LinkedIn
+                    </Menu.Item>
+                    <Menu.Divider />
+                    <Menu.Item 
+                      key="share" 
+                      icon={<Share2 size={16} strokeWidth={2} />}
+                      onClick={() => {
+                        if (navigator.share) {
+                          navigator.share({
+                            title: 'SeaHome Net',
+                            text: t('header.social.shareText'),
+                            url: window.location.href
+                          });
+                        } else {
+                          navigator.clipboard.writeText(window.location.href);
+                          message.success(t('header.messages.linkCopied'));
+                        }
+                      }}
+                    >
+                      Share this page
+                    </Menu.Item>
+                  </Menu>
+                }
+                placement="bottomRight"
+              >
                 <Button 
                   type="text" 
-                  icon={<FacebookOutlined />} 
-                  size="small"
-                  style={{ color: '#1877f2' }}
-                  onClick={() => window.open('https://facebook.com', '_blank')}
-                />
-                <Button 
-                  type="text" 
-                  icon={<TwitterOutlined />} 
-                  size="small"
-                  style={{ color: '#1da1f2' }}
-                  onClick={() => window.open('https://twitter.com', '_blank')}
-                />
-                <Button 
-                  type="text" 
-                  icon={<InstagramOutlined />} 
-                  size="small"
-                  style={{ color: '#e4405f' }}
-                  onClick={() => window.open('https://instagram.com', '_blank')}
-                />
-                <Button 
-                  type="text" 
-                  icon={<LinkedinOutlined />} 
-                  size="small"
-                  style={{ color: '#0077b5' }}
-                  onClick={() => window.open('https://linkedin.com', '_blank')}
-                />
-                <Divider type="vertical" style={{ margin: '0 4px' }} />
-                <Button 
-                  type="text" 
-                  icon={<ShareAltOutlined />} 
-                  size="small"
-                  style={{ color: '#52c41a' }}
-                  onClick={() => {
-                    if (navigator.share) {
-                      navigator.share({
-                        title: 'SeaHome Net',
-                        text: 'Find your perfect accommodation in Japan with SeaHome Net',
-                        url: window.location.href
-                      });
-                    } else {
-                      navigator.clipboard.writeText(window.location.href);
-                      message.success('Link copied to clipboard!');
-                    }
+                  icon={<Share2 size={18} strokeWidth={2.5} color="#667eea" />} 
+                  size="middle"
+                  style={{ 
+                    borderRadius: '12px', 
+                    width: '42px', 
+                    height: '42px', 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    justifyContent: 'center', 
+                    background: 'rgba(102, 126, 234, 0.1)',
+                    backdropFilter: 'blur(10px)',
+                    border: '1px solid rgba(102, 126, 234, 0.2)',
+                    boxShadow: '0 4px 12px rgba(102, 126, 234, 0.15)',
+                    transition: 'all 0.3s ease'
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.background = 'rgba(102, 126, 234, 0.2)';
+                    e.currentTarget.style.transform = 'translateY(-2px) scale(1.05)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.background = 'rgba(102, 126, 234, 0.1)';
+                    e.currentTarget.style.transform = 'translateY(0) scale(1)';
                   }}
                 />
-              </div>
+              </Dropdown>
 
-              {/* Navigation Menu */}
+              {/* Navigation Menu with Modern Glass Styling */}
+              <style>
+                {`
+                  .modern-nav-menu .ant-menu-item {
+                    color: #1a237e !important;
+                    font-weight: 600;
+                    font-size: 14px;
+                    margin: 0 6px;
+                    padding: 8px 16px;
+                    border-radius: 12px !important;
+                    background: rgba(102, 126, 234, 0.08) !important;
+                    backdrop-filter: blur(10px);
+                    border: 1px solid rgba(102, 126, 234, 0.15) !important;
+                    box-shadow: 0 2px 8px rgba(102, 126, 234, 0.1);
+                    transition: all 0.3s ease !important;
+                    height: auto !important;
+                  }
+                  .modern-nav-menu .ant-menu-item:hover {
+                    background: rgba(102, 126, 234, 0.15) !important;
+                    transform: translateY(-2px);
+                    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.2);
+                    border-color: rgba(102, 126, 234, 0.25) !important;
+                  }
+                  .modern-nav-menu .ant-menu-item-selected {
+                    background: linear-gradient(135deg, rgba(102, 126, 234, 0.2), rgba(118, 75, 162, 0.2)) !important;
+                    color: #667eea !important;
+                    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.25);
+                    border-color: rgba(102, 126, 234, 0.3) !important;
+                  }
+                  .modern-nav-menu .ant-menu-item a {
+                    color: #1a237e !important;
+                    display: flex !important;
+                    align-items: center !important;
+                  }
+                  .modern-nav-menu .ant-menu-item-selected a {
+                    color: #667eea !important;
+                  }
+                  .modern-nav-menu .ant-menu-item svg {
+                    color: #1a237e !important;
+                    stroke: #1a237e !important;
+                  }
+                  .modern-nav-menu .ant-menu-item-selected svg {
+                    color: #667eea !important;
+                    stroke: #667eea !important;
+                  }
+                  .modern-nav-menu::before,
+                  .modern-nav-menu::after {
+                    display: none !important;
+                  }
+                `}
+              </style>
               <Menu
                 mode="horizontal"
                 selectedKeys={[location.pathname]}
                 items={menuItems}
-                style={{ border: 'none', background: 'transparent', fontSize: '12px', display: 'flex', alignItems: 'center' }}
-                className="desktop-navigation-menu"
+                style={{ 
+                  border: 'none', 
+                  background: 'transparent', 
+                  fontSize: '14px', 
+                  display: 'flex', 
+                  alignItems: 'center',
+                  lineHeight: 'normal'
+                }}
+                className="desktop-navigation-menu modern-nav-menu"
               />
 
-              {/* Language Changer */}
-              <Select
-                value={language}
-                onChange={setLanguage}
-                style={{ width: 60, fontSize: '11px' }}
-                size="small"
-                suffixIcon={<GlobalOutlined />}
-                className="desktop-language-select"
-              >
-                <Option value="EN">🇺🇸 EN</Option>
-                <Option value="JP">🇯🇵 JP</Option>
-                <Option value="CN">🇨🇳 CN</Option>
-                <Option value="KR">🇰🇷 KR</Option>
-              </Select>
+              {/* Language Switcher */}
+              <LanguageSwitcher style={{ marginLeft: 8 }} />
 
               {/* Notification Button - Only show for authenticated users */}
               {isAuthenticated && (
                 <Badge 
                   count={notifications.filter(n => n.status === 'unread').length}
                   size="small"
-                  style={{ fontSize: '12px', fontWeight: 'bold' }}
+                  style={{ 
+                    fontSize: '11px', 
+                    fontWeight: 'bold',
+                    background: 'linear-gradient(135deg, #ff6b6b 0%, #ff8e53 100%)',
+                    boxShadow: '0 2px 8px rgba(255, 107, 107, 0.4)'
+                  }}
                 >
                   <Popover
                     content={
                       <div style={{ width: 350, maxHeight: 400, overflow: 'auto' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, paddingBottom: 8, borderBottom: '1px solid #f0f0f0' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                            <Text strong>All Notifications</Text>
+                            <Text strong>{t('header.notifications.title')}</Text>
                             <Badge count={notifications.length} size="small" style={{ backgroundColor: '#1890ff' }} />
                           </div>
                           <div style={{ display: 'flex', gap: 4 }}>
                             <Button type="link" size="small" onClick={loadNotifications} style={{ padding: 0, height: 'auto', fontSize: '11px' }} loading={loadingNotifications}>
-                              Refresh
+                              {t('header.notifications.refresh')}
                             </Button>
                             {notifications.filter(n => n.status === 'unread').length > 0 && (
                               <Button type="link" size="small" onClick={markAllAsRead} style={{ padding: 0, height: 'auto', fontSize: '11px' }}>
-                                Mark all as read
+                                {t('header.notifications.markAllRead')}
                               </Button>
                             )}
                           </div>
                         </div>
                         {loadingNotifications ? (
                           <div style={{ textAlign: 'center', padding: '20px', color: '#999' }}>
-                            <div>Loading notifications...</div>
+                            <div>{t('header.notifications.loading')}</div>
                           </div>
                         ) : notifications.length === 0 ? (
                           <div style={{ textAlign: 'center', padding: '20px', color: '#999' }}>
-                            <BellOutlined style={{ fontSize: 24, marginBottom: 8 }} />
-                            <div>No notifications</div>
+                            <Bell size={24} strokeWidth={2} style={{ marginBottom: 8 }} />
+                            <div>{t('header.notifications.noNotifications')}</div>
                           </div>
                         ) : (
                           <div style={{ maxHeight: '400px', overflow: 'auto' }}>
@@ -589,12 +863,12 @@ const Header: React.FC = () => {
                                           <div style={{ display: 'flex', gap: 4 }}>
                                             {notification.type === 'communication' && (
                                               <Button type="link" size="small" style={{ padding: 0, height: 'auto', fontSize: '11px', color: '#1890ff' }}>
-                                                View Message
+                                                {t('header.notifications.viewMessage')}
                                               </Button>
                                             )}
                                             {notification.type === 'property_request' && (
                                               <Button type="link" size="small" style={{ padding: 0, height: 'auto', fontSize: '11px', color: '#52c41a' }}>
-                                                View Request
+                                                {t('header.notifications.viewRequest')}
                                               </Button>
                                             )}
                                           </div>
@@ -608,7 +882,7 @@ const Header: React.FC = () => {
                             {notifications.length > 10 && (
                               <div style={{ textAlign: 'center', padding: '12px', borderTop: '1px solid #f0f0f0', marginTop: '8px' }}>
                                 <Text type="secondary" style={{ fontSize: '12px' }}>
-                                  Showing all {notifications.length} notifications
+                                  {t('header.notifications.showing', { count: notifications.length })}
                                 </Text>
                               </div>
                             )}
@@ -623,9 +897,29 @@ const Header: React.FC = () => {
                   >
                     <Button 
                       type="text" 
-                      icon={<BellOutlined />} 
+                      icon={<Bell size={20} strokeWidth={2.5} color="#667eea" />} 
                       size="middle"
-                      style={{ borderRadius: 6, width: '40px', height: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#666' }}
+                      style={{ 
+                        borderRadius: '12px', 
+                        width: '42px', 
+                        height: '42px', 
+                        display: 'flex', 
+                        alignItems: 'center', 
+                        justifyContent: 'center', 
+                        background: 'rgba(102, 126, 234, 0.1)',
+                        backdropFilter: 'blur(10px)',
+                        border: '1px solid rgba(102, 126, 234, 0.2)',
+                        boxShadow: '0 4px 12px rgba(102, 126, 234, 0.15)',
+                        transition: 'all 0.3s ease'
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.background = 'rgba(102, 126, 234, 0.2)';
+                        e.currentTarget.style.transform = 'translateY(-2px) scale(1.05) rotate(-10deg)';
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.background = 'rgba(102, 126, 234, 0.1)';
+                        e.currentTarget.style.transform = 'translateY(0) scale(1) rotate(0deg)';
+                      }}
                     />
                   </Popover>
                 </Badge>
@@ -635,67 +929,92 @@ const Header: React.FC = () => {
 
               {/* User Avatar and Menu */}
               {isAuthenticated ? (
-                <Dropdown
+                  <Dropdown
                   overlay={
                     <Menu>
-                      <Menu.Item key="profile" icon={<UserOutlined />}>
+                      <Menu.Item key="profile" icon={<LayoutDashboard size={16} strokeWidth={2} />}>
                         <Link to={
                           user?.role === 'admin' ? '/admin' : 
                           user?.role === 'company' ? '/company-dashboard' : 
                           '/user-dashboard'
-                        }>Dashboard</Link>
+                        }>{t('header.userMenu.dashboard')}</Link>
                       </Menu.Item>
                       {user?.role === 'admin' && (
                         <>
-                          <Menu.Item key="admin-users" icon={<TeamOutlined />}>
-                            <Link to="/admin/users">User Management</Link>
+                          <Menu.Item key="admin-users" icon={<UsersRound size={16} strokeWidth={2} />}>
+                            <Link to="/admin/users">{t('header.userMenu.userManagement')}</Link>
                           </Menu.Item>
-                          <Menu.Item key="admin-support" icon={<MessageOutlined />}>
-                            <Link to="/admin/support-agent">Support Agent</Link>
+                          <Menu.Item key="admin-support" icon={<HeadphonesIcon size={16} strokeWidth={2} />}>
+                            <Link to="/admin/support-agent">{t('header.userMenu.supportAgent')}</Link>
                           </Menu.Item>
-                          <Menu.Item key="admin-analytics" icon={<BarChartOutlined />}>
-                            <Link to="/admin/analytics-financial">Analytics & Financial</Link>
+                          <Menu.Item key="admin-analytics" icon={<TrendingUp size={16} strokeWidth={2} />}>
+                            <Link to="/admin/analytics-financial">{t('header.userMenu.analyticsFinancial')}</Link>
                           </Menu.Item>
-                          <Menu.Item key="admin-inquiries" icon={<FileTextOutlined />}>
-                            <Link to="/admin/apartments-inquiries">Apartment Inquiries</Link>
+                          <Menu.Item key="admin-inquiries" icon={<ClipboardList size={16} strokeWidth={2} />}>
+                            <Link to="/admin/apartments-inquiries">{t('header.userMenu.apartmentInquiries')}</Link>
                           </Menu.Item>
-                          <Menu.Item key="admin-agents" icon={<TeamOutlined />}>
-                            <Link to="/admin/agent-management">Agent Management</Link>
+                          <Menu.Item key="admin-agents" icon={<Users size={16} strokeWidth={2} />}>
+                            <Link to="/admin/agent-management">{t('header.userMenu.agentManagement')}</Link>
                           </Menu.Item>
                         </>
                       )}
-                      <Menu.Item key="settings" icon={<SettingOutlined />}>
-                        <Link to="/settings">Settings</Link>
+                      <Menu.Item key="settings" icon={<Settings size={16} strokeWidth={2} />}>
+                        <Link to="/settings">{t('header.userMenu.settings')}</Link>
                       </Menu.Item>
                       <Menu.Divider />
-                      <Menu.Item key="logout" icon={<LogoutOutlined />} onClick={handleLogout}>
-                        Logout
+                      <Menu.Item key="logout" icon={<LogOut size={16} strokeWidth={2} />} onClick={handleLogout}>
+                        {t('header.userMenu.logout')}
                       </Menu.Item>
                     </Menu>
                   }
                   placement="bottomRight"
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', cursor: 'pointer', padding: '4px 8px', borderRadius: 6, marginLeft: 8 }}>
+                  <div style={{ 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    cursor: 'pointer', 
+                    padding: '6px 12px', 
+                    borderRadius: '12px',
+                    marginLeft: 8,
+                    background: 'rgba(102, 126, 234, 0.1)',
+                    backdropFilter: 'blur(10px)',
+                    border: '1px solid rgba(102, 126, 234, 0.2)',
+                    boxShadow: '0 4px 12px rgba(102, 126, 234, 0.15)',
+                    transition: 'all 0.3s ease'
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.background = 'rgba(102, 126, 234, 0.2)';
+                    e.currentTarget.style.transform = 'translateY(-2px)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.background = 'rgba(102, 126, 234, 0.1)';
+                    e.currentTarget.style.transform = 'translateY(0)';
+                  }}
+                  >
                     <Avatar 
-                      size="small" 
+                      size={32}
                       style={{ 
-                        backgroundColor: user?.role === 'admin' ? '#ff4d4f' : 
-                                       user?.role === 'company' ? '#52c41a' : '#1890ff', 
-                        marginRight: 8 
+                        backgroundColor: user?.role === 'admin' ? '#ff6b6b' : 
+                                       user?.role === 'company' ? '#51cf66' : '#667eea', 
+                        marginRight: 10,
+                        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
+                        border: '2px solid rgba(255, 255, 255, 0.8)',
+                        fontWeight: '700',
+                        color: '#ffffff'
                       }}
                     >
                       {user?.name?.charAt(0)?.toUpperCase() || 'U'}
                     </Avatar>
                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
-                      <Text style={{ fontSize: '12px', color: '#666', lineHeight: '1.2' }}>
+                      <Text style={{ fontSize: '13px', color: '#1a237e', lineHeight: '1.2', fontWeight: '700' }}>
                         {getFirstName(user?.name || '')}
                       </Text>
                       <Text style={{ 
                         fontSize: '10px', 
-                        color: user?.role === 'admin' ? '#ff4d4f' : 
-                               user?.role === 'company' ? '#52c41a' : '#1890ff',
+                        color: '#667eea',
                         fontWeight: 'bold',
-                        textTransform: 'uppercase'
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.5px'
                       }}>
                         {user?.role || 'User'}
                       </Text>
@@ -707,9 +1026,30 @@ const Header: React.FC = () => {
                   type="primary" 
                   size="small"
                   onClick={showAuthModal}
-                  style={{ borderRadius: 6, fontSize: '12px', height: '32px', padding: '0 16px' }}
+                  style={{ 
+                    borderRadius: '12px', 
+                    fontSize: '13px', 
+                    height: '38px', 
+                    padding: '0 20px',
+                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                    border: 'none',
+                    color: '#ffffff',
+                    fontWeight: '700',
+                    boxShadow: '0 4px 15px rgba(102, 126, 234, 0.3)',
+                    transition: 'all 0.3s ease'
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.background = 'linear-gradient(135deg, #5568d3 0%, #6a3f8f 100%)';
+                    e.currentTarget.style.transform = 'translateY(-2px)';
+                    e.currentTarget.style.boxShadow = '0 6px 20px rgba(102, 126, 234, 0.4)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.background = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+                    e.currentTarget.style.transform = 'translateY(0)';
+                    e.currentTarget.style.boxShadow = '0 4px 15px rgba(102, 126, 234, 0.3)';
+                  }}
                 >
-                  Login
+                  {t('header.auth.login')}
                 </Button>
               )}
             </>
@@ -741,21 +1081,9 @@ const Header: React.FC = () => {
         
         {/* Mobile Search Bar removed as requested */}
         
-        {/* Mobile Language */}
-        <div style={{ marginBottom: '16px' }}>
-          <Select
-            value={language}
-            onChange={setLanguage}
-            style={{ width: '100%' }}
-            placeholder="Select Language"
-            suffixIcon={<GlobalOutlined />}
-            size="large"
-          >
-            <Option value="EN">🇺🇸 English</Option>
-            <Option value="JP">🇯🇵 日本語</Option>
-            <Option value="CN">🇨🇳 中文</Option>
-            <Option value="KR">🇰🇷 한국어</Option>
-          </Select>
+        {/* Mobile Language Switcher */}
+        <div style={{ marginBottom: '16px', display: 'flex', justifyContent: 'center' }}>
+          <LanguageSwitcher />
         </div>
         
         {/* Mobile Notifications - Only show for authenticated users */}
@@ -768,19 +1096,19 @@ const Header: React.FC = () => {
               marginBottom: '8px' 
             }}>
               <div style={{ display: 'flex', alignItems: 'center' }}>
-                <BellOutlined style={{ marginRight: '8px', color: '#1890ff' }} />
-                <span style={{ fontWeight: 500 }}>Notifications</span>
+                <Bell size={18} strokeWidth={2.5} style={{ marginRight: '8px', color: '#667eea' }} />
+                <span style={{ fontWeight: 500, color: '#1a237e' }}>{t('header.notifications.title')}</span>
               </div>
               <Badge count={notifications.filter(n => n.status === 'unread').length} size="small" />
             </div>
             
             {loadingNotifications ? (
               <div style={{ textAlign: 'center', padding: '12px', color: '#999', fontSize: '14px' }}>
-                Loading notifications...
+                {t('header.notifications.loading')}
               </div>
             ) : notifications.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '12px', color: '#999', fontSize: '14px' }}>
-                No notifications
+                {t('header.notifications.noNotifications')}
               </div>
             ) : (
               <div style={{ maxHeight: '200px', overflow: 'auto' }}>
@@ -844,7 +1172,7 @@ const Header: React.FC = () => {
                 ))}
                 {notifications.length > 5 && (
                   <div style={{ textAlign: 'center', padding: '8px', color: '#1890ff', fontSize: '12px' }}>
-                    +{notifications.length - 5} more notifications
+                    {t('header.notifications.moreNotifications', { count: notifications.length - 5 })}
                   </div>
                 )}
               </div>
@@ -857,7 +1185,7 @@ const Header: React.FC = () => {
                 onClick={markAllAsRead}
                 style={{ padding: '4px 0', height: 'auto', fontSize: '12px' }}
               >
-                Mark all as read
+                {t('header.notifications.markAllRead')}
               </Button>
             )}
           </div>
@@ -867,7 +1195,7 @@ const Header: React.FC = () => {
         {(!isAuthenticated || user?.role === 'company' || user?.role === 'admin') && (
           <Button type="primary" size="large" style={{ marginBottom: '12px', width: '100%' }}>
             <Link to="/list-property" style={{ color: 'inherit', textDecoration: 'none' }}>
-              List Your Property
+              {t('header.userMenu.listProperty')}
             </Link>
           </Button>
         )}
@@ -886,11 +1214,11 @@ const Header: React.FC = () => {
                 alignItems: 'center', 
                 marginBottom: '8px' 
               }}>
-                <SettingOutlined style={{ marginRight: '8px', color: '#1890ff' }} />
-                <span style={{ fontWeight: 500, color: '#1890ff' }}>Admin Panel</span>
+                <Settings size={18} strokeWidth={2.5} style={{ marginRight: '8px', color: '#1890ff' }} />
+                <span style={{ fontWeight: 500, color: '#1890ff' }}>{t('header.userMenu.adminPanel')}</span>
               </div>
               <div style={{ fontSize: '12px', color: '#666' }}>
-                Access administrative functions
+                {t('header.userMenu.adminPanelDesc')}
               </div>
             </div>
             <Button 
@@ -899,7 +1227,7 @@ const Header: React.FC = () => {
               style={{ width: '100%', marginBottom: '8px' }} 
               onClick={() => { closeMobileMenu(); window.location.href = '/admin/users'; }}
             >
-              User Management
+              {t('header.userMenu.userManagement')}
             </Button>
             <Button 
               type="default" 
@@ -907,7 +1235,7 @@ const Header: React.FC = () => {
               style={{ width: '100%', marginBottom: '8px' }} 
               onClick={() => { closeMobileMenu(); window.location.href = '/admin/support-agent'; }}
             >
-              Support Agent
+              {t('header.userMenu.supportAgent')}
             </Button>
             <Button 
               type="default" 
@@ -915,7 +1243,7 @@ const Header: React.FC = () => {
               style={{ width: '100%', marginBottom: '8px' }} 
               onClick={() => { closeMobileMenu(); window.location.href = '/admin/analytics-financial'; }}
             >
-              Analytics & Financial
+              {t('header.userMenu.analyticsFinancial')}
             </Button>
             <Button 
               type="default" 
@@ -923,7 +1251,7 @@ const Header: React.FC = () => {
               style={{ width: '100%', marginBottom: '8px' }} 
               onClick={() => { closeMobileMenu(); window.location.href = '/admin/apartments-inquiries'; }}
             >
-              Apartment Inquiries
+              {t('header.userMenu.apartmentInquiries')}
             </Button>
             <Button 
               type="default" 
@@ -931,7 +1259,7 @@ const Header: React.FC = () => {
               style={{ width: '100%', marginBottom: '8px' }} 
               onClick={() => { closeMobileMenu(); window.location.href = '/admin/news-blog'; }}
             >
-              News & Blog
+              {t('header.userMenu.newsBlog')}
             </Button>
             <Button 
               type="default" 
@@ -939,7 +1267,7 @@ const Header: React.FC = () => {
               style={{ width: '100%', marginBottom: '12px' }} 
               onClick={() => { closeMobileMenu(); window.location.href = '/marketing'; }}
             >
-              Marketing
+              {t('header.userMenu.marketing')}
             </Button>
           </div>
         )}
@@ -983,20 +1311,20 @@ const Header: React.FC = () => {
                                    user?.role === 'company' ? '/company-dashboard' : 
                                    '/user-dashboard'; 
             }}>
-              My Dashboard
+              {t('header.auth.myDashboard')}
             </Button>
             <Button type="default" size="large" style={{ width: '100%' }} onClick={() => { handleLogout(); closeMobileMenu(); }}>
-              Logout
+              {t('header.auth.logout')}
             </Button>
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             <Button type="default" size="large" style={{ width: '100%' }} onClick={showAuthModal}>
-              Sign Up
+              {t('header.auth.signup')}
             </Button>
             <Link to="/agent-login" style={{ width: '100%' }}>
               <Button type="text" size="large" style={{ width: '100%', color: '#1890ff' }}>
-                Agent Login
+                {t('header.auth.agentLogin')}
               </Button>
             </Link>
           </div>
@@ -1007,8 +1335,8 @@ const Header: React.FC = () => {
       <Modal
         title={
           <div style={{ textAlign: 'center' }}>
-            <h2 style={{ margin: 0, color: '#1890ff', fontSize: isMobile ? '1.4rem' : '1.8rem' }}>Welcome to SeaHome Net</h2>
-            <p style={{ margin: '8px 0 0 0', color: '#666', fontSize: isMobile ? '14px' : '16px' }}>Your journey to finding the perfect home in Japan starts here</p>
+            <h2 style={{ margin: 0, color: '#1890ff', fontSize: isMobile ? '1.4rem' : '1.8rem' }}>{t('header.authModal.title')}</h2>
+            <p style={{ margin: '8px 0 0 0', color: '#666', fontSize: isMobile ? '14px' : '16px' }}>{t('header.authModal.subtitle')}</p>
           </div>
         }
         open={authModalVisible}
@@ -1027,7 +1355,7 @@ const Header: React.FC = () => {
           items={[
             {
               key: 'signup',
-              label: 'Sign Up',
+              label: t('header.authModal.signupTab'),
               children: (
                 <>
                   {/* Social Login Buttons */}
@@ -1054,7 +1382,7 @@ const Header: React.FC = () => {
                         <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
                         <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
                       </svg>
-                      Continue with Google
+                      {t('header.authModal.continueWithGoogle')}
                     </Button>
                     
                     <Button 
@@ -1075,12 +1403,12 @@ const Header: React.FC = () => {
                       <svg width="20" height="20" viewBox="0 0 24 24">
                         <path fill="#0077b5" d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
                       </svg>
-                      Continue with LinkedIn
+                      {t('header.authModal.continueWithLinkedIn')}
                     </Button>
                   </div>
 
                   <Divider style={{ margin: '24px 0' }}>
-                    <span style={{ color: '#666', fontSize: isMobile ? '12px' : '14px' }}>or sign up with email</span>
+                    <span style={{ color: '#666', fontSize: isMobile ? '12px' : '14px' }}>{t('header.authModal.orSignupEmail')}</span>
                   </Divider>
 
                   <Form
@@ -1090,27 +1418,27 @@ const Header: React.FC = () => {
                   >
                     <Form.Item
                       name="fullName"
-                      label="Full Name"
-                      rules={[{ required: true, message: 'Please enter your full name' }]}
+                      label={t('header.authModal.fullName')}
+                      rules={[{ required: true, message: t('header.authModal.enterFullName') }]}
                     >
                       <Input 
-                        prefix={<UserOutlined />} 
-                        placeholder="Enter your full name"
+                        prefix={<User size={16} strokeWidth={2} color="#999" />} 
+                        placeholder={t('header.authModal.fullNamePlaceholder')}
                         size={isMobile ? 'middle' : 'large'}
                       />
                     </Form.Item>
 
                     <Form.Item
                       name="email"
-                      label="Email"
+                      label={t('header.authModal.email')}
                       rules={[
-                        { required: true, message: 'Please enter your email' },
-                        { type: 'email', message: 'Please enter a valid email' }
+                        { required: true, message: t('header.authModal.enterEmail') },
+                        { type: 'email', message: t('header.authModal.validEmail') }
                       ]}
                     >
                       <Input 
-                        prefix={<MailOutlined />} 
-                        placeholder="Enter your email"
+                        prefix={<Mail size={16} strokeWidth={2} color="#999" />} 
+                        placeholder={t('header.authModal.emailPlaceholder')}
                         size={isMobile ? 'middle' : 'large'}
                         id="signup-email"
                       />
@@ -1118,15 +1446,15 @@ const Header: React.FC = () => {
 
                     <Form.Item
                       name="password"
-                      label="Password"
+                      label={t('header.authModal.password')}
                       rules={[
-                        { required: true, message: 'Please enter your password' },
-                        { min: 6, message: 'Password must be at least 6 characters' }
+                        { required: true, message: t('header.authModal.enterPassword') },
+                        { min: 6, message: t('header.authModal.passwordMinLength') }
                       ]}
                     >
                       <Input.Password 
-                        prefix={<LockOutlined />} 
-                        placeholder="Create a password"
+                        prefix={<Lock size={16} strokeWidth={2} color="#999" />} 
+                        placeholder={t('header.authModal.passwordPlaceholder')}
                         size={isMobile ? 'middle' : 'large'}
                         id="signup-password"
                       />
@@ -1134,22 +1462,22 @@ const Header: React.FC = () => {
 
                     <Form.Item
                       name="confirmPassword"
-                      label="Confirm Password"
+                      label={t('header.authModal.confirmPassword')}
                       rules={[
-                        { required: true, message: 'Please confirm your password' },
+                        { required: true, message: t('header.authModal.confirmPasswordRequired') },
                         ({ getFieldValue }) => ({
                           validator(_, value) {
                             if (!value || getFieldValue('password') === value) {
                               return Promise.resolve();
                             }
-                            return Promise.reject(new Error('Passwords do not match'));
+                            return Promise.reject(new Error(t('header.authModal.passwordsNotMatch')));
                           },
                         }),
                       ]}
                     >
                       <Input.Password 
-                        prefix={<LockOutlined />} 
-                        placeholder="Confirm your password"
+                        prefix={<Lock size={16} strokeWidth={2} color="#999" />} 
+                        placeholder={t('header.authModal.confirmPasswordPlaceholder')}
                         size={isMobile ? 'middle' : 'large'}
                         id="signup-confirm-password"
                       />
@@ -1161,20 +1489,21 @@ const Header: React.FC = () => {
                       rules={[
                         {
                           validator: (_, value) =>
-                            value ? Promise.resolve() : Promise.reject(new Error('You must agree to the Terms and Privacy Policy')),
+                            value ? Promise.resolve() : Promise.reject(new Error(t('header.authModal.mustAgree'))),
                         },
                       ]}
                     >
                       <Checkbox>
-                        I agree to the{' '}
-                        <a href="/terms" target="_blank" rel="noopener noreferrer">Terms and Conditions</a>{' '}and{' '}
-                        <a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
+                        {t('header.authModal.agreement', { 
+                          terms: <a href="/terms" target="_blank" rel="noopener noreferrer">{t('header.authModal.terms')}</a>,
+                          privacy: <a href="/privacy" target="_blank" rel="noopener noreferrer">{t('header.authModal.privacy')}</a>
+                        })}
                       </Checkbox>
                     </Form.Item>
 
                     <Form.Item>
                       <Button type="primary" htmlType="submit" size={isMobile ? 'middle' : 'large'} block>
-                        Create Account
+                        {t('header.authModal.createAccount')}
                       </Button>
                     </Form.Item>
                   </Form>
@@ -1183,7 +1512,7 @@ const Header: React.FC = () => {
             },
             {
               key: 'login',
-              label: 'Login',
+              label: t('header.authModal.loginTab'),
               children: (
                 <>
                   {/* Social Login Buttons */}
@@ -1210,7 +1539,7 @@ const Header: React.FC = () => {
                         <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
                         <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
                       </svg>
-                      Continue with Google
+                      {t('header.authModal.continueWithGoogle')}
                     </Button>
                     
                     <Button 
@@ -1231,12 +1560,12 @@ const Header: React.FC = () => {
                       <svg width="20" height="20" viewBox="0 0 24 24">
                         <path fill="#0077b5" d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
                       </svg>
-                      Continue with LinkedIn
+                      {t('header.authModal.continueWithLinkedIn')}
                     </Button>
                   </div>
 
                   <Divider style={{ margin: '24px 0' }}>
-                    <span style={{ color: '#666', fontSize: isMobile ? '12px' : '14px' }}>or login with email</span>
+                    <span style={{ color: '#666', fontSize: isMobile ? '12px' : '14px' }}>{t('header.authModal.orLoginEmail')}</span>
                   </Divider>
 
                   <Form
@@ -1246,15 +1575,15 @@ const Header: React.FC = () => {
                   >
                     <Form.Item
                       name="email"
-                      label="Email"
+                      label={t('header.authModal.email')}
                       rules={[
-                        { required: true, message: 'Please enter your email' },
-                        { type: 'email', message: 'Please enter a valid email' }
+                        { required: true, message: t('header.authModal.enterEmail') },
+                        { type: 'email', message: t('header.authModal.validEmail') }
                       ]}
                     >
                       <Input 
-                        prefix={<MailOutlined />} 
-                        placeholder="Enter your email"
+                        prefix={<Mail size={16} strokeWidth={2} color="#999" />} 
+                        placeholder={t('header.authModal.loginEmailPlaceholder')}
                         size={isMobile ? 'middle' : 'large'}
                         id="login-email"
                       />
@@ -1262,12 +1591,12 @@ const Header: React.FC = () => {
 
                     <Form.Item
                       name="password"
-                      label="Password"
-                      rules={[{ required: true, message: 'Please enter your password' }]}
+                      label={t('header.authModal.password')}
+                      rules={[{ required: true, message: t('header.authModal.enterPassword') }]}
                     >
                       <Input.Password 
-                        prefix={<LockOutlined />} 
-                        placeholder="Enter your password"
+                        prefix={<Lock size={16} strokeWidth={2} color="#999" />} 
+                        placeholder={t('header.authModal.loginPasswordPlaceholder')}
                         size={isMobile ? 'middle' : 'large'}
                         id="login-password"
                       />
@@ -1275,7 +1604,7 @@ const Header: React.FC = () => {
 
                     <Form.Item>
                       <Button type="primary" htmlType="submit" size={isMobile ? 'middle' : 'large'} block>
-                        Login
+                        {t('header.auth.login')}
                       </Button>
                     </Form.Item>
 
@@ -1284,7 +1613,7 @@ const Header: React.FC = () => {
                         onClick={showPasswordReset}
                         style={{ color: '#1890ff', cursor: 'pointer' }}
                       >
-                        Forgot your password?
+                        {t('header.authModal.forgotPassword')}
                       </a>
                     </div>
                   </Form>
@@ -1305,9 +1634,10 @@ const Header: React.FC = () => {
 
         <div style={{ textAlign: 'center', marginTop: 20, paddingTop: 20, borderTop: '1px solid #f0f0f0' }}>
           <p style={{ margin: 0, color: '#666', fontSize: isMobile ? '12px' : '14px' }}>
-            By continuing, you agree to our{' '}
-            <a href="#" style={{ color: '#1890ff' }}>Terms of Service</a> and{' '}
-            <a href="#" style={{ color: '#1890ff' }}>Privacy Policy</a>
+            {t('header.authModal.termsFooter', {
+              terms: <a href="#" style={{ color: '#1890ff' }}>{t('header.authModal.termsOfService')}</a>,
+              privacy: <a href="#" style={{ color: '#1890ff' }}>{t('header.authModal.privacyPolicy')}</a>
+            })}
           </p>
         </div>
       </Modal>
@@ -1319,7 +1649,7 @@ const Header: React.FC = () => {
       
       {/* Spacer to push content below fixed header */}
       <div style={{ 
-        height: isMobile ? '56px' : '64px', // Match the header height
+        height: isMobile ? '66px' : '76px', // Match the new header height
         width: '100%'
       }} />
     </>

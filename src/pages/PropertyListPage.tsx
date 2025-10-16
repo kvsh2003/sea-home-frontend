@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { 
   Typography, 
   Row, 
@@ -24,6 +25,7 @@ const { Title, Text } = Typography;
 const { Option } = Select;
 
 const PropertyListPage: React.FC = () => {
+  const { t } = useTranslation();
   const [filters, setFilters] = useState<SearchFilters>({});
   const [allProperties, setAllProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
@@ -88,12 +90,12 @@ const PropertyListPage: React.FC = () => {
       }
     } catch (error) {
       console.error('Error fetching apartments:', error);
-      message.error('Failed to fetch apartments');
+      message.error(t('propertyList.fetchError'));
       setAllProperties([]);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   // Function to refresh apartments
   const handleRefresh = useCallback(async () => {
@@ -114,7 +116,7 @@ const PropertyListPage: React.FC = () => {
         console.log('🆕 PropertyListPage: Received new apartment notification:', event.data.apartmentData);
         // Refresh the properties list to show the new apartment
         fetchApartments();
-        message.success('New property added! Refreshing the list...');
+        message.success(t('propertyList.newPropertyAdded'));
       }
     };
 
@@ -308,10 +310,10 @@ const PropertyListPage: React.FC = () => {
         <Row justify="space-between" align="middle" style={{ marginBottom: 24 }}>
           <Col>
             <Title level={2} className="section-title" style={{ margin: 0 }}>
-              Available Properties
+              {t('propertyList.title')}
             </Title>
             <Text className="section-subtitle">
-              Browse through our real properties in Japan
+              {t('propertyList.subtitle')}
             </Text>
           </Col>
           <Col>
@@ -322,7 +324,7 @@ const PropertyListPage: React.FC = () => {
               loading={refreshing}
               size="large"
             >
-              Refresh Properties
+              {t('propertyList.refresh')}
             </Button>
           </Col>
         </Row>
@@ -331,7 +333,7 @@ const PropertyListPage: React.FC = () => {
           {/* Filters Sidebar */}
           <Col xs={24} md={8} lg={6}>
             <Card 
-              title={<><FilterOutlined /> Filters</>} 
+              title={<><FilterOutlined /> {t('propertyList.filters.title')}</>} 
               className="properties-filters"
               style={{ position: 'sticky', top: 100 }}
             >
@@ -557,7 +559,7 @@ const PropertyListPage: React.FC = () => {
                 </div>
 
                 <Button onClick={clearFilters} style={{ width: '100%' }}>
-                  Clear All Filters
+                  {t('propertyList.filters.clearAll')}
                 </Button>
               </Space>
             </Card>
@@ -610,12 +612,12 @@ const PropertyListPage: React.FC = () => {
               </Row>
             ) : (
               <Empty
-                description={allProperties.length === 0 ? "No properties available in database." : "No properties found matching your criteria"}
+                description={allProperties.length === 0 ? t('propertyList.loading') : t('propertyList.noProperties')}
                 style={{ padding: '60px 0' }}
               >
                 {allProperties.length === 0 ? null : (
                   <Button type="primary" onClick={clearFilters}>
-                    Clear Filters
+                    {t('propertyList.tryAdjusting')}
                   </Button>
                 )}
               </Empty>

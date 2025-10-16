@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Row, Col, Typography, Space, Divider } from 'antd';
 import { 
   HomeOutlined, 
@@ -15,6 +16,8 @@ import { Link } from 'react-router-dom';
 const { Title, Text } = Typography;
 
 const Footer: React.FC = () => {
+  const { t } = useTranslation();
+  
   return (
     <footer style={{ 
       background: 'linear-gradient(135deg, #2c3e50 0%, #34495e 100%)',
@@ -27,11 +30,10 @@ const Footer: React.FC = () => {
           <Col xs={24} sm={12} lg={6}>
             <div style={{ marginBottom: 24 }}>
               <Title level={4} style={{ color: 'white', marginBottom: 16 }}>
-                SeaHome Net
+                {t('footer.companyName')}
               </Title>
               <Text style={{ color: 'rgba(255,255,255,0.8)', lineHeight: 1.6 }}>
-                Your trusted partner for finding the perfect accommodation in Japan. 
-                We specialize in helping foreigners navigate the Japanese real estate market.
+                {t('footer.companyDescription')}
               </Text>
             </div>
             
@@ -54,24 +56,24 @@ const Footer: React.FC = () => {
           {/* Quick Links */}
           <Col xs={24} sm={12} lg={6}>
             <Title level={4} style={{ color: 'white', marginBottom: 16 }}>
-              Quick Links
+              {t('footer.quickLinks')}
             </Title>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <Link to="/" style={{ color: 'rgba(255,255,255,0.8)', textDecoration: 'none' }}>
                 <HomeOutlined style={{ marginRight: 8 }} />
-                Home
+                {t('footer.home')}
               </Link>
               <Link to="/properties" style={{ color: 'rgba(255,255,255,0.8)', textDecoration: 'none' }}>
-                Properties
+                {t('footer.properties')}
               </Link>
               <Link to="/find-agent" style={{ color: 'rgba(255,255,255,0.8)', textDecoration: 'none' }}>
-                Find Agent
+                {t('footer.findAgent')}
               </Link>
               <Link to="/furniture" style={{ color: 'rgba(255,255,255,0.8)', textDecoration: 'none' }}>
-                Furniture
+                {t('footer.furniture')}
               </Link>
               <Link to="/blog" style={{ color: 'rgba(255,255,255,0.8)', textDecoration: 'none' }}>
-                Blog
+                {t('footer.blog')}
               </Link>
             </div>
           </Col>
@@ -79,23 +81,23 @@ const Footer: React.FC = () => {
           {/* Services */}
           <Col xs={24} sm={12} lg={6}>
             <Title level={4} style={{ color: 'white', marginBottom: 16 }}>
-              Services
+              {t('footer.services')}
             </Title>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <Text style={{ color: 'rgba(255,255,255,0.8)' }}>
-                Apartment Rentals
+                {t('footer.apartmentRentals')}
               </Text>
               <Text style={{ color: 'rgba(255,255,255,0.8)' }}>
-                Student Housing
+                {t('footer.studentHousing')}
               </Text>
               <Text style={{ color: 'rgba(255,255,255,0.8)' }}>
-                Furniture Rental
+                {t('footer.furnitureRental')}
               </Text>
               <Text style={{ color: 'rgba(255,255,255,0.8)' }}>
-                Real Estate Consultation
+                {t('footer.realEstateConsultation')}
               </Text>
               <Text style={{ color: 'rgba(255,255,255,0.8)' }}>
-                Legal Support
+                {t('footer.legalSupport')}
               </Text>
             </div>
           </Col>
@@ -103,7 +105,7 @@ const Footer: React.FC = () => {
           {/* Contact Info */}
           <Col xs={24} sm={12} lg={6}>
             <Title level={4} style={{ color: 'white', marginBottom: 16 }}>
-              Contact Us
+              {t('footer.contactUs')}
             </Title>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <div style={{ display: 'flex', alignItems: 'center' }}>
@@ -134,19 +136,19 @@ const Footer: React.FC = () => {
         <Row justify="space-between" align="middle">
           <Col xs={24} sm={12}>
             <Text style={{ color: 'rgba(255,255,255,0.6)', fontSize: '0.9rem' }}>
-              © 2024 SeaHome Net. All rights reserved.
+              {t('footer.copyright')}
             </Text>
           </Col>
           <Col xs={24} sm={12}>
             <div style={{ display: 'flex', gap: 16, justifyContent: 'flex-end' }}>
               <Link to="/privacy" style={{ color: 'rgba(255,255,255,0.6)', textDecoration: 'none', fontSize: '0.9rem' }}>
-                Privacy Policy
+                {t('footer.privacyPolicy')}
               </Link>
               <Link to="/terms" style={{ color: 'rgba(255,255,255,0.6)', textDecoration: 'none', fontSize: '0.9rem' }}>
-                Terms of Service
+                {t('footer.termsOfService')}
               </Link>
               <Link to="/contact" style={{ color: 'rgba(255,255,255,0.6)', textDecoration: 'none', fontSize: '0.9rem' }}>
-                Contact
+                {t('footer.contact')}
               </Link>
             </div>
           </Col>

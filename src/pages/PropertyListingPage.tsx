@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { 
   Layout, 
   Card, 
@@ -110,6 +111,7 @@ interface PropertyInfo {
 }
 
 const PropertyListingPage: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const skipCompanyRegistration = searchParams.get('skipCompany') === 'true';

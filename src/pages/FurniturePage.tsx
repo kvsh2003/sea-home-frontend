@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { 
   Typography, 
   Row, 
@@ -40,6 +41,7 @@ const { Option } = Select;
 const { Search } = Input;
 
 const FurniturePage: React.FC = () => {
+  const { t } = useTranslation();
   const [furniture, setFurniture] = useState<Furniture[]>([]);
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState('all');
@@ -65,7 +67,7 @@ const FurniturePage: React.FC = () => {
   useEffect(() => {
     const handleNewFurniture = (event: MessageEvent) => {
       if (event.data.type === 'NEW_FURNITURE_ADDED') {
-        message.success('New furniture added! Refreshing list...');
+        message.success(t('furniturePage.newFurnitureAdded'));
         loadFurniture();
       }
     };
@@ -75,7 +77,7 @@ const FurniturePage: React.FC = () => {
       const newFurniture = localStorage.getItem('newFurniture');
       if (newFurniture) {
         localStorage.removeItem('newFurniture');
-        message.success('New furniture detected! Refreshing list...');
+        message.success(t('furniturePage.newFurnitureDetected'));
         loadFurniture();
       }
     };
@@ -118,7 +120,7 @@ const FurniturePage: React.FC = () => {
         total: response.pagination.total
       }));
     } catch (error: any) {
-      message.error('Failed to load furniture');
+      message.error(t('furniturePage.loadError'));
       console.error('Error loading furniture:', error);
     } finally {
       setLoading(false);
@@ -143,11 +145,11 @@ const FurniturePage: React.FC = () => {
         email: product.vendor?.email || ''
       }
     });
-    message.success(`${product.name} added to cart!`);
+    message.success(t('furniturePage.addedToCart', { name: product.name }));
   };
 
   const handleAddToWishlist = (product: Furniture) => {
-    message.success(`${product.name} added to wishlist!`);
+    message.success(t('furniturePage.addedToWishlist', { name: product.name }));
   };
 
   const tabItems = [

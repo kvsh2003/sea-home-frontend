@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Typography,
@@ -24,6 +25,7 @@ import { useAuth } from '../contexts/AuthContext';
 const { Title, Text, Paragraph } = Typography;
 
 const FurnitureVendorLogin: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { login, isAuthenticated: isFurnitureVendorAuthenticated } = useFurnitureVendorAuth();
   const { isAuthenticated: isAdminAuthenticated, user } = useAuth();
@@ -43,10 +45,10 @@ const FurnitureVendorLogin: React.FC = () => {
     try {
       setLoading(true);
       await login(values.email, values.password);
-      message.success('Login successful!');
+      message.success(t('furnitureVendorLogin.loginSuccess'));
       navigate('/furniture-vendor/dashboard');
     } catch (error: any) {
-      message.error(error.response?.data?.message || 'Login failed. Please try again.');
+      message.error(error.response?.data?.message || t('furnitureVendorLogin.loginFailed'));
     } finally {
       setLoading(false);
     }
@@ -71,7 +73,7 @@ const FurnitureVendorLogin: React.FC = () => {
           }}>
             <ShoppingOutlined style={{ fontSize: '80px', marginBottom: '24px' }} />
             <Title level={1} style={{ color: 'white', marginBottom: '16px' }}>
-              Furniture Vendor Portal
+              {t('furnitureVendorLogin.title')}
             </Title>
             <Paragraph style={{ 
               color: 'rgba(255, 255, 255, 0.9)', 
@@ -79,33 +81,33 @@ const FurnitureVendorLogin: React.FC = () => {
               marginBottom: '32px',
               lineHeight: 1.6
             }}>
-              Manage your furniture inventory, track sales, and grow your business with SeaHome Net's comprehensive vendor platform.
+              {t('furnitureVendorLogin.subtitle')}
             </Paragraph>
             
             <div style={{ textAlign: 'left', maxWidth: '400px', margin: '0 auto' }}>
               <Space direction="vertical" size="large" style={{ width: '100%' }}>
                 <div>
                   <Title level={4} style={{ color: 'white', margin: 0 }}>
-                    📊 Dashboard Analytics
+                    📊 {t('furnitureVendorLogin.features.analytics')}
                   </Title>
                   <Text style={{ color: 'rgba(255, 255, 255, 0.8)' }}>
-                    Track your sales, inventory, and performance metrics
+                    {t('furnitureVendorLogin.features.analyticsDesc')}
                   </Text>
                 </div>
                 <div>
                   <Title level={4} style={{ color: 'white', margin: 0 }}>
-                    🛍️ Product Management
+                    🛍️ {t('furnitureVendorLogin.features.management')}
                   </Title>
                   <Text style={{ color: 'rgba(255, 255, 255, 0.8)' }}>
-                    Easy-to-use tools for adding and managing furniture products
+                    {t('furnitureVendorLogin.features.managementDesc')}
                   </Text>
                 </div>
                 <div>
                   <Title level={4} style={{ color: 'white', margin: 0 }}>
-                    💰 Revenue Tracking
+                    💰 {t('furnitureVendorLogin.features.orders')}
                   </Title>
                   <Text style={{ color: 'rgba(255, 255, 255, 0.8)' }}>
-                    Monitor your earnings and commission payments
+                    {t('furnitureVendorLogin.features.ordersDesc')}
                   </Text>
                 </div>
               </Space>
@@ -130,10 +132,10 @@ const FurnitureVendorLogin: React.FC = () => {
             <div style={{ textAlign: 'center', marginBottom: '32px' }}>
               <LoginOutlined style={{ fontSize: '48px', color: '#1890ff', marginBottom: '16px' }} />
               <Title level={2} style={{ margin: 0, color: '#262626' }}>
-                Vendor Login
+                {t('furnitureVendorLogin.title')}
               </Title>
               <Text type="secondary" style={{ fontSize: '16px' }}>
-                Access your furniture vendor dashboard
+                {t('furnitureVendorLogin.subtitle')}
               </Text>
             </div>
 
@@ -146,10 +148,10 @@ const FurnitureVendorLogin: React.FC = () => {
             >
               <Form.Item
                 name="email"
-                label="Email Address"
+                label={t('furnitureVendorLogin.email')}
                 rules={[
-                  { required: true, message: 'Please enter your email' },
-                  { type: 'email', message: 'Please enter a valid email' }
+                  { required: true, message: t('furnitureVendorLogin.enterEmail') },
+                  { type: 'email', message: t('furnitureVendorLogin.validEmail') }
                 ]}
               >
                 <Input
@@ -162,12 +164,12 @@ const FurnitureVendorLogin: React.FC = () => {
 
               <Form.Item
                 name="password"
-                label="Password"
-                rules={[{ required: true, message: 'Please enter your password' }]}
+                label={t('furnitureVendorLogin.password')}
+                rules={[{ required: true, message: t('furnitureVendorLogin.enterPassword') }]}
               >
                 <Input.Password
                   prefix={<LockOutlined />}
-                  placeholder="Enter your password"
+                  placeholder={t('furnitureVendorLogin.password')}
                   size="large"
                   style={{ borderRadius: '8px' }}
                 />
@@ -190,27 +192,27 @@ const FurnitureVendorLogin: React.FC = () => {
                   }}
                   icon={<LoginOutlined />}
                 >
-                  Sign In to Dashboard
+                  {t('furnitureVendorLogin.signIn')}
                 </Button>
               </Form.Item>
             </Form>
 
             <Divider style={{ margin: '24px 0' }}>
-              <Text type="secondary">New Vendor?</Text>
+              <Text type="secondary">{t('furnitureVendorLogin.noAccount')}</Text>
             </Divider>
 
             <div style={{ textAlign: 'center' }}>
               <Text type="secondary" style={{ marginRight: '8px' }}>
-                Don't have an account?
+                {t('furnitureVendorLogin.noAccount')}
               </Text>
               <Link to="/furniture-vendor/register" style={{ fontWeight: 'bold' }}>
-                Register as Vendor
+                {t('furnitureVendorLogin.registerHere')}
               </Link>
             </div>
 
             <div style={{ textAlign: 'center', marginTop: '16px' }}>
               <Link to="/" style={{ color: '#1890ff' }}>
-                ← Back to Homepage
+                ← {t('hero.title', 'Back to Homepage')}
               </Link>
             </div>
           </Card>

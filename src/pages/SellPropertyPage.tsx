@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Typography,
   Row,
@@ -35,6 +36,7 @@ const { TextArea } = Input;
 const { Panel } = Collapse;
 
 const SellPropertyPage: React.FC = () => {
+  const { t } = useTranslation();
   const [submitting, setSubmitting] = useState(false);
   const [photoFiles, setPhotoFiles] = useState<UploadFile[]>([]);
 
@@ -48,9 +50,9 @@ const SellPropertyPage: React.FC = () => {
     try {
       // TODO: Integrate backend API for lead capture
       console.log('Sell request:', values);
-      message.success('Thank you! Our team will contact you shortly.');
+      message.success(t('sellProperty.form.submitSuccess'));
     } catch (err) {
-      message.error('Submission failed. Please try again.');
+      message.error(t('sellProperty.form.submitError'));
     } finally {
       setSubmitting(false);
     }
@@ -67,17 +69,15 @@ const SellPropertyPage: React.FC = () => {
         }}
       >
         <div className="page-container">
-          <Title style={{ color: 'white', marginBottom: 8 }}>Sell Your Property with Us</Title>
+          <Title style={{ color: 'white', marginBottom: 8 }}>{t('sellProperty.title')}</Title>
           <Paragraph style={{ color: 'rgba(255,255,255,0.9)', maxWidth: 900 }}>
-            We become your dedicated management and real estate company. We market your apartment, manage
-            tenants and operations, and coordinate a trusted third‑party guarantee company on your behalf.
-            Our goal is simple: secure the best customer, protect your asset, and maximize returns—hassle free.
+            {t('sellProperty.subtitle')}
           </Paragraph>
           <Space size={[12, 12]} wrap>
-            <Tag color="gold">Full-Service Management</Tag>
-            <Tag color="blue">Tenant Screening</Tag>
-            <Tag color="green">Guarantee Company Arranged</Tag>
-            <Tag color="purple">Trusted Repairs & Maintenance</Tag>
+            <Tag color="gold">{t('sellProperty.tags.management')}</Tag>
+            <Tag color="blue">{t('sellProperty.tags.screening')}</Tag>
+            <Tag color="green">{t('sellProperty.tags.guarantee')}</Tag>
+            <Tag color="purple">{t('sellProperty.tags.repairs')}</Tag>
           </Space>
         </div>
       </div>
@@ -90,9 +90,9 @@ const SellPropertyPage: React.FC = () => {
               <Space align="start">
                 <HomeOutlined style={{ fontSize: 28, color: '#0ea5e9' }} />
                 <div>
-                  <Title level={4} style={{ marginBottom: 8 }}>End‑to‑End Management</Title>
+                  <Title level={4} style={{ marginBottom: 8 }}>{t('sellProperty.valueProp1.title')}</Title>
                   <Paragraph style={{ marginBottom: 0, color: '#475569' }}>
-                    Marketing, viewings, contract, key handover, rent collection, inspections, and more.
+                    {t('sellProperty.valueProp1.description')}
                   </Paragraph>
                 </div>
               </Space>
@@ -103,9 +103,9 @@ const SellPropertyPage: React.FC = () => {
               <Space align="start">
                 <FileProtectOutlined style={{ fontSize: 28, color: '#22c55e' }} />
                 <div>
-                  <Title level={4} style={{ marginBottom: 8 }}>Guarantee Company Setup</Title>
+                  <Title level={4} style={{ marginBottom: 8 }}>{t('sellProperty.valueProp2.title')}</Title>
                   <Paragraph style={{ marginBottom: 0, color: '#475569' }}>
-                    We coordinate a reliable third‑party guarantor to safeguard rent and obligations.
+                    {t('sellProperty.valueProp2.description')}
                   </Paragraph>
                 </div>
               </Space>
@@ -116,9 +116,9 @@ const SellPropertyPage: React.FC = () => {
               <Space align="start">
                 <TeamOutlined style={{ fontSize: 28, color: '#8b5cf6' }} />
                 <div>
-                  <Title level={4} style={{ marginBottom: 8 }}>Top‑Quality Tenants</Title>
+                  <Title level={4} style={{ marginBottom: 8 }}>{t('sellProperty.valueProp3.title')}</Title>
                   <Paragraph style={{ marginBottom: 0, color: '#475569' }}>
-                    Multilingual screening, corporate clients, and relocation partners for the best fit.
+                    {t('sellProperty.valueProp3.description')}
                   </Paragraph>
                 </div>
               </Space>
@@ -132,33 +132,33 @@ const SellPropertyPage: React.FC = () => {
         <div className="page-container" style={{ padding: '40px 0' }}>
           <Row gutter={[24, 24]} align="middle">
             <Col xs={24} md={14}>
-              <Title level={3} style={{ marginBottom: 16 }}>How It Works</Title>
+              <Title level={3} style={{ marginBottom: 16 }}>{t('sellProperty.howItWorks.title')}</Title>
               <Steps
                 direction="vertical"
                 items={[
-                  { title: 'Consultation', description: 'We assess your property and goals' },
-                  { title: 'Management & Guarantee', description: 'We sign management, arrange guarantor' },
-                  { title: 'Marketing & Viewings', description: 'Listings, campaigns, and in‑person tours' },
-                  { title: 'Tenant Selection', description: 'Screening, contract, and move‑in logistics' },
-                  { title: 'Ongoing Care', description: 'Rent collection, maintenance, and reporting' }
+                  { title: t('sellProperty.howItWorks.step1.title'), description: t('sellProperty.howItWorks.step1.description') },
+                  { title: t('sellProperty.howItWorks.step2.title'), description: t('sellProperty.howItWorks.step2.description') },
+                  { title: t('sellProperty.howItWorks.step3.title'), description: t('sellProperty.howItWorks.step3.description') },
+                  { title: t('sellProperty.howItWorks.step4.title'), description: t('sellProperty.howItWorks.step4.description') },
+                  { title: t('sellProperty.howItWorks.step5.title'), description: t('sellProperty.howItWorks.step5.description') }
                 ]}
               />
             </Col>
             <Col xs={24} md={10}>
               <Card style={{ borderRadius: 16, border: 'none', boxShadow: '0 8px 24px rgba(0,0,0,0.08)' }}>
-                <Title level={4} style={{ marginBottom: 16 }}>Performance at a Glance</Title>
+                <Title level={4} style={{ marginBottom: 16 }}>{t('sellProperty.performance.title')}</Title>
                 <Row gutter={[16, 16]}>
                   <Col span={12}>
-                    <Statistic title="Avg. Days to Let" value={14} suffix="days" />
+                    <Statistic title={t('sellProperty.performance.avgDays')} value={14} suffix={t('sellProperty.performance.days')} />
                   </Col>
                   <Col span={12}>
-                    <Statistic title="Occupancy" value={97} suffix="%" />
+                    <Statistic title={t('sellProperty.performance.occupancy')} value={97} suffix="%" />
                   </Col>
                   <Col span={12}>
-                    <Statistic title="Owner Satisfaction" value={98} suffix="%" />
+                    <Statistic title={t('sellProperty.performance.satisfaction')} value={98} suffix="%" />
                   </Col>
                   <Col span={12}>
-                    <Statistic title="Cities Covered" value={20} />
+                    <Statistic title={t('sellProperty.performance.cities')} value={20} />
                   </Col>
                 </Row>
               </Card>
@@ -172,60 +172,60 @@ const SellPropertyPage: React.FC = () => {
         <Row gutter={[24, 24]}>
           <Col xs={24} md={14}>
             <Card style={{ borderRadius: 16, border: 'none', boxShadow: '0 8px 24px rgba(0,0,0,0.08)' }}>
-              <Title level={3} style={{ marginBottom: 8 }}>Get Your Free Management Proposal</Title>
+              <Title level={3} style={{ marginBottom: 8 }}>{t('sellProperty.form.title')}</Title>
               <Paragraph style={{ color: '#475569', marginBottom: 24 }}>
-                Share a few details and our team will prepare a tailored plan to manage and market your property.
+                {t('sellProperty.form.subtitle')}
               </Paragraph>
               <Form layout="vertical" onFinish={handleSubmit} disabled={submitting}>
                 <Row gutter={16}>
                   <Col xs={24} md={12}>
-                    <Form.Item name="name" label="Your Name" rules={[{ required: true, message: 'Please enter your name' }]}>
+                    <Form.Item name="name" label={t('sellProperty.form.yourName')} rules={[{ required: true, message: t('sellProperty.form.enterName') }]}>
                       <Input size="large" placeholder="John Doe" />
                     </Form.Item>
                   </Col>
                   <Col xs={24} md={12}>
-                    <Form.Item name="email" label="Email" rules={[{ required: true, type: 'email', message: 'Enter a valid email' }]}>
+                    <Form.Item name="email" label={t('sellProperty.form.email')} rules={[{ required: true, type: 'email', message: t('sellProperty.form.enterEmail') }]}>
                       <Input size="large" placeholder="you@example.com" />
                     </Form.Item>
                   </Col>
                 </Row>
                 <Row gutter={16}>
                   <Col xs={24} md={12}>
-                    <Form.Item name="phone" label="Phone">
+                    <Form.Item name="phone" label={t('sellProperty.form.phone')}>
                       <Input size="large" placeholder="+81-3-1234-5678" />
                     </Form.Item>
                   </Col>
                   <Col xs={24} md={12}>
-                    <Form.Item name="city" label="City/Area" rules={[{ required: true, message: 'Enter a city or area' }]}>
+                    <Form.Item name="city" label={t('sellProperty.form.cityArea')} rules={[{ required: true, message: t('sellProperty.form.enterCity') }]}>
                       <Input size="large" placeholder="Tokyo, Osaka, Yokohama..." />
                     </Form.Item>
                   </Col>
                 </Row>
                 <Row gutter={16}>
                   <Col xs={24} md={12}>
-                    <Form.Item name="propertyType" label="Property Type" rules={[{ required: true }]}>
-                      <Select size="large" placeholder="Select">
-                        <Select.Option value="apartment">Apartment</Select.Option>
+                    <Form.Item name="propertyType" label={t('sellProperty.form.propertyType')} rules={[{ required: true }]}>
+                      <Select size="large" placeholder={t('sellProperty.form.selectPropertyType')}>
+                        <Select.Option value="apartment">{t('contact.inquiryTypes.propertySearch', 'Apartment')}</Select.Option>
                         <Select.Option value="house">House</Select.Option>
                         <Select.Option value="condo">Condominium</Select.Option>
                       </Select>
                     </Form.Item>
                   </Col>
                   <Col xs={24} md={12}>
-                    <Form.Item name="expectedRent" label="Target Monthly Rent (¥)">
+                    <Form.Item name="expectedRent" label={t('sellProperty.form.expectedRent')}>
                       <InputNumber size="large" style={{ width: '100%' }} min={0} step={10000} placeholder="150,000" />
                     </Form.Item>
                   </Col>
                 </Row>
-                <Form.Item name="address" label="Property Address" rules={[{ required: true, message: 'Enter the property address' }]}>
+                <Form.Item name="address" label={t('sellProperty.form.address')} rules={[{ required: true, message: t('sellProperty.form.enterAddress') }]}>
                   <Input size="large" placeholder="Street, Ward/City, Prefecture" />
                 </Form.Item>
                 <Form.Item 
                   name="photos"
-                  label="Property Photos (up to 6)"
+                  label={t('sellProperty.form.photos')}
                   valuePropName="fileList"
                   getValueFromEvent={normFile}
-                  extra="Upload clear images of the exterior, living areas, kitchen, bathroom, and any highlights."
+                  extra={t('sellProperty.form.photosExtra')}
                 >
                   <Upload.Dragger
                     name="photos"
@@ -240,15 +240,15 @@ const SellPropertyPage: React.FC = () => {
                     <p className="ant-upload-drag-icon">
                       <InboxOutlined />
                     </p>
-                    <p className="ant-upload-text">Click or drag images to this area to upload</p>
-                    <p className="ant-upload-hint">Maximum 6 images. JPG/PNG preferred.</p>
+                    <p className="ant-upload-text">{t('sellProperty.form.uploadText')}</p>
+                    <p className="ant-upload-hint">{t('sellProperty.form.uploadHint')}</p>
                   </Upload.Dragger>
                 </Form.Item>
-                <Form.Item name="notes" label="Notes">
-                  <TextArea rows={5} placeholder="Tell us more about your property, preferences, timing, etc." />
+                <Form.Item name="notes" label={t('sellProperty.form.notes')}>
+                  <TextArea rows={5} placeholder={t('sellProperty.form.notesPlaceholder')} />
                 </Form.Item>
                 <Button type="primary" htmlType="submit" size="large" loading={submitting} style={{ background: '#0ea5e9', borderColor: '#0ea5e9' }}>
-                  Request Proposal
+                  {t('sellProperty.form.submit')}
                 </Button>
               </Form>
             </Card>
@@ -259,12 +259,12 @@ const SellPropertyPage: React.FC = () => {
                 <Space align="start">
                   <SafetyCertificateOutlined style={{ fontSize: 28, color: '#22c55e' }} />
                   <div>
-                    <Title level={4} style={{ marginBottom: 8 }}>Why Owners Choose Us</Title>
+                    <Title level={4} style={{ marginBottom: 8 }}>{t('sellProperty.why.title')}</Title>
                     <ul style={{ margin: 0, paddingLeft: 18, color: '#475569' }}>
-                      <li>Dedicated management company for your unit</li>
-                      <li>Third‑party guarantee company arranged by us</li>
-                      <li>Corporate & international tenant channels</li>
-                      <li>Transparent fees and monthly reporting</li>
+                      <li>{t('sellProperty.why.reason1')}</li>
+                      <li>{t('sellProperty.why.reason2')}</li>
+                      <li>{t('sellProperty.why.reason3')}</li>
+                      <li>{t('sellProperty.why.reason4')}</li>
                     </ul>
                   </div>
                 </Space>
@@ -273,9 +273,9 @@ const SellPropertyPage: React.FC = () => {
                 <Space align="start">
                   <CustomerServiceOutlined style={{ fontSize: 28, color: '#0ea5e9' }} />
                   <div>
-                    <Title level={4} style={{ marginBottom: 8 }}>Talk to Us</Title>
+                    <Title level={4} style={{ marginBottom: 8 }}>{t('sellProperty.talkToUs.title')}</Title>
                     <Paragraph style={{ marginBottom: 12, color: '#475569' }}>
-                      Prefer a quick call? Our specialists are happy to help in English or Japanese.
+                      {t('sellProperty.talkToUs.description')}
                     </Paragraph>
                     <Button icon={<PhoneOutlined />} href="tel:+81468766363">
                       +81-4-6876-6363
@@ -284,14 +284,14 @@ const SellPropertyPage: React.FC = () => {
                 </Space>
               </Card>
               <Card style={{ borderRadius: 16, border: 'none', boxShadow: '0 8px 24px rgba(0,0,0,0.08)' }}>
-                <Title level={4} style={{ marginBottom: 8 }}>Included Services</Title>
+                <Title level={4} style={{ marginBottom: 8 }}>{t('sellProperty.services.title')}</Title>
                 <Space size={[8, 8]} wrap>
-                  <Tag icon={<CheckCircleOutlined />} color="success">Marketing</Tag>
-                  <Tag icon={<CheckCircleOutlined />} color="success">Viewings</Tag>
-                  <Tag icon={<CheckCircleOutlined />} color="success">Contracts</Tag>
-                  <Tag icon={<CheckCircleOutlined />} color="success">Rent Collection</Tag>
-                  <Tag icon={<CheckCircleOutlined />} color="success">Inspections</Tag>
-                  <Tag icon={<CheckCircleOutlined />} color="success">Repairs</Tag>
+                  <Tag icon={<CheckCircleOutlined />} color="success">{t('sellProperty.services.marketing')}</Tag>
+                  <Tag icon={<CheckCircleOutlined />} color="success">{t('sellProperty.services.viewings')}</Tag>
+                  <Tag icon={<CheckCircleOutlined />} color="success">{t('sellProperty.services.contracts')}</Tag>
+                  <Tag icon={<CheckCircleOutlined />} color="success">{t('sellProperty.services.rent')}</Tag>
+                  <Tag icon={<CheckCircleOutlined />} color="success">{t('sellProperty.services.inspections')}</Tag>
+                  <Tag icon={<CheckCircleOutlined />} color="success">{t('sellProperty.services.repairs')}</Tag>
                 </Space>
               </Card>
             </Space>

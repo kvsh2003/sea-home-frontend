@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Layout,
   Typography,
@@ -57,6 +58,7 @@ const { Option } = Select;
 const { TabPane } = Tabs;
 
 const AppliedApartmentsDashboard: React.FC = () => {
+  const { t } = useTranslation();
   const [applications, setApplications] = useState<ApartmentApplication[]>([]);
   const [loading, setLoading] = useState(false);
   const [selectedApplication, setSelectedApplication] = useState<ApartmentApplication | null>(null);

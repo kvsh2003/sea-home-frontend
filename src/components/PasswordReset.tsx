@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Modal, Form, Input, Button, message, Steps, Alert } from 'antd';
 import { MailOutlined, LockOutlined, CheckCircleOutlined, KeyOutlined } from '@ant-design/icons';
 import { authService } from '../services/authService';
@@ -9,6 +10,7 @@ interface PasswordResetProps {
 }
 
 const PasswordReset: React.FC<PasswordResetProps> = ({ visible, onClose }) => {
+  const { t } = useTranslation();
   const [currentStep, setCurrentStep] = useState(0);
   const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState('');
@@ -18,24 +20,20 @@ const PasswordReset: React.FC<PasswordResetProps> = ({ visible, onClose }) => {
 
   const steps = [
     {
-      title: 'Request Reset',
+      title: t('passwordReset.steps.requestReset'),
       icon: <MailOutlined />,
-      content: 'Enter your email to receive a reset token'
     },
     {
-      title: 'Enter Token',
+      title: t('passwordReset.steps.enterToken'),
       icon: <KeyOutlined />,
-      content: 'Enter the token sent to your email'
     },
     {
-      title: 'New Password',
+      title: t('passwordReset.steps.newPassword'),
       icon: <LockOutlined />,
-      content: 'Enter your new password'
     },
     {
-      title: 'Complete',
+      title: t('passwordReset.steps.complete'),
       icon: <CheckCircleOutlined />,
-      content: 'Password reset successful'
     }
   ];
 
@@ -48,9 +46,9 @@ const PasswordReset: React.FC<PasswordResetProps> = ({ visible, onClose }) => {
       // In development, show the token in console and alert
       if (response.token) {
         console.log('Development token:', response.token);
-        message.success(`Reset token sent! Check console for token: ${response.token}`);
+        message.success(t('passwordReset.tokenSentConsole', { token: response.token }));
       } else {
-        message.success('Reset token sent to your email!');
+        message.success(t('passwordReset.tokenSentEmail'));
       }
       
       setCurrentStep(1);
@@ -70,7 +68,7 @@ const PasswordReset: React.FC<PasswordResetProps> = ({ visible, onClose }) => {
         setToken(values.token);
         setCurrentStep(2);
       } else {
-        message.error('Please enter a valid token');
+        message.error(t('passwordReset.invalidToken'));
       }
     } catch (error: any) {
       message.error(error.message);
@@ -83,7 +81,7 @@ const PasswordReset: React.FC<PasswordResetProps> = ({ visible, onClose }) => {
     setLoading(true);
     try {
       await authService.resetPassword(token, values.newPassword);
-      message.success('Password reset successfully!');
+      message.success(t('passwordReset.passwordResetSuccess'));
       setCurrentStep(3);
       
       // Close modal after a delay
@@ -113,8 +111,8 @@ const PasswordReset: React.FC<PasswordResetProps> = ({ visible, onClose }) => {
         return (
           <div>
             <Alert
-              message="Password Reset"
-              description="Enter your email address and we'll send you a reset token."
+              message={t('passwordReset.requestAlert.title')}
+              description={t('passwordReset.requestAlert.description')}
               type="info"
               showIcon
               style={{ marginBottom: 24 }}
@@ -126,15 +124,15 @@ const PasswordReset: React.FC<PasswordResetProps> = ({ visible, onClose }) => {
             >
               <Form.Item
                 name="email"
-                label="Email Address"
+                label={t('passwordReset.emailLabel')}
                 rules={[
-                  { required: true, message: 'Please enter your email' },
-                  { type: 'email', message: 'Please enter a valid email' }
+                  { required: true, message: t('passwordReset.emailRequired') },
+                  { type: 'email', message: t('passwordReset.validEmail') }
                 ]}
               >
                 <Input
                   prefix={<MailOutlined />}
-                  placeholder="Enter your email address"
+                  placeholder={t('passwordReset.emailPlaceholder')}
                   size="large"
                 />
               </Form.Item>
@@ -146,7 +144,7 @@ const PasswordReset: React.FC<PasswordResetProps> = ({ visible, onClose }) => {
                   size="large"
                   block
                 >
-                  Send Reset Token
+                  {t('passwordReset.sendResetToken')}
                 </Button>
               </Form.Item>
             </Form>
@@ -157,8 +155,8 @@ const PasswordReset: React.FC<PasswordResetProps> = ({ visible, onClose }) => {
         return (
           <div>
             <Alert
-              message="Token Sent"
-              description={`A reset token has been sent to ${email}. Please check your email and enter the token below.`}
+              message={t('passwordReset.tokenSentAlert.title')}
+              description={t('passwordReset.tokenSentAlert.description', { email })}
               type="success"
               showIcon
               style={{ marginBottom: 24 }}
@@ -170,15 +168,15 @@ const PasswordReset: React.FC<PasswordResetProps> = ({ visible, onClose }) => {
             >
               <Form.Item
                 name="token"
-                label="Reset Token"
+                label={t('passwordReset.tokenLabel')}
                 rules={[
-                  { required: true, message: 'Please enter the reset token' },
-                  { min: 10, message: 'Token must be at least 10 characters' }
+                  { required: true, message: t('passwordReset.tokenRequired') },
+                  { min: 10, message: t('passwordReset.tokenMinLength') }
                 ]}
               >
                 <Input
                   prefix={<KeyOutlined />}
-                  placeholder="Enter the token from your email"
+                  placeholder={t('passwordReset.tokenPlaceholder')}
                   size="large"
                 />
               </Form.Item>
@@ -190,7 +188,7 @@ const PasswordReset: React.FC<PasswordResetProps> = ({ visible, onClose }) => {
                   size="large"
                   block
                 >
-                  Verify Token
+                  {t('passwordReset.verifyToken')}
                 </Button>
               </Form.Item>
             </Form>
@@ -201,8 +199,8 @@ const PasswordReset: React.FC<PasswordResetProps> = ({ visible, onClose }) => {
         return (
           <div>
             <Alert
-              message="Set New Password"
-              description="Enter your new password below."
+              message={t('passwordReset.setPasswordAlert.title')}
+              description={t('passwordReset.setPasswordAlert.description')}
               type="info"
               showIcon
               style={{ marginBottom: 24 }}
@@ -214,37 +212,37 @@ const PasswordReset: React.FC<PasswordResetProps> = ({ visible, onClose }) => {
             >
               <Form.Item
                 name="newPassword"
-                label="New Password"
+                label={t('passwordReset.newPasswordLabel')}
                 rules={[
-                  { required: true, message: 'Please enter your new password' },
-                  { min: 6, message: 'Password must be at least 6 characters' }
+                  { required: true, message: t('passwordReset.newPasswordRequired') },
+                  { min: 6, message: t('passwordReset.passwordMinLength') }
                 ]}
               >
                 <Input.Password
                   prefix={<LockOutlined />}
-                  placeholder="Enter your new password"
+                  placeholder={t('passwordReset.newPasswordPlaceholder')}
                   size="large"
                 />
               </Form.Item>
               <Form.Item
                 name="confirmPassword"
-                label="Confirm Password"
+                label={t('passwordReset.confirmPasswordLabel')}
                 dependencies={['newPassword']}
                 rules={[
-                  { required: true, message: 'Please confirm your password' },
+                  { required: true, message: t('passwordReset.confirmPasswordRequired') },
                   ({ getFieldValue }) => ({
                     validator(_, value) {
                       if (!value || getFieldValue('newPassword') === value) {
                         return Promise.resolve();
                       }
-                      return Promise.reject(new Error('Passwords do not match'));
+                      return Promise.reject(new Error(t('passwordReset.passwordsNotMatch')));
                     },
                   }),
                 ]}
               >
                 <Input.Password
                   prefix={<LockOutlined />}
-                  placeholder="Confirm your new password"
+                  placeholder={t('passwordReset.confirmPasswordPlaceholder')}
                   size="large"
                 />
               </Form.Item>
@@ -256,7 +254,7 @@ const PasswordReset: React.FC<PasswordResetProps> = ({ visible, onClose }) => {
                   size="large"
                   block
                 >
-                  Reset Password
+                  {t('passwordReset.resetPasswordButton')}
                 </Button>
               </Form.Item>
             </Form>
@@ -267,9 +265,9 @@ const PasswordReset: React.FC<PasswordResetProps> = ({ visible, onClose }) => {
         return (
           <div style={{ textAlign: 'center', padding: '40px 0' }}>
             <CheckCircleOutlined style={{ fontSize: 64, color: '#52c41a', marginBottom: 24 }} />
-            <h2 style={{ color: '#52c41a', marginBottom: 16 }}>Password Reset Successful!</h2>
+            <h2 style={{ color: '#52c41a', marginBottom: 16 }}>{t('passwordReset.successTitle')}</h2>
             <p style={{ color: '#666', fontSize: 16 }}>
-              Your password has been successfully reset. You can now log in with your new password.
+              {t('passwordReset.successDescription')}
             </p>
           </div>
         );
@@ -283,7 +281,7 @@ const PasswordReset: React.FC<PasswordResetProps> = ({ visible, onClose }) => {
     <Modal
       title={
         <div style={{ textAlign: 'center' }}>
-          <h2 style={{ margin: 0, color: '#1890ff' }}>Password Reset</h2>
+          <h2 style={{ margin: 0, color: '#1890ff' }}>{t('passwordReset.title')}</h2>
         </div>
       }
       open={visible}
@@ -291,7 +289,7 @@ const PasswordReset: React.FC<PasswordResetProps> = ({ visible, onClose }) => {
       footer={null}
       width={500}
       centered
-      destroyOnHidden
+      destroyOnClose
     >
       <Steps
         current={currentStep}

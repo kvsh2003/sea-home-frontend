@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Card, Typography, Input, Button, Form, Space, message } from 'antd';
 import { MailOutlined, NumberOutlined } from '@ant-design/icons';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -12,6 +13,7 @@ function useQuery() {
 }
 
 const VerifyEmailPage: React.FC = () => {
+	const { t } = useTranslation();
 	const query = useQuery();
 	const navigate = useNavigate();
 	const [email, setEmail] = useState(query.get('email') || '');
@@ -28,13 +30,13 @@ const VerifyEmailPage: React.FC = () => {
 		}}>
 			<Card style={{ width: '100%', maxWidth: 480, border: 'none', borderRadius: 12, boxShadow: '0 8px 32px rgba(0,0,0,0.1)' }}>
 				<Space direction="vertical" style={{ width: '100%' }}>
-					<Title level={3} style={{ color: '#1890ff', margin: 0 }}>Verify your email</Title>
-					<Text type="secondary">We sent a 6-digit code to your email. Enter it below to verify.</Text>
+					<Title level={3} style={{ color: '#1890ff', margin: 0 }}>{t('verifyEmail.title')}</Title>
+					<Text type="secondary">{t('verifyEmail.subtitle')}</Text>
 					<Form layout="vertical">
-						<Form.Item label="Email" required>
+						<Form.Item label={t('verifyEmail.emailLabel')} required>
 							<Input
 								prefix={<MailOutlined style={{ color: '#bfbfbf' }} />}
-								placeholder="you@example.com"
+								placeholder={t('verifyEmail.emailPlaceholder')}
 								value={email}
 								onChange={e => setEmail(e.target.value)}
 							/>
@@ -43,7 +45,7 @@ const VerifyEmailPage: React.FC = () => {
 					<OtpPanel
 						open={panelOpen && !!email}
 						email={email}
-						onVerified={() => { message.success('Email verified');     
+						onVerified={() => { message.success(t('verifyEmail.verified'));     
 						navigate('/', { state: { openAuth: true, mode: 'login' } }); 
  }}
 						onCancel={() => setPanelOpen(false)}

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Form, Input, Button, Card, Typography, message, Divider, Space } from 'antd';
 import { UserOutlined, LockOutlined, MailOutlined, PhoneOutlined } from '@ant-design/icons';
 import { useAgentAuth } from '../contexts/AgentAuthContext';
@@ -9,6 +10,7 @@ import otpService from '../services/otpService';
 const { Title, Text } = Typography;
 
 const AgentLoginPage: React.FC = () => {
+  const { t } = useTranslation();
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
   const { agentLogin } = useAgentAuth();
@@ -25,7 +27,7 @@ const AgentLoginPage: React.FC = () => {
       console.log('Agent login result:', result);
       
       if (result.success) {
-        message.success('Agent login successful!');
+        message.success(t('agentLogin.loginSuccess'));
         console.log('Redirecting to agent dashboard...');
         // Add a small delay to ensure state is properly set
         setTimeout(() => {
@@ -36,12 +38,12 @@ const AgentLoginPage: React.FC = () => {
         if ((result as any).code === 'UNVERIFIED' || /verify/i.test(result.message || '')) {
           window.location.href = `/verify-email?email=${encodeURIComponent(values.email)}`;
         } else {
-          message.error(result.message || 'Login failed');
+          message.error(result.message || t('agentLogin.loginFailed'));
         }
       }
     } catch (error) {
       console.error('Agent login error:', error);
-      message.error('An error occurred during login');
+      message.error(t('agentLogin.loginError'));
     } finally {
       setLoading(false);
     }
@@ -67,10 +69,10 @@ const AgentLoginPage: React.FC = () => {
       >
         <div style={{ textAlign: 'center', marginBottom: '32px' }}>
           <Title level={2} style={{ color: '#1890ff', marginBottom: '8px' }}>
-            Agent Portal
+            {t('agentLogin.title')}
           </Title>
           <Text type="secondary">
-            Sign in to access your agent dashboard
+            {t('agentLogin.subtitle')}
           </Text>
         </div>
 
@@ -83,13 +85,13 @@ const AgentLoginPage: React.FC = () => {
           <Form.Item
             name="email"
             rules={[
-              { required: true, message: 'Please enter your email' },
-              { type: 'email', message: 'Please enter a valid email' }
+              { required: true, message: t('agentLogin.enterEmail') },
+              { type: 'email', message: t('agentLogin.validEmail') }
             ]}
           >
             <Input
               prefix={<MailOutlined style={{ color: '#bfbfbf' }} />}
-              placeholder="Email"
+              placeholder={t('agentLogin.email')}
               style={{ borderRadius: '8px' }}
             />
           </Form.Item>
@@ -97,13 +99,13 @@ const AgentLoginPage: React.FC = () => {
           <Form.Item
             name="password"
             rules={[
-              { required: true, message: 'Please enter your password' },
-              { min: 6, message: 'Password must be at least 6 characters' }
+              { required: true, message: t('agentLogin.enterPassword') },
+              { min: 6, message: t('agentLogin.passwordMin') }
             ]}
           >
             <Input.Password
               prefix={<LockOutlined style={{ color: '#bfbfbf' }} />}
-              placeholder="Password"
+              placeholder={t('agentLogin.password')}
               style={{ borderRadius: '8px' }}
             />
           </Form.Item>
@@ -121,21 +123,21 @@ const AgentLoginPage: React.FC = () => {
                 fontWeight: '600'
               }}
             >
-              Sign In
+              {t('agentLogin.signIn')}
             </Button>
           </Form.Item>
           {/* OTP handled in dedicated /verify-email page */}
         </Form>
 
         <Divider>
-          <Text type="secondary">or</Text>
+          <Text type="secondary">{t('agentLogin.or')}</Text>
         </Divider>
 
         <div style={{ textAlign: 'center' }}>
           <Text type="secondary">
-            Don't have an agent account?{' '}
+            {t('agentLogin.noAccount')}{' '}
             <Link to="/agent-signup" style={{ color: '#1890ff', fontWeight: '600' }}>
-              Sign up here
+              {t('agentLogin.signUpHere')}
             </Link>
           </Text>
         </div>
@@ -148,7 +150,7 @@ const AgentLoginPage: React.FC = () => {
           textAlign: 'center'
         }}>
           <Text type="secondary" style={{ fontSize: '12px' }}>
-            Need help? Contact your administrator or email support@seahome.net
+            {t('agentLogin.needHelp')}
           </Text>
         </div>
       </Card>

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Form, Input, Button, Card, Typography, message, Divider, Space, Checkbox } from 'antd';
 import { UserOutlined, LockOutlined, MailOutlined, PhoneOutlined, IdcardOutlined } from '@ant-design/icons';
 import { useAgentAuth } from '../contexts/AgentAuthContext';
@@ -10,6 +11,7 @@ import otpService from '../services/otpService';
 const { Title, Text } = Typography;
 
 const AgentSignupPage: React.FC = () => {
+  const { t } = useTranslation();
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
   const [otpOpen, setOtpOpen] = useState(false);
@@ -34,10 +36,10 @@ const AgentSignupPage: React.FC = () => {
         // Redirect to verification page with email
         window.location.href = `/verify-email?email=${encodeURIComponent(values.email)}`;
       } else {
-        message.error(result.message || 'Registration failed');
+        message.error(result.message || t('agentSignup.signupFailed'));
       }
     } catch (error) {
-      message.error('An error occurred during registration');
+      message.error(t('agentSignup.signupError'));
     } finally {
       setLoading(false);
     }
@@ -75,10 +77,10 @@ const AgentSignupPage: React.FC = () => {
       >
         <div style={{ textAlign: 'center', marginBottom: '32px' }}>
           <Title level={2} style={{ color: '#1890ff', marginBottom: '8px' }}>
-            Agent Registration
+            {t('agentSignup.title')}
           </Title>
           <Text type="secondary">
-            Create your agent account to access the dashboard
+            {t('agentSignup.subtitle')}
           </Text>
         </div>
 
@@ -91,13 +93,13 @@ const AgentSignupPage: React.FC = () => {
           <Form.Item
             name="name"
             rules={[
-              { required: true, message: 'Please enter your full name' },
-              { min: 2, message: 'Name must be at least 2 characters' }
+              { required: true, message: t('agentSignup.enterName') },
+              { min: 2, message: t('agentSignup.nameMin') }
             ]}
           >
             <Input
               prefix={<UserOutlined style={{ color: '#bfbfbf' }} />}
-              placeholder="Full Name"
+              placeholder={t('agentSignup.fullName')}
               style={{ borderRadius: '8px' }}
             />
           </Form.Item>
@@ -105,13 +107,13 @@ const AgentSignupPage: React.FC = () => {
           <Form.Item
             name="email"
             rules={[
-              { required: true, message: 'Please enter your email' },
-              { type: 'email', message: 'Please enter a valid email' }
+              { required: true, message: t('agentSignup.enterEmail') },
+              { type: 'email', message: t('agentSignup.validEmail') }
             ]}
           >
             <Input
               prefix={<MailOutlined style={{ color: '#bfbfbf' }} />}
-              placeholder="Email Address"
+              placeholder={t('agentSignup.email')}
               style={{ borderRadius: '8px' }}
             />
           </Form.Item>
@@ -119,13 +121,13 @@ const AgentSignupPage: React.FC = () => {
           <Form.Item
             name="phone"
             rules={[
-              { required: true, message: 'Please enter your phone number' },
-              { pattern: /^[\+]?[1-9][\d]{0,15}$/, message: 'Please enter a valid phone number' }
+              { required: true, message: t('agentSignup.enterPhone') },
+              { pattern: /^[\+]?[1-9][\d]{0,15}$/, message: t('agentSignup.validPhone') }
             ]}
           >
             <Input
               prefix={<PhoneOutlined style={{ color: '#bfbfbf' }} />}
-              placeholder="Phone Number"
+              placeholder={t('agentSignup.phone')}
               style={{ borderRadius: '8px' }}
             />
           </Form.Item>
@@ -133,17 +135,17 @@ const AgentSignupPage: React.FC = () => {
           <Form.Item
             name="password"
             rules={[
-              { required: true, message: 'Please enter your password' },
-              { min: 8, message: 'Password must be at least 8 characters' },
+              { required: true, message: t('agentSignup.enterPassword') },
+              { min: 8, message: t('agentSignup.passwordMin') },
               { 
                 pattern: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
-                message: 'Password must contain at least one uppercase letter, one lowercase letter, and one number'
+                message: t('agentSignup.passwordPattern')
               }
             ]}
           >
             <Input.Password
               prefix={<LockOutlined style={{ color: '#bfbfbf' }} />}
-              placeholder="Password"
+              placeholder={t('agentSignup.password')}
               style={{ borderRadius: '8px' }}
             />
           </Form.Item>
@@ -152,20 +154,20 @@ const AgentSignupPage: React.FC = () => {
             name="confirmPassword"
             dependencies={['password']}
             rules={[
-              { required: true, message: 'Please confirm your password' },
+              { required: true, message: t('agentSignup.confirmPasswordRequired') },
               ({ getFieldValue }) => ({
                 validator(_, value) {
                   if (!value || getFieldValue('password') === value) {
                     return Promise.resolve();
                   }
-                  return Promise.reject(new Error('The two passwords do not match'));
+                  return Promise.reject(new Error(t('agentSignup.passwordMatch')));
                 },
               }),
             ]}
           >
             <Input.Password
               prefix={<LockOutlined style={{ color: '#bfbfbf' }} />}
-              placeholder="Confirm Password"
+              placeholder={t('agentSignup.confirmPassword')}
               style={{ borderRadius: '8px' }}
             />
           </Form.Item>
@@ -176,19 +178,15 @@ const AgentSignupPage: React.FC = () => {
             rules={[
               {
                 validator: (_, value) =>
-                  value ? Promise.resolve() : Promise.reject(new Error('You must accept the terms and conditions')),
+                  value ? Promise.resolve() : Promise.reject(new Error(t('agentSignup.acceptTerms'))),
               },
             ]}
           >
             <Checkbox>
-              I agree to the{' '}
-              <a href="/terms" target="_blank" rel="noopener noreferrer">
-                Terms and Conditions
-              </a>{' '}
-              and{' '}
-              <a href="/privacy" target="_blank" rel="noopener noreferrer">
-                Privacy Policy
-              </a>
+              {t('agentSignup.agreement', {
+                terms: <a href="/terms" target="_blank" rel="noopener noreferrer">{t('agentSignup.terms')}</a>,
+                privacy: <a href="/privacy" target="_blank" rel="noopener noreferrer">{t('agentSignup.privacy')}</a>
+              })}
             </Checkbox>
           </Form.Item>
 
@@ -205,7 +203,7 @@ const AgentSignupPage: React.FC = () => {
                 fontWeight: '600'
               }}
             >
-              Create Agent Account
+              {t('agentSignup.signUp')}
             </Button>
           </Form.Item>
           <OtpPanel
@@ -217,14 +215,14 @@ const AgentSignupPage: React.FC = () => {
         </Form>
 
         <Divider>
-          <Text type="secondary">or</Text>
+          <Text type="secondary">{t('agentSignup.or')}</Text>
         </Divider>
 
         <div style={{ textAlign: 'center' }}>
           <Text type="secondary">
-            Already have an agent account?{' '}
+            {t('agentSignup.haveAccount')}{' '}
             <Link to="/agent-login" style={{ color: '#1890ff', fontWeight: '600' }}>
-              Sign in here
+              {t('agentSignup.signInHere')}
             </Link>
           </Text>
         </div>
@@ -237,8 +235,7 @@ const AgentSignupPage: React.FC = () => {
           textAlign: 'center'
         }}>
           <Text type="secondary" style={{ fontSize: '12px' }}>
-            By registering, you agree to become a SeaHome Net agent and follow our guidelines.
-            Your account will be reviewed and approved by our administration team.
+            {t('agentSignup.disclaimer')}
           </Text>
         </div>
       </Card>

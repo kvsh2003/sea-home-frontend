@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Typography,
   Row,
@@ -65,6 +66,7 @@ interface PaymentInfo {
 }
 
 const CheckoutPage: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const { state, clearCart, getTotalPrice, getTotalItems } = useCart();
@@ -79,26 +81,26 @@ const CheckoutPage: React.FC = () => {
   // Redirect if cart is empty
   useEffect(() => {
     if (state.items.length === 0 && !orderComplete) {
-      message.warning('Your cart is empty. Redirecting to furniture page...');
+      message.warning(t('checkout.cartEmpty'));
       navigate('/furniture');
     }
-  }, [state.items.length, navigate, orderComplete]);
+  }, [state.items.length, navigate, orderComplete, t]);
 
   const steps = [
     {
-      title: 'Order Summary',
+      title: t('checkout.steps.orderSummary'),
       icon: <ShoppingCartOutlined />,
     },
     {
-      title: 'Shipping Info',
+      title: t('checkout.steps.shippingInfo'),
       icon: <EnvironmentOutlined />,
     },
     {
-      title: 'Payment',
+      title: t('checkout.steps.payment'),
       icon: <CreditCardOutlined />,
     },
     {
-      title: 'Confirmation',
+      title: t('checkout.steps.confirmation'),
       icon: <CheckCircleOutlined />,
     },
   ];
@@ -139,9 +141,9 @@ const CheckoutPage: React.FC = () => {
       setCurrentStep(3);
       setOrderComplete(true);
       
-      message.success('Order placed successfully!');
+      message.success(t('checkout.orderSuccess'));
     } catch (error) {
-      message.error('Failed to place order. Please try again.');
+      message.error(t('checkout.orderError'));
     } finally {
       setLoading(false);
     }

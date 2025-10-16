@@ -1,9 +1,12 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Typography, Card, Row, Col, Divider, Anchor, Alert } from 'antd';
 
 const { Title, Paragraph, Text } = Typography;
 
 const TermsPage: React.FC = () => {
+	const { t } = useTranslation();
+	
 	return (
 		<div style={{ background: '#f5f7fb', minHeight: '100vh' }}>
 			<div style={{
@@ -12,9 +15,9 @@ const TermsPage: React.FC = () => {
 				padding: '64px 0'
 			}}>
 				<div className="page-container" style={{ padding: '0 20px' }}>
-					<Title level={1} style={{ color: 'white', marginBottom: 8 }}>Terms and Conditions</Title>
+					<Title level={1} style={{ color: 'white', marginBottom: 8 }}>{t('terms.title')}</Title>
 					<Paragraph style={{ color: 'rgba(255,255,255,0.9)', fontSize: '1.05rem', margin: 0 }}>
-						Please read these Terms carefully. By accessing or using SeaHome Net, you agree to be bound by them.
+						{t('terms.subtitle')}
 					</Paragraph>
 				</div>
 			</div>
@@ -23,7 +26,7 @@ const TermsPage: React.FC = () => {
 				<Row gutter={[24, 24]}>
 					<Col xs={24} lg={6}>
 						<Card style={{ borderRadius: 12 }}>
-							<Title level={4} style={{ marginBottom: 12 }}>Contents</Title>
+							<Title level={4} style={{ marginBottom: 12 }}>{t('terms.contents')}</Title>
 							<Anchor affix={false} items={[
 								{ key: 'scope', href: '#scope', title: '1. Scope & Acceptance' },
 								{ key: 'eligibility', href: '#eligibility', title: '2. Eligibility' },
@@ -46,8 +49,8 @@ const TermsPage: React.FC = () => {
 					<Col xs={24} lg={18}>
 						<Card style={{ borderRadius: 12, boxShadow: '0 6px 24px rgba(0,0,0,0.08)' }}>
 							<Alert
-								message="Strict Policy"
-								description="SeaHome Net enforces strict rules to protect users, partners, and property owners. Violations may result in immediate suspension without notice."
+								message={t('terms.strictPolicy')}
+								description={t('terms.strictPolicyDesc')}
 								type="warning"
 								showIcon
 								style={{ marginBottom: 16 }}

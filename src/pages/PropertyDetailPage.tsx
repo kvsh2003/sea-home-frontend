@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { 
   Typography, 
   Row, 
@@ -70,6 +71,7 @@ const { TextArea } = Input;
 const { Option } = Select;
 
 const PropertyDetailPage: React.FC = () => {
+  const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -256,7 +258,7 @@ const PropertyDetailPage: React.FC = () => {
 
   const handleContactSubmit = (values: any) => {
     console.log('Contact form submitted:', values);
-    message.success('Your message has been sent! We will contact you soon.');
+    message.success(t('propertyDetail.contactModal.successMessage'));
     setContactModalVisible(false);
     contactForm.resetFields();
   };
@@ -264,11 +266,11 @@ const PropertyDetailPage: React.FC = () => {
   // Require SeaHome Email before opening the visit request modal
   const handleOpenVisitRequest = () => {
     if (!user) {
-      message.error('Please log in to request a visit.');
+      message.error(t('propertyDetail.visitRequestModal.loginRequired'));
       return;
     }
     if (!user.seahomeEmail) {
-      message.warning('Please create your SeaHome Email address first to request a visit. Redirecting to your dashboard...');
+      message.warning(t('propertyDetail.visitRequestModal.seahomeEmailRequired'));
       navigate('/user-dashboard?section=communications&from=visit');
       return;
     }
@@ -285,11 +287,11 @@ const PropertyDetailPage: React.FC = () => {
 
   const handleVisitRequestSubmit = async (values: any) => {
     if (!apartment || !user) {
-      message.error('Please log in to submit a visit request.');
+      message.error(t('propertyDetail.visitRequestModal.loginRequired'));
       return;
     }
     if (!user.seahomeEmail) {
-      message.warning('Please create your SeaHome Email address first in your dashboard.');
+      message.warning(t('propertyDetail.visitRequestModal.seahomeEmailWarning'));
       setVisitRequestModalVisible(false);
       navigate('/user-dashboard?section=communications&from=visit');
       return;
@@ -311,21 +313,21 @@ const PropertyDetailPage: React.FC = () => {
 
       await visitRequestService.createVisitRequest(visitRequestData);
       
-      message.success('Your visit request has been submitted! We will contact you to schedule the visit.');
+      message.success(t('propertyDetail.visitRequestModal.successMessage'));
       setVisitRequestModalVisible(false);
       visitRequestForm.resetFields();
     } catch (error) {
       console.error('Error submitting visit request:', error);
-      message.error('Failed to submit visit request. Please try again.');
+      message.error(t('propertyDetail.visitRequestModal.errorMessage'));
     }
   };
 
   const handleFavorite = () => {
     setIsFavorited(!isFavorited);
     if (!isFavorited) {
-      message.success('Property added to favorites!');
+      message.success(t('propertyDetail.editModal.favoriteAdded'));
     } else {
-      message.success('Property removed from favorites!');
+      message.success(t('propertyDetail.editModal.favoriteRemoved'));
     }
   };
 
@@ -337,7 +339,7 @@ const PropertyDetailPage: React.FC = () => {
       });
     } else {
       navigator.clipboard.writeText(window.location.href);
-      message.success('Link copied to clipboard!');
+      message.success(t('propertyDetail.editModal.linkCopied'));
     }
   };
 
@@ -534,7 +536,7 @@ const PropertyDetailPage: React.FC = () => {
     localStorage.setItem('chatspot_property_inquiry', JSON.stringify(chatspotData));
 
     // Show success message
-    message.success(`Redirecting to ChatSpot to chat with ${agentName}...`);
+    message.success(t('propertyDetail.contactModal.redirectingToChatSpot', { agentName }));
 
     // Navigate to ChatSpot
     navigate('/ChatSpot');
@@ -545,7 +547,7 @@ const PropertyDetailPage: React.FC = () => {
       <div style={{ padding: '40px', textAlign: 'center' }}>
         <Spin size="large" />
         <div style={{ marginTop: 16 }}>
-          <Text>Loading property details...</Text>
+          <Text>{t('propertyDetail.loading')}</Text>
         </div>
       </div>
     );
@@ -554,15 +556,15 @@ const PropertyDetailPage: React.FC = () => {
   if (error || !apartment) {
     return (
       <div style={{ padding: '40px', textAlign: 'center' }}>
-        <Text type="danger">{error || 'Property not found'}</Text>
+        <Text type="danger">{error || t('propertyDetail.notFound')}</Text>
         <br />
         <Space style={{ marginTop: 16 }}>
           <Button type="primary" onClick={() => navigate('/properties')}>
-            Back to Properties
+            {t('propertyDetail.backToProperties')}
           </Button>
           {error && (
             <Button onClick={() => window.location.reload()}>
-              Retry
+              {t('propertyDetail.retry')}
             </Button>
           )}
         </Space>
@@ -574,14 +576,14 @@ const PropertyDetailPage: React.FC = () => {
   if (!apartment || typeof apartment !== 'object') {
     return (
       <div style={{ padding: '40px', textAlign: 'center' }}>
-        <Text type="danger">Invalid property data</Text>
+        <Text type="danger">{t('propertyDetail.invalidData')}</Text>
         <br />
         <Space style={{ marginTop: 16 }}>
           <Button type="primary" onClick={() => navigate('/properties')}>
-            Back to Properties
+            {t('propertyDetail.backToProperties')}
           </Button>
           <Button onClick={() => window.location.reload()}>
-            Retry
+            {t('propertyDetail.retry')}
           </Button>
         </Space>
       </div>
@@ -602,7 +604,7 @@ const PropertyDetailPage: React.FC = () => {
               <Tag color={apartment?.status === 'active' ? 'green' : 'red'}>
                 {apartment?.status?.toUpperCase() || 'UNKNOWN'}
               </Tag>
-              {apartment?.isFeatured && <Tag color="gold">FEATURED</Tag>}
+              {apartment?.isFeatured && <Tag color="gold">{t('propertyDetail.featured')}</Tag>}
             </Space>
           </Col>
           <Col>
@@ -613,14 +615,14 @@ const PropertyDetailPage: React.FC = () => {
                   icon={<EditOutlined />} 
                   onClick={handleEditProperty}
                 >
-                  Edit Property
+                  {t('propertyDetail.editProperty')}
                 </Button>
               )}
               <Button icon={<HeartOutlined />} onClick={handleFavorite}>
-                Favorite
+                {t('propertyDetail.favorite')}
               </Button>
               <Button icon={<ShareAltOutlined />} onClick={handleShare}>
-                Share
+                {t('propertyDetail.share')}
               </Button>
             </Space>
           </Col>
@@ -979,7 +981,7 @@ const PropertyDetailPage: React.FC = () => {
         {/* Sidebar */}
         <Col xs={24} lg={8}>
           {/* Action Card */}
-          <Card title="Take Action" style={{ marginBottom: 24, backgroundColor: '#f9f9f9' }}>
+          <Card title={t('propertyDetail.takeAction')} style={{ marginBottom: 24, backgroundColor: '#f9f9f9' }}>
             <Space direction="vertical" style={{ width: '100%' }}>
               <Button 
                 type="primary" 
@@ -994,7 +996,7 @@ const PropertyDetailPage: React.FC = () => {
                   border: 'none'
                 }}
               >
-                Apply Now
+                {t('propertyDetail.applyNow')}
               </Button>
               <Button 
                 size="large" 
@@ -1003,7 +1005,7 @@ const PropertyDetailPage: React.FC = () => {
                 onClick={handleContactAgent}
                 style={{ height: '45px' }}
               >
-                Contact Agent
+                {t('propertyDetail.contactAgent')}
               </Button>
               <Button 
                 size="large" 
@@ -1017,7 +1019,7 @@ const PropertyDetailPage: React.FC = () => {
                   color: 'white'
                 }}
               >
-                Request for visit Apartment
+                {t('propertyDetail.requestVisit')}
               </Button>
               <Button 
                 icon={isFavorited ? <HeartFilled /> : <HeartOutlined />} 
@@ -1031,7 +1033,7 @@ const PropertyDetailPage: React.FC = () => {
                   borderColor: isFavorited ? '#ff4d4f' : 'inherit'
                 }}
               >
-                {isFavorited ? 'Remove from Favorites' : 'Add to Favorites'}
+                {isFavorited ? t('propertyDetail.removeFromFavorites') : t('propertyDetail.addToFavorites')}
               </Button>
               <Button 
                 icon={<ShareAltOutlined />} 
@@ -1040,24 +1042,24 @@ const PropertyDetailPage: React.FC = () => {
                 onClick={handleShare}
                 style={{ height: '45px' }}
               >
-                Share Property
+                {t('propertyDetail.shareProperty')}
               </Button>
             </Space>
           </Card>
 
           {/* Quick Info Card */}
-          <Card title="Quick Information" style={{ marginBottom: 24 }}>
+          <Card title={t('propertyDetail.quickInfo')} style={{ marginBottom: 24 }}>
             <Space direction="vertical" style={{ width: '100%' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Text><DollarOutlined /> Monthly Rent:</Text>
+                <Text><DollarOutlined /> {t('propertyDetail.monthlyRent')}:</Text>
                 <Text strong style={{ color: '#1890ff', fontSize: '18px' }}>¥{apartment.rent.toLocaleString()}</Text>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Text><HomeOutlined /> Size:</Text>
+                <Text><HomeOutlined /> {t('propertyDetail.size')}:</Text>
                 <Text strong>{apartment.size} sqm</Text>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Text><BuildOutlined /> Layout:</Text>
+                <Text><BuildOutlined /> {t('propertyDetail.layout')}:</Text>
                 <Text strong>{apartment.layout}</Text>
               </div>
               

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Typography, Input, Row, Col, Card, message, Empty, Spin, Select, Slider, Space, Tag, Button } from 'antd';
 import apartmentService, { Apartment } from '../services/apartmentService';
 import { Property, PropertyType } from '../types/Property';
@@ -7,6 +8,7 @@ import PropertyCard from '../components/PropertyCard';
 const { Title, Paragraph, Text } = Typography;
 
 const BuyNewHousePage: React.FC = () => {
+  const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
   const [allHouses, setAllHouses] = useState<Property[]>([]);
   const [query, setQuery] = useState('');
@@ -63,7 +65,7 @@ const BuyNewHousePage: React.FC = () => {
       }
     } catch (error) {
       console.error('Error fetching houses:', error);
-      message.error('Failed to load houses');
+      message.error(t('buyNewHouse.loading'));
       setAllHouses([]);
     } finally {
       setLoading(false);
@@ -107,16 +109,16 @@ const BuyNewHousePage: React.FC = () => {
       >
         <div className="page-container">
           <Title style={{ color: 'white', marginBottom: 8 }}>
-            Buy a New House in Japan
+            {t('buyNewHouse.title')}
           </Title>
           <Paragraph style={{ color: 'rgba(255,255,255,0.9)', marginBottom: 24 }}>
-            Discover newly listed houses across Japan. Filter by area, budget and rooms, then contact us to secure your new home.
+            {t('buyNewHouse.subtitle')}
           </Paragraph>
           <Card style={{ borderRadius: 16, boxShadow: '0 10px 30px rgba(0,0,0,0.15)' }}>
             <Row gutter={[12, 12]}>
               <Col xs={24} md={10}>
                 <Input.Search
-                  placeholder="Search by city, area, station, or keyword"
+                  placeholder={t('buyNewHouse.searchPlaceholder')}
                   enterButton
                   size="large"
                   allowClear
@@ -127,23 +129,23 @@ const BuyNewHousePage: React.FC = () => {
               </Col>
               <Col xs={12} md={5}>
                 <Select
-                  placeholder="City"
+                  placeholder={t('buyNewHouse.city')}
                   size="large"
                   allowClear
                   value={city}
                   onChange={setCity}
                   style={{ width: '100%' }}
                   options={[
-                    { value: 'Tokyo', label: 'Tokyo' },
-                    { value: 'Osaka', label: 'Osaka' },
-                    { value: 'Kyoto', label: 'Kyoto' },
-                    { value: 'Yokohama', label: 'Yokohama' },
+                    { value: 'Tokyo', label: t('contact.locations.tokyo') },
+                    { value: 'Osaka', label: t('contact.locations.osaka') },
+                    { value: 'Kyoto', label: t('contact.locations.kyoto') },
+                    { value: 'Yokohama', label: t('contact.locations.yokohama') },
                   ]}
                 />
               </Col>
               <Col xs={12} md={5}>
                 <Select
-                  placeholder="Min Beds"
+                  placeholder={t('buyNewHouse.minBeds')}
                   size="large"
                   allowClear
                   value={minBedrooms}
@@ -154,7 +156,7 @@ const BuyNewHousePage: React.FC = () => {
               </Col>
               <Col xs={24} md={4}>
                 <Select
-                  placeholder="Max Price"
+                  placeholder={t('buyNewHouse.maxPrice')}
                   size="large"
                   allowClear
                   value={maxPrice}
@@ -176,10 +178,10 @@ const BuyNewHousePage: React.FC = () => {
           </div>
         ) : filtered.length === 0 ? (
           <Card style={{ borderRadius: 16, textAlign: 'center', padding: 24 }}>
-            <Empty description="No houses found. Try another area or keyword." />
+            <Empty description={t('buyNewHouse.noResults')} />
             <div style={{ marginTop: 16 }}>
               <Button type="primary" onClick={() => setQuery('Tokyo')}>
-                Try Tokyo
+                {t('buyNewHouse.tryCity')}
               </Button>
             </div>
           </Card>

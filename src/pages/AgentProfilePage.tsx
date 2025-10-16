@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useParams, useNavigate } from 'react-router-dom';
 import { 
   Typography, 
@@ -345,6 +346,7 @@ const mockAgents: Agent[] = [
 ];
 
 const AgentProfilePage: React.FC = () => {
+  const { t } = useTranslation();
   const { agentId } = useParams<{ agentId: string }>();
   const navigate = useNavigate();
   const [agent, setAgent] = useState<Agent | null>(null);
@@ -362,11 +364,11 @@ const AgentProfilePage: React.FC = () => {
     try {
       // Here you would typically send the contact form data to your backend
       console.log('Contact form submitted:', values);
-      message.success('Your message has been sent to the agent!');
+      message.success(t('agentProfile.contactModal.successMessage'));
       setContactModalVisible(false);
       contactForm.resetFields();
     } catch (error) {
-      message.error('Failed to send message. Please try again.');
+      message.error(t('agentProfile.contactModal.errorMessage'));
     }
   };
 
@@ -379,9 +381,9 @@ const AgentProfilePage: React.FC = () => {
         height: '100vh',
         flexDirection: 'column'
       }}>
-        <Title level={2}>Agent not found</Title>
+        <Title level={2}>{t('agentProfile.notFound')}</Title>
         <Button type="primary" onClick={() => navigate('/find-agent')}>
-          Back to Find Agent
+          {t('agentProfile.backToFind')}
         </Button>
       </div>
     );
@@ -402,7 +404,7 @@ const AgentProfilePage: React.FC = () => {
             style={{ color: 'white', marginBottom: 20 }}
             onClick={() => navigate('/find-agent')}
           >
-            Back to Find Agent
+            {t('agentProfile.backToFind')}
           </Button>
           
           <Row gutter={[48, 24]} align="middle">
@@ -448,14 +450,14 @@ const AgentProfilePage: React.FC = () => {
               <Row gutter={[24, 16]}>
                 <Col xs={24} sm={8}>
                   <Statistic 
-                    title="Experience" 
+                    title={t('agentProfile.experience')} 
                     value={agent.experience}
                     valueStyle={{ color: 'white', fontSize: '1.5rem' }}
                   />
                 </Col>
                 <Col xs={24} sm={8}>
                   <Statistic 
-                    title="Rating" 
+                    title={t('agentProfile.rating')} 
                     value={agent.rating}
                     suffix={<StarOutlined style={{ color: '#ffd700' }} />}
                     valueStyle={{ color: 'white', fontSize: '1.5rem' }}
@@ -463,7 +465,7 @@ const AgentProfilePage: React.FC = () => {
                 </Col>
                 <Col xs={24} sm={8}>
                   <Statistic 
-                    title="Location" 
+                    title={t('agentProfile.location')} 
                     value={agent.location}
                     valueStyle={{ color: 'white', fontSize: '1.5rem' }}
                   />
@@ -482,7 +484,7 @@ const AgentProfilePage: React.FC = () => {
                       borderColor: '#ff6b35'
                     }}
                   >
-                    Contact Agent
+                    {t('agentProfile.contactAgent')}
                   </Button>
                   <Button 
                     size="large"
@@ -510,7 +512,7 @@ const AgentProfilePage: React.FC = () => {
             {/* Bio Section */}
             <Card style={{ marginBottom: 32, borderRadius: 16 }}>
               <Title level={3} style={{ marginBottom: 24 }}>
-                About {agent.name}
+                {t('agentProfile.about', { name: agent.name })}
               </Title>
               <Paragraph style={{ fontSize: '1.1rem', lineHeight: 1.8 }}>
                 {agent.bio}
@@ -520,7 +522,7 @@ const AgentProfilePage: React.FC = () => {
             {/* Specializations */}
             <Card style={{ marginBottom: 32, borderRadius: 16 }}>
               <Title level={3} style={{ marginBottom: 24 }}>
-                Specializations
+                {t('agentProfile.specializations')}
               </Title>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
                 {agent.specializations.map((spec, index) => (
@@ -543,7 +545,7 @@ const AgentProfilePage: React.FC = () => {
             {agent.recentProperties && agent.recentProperties.length > 0 && (
               <Card style={{ marginBottom: 32, borderRadius: 16 }}>
                 <Title level={3} style={{ marginBottom: 24 }}>
-                  Recent Properties
+                  {t('agentProfile.recentProperties')}
                 </Title>
                 <Row gutter={[16, 16]}>
                   {agent.recentProperties.map((property) => (
@@ -577,7 +579,7 @@ const AgentProfilePage: React.FC = () => {
             {agent.testimonials && agent.testimonials.length > 0 && (
               <Card style={{ borderRadius: 16 }}>
                 <Title level={3} style={{ marginBottom: 24 }}>
-                  Client Testimonials
+                  {t('agentProfile.clientTestimonials')}
                 </Title>
                 <List
                   dataSource={agent.testimonials}
@@ -607,13 +609,13 @@ const AgentProfilePage: React.FC = () => {
             {/* Contact Information */}
             <Card style={{ marginBottom: 32, borderRadius: 16 }}>
               <Title level={4} style={{ marginBottom: 24 }}>
-                Contact Information
+                {t('agentProfile.contactInfo')}
               </Title>
               <Space direction="vertical" size="large" style={{ width: '100%' }}>
                 <div style={{ display: 'flex', alignItems: 'center' }}>
                   <PhoneOutlined style={{ fontSize: '1.2rem', color: '#ff6b35', marginRight: 12 }} />
                   <div>
-                    <Text strong>Phone</Text>
+                    <Text strong>{t('agentProfile.phone')}</Text>
                     <br />
                     <Text>{agent.phone}</Text>
                   </div>
@@ -622,7 +624,7 @@ const AgentProfilePage: React.FC = () => {
                 <div style={{ display: 'flex', alignItems: 'center' }}>
                   <MailOutlined style={{ fontSize: '1.2rem', color: '#ff6b35', marginRight: 12 }} />
                   <div>
-                    <Text strong>Email</Text>
+                    <Text strong>{t('agentProfile.email')}</Text>
                     <br />
                     <Text>{agent.email}</Text>
                   </div>
@@ -631,7 +633,7 @@ const AgentProfilePage: React.FC = () => {
                 <div style={{ display: 'flex', alignItems: 'center' }}>
                   <EnvironmentOutlined style={{ fontSize: '1.2rem', color: '#ff6b35', marginRight: 12 }} />
                   <div>
-                    <Text strong>Location</Text>
+                    <Text strong>{t('agentProfile.location')}</Text>
                     <br />
                     <Text>{agent.location}</Text>
                   </div>
@@ -644,7 +646,7 @@ const AgentProfilePage: React.FC = () => {
               <Card style={{ marginBottom: 32, borderRadius: 16 }}>
                 <Title level={4} style={{ marginBottom: 24 }}>
                   <TrophyIcon style={{ marginRight: 8, color: '#ff6b35' }} />
-                  Achievements
+                  {t('agentProfile.achievements')}
                 </Title>
                 <Timeline>
                   {agent.achievements.map((achievement, index) => (
@@ -664,7 +666,7 @@ const AgentProfilePage: React.FC = () => {
               <Card style={{ marginBottom: 32, borderRadius: 16 }}>
                 <Title level={4} style={{ marginBottom: 24 }}>
                   <GlobalOutlined style={{ marginRight: 8, color: '#ff6b35' }} />
-                  Languages
+                  {t('agentProfile.languages')}
                 </Title>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                   {agent.languages.map((language, index) => (
@@ -681,7 +683,7 @@ const AgentProfilePage: React.FC = () => {
               <Card style={{ borderRadius: 16 }}>
                 <Title level={4} style={{ marginBottom: 24 }}>
                   <TrophyIcon style={{ marginRight: 8, color: '#ff6b35' }} />
-                  Certifications
+                  {t('agentProfile.certifications')}
                 </Title>
                 <List
                   dataSource={agent.certifications}
@@ -700,7 +702,7 @@ const AgentProfilePage: React.FC = () => {
 
       {/* Contact Modal */}
       <Modal
-        title={`Contact ${agent.name}`}
+        title={t('agentProfile.contactModal.title', { name: agent.name })}
         open={contactModalVisible}
         onCancel={() => setContactModalVisible(false)}
         footer={null}
@@ -713,18 +715,18 @@ const AgentProfilePage: React.FC = () => {
         >
           <Form.Item
             name="name"
-            label="Your Name"
-            rules={[{ required: true, message: 'Please enter your name' }]}
+            label={t('agentProfile.contactModal.name')}
+            rules={[{ required: true, message: t('agentProfile.contactModal.enterName') }]}
           >
             <Input size="large" />
           </Form.Item>
           
           <Form.Item
             name="email"
-            label="Your Email"
+            label={t('agentProfile.contactModal.email')}
             rules={[
-              { required: true, message: 'Please enter your email' },
-              { type: 'email', message: 'Please enter a valid email' }
+              { required: true, message: t('agentProfile.contactModal.enterEmail') },
+              { type: 'email', message: t('agentProfile.contactModal.validEmail') }
             ]}
           >
             <Input size="large" />
@@ -732,23 +734,23 @@ const AgentProfilePage: React.FC = () => {
           
           <Form.Item
             name="phone"
-            label="Your Phone (Optional)"
+            label={t('agentProfile.contactModal.phone')}
           >
             <Input size="large" />
           </Form.Item>
           
           <Form.Item
             name="subject"
-            label="Subject"
-            rules={[{ required: true, message: 'Please enter a subject' }]}
+            label={t('agentProfile.contactModal.subject')}
+            rules={[{ required: true, message: t('agentProfile.contactModal.enterSubject') }]}
           >
             <Input size="large" />
           </Form.Item>
           
           <Form.Item
             name="message"
-            label="Message"
-            rules={[{ required: true, message: 'Please enter your message' }]}
+            label={t('agentProfile.contactModal.message')}
+            rules={[{ required: true, message: t('agentProfile.contactModal.enterMessage') }]}
           >
             <TextArea rows={6} />
           </Form.Item>
@@ -765,7 +767,7 @@ const AgentProfilePage: React.FC = () => {
                 width: '100%'
               }}
             >
-              Send Message
+              {t('agentProfile.contactModal.sendMessage')}
             </Button>
           </Form.Item>
         </Form>

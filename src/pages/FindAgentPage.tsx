@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Typography, Button, Row, Col, Card, Avatar, Rate, Tag } from 'antd';
 import { useNavigate } from 'react-router-dom';
 import { 
@@ -214,6 +215,7 @@ const mockAgents: Agent[] = [
 ];
 
 const FindAgentPage: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const topAgents = mockAgents.filter(agent => agent.isTopAgent);
   const regionalAgents = mockAgents.filter(agent => agent.isRegional);

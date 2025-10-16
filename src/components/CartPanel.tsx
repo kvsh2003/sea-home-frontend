@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Drawer,
   Typography,
@@ -29,13 +30,14 @@ interface CartPanelProps {
 }
 
 const CartPanel: React.FC<CartPanelProps> = ({ visible, onClose }) => {
+  const { t } = useTranslation();
   const { state, removeItem, updateQuantity, clearCart, getTotalItems, getTotalPrice } = useCart();
   const navigate = useNavigate();
 
   const handleQuantityChange = (item: CartItem, newQuantity: number) => {
     if (newQuantity <= 0) {
       removeItem(item._id);
-      message.success(`${item.name} removed from cart`);
+      message.success(t('cartPanel.removedFromCart', { name: item.name }));
     } else {
       updateQuantity(item._id, newQuantity);
     }
@@ -43,12 +45,12 @@ const CartPanel: React.FC<CartPanelProps> = ({ visible, onClose }) => {
 
   const handleRemoveItem = (item: CartItem) => {
     removeItem(item._id);
-    message.success(`${item.name} removed from cart`);
+    message.success(t('cartPanel.removedFromCart', { name: item.name }));
   };
 
   const handleCheckout = () => {
     if (state.items.length === 0) {
-      message.warning('Your cart is empty');
+      message.warning(t('cartPanel.cartIsEmpty'));
       return;
     }
     onClose(); // Close the cart panel
@@ -57,7 +59,7 @@ const CartPanel: React.FC<CartPanelProps> = ({ visible, onClose }) => {
 
   const handleClearCart = () => {
     clearCart();
-    message.success('Cart cleared');
+    message.success(t('cartPanel.cartCleared'));
   };
 
   return (
@@ -65,7 +67,7 @@ const CartPanel: React.FC<CartPanelProps> = ({ visible, onClose }) => {
       title={
         <Space>
           <ShoppingCartOutlined />
-          <span>Shopping Cart</span>
+          <span>{t('cartPanel.title')}</span>
           {getTotalItems() > 0 && (
             <Badge count={getTotalItems()} size="small" />
           )}
@@ -85,11 +87,11 @@ const CartPanel: React.FC<CartPanelProps> = ({ visible, onClose }) => {
     >
       {state.items.length === 0 ? (
         <Empty
-          description="Your cart is empty"
+          description={t('cartPanel.empty')}
           style={{ marginTop: '60px' }}
         >
           <Button type="primary" onClick={onClose}>
-            Continue Shopping
+            {t('cartPanel.continueShopping')}
           </Button>
         </Empty>
       ) : (
@@ -165,7 +167,7 @@ const CartPanel: React.FC<CartPanelProps> = ({ visible, onClose }) => {
                   </Space>
                   <div style={{ marginTop: '4px' }}>
                     <Text type="secondary" style={{ fontSize: '12px' }}>
-                      Total: ¥{(item.price * item.quantity).toLocaleString()}
+                      {t('cartPanel.itemTotal', { total: (item.price * item.quantity).toLocaleString() })}
                     </Text>
                   </div>
                 </div>
@@ -177,16 +179,16 @@ const CartPanel: React.FC<CartPanelProps> = ({ visible, onClose }) => {
 
           <div style={{ padding: '16px 0' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-              <Text>Subtotal ({getTotalItems()} items):</Text>
+              <Text>{t('cartPanel.subtotal', { count: getTotalItems() })}</Text>
               <Text strong>¥{getTotalPrice().toLocaleString()}</Text>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '16px' }}>
-              <Text>Shipping:</Text>
-              <Text>Free</Text>
+              <Text>{t('cartPanel.shipping')}</Text>
+              <Text>{t('cartPanel.free')}</Text>
             </div>
             <Divider style={{ margin: '8px 0' }} />
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '16px' }}>
-              <Text strong style={{ fontSize: '16px' }}>Total:</Text>
+              <Text strong style={{ fontSize: '16px' }}>{t('cartPanel.total')}</Text>
               <Text strong style={{ fontSize: '16px', color: '#ff6b35' }}>
                 ¥{getTotalPrice().toLocaleString()}
               </Text>
@@ -204,7 +206,7 @@ const CartPanel: React.FC<CartPanelProps> = ({ visible, onClose }) => {
                   borderRadius: '8px'
                 }}
               >
-                Proceed to Checkout
+                {t('cartPanel.proceedToCheckout')}
               </Button>
               <Button
                 size="large"
@@ -212,7 +214,7 @@ const CartPanel: React.FC<CartPanelProps> = ({ visible, onClose }) => {
                 onClick={handleClearCart}
                 danger
               >
-                Clear Cart
+                {t('cartPanel.clearCart')}
               </Button>
             </Space>
           </div>

@@ -1,9 +1,12 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Typography, Card, Row, Col, Divider, Anchor, Alert } from 'antd';
 
 const { Title, Paragraph, Text } = Typography;
 
 const PrivacyPage: React.FC = () => {
+	const { t } = useTranslation();
+	
 	return (
 		<div style={{ background: '#f5f7fb', minHeight: '100vh' }}>
 			<div style={{
@@ -12,9 +15,9 @@ const PrivacyPage: React.FC = () => {
 				padding: '64px 0'
 			}}>
 				<div className="page-container" style={{ padding: '0 20px' }}>
-					<Title level={1} style={{ color: 'white', marginBottom: 8 }}>Privacy Policy</Title>
+					<Title level={1} style={{ color: 'white', marginBottom: 8 }}>{t('privacy.title')}</Title>
 					<Paragraph style={{ color: 'rgba(255,255,255,0.9)', fontSize: '1.05rem', margin: 0 }}>
-						Your privacy matters. This policy explains what we collect, how we use it, and your choices.
+						{t('privacy.subtitle')}
 					</Paragraph>
 				</div>
 			</div>
@@ -23,7 +26,7 @@ const PrivacyPage: React.FC = () => {
 				<Row gutter={[24, 24]}>
 					<Col xs={24} lg={6}>
 						<Card style={{ borderRadius: 12 }}>
-							<Title level={4} style={{ marginBottom: 12 }}>Contents</Title>
+							<Title level={4} style={{ marginBottom: 12 }}>{t('privacy.contents')}</Title>
 							<Anchor affix={false} items={[
 								{ key: 'scope', href: '#scope', title: '1. Scope' },
 								{ key: 'data', href: '#data', title: '2. Data We Collect' },

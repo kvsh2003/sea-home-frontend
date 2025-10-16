@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { 
   Typography, 
   Row, 
@@ -74,6 +75,8 @@ const { Option } = Select;
 const { Header, Content, Footer } = Layout;
 
 const HomePage: React.FC = () => {
+  const { t } = useTranslation();
+  
   // Add custom CSS for FAQ collapse
   React.useEffect(() => {
     const style = document.createElement('style');
@@ -812,7 +815,7 @@ const HomePage: React.FC = () => {
             <div style={{ position: 'relative' }}>
               <Input
                 prefix={<SearchOutlined style={{ color: '#999' }} />}
-                placeholder="Search homes..."
+                placeholder={t('hero.searchPlaceholder')}
                 value={heroSearchValue}
                 onChange={(e) => handleHeroSearch(e.target.value)}
                 onBlur={handleHeroSearchBlur}
@@ -901,9 +904,9 @@ const HomePage: React.FC = () => {
                     textShadow: '2px 2px 4px rgba(0,0,0,0.5)',
                     padding: isMobile ? '0 8px' : '0'
                   }}>
-                    Your Stay, Your Way.{' '}
-                    <span style={{ color: '#ffd700' }}>Seahome's</span>{' '}
-                    Personalized Real Estate in Japan.
+                    {t('hero.title')}{' '}
+                    <span style={{ color: '#ffd700' }}>{t('hero.titleHighlight')}</span>{' '}
+                    {t('hero.titleEnd')}
                   </Title>
                   <Paragraph style={{ 
                     color: 'white', 
@@ -914,7 +917,7 @@ const HomePage: React.FC = () => {
                     textShadow: '1px 1px 2px rgba(0,0,0,0.5)',
                     padding: isMobile ? '0 12px' : '0'
                   }}>
-                    Experience personalized real estate service tailored to your preferences, ensuring your move or stay in Japan is nothing short of exceptional.
+                    {t('hero.subtitle')}
                   </Paragraph>
                   
                   {/* Feature Tags */}
@@ -935,7 +938,7 @@ const HomePage: React.FC = () => {
                         boxShadow: '0 2px 8px rgba(0,0,0,0.2)'
                       }}
                     >
-                      <GlobalOutlined /> For Foreigners
+                      <GlobalOutlined /> {t('hero.forForeigners')}
                     </Tag>
                     <Tag 
                       color="white" 
@@ -949,7 +952,7 @@ const HomePage: React.FC = () => {
                         boxShadow: '0 2px 8px rgba(0,0,0,0.2)'
                       }}
                     >
-                      <MessageOutlined /> Multilingual
+                      <MessageOutlined /> {t('hero.multilingual')}
                     </Tag>
                     
 
@@ -965,7 +968,7 @@ const HomePage: React.FC = () => {
                         boxShadow: '0 2px 8px rgba(0,0,0,0.2)'
                       }}
                     >
-                      <BuildOutlined /> Top Partners
+                      <BuildOutlined /> {t('hero.topPartners')}
                     </Tag>
                   </Space>
                   
@@ -1006,7 +1009,7 @@ const HomePage: React.FC = () => {
                   fontSize: isMobile ? '1.2rem' : '2.2rem',
                   fontWeight: 'bold'
                 }}>
-                  The Best Way To Find Your Home
+                  {t('requestPanel.title')}
                 </Title>
                 <Paragraph style={{ 
                   color: '#666',
@@ -1014,7 +1017,7 @@ const HomePage: React.FC = () => {
                   margin: '4px 0 0 0',
                   opacity: 0.8
                 }}>
-                  Tell us your preferences and we'll find the perfect accommodation for you
+                  {t('requestPanel.subtitle')}
                 </Paragraph>
               </div>
                 
@@ -1026,10 +1029,10 @@ const HomePage: React.FC = () => {
                       fontSize: isMobile ? '10px' : '12px', 
                             color: '#666', 
                             fontWeight: 500 
-                          }}>Rent Budget</Text>
+                          }}>{t('requestPanel.rentBudget')}</Text>
                         </div>
                         <Select
-                          placeholder="Select rent budget"
+                          placeholder={t('requestPanel.rentBudget')}
                           style={{ 
                             width: '100%',
                       height: isMobile ? '40px' : '48px',
@@ -1060,10 +1063,10 @@ const HomePage: React.FC = () => {
                       fontSize: isMobile ? '10px' : '12px', 
                       color: '#666', 
                       fontWeight: 500 
-                    }}>Initial Cost</Text>
+                    }}>{t('requestPanel.initialCost')}</Text>
                         </div>
                         <Select
-                          placeholder="Select initial cost"
+                          placeholder={t('requestPanel.initialCost')}
                           style={{ 
                             width: '100%',
                       height: isMobile ? '40px' : '48px',
@@ -1092,10 +1095,10 @@ const HomePage: React.FC = () => {
                       fontSize: isMobile ? '10px' : '12px', 
                       color: '#666', 
                       fontWeight: 500 
-                    }}>Residents</Text>
+                    }}>{t('requestPanel.residents')}</Text>
                         </div>
                         <Select
-                          placeholder="Select number of residents"
+                          placeholder={t('requestPanel.residents')}
                           style={{ 
                             width: '100%',
                       height: isMobile ? '40px' : '48px',
@@ -1118,10 +1121,10 @@ const HomePage: React.FC = () => {
                           }}
                           suffixIcon={<TeamOutlined style={{ color: '#722ed1' }} />}
                         >
-                          <Option value="alone">Alone</Option>
-                          <Option value="family">With Family</Option>
-                          <Option value="friends">With Friends</Option>
-                          <Option value="couple">Couple</Option>
+                          <Option value="alone">{t('requestPanel.residentsOptions.alone')}</Option>
+                          <Option value="family">{t('requestPanel.residentsOptions.family')}</Option>
+                          <Option value="friends">{t('requestPanel.residentsOptions.friends')}</Option>
+                          <Option value="couple">{t('requestPanel.residentsOptions.couple')}</Option>
                         </Select>
                       </Col>
                       
@@ -1686,7 +1689,7 @@ const HomePage: React.FC = () => {
               fontWeight: 'bold',
               color: '#333'
             }}>
-              Our Featured Properties
+              {t('featuredProperties.title')}
             </Title>
             <Paragraph style={{ 
               textAlign: 'center', 
@@ -1694,7 +1697,7 @@ const HomePage: React.FC = () => {
               color: '#666',
               fontSize: isMobile ? '12px' : '16px'
             }}>
-              Create property listings with all the features you'd expect.
+              {t('featuredProperties.subtitle')}
             </Paragraph>
 
             {/* Advanced Apartment Filter */}
@@ -2081,7 +2084,7 @@ const HomePage: React.FC = () => {
                 <Spin size={isMobile ? 'default' : 'large'} />
                 <div style={{ marginTop: isMobile ? 12 : 16 }}>
                   <Text type="secondary" style={{ fontSize: isMobile ? '14px' : '16px' }}>
-                    Loading properties...
+                    {t('featuredProperties.loading')}
                   </Text>
                 </div>
               </div>
@@ -2096,7 +2099,7 @@ const HomePage: React.FC = () => {
             ) : (
               <div style={{ textAlign: 'center', padding: isMobile ? '20px' : '40px' }}>
                 <Text type="secondary" style={{ fontSize: isMobile ? '14px' : '16px' }}>
-                  No properties available at the moment
+                  {t('featuredProperties.noProperties')}
                 </Text>
                 <div style={{ marginTop: isMobile ? 12 : 16 }}>
                   <Button 
@@ -2110,7 +2113,7 @@ const HomePage: React.FC = () => {
                       height: isMobile ? '36px' : '40px'
                     }}
                   >
-                    Browse All Properties
+                    {t('featuredProperties.browseAll')}
                   </Button>
                 </div>
               </div>
@@ -2131,7 +2134,7 @@ const HomePage: React.FC = () => {
                     height: isMobile ? '40px' : '48px'
                   }}
                 >
-                  View All Properties
+                  {t('featuredProperties.viewAll')}
                 </Button>
               </div>
             )}
@@ -2156,7 +2159,7 @@ const HomePage: React.FC = () => {
                 fontWeight: 'bold',
                 color: '#1f2937'
               }}>
-                Premium Furniture Collection
+                {t('furniture.title')}
               </Title>
               <Paragraph style={{ 
                 textAlign: 'center', 
@@ -2165,7 +2168,7 @@ const HomePage: React.FC = () => {
                 maxWidth: '800px',
                 margin: '0 auto 60px auto'
               }}>
-                Discover our latest high-quality furniture pieces perfect for Japanese apartments and modern living spaces.
+                {t('furniture.subtitle')}
               </Paragraph>
 
               {furnitureLoading ? (
@@ -3545,7 +3548,7 @@ const HomePage: React.FC = () => {
               fontSize: isMobile ? '1.8rem' : '2.5rem',
               fontWeight: 'bold'
             }}>
-              Ready to Find Your Dream Home?
+              {t('cta.title')}
             </Title>
             <Paragraph style={{ 
               color: 'rgba(255,255,255,0.9)', 
@@ -3555,7 +3558,7 @@ const HomePage: React.FC = () => {
               margin: '0 auto 32px auto',
               lineHeight: 1.6
             }}>
-              Join thousands of satisfied customers who found their perfect home with SeaHome Net.
+              {t('cta.subtitle')}
             </Paragraph>
             <Space size="large" wrap>
               <Button 
@@ -3574,7 +3577,7 @@ const HomePage: React.FC = () => {
                   boxShadow: '0 4px 12px rgba(0,0,0,0.1)'
                 }}
               >
-                Browse Properties
+                {t('cta.browseButton')}
               </Button>
               <Button 
                 size="large" 
@@ -3591,7 +3594,7 @@ const HomePage: React.FC = () => {
                 }}
                 onClick={() => setContactModalVisible(true)}
               >
-                Contact Us
+                {t('cta.contactButton')}
               </Button>
             </Space>
           </div>

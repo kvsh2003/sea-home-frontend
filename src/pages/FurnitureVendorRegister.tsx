@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Typography,
@@ -30,6 +31,7 @@ const { Title, Text, Paragraph } = Typography;
 const { TextArea } = Input;
 
 const FurnitureVendorRegister: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { register, isAuthenticated: isFurnitureVendorAuthenticated } = useFurnitureVendorAuth();
   const { isAuthenticated: isAdminAuthenticated, user } = useAuth();
@@ -49,10 +51,10 @@ const FurnitureVendorRegister: React.FC = () => {
     try {
       setLoading(true);
       await register(values);
-      message.success('Registration successful! Your account is pending admin approval.');
+      message.success(t('furnitureVendorRegister.registerSuccess'));
       navigate('/furniture-vendor/login');
     } catch (error: any) {
-      message.error(error.response?.data?.message || 'Registration failed. Please try again.');
+      message.error(error.response?.data?.message || t('furnitureVendorRegister.registerFailed'));
     } finally {
       setLoading(false);
     }
@@ -77,7 +79,7 @@ const FurnitureVendorRegister: React.FC = () => {
           }}>
             <ShoppingOutlined style={{ fontSize: '80px', marginBottom: '24px' }} />
             <Title level={1} style={{ color: 'white', marginBottom: '16px' }}>
-              Join Our Platform
+              {t('furnitureVendorRegister.title')}
             </Title>
             <Paragraph style={{ 
               color: 'rgba(255, 255, 255, 0.9)', 
@@ -85,7 +87,7 @@ const FurnitureVendorRegister: React.FC = () => {
               marginBottom: '32px',
               lineHeight: 1.6
             }}>
-              Become a furniture vendor and reach thousands of customers looking for quality furniture solutions.
+              {t('furnitureVendorRegister.subtitle')}
             </Paragraph>
             
             <div style={{ textAlign: 'left', maxWidth: '400px', margin: '0 auto' }}>

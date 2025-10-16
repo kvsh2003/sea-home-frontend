@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Card, Typography, Form, Input, Button, Row, Col, Divider, Space, message, Tag, Grid, Alert } from 'antd';
 import userService from '../services/userService';
 import { useAuth } from '../contexts/AuthContext';
@@ -6,6 +7,7 @@ import { useAuth } from '../contexts/AuthContext';
 const { Title, Paragraph, Text } = Typography;
 
 const AdminSettingsPage: React.FC = () => {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const [profileForm] = Form.useForm();
   const [passwordForm] = Form.useForm();
@@ -27,9 +29,9 @@ const AdminSettingsPage: React.FC = () => {
     try {
       const res = await userService.updateUserProfile({ name: values.name, phone: values.phone });
       if (res?.success) {
-        message.success('Profile updated');
+        message.success(t('adminSettings.profile.updateSuccess'));
       } else {
-        message.error(res?.message || 'Failed to update profile');
+        message.error(res?.message || t('adminSettings.profile.updateError'));
       }
     } finally {
       setLoadingProfile(false);
@@ -41,10 +43,10 @@ const AdminSettingsPage: React.FC = () => {
     try {
       const res = await userService.changeAdminPassword(values.currentPassword, values.newPassword);
       if (res?.success) {
-        message.success('Password changed');
+        message.success(t('adminSettings.security.changeSuccess'));
         passwordForm.resetFields();
       } else {
-        message.error(res?.message || 'Failed to change password');
+        message.error(res?.message || t('adminSettings.security.changeError'));
       }
     } finally {
       setLoadingPassword(false);
@@ -53,7 +55,7 @@ const AdminSettingsPage: React.FC = () => {
 
   const handleCreateSeahomeEmail = async (values: any) => {
     if (!user?.id) {
-      message.error('User not loaded');
+      message.error(t('adminSettings.seahomeEmail.userNotLoaded'));
       return;
     }
     setLoadingSeahomeEmail(true);
@@ -61,9 +63,9 @@ const AdminSettingsPage: React.FC = () => {
       const localPart = values.localPart.toLowerCase().replace(/[^a-z0-9._-]/g, '');
       const res = await userService.createSeahomeEmail(user.id, localPart);
       if (res?.success) {
-        message.success(`Seahome email created: ${res.email}`);
+        message.success(t('adminSettings.seahomeEmail.createSuccess', { email: res.email }));
       } else {
-        message.error(res?.message || 'Failed to create Seahome email');
+        message.error(res?.message || t('adminSettings.seahomeEmail.createError'));
       }
     } finally {
       setLoadingSeahomeEmail(false);
@@ -73,35 +75,35 @@ const AdminSettingsPage: React.FC = () => {
   return (
     <div style={{ background: '#f7f9fc', minHeight: '100vh', padding: '24px 0' }}>
       <div className="page-container" style={{ padding: '0 20px' }}>
-        <Title level={2} style={{ marginBottom: 8 }}>Admin Settings</Title>
+        <Title level={2} style={{ marginBottom: 8 }}>{t('adminSettings.title')}</Title>
         <Paragraph type="secondary" style={{ marginBottom: 24 }}>
-          Manage your profile, security, and Seahome email provisioning.
+          {t('adminSettings.subtitle')}
         </Paragraph>
 
         <Row gutter={[isMobile ? 16 : 24, isMobile ? 16 : 24]}> 
           <Col xs={24} lg={12}>
-            <Card style={{ borderRadius: 12 }} title="Profile">
+            <Card style={{ borderRadius: 12 }} title={t('adminSettings.profile.title')}>
               <Form layout="vertical" form={profileForm} onFinish={handleUpdateProfile}>
-                <Form.Item label="Full Name" name="name" rules={[{ required: true, message: 'Enter your name' }]}>
-                  <Input placeholder="Your Name" />
+                <Form.Item label={t('adminSettings.profile.fullName')} name="name" rules={[{ required: true, message: t('adminSettings.profile.enterName') }]}>
+                  <Input placeholder={t('adminSettings.profile.namePlaceholder')} />
                 </Form.Item>
-                <Form.Item label="Phone" name="phone">
-                  <Input placeholder="+81-..." />
+                <Form.Item label={t('adminSettings.profile.phone')} name="phone">
+                  <Input placeholder={t('adminSettings.profile.phonePlaceholder')} />
                 </Form.Item>
-                <Button type="primary" htmlType="submit" loading={loadingProfile}>Save Changes</Button>
+                <Button type="primary" htmlType="submit" loading={loadingProfile}>{t('adminSettings.profile.saveChanges')}</Button>
               </Form>
             </Card>
           </Col>
           <Col xs={24} lg={12}>
-            <Card style={{ borderRadius: 12 }} title="Security">
+            <Card style={{ borderRadius: 12 }} title={t('adminSettings.security.title')}>
               <Form layout="vertical" form={passwordForm} onFinish={handleChangePassword}>
-                <Form.Item label="Current Password" name="currentPassword" rules={[{ required: true }]}>
-                  <Input.Password placeholder="Current password" />
+                <Form.Item label={t('adminSettings.security.currentPassword')} name="currentPassword" rules={[{ required: true }]}>
+                  <Input.Password placeholder={t('adminSettings.security.currentPasswordPlaceholder')} />
                 </Form.Item>
-                <Form.Item label="New Password" name="newPassword" rules={[{ required: true, min: 8, pattern: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+/, message: '8+ chars, with upper, lower, number' }]}>
-                  <Input.Password placeholder="New password" />
+                <Form.Item label={t('adminSettings.security.newPassword')} name="newPassword" rules={[{ required: true, min: 8, pattern: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+/, message: t('adminSettings.security.passwordRequirements') }]}>
+                  <Input.Password placeholder={t('adminSettings.security.newPasswordPlaceholder')} />
                 </Form.Item>
-                <Button type="primary" htmlType="submit" loading={loadingPassword}>Change Password</Button>
+                <Button type="primary" htmlType="submit" loading={loadingPassword}>{t('adminSettings.security.changePassword')}</Button>
               </Form>
             </Card>
           </Col>
@@ -111,35 +113,35 @@ const AdminSettingsPage: React.FC = () => {
 
         <Row gutter={[isMobile ? 16 : 24, isMobile ? 16 : 24]}> 
           <Col xs={24} lg={12}>
-            <Card style={{ borderRadius: 12 }} title="Seahome Email Provisioning">
-              <Alert type="warning" showIcon style={{ marginBottom: 12 }} message="Admins must use a Seahome email for official communications." />
+            <Card style={{ borderRadius: 12 }} title={t('adminSettings.seahomeEmail.title')}>
+              <Alert type="warning" showIcon style={{ marginBottom: 12 }} message={t('adminSettings.seahomeEmail.warning')} />
               <Paragraph>
-                Create your official Seahome email. Choose a local part; domain is fixed to <Text code>@seahomenet.com</Text>.
+                {t('adminSettings.seahomeEmail.description')} <Text code>@seahomenet.com</Text>.
               </Paragraph>
               <Form layout="vertical" form={emailForm} onFinish={handleCreateSeahomeEmail}>
-                <Form.Item label="Local Part" name="localPart" rules={[{ required: true, message: 'Enter email local part' }, { pattern: /^[a-z0-9._-]{3,30}$/, message: '3-30 chars: lowercase letters, numbers, dot, underscore, hyphen' }]}>
-                  <Input addonAfter="@seahomenet.com" placeholder="first.last" />
+                <Form.Item label={t('adminSettings.seahomeEmail.localPart')} name="localPart" rules={[{ required: true, message: t('adminSettings.seahomeEmail.enterLocalPart') }, { pattern: /^[a-z0-9._-]{3,30}$/, message: t('adminSettings.seahomeEmail.localPartPattern') }]}>
+                  <Input addonAfter="@seahomenet.com" placeholder={t('adminSettings.seahomeEmail.localPartPlaceholder')} />
                 </Form.Item>
                 <Space>
-                  <Button type="primary" htmlType="submit" loading={loadingSeahomeEmail}>Create Email</Button>
-                  <Tag color="blue">Admins & users will have Seahome emails</Tag>
+                  <Button type="primary" htmlType="submit" loading={loadingSeahomeEmail}>{t('adminSettings.seahomeEmail.createEmail')}</Button>
+                  <Tag color="blue">{t('adminSettings.seahomeEmail.info')}</Tag>
                 </Space>
               </Form>
             </Card>
           </Col>
           <Col xs={24} lg={12}>
-            <Card style={{ borderRadius: 12 }} title="Account Info">
+            <Card style={{ borderRadius: 12 }} title={t('adminSettings.accountInfo.title')}>
               <Space direction="vertical">
                 <div>
-                  <Text type="secondary">Admin ID</Text>
+                  <Text type="secondary">{t('adminSettings.accountInfo.adminId')}</Text>
                   <div><Text strong>{user?.id}</Text></div>
                 </div>
                 <div>
-                  <Text type="secondary">Email</Text>
+                  <Text type="secondary">{t('adminSettings.accountInfo.email')}</Text>
                   <div><Text strong>{user?.email}</Text></div>
                 </div>
                 <div>
-                  <Text type="secondary">Role</Text>
+                  <Text type="secondary">{t('adminSettings.accountInfo.role')}</Text>
                   <div><Tag color="red">{user?.role?.toUpperCase()}</Tag></div>
                 </div>
               </Space>
