@@ -737,6 +737,13 @@ const AdminDashboard: React.FC = () => {
       color: '#52c41a',
       description: 'View and manage apartment applications',
       action: () => navigate('/admin/applied-apartments')
+    },
+    {
+      title: 'Housing Requests',
+      icon: <HomeOutlined />,
+      color: '#1890ff',
+      description: 'View and manage housing requests from homepage',
+      action: () => navigate('/admin/homepage-property-requests')
     }
   ];
 

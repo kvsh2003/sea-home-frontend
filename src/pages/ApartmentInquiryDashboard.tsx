@@ -107,6 +107,9 @@ interface PropertyRequest {
   numberOfPersons?: string;
   hasChildrenUnder10?: string;
   additionalNotes?: string;
+  countryCode?: string;
+  phoneNumber?: string;
+  whatsappAvailable?: boolean;
   assignedAgent?: string;
   assignedCompany?: string;
   priority?: 'low' | 'medium' | 'high' | 'urgent';
@@ -1031,6 +1034,39 @@ const ApartmentInquiryDashboard: React.FC = () => {
                               </div>
                             )}
                             <div style={{ fontSize: '12px', color: '#666' }}>ID: {record?.customerId || 'N/A'}</div>
+                          </div>
+                        )
+                      },
+                      {
+                        title: 'Contact',
+                        key: 'contact',
+                        render: (_, record: PropertyRequest) => (
+                          <div>
+                            {(record?.countryCode || record?.phoneNumber) && (
+                              <div style={{ marginBottom: '4px' }}>
+                                <PhoneOutlined style={{ marginRight: '4px', color: '#1890ff' }} />
+                                <span style={{ fontSize: '12px' }}>
+                                  {record.countryCode && record.phoneNumber 
+                                    ? `${record.countryCode} ${record.phoneNumber}`
+                                    : record.countryCode || record.phoneNumber
+                                  }
+                                </span>
+                              </div>
+                            )}
+                            {record?.whatsappAvailable !== undefined && (
+                              <div>
+                                {record.whatsappAvailable ? (
+                                  <Tag color="green" style={{ fontSize: '10px' }}>
+                                    <MessageOutlined style={{ marginRight: '2px' }} />
+                                    WhatsApp Available
+                                  </Tag>
+                                ) : (
+                                  <Tag color="default" style={{ fontSize: '10px' }}>
+                                    No WhatsApp
+                                  </Tag>
+                                )}
+                              </div>
+                            )}
                           </div>
                         )
                       },

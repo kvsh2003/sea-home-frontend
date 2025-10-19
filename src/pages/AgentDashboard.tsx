@@ -247,6 +247,9 @@ interface PropertyRequest {
   visaType: string;
   city: string;
   additionalNotes: string;
+  countryCode?: string;
+  phoneNumber?: string;
+  whatsappAvailable?: boolean;
   status: 'pending' | 'in-progress' | 'completed' | 'cancelled';
   assignedAgent: string;
   createdAt: string;

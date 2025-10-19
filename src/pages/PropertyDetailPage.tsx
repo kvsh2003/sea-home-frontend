@@ -187,25 +187,164 @@ const PropertyDetailPage: React.FC = () => {
     return parts.join(', ') || 'Address TBD';
   }, []);
 
+  // Helper function to get amenity configuration (icon, colors, etc.)
+  const getAmenityConfig = useCallback((amenity: string) => {
+    const amenityLower = amenity.toLowerCase();
+    
+    // Define different amenity categories with their styling
+    if (amenityLower.includes('wifi') || amenityLower.includes('internet') || amenityLower.includes('wi-fi')) {
+      return {
+        icon: '📶',
+        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+        borderColor: '#667eea',
+        textColor: 'white'
+      };
+    } else if (amenityLower.includes('air') || amenityLower.includes('ac') || amenityLower.includes('conditioning')) {
+      return {
+        icon: '❄️',
+        background: 'linear-gradient(135deg, #74b9ff 0%, #0984e3 100%)',
+        borderColor: '#74b9ff',
+        textColor: 'white'
+      };
+    } else if (amenityLower.includes('parking') || amenityLower.includes('garage')) {
+      return {
+        icon: '🚗',
+        background: 'linear-gradient(135deg, #00b894 0%, #00a085 100%)',
+        borderColor: '#00b894',
+        textColor: 'white'
+      };
+    } else if (amenityLower.includes('gym') || amenityLower.includes('fitness') || amenityLower.includes('exercise')) {
+      return {
+        icon: '💪',
+        background: 'linear-gradient(135deg, #fd79a8 0%, #e84393 100%)',
+        borderColor: '#fd79a8',
+        textColor: 'white'
+      };
+    } else if (amenityLower.includes('pool') || amenityLower.includes('swimming')) {
+      return {
+        icon: '🏊',
+        background: 'linear-gradient(135deg, #00cec9 0%, #00b894 100%)',
+        borderColor: '#00cec9',
+        textColor: 'white'
+      };
+    } else if (amenityLower.includes('balcony') || amenityLower.includes('terrace') || amenityLower.includes('patio')) {
+      return {
+        icon: '🌿',
+        background: 'linear-gradient(135deg, #55a3ff 0%, #003d82 100%)',
+        borderColor: '#55a3ff',
+        textColor: 'white'
+      };
+    } else if (amenityLower.includes('elevator') || amenityLower.includes('lift')) {
+      return {
+        icon: '🛗',
+        background: 'linear-gradient(135deg, #a29bfe 0%, #6c5ce7 100%)',
+        borderColor: '#a29bfe',
+        textColor: 'white'
+      };
+    } else if (amenityLower.includes('security') || amenityLower.includes('cctv') || amenityLower.includes('camera')) {
+      return {
+        icon: '🔒',
+        background: 'linear-gradient(135deg, #fd79a8 0%, #e84393 100%)',
+        borderColor: '#fd79a8',
+        textColor: 'white'
+      };
+    } else if (amenityLower.includes('laundry') || amenityLower.includes('washing') || amenityLower.includes('dryer')) {
+      return {
+        icon: '🧺',
+        background: 'linear-gradient(135deg, #fdcb6e 0%, #e17055 100%)',
+        borderColor: '#fdcb6e',
+        textColor: 'white'
+      };
+    } else if (amenityLower.includes('kitchen') || amenityLower.includes('cooking')) {
+      return {
+        icon: '🍳',
+        background: 'linear-gradient(135deg, #fd79a8 0%, #e84393 100%)',
+        borderColor: '#fd79a8',
+        textColor: 'white'
+      };
+    } else if (amenityLower.includes('furnished') || amenityLower.includes('furniture')) {
+      return {
+        icon: '🪑',
+        background: 'linear-gradient(135deg, #6c5ce7 0%, #a29bfe 100%)',
+        borderColor: '#6c5ce7',
+        textColor: 'white'
+      };
+    } else if (amenityLower.includes('pet') || amenityLower.includes('animal')) {
+      return {
+        icon: '🐕',
+        background: 'linear-gradient(135deg, #00b894 0%, #00a085 100%)',
+        borderColor: '#00b894',
+        textColor: 'white'
+      };
+    } else if (amenityLower.includes('smoking') || amenityLower.includes('non-smoking')) {
+      return {
+        icon: '🚭',
+        background: 'linear-gradient(135deg, #636e72 0%, #2d3436 100%)',
+        borderColor: '#636e72',
+        textColor: 'white'
+      };
+    } else {
+      // Default styling for other amenities
+      return {
+        icon: '✨',
+        background: 'linear-gradient(135deg, #ddd6fe 0%, #c4b5fd 100%)',
+        borderColor: '#c4b5fd',
+        textColor: '#5b21b6'
+      };
+    }
+  }, []);
+
   // Helper function to get map URL
   const getMapEmbedUrl = useCallback((apartment: Apartment): string | null => {
+    console.log('🗺️ Getting map URL for apartment:', {
+      title: apartment.title,
+      latitude: apartment.latitude,
+      longitude: apartment.longitude,
+      location: apartment.location,
+      propertyAddress: apartment.propertyAddress
+    });
+    
     // If we have coordinates, use them
-    if (apartment.latitude && apartment.longitude) {
-      return `https://maps.google.com/maps?q=${apartment.latitude},${apartment.longitude}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+    if (apartment.latitude && apartment.longitude && 
+        !isNaN(apartment.latitude) && !isNaN(apartment.longitude)) {
+      const mapUrl = `https://maps.google.com/maps?q=${apartment.latitude},${apartment.longitude}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+      console.log('✅ Using apartment coordinates for map:', mapUrl);
+      return mapUrl;
     }
     
     // Try to get default coordinates based on location
     if (apartment.location) {
       const defaultCoords = getDefaultCoordinates(apartment.location);
       if (defaultCoords) {
-        return `https://maps.google.com/maps?q=${defaultCoords.latitude},${defaultCoords.longitude}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+        const mapUrl = `https://maps.google.com/maps?q=${defaultCoords.latitude},${defaultCoords.longitude}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+        console.log('✅ Using default coordinates for map:', mapUrl);
+        return mapUrl;
       }
-      
-      // Fallback to address search
-      const encodedLocation = encodeURIComponent(apartment.location + ', Japan');
-      return `https://maps.google.com/maps?q=${encodedLocation}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
     }
     
+    // Try to use Google Maps URL if available
+    if (apartment.googleMapsUrl) {
+      // Convert Google Maps URL to embed format
+      let embedUrl = apartment.googleMapsUrl;
+      if (embedUrl.includes('/maps?')) {
+        embedUrl = embedUrl.replace('/maps?', '/maps/embed?');
+      } else if (!embedUrl.includes('/embed')) {
+        embedUrl = embedUrl + '&output=embed';
+      }
+      console.log('✅ Using Google Maps URL for map:', embedUrl);
+      return embedUrl;
+    }
+    
+    // Fallback to address search
+    const searchLocation = apartment.propertyAddress || apartment.location;
+    if (searchLocation) {
+      const encodedLocation = encodeURIComponent(searchLocation + ', Japan');
+      const mapUrl = `https://maps.google.com/maps?q=${encodedLocation}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+      console.log('✅ Using address search for map:', mapUrl);
+      return mapUrl;
+    }
+    
+    console.log('❌ No coordinates or location available for map');
     return null;
   }, [getDefaultCoordinates]);
 
@@ -225,6 +364,11 @@ const PropertyDetailPage: React.FC = () => {
           const apartmentData = response.data as Apartment;
           
           console.log('🏠 Loaded apartment data:', apartmentData);
+          console.log('🗺️ Apartment coordinates:', {
+            latitude: apartmentData.latitude,
+            longitude: apartmentData.longitude,
+            location: apartmentData.location
+          });
           
           // Validate that we have the required data
           if (!apartmentData.title || !apartmentData.description) {
@@ -371,18 +515,24 @@ const PropertyDetailPage: React.FC = () => {
     // Pre-fill the form with current values
     editForm.setFieldsValue({
       title: apartment.title,
+      type: apartment.type,
       rent: apartment.rent,
       deposit: apartment.deposit,
       keyMoney: apartment.keyMoney,
       maintenanceFee: apartment.maintenanceFee,
-      size: apartment.size,
+      area: apartment.area,
       layout: apartment.layout,
+      bedrooms: apartment.bedrooms,
       location: apartment.location,
+      propertyAddress: apartment.propertyAddress,
       furnished: apartment.furnished,
       visaFriendly: apartment.visaFriendly,
       petFriendly: apartment.petFriendly,
       noGuarantor: apartment.noGuarantor,
-      isFeatured: apartment.isFeatured
+      isFeatured: apartment.isFeatured,
+      visaType: apartment.visaType,
+      contactEmail: apartment.contactEmail,
+      agentName: apartment.agentName
     });
     
     // Set current nearby stations for editing
@@ -458,8 +608,8 @@ const PropertyDetailPage: React.FC = () => {
     const newStation: NearbyStation = {
       name: '',
       line: '',
-      distance: 0,
-      walkingTime: 0
+      distanceKm: 0,
+      walkingMinutes: 0
     };
     setEditableStations([...editableStations, newStation]);
   };
@@ -760,6 +910,14 @@ const PropertyDetailPage: React.FC = () => {
              <Row gutter={[16, 16]}>
                <Col xs={24} sm={12}>
                  <div style={{ marginBottom: 16 }}>
+                   <Text strong>Property Type:</Text>
+                   <div style={{ marginTop: 4 }}>
+                     <Text>{apartment.type || 'N/A'}</Text>
+                   </div>
+                 </div>
+               </Col>
+               <Col xs={24} sm={12}>
+                 <div style={{ marginBottom: 16 }}>
                    <Text strong>Layout:</Text>
                    <div style={{ marginTop: 4 }}>
                      <Text>{apartment.layout}</Text>
@@ -770,22 +928,29 @@ const PropertyDetailPage: React.FC = () => {
                  <div style={{ marginBottom: 16 }}>
                    <Text strong>Bedrooms:</Text>
                    <div style={{ marginTop: 4 }}>
+                     <Text>{apartment.bedrooms || 'N/A'}</Text>
+                   </div>
+                 </div>
+               </Col>
+               <Col xs={24} sm={12}>
+                 <div style={{ marginBottom: 16 }}>
+                   <Text strong>Area (sqm):</Text>
+                   <div style={{ marginTop: 4 }}>
+                     <Text>{apartment.area} sqm</Text>
+                   </div>
+                 </div>
+               </Col>
+               <Col xs={24} sm={12}>
+                 <div style={{ marginBottom: 16 }}>
+                   <Text strong>Available From:</Text>
+                   <div style={{ marginTop: 4 }}>
                      <Text>
-                       {apartment.layout ? 
-                         (() => {
-                           const layout = apartment.layout;
-                           if (layout.includes('K')) {
-                             return layout.split('K')[0].replace('L', '');
-                           } else if (layout.includes('R')) {
-                             return layout.split('R')[0];
-                           } else if (layout.includes('DK')) {
-                             return layout.split('DK')[0];
-                           } else if (layout.includes('LDK')) {
-                             return layout.split('LDK')[0];
-                           } else {
-                             return layout;
-                           }
-                         })() 
+                       {apartment.availableFrom 
+                         ? new Date(apartment.availableFrom).toLocaleDateString('en-US', { 
+                             year: 'numeric', 
+                             month: 'long', 
+                             day: 'numeric' 
+                           })
                          : 'N/A'
                        }
                      </Text>
@@ -794,23 +959,51 @@ const PropertyDetailPage: React.FC = () => {
                </Col>
                <Col xs={24} sm={12}>
                  <div style={{ marginBottom: 16 }}>
-                   <Text strong>Area (sqm):</Text>
+                   <Text strong>Available To:</Text>
                    <div style={{ marginTop: 4 }}>
-                     <Text>{apartment.size} sqm</Text>
+                     <Text>
+                       {apartment.availableTo 
+                         ? new Date(apartment.availableTo).toLocaleDateString('en-US', { 
+                             year: 'numeric', 
+                             month: 'long', 
+                             day: 'numeric' 
+                           })
+                         : 'Open-ended'
+                       }
+                     </Text>
                    </div>
                  </div>
                </Col>
-
                <Col xs={24}>
                  <div style={{ marginBottom: 16 }}>
                    <Text strong>Property Address:</Text>
                    <div style={{ marginTop: 4 }}>
                      <Text>
-                       {apartment.location ? cleanAddress(apartment.location) : 'Address not available'}
+                       {apartment.propertyAddress || apartment.location ? cleanAddress(apartment.propertyAddress || apartment.location) : 'Address not available'}
                      </Text>
                    </div>
                  </div>
                </Col>
+               {apartment.visaType && (
+                 <Col xs={24}>
+                   <div style={{ marginBottom: 16 }}>
+                     <Text strong>Visa Type:</Text>
+                     <div style={{ marginTop: 4 }}>
+                       <Text>{apartment.visaType}</Text>
+                     </div>
+                   </div>
+                 </Col>
+               )}
+               {apartment.roomNumbers && apartment.roomNumbers.length > 0 && (
+                 <Col xs={24}>
+                   <div style={{ marginBottom: 16 }}>
+                     <Text strong>Room Numbers:</Text>
+                     <div style={{ marginTop: 4 }}>
+                       <Text>{apartment.roomNumbers.join(', ')}</Text>
+                     </div>
+                   </div>
+                 </Col>
+               )}
                <Col xs={24}>
                  <div style={{ marginBottom: 16 }}>
                    <Text strong>Nearby Stations:</Text>
@@ -832,7 +1025,7 @@ const PropertyDetailPage: React.FC = () => {
                              {nearbyStations.map((station: any, index: number) => (
                                <div key={index} style={{ marginBottom: '4px' }}>
                                  <Text>
-                                   🚇 {station.name} ({station.line}) - {station.walkingTime} min walk
+                                   🚇 {station.name} ({station.line}) - {station.walkingMinutes || station.walkingTime} min walk ({station.distanceKm || station.distance}km)
                                  </Text>
                                </div>
                              ))}
@@ -862,18 +1055,40 @@ const PropertyDetailPage: React.FC = () => {
                   <div style={{ marginBottom: 16 }}>
                     <Text strong>Agent Name:</Text>
                     <div style={{ marginTop: 4 }}>
-                      <Text>{typeof apartment.company === 'object' && apartment.company !== null ? apartment.company.name : 'N/A'}</Text>
+                      <Text>{apartment.agentName || (typeof apartment.company === 'object' && apartment.company !== null ? apartment.company.name : 'N/A')}</Text>
                     </div>
                   </div>
                 </Col>
-                <Col xs={24}>
+                <Col xs={24} sm={12}>
                   <div style={{ marginBottom: 16 }}>
                     <Text strong>Contact Email:</Text>
                     <div style={{ marginTop: 4 }}>
-                      <Text>{typeof apartment.company === 'object' && apartment.company !== null ? apartment.company.email : 'N/A'}</Text>
+                      <Text>{apartment.contactEmail || (typeof apartment.company === 'object' && apartment.company !== null ? apartment.company.email : 'N/A')}</Text>
                     </div>
                   </div>
                 </Col>
+                <Col xs={24} sm={12}>
+                  <div style={{ marginBottom: 16 }}>
+                    <Text strong>Contact Phone:</Text>
+                    <div style={{ marginTop: 4 }}>
+                      <Text>{apartment.contactPhone || (typeof apartment.company === 'object' && apartment.company !== null ? apartment.company.phone : 'N/A')}</Text>
+                    </div>
+                  </div>
+                </Col>
+                {apartment.googleMapsUrl && (
+                  <Col xs={24}>
+                    <div style={{ marginBottom: 16 }}>
+                      <Text strong>Google Maps URL:</Text>
+                      <div style={{ marginTop: 4 }}>
+                        <Text>
+                          <a href={apartment.googleMapsUrl} target="_blank" rel="noopener noreferrer" style={{ color: '#1890ff' }}>
+                            View on Google Maps
+                          </a>
+                        </Text>
+                      </div>
+                    </div>
+                  </Col>
+                )}
               </Row>
             </Card>
 
@@ -882,6 +1097,7 @@ const PropertyDetailPage: React.FC = () => {
             {/* Google Maps Embed */}
             <div style={{ marginBottom: 24 }}>
               <Title level={5} style={{ marginBottom: 16 }}>Map Location</Title>
+              
               <div style={{ 
                 width: '100%', 
                 height: '300px', 
@@ -891,6 +1107,7 @@ const PropertyDetailPage: React.FC = () => {
               }}>
                 {(() => {
                   const mapUrl = getMapEmbedUrl(apartment);
+                  console.log('🗺️ Rendering map with URL:', mapUrl);
                   return mapUrl ? (
                     <iframe
                       width="100%"
@@ -901,6 +1118,8 @@ const PropertyDetailPage: React.FC = () => {
                       loading="lazy"
                       referrerPolicy="no-referrer-when-downgrade"
                       title="Property Location"
+                      onError={() => console.log('❌ Map iframe failed to load')}
+                      onLoad={() => console.log('✅ Map iframe loaded successfully')}
                     ></iframe>
                   ) : (
                   <div style={{ 
@@ -914,7 +1133,16 @@ const PropertyDetailPage: React.FC = () => {
                     <div style={{ textAlign: 'center' }}>
                       <EnvironmentOutlined style={{ fontSize: '48px', marginBottom: '16px' }} />
                       <div>Map not available</div>
-                                             <Text type="secondary">Location: {cleanAddress(apartment.location)}</Text>
+                      <Text type="secondary">
+                        Location: {cleanAddress(apartment.propertyAddress || apartment.location)}
+                      </Text>
+                      {apartment.latitude && apartment.longitude && (
+                        <div style={{ marginTop: '8px' }}>
+                          <Text type="secondary" style={{ fontSize: '12px' }}>
+                            Coordinates: {apartment.latitude}, {apartment.longitude}
+                          </Text>
+                        </div>
+                      )}
                     </div>
                   </div>
                   );
@@ -1056,11 +1284,19 @@ const PropertyDetailPage: React.FC = () => {
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <Text><HomeOutlined /> {t('propertyDetail.size')}:</Text>
-                <Text strong>{apartment.size} sqm</Text>
+                <Text strong>{apartment.area} sqm</Text>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <Text><BuildOutlined /> {t('propertyDetail.layout')}:</Text>
                 <Text strong>{apartment.layout}</Text>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Text><UserOutlined /> Property Type:</Text>
+                <Text strong>{apartment.type || 'N/A'}</Text>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Text><HomeOutlined /> Bedrooms:</Text>
+                <Text strong>{apartment.bedrooms || 'N/A'}</Text>
               </div>
               
 
@@ -1073,36 +1309,142 @@ const PropertyDetailPage: React.FC = () => {
                {/* Amenities */}
                {apartment?.amenities && apartment.amenities.length > 0 && (
                  <div>
-                   <div style={{ display: 'flex', alignItems: 'center', marginBottom: '12px' }}>
-                     <span style={{ fontSize: '16px', marginRight: '8px' }}>🏠</span>
-                     <Text strong>Amenities</Text>
-                   </div>
                    <div style={{ 
                      display: 'flex', 
-                     flexWrap: 'wrap', 
-                     gap: '8px',
-                     padding: '12px',
-                     background: 'linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%)',
-                     borderRadius: '8px',
-                     border: '1px solid #bae7ff'
+                     alignItems: 'center', 
+                     marginBottom: '16px',
+                     padding: '12px 16px',
+                     background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                     borderRadius: '12px',
+                     color: 'white',
+                     boxShadow: '0 4px 15px rgba(102, 126, 234, 0.3)'
                    }}>
-                     {apartment.amenities.map((amenity: string, index: number) => (
-                       <Tag 
-                         key={index}
-                         color="blue"
-                         style={{ 
-                           margin: 0,
-                           padding: '4px 8px',
-                           borderRadius: '4px',
-                           fontSize: '12px'
-                         }}
-                       >
-                         {amenity}
-                       </Tag>
-                     ))}
+                     <span style={{ fontSize: '20px', marginRight: '12px' }}>🏠</span>
+                     <Text strong style={{ color: 'white', fontSize: '16px' }}>Amenities</Text>
+                   </div>
+                   
+                   <div style={{ 
+                     display: 'grid',
+                     gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                     gap: '12px',
+                     padding: '20px',
+                     background: 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)',
+                     borderRadius: '16px',
+                     border: '1px solid #e2e8f0',
+                     boxShadow: '0 4px 20px rgba(0, 0, 0, 0.05)'
+                   }}>
+                     {apartment.amenities.map((amenity: string, index: number) => {
+                       // Define amenity icons and colors
+                       const amenityConfig = getAmenityConfig(amenity);
+                       
+                       return (
+                         <div
+                           key={index}
+                           style={{
+                             display: 'flex',
+                             alignItems: 'center',
+                             padding: '12px 16px',
+                             background: amenityConfig.background,
+                             borderRadius: '12px',
+                             border: `1px solid ${amenityConfig.borderColor}`,
+                             boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
+                             transition: 'all 0.3s ease',
+                             cursor: 'pointer'
+                           }}
+                           onMouseEnter={(e) => {
+                             e.currentTarget.style.transform = 'translateY(-2px)';
+                             e.currentTarget.style.boxShadow = '0 4px 15px rgba(0, 0, 0, 0.15)';
+                           }}
+                           onMouseLeave={(e) => {
+                             e.currentTarget.style.transform = 'translateY(0)';
+                             e.currentTarget.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.1)';
+                           }}
+                         >
+                           <span style={{ 
+                             fontSize: '18px', 
+                             marginRight: '12px',
+                             filter: 'drop-shadow(0 1px 2px rgba(0, 0, 0, 0.1))'
+                           }}>
+                             {amenityConfig.icon}
+                           </span>
+                           <Text 
+                             strong 
+                             style={{ 
+                               color: amenityConfig.textColor,
+                               fontSize: '14px',
+                               textShadow: '0 1px 2px rgba(0, 0, 0, 0.1)'
+                             }}
+                           >
+                             {amenity}
+                           </Text>
+                         </div>
+                       );
+                     })}
                    </div>
                  </div>
                )}
+               
+               {/* Rent Breakdown */}
+               {(apartment.rentItems && apartment.rentItems.length > 0) || (apartment.initialCostItems && apartment.initialCostItems.length > 0) ? (
+                 <div>
+                   <div style={{ display: 'flex', alignItems: 'center', marginBottom: '12px' }}>
+                     <span style={{ fontSize: '16px', marginRight: '8px' }}>💰</span>
+                     <Text strong>Rent Breakdown</Text>
+                   </div>
+                   
+                   {apartment.rentItems && apartment.rentItems.length > 0 && (
+                     <div style={{ marginBottom: '16px' }}>
+                       <Text strong style={{ color: '#1890ff' }}>Monthly Rent Items:</Text>
+                       <div style={{ 
+                         padding: '12px',
+                         background: 'linear-gradient(135deg, #f6ffed 0%, #d9f7be 100%)',
+                         borderRadius: '8px',
+                         border: '1px solid #b7eb8f',
+                         marginTop: '8px'
+                       }}>
+                         {apartment.rentItems.map((item, index) => (
+                           <div key={index} style={{ 
+                             display: 'flex', 
+                             justifyContent: 'space-between', 
+                             alignItems: 'center',
+                             padding: '4px 0',
+                             borderBottom: index < apartment.rentItems.length - 1 ? '1px solid #d9f7be' : 'none'
+                           }}>
+                             <Text>{item.information}</Text>
+                             <Text strong style={{ color: '#52c41a' }}>¥{item.price.toLocaleString()}</Text>
+                           </div>
+                         ))}
+                       </div>
+                     </div>
+                   )}
+                   
+                   {apartment.initialCostItems && apartment.initialCostItems.length > 0 && (
+                     <div>
+                       <Text strong style={{ color: '#fa8c16' }}>Initial Cost Items:</Text>
+                       <div style={{ 
+                         padding: '12px',
+                         background: 'linear-gradient(135deg, #fff7e6 0%, #ffe7ba 100%)',
+                         borderRadius: '8px',
+                         border: '1px solid #ffd591',
+                         marginTop: '8px'
+                       }}>
+                         {apartment.initialCostItems.map((item, index) => (
+                           <div key={index} style={{ 
+                             display: 'flex', 
+                             justifyContent: 'space-between', 
+                             alignItems: 'center',
+                             padding: '4px 0',
+                             borderBottom: index < apartment.initialCostItems.length - 1 ? '1px solid #ffe7ba' : 'none'
+                           }}>
+                             <Text>{item.information}</Text>
+                             <Text strong style={{ color: '#fa8c16' }}>¥{item.price.toLocaleString()}</Text>
+                           </div>
+                         ))}
+                       </div>
+                     </div>
+                   )}
+                 </div>
+               ) : null}
                
                {/* Property Features */}
                <div>
@@ -1187,10 +1529,10 @@ const PropertyDetailPage: React.FC = () => {
                     </Text>
                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                       <Text style={{ fontSize: '12px' }}>
-                        <EnvironmentOutlined /> {nearbyStations[0].distance}km
+                        <EnvironmentOutlined /> {nearbyStations[0].distanceKm}km
                       </Text>
                       <Text style={{ fontSize: '12px' }}>
-                        🚶 {nearbyStations[0].walkingTime} min
+                        🚶 {nearbyStations[0].walkingMinutes} min
                       </Text>
                     </div>
                   </div>
@@ -1281,7 +1623,7 @@ const PropertyDetailPage: React.FC = () => {
               <Text strong>Property:</Text> {apartment?.title || 'Property'}<br />
               <Text strong>Rent:</Text> ¥{apartment?.rent?.toLocaleString() || '0'}/month<br />
               <Text strong>Location:</Text> {apartment?.location?.split(',')[0] || 'Location TBD'}<br />
-              <Text strong>Size:</Text> {apartment?.size || '0'} sqm ({apartment?.layout || 'N/A'})
+              <Text strong>Size:</Text> {apartment?.area || '0'} sqm ({apartment?.layout || 'N/A'})
             </div>
           }
           type="info"
@@ -1384,7 +1726,7 @@ const PropertyDetailPage: React.FC = () => {
               <Text strong>Property:</Text> {apartment?.title || 'Property'}<br />
               <Text strong>Rent:</Text> ¥{apartment?.rent?.toLocaleString() || '0'}/month<br />
               <Text strong>Location:</Text> {apartment?.location?.split(',')[0] || 'Location TBD'}<br />
-              <Text strong>Size:</Text> {apartment?.size || '0'} sqm ({apartment?.layout || 'N/A'})
+              <Text strong>Size:</Text> {apartment?.area || '0'} sqm ({apartment?.layout || 'N/A'})
             </div>
           }
           type="success"
@@ -1512,11 +1854,32 @@ const PropertyDetailPage: React.FC = () => {
             </Col>
             <Col xs={24} sm={12}>
               <Form.Item
+                name="type"
+                label="Property Type"
+                rules={[{ required: true, message: 'Please enter property type' }]}
+              >
+                <Input placeholder="e.g., Apartment, House, Studio" />
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Row gutter={16}>
+            <Col xs={24} sm={12}>
+              <Form.Item
                 name="layout"
                 label="Layout"
                 rules={[{ required: true, message: 'Please enter layout' }]}
               >
                 <Input placeholder="e.g., 1DK, 2LDK" />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={12}>
+              <Form.Item
+                name="bedrooms"
+                label="Bedrooms"
+                rules={[{ required: true, message: 'Please enter number of bedrooms' }]}
+              >
+                <Input type="number" placeholder="Enter number of bedrooms" />
               </Form.Item>
             </Col>
           </Row>
@@ -1568,11 +1931,11 @@ const PropertyDetailPage: React.FC = () => {
           <Row gutter={16}>
             <Col xs={24} sm={12}>
               <Form.Item
-                name="size"
-                label="Size (sqm)"
-                rules={[{ required: true, message: 'Please enter property size' }]}
+                name="area"
+                label="Area (sqm)"
+                rules={[{ required: true, message: 'Please enter property area' }]}
               >
-                <Input type="number" placeholder="Enter property size" />
+                <Input type="number" placeholder="Enter property area" />
               </Form.Item>
             </Col>
             <Col xs={24} sm={12}>
@@ -1582,6 +1945,48 @@ const PropertyDetailPage: React.FC = () => {
                 rules={[{ required: true, message: 'Please enter location' }]}
               >
                 <Input placeholder="Enter property location" />
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Row gutter={16}>
+            <Col xs={24} sm={12}>
+              <Form.Item
+                name="propertyAddress"
+                label="Property Address"
+                rules={[{ required: true, message: 'Please enter property address' }]}
+              >
+                <Input placeholder="Enter detailed property address" />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={12}>
+              <Form.Item
+                name="visaType"
+                label="Visa Type"
+              >
+                <Input placeholder="Enter visa type requirements" />
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Row gutter={16}>
+            <Col xs={24} sm={12}>
+              <Form.Item
+                name="agentName"
+                label="Agent Name"
+              >
+                <Input placeholder="Enter agent name" />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={12}>
+              <Form.Item
+                name="contactEmail"
+                label="Contact Email"
+                rules={[
+                  { type: 'email', message: 'Please enter a valid email' }
+                ]}
+              >
+                <Input placeholder="Enter contact email" />
               </Form.Item>
             </Col>
           </Row>
@@ -1748,8 +2153,8 @@ const PropertyDetailPage: React.FC = () => {
                     <Input
                       type="number"
                       step="0.1"
-                      value={station.distance}
-                      onChange={(e) => handleUpdateStation(index, 'distance', parseFloat(e.target.value) || 0)}
+                      value={station.distanceKm}
+                      onChange={(e) => handleUpdateStation(index, 'distanceKm', parseFloat(e.target.value) || 0)}
                       placeholder="Enter distance"
                     />
                   </Form.Item>
@@ -1758,8 +2163,8 @@ const PropertyDetailPage: React.FC = () => {
                   <Form.Item label="Walking Time (min)">
                     <Input
                       type="number"
-                      value={station.walkingTime}
-                      onChange={(e) => handleUpdateStation(index, 'walkingTime', parseInt(e.target.value) || 0)}
+                      value={station.walkingMinutes}
+                      onChange={(e) => handleUpdateStation(index, 'walkingMinutes', parseInt(e.target.value) || 0)}
                       placeholder="Enter walking time"
                     />
                   </Form.Item>

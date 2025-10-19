@@ -43,15 +43,15 @@ class NearbyStationsService {
               return {
                 name: station.name,
                 line: this.extractTrainLine(station.name, station.vicinity),
-                distance: Math.round(distance * 10) / 10, // Round to 1 decimal place
-                walkingTime: Math.round(walkingTime)
+                distanceKm: Math.round(distance * 10) / 10, // Round to 1 decimal place
+                walkingMinutes: Math.round(walkingTime)
               };
             })
           );
           
           // Sort by distance and return top 5
           const result = stationsWithDetails
-            .sort((a, b) => a.distance - b.distance)
+            .sort((a, b) => a.distanceKm - b.distanceKm)
             .slice(0, 5);
           
           console.log('✅ Returning API stations:', result);

@@ -1717,7 +1717,7 @@ const ApplicationFormPage: React.FC = () => {
                       ¥{(selectedApartment?.rent || 0).toLocaleString()}/month
                     </Text>
                     <br />
-                    <Text type="secondary">{selectedApartment?.layout || 'Layout TBD'} • {selectedApartment?.size || 0}㎡</Text>
+                    <Text type="secondary">{selectedApartment?.layout || 'Layout TBD'} • {selectedApartment?.area || 0}㎡</Text>
                   </div>
                 </div>
               </Card>

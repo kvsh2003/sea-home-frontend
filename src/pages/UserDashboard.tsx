@@ -507,6 +507,9 @@ interface PropertyRequest {
   numberOfPersons?: string;
   hasChildrenUnder10?: string;
   additionalNotes?: string;
+  countryCode?: string;
+  phoneNumber?: string;
+  whatsappAvailable?: boolean;
   assignedAgent?: string;
   assignedCompany?: string;
   priority?: 'low' | 'medium' | 'high' | 'urgent';
@@ -723,75 +726,9 @@ const UserDashboard: React.FC = () => {
     }
   ];
 
-  const mockEarnings: Earnings[] = [
-    {
-      id: '1',
-      type: 'introduction',
-      amount: 10000,
-      description: 'Introduction reward for Sarah Johnson',
-      status: 'paid',
-      date: '2024-01-15',
-      friendName: 'Sarah Johnson',
-      propertyName: 'Sunset Beach Villa'
-    },
-    {
-      id: '2',
-      type: 'introduction',
-      amount: 10000,
-      description: 'Introduction reward for Mike Chen',
-      status: 'approved',
-      date: '2024-01-12',
-      friendName: 'Mike Chen',
-      propertyName: 'Downtown Luxury Apartment'
-    },
-    {
-      id: '3',
-      type: 'bonus',
-      amount: 5000,
-      description: 'Monthly bonus for 3+ introductions',
-      status: 'pending',
-      date: '2024-01-10',
-      friendName: undefined,
-      propertyName: undefined
-    },
-    {
-      id: '4',
-      type: 'introduction',
-      amount: 10000,
-      description: 'Introduction reward for Emma Davis',
-      status: 'paid',
-      date: '2024-01-08',
-      friendName: 'Emma Davis',
-      propertyName: 'Mountain View Cabin'
-    }
-  ];
+  // No mock data - use real API data only
 
-  const mockWithdrawals: Withdrawal[] = [
-    {
-      id: '1',
-      amount: 20000,
-      method: 'bank',
-      status: 'completed',
-      date: '2024-01-10',
-      accountDetails: 'Bank of America ****1234'
-    },
-    {
-      id: '2',
-      amount: 15000,
-      method: 'paypal',
-      status: 'processing',
-      date: '2024-01-15',
-      accountDetails: 'paypal@user.com'
-    },
-    {
-      id: '3',
-      amount: 10000,
-      method: 'bank',
-      status: 'pending',
-      date: '2024-01-18',
-      accountDetails: 'Chase Bank ****5678'
-    }
-  ];
+  // No mock data - use real API data only
 
   const mockPropertyRequests: PropertyRequest[] = [
     {
@@ -1546,33 +1483,36 @@ const UserDashboard: React.FC = () => {
   return (
     <Layout style={{ minHeight: '100vh', background: '#f5f5f5' }} className="user-dashboard">
       <Sider
-        width={isMobile ? 200 : 220}
+        width={isMobile ? 80 : 220}
         style={{
           background: '#fff',
           boxShadow: '2px 0 8px rgba(0,0,0,0.1)',
           position: 'fixed',
-          height: '100vh',
+          height: `calc(100vh - ${isMobile ? '66px' : '76px'})`,
           left: 0,
-          zIndex: 1000,
-          overflowY: 'auto'
+          top: isMobile ? '66px' : '76px',
+          zIndex: 998,
+          overflowY: 'auto',
+          borderTop: 'none'
         }}
         collapsed={isMobile}
         collapsedWidth={isMobile ? 80 : 220}
       >
         <div style={{ 
-          padding: '16px 20px', 
+          padding: isMobile ? '12px 8px' : '16px 20px', 
           borderBottom: '1px solid #f0f0f0',
           background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-          color: 'white'
+          color: 'white',
+          textAlign: isMobile ? 'center' : 'left'
         }}>
           <Title level={4} style={{ 
             margin: 0, 
             color: 'white', 
-            fontSize: '16px',
+            fontSize: isMobile ? '14px' : '16px',
             fontWeight: 'bold'
           }}>
-            <UserOutlined style={{ marginRight: 8, fontSize: '16px' }} />
-            User Dashboard
+            <UserOutlined style={{ marginRight: isMobile ? 4 : 8, fontSize: isMobile ? '14px' : '16px' }} />
+            {isMobile ? 'Dashboard' : 'User Dashboard'}
           </Title>
         </div>
         <Menu
@@ -1582,15 +1522,19 @@ const UserDashboard: React.FC = () => {
           onClick={({ key }) => setSelectedMenu(key)}
           style={{ 
             borderRight: 0, 
-            padding: '8px 0',
+            padding: isMobile ? '4px 0' : '8px 0',
             background: '#fff',
-            fontSize: '14px'
+            fontSize: isMobile ? '12px' : '14px'
           }}
           theme="light"
         />
       </Sider>
 
-      <Layout style={{ marginLeft: isMobile ? 80 : 220, padding: 0 }}>
+      <Layout style={{ 
+        marginLeft: isMobile ? 80 : 220, 
+        padding: 0, 
+        minHeight: `calc(100vh - ${isMobile ? '66px' : '76px'})`
+      }}>
         <Header
           style={{
             background: '#fff',
@@ -1631,7 +1575,7 @@ const UserDashboard: React.FC = () => {
         </Header>
 
         <Content style={{ 
-          padding: isMobile ? '16px' : '24px', 
+          padding: isMobile ? '8px 16px 16px 16px' : '8px 24px 24px 24px', 
           background: '#f5f5f5', 
           minHeight: isMobile ? 'calc(100vh - 80px)' : 'calc(100vh - 88px)' 
         }}>

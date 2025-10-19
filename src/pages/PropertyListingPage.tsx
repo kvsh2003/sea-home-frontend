@@ -105,6 +105,7 @@ interface PropertyInfo {
   amenities: string[];
   images: any[];
   contactEmail: string;
+  contactPhone: string;
   agentName: string;
   agentId: string;
   stations: StationInfo[];
@@ -402,6 +403,17 @@ const PropertyListingPage: React.FC = () => {
         return;
       }
       
+      // Extract coordinates from Google Maps URL if available
+      let coordinates: { latitude: number; longitude: number } | null = null;
+      if (propertyValues.googleMapsUrl) {
+        coordinates = extractCoordinatesFromGoogleMaps(propertyValues.googleMapsUrl);
+        if (coordinates) {
+          console.log('✅ Extracted coordinates from Google Maps URL:', coordinates);
+        } else {
+          console.log('⚠️ Could not extract coordinates from Google Maps URL');
+        }
+      }
+
       // Convert form data to API format
       const apartmentData: ApartmentData = {
          title: propertyValues.title,
@@ -423,21 +435,24 @@ const PropertyListingPage: React.FC = () => {
   petFriendly: false,
   noGuarantor: false,
   location: `${propertyValues.address}${propertyValues.city ? `, ${propertyValues.city}` : ''}${propertyValues.prefecture ? `, ${propertyValues.prefecture}` : ''}`,
+  latitude: coordinates?.latitude,
+  longitude: coordinates?.longitude,
   images: imageFileList.map(file => file.originFileObj).filter(Boolean) as File[],
   rentItems: propertyValues.rentItems || [],
   initialCostItems: propertyValues.initialCostItems || [],
   nearbyStations: stations.map(s => ({
     name: s.name,
     line: s.line || 'Train Station',
-    distance: s.distance || 0,
-    walkingTime: s.walkingTime || 0
+    distanceKm: s.distance || 0,
+    walkingMinutes: s.walkingTime || 0
   })),
   roomNumbers: propertyValues.roomNumbers || [],
   amenities: propertyValues.amenities || [],
   visaType: propertyValues.visaType || [],
   agentId: propertyValues.agentId,
   agentName: propertyValues.agentName,
-  contactEmail: propertyValues.contactEmail
+  contactEmail: propertyValues.contactEmail,
+  contactPhone: propertyValues.contactPhone
       };
       
       // Send apartment data to API
@@ -545,6 +560,67 @@ const PropertyListingPage: React.FC = () => {
     } catch (error) {
       console.error('Error extracting address from Google Maps URL:', error);
       return '';
+    }
+  };
+
+  // Function to extract coordinates from Google Maps URL
+  const extractCoordinatesFromGoogleMaps = (url: string): { latitude: number; longitude: number } | null => {
+    try {
+      if (!url.includes('maps.google.com') && !url.includes('google.com/maps')) {
+        return null;
+      }
+
+      const urlObj = new URL(url);
+      
+      // Method 1: Check for @lat,lng,zoom format in URL
+      const atMatch = url.match(/@(-?\d+\.?\d*),(-?\d+\.?\d*)/);
+      if (atMatch) {
+        return {
+          latitude: parseFloat(atMatch[1]),
+          longitude: parseFloat(atMatch[2])
+        };
+      }
+      
+      // Method 2: Check for ll parameter
+      const ll = urlObj.searchParams.get('ll');
+      if (ll) {
+        const [lat, lng] = ll.split(',');
+        if (lat && lng) {
+          return {
+            latitude: parseFloat(lat),
+            longitude: parseFloat(lng)
+          };
+        }
+      }
+      
+      // Method 3: Check for center parameter
+      const center = urlObj.searchParams.get('center');
+      if (center) {
+        const [lat, lng] = center.split(',');
+        if (lat && lng) {
+          return {
+            latitude: parseFloat(lat),
+            longitude: parseFloat(lng)
+          };
+        }
+      }
+      
+      // Method 4: Check for query parameter with coordinates
+      const query = urlObj.searchParams.get('q');
+      if (query) {
+        const coordMatch = query.match(/(-?\d+\.?\d*),(-?\d+\.?\d*)/);
+        if (coordMatch) {
+          return {
+            latitude: parseFloat(coordMatch[1]),
+            longitude: parseFloat(coordMatch[2])
+          };
+        }
+      }
+      
+      return null;
+    } catch (error) {
+      console.error('Error extracting coordinates from Google Maps URL:', error);
+      return null;
     }
   };
 
@@ -1498,6 +1574,17 @@ const PropertyListingPage: React.FC = () => {
               ]}
             >
               <Input placeholder="Contact email will be auto-filled" size="large" disabled />
+            </Form.Item>
+          </Col>
+          <Col xs={24} md={12}>
+            <Form.Item
+              name="contactPhone"
+              label="Contact Phone"
+              rules={[
+                { required: true, message: 'Please enter contact phone' }
+              ]}
+            >
+              <Input placeholder="Enter contact phone number" size="large" />
             </Form.Item>
           </Col>
         </Row>

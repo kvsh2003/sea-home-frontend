@@ -53,7 +53,7 @@ const PropertyListPage: React.FC = () => {
       visaTypes: apiApartment.visaFriendly ? ['work', 'student'] as VisaType[] : ['work'] as VisaType[],
       bedrooms: parseInt(apiApartment.layout.match(/\d+/)?.[0] || '1'),
       bathrooms: 0, // No bathroom information in apartment data
-      size: apiApartment.size,
+      size: apiApartment.area,
       sizeUnit: 'sqm',
       images: apiApartment.images,
       amenities: apiApartment.furnished ? ['Furnished'] : [],

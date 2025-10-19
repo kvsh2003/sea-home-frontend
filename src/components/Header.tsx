@@ -435,67 +435,6 @@ const Header: React.FC = () => {
 
   return (
     <>
-      {/* Logo Animations */}
-      <style>
-        {`
-          @keyframes float {
-            0%, 100% { transform: translateY(0px); }
-            50% { transform: translateY(-8px); }
-          }
-          
-          @keyframes bounce {
-            0%, 100% { transform: scale(1) rotate(0deg); }
-            25% { transform: scale(1.1) rotate(-5deg); }
-            50% { transform: scale(1.05) rotate(0deg); }
-            75% { transform: scale(1.1) rotate(5deg); }
-          }
-          
-          @keyframes shimmer {
-            0% { background-position: -200% center; }
-            100% { background-position: 200% center; }
-          }
-          
-          @keyframes sparkle {
-            0%, 100% { opacity: 1; transform: scale(1); }
-            50% { opacity: 0.7; transform: scale(1.2); }
-          }
-          
-          @keyframes wave {
-            0%, 100% { transform: translateX(0px); }
-            25% { transform: translateX(-2px); }
-            75% { transform: translateX(2px); }
-          }
-          
-          .logo-text {
-            animation: float 3s ease-in-out infinite;
-            background: linear-gradient(
-              90deg,
-              #1a237e 0%,
-              #667eea 25%,
-              #1a237e 50%,
-              #667eea 75%,
-              #1a237e 100%
-            );
-            background-size: 200% auto;
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-            animation: float 3s ease-in-out infinite, shimmer 3s linear infinite;
-          }
-          
-          .logo-icon {
-            animation: bounce 2s ease-in-out infinite;
-          }
-          
-          .logo-tagline {
-            animation: wave 2s ease-in-out infinite;
-          }
-          
-          .logo-stars {
-            animation: sparkle 1.5s ease-in-out infinite;
-          }
-        `}
-      </style>
       
       {/* Unified Navigation Bar - Glass Morphism White */}
       <div style={{
@@ -528,46 +467,31 @@ const Header: React.FC = () => {
           <Link to="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: isMobile ? '10px' : '14px' }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <img 
+                  src="/logo-image.png" 
+                  alt="SeaHome Net Logo" 
+                  style={{ 
+                    height: isMobile ? '28px' : '34px'
+                  }}
+                />
                 <span 
-                  className="logo-text"
                   style={{ 
-                    fontSize: isMobile ? '1.3rem' : '1.6rem', 
-                    fontWeight: '900',
-                    letterSpacing: isMobile ? '0.5px' : '1px',
-                    color: '#1a237e',
-                    textShadow: '2px 2px 4px rgba(102, 126, 234, 0.2)',
-                    fontFamily: '"Poppins", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-                    lineHeight: 1
-                  }}
-                >
-                  SeaHome
-                </span>
-                <div 
-                  className="logo-icon"
-                  style={{ 
-                    position: 'relative',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
+                    fontSize: isMobile ? '1.2rem' : '1.4rem', 
+                    fontWeight: '700',
+                    letterSpacing: isMobile ? '0.3px' : '0.5px',
+                    color: '#667eea',
+                    fontFamily: '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+                    lineHeight: 1.2,
                     background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                    borderRadius: '10px',
-                    padding: '6px',
-                    boxShadow: '0 4px 15px rgba(102, 126, 234, 0.3)',
-                    border: '1px solid rgba(102, 126, 234, 0.2)'
+                    WebkitBackgroundClip: 'text',
+                    WebkitTextFillColor: 'transparent',
+                    backgroundClip: 'text'
                   }}
                 >
-                  <img 
-                    src="/logo-image.png" 
-                    alt="SeaHome Net Logo" 
-                    style={{ 
-                      height: isMobile ? '28px' : '34px',
-                      filter: 'brightness(0) invert(1) drop-shadow(0 2px 4px rgba(102, 126, 234, 0.3))'
-                    }}
-                  />
-                </div>
+                  SeaHome Net
+                </span>
               </div>
               <div 
-                className="logo-tagline"
                 style={{ 
                   color: '#667eea',
                   fontSize: isMobile ? '0.65rem' : '0.75rem',
@@ -583,9 +507,9 @@ const Header: React.FC = () => {
                   gap: '4px'
                 }}
               >
-                <span className="logo-stars" style={{ color: '#ff6b6b' }}>✦</span>
+                <span style={{ color: '#ff6b6b' }}>✦</span>
                 <span>Your Dream Home in Japan</span>
-                <span className="logo-stars" style={{ color: '#ff6b6b' }}>✦</span>
+                <span style={{ color: '#ff6b6b' }}>✦</span>
               </div>
             </div>
           </Link>

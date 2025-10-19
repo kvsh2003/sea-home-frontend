@@ -2578,7 +2578,7 @@ const ChatSpotDashboard: React.FC = () => {
                              ¥{apartment.rent.toLocaleString()}/month
                            </Text>
                            <br />
-                           <Text type="secondary">{apartment.layout} • {apartment.size}㎡</Text>
+                            <Text type="secondary">{apartment.layout} • {apartment.area}㎡</Text>
                          </div>
                        </div>
                      </div>

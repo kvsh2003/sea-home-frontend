@@ -53,20 +53,26 @@ export interface Company {
 export interface NearbyStation {
   name: string;
   line: string;
-  distance: number;
-  walkingTime: number;
+  distanceKm: number;
+  walkingMinutes: number;
 }
 
 export interface Apartment {
   _id: string;
   title: string;
+  type: string;
   description: string;
   rent: number;
   deposit: number;
   keyMoney: number;
   maintenanceFee: number;
-  size: number;
+  area: number;
   layout: string;
+  bedrooms: number;
+  availableFrom: string;
+  availableTo?: string;
+  propertyAddress: string;
+  googleMapsUrl?: string;
   furnished: boolean;
   visaFriendly: boolean;
   petFriendly: boolean;
@@ -81,6 +87,11 @@ export interface Apartment {
   initialCostItems: RentItem[];
   company: Company | string;
   status: 'active' | 'rejected';
+  contactEmail?: string;
+  contactPhone?: string;
+  agentName?: string;
+  visaType?: string;
+  roomNumbers?: string[];
   createdAt: string;
   updatedAt: string;
   nearbyStations?: NearbyStation[];

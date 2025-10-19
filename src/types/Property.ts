@@ -101,4 +101,11 @@ export interface SearchFilters {
   // New conditional fields for family/friends
   numberOfPersons?: string;
   hasChildrenUnder10?: string;
+  // Contact information
+  countryCode?: string;
+  phoneNumber?: string;
+  whatsappAvailable?: boolean;
+  // User information for anonymous users
+  customerName?: string;
+  customerEmail?: string;
 } 

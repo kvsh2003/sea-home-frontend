@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { getAuthToken, setAuthToken, removeAuthToken, getUserData, setUserData, removeUserData } from '../config/environment';
+import { clearAllAuthData, checkBackendAvailability, validateTokenWithBackend } from '../utils/authUtils';
 
 interface User {
   id: string;
@@ -22,6 +23,7 @@ interface AuthContextType {
   signup: (userData: User & { password: string }) => Promise<{ success: boolean; message?: string }>;
   updateUser: (userData: Partial<User>) => void;
   loading: boolean;
+  clearAuthData: () => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -80,17 +82,40 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     setIsAuthenticated(false);
   };
 
-  useEffect(() => {
-    const token = getAuthToken();
-    const userData = getUserData();
-    
-    if (token && userData) {
-      setUser(userData);
-      setIsAuthenticated(true);
-    }
-    
-    // Always set loading to false after checking authentication
+  const clearAuthData = () => {
+    console.log('🧹 AuthContext - Clearing all authentication data');
+    clearAllAuthData();
+    setUser(null);
+    setIsAuthenticated(false);
     setLoading(false);
+  };
+
+  useEffect(() => {
+    const validateAuth = async () => {
+      const token = getAuthToken();
+      const userData = getUserData();
+      
+      console.log('🔍 AuthContext - Checking authentication state:');
+      console.log('  - Token exists:', !!token);
+      console.log('  - User data exists:', !!userData);
+      console.log('  - Token value:', token ? 'EXISTS' : 'NULL');
+      console.log('  - User data:', userData);
+      
+      if (token && userData) {
+        console.log('✅ AuthContext - Found authentication data, setting authenticated state');
+        setUser(userData);
+        setIsAuthenticated(true);
+      } else {
+        console.log('❌ AuthContext - No valid authentication data found');
+        setUser(null);
+        setIsAuthenticated(false);
+      }
+      
+      // Always set loading to false after checking authentication
+      setLoading(false);
+    };
+    
+    validateAuth();
   }, []);
 
   const signup = async (userData: User & { password: string }): Promise<{ success: boolean; message?: string }> => {
@@ -141,6 +166,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     signup,
     updateUser,
     loading,
+    clearAuthData,
   };
 
   return (

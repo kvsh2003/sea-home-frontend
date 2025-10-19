@@ -65,6 +65,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import PropertyCard from '../components/PropertyCard';
 import { Property, SearchFilters } from '../types/Property';
 import apartmentService from '../services/apartmentService';
+import housingRequestService from '../services/housingRequestService';
 import { furnitureService, Furniture } from '../services/furnitureService';
 import stationService from '../services/stationService';
 import { useAuth } from '../contexts/AuthContext';
@@ -384,24 +385,21 @@ const HomePage: React.FC = () => {
 
   const handleSearch = async () => {
     try {
-      // Check if user is logged in
-      if (!isAuthenticated) {
-        message.warning('Please log in to submit a property request');
-        setLoginModalVisible(true);
-        return;
-      }
+      // For anonymous users, we'll collect basic info in the form
+      // No need to force login
 
       // Validate all required fields are filled
       const requiredFields = [
         'rentBudget',
         'initialCost', 
         'residents',
-        'moveInDate',
-        'layout',
-        'japaneseLevel',
-        'visaType',
-        'city'
+        'moveInDate'
       ];
+
+      // Add user info fields for anonymous users
+      if (!isAuthenticated) {
+        requiredFields.push('customerName', 'customerEmail');
+      }
 
       // Add conditional required fields
       if (searchFilters.residents === 'family' || searchFilters.residents === 'friends') {
@@ -418,7 +416,19 @@ const HomePage: React.FC = () => {
       );
 
       if (missingFields.length > 0) {
-        message.error(`Please fill in all required fields: ${missingFields.join(', ')}`);
+        const fieldLabels: { [key: string]: string } = {
+          'rentBudget': 'Rent Budget',
+          'initialCost': 'Initial Cost',
+          'residents': 'Residents',
+          'moveInDate': 'Move-in Date',
+          'numberOfPersons': 'Number of Persons',
+          'hasChildrenUnder10': 'Children Under 10',
+          'customerName': 'Your Name',
+          'customerEmail': 'Your Email'
+        };
+        
+        const missingFieldLabels = missingFields.map(field => fieldLabels[field] || field);
+        message.error(`Please fill in the required fields: ${missingFieldLabels.join(', ')}`);
         return;
       }
 
@@ -434,29 +444,32 @@ const HomePage: React.FC = () => {
       
       // Prepare request data for company dashboard
       const requestData = {
-        customerId: user?.id,
-        customerName: user?.name,
-        customerEmail: user?.email,
+        customerId: user?.id || 'anonymous',
+        customerName: user?.name || searchFilters.customerName || 'Anonymous User',
+        customerEmail: user?.email || searchFilters.customerEmail || 'anonymous@seahome.net',
         requestDate: new Date().toISOString(),
-        status: 'pending',
-        rentBudget: searchFilters.rentBudget,
-        initialCost: searchFilters.initialCost,
-        residents: searchFilters.residents,
-        moveInDate: searchFilters.moveInDate,
-        layout: searchFilters.layout,
-        japaneseLevel: searchFilters.japaneseLevel,
-        visaType: searchFilters.visaType,
-        city: searchFilters.city,
-        stationName: searchFilters.stationName,
-        numberOfPersons: searchFilters.numberOfPersons,
-        hasChildrenUnder10: searchFilters.hasChildrenUnder10,
-        additionalNotes: searchFilters.additionalNotes || ''
+        status: 'pending' as const,
+        rentBudget: searchFilters.rentBudget || '',
+        initialCost: searchFilters.initialCost || '',
+        residents: searchFilters.residents || '',
+        moveInDate: searchFilters.moveInDate || '',
+        layout: searchFilters.layout || '',
+        japaneseLevel: searchFilters.japaneseLevel || '',
+        visaType: searchFilters.visaType || '',
+        city: searchFilters.city || '',
+        stationName: searchFilters.stationName || '',
+        numberOfPersons: searchFilters.numberOfPersons || '',
+        hasChildrenUnder10: searchFilters.hasChildrenUnder10 || '',
+        additionalNotes: searchFilters.additionalNotes || '',
+        countryCode: searchFilters.countryCode || '',
+        phoneNumber: searchFilters.phoneNumber || '',
+        whatsappAvailable: searchFilters.whatsappAvailable || false
       };
       
       console.log('📋 Request data for company dashboard:', requestData);
       
-      // Make API request to send to company dashboard
-      const response = await apartmentService.submitPropertyRequest(requestData);
+      // Make API request to send housing request
+      const response = await housingRequestService.submitHousingRequest(requestData);
       
       // Hide loading message
       message.destroy();
@@ -1505,6 +1518,50 @@ const HomePage: React.FC = () => {
                         </Col>
                       )}
                       
+                      {/* User Information Fields for Anonymous Users */}
+                      {!isAuthenticated && (
+                        <>
+                          <Col xs={24} sm={12} md={12}>
+                            <div style={{ marginBottom: '8px' }}>
+                              <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>Your Name</Text>
+                            </div>
+                            <Input
+                              placeholder="Enter your name"
+                              style={{ 
+                                width: '100%',
+                                height: isMobile ? '40px' : '48px',
+                                borderRadius: isMobile ? '6px' : '12px',
+                                border: '1px solid #e8e8e8',
+                                boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
+                                fontSize: isMobile ? '12px' : '16px'
+                              }}
+                              value={searchFilters.customerName}
+                              onChange={(e) => setSearchFilters({ ...searchFilters, customerName: e.target.value })}
+                              suffix={<UserOutlined style={{ color: '#1890ff' }} />}
+                            />
+                          </Col>
+                          <Col xs={24} sm={12} md={12}>
+                            <div style={{ marginBottom: '8px' }}>
+                              <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>Your Email</Text>
+                            </div>
+                            <Input
+                              placeholder="Enter your email"
+                              style={{ 
+                                width: '100%',
+                                height: isMobile ? '40px' : '48px',
+                                borderRadius: isMobile ? '6px' : '12px',
+                                border: '1px solid #e8e8e8',
+                                boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
+                                fontSize: isMobile ? '12px' : '16px'
+                              }}
+                              value={searchFilters.customerEmail}
+                              onChange={(e) => setSearchFilters({ ...searchFilters, customerEmail: e.target.value })}
+                              suffix={<MailOutlined style={{ color: '#1890ff' }} />}
+                            />
+                          </Col>
+                        </>
+                      )}
+
                       {/* Additional Notes Field */}
                       <Col xs={24}>
                         <div style={{ marginBottom: '8px' }}>
@@ -1523,6 +1580,106 @@ const HomePage: React.FC = () => {
                           value={searchFilters.additionalNotes}
                           onChange={(e) => setSearchFilters({ ...searchFilters, additionalNotes: e.target.value })}
                         />
+                      </Col>
+
+                      {/* Country Code Field */}
+                      <Col xs={24} sm={6} md={6}>
+                        <div style={{ marginBottom: '8px' }}>
+                          <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>Country Code</Text>
+                        </div>
+                        <Input
+                          placeholder="+81"
+                          style={{ 
+                            width: '100%',
+                            height: isMobile ? '40px' : '48px',
+                            borderRadius: isMobile ? '6px' : '12px',
+                            border: '1px solid #e8e8e8',
+                            boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
+                            fontSize: isMobile ? '12px' : '16px'
+                          }}
+                          value={searchFilters.countryCode}
+                          onChange={(e) => {
+                            let value = e.target.value;
+                            // Remove any non-numeric characters except +
+                            value = value.replace(/[^0-9+]/g, '');
+                            // Ensure it starts with + if it has any content
+                            if (value && !value.startsWith('+')) {
+                              value = '+' + value;
+                            }
+                            // Limit to reasonable length (max 4 digits after +)
+                            if (value.length > 5) {
+                              value = value.substring(0, 5);
+                            }
+                            setSearchFilters({ ...searchFilters, countryCode: value });
+                          }}
+                          onKeyPress={(e) => {
+                            // Only allow numbers and + key
+                            if (!/[0-9+]/.test(e.key) && e.key !== 'Backspace' && e.key !== 'Delete' && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') {
+                              e.preventDefault();
+                            }
+                          }}
+                          prefix={<GlobalOutlined style={{ color: '#1890ff' }} />}
+                        />
+                      </Col>
+
+                      {/* Phone Number Field */}
+                      <Col xs={24} sm={18} md={18}>
+                        <div style={{ marginBottom: '8px' }}>
+                          <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>Phone Number</Text>
+                        </div>
+                        <Input
+                          placeholder="Enter your phone number"
+                          style={{ 
+                            width: '100%',
+                            height: isMobile ? '40px' : '48px',
+                            borderRadius: isMobile ? '6px' : '12px',
+                            border: '1px solid #e8e8e8',
+                            boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
+                            fontSize: isMobile ? '12px' : '16px'
+                          }}
+                          value={searchFilters.phoneNumber}
+                          onChange={(e) => {
+                            let value = e.target.value;
+                            // Remove any non-numeric characters
+                            value = value.replace(/[^0-9]/g, '');
+                            // Limit to reasonable length (max 15 digits)
+                            if (value.length > 15) {
+                              value = value.substring(0, 15);
+                            }
+                            setSearchFilters({ ...searchFilters, phoneNumber: value });
+                          }}
+                          onKeyPress={(e) => {
+                            // Only allow numbers
+                            if (!/[0-9]/.test(e.key) && e.key !== 'Backspace' && e.key !== 'Delete' && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') {
+                              e.preventDefault();
+                            }
+                          }}
+                          suffix={<PhoneOutlined style={{ color: '#1890ff' }} />}
+                        />
+                      </Col>
+
+                      {/* WhatsApp Availability Field */}
+                      <Col xs={24} sm={12} md={12}>
+                        <div style={{ marginBottom: '8px' }}>
+                          <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>WhatsApp Available</Text>
+                        </div>
+                        <Select
+                          placeholder="Is WhatsApp available on this number?"
+                          style={{ 
+                            width: '100%',
+                            height: isMobile ? '40px' : '48px',
+                            borderRadius: isMobile ? '6px' : '12px',
+                            border: '1px solid #e8e8e8',
+                            boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
+                            fontSize: isMobile ? '12px' : '16px'
+                          }}
+                          value={searchFilters.whatsappAvailable}
+                          onChange={(value) => setSearchFilters({ ...searchFilters, whatsappAvailable: value })}
+                          suffixIcon={<MessageOutlined style={{ color: '#25d366' }} />}
+                        >
+                          <Option value={true}>Yes, WhatsApp is available</Option>
+                          <Option value={false}>No, WhatsApp not available</Option>
+                        </Select>
                       </Col>
 
                       {/* Station Search Input */}

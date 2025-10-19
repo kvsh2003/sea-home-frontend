@@ -147,51 +147,7 @@ const UserManagementDashboard: React.FC = () => {
     return () => window.removeEventListener('resize', checkIsMobile);
   }, []);
 
-  // Mock data for users (fallback)
-  const mockUsers: User[] = [
-    {
-      _id: '1',
-      name: 'Admin User',
-      email: 'admin@seahome.net',
-      role: 'admin',
-      phone: '+81-90-1234-5678',
-      isVerified: true,
-      createdAt: '2023-01-01T00:00:00Z',
-      updatedAt: '2024-01-15T10:30:00Z'
-    },
-    {
-      _id: '2',
-      name: 'Yuki Tanaka',
-      email: 'yuki.tanaka@seahome.net',
-      role: 'company',
-      phone: '+81-90-8765-4321',
-      isVerified: true,
-      createdAt: '2023-06-15T00:00:00Z',
-      updatedAt: '2024-01-15T09:15:00Z'
-    },
-    {
-      _id: '3',
-      name: 'John Smith',
-      email: 'john.smith@email.com',
-      role: 'user',
-      visaType: 'Student Visa',
-      phone: '+1-555-123-4567',
-      isVerified: true,
-      createdAt: '2024-01-10T00:00:00Z',
-      updatedAt: '2024-01-14T16:45:00Z'
-    },
-    {
-      _id: '4',
-      name: 'Maria Garcia',
-      email: 'maria.garcia@email.com',
-      role: 'user',
-      visaType: 'Working Visa',
-      phone: '+34-600-123-456',
-      isVerified: false,
-      createdAt: '2024-01-13T00:00:00Z',
-      updatedAt: '2024-01-13T12:20:00Z'
-    }
-  ];
+  // No mock data - use real API data only
 
   useEffect(() => {
     // Load real users from API
@@ -202,14 +158,12 @@ const UserManagementDashboard: React.FC = () => {
         if (response.success && response.data) {
           setUsers(response.data);
         } else {
-          // Fallback to mock data if API fails
-          console.log('Using mock data as fallback');
-          setUsers(mockUsers);
+          console.log('No users found');
+          setUsers([]);
         }
       } catch (error) {
-        console.error('Error loading users, using mock data:', error);
-        // Use mock data as fallback
-        setUsers(mockUsers);
+        console.error('Error loading users:', error);
+        setUsers([]);
       } finally {
         setLoading(false);
       }
