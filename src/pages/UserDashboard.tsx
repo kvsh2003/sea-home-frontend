@@ -3170,39 +3170,39 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} lg={8}>
                   <Space direction="vertical" style={{ width: '100%' }} size="middle">
                     <Card
-                      title="ChatSpot Features"
+                      title={t('userDashboard.chatspot.features')}
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <Space direction="vertical" style={{ width: '100%' }} size="middle">
                         <div style={{ display: 'flex', alignItems: 'center', padding: '8px 0' }}>
                           <CheckOutlined style={{ color: '#52c41a', marginRight: '8px' }} />
-                          <Text>Real-time messaging</Text>
+                          <Text>{t('userDashboard.chatspot.realTimeMsg')}</Text>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', padding: '8px 0' }}>
                           <CheckOutlined style={{ color: '#52c41a', marginRight: '8px' }} />
-                          <Text>Direct chat with admins</Text>
+                          <Text>{t('userDashboard.chatspot.directChat')}</Text>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', padding: '8px 0' }}>
                           <CheckOutlined style={{ color: '#52c41a', marginRight: '8px' }} />
-                          <Text>Connect with companies</Text>
+                          <Text>{t('userDashboard.chatspot.connectCompanies')}</Text>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', padding: '8px 0' }}>
                           <CheckOutlined style={{ color: '#52c41a', marginRight: '8px' }} />
-                          <Text>File sharing support</Text>
+                          <Text>{t('userDashboard.chatspot.fileSharing')}</Text>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', padding: '8px 0' }}>
                           <CheckOutlined style={{ color: '#52c41a', marginRight: '8px' }} />
-                          <Text>Message status tracking</Text>
+                          <Text>{t('userDashboard.chatspot.messageStatus')}</Text>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', padding: '8px 0' }}>
                           <CheckOutlined style={{ color: '#52c41a', marginRight: '8px' }} />
-                          <Text>User role indicators</Text>
+                          <Text>{t('userDashboard.chatspot.userRoleIndicators')}</Text>
                         </div>
                       </Space>
                     </Card>
 
                     <Card
-                      title="Quick Actions"
+                      title={t('userDashboard.chatspot.quickActions')}
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <Space direction="vertical" style={{ width: '100%' }} size="middle">
@@ -3212,45 +3212,45 @@ const UserDashboard: React.FC = () => {
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                           onClick={() => window.location.href = '/ChatSpot'}
                         >
-                          Start New Chat
+                          {t('userDashboard.chatspot.startNewChat')}
                         </Button>
                         <Button
                           icon={<UserOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                           onClick={() => window.location.href = '/ChatSpot'}
                         >
-                          View Contacts
+                          {t('userDashboard.chatspot.viewContacts')}
                         </Button>
                         <Button
                           icon={<MessageOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          Contact Admin
+                          {t('userDashboard.chatspot.contactAdmin')}
                         </Button>
                         <Button
                           icon={<BankOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          Contact Company
+                          {t('userDashboard.chatspot.contactCompany')}
                         </Button>
                         <Button
                           icon={<ToolOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          Support Chat
+                          {t('userDashboard.chatspot.supportChat')}
                         </Button>
                         <Button
                           icon={<SettingOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                           onClick={() => window.location.href = '/ChatSpot'}
                         >
-                          ChatSpot Settings
+                          {t('userDashboard.chatspot.chatSpotSettings')}
                         </Button>
                       </Space>
                     </Card>
 
                     <Card
-                      title="Recent Activity"
+                      title={t('userDashboard.chatspot.recentActivity')}
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <List
@@ -3275,18 +3275,18 @@ const UserDashboard: React.FC = () => {
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                   <Text strong style={{ fontSize: 12 }}>{contact.name}</Text>
                                   <Tag color={contact.role === 'admin' ? '#ff4d4f' : contact.role === 'company' ? '#1890ff' : '#52c41a'}>
-                                    {contact.role?.toUpperCase() || 'USER'}
+                                    {t(`userDashboard.chatspot.${contact.role || 'user'}`).toUpperCase()}
                                   </Tag>
                                 </div>
                               }
                               description={
                                 <Text type="secondary" style={{ fontSize: 11 }}>
-                                  {contact.status} • {contact.time}
+                                  {t(`userDashboard.chatspot.${contact.status}`)} • {contact.time}
                                 </Text>
                               }
                             />
                             <Button size="small" style={{ borderRadius: 4 }}>
-                              Chat
+                              {t('userDashboard.chatspot.chat')}
                             </Button>
                           </List.Item>
                         )}

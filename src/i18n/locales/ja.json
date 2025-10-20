@@ -1744,7 +1744,8 @@
       "contactCompany": "企業に連絡",
       "supportChat": "サポートチャット",
       "chatSpotSettings": "ChatSpot設定",
-      "recentActivity": "最近のアクティビティ"
+      "recentActivity": "最近のアクティビティ",
+      "chat": "チャット"
     },
     "communications": {
       "seahomeEmail": "SeaHomeメールアドレス",

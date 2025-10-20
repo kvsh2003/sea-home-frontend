@@ -1744,7 +1744,8 @@
       "contactCompany": "Contact Company",
       "supportChat": "Support Chat",
       "chatSpotSettings": "ChatSpot Settings",
-      "recentActivity": "Recent Activity"
+      "recentActivity": "Recent Activity",
+      "chat": "Chat"
     },
     "communications": {
       "seahomeEmail": "SeaHome Email Address",
