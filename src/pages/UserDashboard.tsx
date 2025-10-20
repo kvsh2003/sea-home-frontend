@@ -4560,32 +4560,32 @@ const UserDashboard: React.FC = () => {
               <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
                 <Col xs={24} sm={12} md={8}>
                   <Search
-                    placeholder="Search maintenance requests..."
+                    placeholder={t('userDashboard.maintenance.searchPlaceholder')}
                     style={{ borderRadius: 6 }}
                   />
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder="Filter by priority"
+                    placeholder={t('userDashboard.maintenance.filterByPriority')}
                     style={{ width: '100%', borderRadius: 6 }}
                   >
-                    <Option value="all">All Priorities</Option>
-                    <Option value="urgent">Urgent</Option>
-                    <Option value="high">High</Option>
-                    <Option value="medium">Medium</Option>
-                    <Option value="low">Low</Option>
+                    <Option value="all">{t('userDashboard.maintenance.allPriorities')}</Option>
+                    <Option value="urgent">{t('userDashboard.maintenance.urgent')}</Option>
+                    <Option value="high">{t('userDashboard.maintenance.high')}</Option>
+                    <Option value="medium">{t('userDashboard.maintenance.medium')}</Option>
+                    <Option value="low">{t('userDashboard.maintenance.low')}</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder="Filter by status"
+                    placeholder={t('userDashboard.maintenance.filterByStatus')}
                     style={{ width: '100%', borderRadius: 6 }}
                   >
-                    <Option value="all">All Status</Option>
-                    <Option value="open">Open</Option>
-                    <Option value="in_progress">In Progress</Option>
-                    <Option value="completed">Completed</Option>
-                    <Option value="cancelled">Cancelled</Option>
+                    <Option value="all">{t('userDashboard.maintenance.allStatus')}</Option>
+                    <Option value="open">{t('userDashboard.maintenance.open')}</Option>
+                    <Option value="in_progress">{t('userDashboard.maintenance.inProgress')}</Option>
+                    <Option value="completed">{t('userDashboard.maintenance.completed')}</Option>
+                    <Option value="cancelled">{t('userDashboard.maintenance.cancelled')}</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={8}>
@@ -4595,13 +4595,13 @@ const UserDashboard: React.FC = () => {
                       type="primary"
                       style={{ borderRadius: 6, fontWeight: '500' }}
                     >
-                      New Request
+                      {t('userDashboard.maintenance.newRequest')}
                     </Button>
                     <Button
                       icon={<ReloadOutlined />}
                       style={{ borderRadius: 6, fontWeight: '500' }}
                     >
-                      Refresh
+                      {t('userDashboard.maintenance.refresh')}
                     </Button>
                   </Space>
                 </Col>
@@ -4611,19 +4611,19 @@ const UserDashboard: React.FC = () => {
               <Row gutter={[16, 16]}>
                 <Col xs={24} lg={16}>
                   <Card
-                    title="Maintenance Requests"
+                    title={t('userDashboard.maintenance.maintenanceRequests')}
                     style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     extra={
                       <Space>
-                        <Text type="secondary">Total: {maintenanceRequests.length} requests</Text>
-                        <Text type="secondary">Open: {maintenanceRequests.filter(r => r.status === 'open' || r.status === 'in_progress').length}</Text>
+                        <Text type="secondary">{t('userDashboard.maintenance.total')}: {maintenanceRequests.length} {t('userDashboard.maintenance.requests')}</Text>
+                        <Text type="secondary">{t('userDashboard.maintenance.open')}: {maintenanceRequests.filter(r => r.status === 'open' || r.status === 'in_progress').length}</Text>
                       </Space>
                     }
                   >
                     <Table
                       columns={[
                         {
-                          title: 'Property',
+                          title: t('userDashboard.maintenance.property'),
                           dataIndex: 'propertyName',
                           key: 'propertyName',
                           render: (text: string) => (
@@ -4631,7 +4631,7 @@ const UserDashboard: React.FC = () => {
                           )
                         },
                         {
-                          title: 'Request',
+                          title: t('userDashboard.maintenance.request'),
                           dataIndex: 'title',
                           key: 'title',
                           render: (text: string, record: MaintenanceRequest) => (
@@ -4645,7 +4645,7 @@ const UserDashboard: React.FC = () => {
                           )
                         },
                         {
-                          title: 'Priority',
+                          title: t('userDashboard.maintenance.priority'),
                           dataIndex: 'priority',
                           key: 'priority',
                           render: (priority: string) => (
@@ -4658,12 +4658,12 @@ const UserDashboard: React.FC = () => {
                               }
                               style={{ borderRadius: 4 }}
                             >
-                              {priority.charAt(0).toUpperCase() + priority.slice(1)}
+                              {t(`userDashboard.maintenance.${priority}`)}
                             </Tag>
                           )
                         },
                         {
-                          title: 'Status',
+                          title: t('userDashboard.maintenance.status'),
                           dataIndex: 'status',
                           key: 'status',
                           render: (status: string) => (
@@ -4676,12 +4676,12 @@ const UserDashboard: React.FC = () => {
                               }
                               style={{ borderRadius: 4 }}
                             >
-                              {status.replace('_', ' ').split(' ').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')}
+                              {status === 'in_progress' ? t('userDashboard.maintenance.inProgress') : t(`userDashboard.maintenance.${status}`)}
                             </Tag>
                           )
                         },
                         {
-                          title: 'Assigned To',
+                          title: t('userDashboard.maintenance.assignedTo'),
                           dataIndex: 'assignedTo',
                           key: 'assignedTo',
                           render: (text: string) => (
@@ -4689,7 +4689,7 @@ const UserDashboard: React.FC = () => {
                           )
                         },
                         {
-                          title: 'Actions',
+                          title: t('userDashboard.maintenance.actions'),
                           key: 'actions',
                           render: (_, record: MaintenanceRequest) => (
                             <Space size="small">
@@ -4698,7 +4698,7 @@ const UserDashboard: React.FC = () => {
                                 icon={<EyeOutlined />}
                                 style={{ borderRadius: 4 }}
                               >
-                                View
+                                {t('userDashboard.maintenance.view')}
                               </Button>
                               {record.status === 'open' && (
                                 <Button
@@ -4706,15 +4706,15 @@ const UserDashboard: React.FC = () => {
                                   icon={<EditOutlined />}
                                   style={{ borderRadius: 4 }}
                                 >
-                                  Edit
+                                  {t('userDashboard.maintenance.edit')}
                                 </Button>
                               )}
                               <Dropdown
                                 menu={{
                                   items: [
-                                    { key: 'details', label: 'View Details', icon: <EyeOutlined /> },
-                                    { key: 'update', label: 'Update Status', icon: <EditOutlined /> },
-                                    { key: 'cancel', label: 'Cancel Request', icon: <CloseOutlined />, danger: true }
+                                    { key: 'details', label: t('userDashboard.maintenance.viewDetails'), icon: <EyeOutlined /> },
+                                    { key: 'update', label: t('userDashboard.maintenance.updateStatus'), icon: <EditOutlined /> },
+                                    { key: 'cancel', label: t('userDashboard.maintenance.cancelRequest'), icon: <CloseOutlined />, danger: true }
                                   ]
                                 }}
                               >
@@ -4730,8 +4730,9 @@ const UserDashboard: React.FC = () => {
                         pageSize: 10,
                         showSizeChanger: true,
                         showQuickJumper: true,
-                        showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} requests`,
+                        showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} ${t('userDashboard.maintenance.requests')}`,
                       }}
+                      locale={{ emptyText: t('userDashboard.maintenance.noData') }}
                     />
                   </Card>
                 </Col>
@@ -4739,22 +4740,22 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} lg={8}>
                   <Space direction="vertical" style={{ width: '100%' }} size="middle">
                     <Card
-                      title="Maintenance Overview"
+                      title={t('userDashboard.maintenance.maintenanceOverview')}
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <Space direction="vertical" style={{ width: '100%' }} size="middle">
                         <Statistic
-                          title="Open Requests"
+                          title={t('userDashboard.maintenance.openRequests')}
                           value={maintenanceRequests.filter(r => r.status === 'open').length}
                           valueStyle={{ color: '#faad14' }}
                         />
                         <Statistic
-                          title="In Progress"
+                          title={t('userDashboard.maintenance.inProgress')}
                           value={maintenanceRequests.filter(r => r.status === 'in_progress').length}
                           valueStyle={{ color: '#1890ff' }}
                         />
                         <Statistic
-                          title="Completed This Month"
+                          title={t('userDashboard.maintenance.completedThisMonth')}
                           value={maintenanceRequests.filter(r => r.status === 'completed' && dayjs(r.createdAt).isAfter(dayjs().startOf('month'))).length}
                           valueStyle={{ color: '#52c41a' }}
                         />
@@ -4762,7 +4763,7 @@ const UserDashboard: React.FC = () => {
                     </Card>
 
                     <Card
-                      title="Quick Actions"
+                      title={t('userDashboard.maintenance.quickActions')}
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <Space direction="vertical" style={{ width: '100%' }} size="middle">
@@ -4771,25 +4772,25 @@ const UserDashboard: React.FC = () => {
                           type="primary"
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          Request Maintenance
+                          {t('userDashboard.maintenance.requestMaintenance')}
                         </Button>
                         <Button
                           icon={<PhoneOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          Emergency Contact
+                          {t('userDashboard.maintenance.emergencyContact')}
                         </Button>
                         <Button
                           icon={<ScheduleOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          Schedule Inspection
+                          {t('userDashboard.maintenance.scheduleInspection')}
                         </Button>
                       </Space>
                     </Card>
 
                     <Card
-                      title="Recent Requests"
+                      title={t('userDashboard.maintenance.recentRequests')}
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <List
@@ -4814,13 +4815,14 @@ const UserDashboard: React.FC = () => {
                                     }
                                     style={{ borderRadius: 2 }}
                                   >
-                                    {request.priority}
+                                    {t(`userDashboard.maintenance.${request.priority}`)}
                                   </Tag>
                                 </div>
                               }
                             />
                           </List.Item>
                         )}
+                        locale={{ emptyText: t('userDashboard.maintenance.noData') }}
                       />
                     </Card>
                   </Space>
