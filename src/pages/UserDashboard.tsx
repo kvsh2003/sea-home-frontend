@@ -1427,37 +1427,37 @@ const UserDashboard: React.FC = () => {
     {
       key: 'favourites',
       icon: <HeartOutlined />,
-      label: t('userDashboard.favourites')
+      label: t('userDashboard.menuFavourites')
     },
     {
       key: 'bookings',
       icon: <CalendarOutlined />,
-      label: t('userDashboard.bookings')
+      label: t('userDashboard.menuBookings')
     },
     {
       key: 'chatspot',
       icon: <MessageOutlined />,
-      label: 'ChatSpot'
+      label: t('userDashboard.menuChatspot')
     },
     {
       key: 'communications',
       icon: <MessageOutlined />,
-      label: t('userDashboard.communications')
+      label: t('userDashboard.menuCommunications')
     },
     {
       key: 'payments',
       icon: <DollarOutlined />,
-      label: t('userDashboard.payments')
+      label: t('userDashboard.menuPayments')
     },
     {
       key: 'earnings',
       icon: <GiftOutlined />,
-      label: t('userDashboard.earnings')
+      label: t('userDashboard.menuEarnings')
     },
     {
       key: 'property-requests',
       icon: <FileTextOutlined />,
-      label: t('userDashboard.stats.propertyRequests')
+      label: t('userDashboard.menuPropertyRequests')
     },
     {
       key: 'maintenance',
