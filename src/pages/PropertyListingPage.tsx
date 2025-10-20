@@ -1813,33 +1813,33 @@ const PropertyListingPage: React.FC = () => {
                 size="large"
                 onClick={() => {
                   // Copy login script to clipboard
-                  const script = `// Copy and paste this in your browser console:
-async function testLogin() {
-  try {
-    const response = await fetch(`${API_BASE_URL}/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        email: 'company@test.com',
-        password: 'password123'
-      })
-    });
-    const data = await response.json();
-    if (data.success && data.token) {
-      localStorage.setItem('seahome_token', data.token);
-      localStorage.setItem('seahome_user', JSON.stringify({
-        id: '688b3cbd0067788a46dfbf20',
-        name: 'Test Company',
-        email: 'company@test.com',
-        role: 'company'
-      }));
-      window.location.reload();
-    }
-  } catch (error) {
-    console.error('Login error:', error);
-  }
-}
-testLogin();`;
+                  const script = "// Copy and paste this in your browser console:\n" +
+"async function testLogin() {\n" +
+"  try {\n" +
+"    const response = await fetch('" + API_BASE_URL + "/auth/login', {\n" +
+"      method: 'POST',\n" +
+"      headers: { 'Content-Type': 'application/json' },\n" +
+"      body: JSON.stringify({\n" +
+"        email: 'company@test.com',\n" +
+"        password: 'password123'\n" +
+"      })\n" +
+"    });\n" +
+"    const data = await response.json();\n" +
+"    if (data.success && data.token) {\n" +
+"      localStorage.setItem('seahome_token', data.token);\n" +
+"      localStorage.setItem('seahome_user', JSON.stringify({\n" +
+"        id: '688b3cbd0067788a46dfbf20',\n" +
+"        name: 'Test Company',\n" +
+"        email: 'company@test.com',\n" +
+"        role: 'company'\n" +
+"      }));\n" +
+"      window.location.reload();\n" +
+"    }\n" +
+"  } catch (error) {\n" +
+"    console.error('Login error:', error);\n" +
+"  }\n" +
+"}\n" +
+"testLogin();";
                   navigator.clipboard.writeText(script);
                   message.success('Login script copied to clipboard! Paste it in your browser console.');
                 }}
