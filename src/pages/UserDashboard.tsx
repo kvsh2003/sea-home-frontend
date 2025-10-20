@@ -1467,7 +1467,7 @@ const UserDashboard: React.FC = () => {
     {
       key: 'documents',
       icon: <FileTextOutlined />,
-      label: t('userDashboard.documents')
+      label: t('userDashboard.menuDocuments')
     },
     {
       key: 'community',

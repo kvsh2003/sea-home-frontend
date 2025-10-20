@@ -1575,6 +1575,7 @@
     "menuEarnings": "収益",
     "menuPropertyRequests": "物件リクエスト",
     "menuMaintenance": "メンテナンス",
+    "menuDocuments": "書類",
     "welcome": {
       "title": "おかえりなさい、{{name}}さん！",
       "subtitle": "本日の物件とリクエストの状況をご確認ください。"

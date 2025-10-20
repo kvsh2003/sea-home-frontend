@@ -1575,6 +1575,7 @@
     "menuEarnings": "Earnings",
     "menuPropertyRequests": "Property Requests",
     "menuMaintenance": "Maintenance",
+    "menuDocuments": "Documents",
     "welcome": {
       "title": "Welcome back, {{name}}!",
       "subtitle": "Here's what's happening with your properties and requests today."
