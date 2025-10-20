@@ -742,7 +742,7 @@ const PropertyDetailPage: React.FC = () => {
   }
 
   return (
-    <>
+    <React.Fragment>
       <div className="property-detail-page" style={{ padding: '24px', maxWidth: '1200px', margin: '0 auto' }}>
       {/* Header Section */}
       <div style={{ marginBottom: 24 }}>
@@ -2364,7 +2364,7 @@ const PropertyDetailPage: React.FC = () => {
       </div>
       
       <Footer />
-    </>
+    </React.Fragment>
   );
 };
 

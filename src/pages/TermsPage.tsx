@@ -9,7 +9,7 @@ const TermsPage: React.FC = () => {
 	const { t } = useTranslation();
 	
 	return (
-		<>
+		<React.Fragment>
 			<div style={{ background: '#f5f7fb', minHeight: '100vh' }}>
 			<div style={{
 				background: 'linear-gradient(135deg, #1890ff 0%, #722ed1 100%)',
@@ -197,7 +197,7 @@ const TermsPage: React.FC = () => {
 			</div>
 			
 			<Footer />
-		</>
+		</React.Fragment>
 	);
 };
 

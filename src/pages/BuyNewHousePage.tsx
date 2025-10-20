@@ -97,7 +97,7 @@ const BuyNewHousePage: React.FC = () => {
   }, [allHouses, query, city, maxPrice, minBedrooms]);
 
   return (
-    <>
+    <React.Fragment>
       <div style={{ background: '#f8f9fa' }}>
       {/* Hero */}
       <div
@@ -200,7 +200,7 @@ const BuyNewHousePage: React.FC = () => {
       </div>
       
       <Footer />
-    </>
+    </React.Fragment>
   );
 };
 

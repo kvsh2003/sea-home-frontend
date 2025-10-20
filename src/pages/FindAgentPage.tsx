@@ -117,7 +117,7 @@ const FindAgentPage: React.FC = () => {
   ];
 
   return (
-    <>
+    <React.Fragment>
       <div style={{ padding: '24px', maxWidth: '1200px', margin: '0 auto' }}>
       {/* Header */}
       <div style={{ textAlign: 'center', marginBottom: '40px' }}>
@@ -289,7 +289,7 @@ const FindAgentPage: React.FC = () => {
       </div>
       
       <Footer />
-    </>
+    </React.Fragment>
   );
 };
 

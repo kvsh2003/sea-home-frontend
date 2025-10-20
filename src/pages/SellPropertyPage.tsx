@@ -60,7 +60,7 @@ const SellPropertyPage: React.FC = () => {
   };
 
   return (
-    <>
+    <React.Fragment>
       <div style={{ background: '#f8fafc' }}>
       {/* Hero Section */}
       <div
@@ -303,7 +303,7 @@ const SellPropertyPage: React.FC = () => {
       </div>
       
       <Footer />
-    </>
+    </React.Fragment>
   );
 };
 

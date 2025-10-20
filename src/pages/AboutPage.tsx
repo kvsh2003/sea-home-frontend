@@ -44,7 +44,7 @@ const AboutPage: React.FC = () => {
   ];
 
   return (
-    <>
+    <React.Fragment>
       <div style={{ padding: '40px 0' }}>
       <div className="page-container">
         {/* Hero Section */}
@@ -242,7 +242,7 @@ const AboutPage: React.FC = () => {
       </div>
       
       <Footer />
-    </>
+    </React.Fragment>
   );
 };
 
