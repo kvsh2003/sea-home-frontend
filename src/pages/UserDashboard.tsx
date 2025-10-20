@@ -1930,7 +1930,7 @@ const UserDashboard: React.FC = () => {
                           icon={<ToolOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          Request Maintenance
+                          {t('userDashboard.quickActions.requestMaintenance')}
                         </Button>
                         <Button
                           icon={<DollarOutlined />}
@@ -1942,7 +1942,7 @@ const UserDashboard: React.FC = () => {
                           icon={<MessageOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          Contact Support
+                          {t('userDashboard.quickActions.contactSupport')}
                         </Button>
                         <Button
                           icon={<GiftOutlined />}
@@ -1951,7 +1951,7 @@ const UserDashboard: React.FC = () => {
                           onClick={handleIntroduceClick}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500', borderColor: '#d4af37', color: '#d4af37' }}
                         >
-                          Introduce & Earn
+                          {t('userDashboard.quickActions.introduceEarn')}
                         </Button>
                         <Button
                           icon={<TeamOutlined />}
@@ -1960,7 +1960,7 @@ const UserDashboard: React.FC = () => {
                           onClick={handleWorkWithUsClick}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500', borderColor: '#722ed1', color: '#722ed1' }}
                         >
-                          Work with Us as Company
+                          {t('userDashboard.quickActions.workWithUs')}
                         </Button>
                         <Button
                           icon={<FileTextOutlined />}
@@ -1969,13 +1969,13 @@ const UserDashboard: React.FC = () => {
                           onClick={() => window.location.href = '/'}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500', borderColor: '#1890ff', color: '#1890ff' }}
                         >
-                          Submit Property Request
+                          {t('userDashboard.quickActions.submitRequest')}
                         </Button>
                       </Space>
                     </Card>
 
                     <Card
-                      title="Upcoming Payments"
+                      title={t('userDashboard.upcomingPayments.title')}
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <List
@@ -1988,13 +1988,13 @@ const UserDashboard: React.FC = () => {
                               description={
                                 <div>
                                   <Text type="secondary" style={{ fontSize: 11 }}>
-                                    ${payment.amount} - Due {dayjs(payment.dueDate).format('MMM DD')}
+                                    ${payment.amount} - {t('userDashboard.upcomingPayments.due')} {dayjs(payment.dueDate).format('MMM DD')}
                                   </Text>
                                 </div>
                               }
                             />
                             <Button size="small" type="primary" style={{ borderRadius: 6 }}>
-                              Pay
+                              {t('userDashboard.upcomingPayments.pay')}
                             </Button>
                           </List.Item>
                         )}
@@ -2008,11 +2008,11 @@ const UserDashboard: React.FC = () => {
               <Row gutter={[24, 24]}>
                 <Col xs={24}>
                   <Card
-                    title="My Properties Overview"
+                    title={t('userDashboard.propertiesOverview.title')}
                     style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     extra={
                       <Button type="link" icon={<EyeOutlined />}>
-                        View All
+                        {t('userDashboard.propertiesOverview.viewAll')}
                       </Button>
                     }
                   >
@@ -2038,7 +2038,9 @@ const UserDashboard: React.FC = () => {
                                     borderRadius: 4
                                   }}
                                 >
-                                  {property.status?.charAt(0).toUpperCase() + property.status?.slice(1) || 'Pending'}
+                                  {property.status === 'owned' ? t('userDashboard.propertiesOverview.owned') : 
+                                   property.status === 'rented' ? t('userDashboard.propertiesOverview.rented') : 
+                                   t('userDashboard.propertiesOverview.pending')}
                                 </Tag>
                               </div>
                             }
@@ -2050,14 +2052,14 @@ const UserDashboard: React.FC = () => {
                                   <Text type="secondary">{property.address}</Text>
                                   <br />
                                   <Space size="small">
-                                    <Text type="secondary">{property.bedrooms} beds</Text>
+                                    <Text type="secondary">{property.bedrooms} {t('userDashboard.propertiesOverview.beds')}</Text>
                                     <Text type="secondary">•</Text>
-                                    <Text type="secondary">{property.bathrooms} baths</Text>
+                                    <Text type="secondary">{property.bathrooms} {t('userDashboard.propertiesOverview.baths')}</Text>
                                     <Text type="secondary">•</Text>
-                                    <Text type="secondary">{property.area} sq m</Text>
+                                    <Text type="secondary">{property.area} {t('userDashboard.propertiesOverview.sqm')}</Text>
                                   </Space>
                                   <br />
-                                  <Text strong>${property.monthlyPayment}/month</Text>
+                                  <Text strong>${property.monthlyPayment}/{t('userDashboard.propertiesOverview.month')}</Text>
                                 </div>
                               }
                             />

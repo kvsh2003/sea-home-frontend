@@ -1591,9 +1591,29 @@
     "quickActions": {
       "title": "Quick Actions",
       "newBooking": "New Booking",
+      "requestMaintenance": "Request Maintenance",
       "makePayment": "Make Payment",
-      "submitRequest": "Submit Request",
+      "contactSupport": "Contact Support",
+      "introduceEarn": "Introduce & Earn",
+      "workWithUs": "Work with Us as Company",
+      "submitRequest": "Submit Property Request",
       "viewDocuments": "View Documents"
+    },
+    "upcomingPayments": {
+      "title": "Upcoming Payments",
+      "due": "Due",
+      "pay": "Pay"
+    },
+    "propertiesOverview": {
+      "title": "My Properties Overview",
+      "viewAll": "View All",
+      "beds": "beds",
+      "baths": "baths",
+      "sqm": "sq m",
+      "month": "month",
+      "owned": "Owned",
+      "rented": "Rented",
+      "pending": "Pending"
     }
   }
 }

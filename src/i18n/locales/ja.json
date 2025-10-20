@@ -1591,9 +1591,29 @@
     "quickActions": {
       "title": "クイックアクション",
       "newBooking": "新規予約",
+      "requestMaintenance": "メンテナンス依頼",
       "makePayment": "支払いする",
-      "submitRequest": "リクエスト送信",
+      "contactSupport": "サポートに連絡",
+      "introduceEarn": "紹介して稼ぐ",
+      "workWithUs": "企業として提携する",
+      "submitRequest": "物件リクエスト送信",
       "viewDocuments": "書類を表示"
+    },
+    "upcomingPayments": {
+      "title": "予定されている支払い",
+      "due": "期限",
+      "pay": "支払う"
+    },
+    "propertiesOverview": {
+      "title": "マイ物件の概要",
+      "viewAll": "すべて表示",
+      "beds": "ベッド",
+      "baths": "バス",
+      "sqm": "平方メートル",
+      "month": "月",
+      "owned": "所有",
+      "rented": "賃貸中",
+      "pending": "保留中"
     }
   }
 }
