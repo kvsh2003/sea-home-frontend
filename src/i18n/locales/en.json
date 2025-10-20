@@ -1573,7 +1573,7 @@
     "community": "Community",
     "profile": "Profile",
     "welcome": {
-      "title": "Welcome back, {name}!",
+      "title": "Welcome back, {{name}}!",
       "subtitle": "Here's what's happening with your properties and requests today."
     },
     "stats": {

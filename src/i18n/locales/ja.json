@@ -1573,7 +1573,7 @@
     "community": "コミュニティ",
     "profile": "プロフィール",
     "welcome": {
-      "title": "おかえりなさい、{name}さん！",
+      "title": "おかえりなさい、{{name}}さん！",
       "subtitle": "本日の物件とリクエストの状況をご確認ください。"
     },
     "stats": {
