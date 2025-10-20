@@ -1,4 +1,5 @@
 import { getAuthToken } from '../config/environment';
+import { API_BASE_URL } from '../config/api';
 
 class UserService {
   private getAuthHeaders(): Record<string, string> {
@@ -14,7 +15,7 @@ class UserService {
         throw new Error('Authentication token not found');
       }
 
-      const response = await fetch(`${process.env.REACT_APP_API_URL || 'http://localhost:5000/api'}/users/profile`, {
+      const response = await fetch(`${API_BASE_URL}/users/profile`, {
         headers: {
           ...this.getAuthHeaders(),
           'Content-Type': 'application/json',
@@ -40,7 +41,7 @@ class UserService {
         throw new Error('Authentication token not found');
       }
 
-      const response = await fetch(`${process.env.REACT_APP_API_URL || 'http://localhost:5000/api'}/users/profile`, {
+      const response = await fetch(`${API_BASE_URL}/users/profile`, {
         method: 'PUT',
         headers: {
           ...this.getAuthHeaders(),
@@ -68,7 +69,7 @@ class UserService {
         throw new Error('Authentication token not found');
       }
 
-      const response = await fetch(`${process.env.REACT_APP_API_URL || 'http://localhost:5000/api'}/users`, {
+      const response = await fetch(`${API_BASE_URL}/users`, {
         headers: {
           ...this.getAuthHeaders(),
           'Content-Type': 'application/json',
@@ -94,7 +95,7 @@ class UserService {
         throw new Error('Authentication token not found');
       }
 
-      const response = await fetch(`${process.env.REACT_APP_API_URL || 'http://localhost:5000/api'}/users/agents`, {
+      const response = await fetch(`${API_BASE_URL}/users/agents`, {
         headers: {
           ...this.getAuthHeaders(),
           'Content-Type': 'application/json',
@@ -120,7 +121,7 @@ class UserService {
         throw new Error('Authentication token not found');
       }
 
-      const response = await fetch(`${process.env.REACT_APP_API_URL || 'http://localhost:5000/api'}/users/agents`, {
+      const response = await fetch(`${API_BASE_URL}/users/agents`, {
         method: 'POST',
         headers: {
           ...this.getAuthHeaders(),
@@ -148,7 +149,7 @@ class UserService {
         throw new Error('Authentication token not found');
       }
 
-      const response = await fetch(`${process.env.REACT_APP_API_URL || 'http://localhost:5000/api'}/users/agents/${agentId}`, {
+      const response = await fetch(`${API_BASE_URL}/users/agents/${agentId}`, {
         method: 'PUT',
         headers: {
           ...this.getAuthHeaders(),
@@ -176,7 +177,7 @@ class UserService {
         throw new Error('Authentication token not found');
       }
 
-      const response = await fetch(`${process.env.REACT_APP_API_URL || 'http://localhost:5000/api'}/users/agents/${agentId}`, {
+      const response = await fetch(`${API_BASE_URL}/users/agents/${agentId}`, {
         method: 'DELETE',
         headers: {
           ...this.getAuthHeaders(),
@@ -203,7 +204,7 @@ class UserService {
         throw new Error('Authentication token not found');
       }
 
-      const response = await fetch(`${process.env.REACT_APP_API_URL || 'http://localhost:5000/api'}/users/${userId}/role`, {
+      const response = await fetch(`${API_BASE_URL}/users/${userId}/role`, {
         method: 'PATCH',
         headers: {
           ...this.getAuthHeaders(),
@@ -231,7 +232,7 @@ class UserService {
         throw new Error('Authentication token not found');
       }
 
-      const response = await fetch(`${process.env.REACT_APP_API_URL || 'http://localhost:5000/api'}/users/${userId}`, {
+      const response = await fetch(`${API_BASE_URL}/users/${userId}`, {
         method: 'DELETE',
         headers: {
           ...this.getAuthHeaders(),
@@ -258,7 +259,7 @@ class UserService {
         throw new Error('Authentication token not found');
       }
 
-      const response = await fetch(`${process.env.REACT_APP_API_URL || 'http://localhost:5000/api'}/users/change-password`, {
+      const response = await fetch(`${API_BASE_URL}/users/change-password`, {
         method: 'POST',
         headers: {
           ...this.getAuthHeaders(),
@@ -286,7 +287,7 @@ class UserService {
         throw new Error('Authentication token not found');
       }
 
-      const response = await fetch(`${process.env.REACT_APP_API_URL || 'http://localhost:5000/api'}/users/${userId}/seahome-email`, {
+      const response = await fetch(`${API_BASE_URL}/users/${userId}/seahome-email`, {
         method: 'POST',
         headers: {
           ...this.getAuthHeaders(),
@@ -314,7 +315,7 @@ class UserService {
         throw new Error('Authentication token not found');
       }
 
-      const response = await fetch(`${process.env.REACT_APP_API_URL || 'http://localhost:5000/api'}/users/${userId}`, {
+      const response = await fetch(`${API_BASE_URL}/users/${userId}`, {
         method: 'PUT',
         headers: {
           ...this.getAuthHeaders(),
@@ -342,7 +343,7 @@ class UserService {
         throw new Error('Authentication token not found');
       }
 
-      const response = await fetch(`${process.env.REACT_APP_API_URL || 'http://localhost:5000/api'}/users/${userId}/verify`, {
+      const response = await fetch(`${API_BASE_URL}/users/${userId}/verify`, {
         method: 'POST',
         headers: {
           ...this.getAuthHeaders(),

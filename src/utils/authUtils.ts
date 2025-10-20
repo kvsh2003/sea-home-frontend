@@ -1,4 +1,5 @@
 // Utility functions for authentication management
+import { API_BASE_URL } from '../config/api';
 
 export const clearAllAuthData = () => {
   console.log('🧹 AuthUtils - Clearing all authentication data from localStorage');
@@ -30,7 +31,7 @@ export const checkBackendAvailability = async (): Promise<boolean> => {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 second timeout
     
-    const response = await fetch(`${process.env.REACT_APP_API_URL || 'http://localhost:5000/api'}/health`, {
+    const response = await fetch(`${API_BASE_URL}/health`, {
       method: 'GET',
       signal: controller.signal,
     });
@@ -49,7 +50,7 @@ export const validateTokenWithBackend = async (token: string): Promise<boolean> 
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 second timeout
     
-    const response = await fetch(`${process.env.REACT_APP_API_URL || 'http://localhost:5000/api'}/auth/validate`, {
+    const response = await fetch(`${API_BASE_URL}/auth/validate`, {
       method: 'GET',
       headers: {
         'Authorization': `Bearer ${token}`,
