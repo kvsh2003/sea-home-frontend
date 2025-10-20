@@ -24,6 +24,7 @@ import {
   ClockCircleOutlined,
   TagOutlined
 } from '@ant-design/icons';
+import Footer from '../components/Footer';
 
 const { Title, Paragraph, Text } = Typography;
 
@@ -665,6 +666,8 @@ const BlogArticlePage: React.FC = () => {
         </Row>
       </div>
     </div>
+    
+    <Footer />
   );
 };
 

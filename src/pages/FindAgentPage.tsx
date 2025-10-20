@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Card, Row, Col, Input, Select, Button, Rate, Tag, Avatar, Space, Typography, Divider, Badge } from 'antd';
 import { SearchOutlined, StarOutlined, PhoneOutlined, MailOutlined, EnvironmentOutlined, TrophyOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
+import Footer from '../components/Footer';
 
 const { Search } = Input;
 const { Option } = Select;
@@ -285,6 +286,8 @@ const FindAgentPage: React.FC = () => {
         )}
         </div>
     </div>
+    
+    <Footer />
   );
 };
 

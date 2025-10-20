@@ -4,6 +4,7 @@ import { Typography, Input, Row, Col, Card, message, Empty, Spin, Select, Slider
 import apartmentService, { Apartment } from '../services/apartmentService';
 import { Property, PropertyType } from '../types/Property';
 import PropertyCard from '../components/PropertyCard';
+import Footer from '../components/Footer';
 
 const { Title, Paragraph, Text } = Typography;
 
@@ -196,6 +197,8 @@ const BuyNewHousePage: React.FC = () => {
         )}
       </div>
     </div>
+    
+    <Footer />
   );
 };
 

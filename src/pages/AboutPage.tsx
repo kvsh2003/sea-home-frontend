@@ -17,6 +17,7 @@ import {
   StarOutlined,
   HomeOutlined
 } from '@ant-design/icons';
+import Footer from '../components/Footer';
 
 const { Title, Paragraph, Text } = Typography;
 
@@ -238,6 +239,8 @@ const AboutPage: React.FC = () => {
         </div>
       </div>
     </div>
+    
+    <Footer />
   );
 };
 

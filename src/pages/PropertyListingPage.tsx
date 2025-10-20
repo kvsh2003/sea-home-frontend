@@ -35,6 +35,7 @@ import {
 } from '@ant-design/icons';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import dayjs from 'dayjs';
+import Footer from '../components/Footer';
 import apartmentService, { ApartmentData } from '../services/apartmentService';
 import userService from '../services/userService';
 import { useAuth } from '../contexts/AuthContext';
@@ -1941,6 +1942,8 @@ const PropertyListingPage: React.FC = () => {
         </div>
       </Content>
     </Layout>
+    
+    <Footer />
   );
 };
 

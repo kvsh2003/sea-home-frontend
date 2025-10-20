@@ -60,6 +60,7 @@ import {
 } from '@ant-design/icons';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import Footer from '../components/Footer';
 import PropertyCard from '../components/PropertyCard';
 import { Property } from '../types/Property';
 import apartmentService, { Apartment, Company, NearbyStation } from '../services/apartmentService';
@@ -2360,6 +2361,8 @@ const PropertyDetailPage: React.FC = () => {
         </Form>
       </Modal>
     </div>
+    
+    <Footer />
   );
 };
 

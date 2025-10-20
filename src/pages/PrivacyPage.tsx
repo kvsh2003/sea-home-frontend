@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Typography, Card, Row, Col, Divider, Anchor, Alert } from 'antd';
+import Footer from '../components/Footer';
 
 const { Title, Paragraph, Text } = Typography;
 
@@ -163,6 +164,8 @@ const PrivacyPage: React.FC = () => {
 				</Row>
 			</div>
 		</div>
+		
+		<Footer />
 	);
 };
 

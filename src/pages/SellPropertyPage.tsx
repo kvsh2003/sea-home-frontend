@@ -30,6 +30,7 @@ import {
   InboxOutlined
 } from '@ant-design/icons';
 import type { UploadFile } from 'antd/es/upload/interface';
+import Footer from '../components/Footer';
 
 const { Title, Paragraph, Text } = Typography;
 const { TextArea } = Input;
@@ -299,6 +300,8 @@ const SellPropertyPage: React.FC = () => {
         </Row>
       </div>
     </div>
+    
+    <Footer />
   );
 };
 

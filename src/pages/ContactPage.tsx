@@ -20,6 +20,7 @@ import {
   ClockCircleOutlined,
   MessageOutlined
 } from '@ant-design/icons';
+import Footer from '../components/Footer';
 
 const { Title, Text, Paragraph } = Typography;
 const { TextArea } = Input;
@@ -276,6 +277,8 @@ const ContactPage: React.FC = () => {
         </div>
       </div>
     </div>
+    
+    <Footer />
   );
 };
 
