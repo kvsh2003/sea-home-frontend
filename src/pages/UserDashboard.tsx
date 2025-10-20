@@ -1472,7 +1472,7 @@ const UserDashboard: React.FC = () => {
     {
       key: 'community',
       icon: <TeamOutlined />,
-      label: t('userDashboard.community')
+      label: t('userDashboard.menuCommunity')
     },
     {
       key: 'profile',
