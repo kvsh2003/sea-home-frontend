@@ -1462,7 +1462,7 @@ const UserDashboard: React.FC = () => {
     {
       key: 'maintenance',
       icon: <ToolOutlined />,
-      label: t('userDashboard.maintenance')
+      label: t('userDashboard.menuMaintenance')
     },
     {
       key: 'documents',
