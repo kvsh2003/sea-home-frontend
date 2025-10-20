@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import { ConfigProvider } from 'antd';
 import { AuthProvider } from './contexts/AuthContext';
 import { AgentAuthProvider } from './contexts/AgentAuthContext';
@@ -54,6 +54,35 @@ import TermsPage from './pages/TermsPage';
 import PrivacyPage from './pages/PrivacyPage';
 import AdminSettingsPage from './pages/AdminSettingsPage';
 
+// Conditional Header component that hides header on dashboard pages
+const ConditionalHeader: React.FC = () => {
+  const location = useLocation();
+  
+  // Define routes where header should NOT be shown (dashboard pages)
+  const hiddenHeaderRoutes = [
+    '/user-dashboard',
+    '/admin',
+    '/company-dashboard',
+    '/agent-dashboard',
+    '/furniture-vendor-dashboard',
+    '/ChatSpot',
+    '/settings',
+    '/application-form',
+  ];
+  
+  // Check if current path starts with any of the hidden header routes
+  const shouldHideHeader = hiddenHeaderRoutes.some(route => 
+    location.pathname === route || location.pathname.startsWith(route + '/')
+  );
+  
+  // Don't render header on dashboard pages
+  if (shouldHideHeader) {
+    return null;
+  }
+  
+  return <Header />;
+};
+
 const App: React.FC = () => {
   return (
     <ConfigProvider
@@ -71,7 +100,7 @@ const App: React.FC = () => {
               <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
               <RoleBasedRedirect>
                 <div className="App">
-                  <Header />
+                  <ConditionalHeader />
                   <GoToTop />
                   <CartWrapper />
                   <Routes>

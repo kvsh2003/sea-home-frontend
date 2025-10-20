@@ -369,7 +369,7 @@ import favoritesService, { FavoriteProperty, MinimalProperty } from '../services
 import { API_BASE_URL } from '../config/api';
 
 
-const { Header, Sider, Content } = Layout;
+const { Sider, Content } = Layout;
 const { Title, Text, Paragraph } = Typography;
 const { TabPane } = Tabs;
 const { Option } = Select;
@@ -549,6 +549,7 @@ interface AppliedApartment {
 
 const UserDashboard: React.FC = () => {
   const { user, updateUser } = useAuth();
+  const { t, i18n } = useTranslation();
   
   // State management
   const [selectedMenu, setSelectedMenu] = useState('overview');
@@ -1416,22 +1417,22 @@ const UserDashboard: React.FC = () => {
     {
       key: 'overview',
       icon: <DashboardOutlined />,
-      label: 'Overview'
+      label: t('userDashboard.overview')
     },
     {
       key: 'properties',
       icon: <HomeOutlined />,
-      label: 'My Properties'
+      label: t('userDashboard.properties')
     },
     {
       key: 'favourites',
       icon: <HeartOutlined />,
-      label: 'Favourites'
+      label: t('userDashboard.favourites')
     },
     {
       key: 'bookings',
       icon: <CalendarOutlined />,
-      label: 'Bookings'
+      label: t('userDashboard.bookings')
     },
     {
       key: 'chatspot',
@@ -1441,80 +1442,209 @@ const UserDashboard: React.FC = () => {
     {
       key: 'communications',
       icon: <MessageOutlined />,
-      label: 'Communications'
+      label: t('userDashboard.communications')
     },
     {
       key: 'payments',
       icon: <DollarOutlined />,
-      label: 'Payments'
+      label: t('userDashboard.payments')
     },
     {
       key: 'earnings',
       icon: <GiftOutlined />,
-      label: 'Earnings'
+      label: t('userDashboard.earnings')
     },
     {
       key: 'property-requests',
       icon: <FileTextOutlined />,
-      label: 'Property Requests'
+      label: t('userDashboard.stats.propertyRequests')
     },
     {
       key: 'maintenance',
       icon: <ToolOutlined />,
-      label: 'Maintenance'
+      label: t('userDashboard.maintenance')
     },
     {
       key: 'documents',
       icon: <FileTextOutlined />,
-      label: 'Documents'
+      label: t('userDashboard.documents')
     },
     {
       key: 'community',
       icon: <TeamOutlined />,
-      label: 'Community'
+      label: t('userDashboard.community')
     },
     {
       key: 'profile',
       icon: <UserOutlined />,
-      label: 'Profile'
+      label: t('userDashboard.profile')
     }
   ];
 
   return (
-    <Layout style={{ minHeight: '100vh', background: '#f5f5f5' }} className="user-dashboard">
+    <Layout style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)' }} className="user-dashboard">
+      {/* Custom Dashboard Header */}
+      <div style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        right: 0,
+        height: '70px',
+        background: 'rgba(255, 255, 255, 0.95)',
+        backdropFilter: 'blur(10px)',
+        borderBottom: '1px solid rgba(0, 0, 0, 0.08)',
+        zIndex: 1000,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        padding: isMobile ? '0 16px' : '0 32px',
+        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.06)'
+      }}>
+        {/* Left: Logo/Brand */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+          <div style={{
+            width: isMobile ? '40px' : '48px',
+            height: isMobile ? '40px' : '48px',
+            borderRadius: '12px',
+            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            color: 'white',
+            fontSize: isMobile ? '20px' : '24px',
+            fontWeight: 'bold',
+            boxShadow: '0 4px 12px rgba(102, 126, 234, 0.3)'
+          }}>
+            <HomeOutlined />
+          </div>
+          {!isMobile && (
+            <div>
+              <Title level={4} style={{ margin: 0, fontSize: '18px', fontWeight: 700 }}>
+                {t('userDashboard.title')}
+              </Title>
+              <Text type="secondary" style={{ fontSize: '12px' }}>
+                {t('userDashboard.welcomeBack')}, {user?.name || 'User'}!
+              </Text>
+            </div>
+          )}
+        </div>
+
+        {/* Right: User Info & Language Toggle */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? '8px' : '16px' }}>
+          {/* Language Toggle */}
+          <Select
+            value={i18n.language}
+            onChange={(value) => i18n.changeLanguage(value)}
+            style={{ width: isMobile ? '70px' : '120px' }}
+            size={isMobile ? 'small' : 'middle'}
+            suffixIcon={<GlobalOutlined />}
+          >
+            <Option value="en">
+              <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                {!isMobile && '🇺🇸'} EN
+              </span>
+            </Option>
+            <Option value="ja">
+              <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                {!isMobile && '🇯🇵'} 日本語
+              </span>
+            </Option>
+          </Select>
+
+          {/* User Avatar & Info */}
+          <Dropdown
+            menu={{
+              items: [
+                {
+                  key: 'profile',
+                  label: t('userDashboard.myProfile'),
+                  icon: <UserOutlined />,
+                  onClick: () => setSelectedMenu('profile')
+                },
+                {
+                  key: 'settings',
+                  label: t('userDashboard.settings'),
+                  icon: <SettingOutlined />,
+                  onClick: () => setSelectedMenu('settings')
+                },
+                { type: 'divider' },
+                {
+                  key: 'logout',
+                  label: t('userDashboard.logout'),
+                  icon: <LockOutlined />,
+                  danger: true,
+                  onClick: () => {
+                    message.success(t('userDashboard.logoutSuccess'));
+                    // Add your logout logic here
+                  }
+                }
+              ]
+            }}
+            trigger={['click']}
+            placement="bottomRight"
+          >
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: isMobile ? '6px' : '12px',
+              padding: isMobile ? '6px 8px' : '8px 12px',
+              borderRadius: '12px',
+              cursor: 'pointer',
+              transition: 'all 0.3s',
+              border: '1px solid rgba(0, 0, 0, 0.06)',
+              background: 'rgba(255, 255, 255, 0.5)'
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.9)';
+              e.currentTarget.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.1)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.5)';
+              e.currentTarget.style.boxShadow = 'none';
+            }}
+            >
+              <Avatar 
+                size={isMobile ? 32 : 40}
+                style={{ 
+                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                  fontWeight: 'bold'
+                }}
+                icon={<UserOutlined />}
+              >
+                {user?.name?.charAt(0)?.toUpperCase()}
+              </Avatar>
+              {!isMobile && (
+                <div style={{ lineHeight: '1.2' }}>
+                  <Text strong style={{ display: 'block', fontSize: '14px' }}>
+                    {user?.name || 'User'}
+                  </Text>
+                  <Text type="secondary" style={{ fontSize: '12px' }}>
+                    {user?.email || 'user@seahome.net'}
+                  </Text>
+                </div>
+              )}
+            </div>
+          </Dropdown>
+        </div>
+      </div>
+
       <Sider
-        width={isMobile ? 80 : 220}
+        width={isMobile ? 80 : 240}
         style={{
-          background: '#fff',
-          boxShadow: '2px 0 8px rgba(0,0,0,0.1)',
+          background: 'rgba(255, 255, 255, 0.95)',
+          backdropFilter: 'blur(10px)',
+          boxShadow: '2px 0 12px rgba(0,0,0,0.08)',
           position: 'fixed',
-          height: `calc(100vh - ${isMobile ? '66px' : '76px'})`,
+          height: 'calc(100vh - 70px)',
           left: 0,
-          top: isMobile ? '66px' : '76px',
-          zIndex: 998,
+          top: '70px',
+          zIndex: 999,
           overflowY: 'auto',
-          borderTop: 'none'
+          borderRight: '1px solid rgba(0, 0, 0, 0.06)'
         }}
         collapsed={isMobile}
-        collapsedWidth={isMobile ? 80 : 220}
+        collapsedWidth={isMobile ? 80 : 240}
       >
-        <div style={{ 
-          padding: isMobile ? '12px 8px' : '16px 20px', 
-          borderBottom: '1px solid #f0f0f0',
-          background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-          color: 'white',
-          textAlign: isMobile ? 'center' : 'left'
-        }}>
-          <Title level={4} style={{ 
-            margin: 0, 
-            color: 'white', 
-            fontSize: isMobile ? '14px' : '16px',
-            fontWeight: 'bold'
-          }}>
-            <UserOutlined style={{ marginRight: isMobile ? 4 : 8, fontSize: isMobile ? '14px' : '16px' }} />
-            {isMobile ? 'Dashboard' : 'User Dashboard'}
-          </Title>
-        </div>
         <Menu
           mode="inline"
           selectedKeys={[selectedMenu]}
@@ -1522,175 +1652,230 @@ const UserDashboard: React.FC = () => {
           onClick={({ key }) => setSelectedMenu(key)}
           style={{ 
             borderRight: 0, 
-            padding: isMobile ? '4px 0' : '8px 0',
-            background: '#fff',
+            padding: isMobile ? '12px 4px' : '16px 8px',
+            background: 'transparent',
             fontSize: isMobile ? '12px' : '14px'
           }}
           theme="light"
         />
       </Sider>
 
-      <Layout style={{ 
-        marginLeft: isMobile ? 80 : 220, 
-        padding: 0, 
-        minHeight: `calc(100vh - ${isMobile ? '66px' : '76px'})`
-      }}>
-        <Header
-          style={{
-            background: '#fff',
-            padding: '0 24px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-            height: isMobile ? '80px' : '88px',
-            position: 'sticky',
-            top: 0,
-            zIndex: 999
-          }}
-        >
-          <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', height: '100%' }}>
-            {user?.seahomeEmail && (
-              <div style={{ marginTop: '4px' }}>
-                <Typography.Text type="secondary" style={{ fontSize: '13px', lineHeight: '1.2', margin: 0 }}>
-                  <MailOutlined style={{ marginRight: '6px' }} />
-                  {user.seahomeEmail}
-                </Typography.Text>
-                {user?.seahomeId && (
-                  <Typography.Text type="secondary" style={{ fontSize: '13px', lineHeight: '1.2', margin: '0 0 0 16px' }}>
-                    <IdcardOutlined style={{ marginRight: '6px' }} />
-                    ID: {user.seahomeId}
-                  </Typography.Text>
-                )}
-              </div>
-            )}
-          </div>
-          <Avatar
-            size="large"
-            src={user?.avatar ? undefined : undefined}
-            style={{ backgroundColor: '#1890ff' }}
-          >
-            {user?.avatar || user?.name?.charAt(0)?.toUpperCase() || 'U'}
-          </Avatar>
-        </Header>
-
+      <Layout style={{ marginLeft: isMobile ? 80 : 240, marginTop: '70px', padding: 0 }}>
         <Content style={{ 
-          padding: isMobile ? '8px 16px 16px 16px' : '8px 24px 24px 24px', 
-          background: '#f5f5f5', 
-          minHeight: isMobile ? 'calc(100vh - 80px)' : 'calc(100vh - 88px)' 
+          padding: isMobile ? '16px' : '24px', 
+          background: 'transparent', 
+          minHeight: 'calc(100vh - 70px)' 
         }}>
           {selectedMenu === 'overview' && (
             <div>
               {/* Welcome Section */}
               <div style={{ 
                 marginBottom: isMobile ? 16 : 24,
-                padding: isMobile ? '16px' : '24px',
-                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                borderRadius: 12,
-                color: 'white',
-                boxShadow: '0 4px 12px rgba(102, 126, 234, 0.3)'
+                padding: isMobile ? '20px' : '32px',
+                background: 'rgba(255, 255, 255, 0.7)',
+                backdropFilter: 'blur(20px)',
+                borderRadius: 20,
+                border: '1px solid rgba(255, 255, 255, 0.5)',
+                boxShadow: '0 8px 32px rgba(0, 0, 0, 0.1)'
               }}>
-                <Title level={3} style={{ color: 'white', margin: '0 0 8px 0' }}>
-                  Welcome back, {user?.name || 'User'}! 👋
+                <Title level={2} style={{ 
+                  margin: '0 0 12px 0',
+                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                  fontSize: isMobile ? '24px' : '32px',
+                  fontWeight: 800
+                }}>
+                  {t('userDashboard.welcome.title', { name: user?.name || 'User' })} 👋
                 </Title>
-                <Paragraph style={{ color: 'rgba(255,255,255,0.9)', margin: 0, fontSize: '16px' }}>
-                  Here's what's happening with your properties and requests today.
+                <Paragraph style={{ color: '#666', margin: 0, fontSize: isMobile ? '14px' : '16px', fontWeight: 500 }}>
+                  {t('userDashboard.welcome.subtitle')}
                 </Paragraph>
               </div>
 
               {/* Overview Statistics */}
-              <Row gutter={isMobile ? [12, 12] : [16, 16]} style={{ marginBottom: isMobile ? 16 : 24 }}>
+              <Row gutter={isMobile ? [12, 12] : [20, 20]} style={{ marginBottom: isMobile ? 16 : 24 }}>
                 <Col xs={24} sm={12} md={6}>
                   <Card 
+                    hoverable
                     style={{ 
-                      borderRadius: 12, 
-                      boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                      borderRadius: 16, 
                       border: 'none',
+                      background: 'rgba(255, 255, 255, 0.8)',
+                      backdropFilter: 'blur(10px)',
+                      boxShadow: '0 4px 16px rgba(0,0,0,0.08)',
+                      transition: 'all 0.3s',
+                      overflow: 'hidden',
+                      position: 'relative'
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.transform = 'translateY(-4px)';
+                      e.currentTarget.style.boxShadow = '0 8px 24px rgba(102, 126, 234, 0.2)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.transform = 'translateY(0)';
+                      e.currentTarget.style.boxShadow = '0 4px 16px rgba(0,0,0,0.08)';
+                    }}
+                  >
+                    <div style={{
+                      position: 'absolute',
+                      top: -20,
+                      right: -20,
+                      width: 100,
+                      height: 100,
+                      borderRadius: '50%',
                       background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                      color: 'white'
-                    }}
-                  >
+                      opacity: 0.1
+                    }} />
                     <Statistic
-                      title={<span style={{ color: 'white', fontSize: '14px' }}>My Properties</span>}
+                      title={<span style={{ fontSize: '14px', fontWeight: 600, color: '#666' }}>{t('userDashboard.stats.myProperties')}</span>}
                       value={properties.length}
-                      valueStyle={{ color: 'white', fontSize: '28px' }}
-                      prefix={<HomeOutlined style={{ color: 'white' }} />}
+                      valueStyle={{ 
+                        fontSize: isMobile ? '24px' : '32px', 
+                        fontWeight: 800,
+                        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                        WebkitBackgroundClip: 'text',
+                        WebkitTextFillColor: 'transparent'
+                      }}
+                      prefix={<HomeOutlined style={{ fontSize: isMobile ? '20px' : '24px', color: '#667eea' }} />}
                     />
                   </Card>
                 </Col>
                 <Col xs={24} sm={12} md={6}>
                   <Card 
+                    hoverable
                     style={{ 
-                      borderRadius: 12, 
-                      boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                      borderRadius: 16, 
                       border: 'none',
+                      background: 'rgba(255, 255, 255, 0.8)',
+                      backdropFilter: 'blur(10px)',
+                      boxShadow: '0 4px 16px rgba(0,0,0,0.08)',
+                      transition: 'all 0.3s',
+                      overflow: 'hidden',
+                      position: 'relative'
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.transform = 'translateY(-4px)';
+                      e.currentTarget.style.boxShadow = '0 8px 24px rgba(82, 196, 26, 0.2)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.transform = 'translateY(0)';
+                      e.currentTarget.style.boxShadow = '0 4px 16px rgba(0,0,0,0.08)';
+                    }}
+                  >
+                    <div style={{
+                      position: 'absolute',
+                      top: -20,
+                      right: -20,
+                      width: 100,
+                      height: 100,
+                      borderRadius: '50%',
                       background: 'linear-gradient(135deg, #52c41a 0%, #73d13d 100%)',
-                      color: 'white'
-                    }}
-                  >
+                      opacity: 0.1
+                    }} />
                     <Statistic
-                      title={<span style={{ color: 'white', fontSize: '14px' }}>Active Bookings</span>}
+                      title={<span style={{ fontSize: '14px', fontWeight: 600, color: '#666' }}>{t('userDashboard.stats.activeBookings')}</span>}
                       value={bookings.filter(b => b.status === 'upcoming' || b.status === 'active').length}
-                      valueStyle={{ color: 'white', fontSize: '28px' }}
-                      prefix={<CalendarOutlined style={{ color: 'white' }} />}
+                      valueStyle={{ 
+                        fontSize: isMobile ? '24px' : '32px', 
+                        fontWeight: 800,
+                        background: 'linear-gradient(135deg, #52c41a 0%, #73d13d 100%)',
+                        WebkitBackgroundClip: 'text',
+                        WebkitTextFillColor: 'transparent'
+                      }}
+                      prefix={<CalendarOutlined style={{ fontSize: isMobile ? '20px' : '24px', color: '#52c41a' }} />}
                     />
                   </Card>
                 </Col>
                 <Col xs={24} sm={12} md={6}>
                   <Card 
+                    hoverable
                     style={{ 
-                      borderRadius: 12, 
-                      boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                      borderRadius: 16, 
                       border: 'none',
+                      background: 'rgba(255, 255, 255, 0.8)',
+                      backdropFilter: 'blur(10px)',
+                      boxShadow: '0 4px 16px rgba(0,0,0,0.08)',
+                      transition: 'all 0.3s',
+                      overflow: 'hidden',
+                      position: 'relative'
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.transform = 'translateY(-4px)';
+                      e.currentTarget.style.boxShadow = '0 8px 24px rgba(250, 173, 20, 0.2)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.transform = 'translateY(0)';
+                      e.currentTarget.style.boxShadow = '0 4px 16px rgba(0,0,0,0.08)';
+                    }}
+                  >
+                    <div style={{
+                      position: 'absolute',
+                      top: -20,
+                      right: -20,
+                      width: 100,
+                      height: 100,
+                      borderRadius: '50%',
                       background: 'linear-gradient(135deg, #faad14 0%, #ffc53d 100%)',
-                      color: 'white'
-                    }}
-                  >
+                      opacity: 0.1
+                    }} />
                     <Statistic
-                      title={<span style={{ color: 'white', fontSize: '14px' }}>Pending Payments</span>}
+                      title={<span style={{ fontSize: '14px', fontWeight: 600, color: '#666' }}>{t('userDashboard.stats.pendingPayments')}</span>}
                       value={payments.filter(p => p.status === 'pending').length}
-                      valueStyle={{ color: 'white', fontSize: '28px' }}
-                      prefix={<DollarOutlined style={{ color: 'white' }} />}
+                      valueStyle={{ 
+                        fontSize: isMobile ? '24px' : '32px', 
+                        fontWeight: 800,
+                        background: 'linear-gradient(135deg, #faad14 0%, #ffc53d 100%)',
+                        WebkitBackgroundClip: 'text',
+                        WebkitTextFillColor: 'transparent'
+                      }}
+                      prefix={<DollarOutlined style={{ fontSize: isMobile ? '20px' : '24px', color: '#faad14' }} />}
                     />
                   </Card>
                 </Col>
                 <Col xs={24} sm={12} md={6}>
                   <Card 
+                    hoverable
                     style={{ 
-                      borderRadius: 12, 
-                      boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                      borderRadius: 16, 
                       border: 'none',
+                      background: 'rgba(255, 255, 255, 0.8)',
+                      backdropFilter: 'blur(10px)',
+                      boxShadow: '0 4px 16px rgba(0,0,0,0.08)',
+                      transition: 'all 0.3s',
+                      overflow: 'hidden',
+                      position: 'relative'
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.transform = 'translateY(-4px)';
+                      e.currentTarget.style.boxShadow = '0 8px 24px rgba(255, 77, 79, 0.2)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.transform = 'translateY(0)';
+                      e.currentTarget.style.boxShadow = '0 4px 16px rgba(0,0,0,0.08)';
+                    }}
+                  >
+                    <div style={{
+                      position: 'absolute',
+                      top: -20,
+                      right: -20,
+                      width: 100,
+                      height: 100,
+                      borderRadius: '50%',
                       background: 'linear-gradient(135deg, #ff4d4f 0%, #ff7875 100%)',
-                      color: 'white'
-                    }}
-                  >
+                      opacity: 0.1
+                    }} />
                     <Statistic
-                      title={<span style={{ color: 'white', fontSize: '14px' }}>Open Requests</span>}
+                      title={<span style={{ fontSize: '14px', fontWeight: 600, color: '#666' }}>{t('userDashboard.stats.openRequests')}</span>}
                       value={maintenanceRequests.filter(r => r.status === 'open' || r.status === 'in_progress').length}
-                      valueStyle={{ color: 'white', fontSize: '28px' }}
-                      prefix={<ToolOutlined style={{ color: 'white' }} />}
-                    />
-                  </Card>
-                </Col>
-              </Row>
-
-              {/* Property Requests Card */}
-              <Row gutter={isMobile ? [12, 12] : [16, 16]} style={{ marginBottom: isMobile ? 16 : 24 }}>
-                <Col xs={24} sm={12} md={6}>
-                  <Card 
-                    style={{ 
-                      borderRadius: 12, 
-                      boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-                      border: 'none',
-                      background: 'linear-gradient(135deg, #722ed1 0%, #9254de 100%)',
-                      color: 'white'
-                    }}
-                  >
-                    <Statistic
-                      title={<span style={{ color: 'white', fontSize: '14px' }}>Property Requests</span>}
-                      value={propertyRequests.filter(r => r.status === 'pending' || r.status === 'in_progress').length}
-                      valueStyle={{ color: 'white', fontSize: '28px' }}
-                      prefix={<FileTextOutlined style={{ color: 'white' }} />}
+                      valueStyle={{ 
+                        fontSize: isMobile ? '24px' : '32px', 
+                        fontWeight: 800,
+                        background: 'linear-gradient(135deg, #ff4d4f 0%, #ff7875 100%)',
+                        WebkitBackgroundClip: 'text',
+                        WebkitTextFillColor: 'transparent'
+                      }}
+                      prefix={<ToolOutlined style={{ fontSize: isMobile ? '20px' : '24px', color: '#ff4d4f' }} />}
                     />
                   </Card>
                 </Col>
@@ -1703,7 +1888,7 @@ const UserDashboard: React.FC = () => {
                     title={
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         <BellOutlined style={{ color: '#1890ff' }} />
-                        <span style={{ fontSize: '16px', fontWeight: 'bold' }}>Recent Activity</span>
+                        <span style={{ fontSize: '16px', fontWeight: 'bold' }}>{t('userDashboard.recentActivity.title')}</span>
                       </div>
                     }
                     style={{ 
@@ -1717,20 +1902,20 @@ const UserDashboard: React.FC = () => {
                         icon={<ReloadOutlined />}
                         style={{ color: '#1890ff' }}
                       >
-                        Refresh
+                        {t('userDashboard.recentActivity.refresh')}
                       </Button>
                     }
                   >
                     <div style={{ textAlign: 'center', padding: '20px', color: '#999' }}>
                       <BellOutlined style={{ fontSize: 24, marginBottom: 8 }} />
-                      <div>No notifications</div>
+                      <div>{t('userDashboard.recentActivity.noNotifications')}</div>
                     </div>
                   </Card>
                 </Col>
                 <Col xs={24} lg={8}>
                   <Space direction="vertical" style={{ width: '100%' }} size="middle">
                     <Card
-                      title="Quick Actions"
+                      title={t('userDashboard.quickActions.title')}
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <Space direction="vertical" style={{ width: '100%' }} size="middle">
@@ -1739,7 +1924,7 @@ const UserDashboard: React.FC = () => {
                           type="primary"
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          New Booking
+                          {t('userDashboard.quickActions.newBooking')}
                         </Button>
                         <Button
                           icon={<ToolOutlined />}
@@ -1751,7 +1936,7 @@ const UserDashboard: React.FC = () => {
                           icon={<DollarOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          Make Payment
+                          {t('userDashboard.quickActions.makePayment')}
                         </Button>
                         <Button
                           icon={<MessageOutlined />}

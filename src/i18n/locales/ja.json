@@ -1490,6 +1490,111 @@
     "acceptTerms": "利用規約に同意する必要があります",
     "signupFailed": "登録に失敗しました",
     "signupError": "登録中にエラーが発生しました"
+  },
+  "userManagement": {
+    "title": "ユーザー管理ダッシュボード",
+    "refresh": "更新",
+    "addUser": "ユーザーを追加",
+    "addNewUser": "新規ユーザーを追加",
+    "searchUsers": "ユーザーを検索...",
+    "filterByRole": "役割でフィルター",
+    "allRoles": "すべての役割",
+    "import": "インポート",
+    "export": "エクスポート",
+    "verifySelected": "選択したユーザーを承認",
+    "deleteSelected": "選択したユーザーを削除",
+    "deleteSelectedConfirm": "{count}人の選択したユーザーを削除しますか？",
+    "deleteConfirm": "このユーザーを削除してもよろしいですか？",
+    "notSpecified": "未指定",
+    "unknown": "不明",
+    "verified": "承認済み",
+    "unverified": "未承認",
+    "created": "作成日",
+    "updated": "更新日",
+    "roles": {
+      "admin": "管理者",
+      "company": "企業",
+      "user": "ユーザー",
+      "agent": "エージェント"
+    },
+    "table": {
+      "user": "ユーザー",
+      "role": "役割",
+      "verification": "承認状態",
+      "visaType": "ビザタイプ",
+      "created": "作成日",
+      "actions": "アクション"
+    },
+    "stats": {
+      "total": "合計",
+      "totalUsers": "総ユーザー数",
+      "verified": "承認済み",
+      "verifiedUsers": "承認済みユーザー",
+      "unverified": "未承認",
+      "unverifiedUsers": "未承認ユーザー"
+    },
+    "tabs": {
+      "users": "ユーザー",
+      "agentApprovals": "エージェント承認",
+      "analytics": "分析"
+    },
+    "actions": {
+      "viewDetails": "詳細を表示",
+      "editUser": "ユーザーを編集",
+      "verifyUser": "ユーザーを承認",
+      "deleteUser": "ユーザーを削除"
+    },
+    "messages": {
+      "updateSuccess": "ユーザーが正常に更新されました",
+      "updateError": "ユーザーの更新に失敗しました。もう一度お試しください。",
+      "deleteSuccess": "ユーザーが正常に削除されました",
+      "deleteError": "ユーザーの削除に失敗しました。もう一度お試しください。",
+      "verifySuccess": "ユーザーが正常に承認されました",
+      "verifyError": "ユーザーの承認に失敗しました。もう一度お試しください。"
+    }
+  },
+  "userDashboard": {
+    "title": "SeaHomeダッシュボード",
+    "welcomeBack": "おかえりなさい",
+    "myProfile": "マイプロフィール",
+    "settings": "設定",
+    "logout": "ログアウト",
+    "logoutSuccess": "ログアウトしました",
+    "overview": "概要",
+    "properties": "物件",
+    "bookings": "予約",
+    "payments": "支払い",
+    "maintenance": "メンテナンス",
+    "documents": "書類",
+    "messages": "メッセージ",
+    "favourites": "お気に入り",
+    "communications": "コミュニケーション",
+    "earnings": "収益",
+    "community": "コミュニティ",
+    "profile": "プロフィール",
+    "welcome": {
+      "title": "おかえりなさい、{name}さん！",
+      "subtitle": "本日の物件とリクエストの状況をご確認ください。"
+    },
+    "stats": {
+      "myProperties": "マイ物件",
+      "activeBookings": "アクティブな予約",
+      "pendingPayments": "保留中の支払い",
+      "openRequests": "未対応リクエスト",
+      "propertyRequests": "物件リクエスト"
+    },
+    "recentActivity": {
+      "title": "最近のアクティビティ",
+      "refresh": "更新",
+      "noNotifications": "通知はありません"
+    },
+    "quickActions": {
+      "title": "クイックアクション",
+      "newBooking": "新規予約",
+      "makePayment": "支払いする",
+      "submitRequest": "リクエスト送信",
+      "viewDocuments": "書類を表示"
+    }
   }
 }
 

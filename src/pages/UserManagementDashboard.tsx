@@ -101,6 +101,7 @@ interface ActivityLog {
 }
 
 const UserManagementDashboard: React.FC = () => {
+  const { t } = useTranslation();
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
@@ -175,7 +176,7 @@ const UserManagementDashboard: React.FC = () => {
   // User table columns
   const userColumns = [
     {
-      title: 'User',
+      title: t('userManagement.table.user'),
       key: 'user',
       render: (record: User) => (
         <Space>
@@ -195,80 +196,80 @@ const UserManagementDashboard: React.FC = () => {
       ),
     },
     {
-      title: 'Role',
+      title: t('userManagement.table.role'),
       dataIndex: 'role',
       key: 'role',
       responsive: ['md' as const],
       render: (role: string) => {
         const roleConfig = {
-          admin: { color: 'red', text: 'Admin', icon: <KeyOutlined /> },
-          company: { color: 'blue', text: 'Company', icon: <TeamOutlined /> },
-          user: { color: 'green', text: 'User', icon: <UserOutlined /> },
-          agent: { color: 'purple', text: 'Agent', icon: <SafetyCertificateOutlined /> }
+          admin: { color: 'red', text: t('userManagement.roles.admin'), icon: <KeyOutlined /> },
+          company: { color: 'blue', text: t('userManagement.roles.company'), icon: <TeamOutlined /> },
+          user: { color: 'green', text: t('userManagement.roles.user'), icon: <UserOutlined /> },
+          agent: { color: 'purple', text: t('userManagement.roles.agent'), icon: <SafetyCertificateOutlined /> }
         };
-        const config = roleConfig[role as keyof typeof roleConfig] || { color: 'default', text: role || 'Unknown', icon: <UserOutlined /> };
+        const config = roleConfig[role as keyof typeof roleConfig] || { color: 'default', text: role || t('userManagement.unknown'), icon: <UserOutlined /> };
         return <Tag color={config.color} icon={config.icon} style={{ fontSize: isMobile ? '10px' : '12px' }}>{config.text}</Tag>;
       },
       filters: [
-        { text: 'Admin', value: 'admin' },
-        { text: 'Company', value: 'company' },
-        { text: 'User', value: 'user' },
-        { text: 'Agent', value: 'agent' }
+        { text: t('userManagement.roles.admin'), value: 'admin' },
+        { text: t('userManagement.roles.company'), value: 'company' },
+        { text: t('userManagement.roles.user'), value: 'user' },
+        { text: t('userManagement.roles.agent'), value: 'agent' }
       ],
     },
     {
-      title: 'Verification',
+      title: t('userManagement.table.verification'),
       dataIndex: 'isVerified',
       key: 'isVerified',
       responsive: ['md' as const],
       render: (isVerified: boolean) => {
         const statusConfig = {
-          true: { color: 'green', text: 'Verified', icon: <SafetyCertificateOutlined /> },
-          false: { color: 'red', text: 'Unverified', icon: <ExclamationCircleOutlined /> }
+          true: { color: 'green', text: t('userManagement.verified'), icon: <SafetyCertificateOutlined /> },
+          false: { color: 'red', text: t('userManagement.unverified'), icon: <ExclamationCircleOutlined /> }
         };
-        const config = statusConfig[String(isVerified) as keyof typeof statusConfig] || { color: 'default', text: 'Unknown', icon: <ExclamationCircleOutlined /> };
+        const config = statusConfig[String(isVerified) as keyof typeof statusConfig] || { color: 'default', text: t('userManagement.unknown'), icon: <ExclamationCircleOutlined /> };
         return <Tag color={config.color} icon={config.icon} style={{ fontSize: isMobile ? '10px' : '12px' }}>{config.text}</Tag>;
       },
     },
     {
-      title: 'Visa Type',
+      title: t('userManagement.table.visaType'),
       dataIndex: 'visaType',
       key: 'visaType',
       responsive: ['lg' as const],
       render: (visaType: string) => (
         <Text style={{ fontSize: isMobile ? '10px' : '12px' }}>
-          {visaType || 'Not specified'}
+          {visaType || t('userManagement.notSpecified')}
         </Text>
       ),
     },
     {
-      title: 'Created',
+      title: t('userManagement.table.created'),
       key: 'created',
       responsive: ['lg' as const],
       render: (record: User) => (
         <Space direction="vertical" size={0}>
           <Text style={{ fontSize: isMobile ? '10px' : '12px' }}>
-            Created: {record?.createdAt ? new Date(record.createdAt).toLocaleDateString() : 'Unknown'}
+            {t('userManagement.created')}: {record?.createdAt ? new Date(record.createdAt).toLocaleDateString() : t('userManagement.unknown')}
           </Text>
           <Text style={{ fontSize: isMobile ? '10px' : '12px' }}>
-            Updated: {record?.updatedAt ? new Date(record.updatedAt).toLocaleDateString() : 'Unknown'}
+            {t('userManagement.updated')}: {record?.updatedAt ? new Date(record.updatedAt).toLocaleDateString() : t('userManagement.unknown')}
           </Text>
         </Space>
       ),
     },
     {
-      title: 'Actions',
+      title: t('userManagement.table.actions'),
       key: 'actions',
       render: (record: User) => (
         <Space size={isMobile ? 'small' : 'middle'}>
-          <Tooltip title="View Details">
+          <Tooltip title={t('userManagement.actions.viewDetails')}>
             <Button type="text" icon={<EyeOutlined />} onClick={() => handleViewUser(record)} size={isMobile ? 'small' : 'middle'} />
           </Tooltip>
-          <Tooltip title="Edit User">
+          <Tooltip title={t('userManagement.actions.editUser')}>
             <Button type="text" icon={<EditOutlined />} onClick={() => handleEditUser(record)} size={isMobile ? 'small' : 'middle'} />
           </Tooltip>
           {!record.isVerified && (
-            <Tooltip title="Verify User">
+            <Tooltip title={t('userManagement.actions.verifyUser')}>
               <Button 
                 type="text" 
                 icon={<SafetyCertificateOutlined />} 
@@ -278,9 +279,9 @@ const UserManagementDashboard: React.FC = () => {
               />
             </Tooltip>
           )}
-          <Tooltip title="Delete User">
+          <Tooltip title={t('userManagement.actions.deleteUser')}>
             <Popconfirm
-              title="Are you sure you want to delete this user?"
+              title={t('userManagement.deleteConfirm')}
               onConfirm={() => handleDeleteUser(record._id)}
             >
               <Button type="text" icon={<DeleteOutlined />} danger size={isMobile ? 'small' : 'middle'} />
@@ -320,13 +321,13 @@ const UserManagementDashboard: React.FC = () => {
         setUsers(users.map(user => 
           user._id === selectedUser._id ? { ...user, ...values } : user
         ));
-        message.success('User updated successfully');
+        message.success(t('userManagement.messages.updateSuccess'));
         setUserModalVisible(false);
         editForm.resetFields();
       }
     } catch (error) {
       console.error('Error updating user:', error);
-      message.error('Failed to update user. Please try again.');
+      message.error(t('userManagement.messages.updateError'));
     } finally {
       setIsSubmitting(false);
     }
@@ -337,11 +338,11 @@ const UserManagementDashboard: React.FC = () => {
       const response = await userService.deleteUser(id);
       if (response.success) {
         setUsers(users.filter(user => user._id !== id));
-        message.success('User deleted successfully');
+        message.success(t('userManagement.messages.deleteSuccess'));
       }
     } catch (error) {
       console.error('Error deleting user:', error);
-      message.error('Failed to delete user. Please try again.');
+      message.error(t('userManagement.messages.deleteError'));
     }
   };
 
@@ -353,11 +354,11 @@ const UserManagementDashboard: React.FC = () => {
         setUsers(users.map(user => 
           user._id === userId ? { ...user, isVerified: true } : user
         ));
-        message.success('User verified successfully');
+        message.success(t('userManagement.messages.verifySuccess'));
       }
     } catch (error) {
       console.error('Error verifying user:', error);
-      message.error('Failed to verify user. Please try again.');
+      message.error(t('userManagement.messages.verifyError'));
     }
   };
 
@@ -534,12 +535,12 @@ const UserManagementDashboard: React.FC = () => {
         height: isMobile ? '56px' : '64px'
       }}>
         <Title level={isMobile ? 4 : 3} style={{ margin: 0, color: '#1890ff' }}>
-          User Management Dashboard
+          {t('userManagement.title')}
         </Title>
         <Space size={isMobile ? 'small' : 'middle'}>
-          <Button icon={<ReloadOutlined />} size={isMobile ? 'small' : 'middle'}>Refresh</Button>
+          <Button icon={<ReloadOutlined />} size={isMobile ? 'small' : 'middle'}>{t('userManagement.refresh')}</Button>
           <Button type="primary" icon={<UserAddOutlined />} size={isMobile ? 'small' : 'middle'}>
-            {isMobile ? 'Add User' : 'Add New User'}
+            {isMobile ? t('userManagement.addUser') : t('userManagement.addNewUser')}
           </Button>
         </Space>
       </Header>
@@ -552,14 +553,14 @@ const UserManagementDashboard: React.FC = () => {
           items={[
             {
               key: 'users',
-              label: <span><TeamOutlined />Users</span>,
+              label: <span><TeamOutlined />{t('userManagement.tabs.users')}</span>,
               children: (
                 <Card>
                   {/* Filters and Actions */}
                   <Row gutter={[16, 16]} style={{ marginBottom: isMobile ? 16 : 24 }}>
                     <Col xs={24} sm={12} md={8}>
                       <Input
-                        placeholder="Search users..."
+                        placeholder={t('userManagement.searchUsers')}
                         prefix={<SearchOutlined />}
                         value={searchText}
                         onChange={(e) => setSearchText(e.target.value)}
@@ -568,27 +569,27 @@ const UserManagementDashboard: React.FC = () => {
                     </Col>
                     <Col xs={24} sm={12} md={4}>
                       <Select
-                        placeholder="Filter by role"
+                        placeholder={t('userManagement.filterByRole')}
                         value={roleFilter}
                         onChange={setRoleFilter}
                         style={{ width: '100%' }}
                         size={isMobile ? 'middle' : 'large'}
                       >
-                        <Option value="all">All Roles</Option>
-                        <Option value="admin">Admin</Option>
-                        <Option value="company">Company</Option>
-                        <Option value="user">User</Option>
-                        <Option value="agent">Agent</Option>
+                        <Option value="all">{t('userManagement.allRoles')}</Option>
+                        <Option value="admin">{t('userManagement.roles.admin')}</Option>
+                        <Option value="company">{t('userManagement.roles.company')}</Option>
+                        <Option value="user">{t('userManagement.roles.user')}</Option>
+                        <Option value="agent">{t('userManagement.roles.agent')}</Option>
                       </Select>
                     </Col>
 
                     <Col xs={24} sm={12} md={8}>
                       <Space direction={isMobile ? 'vertical' : 'horizontal'} style={{ width: '100%' }}>
                         <Button icon={<ImportOutlined />} onClick={handleImportUsers} size={isMobile ? 'middle' : 'large'} style={isMobile ? { width: '100%' } : {}}>
-                          Import
+                          {t('userManagement.import')}
                         </Button>
                         <Button icon={<ExportOutlined />} onClick={handleExportUsers} size={isMobile ? 'middle' : 'large'} style={isMobile ? { width: '100%' } : {}}>
-                          Export
+                          {t('userManagement.export')}
                         </Button>
                         {bulkSelected.length > 0 && (
                           <>
@@ -599,14 +600,14 @@ const UserManagementDashboard: React.FC = () => {
                               style={isMobile ? { width: '100%' } : {}}
                               type="primary"
                             >
-                              Verify Selected
+                              {t('userManagement.verifySelected')}
                             </Button>
                             <Popconfirm
-                              title={`Delete ${bulkSelected.length} selected users?`}
+                              title={t('userManagement.deleteSelectedConfirm', { count: bulkSelected.length })}
                               onConfirm={handleBulkDelete}
                             >
                               <Button danger icon={<DeleteOutlined />} size={isMobile ? 'middle' : 'large'} style={isMobile ? { width: '100%' } : {}}>
-                                Delete Selected
+                                {t('userManagement.deleteSelected')}
                               </Button>
                             </Popconfirm>
                           </>
@@ -620,7 +621,7 @@ const UserManagementDashboard: React.FC = () => {
                     <Col xs={12} sm={6}>
                       <Card size="small">
                         <Statistic
-                          title={isMobile ? "Total" : "Total Users"}
+                          title={isMobile ? t('userManagement.stats.total') : t('userManagement.stats.totalUsers')}
                           value={roleStats.total}
                           prefix={<TeamOutlined />}
                           valueStyle={{ fontSize: isMobile ? '16px' : '24px' }}
@@ -630,7 +631,7 @@ const UserManagementDashboard: React.FC = () => {
                     <Col xs={12} sm={6}>
                       <Card size="small">
                         <Statistic
-                          title={isMobile ? "Verified" : "Verified Users"}
+                          title={isMobile ? t('userManagement.stats.verified') : t('userManagement.stats.verifiedUsers')}
                           value={verificationStats.verified}
                           valueStyle={{ color: '#52c41a', fontSize: isMobile ? '16px' : '24px' }}
                         />
@@ -639,7 +640,7 @@ const UserManagementDashboard: React.FC = () => {
                     <Col xs={12} sm={6}>
                       <Card size="small">
                         <Statistic
-                          title={isMobile ? "Unverified" : "Unverified Users"}
+                          title={isMobile ? t('userManagement.stats.unverified') : t('userManagement.stats.unverifiedUsers')}
                           value={verificationStats.unverified}
                           valueStyle={{ color: '#faad14', fontSize: isMobile ? '16px' : '24px' }}
                         />
@@ -734,7 +735,7 @@ const UserManagementDashboard: React.FC = () => {
             },
             {
               key: 'agent-approvals',
-              label: <span><SafetyCertificateOutlined />Agent Approvals</span>,
+              label: <span><SafetyCertificateOutlined />{t('userManagement.tabs.agentApprovals')}</span>,
               children: (
                 <Card>
                   <Alert
@@ -954,7 +955,7 @@ const UserManagementDashboard: React.FC = () => {
             },
             {
               key: 'analytics',
-              label: <span><BarChartOutlined />Analytics</span>,
+              label: <span><BarChartOutlined />{t('userManagement.tabs.analytics')}</span>,
               children: (
                 <Spin spinning={analyticsLoading}>
                   <Row gutter={[24, 24]}>
