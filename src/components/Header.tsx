@@ -416,8 +416,10 @@ const Header: React.FC = () => {
     } else {
       // Check if it's an email verification error
       if ((result as any).code === 'EMAIL_NOT_VERIFIED' || /verify/i.test(result.message || '')) {
-        // Redirect to verification page with email parameter
-        window.location.href = `/verify-email?email=${encodeURIComponent(values.email)}`;
+        // Show OTP panel directly in the modal
+        setPendingEmail(values.email);
+        setOtpOpen(true);
+        message.info('Please verify your email to continue');
       } else {
         message.error(result.message || t('header.messages.loginError'));
       }
