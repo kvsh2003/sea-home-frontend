@@ -4013,7 +4013,7 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} sm={12} md={6}>
                   <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
                     <Statistic
-                      title="Total Earnings"
+                      title={t('userDashboard.earnings.totalEarnings')}
                       value={totalEarnings}
                       valueStyle={{ color: '#52c41a' }}
                       prefix={<GiftOutlined />}
@@ -4023,7 +4023,7 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} sm={12} md={6}>
                   <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
                     <Statistic
-                      title="Available Balance"
+                      title={t('userDashboard.earnings.availableBalance')}
                       value={availableBalance}
                       valueStyle={{ color: '#1890ff' }}
                       prefix={<WalletOutlined />}
@@ -4033,7 +4033,7 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} sm={12} md={6}>
                   <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
                     <Statistic
-                      title="Pending Earnings"
+                      title={t('userDashboard.earnings.pendingEarnings')}
                       value={totalPending}
                       valueStyle={{ color: '#faad14' }}
                       prefix={<ClockCircleOutlined />}
@@ -4043,7 +4043,7 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} sm={12} md={6}>
                   <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
                     <Statistic
-                      title="Total Withdrawn"
+                      title={t('userDashboard.earnings.totalWithdrawn')}
                       value={totalWithdrawn}
                       valueStyle={{ color: '#722ed1' }}
                       prefix={<BankOutlined />}
@@ -4056,19 +4056,19 @@ const UserDashboard: React.FC = () => {
               <Row gutter={[16, 16]}>
                 <Col xs={24} lg={16}>
                   <Card
-                    title="Earnings History"
+                    title={t('userDashboard.earnings.earningsHistory')}
                     style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     extra={
                       <Space>
-                        <Text type="secondary">Total: {earnings.length} earnings</Text>
-                        <Text type="secondary">Value: ¥{totalEarnings.toLocaleString()}</Text>
+                        <Text type="secondary">{t('userDashboard.earnings.total')}: {earnings.length} {t('userDashboard.earnings.earnings')}</Text>
+                        <Text type="secondary">{t('userDashboard.earnings.value')}: ¥{totalEarnings.toLocaleString()}</Text>
                       </Space>
                     }
                   >
                     <Table
                       columns={[
                         {
-                          title: 'Type',
+                          title: t('userDashboard.earnings.type'),
                           dataIndex: 'type',
                           key: 'type',
                           render: (type: string) => (
@@ -4081,12 +4081,12 @@ const UserDashboard: React.FC = () => {
                               }
                               style={{ borderRadius: 4 }}
                             >
-                              {type.charAt(0).toUpperCase() + type.slice(1)}
+                              {t(`userDashboard.earnings.${type}`)}
                             </Tag>
                           )
                         },
                         {
-                          title: 'Amount',
+                          title: t('userDashboard.earnings.amount'),
                           dataIndex: 'amount',
                           key: 'amount',
                           render: (amount: number) => (
@@ -4094,7 +4094,7 @@ const UserDashboard: React.FC = () => {
                           )
                         },
                         {
-                          title: 'Description',
+                          title: t('userDashboard.earnings.description'),
                           dataIndex: 'description',
                           key: 'description',
                           render: (text: string, record: Earnings) => (
@@ -4103,14 +4103,14 @@ const UserDashboard: React.FC = () => {
                               {record.friendName && (
                                 <div>
                                   <Text type="secondary" style={{ fontSize: 12 }}>
-                                    Friend: {record.friendName}
+                                    {t('userDashboard.earnings.friend')}: {record.friendName}
                                   </Text>
                                 </div>
                               )}
                               {record.propertyName && (
                                 <div>
                                   <Text type="secondary" style={{ fontSize: 12 }}>
-                                    Property: {record.propertyName}
+                                    {t('userDashboard.earnings.property')}: {record.propertyName}
                                   </Text>
                                 </div>
                               )}
@@ -4118,7 +4118,7 @@ const UserDashboard: React.FC = () => {
                           )
                         },
                         {
-                          title: 'Status',
+                          title: t('userDashboard.earnings.status'),
                           dataIndex: 'status',
                           key: 'status',
                           render: (status: string) => (
@@ -4130,12 +4130,12 @@ const UserDashboard: React.FC = () => {
                               }
                               style={{ borderRadius: 4 }}
                             >
-                              {status.charAt(0).toUpperCase() + status.slice(1)}
+                              {t(`userDashboard.earnings.${status}`)}
                             </Tag>
                           )
                         },
                         {
-                          title: 'Date',
+                          title: t('userDashboard.earnings.date'),
                           dataIndex: 'date',
                           key: 'date',
                           render: (date: string) => (
@@ -4143,7 +4143,7 @@ const UserDashboard: React.FC = () => {
                           )
                         },
                         {
-                          title: 'Actions',
+                          title: t('userDashboard.earnings.actions'),
                           key: 'actions',
                           render: (_, record: Earnings) => (
                             <Space size="small">
@@ -4152,7 +4152,7 @@ const UserDashboard: React.FC = () => {
                                 icon={<EyeOutlined />}
                                 style={{ borderRadius: 4 }}
                               >
-                                View
+                                {t('userDashboard.earnings.view')}
                               </Button>
                               {record.status === 'paid' && (
                                 <Button
@@ -4161,7 +4161,7 @@ const UserDashboard: React.FC = () => {
                                   style={{ borderRadius: 4 }}
                                   onClick={() => setWithdrawalModalVisible(true)}
                                 >
-                                  Withdraw
+                                  {t('userDashboard.earnings.withdraw')}
                                 </Button>
                               )}
                             </Space>
@@ -4174,7 +4174,7 @@ const UserDashboard: React.FC = () => {
                         pageSize: 10,
                         showSizeChanger: true,
                         showQuickJumper: true,
-                        showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} earnings`,
+                        showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} ${t('userDashboard.earnings.earnings')}`,
                       }}
                     />
                   </Card>
@@ -4183,7 +4183,7 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} lg={8}>
                   <Space direction="vertical" style={{ width: '100%' }} size="middle">
                     <Card
-                      title="Withdrawal History"
+                      title={t('userDashboard.earnings.withdrawalHistory')}
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <List
@@ -4204,7 +4204,7 @@ const UserDashboard: React.FC = () => {
                                     }
                                     style={{ borderRadius: 4, fontSize: 10 }}
                                   >
-                                    {withdrawal.status.charAt(0).toUpperCase() + withdrawal.status.slice(1)}
+                                    {t(`userDashboard.earnings.${withdrawal.status}`)}
                                   </Tag>
                                 </div>
                               }
@@ -4226,7 +4226,7 @@ const UserDashboard: React.FC = () => {
                     </Card>
 
                     <Card
-                      title="Quick Actions"
+                      title={t('userDashboard.earnings.quickActions')}
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <Space direction="vertical" style={{ width: '100%' }} size="middle">
@@ -4243,44 +4243,44 @@ const UserDashboard: React.FC = () => {
                             borderColor: '#d4af37'
                           }}
                         >
-                          Withdraw Earnings
+                          {t('userDashboard.earnings.withdrawEarnings')}
                         </Button>
                         <Button
                           icon={<UserAddOutlined />}
                           onClick={() => setIntroduceModalVisible(true)}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          Introduce Friends
+                          {t('userDashboard.earnings.introduceFriends')}
                         </Button>
                         <Button
                           icon={<TrophyOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          View Rewards
+                          {t('userDashboard.earnings.viewRewards')}
                         </Button>
                       </Space>
                     </Card>
 
                     <Card
-                      title="Earnings Tips"
+                      title={t('userDashboard.earnings.earningsTips')}
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <Space direction="vertical" style={{ width: '100%' }} size="small">
                         <div style={{ display: 'flex', alignItems: 'center' }}>
                           <CheckCircleOutlined style={{ color: '#52c41a', marginRight: 8 }} />
-                          <Text style={{ fontSize: 12 }}>Introduce friends to earn ¥10,000 per successful rental</Text>
+                          <Text style={{ fontSize: 12 }}>{t('userDashboard.earnings.tip1')}</Text>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center' }}>
                           <CheckCircleOutlined style={{ color: '#52c41a', marginRight: 8 }} />
-                          <Text style={{ fontSize: 12 }}>Get ¥5,000 bonus for 3+ introductions in a month</Text>
+                          <Text style={{ fontSize: 12 }}>{t('userDashboard.earnings.tip2')}</Text>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center' }}>
                           <CheckCircleOutlined style={{ color: '#52c41a', marginRight: 8 }} />
-                          <Text style={{ fontSize: 12 }}>Withdraw anytime with multiple payment options</Text>
+                          <Text style={{ fontSize: 12 }}>{t('userDashboard.earnings.tip3')}</Text>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center' }}>
                           <CheckCircleOutlined style={{ color: '#52c41a', marginRight: 8 }} />
-                          <Text style={{ fontSize: 12 }}>Earnings are processed within 24-48 hours</Text>
+                          <Text style={{ fontSize: 12 }}>{t('userDashboard.earnings.tip4')}</Text>
                         </div>
                       </Space>
                     </Card>

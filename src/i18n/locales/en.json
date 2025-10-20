@@ -1907,7 +1907,12 @@
       "tip1": "Introduce friends to earn ¥10,000 per successful rental",
       "tip2": "Get ¥5,000 bonus for 3+ introductions in a month",
       "tip3": "Withdraw anytime with multiple payment options",
-      "tip4": "Earnings are processed within 24-48 hours"
+      "tip4": "Earnings are processed within 24-48 hours",
+      "type": "Type",
+      "date": "Date",
+      "actions": "Actions",
+      "view": "View",
+      "status": "Status"
     }
   }
 }
