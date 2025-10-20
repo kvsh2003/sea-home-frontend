@@ -3490,11 +3490,11 @@ const UserDashboard: React.FC = () => {
                     message={
                       <Space>
                         <Tag color={socketConnected ? 'green' : 'red'}>
-                          {socketConnected ? '🟢 Real-time Connected' : '🔴 Real-time Disconnected'}
+                          {socketConnected ? t('userDashboard.propertyRequests.realTimeConnected') : t('userDashboard.propertyRequests.realTimeDisconnected')}
                         </Tag>
-                        <span>Property requests are updating in real-time</span>
+                        <span>{t('userDashboard.propertyRequests.updatingRealTime')}</span>
                         {autoRefresh && (
-                          <Tag color="blue">Auto-refresh: {refreshInterval / 1000}s</Tag>
+                          <Tag color="blue">{t('userDashboard.propertyRequests.autoRefresh')}: {refreshInterval / 1000}s</Tag>
                         )}
                       </Space>
                     }
@@ -3510,7 +3510,7 @@ const UserDashboard: React.FC = () => {
               <Row style={{ marginBottom: 16 }}>
                 <Col span={24}>
                   <Collapse size="small" style={{ borderRadius: 6 }}>
-                    <Collapse.Panel header="🔧 Debug Information" key="debug">
+                    <Collapse.Panel header={t('userDashboard.propertyRequests.debugInfo')} key="debug">
                       <Row gutter={[16, 8]}>
                         <Col span={12}>
                           <Text strong>User Email:</Text> {user?.email || 'Not available'}
