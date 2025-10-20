@@ -4330,13 +4330,13 @@ const UserDashboard: React.FC = () => {
                       type="primary"
                       style={{ borderRadius: 6, fontWeight: '500' }}
                     >
-                      Make Payment
+                      {t('userDashboard.payments.makePayment')}
                     </Button>
                     <Button
                       icon={<DownloadOutlined />}
                       style={{ borderRadius: 6, fontWeight: '500' }}
                     >
-                      Export History
+                      {t('userDashboard.payments.exportHistory')}
                     </Button>
                   </Space>
                 </Col>
