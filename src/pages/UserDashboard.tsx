@@ -4346,19 +4346,19 @@ const UserDashboard: React.FC = () => {
               <Row gutter={[16, 16]}>
                 <Col xs={24} lg={16}>
                   <Card
-                    title="Payment History"
+                    title={t('userDashboard.payments.paymentHistory')}
                     style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     extra={
                       <Space>
-                        <Text type="secondary">Total: {payments.length} payments</Text>
-                        <Text type="secondary">Pending: ${payments.filter(p => p.status === 'pending').reduce((sum, p) => sum + p.amount, 0).toLocaleString()}</Text>
+                        <Text type="secondary">{t('userDashboard.payments.total')}: {payments.length} {t('userDashboard.payments.payments')}</Text>
+                        <Text type="secondary">{t('userDashboard.payments.pending')}: ${payments.filter(p => p.status === 'pending').reduce((sum, p) => sum + p.amount, 0).toLocaleString()}</Text>
                       </Space>
                     }
                   >
                     <Table
                       columns={[
                         {
-                          title: 'Property',
+                          title: t('userDashboard.payments.property'),
                           dataIndex: 'propertyName',
                           key: 'propertyName',
                           render: (text: string) => (
@@ -4366,7 +4366,7 @@ const UserDashboard: React.FC = () => {
                           )
                         },
                         {
-                          title: 'Type',
+                          title: t('userDashboard.payments.type'),
                           dataIndex: 'type',
                           key: 'type',
                           render: (type: string) => (
@@ -4379,12 +4379,12 @@ const UserDashboard: React.FC = () => {
                               }
                               style={{ borderRadius: 4 }}
                             >
-                              {type.charAt(0).toUpperCase() + type.slice(1)}
+                              {t(`userDashboard.payments.${type}`)}
                             </Tag>
                           )
                         },
                         {
-                          title: 'Amount',
+                          title: t('userDashboard.payments.amount'),
                           dataIndex: 'amount',
                           key: 'amount',
                           render: (amount: number) => (
@@ -4392,7 +4392,7 @@ const UserDashboard: React.FC = () => {
                           )
                         },
                         {
-                          title: 'Due Date',
+                          title: t('userDashboard.payments.dueDate'),
                           dataIndex: 'dueDate',
                           key: 'dueDate',
                           render: (date: string) => (
@@ -4400,7 +4400,7 @@ const UserDashboard: React.FC = () => {
                           )
                         },
                         {
-                          title: 'Status',
+                          title: t('userDashboard.payments.status'),
                           dataIndex: 'status',
                           key: 'status',
                           render: (status: string) => (
@@ -4412,12 +4412,12 @@ const UserDashboard: React.FC = () => {
                               }
                               style={{ borderRadius: 4 }}
                             >
-                              {status.charAt(0).toUpperCase() + status.slice(1)}
+                              {t(`userDashboard.payments.${status}`)}
                             </Tag>
                           )
                         },
                         {
-                          title: 'Actions',
+                          title: t('userDashboard.payments.actions'),
                           key: 'actions',
                           render: (_, record: Payment) => (
                             <Space size="small">
@@ -4427,7 +4427,7 @@ const UserDashboard: React.FC = () => {
                                   type="primary"
                                   style={{ borderRadius: 4 }}
                                 >
-                                  Pay Now
+                                  {t('userDashboard.payments.payNow')}
                                 </Button>
                               )}
                               <Button
@@ -4435,15 +4435,15 @@ const UserDashboard: React.FC = () => {
                                 icon={<EyeOutlined />}
                                 style={{ borderRadius: 4 }}
                               >
-                                View
+                                {t('userDashboard.payments.view')}
                               </Button>
                               <Dropdown
                                 menu={{
                                   items: [
-                                    { key: 'receipt', label: 'Download Receipt', icon: <DownloadOutlined /> },
-                                    { key: 'invoice', label: 'View Invoice', icon: <FileTextOutlined /> },
-                                    { key: 'history', label: 'Payment History', icon: <HistoryOutlined /> },
-                                    { key: 'dispute', label: 'Dispute Payment', icon: <ExclamationCircleOutlined />, danger: true }
+                                    { key: 'receipt', label: t('userDashboard.payments.downloadReceipt'), icon: <DownloadOutlined /> },
+                                    { key: 'invoice', label: t('userDashboard.payments.viewInvoice'), icon: <FileTextOutlined /> },
+                                    { key: 'history', label: t('userDashboard.payments.paymentHistory'), icon: <HistoryOutlined /> },
+                                    { key: 'dispute', label: t('userDashboard.payments.disputePayment'), icon: <ExclamationCircleOutlined />, danger: true }
                                   ]
                                 }}
                               >
@@ -4459,8 +4459,9 @@ const UserDashboard: React.FC = () => {
                         pageSize: 10,
                         showSizeChanger: true,
                         showQuickJumper: true,
-                        showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} payments`,
+                        showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} ${t('userDashboard.payments.payments')}`,
                       }}
+                      locale={{ emptyText: t('userDashboard.payments.noData') }}
                     />
                   </Card>
                 </Col>
@@ -4468,24 +4469,24 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} lg={8}>
                   <Space direction="vertical" style={{ width: '100%' }} size="middle">
                     <Card
-                      title="Payment Overview"
+                      title={t('userDashboard.payments.paymentOverview')}
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <Space direction="vertical" style={{ width: '100%' }} size="middle">
                         <Statistic
-                          title="Total Paid This Month"
+                          title={t('userDashboard.payments.totalPaidThisMonth')}
                           value={payments.filter(p => p.status === 'paid' && dayjs(p.dueDate).isAfter(dayjs().startOf('month'))).reduce((sum, p) => sum + p.amount, 0)}
                           prefix="$"
                           valueStyle={{ color: '#52c41a' }}
                         />
                         <Statistic
-                          title="Pending Payments"
+                          title={t('userDashboard.payments.pendingPayments')}
                           value={payments.filter(p => p.status === 'pending').reduce((sum, p) => sum + p.amount, 0)}
                           prefix="$"
                           valueStyle={{ color: '#faad14' }}
                         />
                         <Statistic
-                          title="Overdue Amount"
+                          title={t('userDashboard.payments.overdueAmount')}
                           value={payments.filter(p => p.status === 'overdue').reduce((sum, p) => sum + p.amount, 0)}
                           prefix="$"
                           valueStyle={{ color: '#ff4d4f' }}
@@ -4494,7 +4495,7 @@ const UserDashboard: React.FC = () => {
                     </Card>
 
                     <Card
-                      title="Quick Actions"
+                      title={t('userDashboard.payments.quickActions')}
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <Space direction="vertical" style={{ width: '100%' }} size="middle">
@@ -4503,25 +4504,25 @@ const UserDashboard: React.FC = () => {
                           type="primary"
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          Pay All Pending
+                          {t('userDashboard.payments.payAllPending')}
                         </Button>
                         <Button
                           icon={<BankOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          Setup Auto-Pay
+                          {t('userDashboard.payments.setupAutoPay')}
                         </Button>
                         <Button
                           icon={<WalletOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          Payment Methods
+                          {t('userDashboard.payments.paymentMethods')}
                         </Button>
                       </Space>
                     </Card>
 
                     <Card
-                      title="Upcoming Payments"
+                      title={t('userDashboard.payments.upcomingPayments')}
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <List
@@ -4534,16 +4535,17 @@ const UserDashboard: React.FC = () => {
                               description={
                                 <div>
                                   <Text type="secondary" style={{ fontSize: 11 }}>
-                                    ${payment.amount} - Due {dayjs(payment.dueDate).format('MMM DD')}
+                                    ${payment.amount} - {t('userDashboard.payments.due')} {dayjs(payment.dueDate).format('MMM DD')}
                                   </Text>
                                 </div>
                               }
                             />
                             <Button size="small" type="primary" style={{ borderRadius: 4 }}>
-                              Pay
+                              {t('userDashboard.payments.pay')}
                             </Button>
                           </List.Item>
                         )}
+                        locale={{ emptyText: t('userDashboard.payments.noData') }}
                       />
                     </Card>
                   </Space>

@@ -1856,7 +1856,16 @@
       "paymentMethods": "支払い方法",
       "upcomingPayments": "予定されている支払い",
       "due": "期限",
-      "pay": "支払う"
+      "pay": "支払う",
+      "property": "物件",
+      "type": "タイプ",
+      "amount": "金額",
+      "status": "ステータス",
+      "actions": "アクション",
+      "view": "表示",
+      "paid": "支払い済み",
+      "overdue": "延滞",
+      "noData": "データなし"
     },
     "earnings": {
       "searchPlaceholder": "収益を検索...",

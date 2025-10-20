@@ -1856,7 +1856,16 @@
       "paymentMethods": "Payment Methods",
       "upcomingPayments": "Upcoming Payments",
       "due": "Due",
-      "pay": "Pay"
+      "pay": "Pay",
+      "property": "Property",
+      "type": "Type",
+      "amount": "Amount",
+      "status": "Status",
+      "actions": "Actions",
+      "view": "View",
+      "paid": "Paid",
+      "overdue": "Overdue",
+      "noData": "No data"
     },
     "earnings": {
       "searchPlaceholder": "Search earnings...",
