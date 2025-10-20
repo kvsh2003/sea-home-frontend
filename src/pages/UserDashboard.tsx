@@ -3331,8 +3331,8 @@ const UserDashboard: React.FC = () => {
                           </div>
                         ) : (
                           <Alert
-                            message="No SeaHome Email Assigned"
-                            description="You don't have a SeaHome email address yet. Create one to communicate with companies, admins, and agents."
+                            message={t('userDashboard.communications.noEmailAssigned')}
+                            description={t('userDashboard.communications.noEmailDesc')}
                             type="warning"
                             showIcon
                             style={{ marginTop: 8 }}
@@ -3352,7 +3352,7 @@ const UserDashboard: React.FC = () => {
                           loading={creatingEmail}
                           style={{ borderRadius: 6 }}
                         >
-                          Create SeaHome Email
+                          {t('userDashboard.communications.createEmail')}
                         </Button>
                       ) : (
                         <Space>
@@ -3361,20 +3361,20 @@ const UserDashboard: React.FC = () => {
                             onClick={handleRefreshSeaHomeEmail}
                             loading={refreshingEmail}
                           >
-                            Refresh
+                            {t('userDashboard.chatspot.refresh')}
                           </Button>
                           <Button 
                             type="primary"
                             icon={<MailOutlined />}
                             onClick={handleCopySeaHomeEmail}
                           >
-                            Copy Email
+                            {t('userDashboard.communications.copyEmail')}
                           </Button>
                           <Button 
                             icon={<EditOutlined />}
                             onClick={handleChangeSeaHomeEmail}
                           >
-                            Change Email
+                            {t('userDashboard.communications.changeEmail')}
                           </Button>
                         </Space>
                       )}
@@ -3386,16 +3386,16 @@ const UserDashboard: React.FC = () => {
                   <>
                     <Divider />
                     <div>
-                      <Text strong>How to use your SeaHome email:</Text>
+                      <Text strong>{t('userDashboard.communications.howToUse')}</Text>
                       <List
                         size="small"
                         style={{ marginTop: 8 }}
                         dataSource={[
-                          'Communicate with property management companies',
-                          'Send inquiries to SeaHome Net admins',
-                          'Contact agents and support teams',
-                          'Receive notifications and updates',
-                          'Access exclusive SeaHome Net features'
+                          t('userDashboard.communications.useCase1'),
+                          t('userDashboard.communications.useCase2'),
+                          t('userDashboard.communications.useCase3'),
+                          t('userDashboard.communications.useCase4'),
+                          t('userDashboard.communications.useCase5')
                         ]}
                         renderItem={(item) => (
                           <List.Item>
@@ -3416,7 +3416,7 @@ const UserDashboard: React.FC = () => {
 
               {/* Change SeaHome Email Modal */}
               <Modal
-                title="Change SeaHome Email"
+                title={t('userDashboard.communications.changeEmailTitle')}
                 open={changeEmailModalVisible}
                 onCancel={() => setChangeEmailModalVisible(false)}
                 footer={null}
@@ -3428,35 +3428,35 @@ const UserDashboard: React.FC = () => {
                   onFinish={handleChangeEmailSubmit}
                 >
                   <Alert
-                    message="Email Name Guidelines"
-                    description="Choose a unique name for your SeaHome email. Only letters, numbers, and dots are allowed. The name will be followed by @seahomenet.com"
+                    message={t('userDashboard.communications.emailGuidelines')}
+                    description={t('userDashboard.communications.guidelinesDesc')}
                     type="info"
                     showIcon
                     style={{ marginBottom: 16 }}
                   />
                   
                   <Form.Item
-                    label="New Email Name"
+                    label={t('userDashboard.communications.newEmailName')}
                     name="emailName"
                     rules={[
-                      { required: true, message: 'Please enter the email name' },
+                      { required: true, message: t('userDashboard.communications.emailRequired') },
                       { 
                         pattern: /^[a-zA-Z0-9.]+$/, 
-                        message: 'Only letters, numbers, and dots are allowed' 
+                        message: t('userDashboard.communications.emailPattern') 
                       },
                       { 
                         min: 3, 
-                        message: 'Email name must be at least 3 characters' 
+                        message: t('userDashboard.communications.emailMinLength') 
                       },
                       { 
                         max: 20, 
-                        message: 'Email name must be less than 20 characters' 
+                        message: t('userDashboard.communications.emailMaxLength') 
                       }
                     ]}
-                    extra="This will create: yourname@seahomenet.com"
+                    extra={t('userDashboard.communications.willCreate')}
                   >
                     <Input 
-                      placeholder="Enter email name (e.g., john.doe)" 
+                      placeholder={t('userDashboard.communications.enterEmailName')}
                       addonAfter="@seahomenet.com"
                     />
                   </Form.Item>
@@ -3469,10 +3469,10 @@ const UserDashboard: React.FC = () => {
                         loading={changingEmail}
                         icon={<EditOutlined />}
                       >
-                        Change Email
+                        {t('userDashboard.communications.changeEmail')}
                       </Button>
                       <Button onClick={() => setChangeEmailModalVisible(false)}>
-                        Cancel
+                        {t('userDashboard.communications.cancel')}
                       </Button>
                     </Space>
                   </Form.Item>
