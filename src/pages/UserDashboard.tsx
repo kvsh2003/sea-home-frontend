@@ -3302,19 +3302,19 @@ const UserDashboard: React.FC = () => {
             <div>
               {/* SeaHome Email Creation Section */}
               <Card 
-                title="SeaHome Email Address" 
+                title={t('userDashboard.communications.seahomeEmail')} 
                 style={{ marginBottom: 16, borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                 extra={
                   <Space>
                     <MailOutlined style={{ color: '#1890ff' }} />
-                    <Text strong>Your Unique SeaHome Email</Text>
+                    <Text strong>{t('userDashboard.communications.yourUniqueEmail')}</Text>
                   </Space>
                 }
               >
                 <Row gutter={[16, 16]} align="middle">
                   <Col xs={24} md={12}>
                     <div>
-                      <Text strong>Current SeaHome Email:</Text>
+                      <Text strong>{t('userDashboard.communications.currentEmail')}</Text>
                       <div style={{ marginTop: 8 }}>
                         {user?.seahomeEmail ? (
                           <div>
@@ -3960,31 +3960,31 @@ const UserDashboard: React.FC = () => {
               <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
                 <Col xs={24} sm={12} md={8}>
                   <Search
-                    placeholder="Search earnings..."
+                    placeholder={t('userDashboard.earnings.searchPlaceholder')}
                     style={{ borderRadius: 6 }}
                   />
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder="Filter by type"
+                    placeholder={t('userDashboard.earnings.filterByType')}
                     style={{ width: '100%', borderRadius: 6 }}
                   >
-                    <Option value="all">All Types</Option>
-                    <Option value="introduction">Introduction</Option>
-                    <Option value="referral">Referral</Option>
-                    <Option value="bonus">Bonus</Option>
-                    <Option value="commission">Commission</Option>
+                    <Option value="all">{t('userDashboard.earnings.allTypes')}</Option>
+                    <Option value="introduction">{t('userDashboard.earnings.introduction')}</Option>
+                    <Option value="referral">{t('userDashboard.earnings.referral')}</Option>
+                    <Option value="bonus">{t('userDashboard.earnings.bonus')}</Option>
+                    <Option value="commission">{t('userDashboard.earnings.commission')}</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder="Filter by status"
+                    placeholder={t('userDashboard.earnings.filterByStatus')}
                     style={{ width: '100%', borderRadius: 6 }}
                   >
-                    <Option value="all">All Status</Option>
-                    <Option value="pending">Pending</Option>
-                    <Option value="approved">Approved</Option>
-                    <Option value="paid">Paid</Option>
+                    <Option value="all">{t('userDashboard.earnings.allStatus')}</Option>
+                    <Option value="pending">{t('userDashboard.earnings.pending')}</Option>
+                    <Option value="approved">{t('userDashboard.earnings.approved')}</Option>
+                    <Option value="paid">{t('userDashboard.earnings.paid')}</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={8}>
@@ -4296,30 +4296,30 @@ const UserDashboard: React.FC = () => {
               <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
                 <Col xs={24} sm={12} md={8}>
                   <Search
-                    placeholder="Search payments..."
+                    placeholder={t('userDashboard.payments.searchPlaceholder')}
                     style={{ borderRadius: 6 }}
                   />
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder="Filter by type"
+                    placeholder={t('userDashboard.payments.filterByType')}
                     style={{ width: '100%', borderRadius: 6 }}
                   >
-                    <Option value="all">All Types</Option>
-                    <Option value="rent">Rent</Option>
-                    <Option value="utilities">Utilities</Option>
-                    <Option value="maintenance">Maintenance</Option>
-                    <Option value="deposit">Deposit</Option>
+                    <Option value="all">{t('userDashboard.payments.allTypes')}</Option>
+                    <Option value="rent">{t('userDashboard.payments.rent')}</Option>
+                    <Option value="utilities">{t('userDashboard.payments.utilities')}</Option>
+                    <Option value="maintenance">{t('userDashboard.payments.maintenance')}</Option>
+                    <Option value="deposit">{t('userDashboard.payments.deposit')}</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder="Filter by status"
+                    placeholder={t('userDashboard.payments.filterByStatus')}
                     style={{ width: '100%', borderRadius: 6 }}
                   >
-                    <Option value="all">All Status</Option>
-                    <Option value="paid">Paid</Option>
-                    <Option value="pending">Pending</Option>
+                    <Option value="all">{t('userDashboard.payments.allStatus')}</Option>
+                    <Option value="paid">{t('userDashboard.payments.paid')}</Option>
+                    <Option value="pending">{t('userDashboard.payments.pending')}</Option>
                     <Option value="overdue">Overdue</Option>
                   </Select>
                 </Col>
