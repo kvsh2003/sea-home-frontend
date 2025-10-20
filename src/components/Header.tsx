@@ -414,7 +414,13 @@ const Header: React.FC = () => {
         }
       }, 500);
     } else {
-      message.error(result.message || t('header.messages.loginError'));
+      // Check if it's an email verification error
+      if ((result as any).code === 'EMAIL_NOT_VERIFIED' || /verify/i.test(result.message || '')) {
+        // Redirect to verification page with email parameter
+        window.location.href = `/verify-email?email=${encodeURIComponent(values.email)}`;
+      } else {
+        message.error(result.message || t('header.messages.loginError'));
+      }
     }
   };
 

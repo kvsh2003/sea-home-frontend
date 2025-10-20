@@ -66,7 +66,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         setIsAuthenticated(true);
         return { success: true };
       } else {
-        return { success: false, message: data.message };
+        return { 
+          success: false, 
+          message: data.message,
+          code: data.code,
+          email: data.email
+        };
       }
     } catch (error) {
       console.error('Login error:', error);

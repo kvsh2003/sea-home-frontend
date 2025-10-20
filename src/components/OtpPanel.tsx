@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card, Form, Input, Button, Typography, Space, Alert } from 'antd';
+import { Card, Form, Input, Button, Typography, Space, Alert, message } from 'antd';
 import otpService from '../services/otpService';
 
 const { Text } = Typography;
@@ -48,7 +48,9 @@ const OtpPanel: React.FC<OtpPanelProps> = ({ open, email, onVerified, onCancel, 
 		setResending(true);
 		try {
 			const resp = await otpService.sendOtp(email);
-			if (!resp?.success) {
+			if (resp?.success) {
+				message.success(t('otpPanel.codeResent'));
+			} else {
 				setError(resp?.message || t('otpPanel.failedToResend'));
 			}
 		} catch (e: any) {
