@@ -1577,6 +1577,7 @@
     "menuMaintenance": "メンテナンス",
     "menuDocuments": "書類",
     "menuCommunity": "コミュニティ",
+    "menuProfile": "プロフィール",
     "welcome": {
       "title": "おかえりなさい、{{name}}さん！",
       "subtitle": "本日の物件とリクエストの状況をご確認ください。"

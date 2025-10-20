@@ -1477,7 +1477,7 @@ const UserDashboard: React.FC = () => {
     {
       key: 'profile',
       icon: <UserOutlined />,
-      label: t('userDashboard.profile')
+      label: t('userDashboard.menuProfile')
     }
   ];
 

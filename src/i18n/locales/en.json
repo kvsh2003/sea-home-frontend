@@ -1577,6 +1577,7 @@
     "menuMaintenance": "Maintenance",
     "menuDocuments": "Documents",
     "menuCommunity": "Community",
+    "menuProfile": "Profile",
     "welcome": {
       "title": "Welcome back, {{name}}!",
       "subtitle": "Here's what's happening with your properties and requests today."
