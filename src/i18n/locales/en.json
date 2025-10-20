@@ -2063,6 +2063,37 @@
       "cloudBackup": "Cloud Backup",
       "recentUploads": "Recent Uploads",
       "noData": "No data"
+    },
+    "community": {
+      "searchPlaceholder": "Search community posts...",
+      "filterByCategory": "Filter by category",
+      "sortBy": "Sort by",
+      "allCategories": "All Categories",
+      "events": "Events",
+      "announcements": "Announcements",
+      "discussions": "Discussions",
+      "helpSupport": "Help & Support",
+      "mostRecent": "Most Recent",
+      "mostPopular": "Most Popular",
+      "trending": "Trending",
+      "newPost": "New Post",
+      "joinGroups": "Join Groups",
+      "communityFeed": "Community Feed",
+      "activeMembers": "Active Members",
+      "online": "Online",
+      "help": "Help",
+      "share": "Share",
+      "communityStats": "Community Stats",
+      "totalMembers": "Total Members",
+      "activePosts": "Active Posts",
+      "eventsThisMonth": "Events This Month",
+      "upcomingEvents": "Upcoming Events",
+      "attending": "attending",
+      "join": "Join",
+      "quickActions": "Quick Actions",
+      "createPost": "Create Post",
+      "viewEvents": "View Events",
+      "findNeighbors": "Find Neighbors"
     }
   }
 }

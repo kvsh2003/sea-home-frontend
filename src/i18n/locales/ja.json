@@ -2063,6 +2063,37 @@
       "cloudBackup": "クラウドバックアップ",
       "recentUploads": "最近のアップロード",
       "noData": "データなし"
+    },
+    "community": {
+      "searchPlaceholder": "コミュニティ投稿を検索...",
+      "filterByCategory": "カテゴリーでフィルター",
+      "sortBy": "並び替え",
+      "allCategories": "すべてのカテゴリー",
+      "events": "イベント",
+      "announcements": "お知らせ",
+      "discussions": "ディスカッション",
+      "helpSupport": "ヘルプ＆サポート",
+      "mostRecent": "最新順",
+      "mostPopular": "人気順",
+      "trending": "トレンド",
+      "newPost": "新規投稿",
+      "joinGroups": "グループに参加",
+      "communityFeed": "コミュニティフィード",
+      "activeMembers": "アクティブメンバー",
+      "online": "オンライン",
+      "help": "ヘルプ",
+      "share": "共有",
+      "communityStats": "コミュニティ統計",
+      "totalMembers": "総メンバー数",
+      "activePosts": "アクティブ投稿数",
+      "eventsThisMonth": "今月のイベント",
+      "upcomingEvents": "今後のイベント",
+      "attending": "参加予定",
+      "join": "参加",
+      "quickActions": "クイックアクション",
+      "createPost": "投稿を作成",
+      "viewEvents": "イベントを表示",
+      "findNeighbors": "近隣住民を探す"
     }
   }
 }

@@ -5104,30 +5104,30 @@ const UserDashboard: React.FC = () => {
               <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
                 <Col xs={24} sm={12} md={8}>
                   <Search
-                    placeholder="Search community posts..."
+                    placeholder={t('userDashboard.community.searchPlaceholder')}
                     style={{ borderRadius: 6 }}
                   />
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder="Filter by category"
+                    placeholder={t('userDashboard.community.filterByCategory')}
                     style={{ width: '100%', borderRadius: 6 }}
                   >
-                    <Option value="all">All Categories</Option>
-                    <Option value="events">Events</Option>
-                    <Option value="announcements">Announcements</Option>
-                    <Option value="discussions">Discussions</Option>
-                    <Option value="help">Help & Support</Option>
+                    <Option value="all">{t('userDashboard.community.allCategories')}</Option>
+                    <Option value="events">{t('userDashboard.community.events')}</Option>
+                    <Option value="announcements">{t('userDashboard.community.announcements')}</Option>
+                    <Option value="discussions">{t('userDashboard.community.discussions')}</Option>
+                    <Option value="help">{t('userDashboard.community.helpSupport')}</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder="Sort by"
+                    placeholder={t('userDashboard.community.sortBy')}
                     style={{ width: '100%', borderRadius: 6 }}
                   >
-                    <Option value="recent">Most Recent</Option>
-                    <Option value="popular">Most Popular</Option>
-                    <Option value="trending">Trending</Option>
+                    <Option value="recent">{t('userDashboard.community.mostRecent')}</Option>
+                    <Option value="popular">{t('userDashboard.community.mostPopular')}</Option>
+                    <Option value="trending">{t('userDashboard.community.trending')}</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={8}>
@@ -5137,13 +5137,13 @@ const UserDashboard: React.FC = () => {
                       type="primary"
                       style={{ borderRadius: 6, fontWeight: '500' }}
                     >
-                      New Post
+                      {t('userDashboard.community.newPost')}
                     </Button>
                     <Button
                       icon={<TeamOutlined />}
                       style={{ borderRadius: 6, fontWeight: '500' }}
                     >
-                      Join Groups
+                      {t('userDashboard.community.joinGroups')}
                     </Button>
                   </Space>
                 </Col>
@@ -5153,12 +5153,12 @@ const UserDashboard: React.FC = () => {
               <Row gutter={[16, 16]}>
                 <Col xs={24} lg={16}>
                   <Card
-                    title="Community Feed"
+                    title={t('userDashboard.community.communityFeed')}
                     style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     extra={
                       <Space>
-                        <Text type="secondary">Active Members: 1,234</Text>
-                        <Text type="secondary">Online: 89</Text>
+                        <Text type="secondary">{t('userDashboard.community.activeMembers')}: 1,234</Text>
+                        <Text type="secondary">{t('userDashboard.community.online')}: 89</Text>
                       </Space>
                     }
                   >
@@ -5201,7 +5201,7 @@ const UserDashboard: React.FC = () => {
                                 <Text strong>{post.author}</Text>
                                 <Space size="small">
                                   <Tag color="blue" style={{ borderRadius: 4 }}>
-                                    {post.category.charAt(0).toUpperCase() + post.category.slice(1)}
+                                    {t(`userDashboard.community.${post.category}`)}
                                   </Tag>
                                   <Text type="secondary" style={{ fontSize: 12 }}>
                                     {dayjs(post.timestamp).format('MMM DD, HH:mm')}
@@ -5234,7 +5234,7 @@ const UserDashboard: React.FC = () => {
                                     icon={<ShareAltOutlined />}
                                     style={{ borderRadius: 4 }}
                                   >
-                                    Share
+                                    {t('userDashboard.community.share')}
                                   </Button>
                                 </Space>
                               </div>
@@ -5249,22 +5249,22 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} lg={8}>
                   <Space direction="vertical" style={{ width: '100%' }} size="middle">
                     <Card
-                      title="Community Stats"
+                      title={t('userDashboard.community.communityStats')}
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <Space direction="vertical" style={{ width: '100%' }} size="middle">
                         <Statistic
-                          title="Total Members"
+                          title={t('userDashboard.community.totalMembers')}
                           value={1234}
                           valueStyle={{ color: '#1890ff' }}
                         />
                         <Statistic
-                          title="Active Posts"
+                          title={t('userDashboard.community.activePosts')}
                           value={89}
                           valueStyle={{ color: '#52c41a' }}
                         />
                         <Statistic
-                          title="Events This Month"
+                          title={t('userDashboard.community.eventsThisMonth')}
                           value={5}
                           valueStyle={{ color: '#722ed1' }}
                         />
@@ -5272,7 +5272,7 @@ const UserDashboard: React.FC = () => {
                     </Card>
 
                     <Card
-                      title="Upcoming Events"
+                      title={t('userDashboard.community.upcomingEvents')}
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <List
@@ -5289,13 +5289,13 @@ const UserDashboard: React.FC = () => {
                               description={
                                 <div>
                                   <Text type="secondary" style={{ fontSize: 11 }}>
-                                    {dayjs(event.date).format('MMM DD')} • {event.attendees} attending
+                                    {dayjs(event.date).format('MMM DD')} • {event.attendees} {t('userDashboard.community.attending')}
                                   </Text>
                                 </div>
                               }
                             />
                             <Button size="small" style={{ borderRadius: 4 }}>
-                              Join
+                              {t('userDashboard.community.join')}
                             </Button>
                           </List.Item>
                         )}
@@ -5303,7 +5303,7 @@ const UserDashboard: React.FC = () => {
                     </Card>
 
                     <Card
-                      title="Quick Actions"
+                      title={t('userDashboard.community.quickActions')}
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <Space direction="vertical" style={{ width: '100%' }} size="middle">
@@ -5312,19 +5312,19 @@ const UserDashboard: React.FC = () => {
                           type="primary"
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          Create Post
+                          {t('userDashboard.community.createPost')}
                         </Button>
                         <Button
                           icon={<CalendarOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          View Events
+                          {t('userDashboard.community.viewEvents')}
                         </Button>
                         <Button
                           icon={<TeamOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          Find Neighbors
+                          {t('userDashboard.community.findNeighbors')}
                         </Button>
                       </Space>
                     </Card>
