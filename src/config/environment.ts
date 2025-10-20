@@ -2,9 +2,33 @@
 export const ENV_CONFIG = {
   // API Configuration
   API: {
-    BASE_URL: process.env.REACT_APP_API_URL || 'http://localhost:5000/api',
-    SOCKET_URL: process.env.REACT_APP_SOCKET_URL || 'ws://localhost:5000',
-    UPLOAD_URL: process.env.REACT_APP_UPLOAD_URL || 'http://localhost:5000',
+    BASE_URL: process.env.REACT_APP_API_URL || (() => {
+      const hostname = window.location.hostname;
+      if (hostname === 'localhost') {
+        return 'http://localhost:5000/api';
+      } else if (hostname.includes('seahomenet.com') || hostname.includes('azurestaticapps.net')) {
+        return 'https://sh-net-backend-czcgbqg3daevhwff.japanwest-01.azurewebsites.net/api';
+      }
+      return 'https://sh-net-backend-czcgbqg3daevhwff.japanwest-01.azurewebsites.net/api';
+    })(),
+    SOCKET_URL: process.env.REACT_APP_SOCKET_URL || (() => {
+      const hostname = window.location.hostname;
+      if (hostname === 'localhost') {
+        return 'ws://localhost:5000';
+      } else if (hostname.includes('seahomenet.com') || hostname.includes('azurestaticapps.net')) {
+        return 'wss://sh-net-backend-czcgbqg3daevhwff.japanwest-01.azurewebsites.net';
+      }
+      return 'wss://sh-net-backend-czcgbqg3daevhwff.japanwest-01.azurewebsites.net';
+    })(),
+    UPLOAD_URL: process.env.REACT_APP_UPLOAD_URL || (() => {
+      const hostname = window.location.hostname;
+      if (hostname === 'localhost') {
+        return 'http://localhost:5000';
+      } else if (hostname.includes('seahomenet.com') || hostname.includes('azurestaticapps.net')) {
+        return 'https://sh-net-backend-czcgbqg3daevhwff.japanwest-01.azurewebsites.net';
+      }
+      return 'https://sh-net-backend-czcgbqg3daevhwff.japanwest-01.azurewebsites.net';
+    })(),
   },
 
   // Authentication Configuration
