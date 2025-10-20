@@ -2260,31 +2260,31 @@ const UserDashboard: React.FC = () => {
               <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
                 <Col xs={24} sm={12} md={8}>
                   <Search
-                    placeholder="Search favourites..."
+                    placeholder={t('userDashboard.favourites.searchPlaceholder')}
                     style={{ borderRadius: 6 }}
                   />
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder="Filter by type"
+                    placeholder={t('userDashboard.favourites.filterByType')}
                     style={{ width: '100%', borderRadius: 6 }}
                   >
-                    <Option value="all">All Types</Option>
-                    <Option value="apartment">Apartment</Option>
-                    <Option value="house">House</Option>
-                    <Option value="condo">Condo</Option>
-                    <Option value="villa">Villa</Option>
+                    <Option value="all">{t('userDashboard.propertiesPage.allTypes')}</Option>
+                    <Option value="apartment">{t('userDashboard.propertiesPage.apartment')}</Option>
+                    <Option value="house">{t('userDashboard.propertiesPage.house')}</Option>
+                    <Option value="condo">{t('userDashboard.propertiesPage.condo')}</Option>
+                    <Option value="villa">{t('userDashboard.propertiesPage.villa')}</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder="Sort by"
+                    placeholder={t('userDashboard.favourites.sortBy')}
                     style={{ width: '100%', borderRadius: 6 }}
                   >
-                    <Option value="recent">Recently Added</Option>
-                    <Option value="price">Price</Option>
-                    <Option value="rating">Rating</Option>
-                    <Option value="name">Name</Option>
+                    <Option value="recent">{t('userDashboard.favourites.recentlyAdded')}</Option>
+                    <Option value="price">{t('userDashboard.favourites.price')}</Option>
+                    <Option value="rating">{t('userDashboard.favourites.rating')}</Option>
+                    <Option value="name">{t('userDashboard.favourites.name')}</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={8}>
@@ -2294,13 +2294,13 @@ const UserDashboard: React.FC = () => {
                       type="primary"
                       style={{ borderRadius: 6, fontWeight: '500' }}
                     >
-                      Add to Favourites
+                      {t('userDashboard.favourites.addToFavourites')}
                     </Button>
                     <Button
                       icon={<ShareAltOutlined />}
                       style={{ borderRadius: 6, fontWeight: '500' }}
                     >
-                      Share List
+                      {t('userDashboard.favourites.shareList')}
                     </Button>
                   </Space>
                 </Col>
@@ -2311,7 +2311,7 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} sm={12} md={6}>
                   <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
                     <Statistic
-                      title="Total Favourites"
+                      title={t('userDashboard.favourites.totalFavourites')}
                       value={favourites.length}
                       valueStyle={{ color: '#ff4d4f' }}
                       prefix={<HeartOutlined />}
@@ -2321,7 +2321,7 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} sm={12} md={6}>
                   <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
                     <Statistic
-                      title="Average Price"
+                      title={t('userDashboard.favourites.averagePrice')}
                       value={favourites.length > 0 ? Math.round(favourites.reduce((sum, f) => sum + f.property.price, 0) / favourites.length) : 0}
                       valueStyle={{ color: '#52c41a' }}
                       prefix="¥"
@@ -2331,7 +2331,7 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} sm={12} md={6}>
                   <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
                     <Statistic
-                      title="Properties"
+                      title={t('userDashboard.propertiesPage.properties')}
                       value={favourites.length}
                       valueStyle={{ color: '#faad14' }}
                       prefix={<HomeOutlined />}
@@ -2341,7 +2341,7 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} sm={12} md={6}>
                   <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
                     <Statistic
-                      title="Total Value"
+                      title={t('userDashboard.favourites.totalValue')}
                       value={favourites.reduce((sum, f) => sum + f.property.price, 0).toLocaleString()}
                       valueStyle={{ color: '#1890ff' }}
                       prefix="¥"
@@ -2388,7 +2388,7 @@ const UserDashboard: React.FC = () => {
                           style={{ color: '#1890ff' }}
                           onClick={() => window.open(`/property/${favourite.property?.id || ''}`, '_blank')}
                         >
-                          View Details
+                          {t('userDashboard.favourites.viewDetails')}
                         </Button>,
                         <Button
                           key="remove"
@@ -2397,20 +2397,20 @@ const UserDashboard: React.FC = () => {
                           style={{ color: '#ff4d4f' }}
                           onClick={() => {
                             Modal.confirm({
-                              title: 'Remove from Favourites',
-                              content: `Are you sure you want to remove "${favourite.property?.title || 'Property'}" from your favourites?`,
-                              okText: 'Remove',
+                              title: t('userDashboard.favourites.remove'),
+                              content: t('userDashboard.favourites.removeConfirm', { title: favourite.property?.title || 'Property' }),
+                              okText: t('userDashboard.favourites.remove'),
                               okType: 'danger',
-                              cancelText: 'Cancel',
+                              cancelText: t('userDashboard.communications.cancel'),
                               onOk: () => {
                                 favoritesService.removeFromFavorites(favourite.property?.id || '');
                                 setFavourites(favourites.filter(f => f.id !== favourite.id));
-                                message.success('Removed from favourites');
+                                message.success(t('userDashboard.favourites.removedSuccess'));
                               }
                             });
                           }}
                         >
-                          Remove
+                          {t('userDashboard.favourites.remove')}
                         </Button>
                       ]}
                     >
@@ -2444,7 +2444,7 @@ const UserDashboard: React.FC = () => {
                             </div>
                             <div style={{ marginTop: 8 }}>
                               <Text type="secondary" style={{ fontSize: 11 }}>
-                                Added on {new Date(favourite.addedAt).toLocaleDateString()}
+                                {t('userDashboard.favourites.addedOn')} {new Date(favourite.addedAt).toLocaleDateString()}
                               </Text>
                             </div>
                           </div>
@@ -2460,10 +2460,10 @@ const UserDashboard: React.FC = () => {
                 <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)', textAlign: 'center', padding: 48 }}>
                   <HeartOutlined style={{ fontSize: 64, color: '#d9d9d9', marginBottom: 16 }} />
                   <Title level={4} style={{ color: '#8c8c8c', marginBottom: 8 }}>
-                    No Favourites Yet
+                    {t('userDashboard.favourites.noFavouritesYet')}
                   </Title>
                   <Text type="secondary" style={{ marginBottom: 24 }}>
-                    Start building your dream property list by adding properties to your favourites.
+                    {t('userDashboard.favourites.noFavouritesDesc')}
                   </Text>
                   <Button
                     type="primary"
@@ -2471,7 +2471,7 @@ const UserDashboard: React.FC = () => {
                     size="large"
                     style={{ borderRadius: 6, fontWeight: '500' }}
                   >
-                    Browse Properties
+                    {t('userDashboard.favourites.browseProperties')}
                   </Button>
                 </Card>
               )}
@@ -2484,29 +2484,29 @@ const UserDashboard: React.FC = () => {
               <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
                 <Col xs={24} sm={12} md={8}>
                   <Search
-                    placeholder="Search bookings..."
+                    placeholder={t('userDashboard.bookings.searchPlaceholder')}
                     style={{ borderRadius: 6 }}
                   />
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder="Filter by status"
+                    placeholder={t('userDashboard.bookings.filterByStatus')}
                     style={{ width: '100%', borderRadius: 6 }}
                   >
-                    <Option value="all">All Status</Option>
-                    <Option value="upcoming">Upcoming</Option>
-                    <Option value="active">Active</Option>
-                    <Option value="completed">Completed</Option>
-                    <Option value="cancelled">Cancelled</Option>
+                    <Option value="all">{t('userDashboard.propertiesPage.allStatus')}</Option>
+                    <Option value="upcoming">{t('userDashboard.bookings.upcoming')}</Option>
+                    <Option value="active">{t('userDashboard.bookings.active')}</Option>
+                    <Option value="completed">{t('userDashboard.bookings.completed')}</Option>
+                    <Option value="cancelled">{t('userDashboard.bookings.cancelled')}</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder="Sort by"
+                    placeholder={t('userDashboard.bookings.sortBy')}
                     style={{ width: '100%', borderRadius: 6 }}
                   >
-                    <Option value="date">Date</Option>
-                    <Option value="amount">Amount</Option>
+                    <Option value="date">{t('userDashboard.bookings.date')}</Option>
+                    <Option value="amount">{t('userDashboard.bookings.amount')}</Option>
                     <Option value="status">Status</Option>
                   </Select>
                 </Col>
@@ -2517,13 +2517,13 @@ const UserDashboard: React.FC = () => {
                       type="primary"
                       style={{ borderRadius: 6, fontWeight: '500' }}
                     >
-                      New Booking
+                      {t('userDashboard.bookings.newBooking')}
                     </Button>
                     <Button
                       icon={<CalendarOutlined />}
                       style={{ borderRadius: 6, fontWeight: '500' }}
                     >
-                      View Calendar
+                      {t('userDashboard.bookings.viewCalendar')}
                     </Button>
                   </Space>
                 </Col>
@@ -2533,12 +2533,12 @@ const UserDashboard: React.FC = () => {
               <Row gutter={[16, 16]}>
                 <Col xs={24} lg={16}>
                   <Card
-                    title="My Bookings & Visit Requests"
+                    title={t('userDashboard.bookings.myBookings')}
                     style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     extra={
                       <Space>
-                        <Text type="secondary">Total: {bookings.length + appointments.length}</Text>
-                        <Text type="secondary">Value: ${bookings.reduce((sum, b) => sum + b.totalAmount, 0).toLocaleString()}</Text>
+                        <Text type="secondary">{t('userDashboard.bookings.total')}: {bookings.length + appointments.length}</Text>
+                        <Text type="secondary">{t('userDashboard.bookings.value')}: ${bookings.reduce((sum, b) => sum + b.totalAmount, 0).toLocaleString()}</Text>
                       </Space>
                     }
                   >
@@ -2550,7 +2550,7 @@ const UserDashboard: React.FC = () => {
                           label: (
                             <span>
                               <CalendarOutlined />
-                              Regular Bookings ({bookings.length})
+                              {t('userDashboard.bookings.regularBookings')} ({bookings.length})
                             </span>
                           ),
                           children: (
