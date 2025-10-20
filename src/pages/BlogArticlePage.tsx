@@ -500,7 +500,8 @@ const BlogArticlePage: React.FC = () => {
   };
 
   return (
-    <div style={{ background: '#f5f5f5', minHeight: '100vh' }}>
+    <>
+      <div style={{ background: '#f5f5f5', minHeight: '100vh' }}>
       {/* Breadcrumb */}
       <div className="page-container" style={{ padding: '20px 20px 0' }}>
         <Breadcrumb
@@ -665,9 +666,10 @@ const BlogArticlePage: React.FC = () => {
           </Col>
         </Row>
       </div>
-    </div>
-    
-    <Footer />
+      </div>
+      
+      <Footer />
+    </>
   );
 };
 

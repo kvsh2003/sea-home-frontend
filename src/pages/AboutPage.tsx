@@ -44,7 +44,8 @@ const AboutPage: React.FC = () => {
   ];
 
   return (
-    <div style={{ padding: '40px 0' }}>
+    <>
+      <div style={{ padding: '40px 0' }}>
       <div className="page-container">
         {/* Hero Section */}
         <div style={{ textAlign: 'center', marginBottom: 60 }}>
@@ -238,9 +239,10 @@ const AboutPage: React.FC = () => {
           </Row>
         </div>
       </div>
-    </div>
-    
-    <Footer />
+      </div>
+      
+      <Footer />
+    </>
   );
 };
 

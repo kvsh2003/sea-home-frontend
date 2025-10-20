@@ -9,7 +9,8 @@ const TermsPage: React.FC = () => {
 	const { t } = useTranslation();
 	
 	return (
-		<div style={{ background: '#f5f7fb', minHeight: '100vh' }}>
+		<>
+			<div style={{ background: '#f5f7fb', minHeight: '100vh' }}>
 			<div style={{
 				background: 'linear-gradient(135deg, #1890ff 0%, #722ed1 100%)',
 				color: 'white',
@@ -193,9 +194,10 @@ const TermsPage: React.FC = () => {
 					</Col>
 				</Row>
 			</div>
-		</div>
-		
-		<Footer />
+			</div>
+			
+			<Footer />
+		</>
 	);
 };
 

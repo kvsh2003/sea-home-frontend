@@ -97,7 +97,8 @@ const BuyNewHousePage: React.FC = () => {
   }, [allHouses, query, city, maxPrice, minBedrooms]);
 
   return (
-    <div style={{ background: '#f8f9fa' }}>
+    <>
+      <div style={{ background: '#f8f9fa' }}>
       {/* Hero */}
       <div
         style={{
@@ -196,9 +197,10 @@ const BuyNewHousePage: React.FC = () => {
           </Row>
         )}
       </div>
-    </div>
-    
-    <Footer />
+      </div>
+      
+      <Footer />
+    </>
   );
 };
 

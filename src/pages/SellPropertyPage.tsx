@@ -60,7 +60,8 @@ const SellPropertyPage: React.FC = () => {
   };
 
   return (
-    <div style={{ background: '#f8fafc' }}>
+    <>
+      <div style={{ background: '#f8fafc' }}>
       {/* Hero Section */}
       <div
         style={{
@@ -299,9 +300,10 @@ const SellPropertyPage: React.FC = () => {
           </Col>
         </Row>
       </div>
-    </div>
-    
-    <Footer />
+      </div>
+      
+      <Footer />
+    </>
   );
 };
 

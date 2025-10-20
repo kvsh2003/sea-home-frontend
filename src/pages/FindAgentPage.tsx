@@ -117,7 +117,8 @@ const FindAgentPage: React.FC = () => {
   ];
 
   return (
-    <div style={{ padding: '24px', maxWidth: '1200px', margin: '0 auto' }}>
+    <>
+      <div style={{ padding: '24px', maxWidth: '1200px', margin: '0 auto' }}>
       {/* Header */}
       <div style={{ textAlign: 'center', marginBottom: '40px' }}>
         <Title level={1} style={{ color: '#1890ff', marginBottom: '16px' }}>
@@ -285,9 +286,10 @@ const FindAgentPage: React.FC = () => {
           </Row>
         )}
         </div>
-    </div>
-    
-    <Footer />
+      </div>
+      
+      <Footer />
+    </>
   );
 };
 

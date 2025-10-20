@@ -1855,7 +1855,8 @@ const PropertyListingPage: React.FC = () => {
   }
 
   return (
-    <Layout style={{ minHeight: '100vh', background: '#f5f5f5' }}>
+    <>
+      <Layout style={{ minHeight: '100vh', background: '#f5f5f5' }}>
       <Content style={{ padding: '24px' }}>
         <div style={{ maxWidth: 1200, margin: '0 auto' }}>
           <div style={{ textAlign: 'center', marginBottom: 32 }}>
@@ -1941,9 +1942,10 @@ const PropertyListingPage: React.FC = () => {
           </Modal>
         </div>
       </Content>
-    </Layout>
-    
-    <Footer />
+      </Layout>
+      
+      <Footer />
+    </>
   );
 };
 

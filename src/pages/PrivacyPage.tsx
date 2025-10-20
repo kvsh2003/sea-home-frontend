@@ -9,7 +9,8 @@ const PrivacyPage: React.FC = () => {
 	const { t } = useTranslation();
 	
 	return (
-		<div style={{ background: '#f5f7fb', minHeight: '100vh' }}>
+		<>
+			<div style={{ background: '#f5f7fb', minHeight: '100vh' }}>
 			<div style={{
 				background: 'linear-gradient(135deg, #13c2c2 0%, #1890ff 100%)',
 				color: 'white',
@@ -163,9 +164,10 @@ const PrivacyPage: React.FC = () => {
 					</Col>
 				</Row>
 			</div>
-		</div>
-		
-		<Footer />
+			</div>
+			
+			<Footer />
+		</>
 	);
 };
 

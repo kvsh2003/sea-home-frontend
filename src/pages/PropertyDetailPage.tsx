@@ -742,7 +742,8 @@ const PropertyDetailPage: React.FC = () => {
   }
 
   return (
-    <div className="property-detail-page" style={{ padding: '24px', maxWidth: '1200px', margin: '0 auto' }}>
+    <>
+      <div className="property-detail-page" style={{ padding: '24px', maxWidth: '1200px', margin: '0 auto' }}>
       {/* Header Section */}
       <div style={{ marginBottom: 24 }}>
         <Row justify="space-between" align="middle">
@@ -2360,9 +2361,10 @@ const PropertyDetailPage: React.FC = () => {
           </Form.Item>
         </Form>
       </Modal>
-    </div>
-    
-    <Footer />
+      </div>
+      
+      <Footer />
+    </>
   );
 };
 
