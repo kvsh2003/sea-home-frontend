@@ -5352,7 +5352,7 @@ const UserDashboard: React.FC = () => {
                             {user?.name?.charAt(0).toUpperCase() || 'U'}
                           </Avatar>
                           <Title level={4} style={{ margin: 0 }}>{user?.name || 'User'}</Title>
-                          <Text type="secondary">{user?.role === 'premium' ? t('userDashboard.profile.premiumMember') : t('userDashboard.profile.standardMember')}</Text>
+                          <Text type="secondary">{t('userDashboard.profile.standardMember')}</Text>
                         </div>
                       </Col>
                       <Col xs={24} sm={16}>
@@ -5374,14 +5374,14 @@ const UserDashboard: React.FC = () => {
                           <Col xs={24} sm={12}>
                             <Statistic
                               title={t('userDashboard.profile.memberSince')}
-                              value={user?.createdAt ? new Date(user.createdAt).getFullYear() : new Date().getFullYear()}
+                              value={new Date().getFullYear()}
                               valueStyle={{ color: '#722ed1' }}
                             />
                           </Col>
                           <Col xs={24} sm={12}>
                             <Statistic
                               title={t('userDashboard.profile.rating')}
-                              value={user?.rating || 5.0}
+                              value={5.0}
                               suffix="/5"
                               valueStyle={{ color: '#faad14' }}
                             />
@@ -5430,17 +5430,17 @@ const UserDashboard: React.FC = () => {
                         <div style={{ marginBottom: 16 }}>
                           <Text strong>{t('userDashboard.profile.dateOfBirth')}</Text>
                           <br />
-                          <Text>{user?.dateOfBirth ? dayjs(user.dateOfBirth).format('MMMM DD, YYYY') : t('userDashboard.profile.notProvided')}</Text>
+                          <Text>{t('userDashboard.profile.notProvided')}</Text>
                         </div>
                         <div style={{ marginBottom: 16 }}>
                           <Text strong>{t('userDashboard.profile.address')}</Text>
                           <br />
-                          <Text>{user?.address || t('userDashboard.profile.notProvided')}</Text>
+                          <Text>{t('userDashboard.profile.notProvided')}</Text>
                         </div>
                         <div style={{ marginBottom: 16 }}>
                           <Text strong>{t('userDashboard.profile.emergencyContact')}</Text>
                           <br />
-                          <Text>{user?.emergencyContact || t('userDashboard.profile.notProvided')}</Text>
+                          <Text>{t('userDashboard.profile.notProvided')}</Text>
                         </div>
                       </Col>
                     </Row>
