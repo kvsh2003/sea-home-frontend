@@ -302,28 +302,17 @@ const PropertyDetailPage: React.FC = () => {
       latitude: apartment.latitude,
       longitude: apartment.longitude,
       location: apartment.location,
-      propertyAddress: apartment.propertyAddress
+      propertyAddress: apartment.propertyAddress,
+      googleMapsUrl: apartment.googleMapsUrl
     });
     
-    // If we have coordinates, use them
-    if (apartment.latitude && apartment.longitude && 
-        !isNaN(apartment.latitude) && !isNaN(apartment.longitude)) {
-      const mapUrl = `https://maps.google.com/maps?q=${apartment.latitude},${apartment.longitude}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
-      console.log('✅ Using apartment coordinates for map:', mapUrl);
-      return mapUrl;
-    }
+    // Debug: Log the priority order
+    console.log('🔍 Map URL Priority Check:');
+    console.log('1. Google Maps URL available:', !!apartment.googleMapsUrl);
+    console.log('2. Coordinates available:', !!(apartment.latitude && apartment.longitude));
+    console.log('3. Location available:', !!apartment.location);
     
-    // Try to get default coordinates based on location
-    if (apartment.location) {
-      const defaultCoords = getDefaultCoordinates(apartment.location);
-      if (defaultCoords) {
-        const mapUrl = `https://maps.google.com/maps?q=${defaultCoords.latitude},${defaultCoords.longitude}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
-        console.log('✅ Using default coordinates for map:', mapUrl);
-        return mapUrl;
-      }
-    }
-    
-    // Try to use Google Maps URL if available
+    // PRIORITY 1: Use Google Maps URL if available (most accurate)
     if (apartment.googleMapsUrl) {
       console.log('🗺️ Processing Google Maps URL:', apartment.googleMapsUrl);
       
@@ -332,8 +321,11 @@ const PropertyDetailPage: React.FC = () => {
       
       // Handle different Google Maps URL formats
       if (embedUrl.includes('maps.google.com/maps?')) {
-        // Standard Google Maps URL
+        // Standard Google Maps URL with query parameters
         embedUrl = embedUrl.replace('maps.google.com/maps?', 'maps.google.com/maps/embed?');
+      } else if (embedUrl.includes('google.com/maps/place/')) {
+        // Google Maps place URL
+        embedUrl = embedUrl.replace('google.com/maps/place/', 'google.com/maps/embed/place/');
       } else if (embedUrl.includes('google.com/maps/')) {
         // Google Maps URL without query parameters
         embedUrl = embedUrl.replace('google.com/maps/', 'google.com/maps/embed/');
@@ -347,8 +339,26 @@ const PropertyDetailPage: React.FC = () => {
         embedUrl += (embedUrl.includes('?') ? '&' : '?') + 'output=embed';
       }
       
-      console.log('✅ Converted Google Maps URL to embed format:', embedUrl);
+      console.log('✅ Using Google Maps URL for map:', embedUrl);
       return embedUrl;
+    }
+    
+    // PRIORITY 2: If we have coordinates, use them
+    if (apartment.latitude && apartment.longitude && 
+        !isNaN(apartment.latitude) && !isNaN(apartment.longitude)) {
+      const mapUrl = `https://maps.google.com/maps?q=${apartment.latitude},${apartment.longitude}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+      console.log('✅ Using apartment coordinates for map:', mapUrl);
+      return mapUrl;
+    }
+    
+    // PRIORITY 3: Try to get default coordinates based on location
+    if (apartment.location) {
+      const defaultCoords = getDefaultCoordinates(apartment.location);
+      if (defaultCoords) {
+        const mapUrl = `https://maps.google.com/maps?q=${defaultCoords.latitude},${defaultCoords.longitude}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+        console.log('✅ Using default coordinates for map:', mapUrl);
+        return mapUrl;
+      }
     }
     
     // Fallback to address search
