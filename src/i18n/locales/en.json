@@ -1816,7 +1816,13 @@
       "download": "Download",
       "sent": "Sent",
       "delivered": "Delivered",
-      "read": "Read"
+      "read": "Read",
+      "propertyRequest": "Property Request",
+      "teamCoordination": "Team Coordination",
+      "companyCollaboration": "Company Collaboration",
+      "userSupport": "User Support",
+      "systemUpdate": "System Update",
+      "pending": "Pending"
     },
     "payments": {
       "searchPlaceholder": "Search payments...",

@@ -1816,7 +1816,13 @@
       "download": "ダウンロード",
       "sent": "送信済み",
       "delivered": "配信済み",
-      "read": "既読"
+      "read": "既読",
+      "propertyRequest": "物件リクエスト",
+      "teamCoordination": "チーム調整",
+      "companyCollaboration": "企業連携",
+      "userSupport": "ユーザーサポート",
+      "systemUpdate": "システム更新",
+      "pending": "保留中"
     },
     "payments": {
       "searchPlaceholder": "支払いを検索...",

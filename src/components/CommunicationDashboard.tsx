@@ -417,7 +417,7 @@ const CommunicationDashboard: React.FC = () => {
           <Row gutter={[16, 16]} align="middle">
             <Col span={8}>
               <Input
-                placeholder="Search communications..."
+                placeholder={t('userDashboard.communications.searchCommunications')}
                 prefix={<SearchOutlined />}
                 value={filters.searchText}
                 onChange={(e) => setFilters({ ...filters, searchText: e.target.value })}
@@ -425,32 +425,32 @@ const CommunicationDashboard: React.FC = () => {
             </Col>
             <Col span={6}>
               <Select
-                placeholder="Filter by category"
+                placeholder={t('userDashboard.communications.filterByCategory')}
                 value={filters.category}
                 onChange={(value) => setFilters({ ...filters, category: value })}
                 style={{ width: '100%' }}
                 allowClear
               >
-                <Option value="property_request">Property Request</Option>
-                <Option value="team_coordination">Team Coordination</Option>
-                <Option value="company_collaboration">Company Collaboration</Option>
-                <Option value="user_support">User Support</Option>
-                <Option value="system_update">System Update</Option>
+                <Option value="property_request">{t('userDashboard.communications.propertyRequest')}</Option>
+                <Option value="team_coordination">{t('userDashboard.communications.teamCoordination')}</Option>
+                <Option value="company_collaboration">{t('userDashboard.communications.companyCollaboration')}</Option>
+                <Option value="user_support">{t('userDashboard.communications.userSupport')}</Option>
+                <Option value="system_update">{t('userDashboard.communications.systemUpdate')}</Option>
               </Select>
             </Col>
             <Col span={6}>
               <Select
-                placeholder="Filter by status"
+                placeholder={t('userDashboard.communications.filterByStatus')}
                 value={filters.status}
                 onChange={(value) => setFilters({ ...filters, status: value })}
                 style={{ width: '100%' }}
                 allowClear
               >
-                <Option value="pending">Pending</Option>
-                <Option value="sent">Sent</Option>
-                <Option value="delivered">Delivered</Option>
-                <Option value="read">Read</Option>
-                <Option value="failed">Failed</Option>
+                <Option value="pending">{t('userDashboard.communications.pending')}</Option>
+                <Option value="sent">{t('userDashboard.communications.sent')}</Option>
+                <Option value="delivered">{t('userDashboard.communications.delivered')}</Option>
+                <Option value="read">{t('userDashboard.communications.read')}</Option>
+                <Option value="failed">{t('userDashboard.communications.failed')}</Option>
               </Select>
             </Col>
             <Col span={4}>
@@ -458,7 +458,7 @@ const CommunicationDashboard: React.FC = () => {
                 icon={<FilterOutlined />}
                 onClick={() => setFilters({ category: '', status: '', searchText: '' })}
               >
-                Clear
+                {t('userDashboard.communications.clear')}
               </Button>
             </Col>
           </Row>
