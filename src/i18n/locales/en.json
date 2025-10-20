@@ -1614,6 +1614,41 @@
       "owned": "Owned",
       "rented": "Rented",
       "pending": "Pending"
+    },
+    "propertiesPage": {
+      "searchPlaceholder": "Search properties...",
+      "filterByType": "Filter by type",
+      "filterByStatus": "Filter by status",
+      "allTypes": "All Types",
+      "allStatus": "All Status",
+      "apartment": "Apartment",
+      "house": "House",
+      "condo": "Condo",
+      "villa": "Villa",
+      "addProperty": "Add Property",
+      "export": "Export",
+      "myProperties": "My Properties",
+      "total": "Total",
+      "properties": "properties",
+      "value": "Value",
+      "table": {
+        "property": "Property",
+        "type": "Type",
+        "status": "Status",
+        "monthlyPayment": "Monthly Payment",
+        "performance": "Performance",
+        "actions": "Actions",
+        "views": "Views",
+        "inquiries": "Inquiries",
+        "rating": "Rating",
+        "view": "View",
+        "edit": "Edit",
+        "viewAnalytics": "View Analytics",
+        "requestMaintenance": "Request Maintenance",
+        "viewDocuments": "View Documents",
+        "delete": "Delete"
+      },
+      "noData": "No data"
     }
   }
 }

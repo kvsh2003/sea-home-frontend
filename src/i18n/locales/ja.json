@@ -1614,6 +1614,41 @@
       "owned": "所有",
       "rented": "賃貸中",
       "pending": "保留中"
+    },
+    "propertiesPage": {
+      "searchPlaceholder": "物件を検索...",
+      "filterByType": "タイプでフィルター",
+      "filterByStatus": "ステータスでフィルター",
+      "allTypes": "すべてのタイプ",
+      "allStatus": "すべてのステータス",
+      "apartment": "アパート",
+      "house": "一戸建て",
+      "condo": "マンション",
+      "villa": "別荘",
+      "addProperty": "物件を追加",
+      "export": "エクスポート",
+      "myProperties": "マイ物件",
+      "total": "合計",
+      "properties": "件の物件",
+      "value": "価値",
+      "table": {
+        "property": "物件",
+        "type": "タイプ",
+        "status": "ステータス",
+        "monthlyPayment": "月額支払い",
+        "performance": "パフォーマンス",
+        "actions": "アクション",
+        "views": "閲覧数",
+        "inquiries": "問い合わせ",
+        "rating": "評価",
+        "view": "表示",
+        "edit": "編集",
+        "viewAnalytics": "分析を表示",
+        "requestMaintenance": "メンテナンス依頼",
+        "viewDocuments": "書類を表示",
+        "delete": "削除"
+      },
+      "noData": "データがありません"
     }
   }
 }

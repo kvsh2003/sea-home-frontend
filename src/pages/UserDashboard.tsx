@@ -2079,30 +2079,30 @@ const UserDashboard: React.FC = () => {
               <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
                 <Col xs={24} sm={12} md={8}>
                   <Search
-                    placeholder="Search properties..."
+                    placeholder={t('userDashboard.propertiesPage.searchPlaceholder')}
                     style={{ borderRadius: 6 }}
                   />
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder="Filter by type"
+                    placeholder={t('userDashboard.propertiesPage.filterByType')}
                     style={{ width: '100%', borderRadius: 6 }}
                   >
-                    <Option value="all">All Types</Option>
-                    <Option value="apartment">Apartment</Option>
-                    <Option value="house">House</Option>
-                    <Option value="condo">Condo</Option>
-                    <Option value="villa">Villa</Option>
+                    <Option value="all">{t('userDashboard.propertiesPage.allTypes')}</Option>
+                    <Option value="apartment">{t('userDashboard.propertiesPage.apartment')}</Option>
+                    <Option value="house">{t('userDashboard.propertiesPage.house')}</Option>
+                    <Option value="condo">{t('userDashboard.propertiesPage.condo')}</Option>
+                    <Option value="villa">{t('userDashboard.propertiesPage.villa')}</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder="Filter by status"
+                    placeholder={t('userDashboard.propertiesPage.filterByStatus')}
                     style={{ width: '100%', borderRadius: 6 }}
                   >
-                    <Option value="all">All Status</Option>
-                    <Option value="owned">Owned</Option>
-                    <Option value="rented">Rented</Option>
+                    <Option value="all">{t('userDashboard.propertiesPage.allStatus')}</Option>
+                    <Option value="owned">{t('userDashboard.propertiesOverview.owned')}</Option>
+                    <Option value="rented">{t('userDashboard.propertiesOverview.rented')}</Option>
                     <Option value="booked">Booked</Option>
                   </Select>
                 </Col>
@@ -2113,13 +2113,13 @@ const UserDashboard: React.FC = () => {
                       type="primary"
                       style={{ borderRadius: 6, fontWeight: '500' }}
                     >
-                      Add Property
+                      {t('userDashboard.propertiesPage.addProperty')}
                     </Button>
                     <Button
                       icon={<ExportOutlined />}
                       style={{ borderRadius: 6, fontWeight: '500' }}
                     >
-                      Export
+                      {t('userDashboard.propertiesPage.export')}
                     </Button>
                   </Space>
                 </Col>
@@ -2127,19 +2127,19 @@ const UserDashboard: React.FC = () => {
 
               {/* Properties Table */}
               <Card
-                title="My Properties"
+                title={t('userDashboard.propertiesPage.myProperties')}
                 style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                 extra={
                   <Space>
-                    <Text type="secondary">Total: {properties.length} properties</Text>
-                    <Text type="secondary">Value: ${properties.reduce((sum, p) => sum + p.monthlyPayment, 0).toLocaleString()}</Text>
+                    <Text type="secondary">{t('userDashboard.propertiesPage.total')}: {properties.length} {t('userDashboard.propertiesPage.properties')}</Text>
+                    <Text type="secondary">{t('userDashboard.propertiesPage.value')}: ${properties.reduce((sum, p) => sum + p.monthlyPayment, 0).toLocaleString()}</Text>
                   </Space>
                 }
               >
                 <Table
                   columns={[
                     {
-                      title: 'Property',
+                      title: t('userDashboard.propertiesPage.table.property'),
                       dataIndex: 'name',
                       key: 'name',
                       render: (text: string, record: Property) => (
@@ -2158,7 +2158,7 @@ const UserDashboard: React.FC = () => {
                       )
                     },
                     {
-                      title: 'Type',
+                      title: t('userDashboard.propertiesPage.table.type'),
                       dataIndex: 'type',
                       key: 'type',
                       render: (type: string) => (
@@ -2168,7 +2168,7 @@ const UserDashboard: React.FC = () => {
                       )
                     },
                     {
-                      title: 'Status',
+                      title: t('userDashboard.propertiesPage.table.status'),
                       dataIndex: 'status',
                       key: 'status',
                       render: (status: string) => (
@@ -2181,7 +2181,7 @@ const UserDashboard: React.FC = () => {
                       )
                     },
                     {
-                      title: 'Monthly Payment',
+                      title: t('userDashboard.propertiesPage.table.monthlyPayment'),
                       dataIndex: 'monthlyPayment',
                       key: 'monthlyPayment',
                       render: (amount: number) => (
@@ -2189,24 +2189,24 @@ const UserDashboard: React.FC = () => {
                       )
                     },
                     {
-                      title: 'Performance',
+                      title: t('userDashboard.propertiesPage.table.performance'),
                       key: 'performance',
                       render: (_, record: Property) => (
                         <div>
                           <div style={{ marginBottom: 4 }}>
-                            <Text type="secondary" style={{ fontSize: 12 }}>Views: {record.views}</Text>
+                            <Text type="secondary" style={{ fontSize: 12 }}>{t('userDashboard.propertiesPage.table.views')}: {record.views}</Text>
                           </div>
                           <div style={{ marginBottom: 4 }}>
-                            <Text type="secondary" style={{ fontSize: 12 }}>Inquiries: {record.inquiries}</Text>
+                            <Text type="secondary" style={{ fontSize: 12 }}>{t('userDashboard.propertiesPage.table.inquiries')}: {record.inquiries}</Text>
                           </div>
                           <div>
-                            <Text type="secondary" style={{ fontSize: 12 }}>Rating: {record.rating}/5</Text>
+                            <Text type="secondary" style={{ fontSize: 12 }}>{t('userDashboard.propertiesPage.table.rating')}: {record.rating}/5</Text>
                           </div>
                         </div>
                       )
                     },
                     {
-                      title: 'Actions',
+                      title: t('userDashboard.propertiesPage.table.actions'),
                       key: 'actions',
                       render: (_, record: Property) => (
                         <Space size="small">
@@ -2215,22 +2215,22 @@ const UserDashboard: React.FC = () => {
                             icon={<EyeOutlined />}
                             style={{ borderRadius: 4 }}
                           >
-                            View
+                            {t('userDashboard.propertiesPage.table.view')}
                           </Button>
                           <Button
                             size="small"
                             icon={<EditOutlined />}
                             style={{ borderRadius: 4 }}
                           >
-                            Edit
+                            {t('userDashboard.propertiesPage.table.edit')}
                           </Button>
                           <Dropdown
                             menu={{
                               items: [
-                                { key: 'analytics', label: 'View Analytics', icon: <BarChartOutlined /> },
-                                { key: 'maintenance', label: 'Request Maintenance', icon: <ToolOutlined /> },
-                                { key: 'documents', label: 'View Documents', icon: <FileTextOutlined /> },
-                                { key: 'delete', label: 'Delete', icon: <DeleteOutlined />, danger: true }
+                                { key: 'analytics', label: t('userDashboard.propertiesPage.table.viewAnalytics'), icon: <BarChartOutlined /> },
+                                { key: 'maintenance', label: t('userDashboard.propertiesPage.table.requestMaintenance'), icon: <ToolOutlined /> },
+                                { key: 'documents', label: t('userDashboard.propertiesPage.table.viewDocuments'), icon: <FileTextOutlined /> },
+                                { key: 'delete', label: t('userDashboard.propertiesPage.table.delete'), icon: <DeleteOutlined />, danger: true }
                               ]
                             }}
                           >
@@ -2246,8 +2246,9 @@ const UserDashboard: React.FC = () => {
                     pageSize: 10,
                     showSizeChanger: true,
                     showQuickJumper: true,
-                    showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} properties`,
+                    showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} ${t('userDashboard.propertiesPage.properties')}`,
                   }}
+                  locale={{ emptyText: t('userDashboard.propertiesPage.noData') }}
                 />
               </Card>
             </div>
