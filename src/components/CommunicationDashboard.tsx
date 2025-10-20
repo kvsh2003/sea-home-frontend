@@ -47,6 +47,7 @@ import {
 } from '@ant-design/icons';
 import communicationService from '../services/communicationService';
 import { useAuth } from '../contexts/AuthContext';
+import { useTranslation } from 'react-i18next';
 
 const { Title, Text, Paragraph } = Typography;
 const { Header, Content, Sider } = Layout;
@@ -88,6 +89,7 @@ interface Communication {
 
 const CommunicationDashboard: React.FC = () => {
   const { user } = useAuth();
+  const { t } = useTranslation();
   const [communications, setCommunications] = useState<Communication[]>([]);
   const [loading, setLoading] = useState(false);
   const [composeModalVisible, setComposeModalVisible] = useState(false);
@@ -221,7 +223,7 @@ const CommunicationDashboard: React.FC = () => {
 
   const columns = [
               {
-            title: 'From/To',
+            title: t('userDashboard.communications.fromTo'),
             key: 'participants',
             render: (_: any, record: Communication) => (
         <div>
@@ -235,7 +237,7 @@ const CommunicationDashboard: React.FC = () => {
       )
     },
     {
-      title: 'Subject',
+      title: t('userDashboard.communications.subject'),
       dataIndex: 'subject',
       key: 'subject',
       render: (subject: string, record: Communication) => (
@@ -251,7 +253,7 @@ const CommunicationDashboard: React.FC = () => {
       )
     },
     {
-      title: 'Category',
+      title: t('userDashboard.communications.category'),
       dataIndex: 'category',
       key: 'category',
       render: (category: string) => (
@@ -261,7 +263,7 @@ const CommunicationDashboard: React.FC = () => {
       )
     },
     {
-      title: 'Priority',
+      title: t('userDashboard.communications.priority'),
       dataIndex: 'priority',
       key: 'priority',
       render: (priority: string) => (
@@ -271,7 +273,7 @@ const CommunicationDashboard: React.FC = () => {
       )
     },
     {
-      title: 'Status',
+      title: t('userDashboard.communications.status'),
       dataIndex: 'status',
       key: 'status',
       render: (status: string) => (
@@ -281,13 +283,13 @@ const CommunicationDashboard: React.FC = () => {
       )
     },
     {
-      title: 'Date',
+      title: t('userDashboard.communications.date'),
       dataIndex: 'createdAt',
       key: 'createdAt',
       render: (date: string) => new Date(date).toLocaleDateString()
     },
               {
-            title: 'Actions',
+            title: t('userDashboard.communications.actions'),
             key: 'actions',
             render: (_: any, record: Communication) => (
         <Space>
@@ -296,7 +298,7 @@ const CommunicationDashboard: React.FC = () => {
             icon={<EyeOutlined />}
             onClick={() => handleViewCommunication(record)}
           >
-            View
+            {t('userDashboard.communications.view')}
           </Button>
           {record.status !== 'read' && (
             <Button 
@@ -304,7 +306,7 @@ const CommunicationDashboard: React.FC = () => {
               icon={<CheckOutlined />}
               onClick={() => handleMarkAsRead(record._id)}
             >
-              Mark Read
+              {t('userDashboard.communications.markRead')}
             </Button>
           )}
         </Space>
@@ -335,7 +337,7 @@ const CommunicationDashboard: React.FC = () => {
         justifyContent: 'space-between'
       }}>
         <Title level={3} style={{ margin: 0, color: '#1890ff' }}>
-          Internal Communication System
+          {t('userDashboard.communications.internalSystem')}
         </Title>
         <Space>
           <Button 
@@ -343,13 +345,13 @@ const CommunicationDashboard: React.FC = () => {
             icon={<PlusOutlined />}
             onClick={handleCompose}
           >
-            Compose
+            {t('userDashboard.communications.compose')}
           </Button>
           <Button 
             icon={<ReloadOutlined />}
             onClick={loadCommunications}
           >
-            Refresh
+            {t('userDashboard.chatspot.refresh')}
           </Button>
           <Button 
             type="dashed"
@@ -359,7 +361,7 @@ const CommunicationDashboard: React.FC = () => {
               loadCommunications();
             }}
           >
-            Debug Test
+            {t('userDashboard.communications.debugTest')}
           </Button>
         </Space>
       </Header>
