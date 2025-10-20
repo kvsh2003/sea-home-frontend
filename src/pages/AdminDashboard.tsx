@@ -433,14 +433,14 @@ const AdminDashboard: React.FC = () => {
       render: (text: string, record: Property) => (
         <div style={{ display: 'flex', alignItems: 'center' }}>
           <img 
-            src={record.images[0] || 'https://via.placeholder.com/60x40?text=No+Image'} 
+            src={record.images?.[0] || 'https://via.placeholder.com/60x40?text=No+Image'} 
             alt={text} 
             style={{ width: 60, height: 40, objectFit: 'cover', borderRadius: 4, marginRight: 12 }}
           />
           <div>
             <div style={{ fontWeight: 'bold' }}>{text}</div>
             <div style={{ fontSize: '12px', color: '#666' }}>
-              {record.location}
+              {record.location || 'N/A'}
             </div>
           </div>
         </div>
@@ -452,8 +452,8 @@ const AdminDashboard: React.FC = () => {
       key: 'company',
       render: (company: Property['company']) => (
         <div>
-          <div style={{ fontWeight: 'bold' }}>{company.name}</div>
-          <div style={{ fontSize: '12px', color: '#666' }}>{company.email}</div>
+          <div style={{ fontWeight: 'bold' }}>{company?.name || 'N/A'}</div>
+          <div style={{ fontSize: '12px', color: '#666' }}>{company?.email || 'N/A'}</div>
         </div>
       )
     },
@@ -463,7 +463,7 @@ const AdminDashboard: React.FC = () => {
       key: 'rent',
       render: (rent: number, record: Property) => (
         <span style={{ fontWeight: 'bold', color: '#1890ff' }}>
-          ¥{rent.toLocaleString()}
+          ¥{rent ? rent.toLocaleString() : 'N/A'}
         </span>
       )
     },
@@ -471,21 +471,21 @@ const AdminDashboard: React.FC = () => {
       title: 'Layout',
       dataIndex: 'layout',
       key: 'layout',
-      render: (layout: string) => <span>{layout}</span>
+      render: (layout: string) => <span>{layout || 'N/A'}</span>
     },
     {
       title: 'Size',
-      dataIndex: 'size',
-      key: 'size',
-      render: (size: number) => <span>{size} sqm</span>
+      dataIndex: 'area',
+      key: 'area',
+      render: (area: number) => <span>{area ? `${area} sqm` : 'N/A'}</span>
     },
     {
       title: 'Status',
       dataIndex: 'status',
       key: 'status',
       render: (status: string) => (
-        <Tag color={getPropertyStatusColor(status)}>
-          {status.charAt(0).toUpperCase() + status.slice(1)}
+        <Tag color={getPropertyStatusColor(status || 'active')}>
+          {status ? status.charAt(0).toUpperCase() + status.slice(1) : 'N/A'}
         </Tag>
       )
     },
@@ -568,8 +568,8 @@ const AdminDashboard: React.FC = () => {
       key: 'vendor',
       render: (vendor: Furniture['vendor']) => (
         <div>
-          <div style={{ fontWeight: 'bold' }}>{vendor.companyName}</div>
-          <div style={{ fontSize: '12px', color: '#666' }}>{vendor.email}</div>
+          <div style={{ fontWeight: 'bold' }}>{vendor?.companyName || 'N/A'}</div>
+          <div style={{ fontSize: '12px', color: '#666' }}>{vendor?.email || 'N/A'}</div>
         </div>
       )
     },
