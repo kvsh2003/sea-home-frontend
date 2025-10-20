@@ -3513,27 +3513,27 @@ const UserDashboard: React.FC = () => {
                     <Collapse.Panel header={t('userDashboard.propertyRequests.debugInfo')} key="debug">
                       <Row gutter={[16, 8]}>
                         <Col span={12}>
-                          <Text strong>User Email:</Text> {user?.email || 'Not available'}
+                          <Text strong>{t('userDashboard.propertyRequests.userEmail')}:</Text> {user?.email || 'Not available'}
                         </Col>
                         <Col span={12}>
-                          <Text strong>User ID:</Text> {user?.id || 'Not available'}
+                          <Text strong>{t('userDashboard.propertyRequests.userId')}:</Text> {user?.id || 'Not available'}
                         </Col>
                         <Col span={12}>
-                          <Text strong>Token Status:</Text> 
+                          <Text strong>{t('userDashboard.propertyRequests.tokenStatus')}:</Text> 
                           <Tag color={localStorage.getItem('seahome_token') ? 'green' : 'red'}>
-                            {localStorage.getItem('seahome_token') ? 'Present' : 'Missing'}
+                            {localStorage.getItem('seahome_token') ? t('userDashboard.propertyRequests.present') : t('userDashboard.propertyRequests.missing')}
                           </Tag>
                         </Col>
                         <Col span={12}>
-                          <Text strong>Data Count:</Text> {propertyRequests.length} requests
+                          <Text strong>{t('userDashboard.propertyRequests.dataCount')}:</Text> {propertyRequests.length} {t('userDashboard.propertyRequests.requests')}
                         </Col>
                         <Col span={12}>
-                          <Text strong>Last Update:</Text> {lastUpdateTime.toLocaleString()}
+                          <Text strong>{t('userDashboard.propertyRequests.lastUpdate')}:</Text> {lastUpdateTime.toLocaleString()}
                         </Col>
                         <Col span={12}>
-                          <Text strong>Auto-refresh:</Text> 
+                          <Text strong>{t('userDashboard.propertyRequests.autoRefreshStatus')}:</Text> 
                           <Tag color={autoRefresh ? 'green' : 'red'}>
-                            {autoRefresh ? 'Enabled' : 'Disabled'}
+                            {autoRefresh ? t('userDashboard.propertyRequests.enabled') : t('userDashboard.propertyRequests.disabled')}
                           </Tag>
                         </Col>
                       </Row>
@@ -3546,30 +3546,30 @@ const UserDashboard: React.FC = () => {
               <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
                 <Col xs={24} sm={12} md={8}>
                   <Search
-                    placeholder="Search property requests..."
+                    placeholder={t('userDashboard.propertyRequests.searchPlaceholder')}
                     style={{ borderRadius: 6 }}
                   />
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder="Filter by status"
+                    placeholder={t('userDashboard.propertyRequests.filterByStatus')}
                     style={{ width: '100%', borderRadius: 6 }}
                   >
-                    <Option value="all">All Status</Option>
-                    <Option value="pending">Pending</Option>
-                    <Option value="in_progress">In Progress</Option>
-                    <Option value="completed">Completed</Option>
-                    <Option value="cancelled">Cancelled</Option>
+                    <Option value="all">{t('userDashboard.propertyRequests.allStatus')}</Option>
+                    <Option value="pending">{t('userDashboard.propertyRequests.pending')}</Option>
+                    <Option value="in_progress">{t('userDashboard.propertyRequests.inProgress')}</Option>
+                    <Option value="completed">{t('userDashboard.propertyRequests.completed')}</Option>
+                    <Option value="cancelled">{t('userDashboard.propertyRequests.cancelled')}</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder="Sort by"
+                    placeholder={t('userDashboard.propertyRequests.sortBy')}
                     style={{ width: '100%', borderRadius: 6 }}
                   >
-                    <Option value="date">Date</Option>
-                    <Option value="status">Status</Option>
-                    <Option value="city">City</Option>
+                    <Option value="date">{t('userDashboard.propertyRequests.date')}</Option>
+                    <Option value="status">{t('userDashboard.propertyRequests.status')}</Option>
+                    <Option value="city">{t('userDashboard.propertyRequests.city')}</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={8}>
@@ -3580,45 +3580,45 @@ const UserDashboard: React.FC = () => {
                       style={{ borderRadius: 6, fontWeight: '500' }}
                       onClick={() => window.location.href = '/'}
                     >
-                      New Request
+                      {t('userDashboard.propertyRequests.newRequest')}
                     </Button>
                     <Button
                       icon={<ReloadOutlined />}
                       style={{ borderRadius: 6, fontWeight: '500' }}
                       onClick={handleRefreshPropertyRequests}
                     >
-                      Refresh
+                      {t('userDashboard.propertyRequests.refresh')}
                     </Button>
-                    <Tooltip title="Toggle auto-refresh">
+                    <Tooltip title={t('userDashboard.propertyRequests.toggleAutoRefresh')}>
                       <Button
                         icon={autoRefresh ? <CheckOutlined /> : <CloseOutlined />}
                         type={autoRefresh ? 'primary' : 'default'}
                         style={{ borderRadius: 6, fontWeight: '500' }}
                         onClick={() => setAutoRefresh(!autoRefresh)}
                       >
-                        Auto
+                        {t('userDashboard.propertyRequests.auto')}
                       </Button>
                     </Tooltip>
                     {propertyRequests.length > 0 && (
-                      <Tooltip title="Clear all property requests">
+                      <Tooltip title={t('userDashboard.propertyRequests.clearAllRequests')}>
                         <Button
                           icon={<DeleteOutlined />}
                           danger
                           style={{ borderRadius: 6, fontWeight: '500' }}
                           onClick={handleClearAllPropertyRequests}
                         >
-                          Clear All
+                          {t('userDashboard.propertyRequests.clearAll')}
                         </Button>
                       </Tooltip>
                     )}
-                    <Tooltip title="Force reload from server">
+                    <Tooltip title={t('userDashboard.propertyRequests.forceReloadFromServer')}>
                       <Button
                         icon={<ReloadOutlined />}
                         type="dashed"
                         style={{ borderRadius: 6, fontWeight: '500' }}
                         onClick={handleForceReload}
                       >
-                        Force Reload
+                        {t('userDashboard.propertyRequests.forceReload')}
                       </Button>
                     </Tooltip>
                   </Space>
@@ -3630,7 +3630,7 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} sm={12} md={6}>
                   <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
                     <Statistic
-                      title="Total Requests"
+                      title={t('userDashboard.propertyRequests.totalRequests')}
                       value={propertyRequests.length}
                       valueStyle={{ color: '#1890ff' }}
                       prefix={<FileTextOutlined />}
@@ -3640,7 +3640,7 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} sm={12} md={6}>
                   <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
                     <Statistic
-                      title="Pending Requests"
+                      title={t('userDashboard.propertyRequests.pendingRequests')}
                       value={propertyRequests.filter(r => r.status === 'pending').length}
                       valueStyle={{ color: '#faad14' }}
                       prefix={<ClockCircleOutlined />}
@@ -3650,7 +3650,7 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} sm={12} md={6}>
                   <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
                     <Statistic
-                      title="In Progress"
+                      title={t('userDashboard.propertyRequests.inProgress')}
                       value={propertyRequests.filter(r => r.status === 'in_progress').length}
                       valueStyle={{ color: '#1890ff' }}
                       prefix={<ToolOutlined />}
@@ -3660,7 +3660,7 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} sm={12} md={6}>
                   <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
                     <Statistic
-                      title="Completed"
+                      title={t('userDashboard.propertyRequests.completed')}
                       value={propertyRequests.filter(r => r.status === 'completed').length}
                       valueStyle={{ color: '#52c41a' }}
                       prefix={<CheckCircleOutlined />}
@@ -3675,10 +3675,10 @@ const UserDashboard: React.FC = () => {
                   <Card
                     title={
                       <Space>
-                        <span>My Property Requests</span>
+                        <span>{t('userDashboard.propertyRequests.myPropertyRequests')}</span>
                         {socketConnected && (
                           <Tag color="green" style={{ fontSize: '10px' }}>
-                            Live
+                            {t('userDashboard.propertyRequests.live')}
                           </Tag>
                         )}
                       </Space>
@@ -3686,15 +3686,15 @@ const UserDashboard: React.FC = () => {
                     style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     extra={
                       <Space>
-                        <Text type="secondary">Total: {propertyRequests.length} requests</Text>
-                        <Text type="secondary">Active: {propertyRequests.filter(r => r.status === 'pending' || r.status === 'in_progress').length}</Text>
+                        <Text type="secondary">{t('userDashboard.propertyRequests.total')}: {propertyRequests.length} {t('userDashboard.propertyRequests.requests')}</Text>
+                        <Text type="secondary">{t('userDashboard.propertyRequests.active')}: {propertyRequests.filter(r => r.status === 'pending' || r.status === 'in_progress').length}</Text>
                         {socketConnected && (
                           <Tag color="blue" style={{ fontSize: '10px' }}>
-                            Last updated: {lastUpdateTime.toLocaleTimeString()}
+                            {t('userDashboard.propertyRequests.lastUpdated')}: {lastUpdateTime.toLocaleTimeString()}
                           </Tag>
                         )}
                         <Tag color={propertyRequests.length > 0 ? 'green' : 'orange'} style={{ fontSize: '10px' }}>
-                          {propertyRequests.length > 0 ? 'Real Data' : 'No Data'}
+                          {propertyRequests.length > 0 ? t('userDashboard.propertyRequests.realData') : t('userDashboard.propertyRequests.noData')}
                         </Tag>
                       </Space>
                     }
@@ -3702,7 +3702,7 @@ const UserDashboard: React.FC = () => {
                     <Table
                       columns={[
                         {
-                          title: 'Request Details',
+                          title: t('userDashboard.propertyRequests.requestDetails'),
                           key: 'details',
                           render: (_, record: PropertyRequest) => (
                             <div>
@@ -3713,24 +3713,24 @@ const UserDashboard: React.FC = () => {
                               </div>
                               <div style={{ marginBottom: 4 }}>
                                 <Text type="secondary" style={{ fontSize: 12 }}>
-                                  Budget: {typeof record.rentBudget === 'string' ? record.rentBudget : `¥${record.rentBudget?.toLocaleString()}`}
+                                  {t('userDashboard.propertyRequests.budget')}: {typeof record.rentBudget === 'string' ? record.rentBudget : `¥${record.rentBudget?.toLocaleString()}`}
                                 </Text>
                               </div>
                               <div style={{ marginBottom: 4 }}>
                                 <Text type="secondary" style={{ fontSize: 12 }}>
-                                  Initial Cost: {typeof record.initialCost === 'string' ? record.initialCost : `¥${record.initialCost?.toLocaleString()}`}
+                                  {t('userDashboard.propertyRequests.initialCost')}: {typeof record.initialCost === 'string' ? record.initialCost : `¥${record.initialCost?.toLocaleString()}`}
                                 </Text>
                               </div>
                               <div>
                                 <Text type="secondary" style={{ fontSize: 12 }}>
-                                  Move-in: {dayjs(record.moveInDate).format('MMM DD, YYYY')}
+                                  {t('userDashboard.propertyRequests.moveIn')}: {dayjs(record.moveInDate).format('MMM DD, YYYY')}
                                 </Text>
                               </div>
                             </div>
                           )
                         },
                         {
-                          title: 'Location',
+                          title: t('userDashboard.propertyRequests.location'),
                           key: 'location',
                           render: (_, record: PropertyRequest) => (
                             <div>
@@ -3740,7 +3740,7 @@ const UserDashboard: React.FC = () => {
                               {record.stationName && (
                                 <div>
                                   <Text type="secondary" style={{ fontSize: 11 }}>
-                                    Near: {record.stationName}
+                                    {t('userDashboard.propertyRequests.near')}: {record.stationName}
                                   </Text>
                                 </div>
                               )}
@@ -3748,31 +3748,31 @@ const UserDashboard: React.FC = () => {
                           )
                         },
                         {
-                          title: 'Requirements',
+                          title: t('userDashboard.propertyRequests.requirements'),
                           key: 'requirements',
                           render: (_, record: PropertyRequest) => (
                             <div>
                               <div style={{ marginBottom: 4 }}>
                                 <Text type="secondary" style={{ fontSize: 12 }}>
-                                  Japanese: {record.japaneseLevel}
+                                  {t('userDashboard.propertyRequests.japanese')}: {record.japaneseLevel}
                                 </Text>
                               </div>
                               <div style={{ marginBottom: 4 }}>
                                 <Text type="secondary" style={{ fontSize: 12 }}>
-                                  Visa: {record.visaType}
+                                  {t('userDashboard.propertyRequests.visa')}: {record.visaType}
                                 </Text>
                               </div>
                               {record.numberOfPersons && (
                                 <div style={{ marginBottom: 4 }}>
                                   <Text type="secondary" style={{ fontSize: 12 }}>
-                                    Persons: {record.numberOfPersons}
+                                    {t('userDashboard.propertyRequests.persons')}: {record.numberOfPersons}
                                   </Text>
                                 </div>
                               )}
                               {record.hasChildrenUnder10 && (
                                 <div style={{ marginBottom: 4 }}>
                                   <Text type="secondary" style={{ fontSize: 12 }}>
-                                    Children: {record.hasChildrenUnder10 === 'yes' ? 'Yes' : 'No'}
+                                    {t('userDashboard.propertyRequests.children')}: {record.hasChildrenUnder10 === 'yes' ? t('userDashboard.propertyRequests.yes') : t('userDashboard.propertyRequests.no')}
                                   </Text>
                                 </div>
                               )}
@@ -3785,7 +3785,7 @@ const UserDashboard: React.FC = () => {
                           )
                         },
                         {
-                          title: 'Process Stage',
+                          title: t('userDashboard.propertyRequests.processStage'),
                           key: 'processStage',
                           render: (_, record: PropertyRequest) => (
                             <div>
@@ -3813,7 +3813,7 @@ const UserDashboard: React.FC = () => {
                           )
                         },
                         {
-                          title: 'Status',
+                          title: t('userDashboard.propertyRequests.status'),
                           dataIndex: 'status',
                           key: 'status',
                           render: (status: string) => (
@@ -3827,12 +3827,12 @@ const UserDashboard: React.FC = () => {
                               }
                               style={{ borderRadius: 4 }}
                             >
-                              {status === 'in_progress' ? 'In Progress' : status.charAt(0).toUpperCase() + status.slice(1)}
+                              {status === 'in_progress' ? t('userDashboard.propertyRequests.inProgress') : status === 'pending' ? t('userDashboard.propertyRequests.pending') : status === 'completed' ? t('userDashboard.propertyRequests.completed') : status === 'cancelled' ? t('userDashboard.propertyRequests.cancelled') : status.charAt(0).toUpperCase() + status.slice(1)}
                             </Tag>
                           )
                         },
                         {
-                          title: 'Agent',
+                          title: t('userDashboard.propertyRequests.agent'),
                           key: 'agent',
                           render: (_, record: PropertyRequest) => (
                             <div>
@@ -3853,7 +3853,7 @@ const UserDashboard: React.FC = () => {
                           )
                         },
                         {
-                          title: 'Response',
+                          title: t('userDashboard.propertyRequests.response'),
                           key: 'response',
                           render: (_, record: PropertyRequest) => (
                             <div>
@@ -3875,7 +3875,7 @@ const UserDashboard: React.FC = () => {
                           )
                         },
                         {
-                          title: 'Actions',
+                          title: t('userDashboard.propertyRequests.actions'),
                           key: 'actions',
                           render: (_, record: PropertyRequest) => (
                             <Space size="small">
@@ -3935,10 +3935,10 @@ const UserDashboard: React.FC = () => {
                 <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)', textAlign: 'center', padding: 48 }}>
                   <FileTextOutlined style={{ fontSize: 64, color: '#d9d9d9', marginBottom: 16 }} />
                   <Title level={4} style={{ color: '#8c8c8c', marginBottom: 8 }}>
-                    No Property Requests Yet
+                    {t('userDashboard.propertyRequests.noPropertyRequestsYet')}
                   </Title>
                   <Text type="secondary" style={{ marginBottom: 24 }}>
-                    Start your property search by submitting a request from the homepage.
+                    {t('userDashboard.propertyRequests.startPropertySearch')}
                   </Text>
                   <Button
                     type="primary"
@@ -3947,7 +3947,7 @@ const UserDashboard: React.FC = () => {
                     style={{ borderRadius: 6, fontWeight: '500' }}
                     onClick={() => window.location.href = '/'}
                   >
-                    Submit New Request
+                    {t('userDashboard.propertyRequests.submitNewRequest')}
                   </Button>
                 </Card>
               )}
