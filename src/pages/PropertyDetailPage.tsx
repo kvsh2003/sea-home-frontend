@@ -325,14 +325,29 @@ const PropertyDetailPage: React.FC = () => {
     
     // Try to use Google Maps URL if available
     if (apartment.googleMapsUrl) {
+      console.log('🗺️ Processing Google Maps URL:', apartment.googleMapsUrl);
+      
       // Convert Google Maps URL to embed format
       let embedUrl = apartment.googleMapsUrl;
-      if (embedUrl.includes('/maps?')) {
-        embedUrl = embedUrl.replace('/maps?', '/maps/embed?');
-      } else if (!embedUrl.includes('/embed')) {
-        embedUrl = embedUrl + '&output=embed';
+      
+      // Handle different Google Maps URL formats
+      if (embedUrl.includes('maps.google.com/maps?')) {
+        // Standard Google Maps URL
+        embedUrl = embedUrl.replace('maps.google.com/maps?', 'maps.google.com/maps/embed?');
+      } else if (embedUrl.includes('google.com/maps/')) {
+        // Google Maps URL without query parameters
+        embedUrl = embedUrl.replace('google.com/maps/', 'google.com/maps/embed/');
+      } else if (embedUrl.includes('maps.google.com/')) {
+        // Other Google Maps formats
+        embedUrl = embedUrl.replace('maps.google.com/', 'maps.google.com/embed/');
       }
-      console.log('✅ Using Google Maps URL for map:', embedUrl);
+      
+      // Ensure output=embed parameter is present
+      if (!embedUrl.includes('output=embed')) {
+        embedUrl += (embedUrl.includes('?') ? '&' : '?') + 'output=embed';
+      }
+      
+      console.log('✅ Converted Google Maps URL to embed format:', embedUrl);
       return embedUrl;
     }
     

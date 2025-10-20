@@ -463,7 +463,8 @@ const PropertyListingPage: React.FC = () => {
   agentId: propertyValues.agentId,
   agentName: propertyValues.agentName,
   contactEmail: propertyValues.contactEmail,
-  contactPhone: propertyValues.contactPhone
+  contactPhone: propertyValues.contactPhone,
+  googleMapsUrl: propertyValues.googleMapsUrl
       };
       
       // Send apartment data to API
