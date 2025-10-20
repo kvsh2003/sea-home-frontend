@@ -5347,40 +5347,41 @@ const UserDashboard: React.FC = () => {
                         <div style={{ textAlign: 'center' }}>
                           <Avatar
                             size={120}
-                            src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=200"
-                            style={{ marginBottom: 16 }}
-                          />
-                          <Title level={4} style={{ margin: 0 }}>John Doe</Title>
-                          <Text type="secondary">Premium Member</Text>
+                            style={{ marginBottom: 16, backgroundColor: '#1890ff', fontSize: 48 }}
+                          >
+                            {user?.name?.charAt(0).toUpperCase() || 'U'}
+                          </Avatar>
+                          <Title level={4} style={{ margin: 0 }}>{user?.name || 'User'}</Title>
+                          <Text type="secondary">{user?.role === 'premium' ? t('userDashboard.profile.premiumMember') : t('userDashboard.profile.standardMember')}</Text>
                         </div>
                       </Col>
                       <Col xs={24} sm={16}>
                         <Row gutter={[16, 16]}>
                           <Col xs={24} sm={12}>
                             <Statistic
-                              title="Properties"
+                              title={t('userDashboard.profile.properties')}
                               value={properties.length}
                               valueStyle={{ color: '#1890ff' }}
                             />
                           </Col>
                           <Col xs={24} sm={12}>
                             <Statistic
-                              title="Bookings"
+                              title={t('userDashboard.profile.bookings')}
                               value={bookings.length}
                               valueStyle={{ color: '#52c41a' }}
                             />
                           </Col>
                           <Col xs={24} sm={12}>
                             <Statistic
-                              title="Member Since"
-                              value="2023"
+                              title={t('userDashboard.profile.memberSince')}
+                              value={user?.createdAt ? new Date(user.createdAt).getFullYear() : new Date().getFullYear()}
                               valueStyle={{ color: '#722ed1' }}
                             />
                           </Col>
                           <Col xs={24} sm={12}>
                             <Statistic
-                              title="Rating"
-                              value={4.8}
+                              title={t('userDashboard.profile.rating')}
+                              value={user?.rating || 5.0}
                               suffix="/5"
                               valueStyle={{ color: '#faad14' }}
                             />
@@ -5396,50 +5397,50 @@ const UserDashboard: React.FC = () => {
               <Row gutter={[16, 16]}>
                 <Col xs={24} lg={16}>
                   <Card
-                    title="Personal Information"
+                    title={t('userDashboard.profile.personalInformation')}
                     style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     extra={
                       <Button
                         icon={<EditOutlined />}
                         style={{ borderRadius: 6, fontWeight: '500' }}
                       >
-                        Edit Profile
+                        {t('userDashboard.profile.editProfile')}
                       </Button>
                     }
                   >
                     <Row gutter={[16, 16]}>
                       <Col xs={24} sm={12}>
                         <div style={{ marginBottom: 16 }}>
-                          <Text strong>Full Name</Text>
+                          <Text strong>{t('userDashboard.profile.fullName')}</Text>
                           <br />
-                          <Text>John Michael Doe</Text>
+                          <Text>{user?.name || t('userDashboard.profile.notProvided')}</Text>
                         </div>
                         <div style={{ marginBottom: 16 }}>
-                          <Text strong>Email</Text>
+                          <Text strong>{t('userDashboard.profile.email')}</Text>
                           <br />
-                          <Text>john.doe@email.com</Text>
+                          <Text>{user?.email || t('userDashboard.profile.notProvided')}</Text>
                         </div>
                         <div style={{ marginBottom: 16 }}>
-                          <Text strong>Phone</Text>
+                          <Text strong>{t('userDashboard.profile.phone')}</Text>
                           <br />
-                          <Text>+1 (555) 123-4567</Text>
+                          <Text>{user?.phone || t('userDashboard.profile.notProvided')}</Text>
                         </div>
                       </Col>
                       <Col xs={24} sm={12}>
                         <div style={{ marginBottom: 16 }}>
-                          <Text strong>Date of Birth</Text>
+                          <Text strong>{t('userDashboard.profile.dateOfBirth')}</Text>
                           <br />
-                          <Text>March 15, 1985</Text>
+                          <Text>{user?.dateOfBirth ? dayjs(user.dateOfBirth).format('MMMM DD, YYYY') : t('userDashboard.profile.notProvided')}</Text>
                         </div>
                         <div style={{ marginBottom: 16 }}>
-                          <Text strong>Address</Text>
+                          <Text strong>{t('userDashboard.profile.address')}</Text>
                           <br />
-                          <Text>123 Main Street, Apt 4B<br />New York, NY 10001</Text>
+                          <Text>{user?.address || t('userDashboard.profile.notProvided')}</Text>
                         </div>
                         <div style={{ marginBottom: 16 }}>
-                          <Text strong>Emergency Contact</Text>
+                          <Text strong>{t('userDashboard.profile.emergencyContact')}</Text>
                           <br />
-                          <Text>Jane Doe (Spouse)<br />+1 (555) 987-6543</Text>
+                          <Text>{user?.emergencyContact || t('userDashboard.profile.notProvided')}</Text>
                         </div>
                       </Col>
                     </Row>
@@ -5449,7 +5450,7 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} lg={8}>
                   <Space direction="vertical" style={{ width: '100%' }} size="middle">
                     <Card
-                      title="Account Settings"
+                      title={t('userDashboard.profile.accountSettings')}
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <Space direction="vertical" style={{ width: '100%' }} size="middle">
@@ -5457,39 +5458,39 @@ const UserDashboard: React.FC = () => {
                           icon={<LockOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          Change Password
+                          {t('userDashboard.profile.changePassword')}
                         </Button>
                         <Button
                           icon={<SafetyOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          Two-Factor Auth
+                          {t('userDashboard.profile.twoFactorAuth')}
                         </Button>
                         <Button
                           icon={<BellOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          Notification Settings
+                          {t('userDashboard.profile.notificationSettings')}
                         </Button>
                         <Button
                           icon={<GlobalOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          Privacy Settings
+                          {t('userDashboard.profile.privacySettings')}
                         </Button>
                       </Space>
                     </Card>
 
                     <Card
-                      title="Account Activity"
+                      title={t('userDashboard.profile.accountActivity')}
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <List
                         size="small"
                         dataSource={[
-                          { action: 'Login', time: '2 hours ago', device: 'Desktop' },
-                          { action: 'Payment', time: '1 day ago', device: 'Mobile' },
-                          { action: 'Profile Update', time: '3 days ago', device: 'Desktop' }
+                          { action: t('userDashboard.profile.login'), time: `2 ${t('userDashboard.profile.hoursAgo')}`, device: t('userDashboard.profile.desktop') },
+                          { action: t('userDashboard.profile.payment'), time: `1 ${t('userDashboard.profile.daysAgo')}`, device: t('userDashboard.profile.mobile') },
+                          { action: t('userDashboard.profile.profileUpdate'), time: `3 ${t('userDashboard.profile.daysAgo')}`, device: t('userDashboard.profile.desktop') }
                         ]}
                         renderItem={(activity) => (
                           <List.Item>
@@ -5507,7 +5508,7 @@ const UserDashboard: React.FC = () => {
                     </Card>
 
                     <Card
-                      title="Support"
+                      title={t('userDashboard.profile.support')}
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <Space direction="vertical" style={{ width: '100%' }} size="middle">
@@ -5515,19 +5516,19 @@ const UserDashboard: React.FC = () => {
                           icon={<QuestionOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          Help Center
+                          {t('userDashboard.profile.helpCenter')}
                         </Button>
                         <Button
                           icon={<MessageOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          Contact Support
+                          {t('userDashboard.profile.contactSupport')}
                         </Button>
                         <Button
                           icon={<FileTextOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          Terms of Service
+                          {t('userDashboard.profile.termsOfService')}
                         </Button>
                       </Space>
                     </Card>
