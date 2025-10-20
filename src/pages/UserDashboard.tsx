@@ -4837,32 +4837,32 @@ const UserDashboard: React.FC = () => {
               <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
                 <Col xs={24} sm={12} md={8}>
                   <Search
-                    placeholder="Search documents..."
+                    placeholder={t('userDashboard.documents.searchPlaceholder')}
                     style={{ borderRadius: 6 }}
                   />
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder="Filter by type"
+                    placeholder={t('userDashboard.documents.filterByType')}
                     style={{ width: '100%', borderRadius: 6 }}
                   >
-                    <Option value="all">All Types</Option>
-                    <Option value="lease">Lease</Option>
-                    <Option value="receipt">Receipt</Option>
-                    <Option value="invoice">Invoice</Option>
-                    <Option value="contract">Contract</Option>
-                    <Option value="other">Other</Option>
+                    <Option value="all">{t('userDashboard.documents.allTypes')}</Option>
+                    <Option value="lease">{t('userDashboard.documents.lease')}</Option>
+                    <Option value="receipt">{t('userDashboard.documents.receipt')}</Option>
+                    <Option value="invoice">{t('userDashboard.documents.invoice')}</Option>
+                    <Option value="contract">{t('userDashboard.documents.contract')}</Option>
+                    <Option value="other">{t('userDashboard.documents.other')}</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder="Filter by status"
+                    placeholder={t('userDashboard.documents.filterByStatus')}
                     style={{ width: '100%', borderRadius: 6 }}
                   >
-                    <Option value="all">All Status</Option>
-                    <Option value="active">Active</Option>
-                    <Option value="expired">Expired</Option>
-                    <Option value="pending">Pending</Option>
+                    <Option value="all">{t('userDashboard.documents.allStatus')}</Option>
+                    <Option value="active">{t('userDashboard.documents.active')}</Option>
+                    <Option value="expired">{t('userDashboard.documents.expired')}</Option>
+                    <Option value="pending">{t('userDashboard.documents.pending')}</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={8}>
@@ -4872,13 +4872,13 @@ const UserDashboard: React.FC = () => {
                       type="primary"
                       style={{ borderRadius: 6, fontWeight: '500' }}
                     >
-                      Upload Document
+                      {t('userDashboard.documents.uploadDocument')}
                     </Button>
                     <Button
                       icon={<DownloadOutlined />}
                       style={{ borderRadius: 6, fontWeight: '500' }}
                     >
-                      Download All
+                      {t('userDashboard.documents.downloadAll')}
                     </Button>
                   </Space>
                 </Col>
@@ -4888,19 +4888,19 @@ const UserDashboard: React.FC = () => {
               <Row gutter={[16, 16]}>
                 <Col xs={24} lg={16}>
                   <Card
-                    title="My Documents"
+                    title={t('userDashboard.documents.myDocuments')}
                     style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     extra={
                       <Space>
-                        <Text type="secondary">Total: {documents.length} documents</Text>
-                        <Text type="secondary">Active: {documents.filter(d => d.status === 'active').length}</Text>
+                        <Text type="secondary">{t('userDashboard.documents.total')}: {documents.length} {t('userDashboard.documents.documents')}</Text>
+                        <Text type="secondary">{t('userDashboard.documents.active')}: {documents.filter(d => d.status === 'active').length}</Text>
                       </Space>
                     }
                   >
                     <Table
                       columns={[
                         {
-                          title: 'Document',
+                          title: t('userDashboard.documents.document'),
                           dataIndex: 'name',
                           key: 'name',
                           render: (text: string, record: Document) => (
@@ -4916,14 +4916,14 @@ const UserDashboard: React.FC = () => {
                                 <Text strong>{text}</Text>
                                 <br />
                                 <Text type="secondary" style={{ fontSize: 12 }}>
-                                  Size: {record.size}
+                                  {t('userDashboard.documents.size')}: {record.size}
                                 </Text>
                               </div>
                             </div>
                           )
                         },
                         {
-                          title: 'Type',
+                          title: t('userDashboard.documents.type'),
                           dataIndex: 'type',
                           key: 'type',
                           render: (type: string) => (
@@ -4937,12 +4937,12 @@ const UserDashboard: React.FC = () => {
                               }
                               style={{ borderRadius: 4 }}
                             >
-                              {type.charAt(0).toUpperCase() + type.slice(1)}
+                              {t(`userDashboard.documents.${type}`)}
                             </Tag>
                           )
                         },
                         {
-                          title: 'Status',
+                          title: t('userDashboard.documents.status'),
                           dataIndex: 'status',
                           key: 'status',
                           render: (status: string) => (
@@ -4954,12 +4954,12 @@ const UserDashboard: React.FC = () => {
                               }
                               style={{ borderRadius: 4 }}
                             >
-                              {status.charAt(0).toUpperCase() + status.slice(1)}
+                              {t(`userDashboard.documents.${status}`)}
                             </Tag>
                           )
                         },
                         {
-                          title: 'Uploaded',
+                          title: t('userDashboard.documents.uploaded'),
                           dataIndex: 'uploadedAt',
                           key: 'uploadedAt',
                           render: (date: string) => (
@@ -4967,7 +4967,7 @@ const UserDashboard: React.FC = () => {
                           )
                         },
                         {
-                          title: 'Actions',
+                          title: t('userDashboard.documents.actions'),
                           key: 'actions',
                           render: (_, record: Document) => (
                             <Space size="small">
@@ -4976,22 +4976,22 @@ const UserDashboard: React.FC = () => {
                                 icon={<EyeOutlined />}
                                 style={{ borderRadius: 4 }}
                               >
-                                View
+                                {t('userDashboard.documents.view')}
                               </Button>
                               <Button
                                 size="small"
                                 icon={<DownloadOutlined />}
                                 style={{ borderRadius: 4 }}
                               >
-                                Download
+                                {t('userDashboard.documents.download')}
                               </Button>
                               <Dropdown
                                 menu={{
                                   items: [
-                                    { key: 'preview', label: 'Preview', icon: <EyeOutlined /> },
-                                    { key: 'share', label: 'Share', icon: <ShareAltOutlined /> },
-                                    { key: 'edit', label: 'Edit', icon: <EditOutlined /> },
-                                    { key: 'delete', label: 'Delete', icon: <DeleteOutlined />, danger: true }
+                                    { key: 'preview', label: t('userDashboard.documents.preview'), icon: <EyeOutlined /> },
+                                    { key: 'share', label: t('userDashboard.documents.share'), icon: <ShareAltOutlined /> },
+                                    { key: 'edit', label: t('userDashboard.documents.edit'), icon: <EditOutlined /> },
+                                    { key: 'delete', label: t('userDashboard.documents.delete'), icon: <DeleteOutlined />, danger: true }
                                   ]
                                 }}
                               >
@@ -5007,8 +5007,9 @@ const UserDashboard: React.FC = () => {
                         pageSize: 10,
                         showSizeChanger: true,
                         showQuickJumper: true,
-                        showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} documents`,
+                        showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} ${t('userDashboard.documents.documents')}`,
                       }}
+                      locale={{ emptyText: t('userDashboard.documents.noData') }}
                     />
                   </Card>
                 </Col>
@@ -5016,22 +5017,22 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} lg={8}>
                   <Space direction="vertical" style={{ width: '100%' }} size="middle">
                     <Card
-                      title="Document Overview"
+                      title={t('userDashboard.documents.documentOverview')}
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <Space direction="vertical" style={{ width: '100%' }} size="middle">
                         <Statistic
-                          title="Total Documents"
+                          title={t('userDashboard.documents.totalDocuments')}
                           value={documents.length}
                           valueStyle={{ color: '#1890ff' }}
                         />
                         <Statistic
-                          title="Active Documents"
+                          title={t('userDashboard.documents.activeDocuments')}
                           value={documents.filter(d => d.status === 'active').length}
                           valueStyle={{ color: '#52c41a' }}
                         />
                         <Statistic
-                          title="Expired Documents"
+                          title={t('userDashboard.documents.expiredDocuments')}
                           value={documents.filter(d => d.status === 'expired').length}
                           valueStyle={{ color: '#ff4d4f' }}
                         />
@@ -5039,7 +5040,7 @@ const UserDashboard: React.FC = () => {
                     </Card>
 
                     <Card
-                      title="Quick Actions"
+                      title={t('userDashboard.documents.quickActions')}
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <Space direction="vertical" style={{ width: '100%' }} size="middle">
@@ -5048,25 +5049,25 @@ const UserDashboard: React.FC = () => {
                           type="primary"
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          Upload New
+                          {t('userDashboard.documents.uploadNew')}
                         </Button>
                         <Button
                           icon={<FolderOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          Create Folder
+                          {t('userDashboard.documents.createFolder')}
                         </Button>
                         <Button
                           icon={<CloudOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          Cloud Backup
+                          {t('userDashboard.documents.cloudBackup')}
                         </Button>
                       </Space>
                     </Card>
 
                     <Card
-                      title="Recent Uploads"
+                      title={t('userDashboard.documents.recentUploads')}
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <List
@@ -5084,10 +5085,11 @@ const UserDashboard: React.FC = () => {
                               }
                             />
                             <Button size="small" icon={<DownloadOutlined />} style={{ borderRadius: 4 }}>
-                              Download
+                              {t('userDashboard.documents.download')}
                             </Button>
                           </List.Item>
                         )}
+                        locale={{ emptyText: t('userDashboard.documents.noData') }}
                       />
                     </Card>
                   </Space>
