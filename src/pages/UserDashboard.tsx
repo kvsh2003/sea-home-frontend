@@ -2673,7 +2673,7 @@ const UserDashboard: React.FC = () => {
                           label: (
                             <span>
                               <CalendarOutlined />
-                              Visit Requests ({appointments.length})
+                              {t('userDashboard.bookings.visitRequests')} ({appointments.length})
                             </span>
                           ),
                           children: (
@@ -2778,7 +2778,7 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} lg={8}>
                   <Space direction="vertical" style={{ width: '100%' }} size="middle">
                     <Card
-                      title="Booking Calendar"
+                      title={t('userDashboard.bookings.bookingCalendar')}
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <Calendar
@@ -2788,27 +2788,27 @@ const UserDashboard: React.FC = () => {
                     </Card>
 
                     <Card
-                      title="Quick Stats"
+                      title={t('userDashboard.bookings.quickStats')}
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <Space direction="vertical" style={{ width: '100%' }} size="middle">
                         <Statistic
-                          title="Upcoming Bookings"
+                          title={t('userDashboard.bookings.upcomingBookings')}
                           value={bookings.filter(b => b.status === 'upcoming').length}
                           valueStyle={{ color: '#1890ff' }}
                         />
                         <Statistic
-                          title="Active Bookings"
+                          title={t('userDashboard.bookings.activeBookings')}
                           value={bookings.filter(b => b.status === 'active').length}
                           valueStyle={{ color: '#52c41a' }}
                         />
                         <Statistic
-                          title="Pending Visit Requests"
+                          title={t('userDashboard.bookings.pendingVisitRequests')}
                           value={appointments.filter(a => a.status === 'pending').length}
                           valueStyle={{ color: '#faad14' }}
                         />
                         <Statistic
-                          title="Total Spent"
+                          title={t('userDashboard.bookings.totalSpent')}
                           value={bookings.reduce((sum, b) => sum + b.paidAmount, 0)}
                           prefix="$"
                           valueStyle={{ color: '#722ed1' }}
@@ -3077,30 +3077,30 @@ const UserDashboard: React.FC = () => {
               <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
                 <Col xs={24} sm={12} md={8}>
                   <Search
-                    placeholder="Search ChatSpot conversations..."
+                    placeholder={t('userDashboard.chatspot.searchPlaceholder')}
                     style={{ borderRadius: 6 }}
                   />
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder="Filter by role"
+                    placeholder={t('userDashboard.chatspot.filterByRole')}
                     style={{ width: '100%', borderRadius: 6 }}
                   >
-                    <Option value="all">All Roles</Option>
-                    <Option value="admin">Admin</Option>
-                    <Option value="company">Company</Option>
-                    <Option value="user">User</Option>
+                    <Option value="all">{t('userDashboard.chatspot.allRoles')}</Option>
+                    <Option value="admin">{t('userDashboard.chatspot.admin')}</Option>
+                    <Option value="company">{t('userDashboard.chatspot.company')}</Option>
+                    <Option value="user">{t('userDashboard.chatspot.user')}</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder="Filter by status"
+                    placeholder={t('userDashboard.chatspot.filterByStatus')}
                     style={{ width: '100%', borderRadius: 6 }}
                   >
-                    <Option value="all">All Status</Option>
-                    <Option value="online">Online</Option>
-                    <Option value="offline">Offline</Option>
-                    <Option value="away">Away</Option>
+                    <Option value="all">{t('userDashboard.chatspot.allStatus')}</Option>
+                    <Option value="online">{t('userDashboard.chatspot.online')}</Option>
+                    <Option value="offline">{t('userDashboard.chatspot.offline')}</Option>
+                    <Option value="away">{t('userDashboard.chatspot.away')}</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={8}>
@@ -3111,13 +3111,13 @@ const UserDashboard: React.FC = () => {
                       style={{ borderRadius: 6, fontWeight: '500' }}
                       onClick={() => window.location.href = '/ChatSpot'}
                     >
-                      Open ChatSpot
+                      {t('userDashboard.chatspot.openChatSpot')}
                     </Button>
                     <Button
                       icon={<ReloadOutlined />}
                       style={{ borderRadius: 6, fontWeight: '500' }}
                     >
-                      Refresh
+                      {t('userDashboard.chatspot.refresh')}
                     </Button>
                   </Space>
                 </Col>
@@ -3127,11 +3127,11 @@ const UserDashboard: React.FC = () => {
               <Row gutter={[16, 16]}>
                 <Col xs={24} lg={16}>
                   <Card
-                    title="ChatSpot Conversations"
+                    title={t('userDashboard.chatspot.conversations')}
                     style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     extra={
                       <Space>
-                        <Text type="secondary">Real-time messaging with SeaHome team</Text>
+                        <Text type="secondary">{t('userDashboard.chatspot.realTimeMessaging')}</Text>
                         <Badge count={3} style={{ backgroundColor: '#52c41a' }} />
                       </Space>
                     }
@@ -3139,10 +3139,10 @@ const UserDashboard: React.FC = () => {
                     <div style={{ textAlign: 'center', padding: '40px 20px' }}>
                       <MessageOutlined style={{ fontSize: '64px', color: '#d9d9d9', marginBottom: '16px' }} />
                       <Title level={3} style={{ color: '#666', marginBottom: '8px' }}>
-                        Welcome to ChatSpot
+                        {t('userDashboard.chatspot.welcomeTitle')}
                       </Title>
                       <Text type="secondary" style={{ fontSize: '16px', marginBottom: '24px', display: 'block' }}>
-                        Connect with SeaHome admins, companies, and other users in real-time
+                        {t('userDashboard.chatspot.welcomeDesc')}
                       </Text>
                       <Space size="middle">
                         <Button
@@ -3152,7 +3152,7 @@ const UserDashboard: React.FC = () => {
                           onClick={() => window.location.href = '/ChatSpot'}
                           style={{ borderRadius: 6, height: '48px', padding: '0 24px' }}
                         >
-                          Launch ChatSpot
+                          {t('userDashboard.chatspot.launchChatSpot')}
                         </Button>
                         <Button
                           size="large"
@@ -3160,7 +3160,7 @@ const UserDashboard: React.FC = () => {
                           onClick={() => window.location.href = '/ChatSpot'}
                           style={{ borderRadius: 6, height: '48px', padding: '0 24px' }}
                         >
-                          View Profile
+                          {t('userDashboard.chatspot.viewProfile')}
                         </Button>
                       </Space>
                     </div>
