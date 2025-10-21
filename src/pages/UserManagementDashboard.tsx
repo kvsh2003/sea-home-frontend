@@ -69,7 +69,7 @@ interface User {
   _id: string;
   name: string;
   email: string;
-  role: 'user' | 'company' | 'admin' | 'agent';
+  role: 'user' | 'company' | 'admin' | 'agent' | 'furniture_vendor';
   visaType?: string;
   phone?: string;
   isVerified?: boolean;

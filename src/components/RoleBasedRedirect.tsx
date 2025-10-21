@@ -32,6 +32,12 @@ const RoleBasedRedirect: React.FC<RoleBasedRedirectProps> = ({ children }) => {
         return;
       }
       
+      // If furniture vendor user is on user dashboard, redirect to furniture vendor dashboard
+      if (user.role === 'furniture_vendor' && currentPath === '/user-dashboard') {
+        navigate('/furniture-vendor/dashboard', { replace: true });
+        return;
+      }
+      
       // If regular user is on admin routes, redirect to user dashboard
       if (user.role === 'user' && currentPath.startsWith('/admin')) {
         navigate('/user-dashboard', { replace: true });
@@ -41,6 +47,12 @@ const RoleBasedRedirect: React.FC<RoleBasedRedirectProps> = ({ children }) => {
       // If agent user is on admin routes, redirect to agent dashboard
       if (user.role === 'agent' && currentPath.startsWith('/admin')) {
         navigate('/agent-dashboard', { replace: true });
+        return;
+      }
+      
+      // If furniture vendor user is on admin routes, redirect to furniture vendor dashboard
+      if (user.role === 'furniture_vendor' && currentPath.startsWith('/admin')) {
+        navigate('/furniture-vendor/dashboard', { replace: true });
         return;
       }
     }

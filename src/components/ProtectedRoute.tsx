@@ -38,6 +38,11 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
     return <Navigate to="/company-dashboard" replace />;
   }
 
+  // Redirect furniture vendor users to furniture vendor dashboard if they're trying to access user dashboard
+  if (user?.role === 'furniture_vendor' && window.location.pathname === '/user-dashboard') {
+    return <Navigate to="/furniture-vendor/dashboard" replace />;
+  }
+
   return <>{children}</>;
 };
 
