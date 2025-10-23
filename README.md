@@ -1,5 +1,7 @@
 # SeaHome Net - Real Estate Website for Foreigners in Japan
 
+![Build Status](https://github.com/Kaishi-Innovations/seahome-net-frontend/workflows/Build%20Check/badge.svg)
+
 A comprehensive real estate platform built with React, TypeScript, and Ant Design.
 
 ## Features
