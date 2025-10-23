@@ -1,20 +1,20 @@
-import React, { useState, useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
-import { 
-  Layout, 
-  Row, 
-  Col, 
-  Card, 
-  Table, 
-  Button, 
-  Space, 
-  Typography, 
-  Tag, 
-  Input, 
-  Select, 
-  Modal, 
-  Form, 
-  Avatar, 
+import React, { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  Layout,
+  Row,
+  Col,
+  Card,
+  Table,
+  Button,
+  Space,
+  Typography,
+  Tag,
+  Input,
+  Select,
+  Modal,
+  Form,
+  Avatar,
   Switch,
   Badge,
   Tooltip,
@@ -29,11 +29,11 @@ import {
   List,
   Progress,
   Alert,
-  Spin
-} from 'antd';
-import { 
-  UserOutlined, 
-  TeamOutlined, 
+  Spin,
+} from "antd";
+import {
+  UserOutlined,
+  TeamOutlined,
   PlusOutlined,
   SearchOutlined,
   EditOutlined,
@@ -56,9 +56,9 @@ import {
   FilterOutlined,
   ExportOutlined,
   ImportOutlined,
-  ShopOutlined
-} from '@ant-design/icons';
-import userService from '../services/userService';
+  ShopOutlined,
+} from "@ant-design/icons";
+import userService from "../services/userService";
 
 const { Title, Text, Paragraph } = Typography;
 const { Header, Content } = Layout;
@@ -70,7 +70,7 @@ interface User {
   _id: string;
   name: string;
   email: string;
-  role: 'user' | 'company' | 'admin' | 'agent' | 'furniture_vendor';
+  role: "user" | "company" | "admin" | "agent" | "furniture_vendor";
   visaType?: string;
   phone?: string;
   isVerified?: boolean;
@@ -88,7 +88,7 @@ interface UserPreferences {
     sms: boolean;
     push: boolean;
   };
-  theme: 'light' | 'dark';
+  theme: "light" | "dark";
   currency: string;
 }
 
@@ -109,19 +109,19 @@ const UserManagementDashboard: React.FC = () => {
   const [userModalVisible, setUserModalVisible] = useState(false);
   const [userDrawerVisible, setUserDrawerVisible] = useState(false);
   const [bulkSelected, setBulkSelected] = useState<string[]>([]);
-  const [searchText, setSearchText] = useState('');
-  const [roleFilter, setRoleFilter] = useState<string>('all');
-  const [activeTab, setActiveTab] = useState('users');
+  const [searchText, setSearchText] = useState("");
+  const [roleFilter, setRoleFilter] = useState<string>("all");
+  const [activeTab, setActiveTab] = useState("users");
   const [editForm] = Form.useForm();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [analyticsLoading, setAnalyticsLoading] = useState(false);
   const [analyticsData, setAnalyticsData] = useState({
-    monthlyGrowth: [] as Array<{ 
-      month: string; 
-      users: number; 
-      isCurrentMonth: boolean; 
-      isFutureMonth: boolean 
+    monthlyGrowth: [] as Array<{
+      month: string;
+      users: number;
+      isCurrentMonth: boolean;
+      isFutureMonth: boolean;
     }>,
     userActivity: {} as {
       newUsersThisMonth: number;
@@ -130,7 +130,7 @@ const UserManagementDashboard: React.FC = () => {
       avgUsersPerMonth: number;
     },
     topUsers: [] as Array<User & { daysSinceCreated: number }>,
-    recentActivity: [] as User[]
+    recentActivity: [] as User[],
   });
 
   // Handle window resize for responsive design
@@ -143,10 +143,10 @@ const UserManagementDashboard: React.FC = () => {
     checkIsMobile();
 
     // Add event listener
-    window.addEventListener('resize', checkIsMobile);
+    window.addEventListener("resize", checkIsMobile);
 
     // Cleanup
-    return () => window.removeEventListener('resize', checkIsMobile);
+    return () => window.removeEventListener("resize", checkIsMobile);
   }, []);
 
   // No mock data - use real API data only
@@ -160,11 +160,11 @@ const UserManagementDashboard: React.FC = () => {
         if (response.success && response.data) {
           setUsers(response.data);
         } else {
-          console.log('No users found');
+          console.log("No users found");
           setUsers([]);
         }
       } catch (error) {
-        console.error('Error loading users:', error);
+        console.error("Error loading users:", error);
         setUsers([]);
       } finally {
         setLoading(false);
@@ -177,19 +177,31 @@ const UserManagementDashboard: React.FC = () => {
   // User table columns
   const userColumns = [
     {
-      title: t('userManagement.table.user'),
-      key: 'user',
+      title: t("userManagement.table.user"),
+      key: "user",
       render: (record: User) => (
         <Space>
           <Avatar size={isMobile ? 32 : 40} icon={<UserOutlined />} />
           <div>
-            <Text strong style={{ fontSize: isMobile ? '12px' : '14px' }}>{record?.name || 'Unknown'}</Text>
+            <Text strong style={{ fontSize: isMobile ? "12px" : "14px" }}>
+              {record?.name || "Unknown"}
+            </Text>
             <br />
-            <Text type="secondary" style={{ fontSize: isMobile ? '10px' : '12px' }}>{record?.email || 'No email'}</Text>
+            <Text
+              type="secondary"
+              style={{ fontSize: isMobile ? "10px" : "12px" }}
+            >
+              {record?.email || "No email"}
+            </Text>
             {record?.phone && (
               <>
                 <br />
-                <Text type="secondary" style={{ fontSize: isMobile ? '10px' : '12px' }}>{record.phone}</Text>
+                <Text
+                  type="secondary"
+                  style={{ fontSize: isMobile ? "10px" : "12px" }}
+                >
+                  {record.phone}
+                </Text>
               </>
             )}
           </div>
@@ -197,101 +209,179 @@ const UserManagementDashboard: React.FC = () => {
       ),
     },
     {
-      title: t('userManagement.table.role'),
-      dataIndex: 'role',
-      key: 'role',
-      responsive: ['md' as const],
+      title: t("userManagement.table.role"),
+      dataIndex: "role",
+      key: "role",
+      responsive: ["md" as const],
       render: (role: string) => {
         const roleConfig = {
-          admin: { color: 'red', text: t('userManagement.roles.admin'), icon: <KeyOutlined /> },
-          company: { color: 'blue', text: t('userManagement.roles.company'), icon: <TeamOutlined /> },
-          user: { color: 'green', text: t('userManagement.roles.user'), icon: <UserOutlined /> },
-          agent: { color: 'purple', text: t('userManagement.roles.agent'), icon: <SafetyCertificateOutlined /> },
-          furniture_vendor: { color: 'orange', text: t('userManagement.roles.furnitureVendor'), icon: <ShopOutlined /> }
+          admin: {
+            color: "red",
+            text: t("userManagement.roles.admin"),
+            icon: <KeyOutlined />,
+          },
+          company: {
+            color: "blue",
+            text: t("userManagement.roles.company"),
+            icon: <TeamOutlined />,
+          },
+          user: {
+            color: "green",
+            text: t("userManagement.roles.user"),
+            icon: <UserOutlined />,
+          },
+          agent: {
+            color: "purple",
+            text: t("userManagement.roles.agent"),
+            icon: <SafetyCertificateOutlined />,
+          },
+          furniture_vendor: {
+            color: "orange",
+            text: t("userManagement.roles.furnitureVendor"),
+            icon: <ShopOutlined />,
+          },
         };
-        const config = roleConfig[role as keyof typeof roleConfig] || { color: 'default', text: role || t('userManagement.unknown'), icon: <UserOutlined /> };
-        return <Tag color={config.color} icon={config.icon} style={{ fontSize: isMobile ? '10px' : '12px' }}>{config.text}</Tag>;
+        const config = roleConfig[role as keyof typeof roleConfig] || {
+          color: "default",
+          text: role || t("userManagement.unknown"),
+          icon: <UserOutlined />,
+        };
+        return (
+          <Tag
+            color={config.color}
+            icon={config.icon}
+            style={{ fontSize: isMobile ? "10px" : "12px" }}
+          >
+            {config.text}
+          </Tag>
+        );
       },
       filters: [
-        { text: t('userManagement.roles.admin'), value: 'admin' },
-        { text: t('userManagement.roles.company'), value: 'company' },
-        { text: t('userManagement.roles.user'), value: 'user' },
-        { text: t('userManagement.roles.agent'), value: 'agent' },
-        { text: t('userManagement.roles.furnitureVendor'), value: 'furniture_vendor' }
+        { text: t("userManagement.roles.admin"), value: "admin" },
+        { text: t("userManagement.roles.company"), value: "company" },
+        { text: t("userManagement.roles.user"), value: "user" },
+        { text: t("userManagement.roles.agent"), value: "agent" },
+        {
+          text: t("userManagement.roles.furnitureVendor"),
+          value: "furniture_vendor",
+        },
       ],
     },
     {
-      title: t('userManagement.table.verification'),
-      dataIndex: 'isVerified',
-      key: 'isVerified',
-      responsive: ['md' as const],
+      title: t("userManagement.table.verification"),
+      dataIndex: "isVerified",
+      key: "isVerified",
+      responsive: ["md" as const],
       render: (isVerified: boolean) => {
         const statusConfig = {
-          true: { color: 'green', text: t('userManagement.verified'), icon: <SafetyCertificateOutlined /> },
-          false: { color: 'red', text: t('userManagement.unverified'), icon: <ExclamationCircleOutlined /> }
+          true: {
+            color: "green",
+            text: t("userManagement.verified"),
+            icon: <SafetyCertificateOutlined />,
+          },
+          false: {
+            color: "red",
+            text: t("userManagement.unverified"),
+            icon: <ExclamationCircleOutlined />,
+          },
         };
-        const config = statusConfig[String(isVerified) as keyof typeof statusConfig] || { color: 'default', text: t('userManagement.unknown'), icon: <ExclamationCircleOutlined /> };
-        return <Tag color={config.color} icon={config.icon} style={{ fontSize: isMobile ? '10px' : '12px' }}>{config.text}</Tag>;
+        const config = statusConfig[
+          String(isVerified) as keyof typeof statusConfig
+        ] || {
+          color: "default",
+          text: t("userManagement.unknown"),
+          icon: <ExclamationCircleOutlined />,
+        };
+        return (
+          <Tag
+            color={config.color}
+            icon={config.icon}
+            style={{ fontSize: isMobile ? "10px" : "12px" }}
+          >
+            {config.text}
+          </Tag>
+        );
       },
     },
     {
-      title: t('userManagement.table.visaType'),
-      dataIndex: 'visaType',
-      key: 'visaType',
-      responsive: ['lg' as const],
+      title: t("userManagement.table.visaType"),
+      dataIndex: "visaType",
+      key: "visaType",
+      responsive: ["lg" as const],
       render: (visaType: string) => (
-        <Text style={{ fontSize: isMobile ? '10px' : '12px' }}>
-          {visaType || t('userManagement.notSpecified')}
+        <Text style={{ fontSize: isMobile ? "10px" : "12px" }}>
+          {visaType || t("userManagement.notSpecified")}
         </Text>
       ),
     },
     {
-      title: t('userManagement.table.created'),
-      key: 'created',
-      responsive: ['lg' as const],
+      title: t("userManagement.table.created"),
+      key: "created",
+      responsive: ["lg" as const],
       render: (record: User) => (
         <Space direction="vertical" size={0}>
-          <Text style={{ fontSize: isMobile ? '10px' : '12px' }}>
-            {t('userManagement.created')}: {record?.createdAt ? new Date(record.createdAt).toLocaleDateString() : t('userManagement.unknown')}
+          <Text style={{ fontSize: isMobile ? "10px" : "12px" }}>
+            {t("userManagement.created")}:{" "}
+            {record?.createdAt
+              ? new Date(record.createdAt).toLocaleDateString()
+              : t("userManagement.unknown")}
           </Text>
-          <Text style={{ fontSize: isMobile ? '10px' : '12px' }}>
-            {t('userManagement.updated')}: {record?.updatedAt ? new Date(record.updatedAt).toLocaleDateString() : t('userManagement.unknown')}
+          <Text style={{ fontSize: isMobile ? "10px" : "12px" }}>
+            {t("userManagement.updated")}:{" "}
+            {record?.updatedAt
+              ? new Date(record.updatedAt).toLocaleDateString()
+              : t("userManagement.unknown")}
           </Text>
         </Space>
       ),
     },
     {
-      title: t('userManagement.table.actions'),
-      key: 'actions',
+      title: t("userManagement.table.actions"),
+      key: "actions",
       render: (record: User) => (
-        <Space size={isMobile ? 'small' : 'middle'}>
-          <Tooltip title={t('userManagement.actions.viewDetails')}>
-            <Button type="text" icon={<EyeOutlined />} onClick={() => handleViewUser(record)} size={isMobile ? 'small' : 'middle'} />
+        <Space size={isMobile ? "small" : "middle"}>
+          <Tooltip title={t("userManagement.actions.viewDetails")}>
+            <Button
+              type="text"
+              icon={<EyeOutlined />}
+              onClick={() => handleViewUser(record)}
+              size={isMobile ? "small" : "middle"}
+            />
           </Tooltip>
-          <Tooltip title={t('userManagement.actions.editUser')}>
-            <Button type="text" icon={<EditOutlined />} onClick={() => handleEditUser(record)} size={isMobile ? 'small' : 'middle'} />
+          <Tooltip title={t("userManagement.actions.editUser")}>
+            <Button
+              type="text"
+              icon={<EditOutlined />}
+              onClick={() => handleEditUser(record)}
+              size={isMobile ? "small" : "middle"}
+            />
           </Tooltip>
           {!record.isVerified && (
-            <Tooltip title={t('userManagement.actions.verifyUser')}>
-              <Button 
-                type="text" 
-                icon={<SafetyCertificateOutlined />} 
+            <Tooltip title={t("userManagement.actions.verifyUser")}>
+              <Button
+                type="text"
+                icon={<SafetyCertificateOutlined />}
                 onClick={() => handleVerifyUser(record._id)}
-                size={isMobile ? 'small' : 'middle'}
-                style={{ color: '#52c41a' }}
+                size={isMobile ? "small" : "middle"}
+                style={{ color: "#52c41a" }}
               />
             </Tooltip>
           )}
-          <Tooltip title={t('userManagement.actions.deleteUser')}>
+          <Tooltip title={t("userManagement.actions.deleteUser")}>
             <Popconfirm
-              title={t('userManagement.deleteConfirm')}
-              description={t('userManagement.deleteDescription')}
-              okText={t('userManagement.deleteConfirmButton')}
-              cancelText={t('userManagement.cancel')}
+              title={t("userManagement.deleteConfirm")}
+              description={t("userManagement.deleteDescription")}
+              okText={t("userManagement.deleteConfirmButton")}
+              cancelText={t("userManagement.cancel")}
               okType="danger"
               onConfirm={() => handleDeleteUser(record._id)}
             >
-              <Button type="text" icon={<DeleteOutlined />} danger size={isMobile ? 'small' : 'middle'} />
+              <Button
+                type="text"
+                icon={<DeleteOutlined />}
+                danger
+                size={isMobile ? "small" : "middle"}
+              />
             </Popconfirm>
           </Tooltip>
         </Space>
@@ -308,62 +398,75 @@ const UserManagementDashboard: React.FC = () => {
   const handleEditUser = (user: User) => {
     setSelectedUser(user);
     editForm.setFieldsValue({
-      name: user?.name || '',
-      email: user?.email || '',
-      role: user?.role || 'user',
-      phone: user?.phone || '',
-      visaType: user?.visaType || ''
+      name: user?.name || "",
+      email: user?.email || "",
+      role: user?.role || "user",
+      phone: user?.phone || "",
+      visaType: user?.visaType || "",
     });
     setUserModalVisible(true);
   };
 
   const handleUpdateUser = async (values: any) => {
     if (!selectedUser) return;
-    
+
     setIsSubmitting(true);
     try {
       // Check if role is being changed
       const roleChanged = selectedUser.role !== values.role;
-      
+
       let response;
       if (roleChanged) {
         // Use the admin role update endpoint which preserves verification status
-        response = await userService.updateUserRole(selectedUser._id, values.role);
+        response = await userService.updateUserRole(
+          selectedUser._id,
+          values.role
+        );
         if (response.success) {
           // Update the user in the local state with the new role
-          setUsers(users.map(user => 
-            user._id === selectedUser._id ? { 
-              ...user, 
-              role: values.role,
-              isVerified: true // Role change preserves verification
-            } : user
-          ));
-          message.success(`User role updated to ${values.role}. User remains verified.`);
+          setUsers(
+            users.map((user) =>
+              user._id === selectedUser._id
+                ? {
+                    ...user,
+                    role: values.role,
+                    isVerified: true, // Role change preserves verification
+                  }
+                : user
+            )
+          );
+          message.success(
+            `User role updated to ${values.role}. User remains verified.`
+          );
         }
       } else {
         // Use regular user update for other fields
         response = await userService.updateUser(selectedUser._id, values);
         if (response.success) {
           // Update the user in the local state
-          setUsers(users.map(user => 
-            user._id === selectedUser._id ? { ...user, ...values } : user
-          ));
-          message.success('User updated successfully');
+          setUsers(
+            users.map((user) =>
+              user._id === selectedUser._id ? { ...user, ...values } : user
+            )
+          );
+          message.success("User updated successfully");
         }
       }
-      
+
       if (response.success) {
         // Update the user in the local state
-        setUsers(users.map(user => 
-          user._id === selectedUser._id ? { ...user, ...values } : user
-        ));
-        message.success(t('userManagement.messages.updateSuccess'));
+        setUsers(
+          users.map((user) =>
+            user._id === selectedUser._id ? { ...user, ...values } : user
+          )
+        );
+        message.success(t("userManagement.messages.updateSuccess"));
         setUserModalVisible(false);
         editForm.resetFields();
       }
     } catch (error) {
-      console.error('Error updating user:', error);
-      message.error(t('userManagement.messages.updateError'));
+      console.error("Error updating user:", error);
+      message.error(t("userManagement.messages.updateError"));
     } finally {
       setIsSubmitting(false);
     }
@@ -373,12 +476,12 @@ const UserManagementDashboard: React.FC = () => {
     try {
       const response = await userService.permanentlyDeleteUser(id);
       if (response.success) {
-        setUsers(users.filter(user => user._id !== id));
-        message.success(t('userManagement.messages.deleteSuccess'));
+        setUsers(users.filter((user) => user._id !== id));
+        message.success(t("userManagement.messages.deleteSuccess"));
       }
     } catch (error) {
-      console.error('Error deleting user:', error);
-      message.error(t('userManagement.messages.deleteError'));
+      console.error("Error deleting user:", error);
+      message.error(t("userManagement.messages.deleteError"));
     }
   };
 
@@ -387,31 +490,33 @@ const UserManagementDashboard: React.FC = () => {
       const response = await userService.verifyUser(userId);
       if (response.success) {
         // Update the user in the local state
-        setUsers(users.map(user => 
-          user._id === userId ? { ...user, isVerified: true } : user
-        ));
-        message.success(t('userManagement.messages.verifySuccess'));
+        setUsers(
+          users.map((user) =>
+            user._id === userId ? { ...user, isVerified: true } : user
+          )
+        );
+        message.success(t("userManagement.messages.verifySuccess"));
       }
     } catch (error) {
-      console.error('Error verifying user:', error);
-      message.error(t('userManagement.messages.verifyError'));
+      console.error("Error verifying user:", error);
+      message.error(t("userManagement.messages.verifyError"));
     }
   };
 
   const handleBulkDelete = () => {
-    setUsers(users.filter(user => !bulkSelected.includes(user._id)));
+    setUsers(users.filter((user) => !bulkSelected.includes(user._id)));
     setBulkSelected([]);
     message.success(`${bulkSelected.length} users deleted successfully`);
   };
 
   const handleBulkVerify = async () => {
     try {
-      const unverifiedUsers = users.filter(user => 
-        bulkSelected.includes(user._id) && !user.isVerified
+      const unverifiedUsers = users.filter(
+        (user) => bulkSelected.includes(user._id) && !user.isVerified
       );
-      
+
       if (unverifiedUsers.length === 0) {
-        message.warning('No unverified users selected');
+        message.warning("No unverified users selected");
         return;
       }
 
@@ -421,51 +526,54 @@ const UserManagementDashboard: React.FC = () => {
       }
 
       // Update local state
-      setUsers(users.map(user => 
-        bulkSelected.includes(user._id) && !user.isVerified 
-          ? { ...user, isVerified: true } 
-          : user
-      ));
+      setUsers(
+        users.map((user) =>
+          bulkSelected.includes(user._id) && !user.isVerified
+            ? { ...user, isVerified: true }
+            : user
+        )
+      );
 
       setBulkSelected([]);
       message.success(`${unverifiedUsers.length} users verified successfully`);
     } catch (error) {
-      console.error('Error bulk verifying users:', error);
-      message.error('Failed to verify some users. Please try again.');
+      console.error("Error bulk verifying users:", error);
+      message.error("Failed to verify some users. Please try again.");
     }
   };
 
   const handleImportUsers = () => {
-    message.info('Import functionality would be implemented here');
+    message.info("Import functionality would be implemented here");
   };
 
   const handleExportUsers = () => {
-    message.info('Export functionality would be implemented here');
+    message.info("Export functionality would be implemented here");
   };
 
-  const filteredUsers = users.filter(user => {
-    const matchesSearch = user.name.toLowerCase().includes(searchText.toLowerCase()) ||
-                         user.email.toLowerCase().includes(searchText.toLowerCase());
-    const matchesRole = roleFilter === 'all' || user.role === roleFilter;
+  const filteredUsers = users.filter((user) => {
+    const matchesSearch =
+      user.name.toLowerCase().includes(searchText.toLowerCase()) ||
+      user.email.toLowerCase().includes(searchText.toLowerCase());
+    const matchesRole = roleFilter === "all" || user.role === roleFilter;
     return matchesSearch && matchesRole;
   });
 
   const getRoleStats = () => {
     const stats = {
-      admin: users?.filter(u => u.role === 'admin')?.length || 0,
-      company: users?.filter(u => u.role === 'company')?.length || 0,
-      user: users?.filter(u => u.role === 'user')?.length || 0,
-      agent: users?.filter(u => u.role === 'agent')?.length || 0,
-      total: users?.length || 0
+      admin: users?.filter((u) => u.role === "admin")?.length || 0,
+      company: users?.filter((u) => u.role === "company")?.length || 0,
+      user: users?.filter((u) => u.role === "user")?.length || 0,
+      agent: users?.filter((u) => u.role === "agent")?.length || 0,
+      total: users?.length || 0,
     };
     return stats;
   };
 
   const getVerificationStats = () => {
     const stats = {
-      verified: users?.filter(u => u.isVerified === true)?.length || 0,
-      unverified: users?.filter(u => u.isVerified === false)?.length || 0,
-      total: users?.length || 0
+      verified: users?.filter((u) => u.isVerified === true)?.length || 0,
+      unverified: users?.filter((u) => u.isVerified === false)?.length || 0,
+      total: users?.length || 0,
     };
     return stats;
   };
@@ -475,61 +583,82 @@ const UserManagementDashboard: React.FC = () => {
     const now = new Date();
     const currentMonth = now.getMonth();
     const currentYear = now.getFullYear();
-    
+
     // Calculate monthly growth starting from current month (website launch month)
     const monthlyGrowth = [];
     for (let i = 0; i <= 5; i++) {
       const month = new Date(currentYear, currentMonth + i, 1);
-      const monthUsers = users.filter(user => {
+      const monthUsers = users.filter((user) => {
         const userDate = new Date(user.createdAt);
-        return userDate.getMonth() === month.getMonth() && 
-               userDate.getFullYear() === month.getFullYear();
+        return (
+          userDate.getMonth() === month.getMonth() &&
+          userDate.getFullYear() === month.getFullYear()
+        );
       }).length;
-      
+
       monthlyGrowth.push({
-        month: month.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
+        month: month.toLocaleDateString("en-US", {
+          month: "short",
+          year: "numeric",
+        }),
         users: monthUsers,
         isCurrentMonth: i === 0,
-        isFutureMonth: i > 0
+        isFutureMonth: i > 0,
       });
     }
 
     // Calculate user activity
     const userActivity = {
-      newUsersThisMonth: users.filter(user => {
+      newUsersThisMonth: users.filter((user) => {
         const userDate = new Date(user.createdAt);
-        return userDate.getMonth() === currentMonth && 
-               userDate.getFullYear() === currentYear;
+        return (
+          userDate.getMonth() === currentMonth &&
+          userDate.getFullYear() === currentYear
+        );
       }).length,
-      activeUsers: users.filter(user => {
+      activeUsers: users.filter((user) => {
         const lastActive = new Date(user.updatedAt);
-        const daysSinceActive = (now.getTime() - lastActive.getTime()) / (1000 * 60 * 60 * 24);
+        const daysSinceActive =
+          (now.getTime() - lastActive.getTime()) / (1000 * 60 * 60 * 24);
         return daysSinceActive <= 30;
       }).length,
-      verificationRate: users.length > 0 ? 
-        Math.round((users.filter(u => u.isVerified).length / users.length) * 100) : 0,
-      avgUsersPerMonth: Math.round(users.length / 1) // Current month average (website just launched)
+      verificationRate:
+        users.length > 0
+          ? Math.round(
+              (users.filter((u) => u.isVerified).length / users.length) * 100
+            )
+          : 0,
+      avgUsersPerMonth: Math.round(users.length / 1), // Current month average (website just launched)
     };
 
     // Get top users by creation date (most recent)
     const topUsers = users
-      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+      .sort(
+        (a, b) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      )
       .slice(0, 5)
-      .map(user => ({
+      .map((user) => ({
         ...user,
-        daysSinceCreated: Math.floor((now.getTime() - new Date(user.createdAt).getTime()) / (1000 * 60 * 60 * 24))
+        daysSinceCreated: Math.floor(
+          (now.getTime() - new Date(user.createdAt).getTime()) /
+            (1000 * 60 * 60 * 24)
+        ),
       }));
 
     // Recent activity (last 10 users)
     const recentActivity = users
-      .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
+      .sort(
+        (a, b) =>
+          new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+      )
       .slice(0, 10);
 
     setAnalyticsData({
       monthlyGrowth,
       userActivity,
       topUsers,
-      recentActivity
+      recentActivity,
     });
   };
 
@@ -546,8 +675,8 @@ const UserManagementDashboard: React.FC = () => {
   // Simple error boundary to prevent blank page
   if (!users) {
     return (
-      <Layout style={{ minHeight: '100vh', background: '#f0f2f5' }}>
-        <Content style={{ padding: '24px', textAlign: 'center' }}>
+      <Layout style={{ minHeight: "100vh", background: "#f0f2f5" }}>
+        <Content style={{ padding: "24px", textAlign: "center" }}>
           <Card>
             <Title level={3}>Loading User Management Dashboard...</Title>
             <Text>Please wait while we load the user data.</Text>
@@ -557,94 +686,148 @@ const UserManagementDashboard: React.FC = () => {
     );
   }
 
-
-
   return (
-    <Layout className="user-management-dashboard" style={{ minHeight: '100vh', background: '#f0f2f5' }}>
-      <Header style={{ 
-        background: '#fff', 
-        padding: isMobile ? '0 16px' : '0 24px', 
-        boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        height: isMobile ? '56px' : '64px'
-      }}>
-        <Title level={isMobile ? 4 : 3} style={{ margin: 0, color: '#1890ff' }}>
-          {t('userManagement.title')}
+    <Layout
+      className="user-management-dashboard"
+      style={{ minHeight: "100vh", background: "#f0f2f5" }}
+    >
+      <Header
+        style={{
+          background: "#fff",
+          padding: isMobile ? "0 16px" : "0 24px",
+          boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          height: isMobile ? "56px" : "64px",
+        }}
+      >
+        <Title level={isMobile ? 4 : 3} style={{ margin: 0, color: "#1890ff" }}>
+          {t("userManagement.title")}
         </Title>
-        <Space size={isMobile ? 'small' : 'middle'}>
-          <Button icon={<ReloadOutlined />} size={isMobile ? 'small' : 'middle'}>{t('userManagement.refresh')}</Button>
-          <Button type="primary" icon={<UserAddOutlined />} size={isMobile ? 'small' : 'middle'}>
-            {isMobile ? t('userManagement.addUser') : t('userManagement.addNewUser')}
+        <Space size={isMobile ? "small" : "middle"}>
+          <Button
+            icon={<ReloadOutlined />}
+            size={isMobile ? "small" : "middle"}
+          >
+            {t("userManagement.refresh")}
+          </Button>
+          <Button
+            type="primary"
+            icon={<UserAddOutlined />}
+            size={isMobile ? "small" : "middle"}
+          >
+            {isMobile
+              ? t("userManagement.addUser")
+              : t("userManagement.addNewUser")}
           </Button>
         </Space>
       </Header>
 
-      <Content style={{ margin: isMobile ? '16px' : '24px', padding: 0 }}>
-        <Tabs 
-          activeKey={activeTab} 
-          onChange={setActiveTab} 
-          size={isMobile ? 'small' : 'large'}
+      <Content style={{ margin: isMobile ? "16px" : "24px", padding: 0 }}>
+        <Tabs
+          activeKey={activeTab}
+          onChange={setActiveTab}
+          size={isMobile ? "small" : "large"}
           items={[
             {
-              key: 'users',
-              label: <span><TeamOutlined />{t('userManagement.tabs.users')}</span>,
+              key: "users",
+              label: (
+                <span>
+                  <TeamOutlined />
+                  {t("userManagement.tabs.users")}
+                </span>
+              ),
               children: (
                 <Card>
                   {/* Filters and Actions */}
-                  <Row gutter={[16, 16]} style={{ marginBottom: isMobile ? 16 : 24 }}>
+                  <Row
+                    gutter={[16, 16]}
+                    style={{ marginBottom: isMobile ? 16 : 24 }}
+                  >
                     <Col xs={24} sm={12} md={8}>
                       <Input
-                        placeholder={t('userManagement.searchUsers')}
+                        placeholder={t("userManagement.searchUsers")}
                         prefix={<SearchOutlined />}
                         value={searchText}
                         onChange={(e) => setSearchText(e.target.value)}
-                        size={isMobile ? 'middle' : 'large'}
+                        size={isMobile ? "middle" : "large"}
                       />
                     </Col>
                     <Col xs={24} sm={12} md={4}>
                       <Select
-                        placeholder={t('userManagement.filterByRole')}
+                        placeholder={t("userManagement.filterByRole")}
                         value={roleFilter}
                         onChange={setRoleFilter}
-                        style={{ width: '100%' }}
-                        size={isMobile ? 'middle' : 'large'}
+                        style={{ width: "100%" }}
+                        size={isMobile ? "middle" : "large"}
                       >
-                        <Option value="all">{t('userManagement.allRoles')}</Option>
-                        <Option value="admin">{t('userManagement.roles.admin')}</Option>
-                        <Option value="company">{t('userManagement.roles.company')}</Option>
-                        <Option value="user">{t('userManagement.roles.user')}</Option>
-                        <Option value="agent">{t('userManagement.roles.agent')}</Option>
-                        <Option value="furniture_vendor">{t('userManagement.roles.furnitureVendor')}</Option>
+                        <Option value="all">
+                          {t("userManagement.allRoles")}
+                        </Option>
+                        <Option value="admin">
+                          {t("userManagement.roles.admin")}
+                        </Option>
+                        <Option value="company">
+                          {t("userManagement.roles.company")}
+                        </Option>
+                        <Option value="user">
+                          {t("userManagement.roles.user")}
+                        </Option>
+                        <Option value="agent">
+                          {t("userManagement.roles.agent")}
+                        </Option>
+                        <Option value="furniture_vendor">
+                          {t("userManagement.roles.furnitureVendor")}
+                        </Option>
                       </Select>
                     </Col>
 
                     <Col xs={24} sm={12} md={8}>
-                      <Space direction={isMobile ? 'vertical' : 'horizontal'} style={{ width: '100%' }}>
-                        <Button icon={<ImportOutlined />} onClick={handleImportUsers} size={isMobile ? 'middle' : 'large'} style={isMobile ? { width: '100%' } : {}}>
-                          {t('userManagement.import')}
+                      <Space
+                        direction={isMobile ? "vertical" : "horizontal"}
+                        style={{ width: "100%" }}
+                      >
+                        <Button
+                          icon={<ImportOutlined />}
+                          onClick={handleImportUsers}
+                          size={isMobile ? "middle" : "large"}
+                          style={isMobile ? { width: "100%" } : {}}
+                        >
+                          {t("userManagement.import")}
                         </Button>
-                        <Button icon={<ExportOutlined />} onClick={handleExportUsers} size={isMobile ? 'middle' : 'large'} style={isMobile ? { width: '100%' } : {}}>
-                          {t('userManagement.export')}
+                        <Button
+                          icon={<ExportOutlined />}
+                          onClick={handleExportUsers}
+                          size={isMobile ? "middle" : "large"}
+                          style={isMobile ? { width: "100%" } : {}}
+                        >
+                          {t("userManagement.export")}
                         </Button>
                         {bulkSelected.length > 0 && (
                           <>
-                            <Button 
-                              icon={<SafetyCertificateOutlined />} 
+                            <Button
+                              icon={<SafetyCertificateOutlined />}
                               onClick={handleBulkVerify}
-                              size={isMobile ? 'middle' : 'large'} 
-                              style={isMobile ? { width: '100%' } : {}}
+                              size={isMobile ? "middle" : "large"}
+                              style={isMobile ? { width: "100%" } : {}}
                               type="primary"
                             >
-                              {t('userManagement.verifySelected')}
+                              {t("userManagement.verifySelected")}
                             </Button>
                             <Popconfirm
-                              title={t('userManagement.deleteSelectedConfirm', { count: bulkSelected.length })}
+                              title={t("userManagement.deleteSelectedConfirm", {
+                                count: bulkSelected.length,
+                              })}
                               onConfirm={handleBulkDelete}
                             >
-                              <Button danger icon={<DeleteOutlined />} size={isMobile ? 'middle' : 'large'} style={isMobile ? { width: '100%' } : {}}>
-                                {t('userManagement.deleteSelected')}
+                              <Button
+                                danger
+                                icon={<DeleteOutlined />}
+                                size={isMobile ? "middle" : "large"}
+                                style={isMobile ? { width: "100%" } : {}}
+                              >
+                                {t("userManagement.deleteSelected")}
                               </Button>
                             </Popconfirm>
                           </>
@@ -654,48 +837,81 @@ const UserManagementDashboard: React.FC = () => {
                   </Row>
 
                   {/* User Statistics */}
-                  <Row gutter={[16, 16]} style={{ marginBottom: isMobile ? 16 : 24 }}>
+                  <Row
+                    gutter={[16, 16]}
+                    style={{ marginBottom: isMobile ? 16 : 24 }}
+                  >
                     <Col xs={12} sm={6}>
                       <Card size="small">
                         <Statistic
-                          title={isMobile ? t('userManagement.stats.total') : t('userManagement.stats.totalUsers')}
+                          title={
+                            isMobile
+                              ? t("userManagement.stats.total")
+                              : t("userManagement.stats.totalUsers")
+                          }
                           value={roleStats.total}
                           prefix={<TeamOutlined />}
-                          valueStyle={{ fontSize: isMobile ? '16px' : '24px' }}
+                          valueStyle={{ fontSize: isMobile ? "16px" : "24px" }}
                         />
                       </Card>
                     </Col>
                     <Col xs={12} sm={6}>
                       <Card size="small">
                         <Statistic
-                          title={isMobile ? t('userManagement.stats.verified') : t('userManagement.stats.verifiedUsers')}
+                          title={
+                            isMobile
+                              ? t("userManagement.stats.verified")
+                              : t("userManagement.stats.verifiedUsers")
+                          }
                           value={verificationStats.verified}
-                          valueStyle={{ color: '#52c41a', fontSize: isMobile ? '16px' : '24px' }}
+                          valueStyle={{
+                            color: "#52c41a",
+                            fontSize: isMobile ? "16px" : "24px",
+                          }}
                         />
                       </Card>
                     </Col>
                     <Col xs={12} sm={6}>
                       <Card size="small">
                         <Statistic
-                          title={isMobile ? t('userManagement.stats.unverified') : t('userManagement.stats.unverifiedUsers')}
+                          title={
+                            isMobile
+                              ? t("userManagement.stats.unverified")
+                              : t("userManagement.stats.unverifiedUsers")
+                          }
                           value={verificationStats.unverified}
-                          valueStyle={{ color: '#faad14', fontSize: isMobile ? '16px' : '24px' }}
+                          valueStyle={{
+                            color: "#faad14",
+                            fontSize: isMobile ? "16px" : "24px",
+                          }}
                         />
                       </Card>
                     </Col>
                   </Row>
 
                   {/* Role Distribution */}
-                  <Row gutter={[16, 16]} style={{ marginBottom: isMobile ? 16 : 24 }}>
+                  <Row
+                    gutter={[16, 16]}
+                    style={{ marginBottom: isMobile ? 16 : 24 }}
+                  >
                     <Col xs={6} sm={6}>
                       <Card size="small">
                         <Statistic
                           title="Admins"
                           value={roleStats.admin}
-                          valueStyle={{ color: '#ff4d4f', fontSize: isMobile ? '16px' : '24px' }}
+                          valueStyle={{
+                            color: "#ff4d4f",
+                            fontSize: isMobile ? "16px" : "24px",
+                          }}
                         />
-                        <Progress 
-                          percent={roleStats.total > 0 ? Math.round((roleStats.admin / roleStats.total) * 100) : 0} 
+                        <Progress
+                          percent={
+                            roleStats.total > 0
+                              ? Math.round(
+                                  (roleStats.admin / roleStats.total) * 100
+                                )
+                              : 0
+                          }
                           strokeColor="#ff4d4f"
                           showInfo={false}
                           size="small"
@@ -707,10 +923,19 @@ const UserManagementDashboard: React.FC = () => {
                         <Statistic
                           title="Companies"
                           value={roleStats.company}
-                          valueStyle={{ color: '#1890ff', fontSize: isMobile ? '16px' : '24px' }}
+                          valueStyle={{
+                            color: "#1890ff",
+                            fontSize: isMobile ? "16px" : "24px",
+                          }}
                         />
-                        <Progress 
-                          percent={roleStats.total > 0 ? Math.round((roleStats.company / roleStats.total) * 100) : 0} 
+                        <Progress
+                          percent={
+                            roleStats.total > 0
+                              ? Math.round(
+                                  (roleStats.company / roleStats.total) * 100
+                                )
+                              : 0
+                          }
                           strokeColor="#1890ff"
                           showInfo={false}
                           size="small"
@@ -722,10 +947,19 @@ const UserManagementDashboard: React.FC = () => {
                         <Statistic
                           title="Users"
                           value={roleStats.user}
-                          valueStyle={{ color: '#52c41a', fontSize: isMobile ? '16px' : '24px' }}
+                          valueStyle={{
+                            color: "#52c41a",
+                            fontSize: isMobile ? "16px" : "24px",
+                          }}
                         />
-                        <Progress 
-                          percent={roleStats.total > 0 ? Math.round((roleStats.user / roleStats.total) * 100) : 0} 
+                        <Progress
+                          percent={
+                            roleStats.total > 0
+                              ? Math.round(
+                                  (roleStats.user / roleStats.total) * 100
+                                )
+                              : 0
+                          }
                           strokeColor="#52c41a"
                           showInfo={false}
                           size="small"
@@ -737,10 +971,19 @@ const UserManagementDashboard: React.FC = () => {
                         <Statistic
                           title="Agents"
                           value={roleStats.agent}
-                          valueStyle={{ color: '#722ed1', fontSize: isMobile ? '16px' : '24px' }}
+                          valueStyle={{
+                            color: "#722ed1",
+                            fontSize: isMobile ? "16px" : "24px",
+                          }}
                         />
-                        <Progress 
-                          percent={roleStats.total > 0 ? Math.round((roleStats.agent / roleStats.total) * 100) : 0} 
+                        <Progress
+                          percent={
+                            roleStats.total > 0
+                              ? Math.round(
+                                  (roleStats.agent / roleStats.total) * 100
+                                )
+                              : 0
+                          }
                           strokeColor="#722ed1"
                           showInfo={false}
                           size="small"
@@ -757,22 +1000,29 @@ const UserManagementDashboard: React.FC = () => {
                     loading={loading}
                     rowSelection={{
                       selectedRowKeys: bulkSelected,
-                      onChange: (selectedRowKeys) => setBulkSelected(selectedRowKeys as string[]),
+                      onChange: (selectedRowKeys) =>
+                        setBulkSelected(selectedRowKeys as string[]),
                     }}
                     pagination={{
                       pageSize: isMobile ? 5 : 10,
                       showSizeChanger: !isMobile,
                       showQuickJumper: !isMobile,
-                      showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} users`,
-                      size: isMobile ? 'small' : 'default',
+                      showTotal: (total, range) =>
+                        `${range[0]}-${range[1]} of ${total} users`,
+                      size: isMobile ? "small" : "default",
                     }}
                   />
                 </Card>
-              )
+              ),
             },
             {
-              key: 'agent-approvals',
-              label: <span><SafetyCertificateOutlined />{t('userManagement.tabs.agentApprovals')}</span>,
+              key: "agent-approvals",
+              label: (
+                <span>
+                  <SafetyCertificateOutlined />
+                  {t("userManagement.tabs.agentApprovals")}
+                </span>
+              ),
               children: (
                 <Card>
                   <Alert
@@ -782,15 +1032,22 @@ const UserManagementDashboard: React.FC = () => {
                     showIcon
                     style={{ marginBottom: 24 }}
                   />
-                  
+
                   {/* Agent Approval Statistics */}
                   <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
                     <Col xs={12} sm={6}>
                       <Card size="small">
                         <Statistic
                           title="Pending Agents"
-                          value={users?.filter(u => u.role === 'agent' && !u.isVerified)?.length || 0}
-                          valueStyle={{ color: '#faad14', fontSize: isMobile ? '16px' : '24px' }}
+                          value={
+                            users?.filter(
+                              (u) => u.role === "agent" && !u.isVerified
+                            )?.length || 0
+                          }
+                          valueStyle={{
+                            color: "#faad14",
+                            fontSize: isMobile ? "16px" : "24px",
+                          }}
                           prefix={<ClockCircleOutlined />}
                         />
                       </Card>
@@ -799,8 +1056,15 @@ const UserManagementDashboard: React.FC = () => {
                       <Card size="small">
                         <Statistic
                           title="Approved Agents"
-                          value={users?.filter(u => u.role === 'agent' && u.isVerified)?.length || 0}
-                          valueStyle={{ color: '#52c41a', fontSize: isMobile ? '16px' : '24px' }}
+                          value={
+                            users?.filter(
+                              (u) => u.role === "agent" && u.isVerified
+                            )?.length || 0
+                          }
+                          valueStyle={{
+                            color: "#52c41a",
+                            fontSize: isMobile ? "16px" : "24px",
+                          }}
                           prefix={<CheckCircleOutlined />}
                         />
                       </Card>
@@ -809,8 +1073,14 @@ const UserManagementDashboard: React.FC = () => {
                       <Card size="small">
                         <Statistic
                           title="Total Agents"
-                          value={users?.filter(u => u.role === 'agent')?.length || 0}
-                          valueStyle={{ color: '#1890ff', fontSize: isMobile ? '16px' : '24px' }}
+                          value={
+                            users?.filter((u) => u.role === "agent")?.length ||
+                            0
+                          }
+                          valueStyle={{
+                            color: "#1890ff",
+                            fontSize: isMobile ? "16px" : "24px",
+                          }}
                           prefix={<TeamOutlined />}
                         />
                       </Card>
@@ -819,11 +1089,23 @@ const UserManagementDashboard: React.FC = () => {
                       <Card size="small">
                         <Statistic
                           title="Approval Rate"
-                          value={users?.filter(u => u.role === 'agent')?.length > 0 ? 
-                            Math.round(((users?.filter(u => u.role === 'agent' && u.isVerified)?.length || 0) / 
-                            (users?.filter(u => u.role === 'agent')?.length || 1)) * 100) : 0}
+                          value={
+                            users?.filter((u) => u.role === "agent")?.length > 0
+                              ? Math.round(
+                                  ((users?.filter(
+                                    (u) => u.role === "agent" && u.isVerified
+                                  )?.length || 0) /
+                                    (users?.filter((u) => u.role === "agent")
+                                      ?.length || 1)) *
+                                    100
+                                )
+                              : 0
+                          }
                           suffix="%"
-                          valueStyle={{ color: '#722ed1', fontSize: isMobile ? '16px' : '24px' }}
+                          valueStyle={{
+                            color: "#722ed1",
+                            fontSize: isMobile ? "16px" : "24px",
+                          }}
                           prefix={<BarChartOutlined />}
                         />
                       </Card>
@@ -831,57 +1113,82 @@ const UserManagementDashboard: React.FC = () => {
                   </Row>
 
                   {/* Pending Agents Table */}
-                  <Card title="Pending Agent Approvals" extra={
-                    <Space>
-                      <Button 
-                        icon={<SafetyCertificateOutlined />} 
-                        type="primary"
-                        onClick={() => {
-                          const pendingAgents = users?.filter(u => u.role === 'agent' && !u.isVerified) || [];
-                          if (pendingAgents.length > 0) {
-                            handleBulkVerify();
-                          } else {
-                            message.info('No pending agents to approve');
+                  <Card
+                    title="Pending Agent Approvals"
+                    extra={
+                      <Space>
+                        <Button
+                          icon={<SafetyCertificateOutlined />}
+                          type="primary"
+                          onClick={() => {
+                            const pendingAgents =
+                              users?.filter(
+                                (u) => u.role === "agent" && !u.isVerified
+                              ) || [];
+                            if (pendingAgents.length > 0) {
+                              handleBulkVerify();
+                            } else {
+                              message.info("No pending agents to approve");
+                            }
+                          }}
+                          disabled={
+                            users?.filter(
+                              (u) => u.role === "agent" && !u.isVerified
+                            )?.length === 0
                           }
-                        }}
-                        disabled={users?.filter(u => u.role === 'agent' && !u.isVerified)?.length === 0}
-                      >
-                        Approve All Pending
-                      </Button>
-                    </Space>
-                  }>
+                        >
+                          Approve All Pending
+                        </Button>
+                      </Space>
+                    }
+                  >
                     <Table
-                      dataSource={users?.filter(u => u.role === 'agent' && !u.isVerified) || []}
+                      dataSource={
+                        users?.filter(
+                          (u) => u.role === "agent" && !u.isVerified
+                        ) || []
+                      }
                       columns={[
                         {
-                          title: 'Agent',
-                          key: 'agent',
+                          title: "Agent",
+                          key: "agent",
                           render: (_, record) => (
                             <Space>
                               <Avatar icon={<UserOutlined />} />
                               <div>
-                                <div><Text strong>{record.name}</Text></div>
-                                <div><Text type="secondary">{record.email}</Text></div>
-                                {record.agentId && <div><Text type="secondary">ID: {record.agentId}</Text></div>}
+                                <div>
+                                  <Text strong>{record.name}</Text>
+                                </div>
+                                <div>
+                                  <Text type="secondary">{record.email}</Text>
+                                </div>
+                                {record.agentId && (
+                                  <div>
+                                    <Text type="secondary">
+                                      ID: {record.agentId}
+                                    </Text>
+                                  </div>
+                                )}
                               </div>
                             </Space>
                           ),
                         },
                         {
-                          title: 'Phone',
-                          dataIndex: 'phone',
-                          key: 'phone',
-                          render: (phone) => phone || <Text type="secondary">Not provided</Text>,
+                          title: "Phone",
+                          dataIndex: "phone",
+                          key: "phone",
+                          render: (phone) =>
+                            phone || <Text type="secondary">Not provided</Text>,
                         },
                         {
-                          title: 'Registration Date',
-                          dataIndex: 'createdAt',
-                          key: 'createdAt',
+                          title: "Registration Date",
+                          dataIndex: "createdAt",
+                          key: "createdAt",
                           render: (date) => new Date(date).toLocaleDateString(),
                         },
                         {
-                          title: 'Status',
-                          key: 'status',
+                          title: "Status",
+                          key: "status",
                           render: (_, record) => (
                             <Tag color="orange" icon={<ClockCircleOutlined />}>
                               Pending Approval
@@ -889,19 +1196,19 @@ const UserManagementDashboard: React.FC = () => {
                           ),
                         },
                         {
-                          title: 'Actions',
-                          key: 'actions',
+                          title: "Actions",
+                          key: "actions",
                           render: (_, record) => (
                             <Space>
-                              <Button 
-                                type="primary" 
+                              <Button
+                                type="primary"
                                 size="small"
                                 icon={<CheckCircleOutlined />}
                                 onClick={() => handleVerifyUser(record._id)}
                               >
                                 Approve
                               </Button>
-                              <Button 
+                              <Button
                                 size="small"
                                 icon={<EyeOutlined />}
                                 onClick={() => handleViewUser(record)}
@@ -916,8 +1223,9 @@ const UserManagementDashboard: React.FC = () => {
                         pageSize: isMobile ? 5 : 10,
                         showSizeChanger: !isMobile,
                         showQuickJumper: !isMobile,
-                        showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} pending agents`,
-                        size: isMobile ? 'small' : 'default',
+                        showTotal: (total, range) =>
+                          `${range[0]}-${range[1]} of ${total} pending agents`,
+                        size: isMobile ? "small" : "default",
                       }}
                     />
                   </Card>
@@ -925,37 +1233,52 @@ const UserManagementDashboard: React.FC = () => {
                   {/* Approved Agents Table */}
                   <Card title="Approved Agents" style={{ marginTop: 24 }}>
                     <Table
-                      dataSource={users?.filter(u => u.role === 'agent' && u.isVerified) || []}
+                      dataSource={
+                        users?.filter(
+                          (u) => u.role === "agent" && u.isVerified
+                        ) || []
+                      }
                       columns={[
                         {
-                          title: 'Agent',
-                          key: 'agent',
+                          title: "Agent",
+                          key: "agent",
                           render: (_, record) => (
                             <Space>
                               <Avatar icon={<UserOutlined />} />
                               <div>
-                                <div><Text strong>{record.name}</Text></div>
-                                <div><Text type="secondary">{record.email}</Text></div>
-                                {record.agentId && <div><Text type="secondary">ID: {record.agentId}</Text></div>}
+                                <div>
+                                  <Text strong>{record.name}</Text>
+                                </div>
+                                <div>
+                                  <Text type="secondary">{record.email}</Text>
+                                </div>
+                                {record.agentId && (
+                                  <div>
+                                    <Text type="secondary">
+                                      ID: {record.agentId}
+                                    </Text>
+                                  </div>
+                                )}
                               </div>
                             </Space>
                           ),
                         },
                         {
-                          title: 'Phone',
-                          dataIndex: 'phone',
-                          key: 'phone',
-                          render: (phone) => phone || <Text type="secondary">Not provided</Text>,
+                          title: "Phone",
+                          dataIndex: "phone",
+                          key: "phone",
+                          render: (phone) =>
+                            phone || <Text type="secondary">Not provided</Text>,
                         },
                         {
-                          title: 'Approval Date',
-                          dataIndex: 'updatedAt',
-                          key: 'updatedAt',
+                          title: "Approval Date",
+                          dataIndex: "updatedAt",
+                          key: "updatedAt",
                           render: (date) => new Date(date).toLocaleDateString(),
                         },
                         {
-                          title: 'Status',
-                          key: 'status',
+                          title: "Status",
+                          key: "status",
                           render: (_, record) => (
                             <Tag color="green" icon={<CheckCircleOutlined />}>
                               Approved
@@ -963,11 +1286,11 @@ const UserManagementDashboard: React.FC = () => {
                           ),
                         },
                         {
-                          title: 'Actions',
-                          key: 'actions',
+                          title: "Actions",
+                          key: "actions",
                           render: (_, record) => (
                             <Space>
-                              <Button 
+                              <Button
                                 size="small"
                                 icon={<EyeOutlined />}
                                 onClick={() => handleViewUser(record)}
@@ -982,65 +1305,140 @@ const UserManagementDashboard: React.FC = () => {
                         pageSize: isMobile ? 5 : 10,
                         showSizeChanger: !isMobile,
                         showQuickJumper: !isMobile,
-                        showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} approved agents`,
-                        size: isMobile ? 'small' : 'default',
+                        showTotal: (total, range) =>
+                          `${range[0]}-${range[1]} of ${total} approved agents`,
+                        size: isMobile ? "small" : "default",
                       }}
                     />
                   </Card>
                 </Card>
-              )
+              ),
             },
             {
-              key: 'analytics',
-              label: <span><BarChartOutlined />{t('userManagement.tabs.analytics')}</span>,
+              key: "analytics",
+              label: (
+                <span>
+                  <BarChartOutlined />
+                  {t("userManagement.tabs.analytics")}
+                </span>
+              ),
               children: (
                 <Spin spinning={analyticsLoading}>
                   <Row gutter={[24, 24]}>
                     {/* Real-time Statistics */}
                     <Col xs={24} lg={16}>
-                      <Card title="📊 Real-time User Analytics" extra={
-                        <Button icon={<ReloadOutlined />} size="small" onClick={calculateAnalytics}>
-                          Refresh
-                        </Button>
-                      }>
+                      <Card
+                        title="📊 Real-time User Analytics"
+                        extra={
+                          <Button
+                            icon={<ReloadOutlined />}
+                            size="small"
+                            onClick={calculateAnalytics}
+                          >
+                            Refresh
+                          </Button>
+                        }
+                      >
                         <Row gutter={[16, 16]}>
                           <Col xs={12} sm={6}>
-                            <Card size="small" style={{ background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', color: 'white' }}>
+                            <Card
+                              size="small"
+                              style={{
+                                background:
+                                  "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
+                                color: "white",
+                              }}
+                            >
                               <Statistic
-                                title={<span style={{ color: 'white' }}>New Users (This Month)</span>}
-                                value={analyticsData.userActivity.newUsersThisMonth}
-                                valueStyle={{ color: 'white', fontSize: isMobile ? '18px' : '24px' }}
+                                title={
+                                  <span style={{ color: "white" }}>
+                                    New Users (This Month)
+                                  </span>
+                                }
+                                value={
+                                  analyticsData.userActivity.newUsersThisMonth
+                                }
+                                valueStyle={{
+                                  color: "white",
+                                  fontSize: isMobile ? "18px" : "24px",
+                                }}
                                 prefix={<UserAddOutlined />}
                               />
                             </Card>
                           </Col>
                           <Col xs={12} sm={6}>
-                            <Card size="small" style={{ background: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)', color: 'white' }}>
+                            <Card
+                              size="small"
+                              style={{
+                                background:
+                                  "linear-gradient(135deg, #f093fb 0%, #f5576c 100%)",
+                                color: "white",
+                              }}
+                            >
                               <Statistic
-                                title={<span style={{ color: 'white' }}>Active Users</span>}
+                                title={
+                                  <span style={{ color: "white" }}>
+                                    Active Users
+                                  </span>
+                                }
                                 value={analyticsData.userActivity.activeUsers}
-                                valueStyle={{ color: 'white', fontSize: isMobile ? '18px' : '24px' }}
+                                valueStyle={{
+                                  color: "white",
+                                  fontSize: isMobile ? "18px" : "24px",
+                                }}
                                 prefix={<TeamOutlined />}
                               />
                             </Card>
                           </Col>
                           <Col xs={12} sm={6}>
-                            <Card size="small" style={{ background: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)', color: 'white' }}>
+                            <Card
+                              size="small"
+                              style={{
+                                background:
+                                  "linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)",
+                                color: "white",
+                              }}
+                            >
                               <Statistic
-                                title={<span style={{ color: 'white' }}>Verification Rate</span>}
-                                value={analyticsData.userActivity.verificationRate}
+                                title={
+                                  <span style={{ color: "white" }}>
+                                    Verification Rate
+                                  </span>
+                                }
+                                value={
+                                  analyticsData.userActivity.verificationRate
+                                }
                                 suffix="%"
-                                valueStyle={{ color: 'white', fontSize: isMobile ? '18px' : '24px' }}
+                                valueStyle={{
+                                  color: "white",
+                                  fontSize: isMobile ? "18px" : "24px",
+                                }}
                                 prefix={<SafetyCertificateOutlined />}
                               />
                             </Card>
                           </Col>
                           <Col xs={12} sm={6}>
-                            <Card size="small" style={{ background: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)', color: 'white' }}>
+                            <Card
+                              size="small"
+                              style={{
+                                background:
+                                  "linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)",
+                                color: "white",
+                              }}
+                            >
                               <Statistic
-                                title={<span style={{ color: 'white' }}>Avg/Month</span>}
-                                value={analyticsData.userActivity.avgUsersPerMonth}
-                                valueStyle={{ color: 'white', fontSize: isMobile ? '18px' : '24px' }}
+                                title={
+                                  <span style={{ color: "white" }}>
+                                    Avg/Month
+                                  </span>
+                                }
+                                value={
+                                  analyticsData.userActivity.avgUsersPerMonth
+                                }
+                                valueStyle={{
+                                  color: "white",
+                                  fontSize: isMobile ? "18px" : "24px",
+                                }}
                                 prefix={<BarChartOutlined />}
                               />
                             </Card>
@@ -1051,41 +1449,81 @@ const UserManagementDashboard: React.FC = () => {
 
                     {/* User Growth Chart */}
                     <Col xs={24} lg={8}>
-                      <Card title="📈 User Growth (Starting This Month)" extra={
-                        <Tag color="green">Website Launch</Tag>
-                      }>
+                      <Card
+                        title="📈 User Growth (Starting This Month)"
+                        extra={<Tag color="green">Website Launch</Tag>}
+                      >
                         <div style={{ height: 200 }}>
                           {analyticsData.monthlyGrowth.length > 0 ? (
                             <div>
-                              {analyticsData.monthlyGrowth.map((item, index) => (
-                                <div key={index} style={{ marginBottom: 8 }}>
-                                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                                      <Text strong>{item.month}</Text>
-                                      {item.isCurrentMonth && <Tag color="green">Current</Tag>}
-                                      {item.isFutureMonth && <Tag color="orange">Future</Tag>}
+                              {analyticsData.monthlyGrowth.map(
+                                (item, index) => (
+                                  <div key={index} style={{ marginBottom: 8 }}>
+                                    <div
+                                      style={{
+                                        display: "flex",
+                                        justifyContent: "space-between",
+                                        marginBottom: 4,
+                                      }}
+                                    >
+                                      <div
+                                        style={{
+                                          display: "flex",
+                                          alignItems: "center",
+                                          gap: 4,
+                                        }}
+                                      >
+                                        <Text strong>{item.month}</Text>
+                                        {item.isCurrentMonth && (
+                                          <Tag color="green">Current</Tag>
+                                        )}
+                                        {item.isFutureMonth && (
+                                          <Tag color="orange">Future</Tag>
+                                        )}
+                                      </div>
+                                      <Text>{item.users} users</Text>
                                     </div>
-                                    <Text>{item.users} users</Text>
+                                    <Progress
+                                      percent={Math.round(
+                                        (item.users /
+                                          Math.max(
+                                            ...analyticsData.monthlyGrowth.map(
+                                              (m) => m.users
+                                            )
+                                          )) *
+                                          100
+                                      )}
+                                      strokeColor={
+                                        item.isCurrentMonth
+                                          ? "#52c41a"
+                                          : item.isFutureMonth
+                                          ? "#faad14"
+                                          : "#1890ff"
+                                      }
+                                      showInfo={false}
+                                      size="small"
+                                    />
+                                    {item.isFutureMonth && (
+                                      <Text
+                                        type="secondary"
+                                        style={{ fontSize: "10px" }}
+                                      >
+                                        Projected growth
+                                      </Text>
+                                    )}
                                   </div>
-                                  <Progress 
-                                    percent={Math.round((item.users / Math.max(...analyticsData.monthlyGrowth.map(m => m.users))) * 100)} 
-                                    strokeColor={
-                                      item.isCurrentMonth ? '#52c41a' : 
-                                      item.isFutureMonth ? '#faad14' : '#1890ff'
-                                    }
-                                    showInfo={false}
-                                    size="small"
-                                  />
-                                  {item.isFutureMonth && (
-                                    <Text type="secondary" style={{ fontSize: '10px' }}>
-                                      Projected growth
-                                    </Text>
-                                  )}
-                                </div>
-                              ))}
+                                )
+                              )}
                             </div>
                           ) : (
-                            <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            <div
+                              style={{
+                                height: "100%",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                              }}
+                            >
                               <Text type="secondary">No data available</Text>
                             </div>
                           )}
@@ -1095,27 +1533,58 @@ const UserManagementDashboard: React.FC = () => {
 
                     {/* Recent Users */}
                     <Col xs={24} lg={12}>
-                      <Card title="🆕 Recent Users" extra={
-                        <Button type="link" size="small">View All</Button>
-                      }>
+                      <Card
+                        title="🆕 Recent Users"
+                        extra={
+                          <Button type="link" size="small">
+                            View All
+                          </Button>
+                        }
+                      >
                         <List
                           dataSource={analyticsData.topUsers}
                           renderItem={(user) => (
                             <List.Item>
                               <List.Item.Meta
-                                avatar={<Avatar icon={<UserOutlined />} style={{ backgroundColor: user.isVerified ? '#52c41a' : '#faad14' }} />}
+                                avatar={
+                                  <Avatar
+                                    icon={<UserOutlined />}
+                                    style={{
+                                      backgroundColor: user.isVerified
+                                        ? "#52c41a"
+                                        : "#faad14",
+                                    }}
+                                  />
+                                }
                                 title={
-                                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                  <div
+                                    style={{
+                                      display: "flex",
+                                      justifyContent: "space-between",
+                                      alignItems: "center",
+                                    }}
+                                  >
                                     <span>{user.name}</span>
-                                    <Tag color={user.role === 'admin' ? 'red' : user.role === 'company' ? 'blue' : 'green'}>
-                                      {user.role?.toUpperCase() || 'USER'}
+                                    <Tag
+                                      color={
+                                        user.role === "admin"
+                                          ? "red"
+                                          : user.role === "company"
+                                          ? "blue"
+                                          : "green"
+                                      }
+                                    >
+                                      {user.role?.toUpperCase() || "USER"}
                                     </Tag>
                                   </div>
                                 }
                                 description={
                                   <div>
                                     <div>{user.email}</div>
-                                    <Text type="secondary" style={{ fontSize: '12px' }}>
+                                    <Text
+                                      type="secondary"
+                                      style={{ fontSize: "12px" }}
+                                    >
                                       Joined {user.daysSinceCreated} days ago
                                     </Text>
                                   </div>
@@ -1129,44 +1598,75 @@ const UserManagementDashboard: React.FC = () => {
 
                     {/* User Activity Timeline */}
                     <Col xs={24} lg={12}>
-                      <Card title="⏰ Recent Activity" extra={
-                        <Button type="link" size="small">View All</Button>
-                      }>
+                      <Card
+                        title="⏰ Recent Activity"
+                        extra={
+                          <Button type="link" size="small">
+                            View All
+                          </Button>
+                        }
+                      >
                         <Timeline>
-                          {analyticsData.recentActivity.slice(0, 5).map((user, index) => (
-                            <Timeline.Item 
-                              key={user._id}
-                              color={user.isVerified ? 'green' : 'orange'}
-                              dot={user.role === 'admin' ? <UserOutlined style={{ color: '#ff4d4f' }} /> : <UserOutlined />}
-                            >
-                              <div>
-                                <Text strong>{user.name}</Text>
-                                <br />
-                                <Text type="secondary" style={{ fontSize: '12px' }}>
-                                  {user.role} • {new Date(user.updatedAt).toLocaleDateString()}
-                                </Text>
-                              </div>
-                            </Timeline.Item>
-                          ))}
+                          {analyticsData.recentActivity
+                            .slice(0, 5)
+                            .map((user, index) => (
+                              <Timeline.Item
+                                key={user._id}
+                                color={user.isVerified ? "green" : "orange"}
+                                dot={
+                                  user.role === "admin" ? (
+                                    <UserOutlined
+                                      style={{ color: "#ff4d4f" }}
+                                    />
+                                  ) : (
+                                    <UserOutlined />
+                                  )
+                                }
+                              >
+                                <div>
+                                  <Text strong>{user.name}</Text>
+                                  <br />
+                                  <Text
+                                    type="secondary"
+                                    style={{ fontSize: "12px" }}
+                                  >
+                                    {user.role} •{" "}
+                                    {new Date(
+                                      user.updatedAt
+                                    ).toLocaleDateString()}
+                                  </Text>
+                                </div>
+                              </Timeline.Item>
+                            ))}
                         </Timeline>
                       </Card>
                     </Col>
 
                     {/* Role Distribution */}
                     <Col xs={24}>
-                      <Card title="👥 Role Distribution" extra={
-                        <Space>
-                          <Tag color="red">Admin: {roleStats.admin}</Tag>
-                          <Tag color="blue">Company: {roleStats.company}</Tag>
-                          <Tag color="green">User: {roleStats.user}</Tag>
-                        </Space>
-                      }>
+                      <Card
+                        title="👥 Role Distribution"
+                        extra={
+                          <Space>
+                            <Tag color="red">Admin: {roleStats.admin}</Tag>
+                            <Tag color="blue">Company: {roleStats.company}</Tag>
+                            <Tag color="green">User: {roleStats.user}</Tag>
+                          </Space>
+                        }
+                      >
                         <Row gutter={[16, 16]}>
                           <Col xs={8}>
-                            <Card size="small" style={{ textAlign: 'center' }}>
-                              <Progress 
-                                type="circle" 
-                                percent={roleStats.total > 0 ? Math.round((roleStats.admin / roleStats.total) * 100) : 0}
+                            <Card size="small" style={{ textAlign: "center" }}>
+                              <Progress
+                                type="circle"
+                                percent={
+                                  roleStats.total > 0
+                                    ? Math.round(
+                                        (roleStats.admin / roleStats.total) *
+                                          100
+                                      )
+                                    : 0
+                                }
                                 strokeColor="#ff4d4f"
                                 format={() => roleStats.admin}
                               />
@@ -1176,10 +1676,17 @@ const UserManagementDashboard: React.FC = () => {
                             </Card>
                           </Col>
                           <Col xs={8}>
-                            <Card size="small" style={{ textAlign: 'center' }}>
-                              <Progress 
-                                type="circle" 
-                                percent={roleStats.total > 0 ? Math.round((roleStats.company / roleStats.total) * 100) : 0}
+                            <Card size="small" style={{ textAlign: "center" }}>
+                              <Progress
+                                type="circle"
+                                percent={
+                                  roleStats.total > 0
+                                    ? Math.round(
+                                        (roleStats.company / roleStats.total) *
+                                          100
+                                      )
+                                    : 0
+                                }
                                 strokeColor="#1890ff"
                                 format={() => roleStats.company}
                               />
@@ -1189,10 +1696,16 @@ const UserManagementDashboard: React.FC = () => {
                             </Card>
                           </Col>
                           <Col xs={8}>
-                            <Card size="small" style={{ textAlign: 'center' }}>
-                              <Progress 
-                                type="circle" 
-                                percent={roleStats.total > 0 ? Math.round((roleStats.user / roleStats.total) * 100) : 0}
+                            <Card size="small" style={{ textAlign: "center" }}>
+                              <Progress
+                                type="circle"
+                                percent={
+                                  roleStats.total > 0
+                                    ? Math.round(
+                                        (roleStats.user / roleStats.total) * 100
+                                      )
+                                    : 0
+                                }
                                 strokeColor="#52c41a"
                                 format={() => roleStats.user}
                               />
@@ -1206,8 +1719,8 @@ const UserManagementDashboard: React.FC = () => {
                     </Col>
                   </Row>
                 </Spin>
-              )
-            }
+              ),
+            },
           ]}
         />
 
@@ -1220,15 +1733,18 @@ const UserManagementDashboard: React.FC = () => {
             editForm.resetFields();
           }}
           footer={[
-            <Button key="cancel" onClick={() => {
-              setUserModalVisible(false);
-              editForm.resetFields();
-            }}>
+            <Button
+              key="cancel"
+              onClick={() => {
+                setUserModalVisible(false);
+                editForm.resetFields();
+              }}
+            >
               Cancel
             </Button>,
-            <Button 
-              key="submit" 
-              type="primary" 
+            <Button
+              key="submit"
+              type="primary"
               loading={isSubmitting}
               onClick={() => editForm.submit()}
             >
@@ -1238,38 +1754,38 @@ const UserManagementDashboard: React.FC = () => {
           width={800}
         >
           {selectedUser && (
-            <Form 
-              form={editForm}
-              layout="vertical"
-              onFinish={handleUpdateUser}
-            >
+            <Form form={editForm} layout="vertical" onFinish={handleUpdateUser}>
               <Row gutter={[16, 16]}>
                 <Col span={12}>
-                  <Form.Item 
-                    label="Name" 
+                  <Form.Item
+                    label="Name"
                     name="name"
-                    rules={[{ required: true, message: 'Please enter user name' }]}
-                  >
-                    <Input />
-                  </Form.Item>
-                </Col>
-                <Col span={12}>
-                  <Form.Item 
-                    label="Email" 
-                    name="email"
                     rules={[
-                      { required: true, message: 'Please enter email' },
-                      { type: 'email', message: 'Please enter a valid email' }
+                      { required: true, message: "Please enter user name" },
                     ]}
                   >
                     <Input />
                   </Form.Item>
                 </Col>
                 <Col span={12}>
-                  <Form.Item 
-                    label="Role" 
+                  <Form.Item
+                    label="Email"
+                    name="email"
+                    rules={[
+                      { required: true, message: "Please enter email" },
+                      { type: "email", message: "Please enter a valid email" },
+                    ]}
+                  >
+                    <Input />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item
+                    label="Role"
                     name="role"
-                    rules={[{ required: true, message: 'Please select a role' }]}
+                    rules={[
+                      { required: true, message: "Please select a role" },
+                    ]}
                   >
                     <Select>
                       <Option value="admin">Admin</Option>
@@ -1292,9 +1808,11 @@ const UserManagementDashboard: React.FC = () => {
                 </Col>
                 <Col span={12}>
                   <Form.Item label="Verification Status">
-                    <Input 
-                      value={selectedUser.isVerified ? 'Verified' : 'Unverified'} 
-                      disabled 
+                    <Input
+                      value={
+                        selectedUser.isVerified ? "Verified" : "Unverified"
+                      }
+                      disabled
                     />
                   </Form.Item>
                 </Col>
@@ -1319,15 +1837,27 @@ const UserManagementDashboard: React.FC = () => {
                     <Avatar size={80} icon={<UserOutlined />} />
                   </Col>
                   <Col span={16}>
-                    <Title level={4}>{selectedUser?.name || 'Unknown'}</Title>
-                    <Text type="secondary">{selectedUser?.email || 'No email'}</Text>
+                    <Title level={4}>{selectedUser?.name || "Unknown"}</Title>
+                    <Text type="secondary">
+                      {selectedUser?.email || "No email"}
+                    </Text>
                     <br />
                     <Space style={{ marginTop: 8 }}>
-                      <Tag color={selectedUser?.role === 'admin' ? 'red' : selectedUser?.role === 'company' ? 'blue' : selectedUser?.role === 'agent' ? 'purple' : 'green'}>
-                        {selectedUser?.role?.toUpperCase() || 'USER'}
+                      <Tag
+                        color={
+                          selectedUser?.role === "admin"
+                            ? "red"
+                            : selectedUser?.role === "company"
+                            ? "blue"
+                            : selectedUser?.role === "agent"
+                            ? "purple"
+                            : "green"
+                        }
+                      >
+                        {selectedUser?.role?.toUpperCase() || "USER"}
                       </Tag>
-                      <Tag color={selectedUser?.isVerified ? 'green' : 'red'}>
-                        {selectedUser?.isVerified ? 'VERIFIED' : 'UNVERIFIED'}
+                      <Tag color={selectedUser?.isVerified ? "green" : "red"}>
+                        {selectedUser?.isVerified ? "VERIFIED" : "UNVERIFIED"}
                       </Tag>
                     </Space>
                   </Col>
@@ -1336,10 +1866,21 @@ const UserManagementDashboard: React.FC = () => {
 
               <Card size="small" style={{ marginBottom: 16 }}>
                 <Title level={5}>Contact Information</Title>
-                <Space direction="vertical" style={{ width: '100%' }}>
-                  <Text><MailOutlined /> {selectedUser?.email || 'No email'}</Text>
-                  {selectedUser?.phone && <Text><PhoneOutlined /> {selectedUser.phone}</Text>}
-                  <Text><CalendarOutlined /> Member since {selectedUser?.createdAt ? new Date(selectedUser.createdAt).toLocaleDateString() : 'Unknown'}</Text>
+                <Space direction="vertical" style={{ width: "100%" }}>
+                  <Text>
+                    <MailOutlined /> {selectedUser?.email || "No email"}
+                  </Text>
+                  {selectedUser?.phone && (
+                    <Text>
+                      <PhoneOutlined /> {selectedUser.phone}
+                    </Text>
+                  )}
+                  <Text>
+                    <CalendarOutlined /> Member since{" "}
+                    {selectedUser?.createdAt
+                      ? new Date(selectedUser.createdAt).toLocaleDateString()
+                      : "Unknown"}
+                  </Text>
                 </Space>
               </Card>
 
@@ -1349,14 +1890,26 @@ const UserManagementDashboard: React.FC = () => {
                   <Col span={12}>
                     <Statistic
                       title="Account Created"
-                      value={selectedUser?.createdAt ? new Date(selectedUser.createdAt).toLocaleDateString() : 'Unknown'}
+                      value={
+                        selectedUser?.createdAt
+                          ? new Date(
+                              selectedUser.createdAt
+                            ).toLocaleDateString()
+                          : "Unknown"
+                      }
                       prefix={<CalendarOutlined />}
                     />
                   </Col>
                   <Col span={12}>
                     <Statistic
                       title="Last Updated"
-                      value={selectedUser?.updatedAt ? new Date(selectedUser.updatedAt).toLocaleDateString() : 'Unknown'}
+                      value={
+                        selectedUser?.updatedAt
+                          ? new Date(
+                              selectedUser.updatedAt
+                            ).toLocaleDateString()
+                          : "Unknown"
+                      }
                       prefix={<CalendarOutlined />}
                     />
                   </Col>
@@ -1365,18 +1918,27 @@ const UserManagementDashboard: React.FC = () => {
 
               <Card size="small" style={{ marginBottom: 16 }}>
                 <Title level={5}>User Details</Title>
-                <Space direction="vertical" style={{ width: '100%' }}>
-                  <Text>Role: {selectedUser?.role?.toUpperCase() || 'USER'}</Text>
-                  <Text>Email: {selectedUser?.email || 'No email'}</Text>
-                  {selectedUser?.phone && <Text>Phone: {selectedUser.phone}</Text>}
-                  {selectedUser?.visaType && <Text>Visa Type: {selectedUser.visaType}</Text>}
-                  <Text>Verification: {selectedUser?.isVerified ? 'Verified' : 'Unverified'}</Text>
+                <Space direction="vertical" style={{ width: "100%" }}>
+                  <Text>
+                    Role: {selectedUser?.role?.toUpperCase() || "USER"}
+                  </Text>
+                  <Text>Email: {selectedUser?.email || "No email"}</Text>
+                  {selectedUser?.phone && (
+                    <Text>Phone: {selectedUser.phone}</Text>
+                  )}
+                  {selectedUser?.visaType && (
+                    <Text>Visa Type: {selectedUser.visaType}</Text>
+                  )}
+                  <Text>
+                    Verification:{" "}
+                    {selectedUser?.isVerified ? "Verified" : "Unverified"}
+                  </Text>
                 </Space>
               </Card>
 
               <Card size="small">
                 <Title level={5}>Quick Actions</Title>
-                <Space direction="vertical" style={{ width: '100%' }}>
+                <Space direction="vertical" style={{ width: "100%" }}>
                   <Button icon={<MailOutlined />} block>
                     Send Email
                   </Button>
@@ -1387,12 +1949,12 @@ const UserManagementDashboard: React.FC = () => {
                     Manage Permissions
                   </Button>
                   {!selectedUser?.isVerified && (
-                    <Button 
-                      icon={<SafetyCertificateOutlined />} 
+                    <Button
+                      icon={<SafetyCertificateOutlined />}
                       block
                       type="primary"
                       onClick={() => {
-                        handleVerifyUser(selectedUser?._id || '');
+                        handleVerifyUser(selectedUser?._id || "");
                         setUserDrawerVisible(false);
                       }}
                     >
@@ -1409,4 +1971,4 @@ const UserManagementDashboard: React.FC = () => {
   );
 };
 
-export default UserManagementDashboard; 
+export default UserManagementDashboard;
