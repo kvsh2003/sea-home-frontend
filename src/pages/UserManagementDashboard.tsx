@@ -55,7 +55,8 @@ import {
   ReloadOutlined,
   FilterOutlined,
   ExportOutlined,
-  ImportOutlined
+  ImportOutlined,
+  ShopOutlined
 } from '@ant-design/icons';
 import userService from '../services/userService';
 
@@ -69,7 +70,7 @@ interface User {
   _id: string;
   name: string;
   email: string;
-  role: 'user' | 'company' | 'admin' | 'agent';
+  role: 'user' | 'company' | 'admin' | 'agent' | 'furniture_vendor';
   visaType?: string;
   phone?: string;
   isVerified?: boolean;
@@ -205,7 +206,8 @@ const UserManagementDashboard: React.FC = () => {
           admin: { color: 'red', text: t('userManagement.roles.admin'), icon: <KeyOutlined /> },
           company: { color: 'blue', text: t('userManagement.roles.company'), icon: <TeamOutlined /> },
           user: { color: 'green', text: t('userManagement.roles.user'), icon: <UserOutlined /> },
-          agent: { color: 'purple', text: t('userManagement.roles.agent'), icon: <SafetyCertificateOutlined /> }
+          agent: { color: 'purple', text: t('userManagement.roles.agent'), icon: <SafetyCertificateOutlined /> },
+          furniture_vendor: { color: 'orange', text: t('userManagement.roles.furnitureVendor'), icon: <ShopOutlined /> }
         };
         const config = roleConfig[role as keyof typeof roleConfig] || { color: 'default', text: role || t('userManagement.unknown'), icon: <UserOutlined /> };
         return <Tag color={config.color} icon={config.icon} style={{ fontSize: isMobile ? '10px' : '12px' }}>{config.text}</Tag>;
@@ -214,7 +216,8 @@ const UserManagementDashboard: React.FC = () => {
         { text: t('userManagement.roles.admin'), value: 'admin' },
         { text: t('userManagement.roles.company'), value: 'company' },
         { text: t('userManagement.roles.user'), value: 'user' },
-        { text: t('userManagement.roles.agent'), value: 'agent' }
+        { text: t('userManagement.roles.agent'), value: 'agent' },
+        { text: t('userManagement.roles.furnitureVendor'), value: 'furniture_vendor' }
       ],
     },
     {
@@ -282,6 +285,10 @@ const UserManagementDashboard: React.FC = () => {
           <Tooltip title={t('userManagement.actions.deleteUser')}>
             <Popconfirm
               title={t('userManagement.deleteConfirm')}
+              description={t('userManagement.deleteDescription')}
+              okText={t('userManagement.deleteConfirmButton')}
+              cancelText={t('userManagement.cancel')}
+              okType="danger"
               onConfirm={() => handleDeleteUser(record._id)}
             >
               <Button type="text" icon={<DeleteOutlined />} danger size={isMobile ? 'small' : 'middle'} />
@@ -315,7 +322,36 @@ const UserManagementDashboard: React.FC = () => {
     
     setIsSubmitting(true);
     try {
-      const response = await userService.updateUser(selectedUser._id, values);
+      // Check if role is being changed
+      const roleChanged = selectedUser.role !== values.role;
+      
+      let response;
+      if (roleChanged) {
+        // Use the admin role update endpoint which preserves verification status
+        response = await userService.updateUserRole(selectedUser._id, values.role);
+        if (response.success) {
+          // Update the user in the local state with the new role
+          setUsers(users.map(user => 
+            user._id === selectedUser._id ? { 
+              ...user, 
+              role: values.role,
+              isVerified: true // Role change preserves verification
+            } : user
+          ));
+          message.success(`User role updated to ${values.role}. User remains verified.`);
+        }
+      } else {
+        // Use regular user update for other fields
+        response = await userService.updateUser(selectedUser._id, values);
+        if (response.success) {
+          // Update the user in the local state
+          setUsers(users.map(user => 
+            user._id === selectedUser._id ? { ...user, ...values } : user
+          ));
+          message.success('User updated successfully');
+        }
+      }
+      
       if (response.success) {
         // Update the user in the local state
         setUsers(users.map(user => 
@@ -335,7 +371,7 @@ const UserManagementDashboard: React.FC = () => {
 
   const handleDeleteUser = async (id: string) => {
     try {
-      const response = await userService.deleteUser(id);
+      const response = await userService.permanentlyDeleteUser(id);
       if (response.success) {
         setUsers(users.filter(user => user._id !== id));
         message.success(t('userManagement.messages.deleteSuccess'));
@@ -580,6 +616,7 @@ const UserManagementDashboard: React.FC = () => {
                         <Option value="company">{t('userManagement.roles.company')}</Option>
                         <Option value="user">{t('userManagement.roles.user')}</Option>
                         <Option value="agent">{t('userManagement.roles.agent')}</Option>
+                        <Option value="furniture_vendor">{t('userManagement.roles.furnitureVendor')}</Option>
                       </Select>
                     </Col>
 
@@ -1238,6 +1275,8 @@ const UserManagementDashboard: React.FC = () => {
                       <Option value="admin">Admin</Option>
                       <Option value="company">Company</Option>
                       <Option value="user">User</Option>
+                      <Option value="agent">Agent</Option>
+                      <Option value="furniture_vendor">Furniture Vendor</Option>
                     </Select>
                   </Form.Item>
                 </Col>

@@ -401,20 +401,34 @@ const Header: React.FC = () => {
       message.success(t('header.messages.loginSuccess'));
       closeAuthModal();
       
+      // Use the user data from the login response
+      const loggedInUser = result.user;
+      
       // Redirect to appropriate dashboard based on user role
       setTimeout(() => {
-        if (user?.role === 'admin') {
+        if (loggedInUser?.role === 'admin') {
           window.location.href = '/admin';
-        } else if (user?.role === 'company') {
+        } else if (loggedInUser?.role === 'company') {
           window.location.href = '/company-dashboard';
-        } else if (user?.role === 'agent') {
+        } else if (loggedInUser?.role === 'agent') {
           window.location.href = '/agent-dashboard';
+        } else if (loggedInUser?.role === 'furniture_vendor') {
+          window.location.href = '/furniture-vendor/dashboard';
         } else {
+          // Fallback to user dashboard if role is not recognized
           window.location.href = '/user-dashboard';
         }
       }, 500);
     } else {
-      message.error(result.message || t('header.messages.loginError'));
+      // Check if it's an email verification error
+      if ((result as any).code === 'EMAIL_NOT_VERIFIED' || /verify/i.test(result.message || '')) {
+        // Show OTP panel directly in the modal
+        setPendingEmail(values.email);
+        setOtpOpen(true);
+        message.info('Please verify your email to continue');
+      } else {
+        message.error(result.message || t('header.messages.loginError'));
+      }
     }
   };
 
@@ -860,6 +874,7 @@ const Header: React.FC = () => {
                         <Link to={
                           user?.role === 'admin' ? '/admin' : 
                           user?.role === 'company' ? '/company-dashboard' : 
+                          user?.role === 'furniture_vendor' ? '/furniture-vendor/dashboard' :
                           '/user-dashboard'
                         }>{t('header.userMenu.dashboard')}</Link>
                       </Menu.Item>
@@ -1233,6 +1248,7 @@ const Header: React.FC = () => {
               closeMobileMenu(); 
               window.location.href = user?.role === 'admin' ? '/admin' : 
                                    user?.role === 'company' ? '/company-dashboard' : 
+                                   user?.role === 'furniture_vendor' ? '/furniture-vendor/dashboard' :
                                    '/user-dashboard'; 
             }}>
               {t('header.auth.myDashboard')}

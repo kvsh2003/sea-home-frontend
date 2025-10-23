@@ -415,6 +415,15 @@ const PropertyListingPage: React.FC = () => {
           console.log('⚠️ Could not extract coordinates from Google Maps URL');
         }
       }
+      
+      // Provide default coordinates if none are available
+      if (!coordinates) {
+        coordinates = {
+          latitude: 35.6762, // Default Tokyo coordinates
+          longitude: 139.6503
+        };
+        console.log('📍 Using default Tokyo coordinates:', coordinates);
+      }
 
       // Convert form data to API format
       const apartmentData: ApartmentData = {
@@ -454,7 +463,8 @@ const PropertyListingPage: React.FC = () => {
   agentId: propertyValues.agentId,
   agentName: propertyValues.agentName,
   contactEmail: propertyValues.contactEmail,
-  contactPhone: propertyValues.contactPhone
+  contactPhone: propertyValues.contactPhone,
+  googleMapsUrl: propertyValues.googleMapsUrl
       };
       
       // Send apartment data to API

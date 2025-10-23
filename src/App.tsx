@@ -13,6 +13,7 @@ import AdminRoute from './components/AdminRoute';
 import CompanyRoute from './components/CompanyRoute';
 import AgentProtectedRoute from './components/AgentProtectedRoute';
 import FurnitureVendorProtectedRoute from './components/FurnitureVendorProtectedRoute';
+import FurnitureVendorRoute from './components/FurnitureVendorRoute';
 import RoleBasedRedirect from './components/RoleBasedRedirect';
 import HomePage from './pages/HomePage';
 import PropertyListPage from './pages/PropertyListPage';
@@ -229,14 +230,14 @@ const App: React.FC = () => {
                     <Route path="/furniture-vendor/register" element={<FurnitureVendorRegister />} />
                     <Route path="/furniture-vendor-register" element={<FurnitureVendorRegister />} />
                     <Route path="/furniture-vendor/dashboard" element={
-                      <FurnitureVendorProtectedRoute>
+                      <FurnitureVendorRoute>
                         <FurnitureVendorDashboard />
-                      </FurnitureVendorProtectedRoute>
+                      </FurnitureVendorRoute>
                     } />
                     <Route path="/furniture-vendor-dashboard" element={
-                      <FurnitureVendorProtectedRoute>
+                      <FurnitureVendorRoute>
                         <FurnitureVendorDashboard />
-                      </FurnitureVendorProtectedRoute>
+                      </FurnitureVendorRoute>
                     } />
                     
                     {/* Applied Apartments Dashboard */}

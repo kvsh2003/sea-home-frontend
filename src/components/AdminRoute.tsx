@@ -32,7 +32,16 @@ const AdminRoute: React.FC<AdminRouteProps> = ({ children }) => {
 
   // Check admin role
   if (user.role !== 'admin') {
-    return <Navigate to="/user-dashboard" replace />;
+    // Redirect to appropriate dashboard based on role
+    if (user.role === 'furniture_vendor') {
+      return <Navigate to="/furniture-vendor/dashboard" replace />;
+    } else if (user.role === 'company') {
+      return <Navigate to="/company-dashboard" replace />;
+    } else if (user.role === 'agent') {
+      return <Navigate to="/agent-dashboard" replace />;
+    } else {
+      return <Navigate to="/user-dashboard" replace />;
+    }
   }
 
   return <>{children}</>;

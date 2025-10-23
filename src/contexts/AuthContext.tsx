@@ -8,7 +8,7 @@ interface User {
   _id?: string;
   name: string;
   email: string;
-  role: 'user' | 'admin' | 'company' | 'agent';
+  role: 'user' | 'admin' | 'company' | 'agent' | 'furniture_vendor';
   avatar?: string;
   seahomeEmail?: string;
   seahomeId?: string;
@@ -19,7 +19,7 @@ interface User {
 interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
-  login: (email: string, password: string) => Promise<{ success: boolean; message?: string }>;
+  login: (email: string, password: string) => Promise<{ success: boolean; message?: string; user?: User }>;
   logout: () => void;
   signup: (userData: User & { password: string }) => Promise<{ success: boolean; message?: string }>;
   updateUser: (userData: Partial<User>) => void;
@@ -64,9 +64,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         setUserData(data.user);
         setUser(data.user);
         setIsAuthenticated(true);
-        return { success: true };
+        return { success: true, user: data.user };
       } else {
-        return { success: false, message: data.message };
+        return { 
+          success: false, 
+          message: data.message,
+          code: data.code,
+          email: data.email
+        };
       }
     } catch (error) {
       console.error('Login error:', error);

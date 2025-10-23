@@ -26,7 +26,7 @@ export interface User {
   _id: string;
   name: string;
   email: string;
-  role: 'user' | 'company' | 'admin';
+  role: 'user' | 'company' | 'admin' | 'agent' | 'furniture_vendor';
   visaType?: string;
   phone?: string;
   seahomeEmail?: string;

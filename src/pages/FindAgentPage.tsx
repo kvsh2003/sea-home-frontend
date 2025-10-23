@@ -27,8 +27,73 @@ interface Agent {
   achievements?: string[];
 }
 
-// No mock data - use real API data only
-const mockAgents: Agent[] = [];
+// Sample agent data for demonstration
+const mockAgents: Agent[] = [
+  {
+    id: 1,
+    name: 'Sahan Abeysinghe',
+    position: 'Senior Real Estate Agent',
+    image: '/sahan-abeysinghe.jpeg',
+    rating: 4.9,
+    experience: '8+ years',
+    specializations: ['Luxury Apartments', 'International Relocation', 'Investment Properties'],
+    phone: '+81-90-1234-5678',
+    email: 'sahan@seahomenet.com',
+    location: 'Tokyo',
+    isTopAgent: true,
+    isRegional: true,
+    region: 'Kanto',
+    achievements: ['Top Performer 2023', 'Client Satisfaction Award']
+  },
+  {
+    id: 2,
+    name: 'Shiiho Kurosawa',
+    position: 'Real Estate Specialist',
+    image: '/shiiho-kurosawa.jpg',
+    rating: 4.8,
+    experience: '6+ years',
+    specializations: ['Student Housing', 'Budget Options', 'Traditional Properties'],
+    phone: '+81-90-2345-6789',
+    email: 'shiiho@seahomenet.com',
+    location: 'Osaka',
+    isTopAgent: true,
+    isRegional: true,
+    region: 'Kansai',
+    achievements: ['Rising Star 2023', 'Best Customer Service']
+  },
+  {
+    id: 3,
+    name: 'Yuuki Nakayama',
+    position: 'International Relocation Expert',
+    image: '/yuuki-nakayama.jpg',
+    rating: 4.7,
+    experience: '5+ years',
+    specializations: ['International Relocation', 'Corporate Housing', 'Luxury Apartments'],
+    phone: '+81-90-3456-7890',
+    email: 'yuuki@seahomenet.com',
+    location: 'Yokohama',
+    isTopAgent: true,
+    isRegional: true,
+    region: 'Kanto',
+    achievements: ['International Expert', 'Corporate Partner']
+  },
+  {
+    id: 4,
+    name: 'Kimura Yasushi',
+    position: 'Investment Specialist',
+    image: '/kimura-yasushi.jpg',
+    rating: 4.6,
+    experience: '10+ years',
+    specializations: ['Investment Properties', 'Luxury Apartments', 'Corporate Housing'],
+    phone: '+81-90-4567-8901',
+    email: 'kimura@seahomenet.com',
+    location: 'Nagoya',
+    isTopAgent: true,
+    isRegional: true,
+    region: 'Chubu',
+    achievements: ['Investment Expert', 'Long-term Partner']
+  }
+];
 
 const FindAgentPage: React.FC = () => {
   const { t } = useTranslation();
@@ -122,10 +187,10 @@ const FindAgentPage: React.FC = () => {
       {/* Header */}
       <div style={{ textAlign: 'center', marginBottom: '40px' }}>
         <Title level={1} style={{ color: '#1890ff', marginBottom: '16px' }}>
-          {t('findAgent.title', 'Find Your Perfect Agent')}
+          Find Your Perfect Agent
                 </Title>
         <Text type="secondary" style={{ fontSize: '18px' }}>
-          {t('findAgent.subtitle', 'Connect with experienced real estate professionals who understand your needs')}
+          Connect with experienced real estate professionals who understand your needs
                 </Text>
               </div>
 
@@ -134,7 +199,7 @@ const FindAgentPage: React.FC = () => {
         <Row gutter={[16, 16]} align="middle">
           <Col xs={24} sm={12} md={8}>
             <Search
-              placeholder={t('findAgent.searchPlaceholder', 'Search agents by name, specialization...')}
+              placeholder="Search agents by name, specialization..."
               allowClear
               size="large"
               onSearch={handleSearch}
@@ -144,7 +209,7 @@ const FindAgentPage: React.FC = () => {
           </Col>
           <Col xs={24} sm={12} md={6}>
             <Select
-              placeholder={t('findAgent.specialization', 'Specialization')}
+              placeholder="Specialization"
               size="large"
               style={{ width: '100%' }}
               onChange={handleSpecializationChange}
@@ -157,7 +222,7 @@ const FindAgentPage: React.FC = () => {
             </Col>
           <Col xs={24} sm={12} md={6}>
             <Select
-              placeholder={t('findAgent.location', 'Location')}
+              placeholder="Location"
               size="large"
               style={{ width: '100%' }}
               onChange={handleLocationChange}
@@ -175,7 +240,7 @@ const FindAgentPage: React.FC = () => {
               style={{ width: '100%' }}
               onClick={() => filterAgents(searchTerm, selectedSpecialization, selectedLocation)}
             >
-              {t('findAgent.filter', 'Filter')}
+              Filter
             </Button>
             </Col>
           </Row>
@@ -186,7 +251,7 @@ const FindAgentPage: React.FC = () => {
         <div style={{ marginBottom: '40px' }}>
           <Title level={2} style={{ marginBottom: '24px', display: 'flex', alignItems: 'center' }}>
             <TrophyOutlined style={{ marginRight: '8px', color: '#faad14' }} />
-            {t('findAgent.topAgents', 'Top Agents')}
+            Top Agents
             </Title>
           <Row gutter={[24, 24]}>
             {topAgents.map(agent => (
@@ -231,12 +296,12 @@ const FindAgentPage: React.FC = () => {
       {/* All Agents Section */}
       <div>
         <Title level={2} style={{ marginBottom: '24px' }}>
-          {t('findAgent.allAgents', 'All Agents')} ({filteredAgents.length})
+          All Agents ({filteredAgents.length})
                   </Title>
         {filteredAgents.length === 0 ? (
           <Card style={{ textAlign: 'center', padding: '40px' }}>
             <Text type="secondary" style={{ fontSize: '16px' }}>
-              {t('findAgent.noAgents', 'No agents found matching your criteria')}
+              No agents found matching your criteria
                     </Text>
                 </Card>
         ) : (
