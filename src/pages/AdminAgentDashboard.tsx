@@ -38,7 +38,7 @@ import {
   Upload,
   Transfer
 } from 'antd';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { 
   UserAddOutlined,
   EditOutlined,
@@ -865,14 +865,46 @@ const AdminAgentDashboard: React.FC = () => {
         borderBottom: '1px solid rgba(255,255,255,0.2)'
       }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Title level={3} style={{ 
-            margin: 0, 
-            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent'
-          }}>
-            Agent Management Dashboard
-          </Title>
+          <Link to="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '14px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <img 
+                  src="/logo-image.png" 
+                  alt="SeaHome Net Logo" 
+                  style={{ 
+                    height: '34px'
+                  }}
+                />
+                <span 
+                  style={{ 
+                    fontSize: '1.4rem', 
+                    fontWeight: '700',
+                    letterSpacing: '0.5px',
+                    color: '#667eea',
+                    fontFamily: '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+                    lineHeight: 1.2,
+                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                    WebkitBackgroundClip: 'text',
+                    WebkitTextFillColor: 'transparent',
+                    backgroundClip: 'text'
+                  }}
+                >
+                  SeaHome Net
+                </span>
+              </div>
+              <div 
+                style={{
+                  fontSize: '11px',
+                  color: '#8c8c8c',
+                  fontWeight: '500',
+                  letterSpacing: '0.2px',
+                  marginLeft: '46px'
+                }}
+              >
+                Agent Management Dashboard
+              </div>
+            </div>
+          </Link>
           <Space>
             <Button 
               icon={<ReloadOutlined />} 

@@ -208,6 +208,22 @@ export const furnitureVendorService = {
       ...(minStock !== undefined && { minStock })
     });
     return response.data;
+  },
+
+  // Upload furniture images (vendor only)
+  uploadFurnitureImages: async (files: File[]) => {
+    const api = createAxiosInstance(true); // Use vendor token
+    const formData = new FormData();
+    files.forEach(file => {
+      formData.append('images', file);
+    });
+    
+    const response = await api.post('/furniture/upload-images', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+    return response.data;
   }
 };
 

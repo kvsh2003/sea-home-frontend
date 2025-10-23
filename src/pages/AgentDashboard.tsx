@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import {
   Layout,
   Row,
@@ -1163,9 +1163,42 @@ const AgentDashboard: React.FC = () => {
         alignItems: 'center',
         justifyContent: 'space-between'
       }}>
-        <Title level={3} style={{ margin: 0, color: '#1890ff' }}>
-          Agent Dashboard
-        </Title>
+        <Link to="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '14px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <img 
+                src="/logo-image.png" 
+                alt="SeaHome Net Logo" 
+                style={{ 
+                  height: '34px'
+                }}
+              />
+              <span 
+                style={{ 
+                  fontSize: '1.4rem', 
+                  fontWeight: '700',
+                  letterSpacing: '0.5px',
+                  color: '#1890ff',
+                  fontFamily: '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+                  lineHeight: 1.2
+                }}
+              >
+                SeaHome Net
+              </span>
+            </div>
+            <div 
+              style={{
+                fontSize: '11px',
+                color: '#8c8c8c',
+                fontWeight: '500',
+                letterSpacing: '0.2px',
+                marginLeft: '46px'
+              }}
+            >
+              Agent Dashboard
+            </div>
+          </div>
+        </Link>
         <Space>
           <Badge count={3}>
             <Button type="text" icon={<BellOutlined />} size="large" />

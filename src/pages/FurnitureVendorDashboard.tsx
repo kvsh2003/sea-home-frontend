@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import {
   Layout,
   Typography,
@@ -395,12 +396,42 @@ const FurnitureVendorDashboard: React.FC = () => {
         justifyContent: 'space-between',
         alignItems: 'center'
       }}>
-        <div style={{ display: 'flex', alignItems: 'center' }}>
-          <ShoppingOutlined style={{ fontSize: '24px', color: 'white', marginRight: '12px' }} />
-          <Title level={3} style={{ color: 'white', margin: 0 }}>
-            {isAdmin ? 'Admin - Furniture Management' : 'Furniture Vendor Dashboard'}
-          </Title>
-        </div>
+        <Link to="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '14px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <img 
+                src="/logo-image.png" 
+                alt="SeaHome Net Logo" 
+                style={{ 
+                  height: '34px'
+                }}
+              />
+              <span 
+                style={{ 
+                  fontSize: '1.4rem', 
+                  fontWeight: '700',
+                  letterSpacing: '0.5px',
+                  color: 'white',
+                  fontFamily: '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+                  lineHeight: 1.2
+                }}
+              >
+                SeaHome Net
+              </span>
+            </div>
+            <div 
+              style={{
+                fontSize: '11px',
+                color: 'rgba(255, 255, 255, 0.8)',
+                fontWeight: '500',
+                letterSpacing: '0.2px',
+                marginLeft: '46px'
+              }}
+            >
+              {isAdmin ? 'Admin - Furniture Management' : 'Furniture Vendor Dashboard'}
+            </div>
+          </div>
+        </Link>
         
         <Dropdown overlay={userMenu} placement="bottomRight">
           <Button type="text" style={{ color: 'white', height: '40px' }}>

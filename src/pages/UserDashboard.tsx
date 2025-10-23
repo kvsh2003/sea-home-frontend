@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { io, Socket } from 'socket.io-client';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import CommunicationDashboard from '../components/CommunicationDashboard';
 
@@ -1549,29 +1550,74 @@ const UserDashboard: React.FC = () => {
             zIndex: 999
           }}
         >
-          <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', height: '100%' }}>
-            {user?.seahomeEmail && (
-              <div style={{ marginTop: '4px' }}>
-                <Typography.Text type="secondary" style={{ fontSize: '13px', lineHeight: '1.2', margin: 0 }}>
-                  <MailOutlined style={{ marginRight: '6px' }} />
-                  {user.seahomeEmail}
-                </Typography.Text>
-                {user?.seahomeId && (
-                  <Typography.Text type="secondary" style={{ fontSize: '13px', lineHeight: '1.2', margin: '0 0 0 16px' }}>
-                    <IdcardOutlined style={{ marginRight: '6px' }} />
-                    ID: {user.seahomeId}
-                  </Typography.Text>
-                )}
+          {/* Logo and Text with Link to Home */}
+          <Link to="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: isMobile ? '10px' : '14px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <img 
+                  src="/logo-image.png" 
+                  alt="SeaHome Net Logo" 
+                  style={{ 
+                    height: isMobile ? '28px' : '34px'
+                  }}
+                />
+                <span 
+                  style={{ 
+                    fontSize: isMobile ? '1.2rem' : '1.4rem', 
+                    fontWeight: '700',
+                    letterSpacing: isMobile ? '0.3px' : '0.5px',
+                    color: '#667eea',
+                    fontFamily: '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+                    lineHeight: 1.2,
+                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                    WebkitBackgroundClip: 'text',
+                    WebkitTextFillColor: 'transparent',
+                    backgroundClip: 'text'
+                  }}
+                >
+                  SeaHome Net
+                </span>
               </div>
-            )}
+              <div 
+                style={{
+                  fontSize: isMobile ? '10px' : '11px',
+                  color: '#8c8c8c',
+                  fontWeight: '500',
+                  letterSpacing: '0.2px',
+                  marginLeft: isMobile ? '40px' : '46px'
+                }}
+              >
+                Your Home in Japan
+              </div>
+            </div>
+          </Link>
+
+          {/* User Info and Avatar */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+              {user?.seahomeEmail && (
+                <div style={{ marginBottom: '4px' }}>
+                  <Typography.Text type="secondary" style={{ fontSize: '13px', lineHeight: '1.2', margin: 0 }}>
+                    <MailOutlined style={{ marginRight: '6px' }} />
+                    {user.seahomeEmail}
+                  </Typography.Text>
+                  {user?.seahomeId && (
+                    <Typography.Text type="secondary" style={{ fontSize: '13px', lineHeight: '1.2', margin: '0 0 0 16px' }}>
+                      <IdcardOutlined style={{ marginRight: '6px' }} />
+                      ID: {user.seahomeId}
+                    </Typography.Text>
+                  )}
+                </div>
+              )}
+            </div>
+            <Avatar
+              size="large"
+              src={user?.avatar ? undefined : undefined}
+              style={{ backgroundColor: '#1890ff' }}
+            >
+              {user?.avatar || user?.name?.charAt(0)?.toUpperCase() || 'U'}
+            </Avatar>
           </div>
-          <Avatar
-            size="large"
-            src={user?.avatar ? undefined : undefined}
-            style={{ backgroundColor: '#1890ff' }}
-          >
-            {user?.avatar || user?.name?.charAt(0)?.toUpperCase() || 'U'}
-          </Avatar>
         </Header>
 
         <Content style={{ 
