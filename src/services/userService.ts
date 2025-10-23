@@ -61,6 +61,63 @@ class UserService {
     }
   }
 
+  // Admin: Update user role
+  async updateUserRole(userId: string, role: string) {
+    try {
+      const token = getAuthToken();
+      if (!token) {
+        throw new Error('Authentication token not found');
+      }
+
+      const response = await fetch(`${API_BASE_URL}/admin/update-user-role/${userId}`, {
+        method: 'PUT',
+        headers: {
+          ...this.getAuthHeaders(),
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ role }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to update user role');
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error('Error updating user role:', error);
+      throw error;
+    }
+  }
+
+  // Admin: Permanently delete user
+  async permanentlyDeleteUser(userId: string) {
+    try {
+      const token = getAuthToken();
+      if (!token) {
+        throw new Error('Authentication token not found');
+      }
+
+      const response = await fetch(`${API_BASE_URL}/admin/permanently-delete-user/${userId}`, {
+        method: 'DELETE',
+        headers: {
+          ...this.getAuthHeaders(),
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to permanently delete user');
+      }
+
+      return await response.json();
+    } catch (error) {
+      console.error('Error permanently deleting user:', error);
+      throw error;
+    }
+  }
+
   // Get all users (admin only)
   async getAllUsers() {
     try {

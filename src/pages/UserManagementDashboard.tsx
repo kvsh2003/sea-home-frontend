@@ -55,7 +55,8 @@ import {
   ReloadOutlined,
   FilterOutlined,
   ExportOutlined,
-  ImportOutlined
+  ImportOutlined,
+  ShopOutlined
 } from '@ant-design/icons';
 import userService from '../services/userService';
 
@@ -204,7 +205,8 @@ const UserManagementDashboard: React.FC = () => {
           admin: { color: 'red', text: 'Admin', icon: <KeyOutlined /> },
           company: { color: 'blue', text: 'Company', icon: <TeamOutlined /> },
           user: { color: 'green', text: 'User', icon: <UserOutlined /> },
-          agent: { color: 'purple', text: 'Agent', icon: <SafetyCertificateOutlined /> }
+          agent: { color: 'purple', text: 'Agent', icon: <SafetyCertificateOutlined /> },
+          furniture_vendor: { color: 'orange', text: 'Furniture Vendor', icon: <ShopOutlined /> }
         };
         const config = roleConfig[role as keyof typeof roleConfig] || { color: 'default', text: role || 'Unknown', icon: <UserOutlined /> };
         return <Tag color={config.color} icon={config.icon} style={{ fontSize: isMobile ? '10px' : '12px' }}>{config.text}</Tag>;
@@ -213,7 +215,8 @@ const UserManagementDashboard: React.FC = () => {
         { text: 'Admin', value: 'admin' },
         { text: 'Company', value: 'company' },
         { text: 'User', value: 'user' },
-        { text: 'Agent', value: 'agent' }
+        { text: 'Agent', value: 'agent' },
+        { text: 'Furniture Vendor', value: 'furniture_vendor' }
       ],
     },
     {
@@ -278,9 +281,13 @@ const UserManagementDashboard: React.FC = () => {
               />
             </Tooltip>
           )}
-          <Tooltip title="Delete User">
+          <Tooltip title="Permanently Delete User">
             <Popconfirm
-              title="Are you sure you want to delete this user?"
+              title="Permanently Delete User"
+              description="This action cannot be undone. The user will be permanently removed from the system."
+              okText="Yes, Delete Permanently"
+              cancelText="Cancel"
+              okType="danger"
               onConfirm={() => handleDeleteUser(record._id)}
             >
               <Button type="text" icon={<DeleteOutlined />} danger size={isMobile ? 'small' : 'middle'} />
@@ -314,13 +321,37 @@ const UserManagementDashboard: React.FC = () => {
     
     setIsSubmitting(true);
     try {
-      const response = await userService.updateUser(selectedUser._id, values);
+      // Check if role is being changed
+      const roleChanged = selectedUser.role !== values.role;
+      
+      let response;
+      if (roleChanged) {
+        // Use the admin role update endpoint which preserves verification status
+        response = await userService.updateUserRole(selectedUser._id, values.role);
+        if (response.success) {
+          // Update the user in the local state with the new role
+          setUsers(users.map(user => 
+            user._id === selectedUser._id ? { 
+              ...user, 
+              role: values.role,
+              isVerified: true // Role change preserves verification
+            } : user
+          ));
+          message.success(`User role updated to ${values.role}. User remains verified.`);
+        }
+      } else {
+        // Use regular user update for other fields
+        response = await userService.updateUser(selectedUser._id, values);
+        if (response.success) {
+          // Update the user in the local state
+          setUsers(users.map(user => 
+            user._id === selectedUser._id ? { ...user, ...values } : user
+          ));
+          message.success('User updated successfully');
+        }
+      }
+      
       if (response.success) {
-        // Update the user in the local state
-        setUsers(users.map(user => 
-          user._id === selectedUser._id ? { ...user, ...values } : user
-        ));
-        message.success('User updated successfully');
         setUserModalVisible(false);
         editForm.resetFields();
       }
@@ -334,14 +365,14 @@ const UserManagementDashboard: React.FC = () => {
 
   const handleDeleteUser = async (id: string) => {
     try {
-      const response = await userService.deleteUser(id);
+      const response = await userService.permanentlyDeleteUser(id);
       if (response.success) {
         setUsers(users.filter(user => user._id !== id));
-        message.success('User deleted successfully');
+        message.success('User permanently deleted successfully');
       }
     } catch (error) {
-      console.error('Error deleting user:', error);
-      message.error('Failed to delete user. Please try again.');
+      console.error('Error permanently deleting user:', error);
+      message.error('Failed to permanently delete user. Please try again.');
     }
   };
 
@@ -579,6 +610,7 @@ const UserManagementDashboard: React.FC = () => {
                         <Option value="company">Company</Option>
                         <Option value="user">User</Option>
                         <Option value="agent">Agent</Option>
+                        <Option value="furniture_vendor">Furniture Vendor</Option>
                       </Select>
                     </Col>
 
@@ -1237,6 +1269,8 @@ const UserManagementDashboard: React.FC = () => {
                       <Option value="admin">Admin</Option>
                       <Option value="company">Company</Option>
                       <Option value="user">User</Option>
+                      <Option value="agent">Agent</Option>
+                      <Option value="furniture_vendor">Furniture Vendor</Option>
                     </Select>
                   </Form.Item>
                 </Col>
