@@ -2,40 +2,40 @@ name: Build Check
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
-    branches: [ main ]
+    branches: [main]
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-    - name: Setup Node.js
-      uses: actions/setup-node@v4
-      with:
-        node-version: '18'
-        cache: 'npm'
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "18"
+          cache: "npm"
 
-    - name: Install dependencies
-      run: |
-        echo "Installing dependencies..."
-        npm ci
+      - name: Install dependencies
+        run: |
+          echo "Installing dependencies..."
+          npm ci
 
-    - name: Build project
-      run: |
-        echo "Building project..."
-        npm run build
-      env:
-        CI: false
-        DISABLE_ESLINT_PLUGIN: true
-        SKIP_PREFLIGHT_CHECK: true
-        GENERATE_SOURCEMAP: false
+      - name: Build project
+        run: |
+          echo "Building project..."
+          npm run build
+        env:
+          CI: false
+          DISABLE_ESLINT_PLUGIN: true
+          SKIP_PREFLIGHT_CHECK: true
+          GENERATE_SOURCEMAP: false
 
-    - name: Build success
-      run: |
-        echo "✅ Build completed successfully!"
-        echo "📦 Build artifacts created in ./build directory"
+      - name: Build success
+        run: |
+          echo "✅ Build completed successfully!"
+          echo "📦 Build artifacts created in ./build directory"
