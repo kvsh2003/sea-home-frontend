@@ -31,7 +31,7 @@ import {
   FilterOutlined,
   EyeOutlined
 } from '@ant-design/icons';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import Footer from '../components/Footer';
 import { furnitureService, Furniture, FURNITURE_CATEGORIES } from '../services/furnitureService';
 import { useCart } from '../contexts/CartContext';
@@ -42,6 +42,7 @@ const { Search } = Input;
 
 const FurniturePage: React.FC = () => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const [furniture, setFurniture] = useState<Furniture[]>([]);
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState('all');
@@ -386,10 +387,12 @@ const FurniturePage: React.FC = () => {
                 <Col xs={24} sm={12} md={8} lg={6} key={product._id}>
                   <Card
                     hoverable
+                    onClick={() => navigate(`/furniture/${product._id}`)}
                     style={{ 
                       borderRadius: '12px',
                       overflow: 'hidden',
-                      height: '100%'
+                      height: '100%',
+                      cursor: 'pointer'
                     }}
                     cover={
                       <div style={{ position: 'relative', height: '200px', overflow: 'hidden' }}>
@@ -486,7 +489,10 @@ const FurniturePage: React.FC = () => {
                           icon={<ShoppingCartOutlined />}
                           size="small"
                           block
-                          onClick={() => handleAddToCart(product)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleAddToCart(product);
+                          }}
                           style={{ 
                             borderRadius: '6px',
                             background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
@@ -500,7 +506,10 @@ const FurniturePage: React.FC = () => {
                         <Button
                           icon={<HeartOutlined />}
                           size="small"
-                          onClick={() => handleAddToWishlist(product)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleAddToWishlist(product);
+                          }}
                           style={{ borderRadius: '6px' }}
                         />
                       </Col>
@@ -508,6 +517,10 @@ const FurniturePage: React.FC = () => {
                         <Button
                           icon={<EyeOutlined />}
                           size="small"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/furniture/${product._id}`);
+                          }}
                           style={{ borderRadius: '6px' }}
                         />
                       </Col>

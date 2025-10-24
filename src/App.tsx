@@ -20,8 +20,10 @@ import PropertyListPage from './pages/PropertyListPage';
 import PropertyDetailPage from './pages/PropertyDetailPage';
 import FindAgentPage from './pages/FindAgentPage';
 import FurniturePage from './pages/FurniturePage';
+import FurnitureDetailPage from './pages/FurnitureDetailPage';
 import AdminDashboard from './pages/AdminDashboard';
 import UserManagementDashboard from './pages/UserManagementDashboard';
+import AdminFurnitureManagement from './pages/AdminFurnitureManagement';
 import SupportAgentDashboard from './pages/SupportAgentDashboard';
 import MarketingDashboard from './pages/MarketingDashboard';
 import AnalyticsFinancialDashboard from './pages/AnalyticsFinancialDashboard';
@@ -126,6 +128,11 @@ const App: React.FC = () => {
                         <UserManagementDashboard />
                       </AdminRoute>
                     } />
+                    <Route path="/admin/furniture" element={
+                      <AdminRoute>
+                        <AdminFurnitureManagement />
+                      </AdminRoute>
+                    } />
                     <Route path="/admin/support-agent" element={
                       <AdminRoute>
                         <SupportAgentDashboard />
@@ -179,6 +186,7 @@ const App: React.FC = () => {
                     <Route path="/blog" element={<BlogPage />} />
                     <Route path="/blog/:id" element={<BlogArticlePage />} />
                     <Route path="/furniture" element={<FurniturePage />} />
+                    <Route path="/furniture/:id" element={<FurnitureDetailPage />} />
                     <Route path="/user-dashboard" element={
                       <ProtectedRoute>
                         <UserDashboard />

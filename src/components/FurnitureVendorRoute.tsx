@@ -9,6 +9,13 @@ interface FurnitureVendorRouteProps {
 const FurnitureVendorRoute: React.FC<FurnitureVendorRouteProps> = ({ children }) => {
   const { isAuthenticated, user, loading } = useAuth();
 
+  // Debug authentication state
+  console.log('🔍 FurnitureVendorRoute Debug:');
+  console.log('  - isAuthenticated:', isAuthenticated);
+  console.log('  - user:', user);
+  console.log('  - user.role:', user?.role);
+  console.log('  - loading:', loading);
+
   // Show loading while authentication is being checked
   if (loading) {
     return (
@@ -27,27 +34,35 @@ const FurnitureVendorRoute: React.FC<FurnitureVendorRouteProps> = ({ children })
 
   // Check if user is authenticated
   if (!isAuthenticated || !user) {
+    console.log('❌ User not authenticated, redirecting to home');
     return <Navigate to="/" replace />;
   }
 
   // Check if user has the correct role (only furniture vendor users should access)
   if (user.role !== 'furniture_vendor') {
+    console.log('❌ User role is not furniture_vendor:', user.role);
+    
     // Redirect admin users to admin dashboard
     if (user.role === 'admin') {
+      console.log('🔄 Redirecting admin to admin dashboard');
       return <Navigate to="/admin" replace />;
     }
     // Redirect company users to company dashboard
     if (user.role === 'company') {
+      console.log('🔄 Redirecting company to company dashboard');
       return <Navigate to="/company-dashboard" replace />;
     }
     // Redirect agent users to agent dashboard
     if (user.role === 'agent') {
+      console.log('🔄 Redirecting agent to agent dashboard');
       return <Navigate to="/agent-dashboard" replace />;
     }
     // Redirect regular users to user dashboard
+    console.log('🔄 Redirecting regular user to user dashboard');
     return <Navigate to="/user-dashboard" replace />;
   }
 
+  console.log('✅ User has furniture_vendor role, allowing access');
   return <>{children}</>;
 };
 

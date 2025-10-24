@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Card, Row, Col, Input, Select, Button, Rate, Tag, Avatar, Space, Typography, Divider, Badge } from 'antd';
-import { SearchOutlined, StarOutlined, PhoneOutlined, MailOutlined, EnvironmentOutlined, TrophyOutlined } from '@ant-design/icons';
+import { SearchOutlined, StarOutlined, PhoneOutlined, MailOutlined, EnvironmentOutlined, TrophyOutlined, MessageOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import Footer from '../components/Footer';
 
@@ -33,7 +33,7 @@ const mockAgents: Agent[] = [
     id: 1,
     name: 'Sahan Abeysinghe',
     position: 'Senior Real Estate Agent',
-    image: '/sahan-abeysinghe.jpeg',
+    image: '/sahan-abeysinghe.png',
     rating: 4.9,
     experience: '8+ years',
     specializations: ['Luxury Apartments', 'International Relocation', 'Investment Properties'],
@@ -278,8 +278,8 @@ const FindAgentPage: React.FC = () => {
                       ))}
                     </div>
                     <Space>
-                      <Button type="link" icon={<PhoneOutlined />} size="small">
-                        {agent.phone}
+                      <Button type="primary" icon={<MessageOutlined />} size="small">
+                        Chat with Agent
                       </Button>
                       <Button type="link" icon={<MailOutlined />} size="small">
                         {agent.email}
@@ -335,8 +335,8 @@ const FindAgentPage: React.FC = () => {
                     ))}
                   </div>
                   <Space>
-                    <Button type="link" icon={<PhoneOutlined />} size="small">
-                      Call
+                    <Button type="primary" icon={<MessageOutlined />} size="small">
+                      Chat with Agent
                     </Button>
                     <Button type="link" icon={<MailOutlined />} size="small">
                       Email

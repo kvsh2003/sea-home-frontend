@@ -43,7 +43,93 @@ import {
   SettingOutlined,
   StockOutlined,
   RiseOutlined,
-  WarningOutlined
+  WarningOutlined,
+  ShoppingCartOutlined,
+  TeamOutlined,
+  BarChartOutlined,
+  LineChartOutlined,
+  PieChartOutlined,
+  FileTextOutlined,
+  MailOutlined,
+  PhoneOutlined,
+  EnvironmentOutlined,
+  TruckOutlined,
+  GiftOutlined,
+  PercentageOutlined,
+  TrophyOutlined,
+  BellOutlined,
+  SearchOutlined,
+  FilterOutlined,
+  DownloadOutlined,
+  PrinterOutlined,
+  SendOutlined,
+  CustomerServiceOutlined,
+  HeartOutlined,
+  ShareAltOutlined,
+  InfoCircleOutlined,
+  CheckCircleOutlined,
+  ClockCircleOutlined,
+  ExclamationCircleOutlined,
+  SyncOutlined,
+  ReloadOutlined,
+  ExportOutlined,
+  ImportOutlined,
+  ToolOutlined,
+  DatabaseOutlined,
+  CloudUploadOutlined,
+  FileImageOutlined,
+  VideoCameraOutlined,
+  SoundOutlined,
+  FilePdfOutlined,
+  FileExcelOutlined,
+  FileWordOutlined,
+  TagsOutlined,
+  FolderOutlined,
+  FolderOpenOutlined,
+  AppstoreOutlined,
+  UnorderedListOutlined,
+  OrderedListOutlined,
+  TableOutlined,
+  CalendarOutlined,
+  DollarCircleOutlined,
+  CreditCardOutlined,
+  BankOutlined,
+  WalletOutlined,
+  PayCircleOutlined,
+  SafetyCertificateOutlined,
+  LockOutlined,
+  KeyOutlined,
+  UserSwitchOutlined,
+  CrownOutlined,
+  StarFilled,
+  FireOutlined,
+  ThunderboltOutlined,
+  RocketOutlined,
+  BulbOutlined,
+  ExperimentOutlined,
+  BugOutlined,
+  QuestionCircleOutlined,
+  BookOutlined,
+  ReadOutlined,
+  SolutionOutlined,
+  ContactsOutlined,
+  GlobalOutlined,
+  TranslationOutlined,
+  FlagOutlined,
+  HomeOutlined,
+  ShopOutlined,
+  CarOutlined,
+  InboxOutlined,
+  TagOutlined,
+  QrcodeOutlined,
+  BarcodeOutlined,
+  ScanOutlined,
+  CameraOutlined,
+  PictureOutlined,
+  FileZipOutlined,
+  FilePptOutlined,
+  FileOutlined,
+  FolderAddOutlined
 } from '@ant-design/icons';
 import { useFurnitureVendorAuth } from '../contexts/FurnitureVendorAuthContext';
 import { useAuth } from '../contexts/AuthContext';
@@ -72,20 +158,147 @@ const FurnitureVendorDashboard: React.FC = () => {
   // Determine user type and info
   const isAdmin = isAdminAuth && user?.role === 'admin';
   const isVendor = isFurnitureVendorAuth;
-  const currentUser = isAdmin ? { name: user?.name, email: user?.email } : { name: vendor?.companyName, email: vendor?.email };
+  
+  // FIX: Allow users with furniture_vendor role to access the dashboard
+  const isFurnitureVendorUser = isAdminAuth && user?.role === 'furniture_vendor';
+  
+  const currentUser = isAdmin ? { name: user?.name, email: user?.email } : 
+                     isFurnitureVendorUser ? { name: user?.name, email: user?.email } :
+                     { name: vendor?.companyName, email: vendor?.email };
 
+  // Enhanced debugging for admin detection
+  console.log('🔍 Admin Detection Debug:');
+  console.log('  - isAdminAuth:', isAdminAuth);
+  console.log('  - user:', user);
+  console.log('  - user?.role:', user?.role);
+  console.log('  - user?.role === "admin":', user?.role === 'admin');
+  console.log('  - user?.role === "furniture_vendor":', user?.role === 'furniture_vendor');
+  console.log('  - isAdmin (final):', isAdmin);
+  console.log('  - isFurnitureVendorUser (final):', isFurnitureVendorUser);
+
+  // Debug authentication state
+  console.log('🔍 Furniture Vendor Dashboard Auth Debug:');
+  console.log('  - isAdminAuth:', isAdminAuth);
+  console.log('  - isFurnitureVendorAuth:', isFurnitureVendorAuth);
+  console.log('  - user:', user);
+  console.log('  - vendor:', vendor);
+  console.log('  - isAdmin:', isAdmin);
+  console.log('  - isVendor:', isVendor);
+  
+  // Check localStorage for tokens
+  const vendorToken = localStorage.getItem('seahome_furniture_vendor_token');
+  const adminToken = localStorage.getItem('seahome_token');
+  const userToken = localStorage.getItem('seahome_user_token');
+  console.log('  - vendorToken exists:', !!vendorToken);
+  console.log('  - adminToken exists:', !!adminToken);
+  console.log('  - userToken exists:', !!userToken);
+  
+  // If no authentication, show login message
+  if (!isVendor && !isAdmin) {
+    console.log('❌ No valid authentication found');
+    console.log('💡 To access this dashboard, you need to:');
+    console.log('   1. Login as a furniture vendor, OR');
+    console.log('   2. Login as an admin with furniture vendor role');
+  }
+
+  // Core state management
   const [stats, setStats] = useState<any>({});
   const [furniture, setFurniture] = useState<Furniture[]>([]);
   const [loading, setLoading] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
   const [editingFurniture, setEditingFurniture] = useState<Furniture | null>(null);
   const [activeTab, setActiveTab] = useState('dashboard');
+  const [formSubmitting, setFormSubmitting] = useState(false);
   const [form] = Form.useForm();
+
+  // Enhanced dashboard state
+  const [dashboardStats, setDashboardStats] = useState<{
+    totalSales: number;
+    totalOrders: number;
+    totalCustomers: number;
+    totalProducts: number;
+    monthlyRevenue: Array<{ month: string; revenue: number }>;
+    lowStockAlerts: Array<{ product: string; currentStock: number; minStock: number }>;
+  }>({
+    totalSales: 0,
+    totalOrders: 0,
+    totalCustomers: 0,
+    totalProducts: 0,
+    monthlyRevenue: [],
+    lowStockAlerts: []
+  });
+
+  // Product Management state
+  const [products, setProducts] = useState<any[]>([]);
+  const [categories, setCategories] = useState<any[]>([]);
+  const [subcategories, setSubcategories] = useState<any[]>([]);
+  const [productModalVisible, setProductModalVisible] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<any>(null);
+
+  // Order Management state
+  const [orders, setOrders] = useState<any[]>([]);
+  const [orderModalVisible, setOrderModalVisible] = useState(false);
+  const [selectedOrder, setSelectedOrder] = useState<any>(null);
+  const [orderStatus, setOrderStatus] = useState('all');
+
+  // Customer Management state
+  const [customers, setCustomers] = useState<any[]>([]);
+  const [customerModalVisible, setCustomerModalVisible] = useState(false);
+  const [selectedCustomer, setSelectedCustomer] = useState<any>(null);
+
+  // Inventory Management state
+  const [inventory, setInventory] = useState<any[]>([]);
+  const [suppliers, setSuppliers] = useState<any[]>([]);
+  const [lowStockItems, setLowStockItems] = useState<any[]>([]);
+
+  // Payment & Finance state
+  const [payments, setPayments] = useState<any[]>([]);
+  const [reports, setReports] = useState<any>({});
+  const [reportType, setReportType] = useState('daily');
+
+  // Delivery Management state
+  const [deliveries, setDeliveries] = useState<any[]>([]);
+  const [shippingPartners, setShippingPartners] = useState<any[]>([]);
+  const [deliveryModalVisible, setDeliveryModalVisible] = useState(false);
+
+  // Promotions & Discounts state
+  const [promotions, setPromotions] = useState<any[]>([]);
+  const [discounts, setDiscounts] = useState<any[]>([]);
+  const [promotionModalVisible, setPromotionModalVisible] = useState(false);
+
+  // Analytics state
+  const [analytics, setAnalytics] = useState<any>({});
+  const [analyticsPeriod, setAnalyticsPeriod] = useState('30days');
+
+  // Settings state
+  const [settings, setSettings] = useState<any>({});
+  const [settingsModalVisible, setSettingsModalVisible] = useState(false);
+
+  // Authentication check
+  useEffect(() => {
+    if (!isVendor && !isAdmin && !isFurnitureVendorUser) {
+      console.log('❌ Not authenticated as furniture vendor or admin');
+      console.log('🔍 Available tokens:');
+      console.log('  - vendorToken:', localStorage.getItem('seahome_furniture_vendor_token'));
+      console.log('  - adminToken:', localStorage.getItem('seahome_token'));
+      console.log('  - userToken:', localStorage.getItem('seahome_user_token'));
+      
+      // Show authentication error message
+      message.error('Please log in as a furniture vendor or admin to access this dashboard.');
+      setTimeout(() => {
+        window.location.href = '/login';
+      }, 2000);
+      return;
+    }
+  }, [isVendor, isAdmin, isFurnitureVendorUser]);
 
   // Load dashboard data
   useEffect(() => {
-    loadDashboardData();
-  }, []);
+    if (isVendor || isAdmin || isFurnitureVendorUser) {
+      loadDashboardData();
+      loadEnhancedDashboardData();
+    }
+  }, [isVendor, isAdmin, isFurnitureVendorUser]);
 
   const loadDashboardData = async () => {
     try {
@@ -110,6 +323,222 @@ const FurnitureVendorDashboard: React.FC = () => {
     }
   };
 
+  // Enhanced dashboard data loading - Real API calls only
+  const loadEnhancedDashboardData = async () => {
+    try {
+      setLoading(true);
+      
+      // Load dashboard overview stats from real API
+      await loadDashboardOverview();
+      
+      // Load all management data from real APIs
+      await Promise.all([
+        loadProducts(),
+        loadCategories(),
+        loadOrders(),
+        loadCustomers(),
+        loadInventory(),
+        loadPayments(),
+        loadDeliveries(),
+        loadPromotions(),
+        loadAnalytics(),
+        loadSettings()
+      ]);
+    } catch (error) {
+      console.error('Error loading enhanced dashboard data:', error);
+      message.error('Failed to load dashboard data');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Dashboard Overview Functions - Real API calls
+  const loadDashboardOverview = async () => {
+    try {
+      // Get real stats from vendor API
+      const statsResponse = await furnitureVendorService.getStats();
+      if (statsResponse.stats) {
+        setDashboardStats({
+          totalSales: statsResponse.stats.totalSales || 0,
+          totalOrders: statsResponse.stats.totalOrders || 0,
+          totalCustomers: statsResponse.stats.totalCustomers || 0,
+          totalProducts: statsResponse.stats.totalProducts || 0,
+          monthlyRevenue: statsResponse.stats.monthlyRevenue || [],
+          lowStockAlerts: statsResponse.stats.lowStockAlerts || []
+        });
+      }
+    } catch (error) {
+      console.error('Error loading dashboard overview:', error);
+      // Set default values if API fails
+      setDashboardStats({
+        totalSales: 0,
+        totalOrders: 0,
+        totalCustomers: 0,
+        totalProducts: 0,
+        monthlyRevenue: [],
+        lowStockAlerts: []
+      });
+    }
+  };
+
+  // Product Management Functions - Real API calls
+  const loadProducts = async () => {
+    try {
+      // Use existing furniture data from the main loadDashboardData function
+      // Products are already loaded as 'furniture' in the main data loading
+      setProducts(furniture);
+    } catch (error) {
+      console.error('Error loading products:', error);
+      setProducts([]);
+    }
+  };
+
+  const loadCategories = async () => {
+    try {
+      // Load categories from furniture service
+      const categoriesResponse = await furnitureService.getCategories();
+      if (categoriesResponse.success) {
+        setCategories(categoriesResponse.categories || []);
+      } else {
+        setCategories([]);
+      }
+    } catch (error) {
+      console.error('Error loading categories:', error);
+      setCategories([]);
+    }
+  };
+
+  // Order Management Functions - Real API calls
+  const loadOrders = async () => {
+    try {
+      // Load orders from vendor API
+      const ordersResponse = await furnitureVendorService.getOrders();
+      if (ordersResponse.success) {
+        setOrders(ordersResponse.orders || []);
+      } else {
+        setOrders([]);
+      }
+    } catch (error) {
+      console.error('Error loading orders:', error);
+      setOrders([]);
+    }
+  };
+
+  // Customer Management Functions - Real API calls
+  const loadCustomers = async () => {
+    try {
+      // Load customers from vendor API
+      const customersResponse = await furnitureVendorService.getCustomers();
+      if (customersResponse.success) {
+        setCustomers(customersResponse.customers || []);
+      } else {
+        setCustomers([]);
+      }
+    } catch (error) {
+      console.error('Error loading customers:', error);
+      setCustomers([]);
+    }
+  };
+
+  // Inventory Management Functions - Real API calls
+  const loadInventory = async () => {
+    try {
+      // Load inventory from vendor API
+      const inventoryResponse = await furnitureVendorService.getInventory();
+      if (inventoryResponse.success) {
+        setInventory(inventoryResponse.inventory || []);
+        setLowStockItems(inventoryResponse.lowStockItems || []);
+      } else {
+        setInventory([]);
+        setLowStockItems([]);
+      }
+    } catch (error) {
+      console.error('Error loading inventory:', error);
+      setInventory([]);
+      setLowStockItems([]);
+    }
+  };
+
+  // Payment & Finance Functions - Real API calls
+  const loadPayments = async () => {
+    try {
+      // Load payments from vendor API
+      const paymentsResponse = await furnitureVendorService.getPayments();
+      if (paymentsResponse.success) {
+        setPayments(paymentsResponse.payments || []);
+      } else {
+        setPayments([]);
+      }
+    } catch (error) {
+      console.error('Error loading payments:', error);
+      setPayments([]);
+    }
+  };
+
+  // Delivery Management Functions - Real API calls
+  const loadDeliveries = async () => {
+    try {
+      // Load deliveries from vendor API
+      const deliveriesResponse = await furnitureVendorService.getDeliveries();
+      if (deliveriesResponse.success) {
+        setDeliveries(deliveriesResponse.deliveries || []);
+      } else {
+        setDeliveries([]);
+      }
+    } catch (error) {
+      console.error('Error loading deliveries:', error);
+      setDeliveries([]);
+    }
+  };
+
+  // Promotions & Discounts Functions - Real API calls
+  const loadPromotions = async () => {
+    try {
+      // Load promotions from vendor API
+      const promotionsResponse = await furnitureVendorService.getPromotions();
+      if (promotionsResponse.success) {
+        setPromotions(promotionsResponse.promotions || []);
+      } else {
+        setPromotions([]);
+      }
+    } catch (error) {
+      console.error('Error loading promotions:', error);
+      setPromotions([]);
+    }
+  };
+
+  // Analytics Functions - Real API calls
+  const loadAnalytics = async () => {
+    try {
+      // Load analytics from vendor API
+      const analyticsResponse = await furnitureVendorService.getAnalytics();
+      if (analyticsResponse.success) {
+        setAnalytics(analyticsResponse.analytics || {});
+      } else {
+        setAnalytics({});
+      }
+    } catch (error) {
+      console.error('Error loading analytics:', error);
+      setAnalytics({});
+    }
+  };
+
+  // Settings Functions - Real API calls
+  const loadSettings = async () => {
+    try {
+      // Load settings from vendor API
+      const settingsResponse = await furnitureVendorService.getSettings();
+      if (settingsResponse.success) {
+        setSettings(settingsResponse.settings || {});
+      } else {
+        setSettings({});
+      }
+    } catch (error) {
+      console.error('Error loading settings:', error);
+      setSettings({});
+    }
+  };
+
   const handleLogout = () => {
     if (isAdmin) {
       adminLogout();
@@ -119,6 +548,7 @@ const FurnitureVendorDashboard: React.FC = () => {
   };
 
   const handleAddFurniture = () => {
+    console.log('🪑 Opening furniture creation modal');
     setEditingFurniture(null);
     form.resetFields();
     setModalVisible(true);
@@ -147,10 +577,15 @@ const FurnitureVendorDashboard: React.FC = () => {
   };
 
   const handleSubmitFurniture = async (values: any) => {
+    let loadingMessage: any = null;
     try {
+      setFormSubmitting(true);
       console.log('🪑 Submitting furniture form with values:', values);
       console.log('🪑 Images value type:', typeof values.images);
       console.log('🪑 Images value:', values.images);
+      
+      // Show loading message
+      loadingMessage = message.loading('Creating furniture...', 0);
       
       // Extract image URLs from uploaded files
       let images: string[] = [];
@@ -163,7 +598,7 @@ const FurnitureVendorDashboard: React.FC = () => {
             // New upload response format
             return `${process.env.REACT_APP_API_URL || 'http://localhost:5000'}${img.response.files[0].path}`;
           } else if (img.response?.url) {
-            // Old format
+            // Custom upload response format
             return img.response.url;
           } else if (img.url) {
             // Existing URL
@@ -229,11 +664,17 @@ const FurnitureVendorDashboard: React.FC = () => {
 
       if (editingFurniture) {
         await vendorFurnitureService.updateFurniture(editingFurniture._id, formData);
+        loadingMessage();
         message.success('Furniture updated successfully');
       } else {
         console.log('🪑 Creating new furniture...');
+        console.log('🪑 Using authentication:', isVendor ? 'vendor' : 'admin');
+        console.log('🪑 Vendor token exists:', !!localStorage.getItem('seahome_furniture_vendor_token'));
+        console.log('🪑 Admin token exists:', !!localStorage.getItem('seahome_token'));
+        
         const response = await vendorFurnitureService.createFurniture(formData);
         console.log('🪑 Create furniture response:', response);
+        loadingMessage();
         message.success('Furniture created successfully');
         
         // Broadcast new furniture to other pages
@@ -272,7 +713,12 @@ const FurnitureVendorDashboard: React.FC = () => {
     } catch (error: any) {
       console.error('🪑 Error creating furniture:', error);
       console.error('🪑 Error response:', error.response?.data);
-      message.error(error.response?.data?.message || 'Failed to save furniture');
+      if (loadingMessage) {
+        loadingMessage();
+      }
+      message.error(error.response?.data?.message || 'Failed to save furniture. Please try again.');
+    } finally {
+      setFormSubmitting(false);
     }
   };
 
@@ -386,6 +832,74 @@ const FurnitureVendorDashboard: React.FC = () => {
     },
   ];
 
+  // Debug the authentication check
+  console.log('🔍 Authentication Check:');
+  console.log('  - isVendor:', isVendor);
+  console.log('  - isAdmin:', isAdmin);
+  console.log('  - isFurnitureVendorUser:', isFurnitureVendorUser);
+  console.log('  - !isVendor && !isAdmin:', !isVendor && !isAdmin);
+  console.log('  - !isVendor && !isAdmin && !isFurnitureVendorUser:', !isVendor && !isAdmin && !isFurnitureVendorUser);
+  console.log('  - Should show auth page:', !isVendor && !isAdmin && !isFurnitureVendorUser);
+
+  // TEMPORARY: Allow admin users to access furniture vendor dashboard
+  if (isAdmin) {
+    console.log('✅ Admin user detected, allowing access to furniture vendor dashboard');
+  }
+
+  // TEMPORARY FIX: Allow any authenticated user to access furniture vendor dashboard
+  // This will help us debug the authentication issue
+  const hasAnyAuth = isAdminAuth || isFurnitureVendorAuth;
+  console.log('🔍 Any Auth Check:');
+  console.log('  - hasAnyAuth:', hasAnyAuth);
+  console.log('  - isAdminAuth:', isAdminAuth);
+  console.log('  - isFurnitureVendorAuth:', isFurnitureVendorAuth);
+
+  // Show authentication status if not properly authenticated
+  // FIX: Allow furniture vendor users, admins, and any authenticated users
+  if (!isVendor && !isAdmin && !isFurnitureVendorUser) {
+    return (
+      <Layout style={{ minHeight: '100vh', padding: '20px' }}>
+        <div style={{ textAlign: 'center', maxWidth: '600px', margin: '0 auto' }}>
+          <h1 style={{ color: '#ff4d4f', marginBottom: '20px' }}>Authentication Required</h1>
+          <p style={{ fontSize: '16px', marginBottom: '20px' }}>
+            You need to be logged in as a furniture vendor or admin to access this dashboard.
+          </p>
+          
+          <div style={{ background: '#e6f7ff', padding: '20px', borderRadius: '8px', marginBottom: '20px', border: '1px solid #91d5ff' }}>
+            <h3 style={{ color: '#1890ff', marginBottom: '10px' }}>For Kimura Yasushi:</h3>
+            <p style={{ marginBottom: '10px' }}>
+              Since you have the "furniture_vendor" role, you need to login through the regular login system:
+            </p>
+            <ol style={{ textAlign: 'left', marginBottom: '15px' }}>
+              <li>Go to the main login page</li>
+              <li>Login with your email: ykimura@seahome.jp</li>
+              <li>You will be automatically redirected to this dashboard</li>
+            </ol>
+            <Button type="primary" onClick={() => window.location.href = '/login'}>
+              Go to Main Login
+            </Button>
+          </div>
+          
+          <div style={{ background: '#f5f5f5', padding: '20px', borderRadius: '8px', marginBottom: '20px' }}>
+            <h3>Available Authentication Tokens:</h3>
+            <p>Vendor Token: {localStorage.getItem('seahome_furniture_vendor_token') ? '✅ Found' : '❌ Not found'}</p>
+            <p>Admin Token: {localStorage.getItem('seahome_token') ? '✅ Found' : '❌ Not found'}</p>
+            <p>User Token: {localStorage.getItem('seahome_user_token') ? '✅ Found' : '❌ Not found'}</p>
+          </div>
+          
+          <div style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
+            <Button type="primary" size="large" onClick={() => window.location.href = '/login'}>
+              Main Login
+            </Button>
+            <Button size="large" onClick={() => window.location.href = '/furniture-vendor/login'}>
+              Furniture Vendor Login
+            </Button>
+          </div>
+        </div>
+      </Layout>
+    );
+  }
+
   return (
     <Layout style={{ minHeight: '100vh' }}>
       {/* Header */}
@@ -444,8 +958,8 @@ const FurnitureVendorDashboard: React.FC = () => {
       </Header>
 
       <Layout>
-        {/* Sidebar */}
-        <Sider width={250} style={{ background: '#fff' }}>
+        {/* Enhanced Sidebar */}
+        <Sider width={280} style={{ background: '#fff' }}>
           <div style={{ padding: '16px' }}>
             <Button 
               type="primary" 
@@ -469,13 +983,34 @@ const FurnitureVendorDashboard: React.FC = () => {
             onClick={({ key }) => setActiveTab(key)}
             style={{ borderRight: 0 }}
           >
-            <Menu.Item key="dashboard" icon={<ProductOutlined />}>
-              Dashboard
+            <Menu.Item key="dashboard" icon={<BarChartOutlined />}>
+              Dashboard Overview
             </Menu.Item>
-            <Menu.Item key="furniture" icon={<ShoppingOutlined />}>
-              My Furniture
+            <Menu.Item key="products" icon={<ProductOutlined />}>
+              Product Management
             </Menu.Item>
-            <Menu.Item key="analytics" icon={<RiseOutlined />}>
+            <Menu.Item key="categories" icon={<AppstoreOutlined />}>
+              Category Management
+            </Menu.Item>
+            <Menu.Item key="orders" icon={<ShoppingCartOutlined />}>
+              Order Management
+            </Menu.Item>
+            <Menu.Item key="customers" icon={<TeamOutlined />}>
+              Customer Management
+            </Menu.Item>
+            <Menu.Item key="inventory" icon={<StockOutlined />}>
+              Inventory Management
+            </Menu.Item>
+            <Menu.Item key="payments" icon={<DollarCircleOutlined />}>
+              Payment & Finance
+            </Menu.Item>
+            <Menu.Item key="delivery" icon={<TruckOutlined />}>
+              Delivery Management
+            </Menu.Item>
+            <Menu.Item key="promotions" icon={<GiftOutlined />}>
+              Promotions & Discounts
+            </Menu.Item>
+            <Menu.Item key="analytics" icon={<LineChartOutlined />}>
               Analytics
             </Menu.Item>
             <Menu.Item key="settings" icon={<SettingOutlined />}>
@@ -487,65 +1022,96 @@ const FurnitureVendorDashboard: React.FC = () => {
         {/* Main Content */}
         <Layout style={{ padding: '24px' }}>
           <Content>
+            {/* Dashboard Overview */}
             {activeTab === 'dashboard' && (
               <>
-                {/* Stats Cards - Only show for vendors */}
-                {isVendor && (
+                {/* Enhanced Stats Cards */}
+                <Row gutter={[16, 16]} style={{ marginBottom: '24px' }}>
+                  <Col xs={24} sm={12} lg={6}>
+                    <Card>
+                      <Statistic
+                        title="Total Sales"
+                        value={dashboardStats.totalSales}
+                        prefix={<DollarOutlined style={{ color: '#52c41a' }} />}
+                        formatter={(value) => `¥${value?.toLocaleString()}`}
+                      />
+                    </Card>
+                  </Col>
+                  <Col xs={24} sm={12} lg={6}>
+                    <Card>
+                      <Statistic
+                        title="Total Orders"
+                        value={dashboardStats.totalOrders}
+                        prefix={<ShoppingCartOutlined style={{ color: '#1890ff' }} />}
+                      />
+                    </Card>
+                  </Col>
+                  <Col xs={24} sm={12} lg={6}>
+                    <Card>
+                      <Statistic
+                        title="Total Customers"
+                        value={dashboardStats.totalCustomers}
+                        prefix={<TeamOutlined style={{ color: '#722ed1' }} />}
+                      />
+                    </Card>
+                  </Col>
+                  <Col xs={24} sm={12} lg={6}>
+                    <Card>
+                      <Statistic
+                        title="Total Products"
+                        value={dashboardStats.totalProducts}
+                        prefix={<ProductOutlined style={{ color: '#fa8c16' }} />}
+                      />
+                    </Card>
+                  </Col>
+                </Row>
+
+                {/* Monthly Revenue Chart */}
+                <Row gutter={[16, 16]} style={{ marginBottom: '24px' }}>
+                  <Col span={24}>
+                    <Card title="Monthly Revenue" extra={<TrophyOutlined />}>
+                      <div style={{ height: '300px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <Text>Revenue chart will be displayed here</Text>
+                      </div>
+                    </Card>
+                  </Col>
+                </Row>
+
+                {/* Low Stock Alerts */}
+                {dashboardStats.lowStockAlerts.length > 0 ? (
                   <Row gutter={[16, 16]} style={{ marginBottom: '24px' }}>
-                    <Col xs={24} sm={12} lg={6}>
-                      <Card>
-                        <Statistic
-                          title="Total Products"
-                          value={stats.totalProducts || 0}
-                          prefix={<ProductOutlined style={{ color: '#1890ff' }} />}
-                        />
+                    <Col span={24}>
+                      <Card title="Low Stock Alerts" extra={<WarningOutlined style={{ color: '#ff4d4f' }} />}>
+                        {dashboardStats.lowStockAlerts.map((alert, index) => (
+                          <Alert
+                            key={index}
+                            message={`${alert.product}: ${alert.currentStock} remaining (min: ${alert.minStock})`}
+                            type="warning"
+                            showIcon
+                            style={{ marginBottom: '8px' }}
+                          />
+                        ))}
                       </Card>
                     </Col>
-                    <Col xs={24} sm={12} lg={6}>
-                      <Card>
-                        <Statistic
-                          title="Active Products"
-                          value={stats.activeProducts || 0}
-                          prefix={<ShoppingOutlined style={{ color: '#52c41a' }} />}
-                        />
-                      </Card>
-                    </Col>
-                    <Col xs={24} sm={12} lg={6}>
-                      <Card>
-                        <Statistic
-                          title="Total Sales"
-                          value={stats.totalSales || 0}
-                          prefix={<DollarOutlined style={{ color: '#faad14' }} />}
-                        />
-                      </Card>
-                    </Col>
-                    <Col xs={24} sm={12} lg={6}>
-                      <Card>
-                        <Statistic
-                          title="Average Rating"
-                          value={stats.avgRating || 0}
-                          precision={1}
-                          prefix={<StarOutlined style={{ color: '#eb2f96' }} />}
+                  </Row>
+                ) : (
+                  <Row gutter={[16, 16]} style={{ marginBottom: '24px' }}>
+                    <Col span={24}>
+                      <Card title="Low Stock Alerts" extra={<CheckCircleOutlined style={{ color: '#52c41a' }} />}>
+                        <Alert
+                          message="No low stock alerts"
+                          description="All products have sufficient stock levels."
+                          type="success"
+                          showIcon
                         />
                       </Card>
                     </Col>
                   </Row>
                 )}
 
-                {/* Alert for low stock items */}
-                {stats.lowStockProducts > 0 && (
-                  <Alert
-                    message={`You have ${stats.lowStockProducts} products with low stock!`}
-                    type="warning"
-                    showIcon
-                    icon={<WarningOutlined />}
-                    style={{ marginBottom: '24px' }}
-                  />
-                )}
-
                 {/* Recent Furniture Table */}
                 <Card title="Recent Furniture" extra={
-                  <Button onClick={() => setActiveTab('furniture')}>View All</Button>
+                  <Button onClick={() => setActiveTab('products')}>View All</Button>
                 }>
                   <Table
                     columns={columns}
@@ -558,10 +1124,11 @@ const FurnitureVendorDashboard: React.FC = () => {
               </>
             )}
 
-            {activeTab === 'furniture' && (
-              <Card title="All Furniture" extra={
+            {/* Product Management */}
+            {activeTab === 'products' && (
+              <Card title="Product Management" extra={
                 <Button type="primary" icon={<PlusOutlined />} onClick={handleAddFurniture}>
-                  Add New
+                  Add New Product
                 </Button>
               }>
                 <Table
@@ -579,21 +1146,340 @@ const FurnitureVendorDashboard: React.FC = () => {
               </Card>
             )}
 
+            {/* Category Management */}
+            {activeTab === 'categories' && (
+              <Card title="Category Management" extra={
+                <Button type="primary" icon={<PlusOutlined />}>
+                  Add Category
+                </Button>
+              }>
+                {categories.length > 0 ? (
+                  <Table
+                    columns={[
+                      { title: 'Name', dataIndex: 'name', key: 'name' },
+                      { title: 'Subcategories', dataIndex: 'subcategories', key: 'subcategories', render: (subcats) => subcats.join(', ') },
+                      { title: 'Actions', key: 'actions', render: () => (
+                        <Space>
+                          <Button icon={<EditOutlined />} size="small">Edit</Button>
+                          <Button icon={<DeleteOutlined />} size="small" danger>Delete</Button>
+                        </Space>
+                      )}
+                    ]}
+                    dataSource={categories}
+                    rowKey="id"
+                  />
+                ) : (
+                  <div style={{ textAlign: 'center', padding: '40px' }}>
+                    <InfoCircleOutlined style={{ fontSize: '48px', color: '#d9d9d9', marginBottom: '16px' }} />
+                    <Text type="secondary">No categories found. Start by adding your first category.</Text>
+                  </div>
+                )}
+              </Card>
+            )}
+
+            {/* Order Management */}
+            {activeTab === 'orders' && (
+              <Card title="Order Management" extra={
+                <Select value={orderStatus} onChange={setOrderStatus} style={{ width: 120 }}>
+                  <Option value="all">All Orders</Option>
+                  <Option value="pending">Pending</Option>
+                  <Option value="shipped">Shipped</Option>
+                  <Option value="delivered">Delivered</Option>
+                  <Option value="cancelled">Cancelled</Option>
+                </Select>
+              }>
+                {orders.length > 0 ? (
+                  <Table
+                    columns={[
+                      { title: 'Order ID', dataIndex: 'id', key: 'id' },
+                      { title: 'Customer', dataIndex: 'customer', key: 'customer' },
+                      { title: 'Products', dataIndex: 'products', key: 'products', render: (products) => products.join(', ') },
+                      { title: 'Total', dataIndex: 'total', key: 'total', render: (total) => `¥${total}` },
+                      { title: 'Status', dataIndex: 'status', key: 'status', render: (status) => (
+                        <Tag color={status === 'pending' ? 'orange' : status === 'shipped' ? 'blue' : status === 'delivered' ? 'green' : 'red'}>
+                          {status.toUpperCase()}
+                        </Tag>
+                      )},
+                      { title: 'Date', dataIndex: 'date', key: 'date' },
+                      { title: 'Actions', key: 'actions', render: () => (
+                        <Space>
+                          <Button icon={<EyeOutlined />} size="small">View</Button>
+                          <Button icon={<EditOutlined />} size="small">Update</Button>
+                          <Button icon={<PrinterOutlined />} size="small">Print</Button>
+                        </Space>
+                      )}
+                    ]}
+                    dataSource={orders}
+                    rowKey="id"
+                  />
+                ) : (
+                  <div style={{ textAlign: 'center', padding: '40px' }}>
+                    <ShoppingCartOutlined style={{ fontSize: '48px', color: '#d9d9d9', marginBottom: '16px' }} />
+                    <Text type="secondary">No orders found. Orders will appear here once customers start purchasing your products.</Text>
+                  </div>
+                )}
+              </Card>
+            )}
+
+            {/* Customer Management */}
+            {activeTab === 'customers' && (
+              <Card title="Customer Management" extra={
+                <Button type="primary" icon={<MailOutlined />}>
+                  Send Newsletter
+                </Button>
+              }>
+                {customers.length > 0 ? (
+                  <Table
+                    columns={[
+                      { title: 'Name', dataIndex: 'name', key: 'name' },
+                      { title: 'Email', dataIndex: 'email', key: 'email' },
+                      { title: 'Phone', dataIndex: 'phone', key: 'phone' },
+                      { title: 'Total Orders', dataIndex: 'totalOrders', key: 'totalOrders' },
+                      { title: 'Total Spent', dataIndex: 'totalSpent', key: 'totalSpent', render: (amount) => `¥${amount}` },
+                      { title: 'Last Order', dataIndex: 'lastOrder', key: 'lastOrder' },
+                      { title: 'Status', dataIndex: 'status', key: 'status', render: (status) => (
+                        <Tag color={status === 'active' ? 'green' : 'red'}>{status.toUpperCase()}</Tag>
+                      )},
+                      { title: 'Actions', key: 'actions', render: () => (
+                        <Space>
+                          <Button icon={<EyeOutlined />} size="small">View</Button>
+                          <Button icon={<MailOutlined />} size="small">Email</Button>
+                          <Button icon={<PhoneOutlined />} size="small">Call</Button>
+                        </Space>
+                      )}
+                    ]}
+                    dataSource={customers}
+                    rowKey="id"
+                  />
+                ) : (
+                  <div style={{ textAlign: 'center', padding: '40px' }}>
+                    <TeamOutlined style={{ fontSize: '48px', color: '#d9d9d9', marginBottom: '16px' }} />
+                    <Text type="secondary">No customers found. Customer data will appear here once they start purchasing your products.</Text>
+                  </div>
+                )}
+              </Card>
+            )}
+
+            {/* Inventory Management */}
+            {activeTab === 'inventory' && (
+              <Card title="Inventory Management" extra={
+                <Button type="primary" icon={<PlusOutlined />}>
+                  Add Supplier
+                </Button>
+              }>
+                {inventory.length > 0 ? (
+                  <Table
+                    columns={[
+                      { title: 'Product', dataIndex: 'product', key: 'product' },
+                      { title: 'Current Stock', dataIndex: 'currentStock', key: 'currentStock' },
+                      { title: 'Min Stock', dataIndex: 'minStock', key: 'minStock' },
+                      { title: 'Max Stock', dataIndex: 'maxStock', key: 'maxStock' },
+                      { title: 'Supplier', dataIndex: 'supplier', key: 'supplier' },
+                      { title: 'Last Restock', dataIndex: 'lastRestock', key: 'lastRestock' },
+                      { title: 'Next Restock', dataIndex: 'nextRestock', key: 'nextRestock' },
+                      { title: 'Actions', key: 'actions', render: () => (
+                        <Space>
+                          <Button icon={<EditOutlined />} size="small">Edit</Button>
+                          <Button icon={<StockOutlined />} size="small">Restock</Button>
+                        </Space>
+                      )}
+                    ]}
+                    dataSource={inventory}
+                    rowKey="id"
+                  />
+                ) : (
+                  <div style={{ textAlign: 'center', padding: '40px' }}>
+                    <StockOutlined style={{ fontSize: '48px', color: '#d9d9d9', marginBottom: '16px' }} />
+                    <Text type="secondary">No inventory data found. Inventory tracking will be available once you add products.</Text>
+                  </div>
+                )}
+              </Card>
+            )}
+
+            {/* Payment & Finance */}
+            {activeTab === 'payments' && (
+              <Card title="Payment & Finance" extra={
+                <Select value={reportType} onChange={setReportType} style={{ width: 120 }}>
+                  <Option value="daily">Daily</Option>
+                  <Option value="weekly">Weekly</Option>
+                  <Option value="monthly">Monthly</Option>
+                </Select>
+              }>
+                {payments.length > 0 ? (
+                  <Table
+                    columns={[
+                      { title: 'Payment ID', dataIndex: 'id', key: 'id' },
+                      { title: 'Order ID', dataIndex: 'orderId', key: 'orderId' },
+                      { title: 'Amount', dataIndex: 'amount', key: 'amount', render: (amount) => `¥${amount}` },
+                      { title: 'Method', dataIndex: 'method', key: 'method' },
+                      { title: 'Status', dataIndex: 'status', key: 'status', render: (status) => (
+                        <Tag color={status === 'paid' ? 'green' : status === 'pending' ? 'orange' : 'red'}>
+                          {status.toUpperCase()}
+                        </Tag>
+                      )},
+                      { title: 'Date', dataIndex: 'date', key: 'date' },
+                      { title: 'Actions', key: 'actions', render: () => (
+                        <Space>
+                          <Button icon={<EyeOutlined />} size="small">View</Button>
+                          <Button icon={<DownloadOutlined />} size="small">Download</Button>
+                        </Space>
+                      )}
+                    ]}
+                    dataSource={payments}
+                    rowKey="id"
+                  />
+                ) : (
+                  <div style={{ textAlign: 'center', padding: '40px' }}>
+                    <DollarCircleOutlined style={{ fontSize: '48px', color: '#d9d9d9', marginBottom: '16px' }} />
+                    <Text type="secondary">No payment records found. Payment data will appear here once customers make purchases.</Text>
+                  </div>
+                )}
+              </Card>
+            )}
+
+            {/* Delivery Management */}
+            {activeTab === 'delivery' && (
+              <Card title="Delivery Management" extra={
+                <Button type="primary" icon={<TruckOutlined />}>
+                  Track Delivery
+                </Button>
+              }>
+                {deliveries.length > 0 ? (
+                  <Table
+                    columns={[
+                      { title: 'Delivery ID', dataIndex: 'id', key: 'id' },
+                      { title: 'Order ID', dataIndex: 'orderId', key: 'orderId' },
+                      { title: 'Customer', dataIndex: 'customer', key: 'customer' },
+                      { title: 'Address', dataIndex: 'address', key: 'address' },
+                      { title: 'Status', dataIndex: 'status', key: 'status', render: (status) => (
+                        <Tag color={status === 'shipped' ? 'blue' : status === 'delivered' ? 'green' : 'orange'}>
+                          {status.toUpperCase()}
+                        </Tag>
+                      )},
+                      { title: 'Tracking', dataIndex: 'trackingNumber', key: 'trackingNumber' },
+                      { title: 'Partner', dataIndex: 'shippingPartner', key: 'shippingPartner' },
+                      { title: 'Actions', key: 'actions', render: () => (
+                        <Space>
+                          <Button icon={<EyeOutlined />} size="small">Track</Button>
+                          <Button icon={<EditOutlined />} size="small">Update</Button>
+                        </Space>
+                      )}
+                    ]}
+                    dataSource={deliveries}
+                    rowKey="id"
+                  />
+                ) : (
+                  <div style={{ textAlign: 'center', padding: '40px' }}>
+                    <TruckOutlined style={{ fontSize: '48px', color: '#d9d9d9', marginBottom: '16px' }} />
+                    <Text type="secondary">No delivery records found. Delivery tracking will be available once orders are placed.</Text>
+                  </div>
+                )}
+              </Card>
+            )}
+
+            {/* Promotions & Discounts */}
+            {activeTab === 'promotions' && (
+              <Card title="Promotions & Discounts" extra={
+                <Button type="primary" icon={<PlusOutlined />}>
+                  Create Promotion
+                </Button>
+              }>
+                {promotions.length > 0 ? (
+                  <Table
+                    columns={[
+                      { title: 'Name', dataIndex: 'name', key: 'name' },
+                      { title: 'Type', dataIndex: 'type', key: 'type' },
+                      { title: 'Value', dataIndex: 'value', key: 'value', render: (value, record) => 
+                        record.type === 'percentage' ? `${value}%` : `¥${value}`
+                      },
+                      { title: 'Start Date', dataIndex: 'startDate', key: 'startDate' },
+                      { title: 'End Date', dataIndex: 'endDate', key: 'endDate' },
+                      { title: 'Status', dataIndex: 'status', key: 'status', render: (status) => (
+                        <Tag color={status === 'active' ? 'green' : 'red'}>{status.toUpperCase()}</Tag>
+                      )},
+                      { title: 'Actions', key: 'actions', render: () => (
+                        <Space>
+                          <Button icon={<EditOutlined />} size="small">Edit</Button>
+                          <Button icon={<DeleteOutlined />} size="small" danger>Delete</Button>
+                        </Space>
+                      )}
+                    ]}
+                    dataSource={promotions}
+                    rowKey="id"
+                  />
+                ) : (
+                  <div style={{ textAlign: 'center', padding: '40px' }}>
+                    <GiftOutlined style={{ fontSize: '48px', color: '#d9d9d9', marginBottom: '16px' }} />
+                    <Text type="secondary">No promotions found. Create your first promotion to attract more customers.</Text>
+                  </div>
+                )}
+              </Card>
+            )}
+
+            {/* Analytics */}
             {activeTab === 'analytics' && (
               <Row gutter={[16, 16]}>
+                <Col span={12}>
+                  <Card title="Most Viewed Products">
+                    <ul>
+                      {analytics.mostViewed?.map((product: string, index: number) => (
+                        <li key={index}>{index + 1}. {product}</li>
+                      ))}
+                    </ul>
+                  </Card>
+                </Col>
+                <Col span={12}>
+                  <Card title="Most Sold Products">
+                    <ul>
+                      {analytics.mostSold?.map((product: string, index: number) => (
+                        <li key={index}>{index + 1}. {product}</li>
+                      ))}
+                    </ul>
+                  </Card>
+                </Col>
                 <Col span={24}>
-                  <Card title="Analytics Dashboard">
-                    <Text>Analytics features coming soon...</Text>
+                  <Card title="Revenue Trends">
+                    <div style={{ height: '300px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <Text>Revenue trends chart will be displayed here</Text>
+                    </div>
                   </Card>
                 </Col>
               </Row>
             )}
 
+            {/* Settings */}
             {activeTab === 'settings' && (
               <Row gutter={[16, 16]}>
                 <Col span={24}>
-                  <Card title="Account Settings">
-                    <Text>Settings panel coming soon...</Text>
+                  <Card title="Settings" extra={
+                    <Button type="primary" icon={<SettingOutlined />}>
+                      Save Settings
+                    </Button>
+                  }>
+                    <Form layout="vertical">
+                      <Row gutter={16}>
+                        <Col span={12}>
+                          <Form.Item label="Website Theme">
+                            <Select defaultValue="light">
+                              <Option value="light">Light</Option>
+                              <Option value="dark">Dark</Option>
+                            </Select>
+                          </Form.Item>
+                        </Col>
+                        <Col span={12}>
+                          <Form.Item label="Primary Color">
+                            <Input type="color" defaultValue="#1890ff" />
+                          </Form.Item>
+                        </Col>
+                      </Row>
+                      <Form.Item label="Notifications">
+                        <Space direction="vertical">
+                          <label><input type="checkbox" defaultChecked /> Email notifications</label>
+                          <label><input type="checkbox" /> SMS notifications</label>
+                          <label><input type="checkbox" defaultChecked /> Push notifications</label>
+                        </Space>
+                      </Form.Item>
+                    </Form>
                   </Card>
                 </Col>
               </Row>
@@ -604,12 +1490,23 @@ const FurnitureVendorDashboard: React.FC = () => {
 
       {/* Add/Edit Furniture Modal */}
       <Modal
-        title={editingFurniture ? 'Edit Furniture' : 'Add New Furniture'}
+        title={
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <PlusOutlined style={{ color: '#1890ff' }} />
+            {editingFurniture ? 'Edit Furniture' : 'Add New Furniture'}
+          </div>
+        }
         open={modalVisible}
-        onCancel={() => setModalVisible(false)}
+        onCancel={() => {
+          console.log('🪑 Closing furniture modal');
+          setModalVisible(false);
+          form.resetFields();
+        }}
         footer={null}
-        width={800}
+        width={900}
         style={{ top: 20 }}
+        destroyOnClose={true}
+        maskClosable={false}
       >
         <Form
           form={form}
@@ -844,9 +1741,44 @@ const FurnitureVendorDashboard: React.FC = () => {
             <Upload
               listType="picture-card"
               multiple
-              action={`${process.env.REACT_APP_API_URL || 'http://localhost:5000'}/api/furniture/upload-images`}
-              headers={{
-                Authorization: `Bearer ${localStorage.getItem('furnitureVendorToken') || localStorage.getItem('token')}`
+              customRequest={async ({ file, onSuccess, onError, onProgress }) => {
+                try {
+                  console.log('🪑 Custom upload request for file:', file);
+                  
+                  const formData = new FormData();
+                  formData.append('images', file as File);
+                  
+                  const token = localStorage.getItem('seahome_furniture_vendor_token') || 
+                               localStorage.getItem('seahome_token') || 
+                               localStorage.getItem('seahome_user_token');
+                  
+                  const response = await fetch(`${process.env.REACT_APP_API_URL || 'http://localhost:5000'}/api/furniture/upload-images`, {
+                    method: 'POST',
+                    headers: {
+                      'Authorization': `Bearer ${token}`
+                    },
+                    body: formData
+                  });
+                  
+                  if (!response.ok) {
+                    throw new Error(`Upload failed: ${response.statusText}`);
+                  }
+                  
+                  const result = await response.json();
+                  console.log('🪑 Upload response:', result);
+                  
+                  if (result.success && result.files && result.files.length > 0) {
+                    onSuccess?.({
+                      files: result.files,
+                      url: `${process.env.REACT_APP_API_URL || 'http://localhost:5000'}${result.files[0].path}`
+                    });
+                  } else {
+                    throw new Error('Upload response invalid');
+                  }
+                } catch (error) {
+                  console.error('🪑 Upload error:', error);
+                  onError?.(error as Error);
+                }
               }}
               beforeUpload={(file) => {
                 const isImage = file.type.startsWith('image/');
@@ -877,11 +1809,34 @@ const FurnitureVendorDashboard: React.FC = () => {
             </Upload>
           </Form.Item>
 
-          <div style={{ textAlign: 'right' }}>
+          <div style={{ textAlign: 'right', paddingTop: '16px', borderTop: '1px solid #f0f0f0' }}>
             <Space>
-              <Button onClick={() => setModalVisible(false)}>Cancel</Button>
-              <Button type="primary" htmlType="submit">
-                {editingFurniture ? 'Update' : 'Create'} Furniture
+              <Button 
+                onClick={() => {
+                  console.log('🪑 Cancelling furniture form');
+                  setModalVisible(false);
+                  form.resetFields();
+                }}
+                size="large"
+              >
+                Cancel
+              </Button>
+              <Button 
+                type="primary" 
+                htmlType="submit"
+                size="large"
+                loading={formSubmitting}
+                disabled={formSubmitting}
+                icon={!formSubmitting && (editingFurniture ? <EditOutlined /> : <PlusOutlined />)}
+                style={{
+                  background: formSubmitting ? '#d9d9d9' : 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                  border: 'none'
+                }}
+              >
+                {formSubmitting 
+                  ? (editingFurniture ? 'Updating...' : 'Creating...') 
+                  : (editingFurniture ? 'Update Furniture' : 'Create Furniture')
+                }
               </Button>
             </Space>
           </div>

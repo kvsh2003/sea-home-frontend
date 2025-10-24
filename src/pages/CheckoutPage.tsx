@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
 import {
   Typography,
   Row,
@@ -66,10 +65,25 @@ interface PaymentInfo {
 }
 
 const CheckoutPage: React.FC = () => {
-  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const { state, clearCart, getTotalPrice, getTotalItems } = useCart();
+
+  // Add error boundary state
+  const [hasError, setHasError] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+
+  // Error boundary effect
+  useEffect(() => {
+    const handleError = (error: ErrorEvent) => {
+      console.error('Checkout page error:', error);
+      setHasError(true);
+      setErrorMessage('An error occurred. Please refresh the page.');
+    };
+
+    window.addEventListener('error', handleError);
+    return () => window.removeEventListener('error', handleError);
+  }, []);
   
   const [currentStep, setCurrentStep] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -81,41 +95,52 @@ const CheckoutPage: React.FC = () => {
   // Redirect if cart is empty
   useEffect(() => {
     if (state.items.length === 0 && !orderComplete) {
-      message.warning(t('checkout.cartEmpty'));
+      message.warning('Your cart is empty. Redirecting to furniture page...');
       navigate('/furniture');
     }
-  }, [state.items.length, navigate, orderComplete, t]);
+  }, [state.items.length, navigate, orderComplete]);
 
   const steps = [
     {
-      title: t('checkout.steps.orderSummary'),
+      title: 'Order Summary',
       icon: <ShoppingCartOutlined />,
     },
     {
-      title: t('checkout.steps.shippingInfo'),
+      title: 'Shipping Info',
       icon: <EnvironmentOutlined />,
     },
     {
-      title: t('checkout.steps.payment'),
+      title: 'Payment',
       icon: <CreditCardOutlined />,
     },
     {
-      title: t('checkout.steps.confirmation'),
+      title: 'Confirmation',
       icon: <CheckCircleOutlined />,
     },
   ];
 
   const handleNext = () => {
-    if (currentStep === 0) {
-      setCurrentStep(1);
-    } else if (currentStep === 1) {
-      shippingForm.validateFields().then(() => {
-        setCurrentStep(2);
-      });
-    } else if (currentStep === 2) {
-      paymentForm.validateFields().then(() => {
-        handlePlaceOrder();
-      });
+    try {
+      if (currentStep === 0) {
+        setCurrentStep(1);
+      } else if (currentStep === 1) {
+        shippingForm.validateFields().then(() => {
+          setCurrentStep(2);
+        }).catch((error) => {
+          console.error('Shipping form validation error:', error);
+          message.error('Please fill in all required shipping information.');
+        });
+      } else if (currentStep === 2) {
+        paymentForm.validateFields().then(() => {
+          handlePlaceOrder();
+        }).catch((error) => {
+          console.error('Payment form validation error:', error);
+          message.error('Please fill in all required payment information.');
+        });
+      }
+    } catch (error) {
+      console.error('Error in handleNext:', error);
+      message.error('An error occurred. Please try again.');
     }
   };
 
@@ -141,16 +166,22 @@ const CheckoutPage: React.FC = () => {
       setCurrentStep(3);
       setOrderComplete(true);
       
-      message.success(t('checkout.orderSuccess'));
+      message.success('Order placed successfully!');
     } catch (error) {
-      message.error(t('checkout.orderError'));
+      console.error('Error placing order:', error);
+      message.error('Failed to place order. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
   const calculateSubtotal = () => {
-    return getTotalPrice();
+    try {
+      return getTotalPrice() || 0;
+    } catch (error) {
+      console.error('Error calculating subtotal:', error);
+      return 0;
+    }
   };
 
   const calculateShipping = () => {
@@ -158,22 +189,34 @@ const CheckoutPage: React.FC = () => {
   };
 
   const calculateTax = () => {
-    return Math.round(calculateSubtotal() * 0.1); // 10% tax
+    try {
+      return Math.round(calculateSubtotal() * 0.1); // 10% tax
+    } catch (error) {
+      console.error('Error calculating tax:', error);
+      return 0;
+    }
   };
 
   const calculateTotal = () => {
-    const baseTotal = calculateSubtotal() + calculateShipping() + calculateTax();
-    // Add COD fee if payment method is cash on delivery
-    const paymentMethod = paymentForm.getFieldValue('paymentMethod');
-    const codFee = paymentMethod === 'cod' ? 500 : 0;
-    return baseTotal + codFee;
+    try {
+      const baseTotal = calculateSubtotal() + calculateShipping() + calculateTax();
+      // Add COD fee if payment method is cash on delivery
+      const paymentMethod = paymentForm.getFieldValue('paymentMethod');
+      const codFee = paymentMethod === 'cod' ? 500 : 0;
+      return baseTotal + codFee;
+    } catch (error) {
+      console.error('Error calculating total:', error);
+      return 0;
+    }
   };
 
-  const renderOrderSummary = () => (
-    <Card title="Order Summary" style={{ marginBottom: '24px' }}>
-      <List
-        dataSource={state.items}
-        renderItem={(item) => (
+  const renderOrderSummary = () => {
+    try {
+      return (
+        <Card title="Order Summary" style={{ marginBottom: '24px' }}>
+          <List
+            dataSource={state.items || []}
+            renderItem={(item) => (
           <List.Item>
             <List.Item.Meta
               avatar={
@@ -231,7 +274,18 @@ const CheckoutPage: React.FC = () => {
         </div>
       </div>
     </Card>
-  );
+      );
+    } catch (error) {
+      console.error('Error rendering order summary:', error);
+      return (
+        <Card title="Order Summary" style={{ marginBottom: '24px' }}>
+          <div style={{ textAlign: 'center', padding: '20px' }}>
+            <Text type="secondary">Error loading order summary</Text>
+          </div>
+        </Card>
+      );
+    }
+  };
 
   const renderShippingForm = () => (
     <Card title="Shipping Information" style={{ marginBottom: '24px' }}>
@@ -579,6 +633,25 @@ const CheckoutPage: React.FC = () => {
         return null;
     }
   };
+
+  // Show error state if there's an error
+  if (hasError) {
+    return (
+      <div style={{ textAlign: 'center', padding: '100px 0' }}>
+        <Alert
+          message="Error"
+          description={errorMessage}
+          type="error"
+          showIcon
+          action={
+            <Button type="primary" onClick={() => window.location.reload()}>
+              Refresh Page
+            </Button>
+          }
+        />
+      </div>
+    );
+  }
 
   if (state.items.length === 0 && !orderComplete) {
     return (

@@ -316,31 +316,80 @@ const PropertyDetailPage: React.FC = () => {
     if (apartment.googleMapsUrl) {
       console.log('🗺️ Processing Google Maps URL:', apartment.googleMapsUrl);
       
-      // Convert Google Maps URL to embed format
-      let embedUrl = apartment.googleMapsUrl;
-      
-      // Handle different Google Maps URL formats
-      if (embedUrl.includes('maps.google.com/maps?')) {
-        // Standard Google Maps URL with query parameters
-        embedUrl = embedUrl.replace('maps.google.com/maps?', 'maps.google.com/maps/embed?');
-      } else if (embedUrl.includes('google.com/maps/place/')) {
-        // Google Maps place URL
-        embedUrl = embedUrl.replace('google.com/maps/place/', 'google.com/maps/embed/place/');
-      } else if (embedUrl.includes('google.com/maps/')) {
-        // Google Maps URL without query parameters
-        embedUrl = embedUrl.replace('google.com/maps/', 'google.com/maps/embed/');
-      } else if (embedUrl.includes('maps.google.com/')) {
-        // Other Google Maps formats
-        embedUrl = embedUrl.replace('maps.google.com/', 'maps.google.com/embed/');
+      try {
+        // Parse the original Google Maps URL to extract coordinates or place ID
+        const originalUrl = new URL(apartment.googleMapsUrl);
+        
+        // Method 1: Try to extract coordinates from URL parameters
+        const lat = originalUrl.searchParams.get('ll')?.split(',')[0];
+        const lng = originalUrl.searchParams.get('ll')?.split(',')[1];
+        
+        if (lat && lng && !isNaN(parseFloat(lat)) && !isNaN(parseFloat(lng))) {
+          // Use extracted coordinates for precise location
+          const embedUrl = `https://maps.google.com/maps?q=${lat},${lng}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+          console.log('✅ Using extracted coordinates from Google Maps URL:', embedUrl);
+          return embedUrl;
+        }
+        
+        // Method 2: Try to extract place ID or address from URL
+        const placeId = originalUrl.searchParams.get('cid') || originalUrl.searchParams.get('place_id');
+        if (placeId) {
+          const embedUrl = `https://maps.google.com/maps?cid=${placeId}&output=embed`;
+          console.log('✅ Using place ID from Google Maps URL:', embedUrl);
+          return embedUrl;
+        }
+        
+        // Method 3: Extract address from URL parameters
+        const address = originalUrl.searchParams.get('q') || originalUrl.searchParams.get('address');
+        if (address) {
+          const encodedAddress = encodeURIComponent(address);
+          const embedUrl = `https://maps.google.com/maps?q=${encodedAddress}&output=embed`;
+          console.log('✅ Using address from Google Maps URL:', embedUrl);
+          return embedUrl;
+        }
+        
+        // Method 4: Try to extract from URL path (for place URLs)
+        const pathParts = originalUrl.pathname.split('/');
+        const placeIndex = pathParts.findIndex(part => part === 'place');
+        if (placeIndex !== -1 && pathParts[placeIndex + 1]) {
+          const placeName = decodeURIComponent(pathParts[placeIndex + 1].replace(/\+/g, ' '));
+          const encodedPlace = encodeURIComponent(placeName);
+          const embedUrl = `https://maps.google.com/maps?q=${encodedPlace}&output=embed`;
+          console.log('✅ Using place name from Google Maps URL:', embedUrl);
+          return embedUrl;
+        }
+        
+        // Method 5: Fallback to original URL conversion (preserve all parameters)
+        let embedUrl = apartment.googleMapsUrl;
+        
+        // Convert to embed format while preserving all parameters
+        if (embedUrl.includes('maps.google.com/maps?')) {
+          embedUrl = embedUrl.replace('maps.google.com/maps?', 'maps.google.com/maps/embed?');
+        } else if (embedUrl.includes('google.com/maps/place/')) {
+          embedUrl = embedUrl.replace('google.com/maps/place/', 'google.com/maps/embed/place/');
+        } else if (embedUrl.includes('google.com/maps/')) {
+          embedUrl = embedUrl.replace('google.com/maps/', 'google.com/maps/embed/');
+        } else if (embedUrl.includes('maps.google.com/')) {
+          embedUrl = embedUrl.replace('maps.google.com/', 'maps.google.com/embed/');
+        }
+        
+        // Ensure output=embed parameter is present
+        if (!embedUrl.includes('output=embed')) {
+          embedUrl += (embedUrl.includes('?') ? '&' : '?') + 'output=embed';
+        }
+        
+        console.log('✅ Using converted Google Maps URL for map:', embedUrl);
+        return embedUrl;
+        
+      } catch (error) {
+        console.error('❌ Error processing Google Maps URL:', error);
+        // Fallback to coordinates if available
+        if (apartment.latitude && apartment.longitude) {
+          const mapUrl = `https://maps.google.com/maps?q=${apartment.latitude},${apartment.longitude}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+          console.log('✅ Fallback to coordinates:', mapUrl);
+          return mapUrl;
+        }
       }
-      
-      // Ensure output=embed parameter is present
-      if (!embedUrl.includes('output=embed')) {
-        embedUrl += (embedUrl.includes('?') ? '&' : '?') + 'output=embed';
-      }
-      
-      console.log('✅ Using Google Maps URL for map:', embedUrl);
-      return embedUrl;
     }
     
     // PRIORITY 2: If we have coordinates, use them

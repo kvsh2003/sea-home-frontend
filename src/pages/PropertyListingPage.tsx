@@ -696,15 +696,37 @@ const PropertyListingPage: React.FC = () => {
   // Function to handle Google Maps URL change
   const handleGoogleMapsUrlChange = (url: string) => {
     const extractedAddress = extractAddressFromGoogleMaps(url);
+    const extractedCoords = extractCoordinatesFromGoogleMaps(url);
+    
     if (extractedAddress) {
       const addressComponents = parseAddressComponents(extractedAddress);
       
       // Update form fields
-      propertyForm.setFieldsValue({
+      const formUpdates: any = {
         address: addressComponents.address
-      });
+      };
       
-      message.success('Address extracted from Google Maps URL!');
+      // If coordinates were extracted, also update them
+      if (extractedCoords) {
+        formUpdates.latitude = extractedCoords.latitude;
+        formUpdates.longitude = extractedCoords.longitude;
+        console.log('✅ Extracted coordinates from Google Maps URL:', extractedCoords);
+      }
+      
+      propertyForm.setFieldsValue(formUpdates);
+      
+      if (extractedCoords) {
+        message.success('Address and coordinates extracted from Google Maps URL!');
+      } else {
+        message.success('Address extracted from Google Maps URL!');
+      }
+    } else if (extractedCoords) {
+      // Even if no address was extracted, update coordinates
+      propertyForm.setFieldsValue({
+        latitude: extractedCoords.latitude,
+        longitude: extractedCoords.longitude
+      });
+      message.success('Coordinates extracted from Google Maps URL!');
     }
   };
 

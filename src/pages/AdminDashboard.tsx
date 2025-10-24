@@ -725,11 +725,11 @@ const AdminDashboard: React.FC = () => {
       action: () => navigate('/admin/agent-management')
     },
     {
-      title: 'Furniture Vendor Dashboard',
+      title: 'Furniture Management',
       icon: <ShoppingOutlined />,
       color: '#fa8c16',
-      description: 'Manage furniture vendors and inventory',
-      action: () => navigate('/furniture-vendor/dashboard')
+      description: 'Manage all furniture listings and inventory',
+      action: () => navigate('/admin/furniture')
     },
     {
       title: 'Applied Apartments',

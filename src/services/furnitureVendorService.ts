@@ -62,10 +62,14 @@ export interface VendorStats {
   featuredProducts: number;
   lowStockProducts: number;
   totalSales: number;
+  totalOrders: number;
+  totalCustomers: number;
   totalRevenue: number;
   avgRating: number;
   vendorRating: number;
   commission: number;
+  monthlyRevenue?: Array<{ month: string; revenue: number }>;
+  lowStockAlerts?: Array<{ product: string; currentStock: number; minStock: number }>;
 }
 
 // Authentication Services
@@ -153,6 +157,62 @@ export const furnitureVendorService = {
     return {
       stats: response.data.data || response.data.stats
     };
+  },
+
+  // Get orders
+  getOrders: async () => {
+    const api = createAxiosInstance();
+    const response = await api.get('/furniture-vendors/orders');
+    return response.data;
+  },
+
+  // Get customers
+  getCustomers: async () => {
+    const api = createAxiosInstance();
+    const response = await api.get('/furniture-vendors/customers');
+    return response.data;
+  },
+
+  // Get inventory
+  getInventory: async () => {
+    const api = createAxiosInstance();
+    const response = await api.get('/furniture-vendors/inventory');
+    return response.data;
+  },
+
+  // Get payments
+  getPayments: async () => {
+    const api = createAxiosInstance();
+    const response = await api.get('/furniture-vendors/payments');
+    return response.data;
+  },
+
+  // Get deliveries
+  getDeliveries: async () => {
+    const api = createAxiosInstance();
+    const response = await api.get('/furniture-vendors/deliveries');
+    return response.data;
+  },
+
+  // Get promotions
+  getPromotions: async () => {
+    const api = createAxiosInstance();
+    const response = await api.get('/furniture-vendors/promotions');
+    return response.data;
+  },
+
+  // Get analytics
+  getAnalytics: async () => {
+    const api = createAxiosInstance();
+    const response = await api.get('/furniture-vendors/analytics');
+    return response.data;
+  },
+
+  // Get settings
+  getSettings: async () => {
+    const api = createAxiosInstance();
+    const response = await api.get('/furniture-vendors/settings');
+    return response.data;
   }
 };
 

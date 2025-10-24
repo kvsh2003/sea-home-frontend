@@ -5,13 +5,24 @@ import { API_BASE_URL } from '../config/api';
 const createAxiosInstance = (useVendorToken: boolean = false) => {
   const vendorToken = localStorage.getItem('seahome_furniture_vendor_token');
   const adminToken = localStorage.getItem('seahome_token');
+  const userToken = localStorage.getItem('seahome_user_token');
   
   let token = null;
   if (useVendorToken && vendorToken) {
     token = vendorToken;
+    console.log('🔑 Using vendor token for API call');
   } else if (adminToken) {
     token = adminToken;
+    console.log('🔑 Using admin token for API call');
+  } else if (userToken) {
+    token = userToken;
+    console.log('🔑 Using user token for API call');
+  } else {
+    console.log('❌ No authentication token found');
   }
+
+  console.log('🔑 Token exists:', !!token);
+  console.log('🔑 Token preview:', token ? `${token.substring(0, 20)}...` : 'null');
 
   return axios.create({
     baseURL: API_BASE_URL,
@@ -167,6 +178,20 @@ export const furnitureService = {
     const api = createAxiosInstance();
     const response = await api.get('/furniture/categories');
     return response.data;
+  },
+
+  // Update furniture (admin/vendor)
+  updateFurniture: async (furnitureId: string, data: Partial<CreateFurnitureData & { status?: string; isFeatured?: boolean; isBestSeller?: boolean; isNewProduct?: boolean }>) => {
+    const api = createAxiosInstance();
+    const response = await api.put(`/furniture/${furnitureId}`, data);
+    return response.data;
+  },
+
+  // Delete furniture (admin/vendor)
+  deleteFurniture: async (furnitureId: string) => {
+    const api = createAxiosInstance();
+    const response = await api.delete(`/furniture/${furnitureId}`);
+    return response.data;
   }
 };
 
@@ -212,17 +237,22 @@ export const furnitureVendorService = {
 
   // Upload furniture images (vendor only)
   uploadFurnitureImages: async (files: File[]) => {
+    console.log('📸 Uploading furniture images...');
     const api = createAxiosInstance(true); // Use vendor token
     const formData = new FormData();
     files.forEach(file => {
       formData.append('images', file);
     });
     
+    console.log('📸 FormData created with', files.length, 'files');
+    console.log('📸 Using authentication for image upload');
+    
     const response = await api.post('/furniture/upload-images', formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },
     });
+    console.log('📸 Image upload response:', response.data);
     return response.data;
   }
 };

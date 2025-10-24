@@ -1,155 +1,512 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Row, Col, Typography, Space, Divider } from 'antd';
+import { Row, Col, Typography, Space, Divider, Button, Input } from 'antd';
 import { 
   HomeOutlined, 
   PhoneOutlined, 
   MailOutlined, 
-  GlobalOutlined,
+  EnvironmentOutlined,
   FacebookOutlined,
   TwitterOutlined,
   InstagramOutlined,
-  LinkedinOutlined
+  LinkedinOutlined,
+  RightOutlined,
+  FlagOutlined
 } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
 
-const { Title, Text } = Typography;
+const { Title, Text, Paragraph } = Typography;
 
 const Footer: React.FC = () => {
   const { t } = useTranslation();
   
   return (
     <footer style={{ 
-      background: 'linear-gradient(135deg, #2c3e50 0%, #34495e 100%)',
+      background: 'linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%)', 
       color: 'white',
-      padding: '60px 0 20px 0'
+      padding: '80px 0 30px',
+      marginTop: 'auto',
+      position: 'relative',
+      overflow: 'hidden'
     }}>
-      <div className="page-container">
-        <Row gutter={[48, 32]}>
+      {/* Background Pattern */}
+      <div style={{
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        background: 'radial-gradient(circle at 20% 80%, rgba(102, 126, 234, 0.1) 0%, transparent 50%), radial-gradient(circle at 80% 20%, rgba(118, 75, 162, 0.1) 0%, transparent 50%)',
+        pointerEvents: 'none'
+      }} />
+      
+      <div className="container" style={{ 
+        maxWidth: '1200px', 
+        margin: '0 auto', 
+        padding: '0 16px', 
+        position: 'relative', 
+        zIndex: 1 
+      }}>
+        {/* Main Footer Content */}
+        <Row gutter={[48, 48]}>
           {/* Company Info */}
-          <Col xs={24} sm={12} lg={6}>
-            <div style={{ marginBottom: 24 }}>
-              <Title level={4} style={{ color: 'white', marginBottom: 16 }}>
-                {t('footer.companyName')}
-              </Title>
-              <Text style={{ color: 'rgba(255,255,255,0.8)', lineHeight: 1.6 }}>
-                {t('footer.companyDescription')}
-              </Text>
+          <Col xs={24} lg={8}>
+            <div style={{ marginBottom: '32px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', marginBottom: '20px' }}>
+                <div style={{
+                  width: '50px',
+                  height: '50px',
+                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                  borderRadius: '12px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  marginRight: '16px',
+                  boxShadow: '0 4px 15px rgba(102, 126, 234, 0.3)'
+                }}>
+                  <HomeOutlined style={{ fontSize: '24px', color: 'white' }} />
+                </div>
+                <Title level={3} style={{ color: 'white', margin: 0, fontWeight: 'bold' }}>
+                  Seahome.com
+                </Title>
+              </div>
+              <Paragraph style={{ 
+                color: '#b0b0b0', 
+                fontSize: '16px', 
+                lineHeight: '1.7',
+                marginBottom: '24px'
+              }}>
+                Your trusted partner for finding the perfect home in Japan. We specialize in helping foreigners find their ideal accommodation with personalized service and local expertise.
+              </Paragraph>
+              
+              {/* Social Media */}
+              <div style={{ marginBottom: '24px' }}>
+                <Text style={{ color: '#ccc', fontSize: '14px', fontWeight: '500', marginBottom: '12px', display: 'block' }}>
+                  Follow us on social media
+                </Text>
+                <Space size="middle">
+                  <Button 
+                    type="text" 
+                    icon={<FacebookOutlined />} 
+                    style={{ 
+                      color: '#ccc', 
+                      fontSize: '18px',
+                      width: '40px',
+                      height: '40px',
+                      borderRadius: '50%',
+                      border: '1px solid #333',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      transition: 'all 0.3s ease'
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.background = '#1877f2';
+                      e.currentTarget.style.color = 'white';
+                      e.currentTarget.style.borderColor = '#1877f2';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.background = 'transparent';
+                      e.currentTarget.style.color = '#ccc';
+                      e.currentTarget.style.borderColor = '#333';
+                    }}
+                  />
+                  <Button 
+                    type="text" 
+                    icon={<TwitterOutlined />} 
+                    style={{ 
+                      color: '#ccc', 
+                      fontSize: '18px',
+                      width: '40px',
+                      height: '40px',
+                      borderRadius: '50%',
+                      border: '1px solid #333',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      transition: 'all 0.3s ease'
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.background = '#1da1f2';
+                      e.currentTarget.style.color = 'white';
+                      e.currentTarget.style.borderColor = '#1da1f2';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.background = 'transparent';
+                      e.currentTarget.style.color = '#ccc';
+                      e.currentTarget.style.borderColor = '#333';
+                    }}
+                  />
+                  <Button 
+                    type="text" 
+                    icon={<InstagramOutlined />} 
+                    style={{ 
+                      color: '#ccc', 
+                      fontSize: '18px',
+                      width: '40px',
+                      height: '40px',
+                      borderRadius: '50%',
+                      border: '1px solid #333',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      transition: 'all 0.3s ease'
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.background = 'linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%)';
+                      e.currentTarget.style.color = 'white';
+                      e.currentTarget.style.borderColor = '#dc2743';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.background = 'transparent';
+                      e.currentTarget.style.color = '#ccc';
+                      e.currentTarget.style.borderColor = '#333';
+                    }}
+                  />
+                  <Button 
+                    type="text" 
+                    icon={<LinkedinOutlined />} 
+                    style={{ 
+                      color: '#ccc', 
+                      fontSize: '18px',
+                      width: '40px',
+                      height: '40px',
+                      borderRadius: '50%',
+                      border: '1px solid #333',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      transition: 'all 0.3s ease'
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.background = '#0077b5';
+                      e.currentTarget.style.color = 'white';
+                      e.currentTarget.style.borderColor = '#0077b5';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.background = 'transparent';
+                      e.currentTarget.style.color = '#ccc';
+                      e.currentTarget.style.borderColor = '#333';
+                    }}
+                  />
+                </Space>
+              </div>
             </div>
-            
-            <Space size="large">
-              <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" style={{ color: 'white' }}>
-                <FacebookOutlined style={{ fontSize: '20px' }} />
-              </a>
-              <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" style={{ color: 'white' }}>
-                <TwitterOutlined style={{ fontSize: '20px' }} />
-              </a>
-              <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" style={{ color: 'white' }}>
-                <InstagramOutlined style={{ fontSize: '20px' }} />
-              </a>
-              <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer" style={{ color: 'white' }}>
-                <LinkedinOutlined style={{ fontSize: '20px' }} />
-              </a>
-            </Space>
           </Col>
 
           {/* Quick Links */}
-          <Col xs={24} sm={12} lg={6}>
-            <Title level={4} style={{ color: 'white', marginBottom: 16 }}>
-              {t('footer.quickLinks')}
-            </Title>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <Link to="/" style={{ color: 'rgba(255,255,255,0.8)', textDecoration: 'none' }}>
-                <HomeOutlined style={{ marginRight: 8 }} />
-                {t('footer.home')}
-              </Link>
-              <Link to="/properties" style={{ color: 'rgba(255,255,255,0.8)', textDecoration: 'none' }}>
-                {t('footer.properties')}
-              </Link>
-              <Link to="/find-agent" style={{ color: 'rgba(255,255,255,0.8)', textDecoration: 'none' }}>
-                {t('footer.findAgent')}
-              </Link>
-              <Link to="/furniture" style={{ color: 'rgba(255,255,255,0.8)', textDecoration: 'none' }}>
-                {t('footer.furniture')}
-              </Link>
-              <Link to="/blog" style={{ color: 'rgba(255,255,255,0.8)', textDecoration: 'none' }}>
-                {t('footer.blog')}
-              </Link>
-            </div>
-          </Col>
-
-          {/* Services */}
-          <Col xs={24} sm={12} lg={6}>
-            <Title level={4} style={{ color: 'white', marginBottom: 16 }}>
-              {t('footer.services')}
-            </Title>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <Text style={{ color: 'rgba(255,255,255,0.8)' }}>
-                {t('footer.apartmentRentals')}
-              </Text>
-              <Text style={{ color: 'rgba(255,255,255,0.8)' }}>
-                {t('footer.studentHousing')}
-              </Text>
-              <Text style={{ color: 'rgba(255,255,255,0.8)' }}>
-                {t('footer.furnitureRental')}
-              </Text>
-              <Text style={{ color: 'rgba(255,255,255,0.8)' }}>
-                {t('footer.realEstateConsultation')}
-              </Text>
-              <Text style={{ color: 'rgba(255,255,255,0.8)' }}>
-                {t('footer.legalSupport')}
-              </Text>
+          <Col xs={24} lg={8}>
+            <div style={{ marginBottom: '32px' }}>
+              <Title level={4} style={{ color: 'white', marginBottom: '24px', fontWeight: '600' }}>
+                Quick Links
+              </Title>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <Link 
+                  to="/properties" 
+                  style={{ 
+                    color: '#b0b0b0', 
+                    display: 'flex', 
+                    alignItems: 'center',
+                    fontSize: '15px',
+                    transition: 'all 0.3s ease',
+                    padding: '8px 0'
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.color = '#667eea';
+                    e.currentTarget.style.transform = 'translateX(8px)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.color = '#b0b0b0';
+                    e.currentTarget.style.transform = 'translateX(0)';
+                  }}
+                >
+                  <RightOutlined style={{ marginRight: '8px', fontSize: '12px' }} />
+                  Find Properties
+                </Link>
+                <Link 
+                  to="/about" 
+                  style={{ 
+                    color: '#b0b0b0', 
+                    display: 'flex', 
+                    alignItems: 'center',
+                    fontSize: '15px',
+                    transition: 'all 0.3s ease',
+                    padding: '8px 0'
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.color = '#667eea';
+                    e.currentTarget.style.transform = 'translateX(8px)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.color = '#b0b0b0';
+                    e.currentTarget.style.transform = 'translateX(0)';
+                  }}
+                >
+                  <RightOutlined style={{ marginRight: '8px', fontSize: '12px' }} />
+                  About Us
+                </Link>
+                <Link 
+                  to="/contact" 
+                  style={{ 
+                    color: '#b0b0b0', 
+                    display: 'flex', 
+                    alignItems: 'center',
+                    fontSize: '15px',
+                    transition: 'all 0.3s ease',
+                    padding: '8px 0'
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.color = '#667eea';
+                    e.currentTarget.style.transform = 'translateX(8px)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.color = '#b0b0b0';
+                    e.currentTarget.style.transform = 'translateX(0)';
+                  }}
+                >
+                  <RightOutlined style={{ marginRight: '8px', fontSize: '12px' }} />
+                  Contact
+                </Link>
+                <Link 
+                  to="/blog" 
+                  style={{ 
+                    color: '#b0b0b0', 
+                    display: 'flex', 
+                    alignItems: 'center',
+                    fontSize: '15px',
+                    transition: 'all 0.3s ease',
+                    padding: '8px 0'
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.color = '#667eea';
+                    e.currentTarget.style.transform = 'translateX(8px)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.color = '#b0b0b0';
+                    e.currentTarget.style.transform = 'translateX(0)';
+                  }}
+                >
+                  <RightOutlined style={{ marginRight: '8px', fontSize: '12px' }} />
+                  Blog & News
+                </Link>
+                <Link 
+                  to="/find-agent" 
+                  style={{ 
+                    color: '#b0b0b0', 
+                    display: 'flex', 
+                    alignItems: 'center',
+                    fontSize: '15px',
+                    transition: 'all 0.3s ease',
+                    padding: '8px 0'
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.color = '#667eea';
+                    e.currentTarget.style.transform = 'translateX(8px)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.color = '#b0b0b0';
+                    e.currentTarget.style.transform = 'translateX(0)';
+                  }}
+                >
+                  <RightOutlined style={{ marginRight: '8px', fontSize: '12px' }} />
+                  Find Agents
+                </Link>
+                <Link 
+                  to="/furniture" 
+                  style={{ 
+                    color: '#b0b0b0', 
+                    display: 'flex', 
+                    alignItems: 'center',
+                    fontSize: '15px',
+                    transition: 'all 0.3s ease',
+                    padding: '8px 0'
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.color = '#667eea';
+                    e.currentTarget.style.transform = 'translateX(8px)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.color = '#b0b0b0';
+                    e.currentTarget.style.transform = 'translateX(0)';
+                  }}
+                >
+                  <RightOutlined style={{ marginRight: '8px', fontSize: '12px' }} />
+                  Furniture
+                </Link>
+              </div>
             </div>
           </Col>
 
           {/* Contact Info */}
-          <Col xs={24} sm={12} lg={6}>
-            <Title level={4} style={{ color: 'white', marginBottom: 16 }}>
-              {t('footer.contactUs')}
-            </Title>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <div style={{ display: 'flex', alignItems: 'center' }}>
-                <PhoneOutlined style={{ marginRight: 8, color: '#ff6b35' }} />
-                <Text style={{ color: 'rgba(255,255,255,0.8)' }}>
-                  +81-3-1234-5678
-                </Text>
+          <Col xs={24} lg={8}>
+            <div style={{ marginBottom: '32px' }}>
+              <Title level={4} style={{ color: 'white', marginBottom: '24px', fontWeight: '600' }}>
+                Contact Information
+              </Title>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div style={{ display: 'flex', alignItems: 'center' }}>
+                  <div style={{
+                    width: '40px',
+                    height: '40px',
+                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                    borderRadius: '50%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    marginRight: '12px',
+                    boxShadow: '0 2px 8px rgba(102, 126, 234, 0.3)'
+                  }}>
+                    <PhoneOutlined style={{ color: 'white', fontSize: '16px' }} />
+                  </div>
+                  <div>
+                    <Text style={{ color: '#ccc', fontSize: '12px', display: 'block', marginBottom: '2px' }}>
+                      Phone Number
+                    </Text>
+                    <Text style={{ color: 'white', fontSize: '15px', fontWeight: '500' }}>
+                      +81 46-876-6363
+                    </Text>
+                  </div>
+                </div>
+                
+                <div style={{ display: 'flex', alignItems: 'center' }}>
+                  <div style={{
+                    width: '40px',
+                    height: '40px',
+                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                    borderRadius: '50%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    marginRight: '12px',
+                    boxShadow: '0 2px 8px rgba(102, 126, 234, 0.3)'
+                  }}>
+                    <MailOutlined style={{ color: 'white', fontSize: '16px' }} />
+                  </div>
+                  <div>
+                    <Text style={{ color: '#ccc', fontSize: '12px', display: 'block', marginBottom: '2px' }}>
+                      Email Address
+                    </Text>
+                    <Text style={{ color: 'white', fontSize: '15px', fontWeight: '500' }}>
+                      info@seahome.com
+                    </Text>
+                  </div>
+                </div>
+                
+                <div style={{ display: 'flex', alignItems: 'center' }}>
+                  <div style={{
+                    width: '40px',
+                    height: '40px',
+                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                    borderRadius: '50%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    marginRight: '12px',
+                    boxShadow: '0 2px 8px rgba(102, 126, 234, 0.3)'
+                  }}>
+                    <EnvironmentOutlined style={{ color: 'white', fontSize: '16px' }} />
+                  </div>
+                  <div>
+                    <Text style={{ color: '#ccc', fontSize: '12px', display: 'block', marginBottom: '2px' }}>
+                      Office Address
+                    </Text>
+                    <Text style={{ color: 'white', fontSize: '15px', fontWeight: '500' }}>
+                      2 Chome-6 Oppamacho, Yokosuka, Kanagawa 237-0064
+                    </Text>
+                  </div>
+                </div>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center' }}>
-                <MailOutlined style={{ marginRight: 8, color: '#ff6b35' }} />
-                <Text style={{ color: 'rgba(255,255,255,0.8)' }}>
-                  info@seahome.net
-                </Text>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center' }}>
-                <GlobalOutlined style={{ marginRight: 8, color: '#ff6b35' }} />
-                <Text style={{ color: 'rgba(255,255,255,0.8)' }}>
-                  www.seahome.net
-                </Text>
+              
+              {/* Newsletter Signup */}
+              <div style={{ marginTop: '32px' }}>
+                <Title level={5} style={{ color: 'white', marginBottom: '16px', fontWeight: '500' }}>
+                  Subscribe to Newsletter
+                </Title>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <Input 
+                    placeholder="Enter your email" 
+                    style={{ 
+                      background: '#333',
+                      border: '1px solid #444',
+                      color: 'white',
+                      borderRadius: '8px'
+                    }}
+                  />
+                  <Button 
+                    type="primary"
+                    style={{
+                      background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                      border: 'none',
+                      borderRadius: '8px',
+                      fontWeight: '500'
+                    }}
+                  >
+                    Subscribe
+                  </Button>
+                </div>
               </div>
             </div>
           </Col>
         </Row>
 
-        <Divider style={{ borderColor: 'rgba(255,255,255,0.2)', margin: '40px 0 20px 0' }} />
-
-        {/* Bottom Footer */}
+        {/* Bottom Section */}
+        <Divider style={{ borderColor: '#333', margin: '40px 0 20px' }} />
         <Row justify="space-between" align="middle">
           <Col xs={24} sm={12}>
-            <Text style={{ color: 'rgba(255,255,255,0.6)', fontSize: '0.9rem' }}>
-              {t('footer.copyright')}
+            <Text style={{ color: '#999', fontSize: '14px' }}>
+              © 2024 SeaHome Net. All rights reserved. | Privacy Policy | Terms of Service
             </Text>
           </Col>
           <Col xs={24} sm={12}>
-            <div style={{ display: 'flex', gap: 16, justifyContent: 'flex-end' }}>
-              <Link to="/privacy" style={{ color: 'rgba(255,255,255,0.6)', textDecoration: 'none', fontSize: '0.9rem' }}>
-                {t('footer.privacyPolicy')}
-              </Link>
-              <Link to="/terms" style={{ color: 'rgba(255,255,255,0.6)', textDecoration: 'none', fontSize: '0.9rem' }}>
-                {t('footer.termsOfService')}
-              </Link>
-              <Link to="/contact" style={{ color: 'rgba(255,255,255,0.6)', textDecoration: 'none', fontSize: '0.9rem' }}>
-                {t('footer.contact')}
-              </Link>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '16px', alignItems: 'center' }}>
+              <Text style={{ color: '#999', fontSize: '14px' }}>
+                Made with ❤️ in Japan
+              </Text>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                <FlagOutlined style={{ color: '#667eea', fontSize: '14px' }} />
+                <Text style={{ color: '#999', fontSize: '14px' }}>
+                  🇯🇵
+                </Text>
+              </div>
+            </div>
+          </Col>
+        </Row>
+        
+        {/* Powered by Section */}
+        <Row justify="center" style={{ marginTop: '20px' }}>
+          <Col>
+            <div style={{ 
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'center',
+              gap: '8px',
+              padding: '12px 24px',
+              background: 'rgba(102, 126, 234, 0.1)',
+              borderRadius: '20px',
+              border: '1px solid rgba(102, 126, 234, 0.2)'
+            }}>
+              <Text style={{ color: '#999', fontSize: '13px' }}>
+                Powered by
+              </Text>
+              <Text style={{ 
+                color: '#667eea', 
+                fontSize: '14px', 
+                fontWeight: '600',
+                textDecoration: 'none',
+                cursor: 'pointer',
+                transition: 'all 0.3s ease'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.color = '#764ba2';
+                e.currentTarget.style.transform = 'scale(1.05)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.color = '#667eea';
+                e.currentTarget.style.transform = 'scale(1)';
+              }}
+              >
+                Kaishi Innovations.com
+              </Text>
             </div>
           </Col>
         </Row>
@@ -158,4 +515,4 @@ const Footer: React.FC = () => {
   );
 };
 
-export default Footer; 
+export default Footer;
