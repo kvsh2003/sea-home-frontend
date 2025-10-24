@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import dayjs from 'dayjs';
 import {
   Layout,
@@ -565,9 +566,42 @@ const SupportAgentDashboard: React.FC = () => {
         justifyContent: 'space-between',
         height: isMobile ? '56px' : '70px'
       }}>
-        <Title level={isMobile ? 4 : 2} style={{ margin: 0, color: '#1890ff' }}>
-          Support & Agent Dashboard
-        </Title>
+        <Link to="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '14px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <img 
+                src="/logo-image.png" 
+                alt="SeaHome Net Logo" 
+                style={{ 
+                  height: isMobile ? '28px' : '34px'
+                }}
+              />
+              <span 
+                style={{ 
+                  fontSize: isMobile ? '1.2rem' : '1.4rem', 
+                  fontWeight: '700',
+                  letterSpacing: isMobile ? '0.3px' : '0.5px',
+                  color: '#1890ff',
+                  fontFamily: '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+                  lineHeight: 1.2
+                }}
+              >
+                SeaHome Net
+              </span>
+            </div>
+            <div 
+              style={{
+                fontSize: isMobile ? '10px' : '11px',
+                color: '#8c8c8c',
+                fontWeight: '500',
+                letterSpacing: '0.2px',
+                marginLeft: isMobile ? '40px' : '46px'
+              }}
+            >
+              Support & Agent Dashboard
+            </div>
+          </div>
+        </Link>
         <Space size={isMobile ? 'small' : 'large'}>
           <RangePicker
             size={isMobile ? 'small' : 'middle'}

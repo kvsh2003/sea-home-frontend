@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { io, Socket } from 'socket.io-client';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import CommunicationDashboard from '../components/CommunicationDashboard';
 
@@ -369,7 +370,7 @@ import favoritesService, { FavoriteProperty, MinimalProperty } from '../services
 import { API_BASE_URL } from '../config/api';
 
 
-const { Sider, Content } = Layout;
+const { Header, Sider, Content } = Layout;
 const { Title, Text, Paragraph } = Typography;
 const { TabPane } = Tabs;
 const { Option } = Select;
@@ -549,7 +550,6 @@ interface AppliedApartment {
 
 const UserDashboard: React.FC = () => {
   const { user, updateUser } = useAuth();
-  const { t, i18n } = useTranslation();
   
   // State management
   const [selectedMenu, setSelectedMenu] = useState('overview');
@@ -1417,234 +1417,105 @@ const UserDashboard: React.FC = () => {
     {
       key: 'overview',
       icon: <DashboardOutlined />,
-      label: t('userDashboard.overview')
+      label: 'Overview'
     },
     {
       key: 'properties',
       icon: <HomeOutlined />,
-      label: t('userDashboard.properties')
+      label: 'My Properties'
     },
     {
       key: 'favourites',
       icon: <HeartOutlined />,
-      label: t('userDashboard.menuFavourites')
+      label: 'Favourites'
     },
     {
       key: 'bookings',
       icon: <CalendarOutlined />,
-      label: t('userDashboard.menuBookings')
+      label: 'Bookings'
     },
     {
       key: 'chatspot',
       icon: <MessageOutlined />,
-      label: t('userDashboard.menuChatspot')
+      label: 'ChatSpot'
     },
     {
       key: 'communications',
       icon: <MessageOutlined />,
-      label: t('userDashboard.menuCommunications')
+      label: 'Communications'
     },
     {
       key: 'payments',
       icon: <DollarOutlined />,
-      label: t('userDashboard.menuPayments')
+      label: 'Payments'
     },
     {
       key: 'earnings',
       icon: <GiftOutlined />,
-      label: t('userDashboard.menuEarnings')
+      label: 'Earnings'
     },
     {
       key: 'property-requests',
       icon: <FileTextOutlined />,
-      label: t('userDashboard.menuPropertyRequests')
+      label: 'Property Requests'
     },
     {
       key: 'maintenance',
       icon: <ToolOutlined />,
-      label: t('userDashboard.menuMaintenance')
+      label: 'Maintenance'
     },
     {
       key: 'documents',
       icon: <FileTextOutlined />,
-      label: t('userDashboard.menuDocuments')
+      label: 'Documents'
     },
     {
       key: 'community',
       icon: <TeamOutlined />,
-      label: t('userDashboard.menuCommunity')
+      label: 'Community'
     },
     {
       key: 'profile',
       icon: <UserOutlined />,
-      label: t('userDashboard.menuProfile')
+      label: 'Profile'
     }
   ];
 
   return (
-    <Layout style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)' }} className="user-dashboard">
-      {/* Custom Dashboard Header */}
-      <div style={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        height: '70px',
-        background: 'rgba(255, 255, 255, 0.95)',
-        backdropFilter: 'blur(10px)',
-        borderBottom: '1px solid rgba(0, 0, 0, 0.08)',
-        zIndex: 1000,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        padding: isMobile ? '0 16px' : '0 32px',
-        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.06)'
-      }}>
-        {/* Left: Logo/Brand */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <div style={{
-            width: isMobile ? '40px' : '48px',
-            height: isMobile ? '40px' : '48px',
-            borderRadius: '12px',
-            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: 'white',
-            fontSize: isMobile ? '20px' : '24px',
-            fontWeight: 'bold',
-            boxShadow: '0 4px 12px rgba(102, 126, 234, 0.3)'
-          }}>
-            <HomeOutlined />
-          </div>
-          {!isMobile && (
-            <div>
-              <Title level={4} style={{ margin: 0, fontSize: '18px', fontWeight: 700 }}>
-                {t('userDashboard.title')}
-              </Title>
-              <Text type="secondary" style={{ fontSize: '12px' }}>
-                {t('userDashboard.welcomeBack')}, {user?.name || 'User'}!
-              </Text>
-            </div>
-          )}
-        </div>
-
-        {/* Right: User Info & Language Toggle */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? '8px' : '16px' }}>
-          {/* Language Toggle */}
-          <Select
-            value={i18n.language}
-            onChange={(value) => i18n.changeLanguage(value)}
-            style={{ width: isMobile ? '70px' : '120px' }}
-            size={isMobile ? 'small' : 'middle'}
-            suffixIcon={<GlobalOutlined />}
-          >
-            <Option value="en">
-              <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                {!isMobile && '🇺🇸'} EN
-              </span>
-            </Option>
-            <Option value="ja">
-              <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                {!isMobile && '🇯🇵'} 日本語
-              </span>
-            </Option>
-          </Select>
-
-          {/* User Avatar & Info */}
-          <Dropdown
-            menu={{
-              items: [
-                {
-                  key: 'profile',
-                  label: t('userDashboard.myProfile'),
-                  icon: <UserOutlined />,
-                  onClick: () => setSelectedMenu('profile')
-                },
-                {
-                  key: 'settings',
-                  label: t('userDashboard.settings'),
-                  icon: <SettingOutlined />,
-                  onClick: () => setSelectedMenu('settings')
-                },
-                { type: 'divider' },
-                {
-                  key: 'logout',
-                  label: t('userDashboard.logout'),
-                  icon: <LockOutlined />,
-                  danger: true,
-                  onClick: () => {
-                    message.success(t('userDashboard.logoutSuccess'));
-                    // Add your logout logic here
-                  }
-                }
-              ]
-            }}
-            trigger={['click']}
-            placement="bottomRight"
-          >
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: isMobile ? '6px' : '12px',
-              padding: isMobile ? '6px 8px' : '8px 12px',
-              borderRadius: '12px',
-              cursor: 'pointer',
-              transition: 'all 0.3s',
-              border: '1px solid rgba(0, 0, 0, 0.06)',
-              background: 'rgba(255, 255, 255, 0.5)'
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.9)';
-              e.currentTarget.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.1)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.5)';
-              e.currentTarget.style.boxShadow = 'none';
-            }}
-            >
-              <Avatar 
-                size={isMobile ? 32 : 40}
-                style={{ 
-                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                  fontWeight: 'bold'
-                }}
-                icon={<UserOutlined />}
-              >
-                {user?.name?.charAt(0)?.toUpperCase()}
-              </Avatar>
-              {!isMobile && (
-                <div style={{ lineHeight: '1.2' }}>
-                  <Text strong style={{ display: 'block', fontSize: '14px' }}>
-                    {user?.name || 'User'}
-                  </Text>
-                  <Text type="secondary" style={{ fontSize: '12px' }}>
-                    {user?.email || 'user@seahome.net'}
-                  </Text>
-                </div>
-              )}
-            </div>
-          </Dropdown>
-        </div>
-      </div>
-
+    <Layout style={{ minHeight: '100vh', background: '#f5f5f5' }} className="user-dashboard">
       <Sider
-        width={isMobile ? 80 : 240}
+        width={isMobile ? 80 : 220}
         style={{
-          background: 'rgba(255, 255, 255, 0.95)',
-          backdropFilter: 'blur(10px)',
-          boxShadow: '2px 0 12px rgba(0,0,0,0.08)',
+          background: '#fff',
+          boxShadow: '2px 0 8px rgba(0,0,0,0.1)',
           position: 'fixed',
-          height: 'calc(100vh - 70px)',
+          height: `calc(100vh - ${isMobile ? '66px' : '76px'})`,
           left: 0,
-          top: '70px',
-          zIndex: 999,
+          top: isMobile ? '66px' : '76px',
+          zIndex: 998,
           overflowY: 'auto',
-          borderRight: '1px solid rgba(0, 0, 0, 0.06)'
+          borderTop: 'none'
         }}
         collapsed={isMobile}
-        collapsedWidth={isMobile ? 80 : 240}
+        collapsedWidth={isMobile ? 80 : 220}
       >
+        <div style={{ 
+          padding: isMobile ? '12px 8px' : '16px 20px', 
+          borderBottom: '1px solid #f0f0f0',
+          background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+          color: 'white',
+          textAlign: isMobile ? 'center' : 'left'
+        }}>
+          <Title level={4} style={{ 
+            margin: 0, 
+            color: 'white', 
+            fontSize: isMobile ? '14px' : '16px',
+            fontWeight: 'bold'
+          }}>
+            <UserOutlined style={{ marginRight: isMobile ? 4 : 8, fontSize: isMobile ? '14px' : '16px' }} />
+            {isMobile ? 'Dashboard' : 'User Dashboard'}
+          </Title>
+        </div>
         <Menu
           mode="inline"
           selectedKeys={[selectedMenu]}
@@ -1652,230 +1523,220 @@ const UserDashboard: React.FC = () => {
           onClick={({ key }) => setSelectedMenu(key)}
           style={{ 
             borderRight: 0, 
-            padding: isMobile ? '12px 4px' : '16px 8px',
-            background: 'transparent',
+            padding: isMobile ? '4px 0' : '8px 0',
+            background: '#fff',
             fontSize: isMobile ? '12px' : '14px'
           }}
           theme="light"
         />
       </Sider>
 
-      <Layout style={{ marginLeft: isMobile ? 80 : 240, marginTop: '70px', padding: 0 }}>
+      <Layout style={{ 
+        marginLeft: isMobile ? 80 : 220, 
+        padding: 0, 
+        minHeight: `calc(100vh - ${isMobile ? '66px' : '76px'})`
+      }}>
+        <Header
+          style={{
+            background: '#fff',
+            padding: '0 24px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+            height: isMobile ? '80px' : '88px',
+            position: 'sticky',
+            top: 0,
+            zIndex: 999
+          }}
+        >
+          {/* Logo and Text with Link to Home */}
+          <Link to="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: isMobile ? '10px' : '14px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <img 
+                  src="/logo-image.png" 
+                  alt="SeaHome Net Logo" 
+                  style={{ 
+                    height: isMobile ? '28px' : '34px'
+                  }}
+                />
+                <span 
+                  style={{ 
+                    fontSize: isMobile ? '1.2rem' : '1.4rem', 
+                    fontWeight: '700',
+                    letterSpacing: isMobile ? '0.3px' : '0.5px',
+                    color: '#667eea',
+                    fontFamily: '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+                    lineHeight: 1.2,
+                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                    WebkitBackgroundClip: 'text',
+                    WebkitTextFillColor: 'transparent',
+                    backgroundClip: 'text'
+                  }}
+                >
+                  SeaHome Net
+                </span>
+              </div>
+              <div 
+                style={{
+                  fontSize: isMobile ? '10px' : '11px',
+                  color: '#8c8c8c',
+                  fontWeight: '500',
+                  letterSpacing: '0.2px',
+                  marginLeft: isMobile ? '40px' : '46px'
+                }}
+              >
+                Your Home in Japan
+              </div>
+            </div>
+          </Link>
+
+          {/* User Info and Avatar */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+              {user?.seahomeEmail && (
+                <div style={{ marginBottom: '4px' }}>
+                  <Typography.Text type="secondary" style={{ fontSize: '13px', lineHeight: '1.2', margin: 0 }}>
+                    <MailOutlined style={{ marginRight: '6px' }} />
+                    {user.seahomeEmail}
+                  </Typography.Text>
+                  {user?.seahomeId && (
+                    <Typography.Text type="secondary" style={{ fontSize: '13px', lineHeight: '1.2', margin: '0 0 0 16px' }}>
+                      <IdcardOutlined style={{ marginRight: '6px' }} />
+                      ID: {user.seahomeId}
+                    </Typography.Text>
+                  )}
+                </div>
+              )}
+            </div>
+            <Avatar
+              size="large"
+              src={user?.avatar ? undefined : undefined}
+              style={{ backgroundColor: '#1890ff' }}
+            >
+              {user?.avatar || user?.name?.charAt(0)?.toUpperCase() || 'U'}
+            </Avatar>
+          </div>
+        </Header>
+
         <Content style={{ 
-          padding: isMobile ? '16px' : '24px', 
-          background: 'transparent', 
-          minHeight: 'calc(100vh - 70px)' 
+          padding: isMobile ? '8px 16px 16px 16px' : '8px 24px 24px 24px', 
+          background: '#f5f5f5', 
+          minHeight: isMobile ? 'calc(100vh - 80px)' : 'calc(100vh - 88px)' 
         }}>
           {selectedMenu === 'overview' && (
             <div>
               {/* Welcome Section */}
               <div style={{ 
                 marginBottom: isMobile ? 16 : 24,
-                padding: isMobile ? '20px' : '32px',
-                background: 'rgba(255, 255, 255, 0.7)',
-                backdropFilter: 'blur(20px)',
-                borderRadius: 20,
-                border: '1px solid rgba(255, 255, 255, 0.5)',
-                boxShadow: '0 8px 32px rgba(0, 0, 0, 0.1)'
+                padding: isMobile ? '16px' : '24px',
+                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                borderRadius: 12,
+                color: 'white',
+                boxShadow: '0 4px 12px rgba(102, 126, 234, 0.3)'
               }}>
-                <Title level={2} style={{ 
-                  margin: '0 0 12px 0',
-                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                  WebkitBackgroundClip: 'text',
-                  WebkitTextFillColor: 'transparent',
-                  fontSize: isMobile ? '24px' : '32px',
-                  fontWeight: 800
-                }}>
-                  {t('userDashboard.welcome.title', { name: user?.name || 'User' })} 👋
+                <Title level={3} style={{ color: 'white', margin: '0 0 8px 0' }}>
+                  Welcome back, {user?.name || 'User'}! 👋
                 </Title>
-                <Paragraph style={{ color: '#666', margin: 0, fontSize: isMobile ? '14px' : '16px', fontWeight: 500 }}>
-                  {t('userDashboard.welcome.subtitle')}
+                <Paragraph style={{ color: 'rgba(255,255,255,0.9)', margin: 0, fontSize: '16px' }}>
+                  Here's what's happening with your properties and requests today.
                 </Paragraph>
               </div>
 
               {/* Overview Statistics */}
-              <Row gutter={isMobile ? [12, 12] : [20, 20]} style={{ marginBottom: isMobile ? 16 : 24 }}>
+              <Row gutter={isMobile ? [12, 12] : [16, 16]} style={{ marginBottom: isMobile ? 16 : 24 }}>
                 <Col xs={24} sm={12} md={6}>
                   <Card 
-                    hoverable
                     style={{ 
-                      borderRadius: 16, 
+                      borderRadius: 12, 
+                      boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
                       border: 'none',
-                      background: 'rgba(255, 255, 255, 0.8)',
-                      backdropFilter: 'blur(10px)',
-                      boxShadow: '0 4px 16px rgba(0,0,0,0.08)',
-                      transition: 'all 0.3s',
-                      overflow: 'hidden',
-                      position: 'relative'
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.transform = 'translateY(-4px)';
-                      e.currentTarget.style.boxShadow = '0 8px 24px rgba(102, 126, 234, 0.2)';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.transform = 'translateY(0)';
-                      e.currentTarget.style.boxShadow = '0 4px 16px rgba(0,0,0,0.08)';
-                    }}
-                  >
-                    <div style={{
-                      position: 'absolute',
-                      top: -20,
-                      right: -20,
-                      width: 100,
-                      height: 100,
-                      borderRadius: '50%',
                       background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                      opacity: 0.1
-                    }} />
+                      color: 'white'
+                    }}
+                  >
                     <Statistic
-                      title={<span style={{ fontSize: '14px', fontWeight: 600, color: '#666' }}>{t('userDashboard.stats.myProperties')}</span>}
+                      title={<span style={{ color: 'white', fontSize: '14px' }}>My Properties</span>}
                       value={properties.length}
-                      valueStyle={{ 
-                        fontSize: isMobile ? '24px' : '32px', 
-                        fontWeight: 800,
-                        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                        WebkitBackgroundClip: 'text',
-                        WebkitTextFillColor: 'transparent'
-                      }}
-                      prefix={<HomeOutlined style={{ fontSize: isMobile ? '20px' : '24px', color: '#667eea' }} />}
+                      valueStyle={{ color: 'white', fontSize: '28px' }}
+                      prefix={<HomeOutlined style={{ color: 'white' }} />}
                     />
                   </Card>
                 </Col>
                 <Col xs={24} sm={12} md={6}>
                   <Card 
-                    hoverable
                     style={{ 
-                      borderRadius: 16, 
+                      borderRadius: 12, 
+                      boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
                       border: 'none',
-                      background: 'rgba(255, 255, 255, 0.8)',
-                      backdropFilter: 'blur(10px)',
-                      boxShadow: '0 4px 16px rgba(0,0,0,0.08)',
-                      transition: 'all 0.3s',
-                      overflow: 'hidden',
-                      position: 'relative'
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.transform = 'translateY(-4px)';
-                      e.currentTarget.style.boxShadow = '0 8px 24px rgba(82, 196, 26, 0.2)';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.transform = 'translateY(0)';
-                      e.currentTarget.style.boxShadow = '0 4px 16px rgba(0,0,0,0.08)';
-                    }}
-                  >
-                    <div style={{
-                      position: 'absolute',
-                      top: -20,
-                      right: -20,
-                      width: 100,
-                      height: 100,
-                      borderRadius: '50%',
                       background: 'linear-gradient(135deg, #52c41a 0%, #73d13d 100%)',
-                      opacity: 0.1
-                    }} />
+                      color: 'white'
+                    }}
+                  >
                     <Statistic
-                      title={<span style={{ fontSize: '14px', fontWeight: 600, color: '#666' }}>{t('userDashboard.stats.activeBookings')}</span>}
+                      title={<span style={{ color: 'white', fontSize: '14px' }}>Active Bookings</span>}
                       value={bookings.filter(b => b.status === 'upcoming' || b.status === 'active').length}
-                      valueStyle={{ 
-                        fontSize: isMobile ? '24px' : '32px', 
-                        fontWeight: 800,
-                        background: 'linear-gradient(135deg, #52c41a 0%, #73d13d 100%)',
-                        WebkitBackgroundClip: 'text',
-                        WebkitTextFillColor: 'transparent'
-                      }}
-                      prefix={<CalendarOutlined style={{ fontSize: isMobile ? '20px' : '24px', color: '#52c41a' }} />}
+                      valueStyle={{ color: 'white', fontSize: '28px' }}
+                      prefix={<CalendarOutlined style={{ color: 'white' }} />}
                     />
                   </Card>
                 </Col>
                 <Col xs={24} sm={12} md={6}>
                   <Card 
-                    hoverable
                     style={{ 
-                      borderRadius: 16, 
+                      borderRadius: 12, 
+                      boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
                       border: 'none',
-                      background: 'rgba(255, 255, 255, 0.8)',
-                      backdropFilter: 'blur(10px)',
-                      boxShadow: '0 4px 16px rgba(0,0,0,0.08)',
-                      transition: 'all 0.3s',
-                      overflow: 'hidden',
-                      position: 'relative'
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.transform = 'translateY(-4px)';
-                      e.currentTarget.style.boxShadow = '0 8px 24px rgba(250, 173, 20, 0.2)';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.transform = 'translateY(0)';
-                      e.currentTarget.style.boxShadow = '0 4px 16px rgba(0,0,0,0.08)';
-                    }}
-                  >
-                    <div style={{
-                      position: 'absolute',
-                      top: -20,
-                      right: -20,
-                      width: 100,
-                      height: 100,
-                      borderRadius: '50%',
                       background: 'linear-gradient(135deg, #faad14 0%, #ffc53d 100%)',
-                      opacity: 0.1
-                    }} />
+                      color: 'white'
+                    }}
+                  >
                     <Statistic
-                      title={<span style={{ fontSize: '14px', fontWeight: 600, color: '#666' }}>{t('userDashboard.stats.pendingPayments')}</span>}
+                      title={<span style={{ color: 'white', fontSize: '14px' }}>Pending Payments</span>}
                       value={payments.filter(p => p.status === 'pending').length}
-                      valueStyle={{ 
-                        fontSize: isMobile ? '24px' : '32px', 
-                        fontWeight: 800,
-                        background: 'linear-gradient(135deg, #faad14 0%, #ffc53d 100%)',
-                        WebkitBackgroundClip: 'text',
-                        WebkitTextFillColor: 'transparent'
-                      }}
-                      prefix={<DollarOutlined style={{ fontSize: isMobile ? '20px' : '24px', color: '#faad14' }} />}
+                      valueStyle={{ color: 'white', fontSize: '28px' }}
+                      prefix={<DollarOutlined style={{ color: 'white' }} />}
                     />
                   </Card>
                 </Col>
                 <Col xs={24} sm={12} md={6}>
                   <Card 
-                    hoverable
                     style={{ 
-                      borderRadius: 16, 
+                      borderRadius: 12, 
+                      boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
                       border: 'none',
-                      background: 'rgba(255, 255, 255, 0.8)',
-                      backdropFilter: 'blur(10px)',
-                      boxShadow: '0 4px 16px rgba(0,0,0,0.08)',
-                      transition: 'all 0.3s',
-                      overflow: 'hidden',
-                      position: 'relative'
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.transform = 'translateY(-4px)';
-                      e.currentTarget.style.boxShadow = '0 8px 24px rgba(255, 77, 79, 0.2)';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.transform = 'translateY(0)';
-                      e.currentTarget.style.boxShadow = '0 4px 16px rgba(0,0,0,0.08)';
+                      background: 'linear-gradient(135deg, #ff4d4f 0%, #ff7875 100%)',
+                      color: 'white'
                     }}
                   >
-                    <div style={{
-                      position: 'absolute',
-                      top: -20,
-                      right: -20,
-                      width: 100,
-                      height: 100,
-                      borderRadius: '50%',
-                      background: 'linear-gradient(135deg, #ff4d4f 0%, #ff7875 100%)',
-                      opacity: 0.1
-                    }} />
                     <Statistic
-                      title={<span style={{ fontSize: '14px', fontWeight: 600, color: '#666' }}>{t('userDashboard.stats.openRequests')}</span>}
+                      title={<span style={{ color: 'white', fontSize: '14px' }}>Open Requests</span>}
                       value={maintenanceRequests.filter(r => r.status === 'open' || r.status === 'in_progress').length}
-                      valueStyle={{ 
-                        fontSize: isMobile ? '24px' : '32px', 
-                        fontWeight: 800,
-                        background: 'linear-gradient(135deg, #ff4d4f 0%, #ff7875 100%)',
-                        WebkitBackgroundClip: 'text',
-                        WebkitTextFillColor: 'transparent'
-                      }}
-                      prefix={<ToolOutlined style={{ fontSize: isMobile ? '20px' : '24px', color: '#ff4d4f' }} />}
+                      valueStyle={{ color: 'white', fontSize: '28px' }}
+                      prefix={<ToolOutlined style={{ color: 'white' }} />}
+                    />
+                  </Card>
+                </Col>
+              </Row>
+
+              {/* Property Requests Card */}
+              <Row gutter={isMobile ? [12, 12] : [16, 16]} style={{ marginBottom: isMobile ? 16 : 24 }}>
+                <Col xs={24} sm={12} md={6}>
+                  <Card 
+                    style={{ 
+                      borderRadius: 12, 
+                      boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                      border: 'none',
+                      background: 'linear-gradient(135deg, #722ed1 0%, #9254de 100%)',
+                      color: 'white'
+                    }}
+                  >
+                    <Statistic
+                      title={<span style={{ color: 'white', fontSize: '14px' }}>Property Requests</span>}
+                      value={propertyRequests.filter(r => r.status === 'pending' || r.status === 'in_progress').length}
+                      valueStyle={{ color: 'white', fontSize: '28px' }}
+                      prefix={<FileTextOutlined style={{ color: 'white' }} />}
                     />
                   </Card>
                 </Col>
@@ -1888,7 +1749,7 @@ const UserDashboard: React.FC = () => {
                     title={
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         <BellOutlined style={{ color: '#1890ff' }} />
-                        <span style={{ fontSize: '16px', fontWeight: 'bold' }}>{t('userDashboard.recentActivity.title')}</span>
+                        <span style={{ fontSize: '16px', fontWeight: 'bold' }}>Recent Activity</span>
                       </div>
                     }
                     style={{ 
@@ -1902,20 +1763,20 @@ const UserDashboard: React.FC = () => {
                         icon={<ReloadOutlined />}
                         style={{ color: '#1890ff' }}
                       >
-                        {t('userDashboard.recentActivity.refresh')}
+                        Refresh
                       </Button>
                     }
                   >
                     <div style={{ textAlign: 'center', padding: '20px', color: '#999' }}>
                       <BellOutlined style={{ fontSize: 24, marginBottom: 8 }} />
-                      <div>{t('userDashboard.recentActivity.noNotifications')}</div>
+                      <div>No notifications</div>
                     </div>
                   </Card>
                 </Col>
                 <Col xs={24} lg={8}>
                   <Space direction="vertical" style={{ width: '100%' }} size="middle">
                     <Card
-                      title={t('userDashboard.quickActions.title')}
+                      title="Quick Actions"
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <Space direction="vertical" style={{ width: '100%' }} size="middle">
@@ -1924,25 +1785,25 @@ const UserDashboard: React.FC = () => {
                           type="primary"
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          {t('userDashboard.quickActions.newBooking')}
+                          New Booking
                         </Button>
                         <Button
                           icon={<ToolOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          {t('userDashboard.quickActions.requestMaintenance')}
+                          Request Maintenance
                         </Button>
                         <Button
                           icon={<DollarOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          {t('userDashboard.quickActions.makePayment')}
+                          Make Payment
                         </Button>
                         <Button
                           icon={<MessageOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          {t('userDashboard.quickActions.contactSupport')}
+                          Contact Support
                         </Button>
                         <Button
                           icon={<GiftOutlined />}
@@ -1951,7 +1812,7 @@ const UserDashboard: React.FC = () => {
                           onClick={handleIntroduceClick}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500', borderColor: '#d4af37', color: '#d4af37' }}
                         >
-                          {t('userDashboard.quickActions.introduceEarn')}
+                          Introduce & Earn
                         </Button>
                         <Button
                           icon={<TeamOutlined />}
@@ -1960,7 +1821,7 @@ const UserDashboard: React.FC = () => {
                           onClick={handleWorkWithUsClick}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500', borderColor: '#722ed1', color: '#722ed1' }}
                         >
-                          {t('userDashboard.quickActions.workWithUs')}
+                          Work with Us as Company
                         </Button>
                         <Button
                           icon={<FileTextOutlined />}
@@ -1969,13 +1830,13 @@ const UserDashboard: React.FC = () => {
                           onClick={() => window.location.href = '/'}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500', borderColor: '#1890ff', color: '#1890ff' }}
                         >
-                          {t('userDashboard.quickActions.submitRequest')}
+                          Submit Property Request
                         </Button>
                       </Space>
                     </Card>
 
                     <Card
-                      title={t('userDashboard.upcomingPayments.title')}
+                      title="Upcoming Payments"
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <List
@@ -1988,13 +1849,13 @@ const UserDashboard: React.FC = () => {
                               description={
                                 <div>
                                   <Text type="secondary" style={{ fontSize: 11 }}>
-                                    ${payment.amount} - {t('userDashboard.upcomingPayments.due')} {dayjs(payment.dueDate).format('MMM DD')}
+                                    ${payment.amount} - Due {dayjs(payment.dueDate).format('MMM DD')}
                                   </Text>
                                 </div>
                               }
                             />
                             <Button size="small" type="primary" style={{ borderRadius: 6 }}>
-                              {t('userDashboard.upcomingPayments.pay')}
+                              Pay
                             </Button>
                           </List.Item>
                         )}
@@ -2008,11 +1869,11 @@ const UserDashboard: React.FC = () => {
               <Row gutter={[24, 24]}>
                 <Col xs={24}>
                   <Card
-                    title={t('userDashboard.propertiesOverview.title')}
+                    title="My Properties Overview"
                     style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     extra={
                       <Button type="link" icon={<EyeOutlined />}>
-                        {t('userDashboard.propertiesOverview.viewAll')}
+                        View All
                       </Button>
                     }
                   >
@@ -2038,9 +1899,7 @@ const UserDashboard: React.FC = () => {
                                     borderRadius: 4
                                   }}
                                 >
-                                  {property.status === 'owned' ? t('userDashboard.propertiesOverview.owned') : 
-                                   property.status === 'rented' ? t('userDashboard.propertiesOverview.rented') : 
-                                   t('userDashboard.propertiesOverview.pending')}
+                                  {property.status?.charAt(0).toUpperCase() + property.status?.slice(1) || 'Pending'}
                                 </Tag>
                               </div>
                             }
@@ -2052,14 +1911,14 @@ const UserDashboard: React.FC = () => {
                                   <Text type="secondary">{property.address}</Text>
                                   <br />
                                   <Space size="small">
-                                    <Text type="secondary">{property.bedrooms} {t('userDashboard.propertiesOverview.beds')}</Text>
+                                    <Text type="secondary">{property.bedrooms} beds</Text>
                                     <Text type="secondary">•</Text>
-                                    <Text type="secondary">{property.bathrooms} {t('userDashboard.propertiesOverview.baths')}</Text>
+                                    <Text type="secondary">{property.bathrooms} baths</Text>
                                     <Text type="secondary">•</Text>
-                                    <Text type="secondary">{property.area} {t('userDashboard.propertiesOverview.sqm')}</Text>
+                                    <Text type="secondary">{property.area} sq m</Text>
                                   </Space>
                                   <br />
-                                  <Text strong>${property.monthlyPayment}/{t('userDashboard.propertiesOverview.month')}</Text>
+                                  <Text strong>${property.monthlyPayment}/month</Text>
                                 </div>
                               }
                             />
@@ -2079,30 +1938,30 @@ const UserDashboard: React.FC = () => {
               <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
                 <Col xs={24} sm={12} md={8}>
                   <Search
-                    placeholder={t('userDashboard.propertiesPage.searchPlaceholder')}
+                    placeholder="Search properties..."
                     style={{ borderRadius: 6 }}
                   />
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder={t('userDashboard.propertiesPage.filterByType')}
+                    placeholder="Filter by type"
                     style={{ width: '100%', borderRadius: 6 }}
                   >
-                    <Option value="all">{t('userDashboard.propertiesPage.allTypes')}</Option>
-                    <Option value="apartment">{t('userDashboard.propertiesPage.apartment')}</Option>
-                    <Option value="house">{t('userDashboard.propertiesPage.house')}</Option>
-                    <Option value="condo">{t('userDashboard.propertiesPage.condo')}</Option>
-                    <Option value="villa">{t('userDashboard.propertiesPage.villa')}</Option>
+                    <Option value="all">All Types</Option>
+                    <Option value="apartment">Apartment</Option>
+                    <Option value="house">House</Option>
+                    <Option value="condo">Condo</Option>
+                    <Option value="villa">Villa</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder={t('userDashboard.propertiesPage.filterByStatus')}
+                    placeholder="Filter by status"
                     style={{ width: '100%', borderRadius: 6 }}
                   >
-                    <Option value="all">{t('userDashboard.propertiesPage.allStatus')}</Option>
-                    <Option value="owned">{t('userDashboard.propertiesOverview.owned')}</Option>
-                    <Option value="rented">{t('userDashboard.propertiesOverview.rented')}</Option>
+                    <Option value="all">All Status</Option>
+                    <Option value="owned">Owned</Option>
+                    <Option value="rented">Rented</Option>
                     <Option value="booked">Booked</Option>
                   </Select>
                 </Col>
@@ -2113,13 +1972,13 @@ const UserDashboard: React.FC = () => {
                       type="primary"
                       style={{ borderRadius: 6, fontWeight: '500' }}
                     >
-                      {t('userDashboard.propertiesPage.addProperty')}
+                      Add Property
                     </Button>
                     <Button
                       icon={<ExportOutlined />}
                       style={{ borderRadius: 6, fontWeight: '500' }}
                     >
-                      {t('userDashboard.propertiesPage.export')}
+                      Export
                     </Button>
                   </Space>
                 </Col>
@@ -2127,19 +1986,19 @@ const UserDashboard: React.FC = () => {
 
               {/* Properties Table */}
               <Card
-                title={t('userDashboard.propertiesPage.myProperties')}
+                title="My Properties"
                 style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                 extra={
                   <Space>
-                    <Text type="secondary">{t('userDashboard.propertiesPage.total')}: {properties.length} {t('userDashboard.propertiesPage.properties')}</Text>
-                    <Text type="secondary">{t('userDashboard.propertiesPage.value')}: ${properties.reduce((sum, p) => sum + p.monthlyPayment, 0).toLocaleString()}</Text>
+                    <Text type="secondary">Total: {properties.length} properties</Text>
+                    <Text type="secondary">Value: ${properties.reduce((sum, p) => sum + p.monthlyPayment, 0).toLocaleString()}</Text>
                   </Space>
                 }
               >
                 <Table
                   columns={[
                     {
-                      title: t('userDashboard.propertiesPage.table.property'),
+                      title: 'Property',
                       dataIndex: 'name',
                       key: 'name',
                       render: (text: string, record: Property) => (
@@ -2158,7 +2017,7 @@ const UserDashboard: React.FC = () => {
                       )
                     },
                     {
-                      title: t('userDashboard.propertiesPage.table.type'),
+                      title: 'Type',
                       dataIndex: 'type',
                       key: 'type',
                       render: (type: string) => (
@@ -2168,7 +2027,7 @@ const UserDashboard: React.FC = () => {
                       )
                     },
                     {
-                      title: t('userDashboard.propertiesPage.table.status'),
+                      title: 'Status',
                       dataIndex: 'status',
                       key: 'status',
                       render: (status: string) => (
@@ -2181,7 +2040,7 @@ const UserDashboard: React.FC = () => {
                       )
                     },
                     {
-                      title: t('userDashboard.propertiesPage.table.monthlyPayment'),
+                      title: 'Monthly Payment',
                       dataIndex: 'monthlyPayment',
                       key: 'monthlyPayment',
                       render: (amount: number) => (
@@ -2189,24 +2048,24 @@ const UserDashboard: React.FC = () => {
                       )
                     },
                     {
-                      title: t('userDashboard.propertiesPage.table.performance'),
+                      title: 'Performance',
                       key: 'performance',
                       render: (_, record: Property) => (
                         <div>
                           <div style={{ marginBottom: 4 }}>
-                            <Text type="secondary" style={{ fontSize: 12 }}>{t('userDashboard.propertiesPage.table.views')}: {record.views}</Text>
+                            <Text type="secondary" style={{ fontSize: 12 }}>Views: {record.views}</Text>
                           </div>
                           <div style={{ marginBottom: 4 }}>
-                            <Text type="secondary" style={{ fontSize: 12 }}>{t('userDashboard.propertiesPage.table.inquiries')}: {record.inquiries}</Text>
+                            <Text type="secondary" style={{ fontSize: 12 }}>Inquiries: {record.inquiries}</Text>
                           </div>
                           <div>
-                            <Text type="secondary" style={{ fontSize: 12 }}>{t('userDashboard.propertiesPage.table.rating')}: {record.rating}/5</Text>
+                            <Text type="secondary" style={{ fontSize: 12 }}>Rating: {record.rating}/5</Text>
                           </div>
                         </div>
                       )
                     },
                     {
-                      title: t('userDashboard.propertiesPage.table.actions'),
+                      title: 'Actions',
                       key: 'actions',
                       render: (_, record: Property) => (
                         <Space size="small">
@@ -2215,22 +2074,22 @@ const UserDashboard: React.FC = () => {
                             icon={<EyeOutlined />}
                             style={{ borderRadius: 4 }}
                           >
-                            {t('userDashboard.propertiesPage.table.view')}
+                            View
                           </Button>
                           <Button
                             size="small"
                             icon={<EditOutlined />}
                             style={{ borderRadius: 4 }}
                           >
-                            {t('userDashboard.propertiesPage.table.edit')}
+                            Edit
                           </Button>
                           <Dropdown
                             menu={{
                               items: [
-                                { key: 'analytics', label: t('userDashboard.propertiesPage.table.viewAnalytics'), icon: <BarChartOutlined /> },
-                                { key: 'maintenance', label: t('userDashboard.propertiesPage.table.requestMaintenance'), icon: <ToolOutlined /> },
-                                { key: 'documents', label: t('userDashboard.propertiesPage.table.viewDocuments'), icon: <FileTextOutlined /> },
-                                { key: 'delete', label: t('userDashboard.propertiesPage.table.delete'), icon: <DeleteOutlined />, danger: true }
+                                { key: 'analytics', label: 'View Analytics', icon: <BarChartOutlined /> },
+                                { key: 'maintenance', label: 'Request Maintenance', icon: <ToolOutlined /> },
+                                { key: 'documents', label: 'View Documents', icon: <FileTextOutlined /> },
+                                { key: 'delete', label: 'Delete', icon: <DeleteOutlined />, danger: true }
                               ]
                             }}
                           >
@@ -2246,9 +2105,8 @@ const UserDashboard: React.FC = () => {
                     pageSize: 10,
                     showSizeChanger: true,
                     showQuickJumper: true,
-                    showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} ${t('userDashboard.propertiesPage.properties')}`,
+                    showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} properties`,
                   }}
-                  locale={{ emptyText: t('userDashboard.propertiesPage.noData') }}
                 />
               </Card>
             </div>
@@ -2260,31 +2118,31 @@ const UserDashboard: React.FC = () => {
               <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
                 <Col xs={24} sm={12} md={8}>
                   <Search
-                    placeholder={t('userDashboard.favourites.searchPlaceholder')}
+                    placeholder="Search favourites..."
                     style={{ borderRadius: 6 }}
                   />
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder={t('userDashboard.favourites.filterByType')}
+                    placeholder="Filter by type"
                     style={{ width: '100%', borderRadius: 6 }}
                   >
-                    <Option value="all">{t('userDashboard.propertiesPage.allTypes')}</Option>
-                    <Option value="apartment">{t('userDashboard.propertiesPage.apartment')}</Option>
-                    <Option value="house">{t('userDashboard.propertiesPage.house')}</Option>
-                    <Option value="condo">{t('userDashboard.propertiesPage.condo')}</Option>
-                    <Option value="villa">{t('userDashboard.propertiesPage.villa')}</Option>
+                    <Option value="all">All Types</Option>
+                    <Option value="apartment">Apartment</Option>
+                    <Option value="house">House</Option>
+                    <Option value="condo">Condo</Option>
+                    <Option value="villa">Villa</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder={t('userDashboard.favourites.sortBy')}
+                    placeholder="Sort by"
                     style={{ width: '100%', borderRadius: 6 }}
                   >
-                    <Option value="recent">{t('userDashboard.favourites.recentlyAdded')}</Option>
-                    <Option value="price">{t('userDashboard.favourites.price')}</Option>
-                    <Option value="rating">{t('userDashboard.favourites.rating')}</Option>
-                    <Option value="name">{t('userDashboard.favourites.name')}</Option>
+                    <Option value="recent">Recently Added</Option>
+                    <Option value="price">Price</Option>
+                    <Option value="rating">Rating</Option>
+                    <Option value="name">Name</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={8}>
@@ -2294,13 +2152,13 @@ const UserDashboard: React.FC = () => {
                       type="primary"
                       style={{ borderRadius: 6, fontWeight: '500' }}
                     >
-                      {t('userDashboard.favourites.addToFavourites')}
+                      Add to Favourites
                     </Button>
                     <Button
                       icon={<ShareAltOutlined />}
                       style={{ borderRadius: 6, fontWeight: '500' }}
                     >
-                      {t('userDashboard.favourites.shareList')}
+                      Share List
                     </Button>
                   </Space>
                 </Col>
@@ -2311,7 +2169,7 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} sm={12} md={6}>
                   <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
                     <Statistic
-                      title={t('userDashboard.favourites.totalFavourites')}
+                      title="Total Favourites"
                       value={favourites.length}
                       valueStyle={{ color: '#ff4d4f' }}
                       prefix={<HeartOutlined />}
@@ -2321,7 +2179,7 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} sm={12} md={6}>
                   <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
                     <Statistic
-                      title={t('userDashboard.favourites.averagePrice')}
+                      title="Average Price"
                       value={favourites.length > 0 ? Math.round(favourites.reduce((sum, f) => sum + f.property.price, 0) / favourites.length) : 0}
                       valueStyle={{ color: '#52c41a' }}
                       prefix="¥"
@@ -2331,7 +2189,7 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} sm={12} md={6}>
                   <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
                     <Statistic
-                      title={t('userDashboard.propertiesPage.properties')}
+                      title="Properties"
                       value={favourites.length}
                       valueStyle={{ color: '#faad14' }}
                       prefix={<HomeOutlined />}
@@ -2341,7 +2199,7 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} sm={12} md={6}>
                   <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
                     <Statistic
-                      title={t('userDashboard.favourites.totalValue')}
+                      title="Total Value"
                       value={favourites.reduce((sum, f) => sum + f.property.price, 0).toLocaleString()}
                       valueStyle={{ color: '#1890ff' }}
                       prefix="¥"
@@ -2388,7 +2246,7 @@ const UserDashboard: React.FC = () => {
                           style={{ color: '#1890ff' }}
                           onClick={() => window.open(`/property/${favourite.property?.id || ''}`, '_blank')}
                         >
-                          {t('userDashboard.favourites.viewDetails')}
+                          View Details
                         </Button>,
                         <Button
                           key="remove"
@@ -2397,20 +2255,20 @@ const UserDashboard: React.FC = () => {
                           style={{ color: '#ff4d4f' }}
                           onClick={() => {
                             Modal.confirm({
-                              title: t('userDashboard.favourites.remove'),
-                              content: t('userDashboard.favourites.removeConfirm', { title: favourite.property?.title || 'Property' }),
-                              okText: t('userDashboard.favourites.remove'),
+                              title: 'Remove from Favourites',
+                              content: `Are you sure you want to remove "${favourite.property?.title || 'Property'}" from your favourites?`,
+                              okText: 'Remove',
                               okType: 'danger',
-                              cancelText: t('userDashboard.communications.cancel'),
+                              cancelText: 'Cancel',
                               onOk: () => {
                                 favoritesService.removeFromFavorites(favourite.property?.id || '');
                                 setFavourites(favourites.filter(f => f.id !== favourite.id));
-                                message.success(t('userDashboard.favourites.removedSuccess'));
+                                message.success('Removed from favourites');
                               }
                             });
                           }}
                         >
-                          {t('userDashboard.favourites.remove')}
+                          Remove
                         </Button>
                       ]}
                     >
@@ -2444,7 +2302,7 @@ const UserDashboard: React.FC = () => {
                             </div>
                             <div style={{ marginTop: 8 }}>
                               <Text type="secondary" style={{ fontSize: 11 }}>
-                                {t('userDashboard.favourites.addedOn')} {new Date(favourite.addedAt).toLocaleDateString()}
+                                Added on {new Date(favourite.addedAt).toLocaleDateString()}
                               </Text>
                             </div>
                           </div>
@@ -2460,10 +2318,10 @@ const UserDashboard: React.FC = () => {
                 <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)', textAlign: 'center', padding: 48 }}>
                   <HeartOutlined style={{ fontSize: 64, color: '#d9d9d9', marginBottom: 16 }} />
                   <Title level={4} style={{ color: '#8c8c8c', marginBottom: 8 }}>
-                    {t('userDashboard.favourites.noFavouritesYet')}
+                    No Favourites Yet
                   </Title>
                   <Text type="secondary" style={{ marginBottom: 24 }}>
-                    {t('userDashboard.favourites.noFavouritesDesc')}
+                    Start building your dream property list by adding properties to your favourites.
                   </Text>
                   <Button
                     type="primary"
@@ -2471,7 +2329,7 @@ const UserDashboard: React.FC = () => {
                     size="large"
                     style={{ borderRadius: 6, fontWeight: '500' }}
                   >
-                    {t('userDashboard.favourites.browseProperties')}
+                    Browse Properties
                   </Button>
                 </Card>
               )}
@@ -2484,29 +2342,29 @@ const UserDashboard: React.FC = () => {
               <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
                 <Col xs={24} sm={12} md={8}>
                   <Search
-                    placeholder={t('userDashboard.bookings.searchPlaceholder')}
+                    placeholder="Search bookings..."
                     style={{ borderRadius: 6 }}
                   />
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder={t('userDashboard.bookings.filterByStatus')}
+                    placeholder="Filter by status"
                     style={{ width: '100%', borderRadius: 6 }}
                   >
-                    <Option value="all">{t('userDashboard.propertiesPage.allStatus')}</Option>
-                    <Option value="upcoming">{t('userDashboard.bookings.upcoming')}</Option>
-                    <Option value="active">{t('userDashboard.bookings.active')}</Option>
-                    <Option value="completed">{t('userDashboard.bookings.completed')}</Option>
-                    <Option value="cancelled">{t('userDashboard.bookings.cancelled')}</Option>
+                    <Option value="all">All Status</Option>
+                    <Option value="upcoming">Upcoming</Option>
+                    <Option value="active">Active</Option>
+                    <Option value="completed">Completed</Option>
+                    <Option value="cancelled">Cancelled</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder={t('userDashboard.bookings.sortBy')}
+                    placeholder="Sort by"
                     style={{ width: '100%', borderRadius: 6 }}
                   >
-                    <Option value="date">{t('userDashboard.bookings.date')}</Option>
-                    <Option value="amount">{t('userDashboard.bookings.amount')}</Option>
+                    <Option value="date">Date</Option>
+                    <Option value="amount">Amount</Option>
                     <Option value="status">Status</Option>
                   </Select>
                 </Col>
@@ -2517,13 +2375,13 @@ const UserDashboard: React.FC = () => {
                       type="primary"
                       style={{ borderRadius: 6, fontWeight: '500' }}
                     >
-                      {t('userDashboard.bookings.newBooking')}
+                      New Booking
                     </Button>
                     <Button
                       icon={<CalendarOutlined />}
                       style={{ borderRadius: 6, fontWeight: '500' }}
                     >
-                      {t('userDashboard.bookings.viewCalendar')}
+                      View Calendar
                     </Button>
                   </Space>
                 </Col>
@@ -2533,12 +2391,12 @@ const UserDashboard: React.FC = () => {
               <Row gutter={[16, 16]}>
                 <Col xs={24} lg={16}>
                   <Card
-                    title={t('userDashboard.bookings.myBookings')}
+                    title="My Bookings & Visit Requests"
                     style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     extra={
                       <Space>
-                        <Text type="secondary">{t('userDashboard.bookings.total')}: {bookings.length + appointments.length}</Text>
-                        <Text type="secondary">{t('userDashboard.bookings.value')}: ${bookings.reduce((sum, b) => sum + b.totalAmount, 0).toLocaleString()}</Text>
+                        <Text type="secondary">Total: {bookings.length + appointments.length}</Text>
+                        <Text type="secondary">Value: ${bookings.reduce((sum, b) => sum + b.totalAmount, 0).toLocaleString()}</Text>
                       </Space>
                     }
                   >
@@ -2550,7 +2408,7 @@ const UserDashboard: React.FC = () => {
                           label: (
                             <span>
                               <CalendarOutlined />
-                              {t('userDashboard.bookings.regularBookings')} ({bookings.length})
+                              Regular Bookings ({bookings.length})
                             </span>
                           ),
                           children: (
@@ -2673,7 +2531,7 @@ const UserDashboard: React.FC = () => {
                           label: (
                             <span>
                               <CalendarOutlined />
-                              {t('userDashboard.bookings.visitRequests')} ({appointments.length})
+                              Visit Requests ({appointments.length})
                             </span>
                           ),
                           children: (
@@ -2778,7 +2636,7 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} lg={8}>
                   <Space direction="vertical" style={{ width: '100%' }} size="middle">
                     <Card
-                      title={t('userDashboard.bookings.bookingCalendar')}
+                      title="Booking Calendar"
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <Calendar
@@ -2788,27 +2646,27 @@ const UserDashboard: React.FC = () => {
                     </Card>
 
                     <Card
-                      title={t('userDashboard.bookings.quickStats')}
+                      title="Quick Stats"
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <Space direction="vertical" style={{ width: '100%' }} size="middle">
                         <Statistic
-                          title={t('userDashboard.bookings.upcomingBookings')}
+                          title="Upcoming Bookings"
                           value={bookings.filter(b => b.status === 'upcoming').length}
                           valueStyle={{ color: '#1890ff' }}
                         />
                         <Statistic
-                          title={t('userDashboard.bookings.activeBookings')}
+                          title="Active Bookings"
                           value={bookings.filter(b => b.status === 'active').length}
                           valueStyle={{ color: '#52c41a' }}
                         />
                         <Statistic
-                          title={t('userDashboard.bookings.pendingVisitRequests')}
+                          title="Pending Visit Requests"
                           value={appointments.filter(a => a.status === 'pending').length}
                           valueStyle={{ color: '#faad14' }}
                         />
                         <Statistic
-                          title={t('userDashboard.bookings.totalSpent')}
+                          title="Total Spent"
                           value={bookings.reduce((sum, b) => sum + b.paidAmount, 0)}
                           prefix="$"
                           valueStyle={{ color: '#722ed1' }}
@@ -3077,30 +2935,30 @@ const UserDashboard: React.FC = () => {
               <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
                 <Col xs={24} sm={12} md={8}>
                   <Search
-                    placeholder={t('userDashboard.chatspot.searchPlaceholder')}
+                    placeholder="Search ChatSpot conversations..."
                     style={{ borderRadius: 6 }}
                   />
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder={t('userDashboard.chatspot.filterByRole')}
+                    placeholder="Filter by role"
                     style={{ width: '100%', borderRadius: 6 }}
                   >
-                    <Option value="all">{t('userDashboard.chatspot.allRoles')}</Option>
-                    <Option value="admin">{t('userDashboard.chatspot.admin')}</Option>
-                    <Option value="company">{t('userDashboard.chatspot.company')}</Option>
-                    <Option value="user">{t('userDashboard.chatspot.user')}</Option>
+                    <Option value="all">All Roles</Option>
+                    <Option value="admin">Admin</Option>
+                    <Option value="company">Company</Option>
+                    <Option value="user">User</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder={t('userDashboard.chatspot.filterByStatus')}
+                    placeholder="Filter by status"
                     style={{ width: '100%', borderRadius: 6 }}
                   >
-                    <Option value="all">{t('userDashboard.chatspot.allStatus')}</Option>
-                    <Option value="online">{t('userDashboard.chatspot.online')}</Option>
-                    <Option value="offline">{t('userDashboard.chatspot.offline')}</Option>
-                    <Option value="away">{t('userDashboard.chatspot.away')}</Option>
+                    <Option value="all">All Status</Option>
+                    <Option value="online">Online</Option>
+                    <Option value="offline">Offline</Option>
+                    <Option value="away">Away</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={8}>
@@ -3111,13 +2969,13 @@ const UserDashboard: React.FC = () => {
                       style={{ borderRadius: 6, fontWeight: '500' }}
                       onClick={() => window.location.href = '/ChatSpot'}
                     >
-                      {t('userDashboard.chatspot.openChatSpot')}
+                      Open ChatSpot
                     </Button>
                     <Button
                       icon={<ReloadOutlined />}
                       style={{ borderRadius: 6, fontWeight: '500' }}
                     >
-                      {t('userDashboard.chatspot.refresh')}
+                      Refresh
                     </Button>
                   </Space>
                 </Col>
@@ -3127,11 +2985,11 @@ const UserDashboard: React.FC = () => {
               <Row gutter={[16, 16]}>
                 <Col xs={24} lg={16}>
                   <Card
-                    title={t('userDashboard.chatspot.conversations')}
+                    title="ChatSpot Conversations"
                     style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     extra={
                       <Space>
-                        <Text type="secondary">{t('userDashboard.chatspot.realTimeMessaging')}</Text>
+                        <Text type="secondary">Real-time messaging with SeaHome team</Text>
                         <Badge count={3} style={{ backgroundColor: '#52c41a' }} />
                       </Space>
                     }
@@ -3139,10 +2997,10 @@ const UserDashboard: React.FC = () => {
                     <div style={{ textAlign: 'center', padding: '40px 20px' }}>
                       <MessageOutlined style={{ fontSize: '64px', color: '#d9d9d9', marginBottom: '16px' }} />
                       <Title level={3} style={{ color: '#666', marginBottom: '8px' }}>
-                        {t('userDashboard.chatspot.welcomeTitle')}
+                        Welcome to ChatSpot
                       </Title>
                       <Text type="secondary" style={{ fontSize: '16px', marginBottom: '24px', display: 'block' }}>
-                        {t('userDashboard.chatspot.welcomeDesc')}
+                        Connect with SeaHome admins, companies, and other users in real-time
                       </Text>
                       <Space size="middle">
                         <Button
@@ -3152,7 +3010,7 @@ const UserDashboard: React.FC = () => {
                           onClick={() => window.location.href = '/ChatSpot'}
                           style={{ borderRadius: 6, height: '48px', padding: '0 24px' }}
                         >
-                          {t('userDashboard.chatspot.launchChatSpot')}
+                          Launch ChatSpot
                         </Button>
                         <Button
                           size="large"
@@ -3160,7 +3018,7 @@ const UserDashboard: React.FC = () => {
                           onClick={() => window.location.href = '/ChatSpot'}
                           style={{ borderRadius: 6, height: '48px', padding: '0 24px' }}
                         >
-                          {t('userDashboard.chatspot.viewProfile')}
+                          View Profile
                         </Button>
                       </Space>
                     </div>
@@ -3170,39 +3028,39 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} lg={8}>
                   <Space direction="vertical" style={{ width: '100%' }} size="middle">
                     <Card
-                      title={t('userDashboard.chatspot.features')}
+                      title="ChatSpot Features"
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <Space direction="vertical" style={{ width: '100%' }} size="middle">
                         <div style={{ display: 'flex', alignItems: 'center', padding: '8px 0' }}>
                           <CheckOutlined style={{ color: '#52c41a', marginRight: '8px' }} />
-                          <Text>{t('userDashboard.chatspot.realTimeMsg')}</Text>
+                          <Text>Real-time messaging</Text>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', padding: '8px 0' }}>
                           <CheckOutlined style={{ color: '#52c41a', marginRight: '8px' }} />
-                          <Text>{t('userDashboard.chatspot.directChat')}</Text>
+                          <Text>Direct chat with admins</Text>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', padding: '8px 0' }}>
                           <CheckOutlined style={{ color: '#52c41a', marginRight: '8px' }} />
-                          <Text>{t('userDashboard.chatspot.connectCompanies')}</Text>
+                          <Text>Connect with companies</Text>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', padding: '8px 0' }}>
                           <CheckOutlined style={{ color: '#52c41a', marginRight: '8px' }} />
-                          <Text>{t('userDashboard.chatspot.fileSharing')}</Text>
+                          <Text>File sharing support</Text>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', padding: '8px 0' }}>
                           <CheckOutlined style={{ color: '#52c41a', marginRight: '8px' }} />
-                          <Text>{t('userDashboard.chatspot.messageStatus')}</Text>
+                          <Text>Message status tracking</Text>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', padding: '8px 0' }}>
                           <CheckOutlined style={{ color: '#52c41a', marginRight: '8px' }} />
-                          <Text>{t('userDashboard.chatspot.userRoleIndicators')}</Text>
+                          <Text>User role indicators</Text>
                         </div>
                       </Space>
                     </Card>
 
                     <Card
-                      title={t('userDashboard.chatspot.quickActions')}
+                      title="Quick Actions"
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <Space direction="vertical" style={{ width: '100%' }} size="middle">
@@ -3212,45 +3070,45 @@ const UserDashboard: React.FC = () => {
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                           onClick={() => window.location.href = '/ChatSpot'}
                         >
-                          {t('userDashboard.chatspot.startNewChat')}
+                          Start New Chat
                         </Button>
                         <Button
                           icon={<UserOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                           onClick={() => window.location.href = '/ChatSpot'}
                         >
-                          {t('userDashboard.chatspot.viewContacts')}
+                          View Contacts
                         </Button>
                         <Button
                           icon={<MessageOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          {t('userDashboard.chatspot.contactAdmin')}
+                          Contact Admin
                         </Button>
                         <Button
                           icon={<BankOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          {t('userDashboard.chatspot.contactCompany')}
+                          Contact Company
                         </Button>
                         <Button
                           icon={<ToolOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          {t('userDashboard.chatspot.supportChat')}
+                          Support Chat
                         </Button>
                         <Button
                           icon={<SettingOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                           onClick={() => window.location.href = '/ChatSpot'}
                         >
-                          {t('userDashboard.chatspot.chatSpotSettings')}
+                          ChatSpot Settings
                         </Button>
                       </Space>
                     </Card>
 
                     <Card
-                      title={t('userDashboard.chatspot.recentActivity')}
+                      title="Recent Activity"
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <List
@@ -3275,18 +3133,18 @@ const UserDashboard: React.FC = () => {
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                   <Text strong style={{ fontSize: 12 }}>{contact.name}</Text>
                                   <Tag color={contact.role === 'admin' ? '#ff4d4f' : contact.role === 'company' ? '#1890ff' : '#52c41a'}>
-                                    {t(`userDashboard.chatspot.${contact.role || 'user'}`).toUpperCase()}
+                                    {contact.role?.toUpperCase() || 'USER'}
                                   </Tag>
                                 </div>
                               }
                               description={
                                 <Text type="secondary" style={{ fontSize: 11 }}>
-                                  {t(`userDashboard.chatspot.${contact.status}`)} • {contact.time}
+                                  {contact.status} • {contact.time}
                                 </Text>
                               }
                             />
                             <Button size="small" style={{ borderRadius: 4 }}>
-                              {t('userDashboard.chatspot.chat')}
+                              Chat
                             </Button>
                           </List.Item>
                         )}
@@ -3302,19 +3160,19 @@ const UserDashboard: React.FC = () => {
             <div>
               {/* SeaHome Email Creation Section */}
               <Card 
-                title={t('userDashboard.communications.seahomeEmail')} 
+                title="SeaHome Email Address" 
                 style={{ marginBottom: 16, borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                 extra={
                   <Space>
                     <MailOutlined style={{ color: '#1890ff' }} />
-                    <Text strong>{t('userDashboard.communications.yourUniqueEmail')}</Text>
+                    <Text strong>Your Unique SeaHome Email</Text>
                   </Space>
                 }
               >
                 <Row gutter={[16, 16]} align="middle">
                   <Col xs={24} md={12}>
                     <div>
-                      <Text strong>{t('userDashboard.communications.currentEmail')}</Text>
+                      <Text strong>Current SeaHome Email:</Text>
                       <div style={{ marginTop: 8 }}>
                         {user?.seahomeEmail ? (
                           <div>
@@ -3331,8 +3189,8 @@ const UserDashboard: React.FC = () => {
                           </div>
                         ) : (
                           <Alert
-                            message={t('userDashboard.communications.noEmailAssigned')}
-                            description={t('userDashboard.communications.noEmailDesc')}
+                            message="No SeaHome Email Assigned"
+                            description="You don't have a SeaHome email address yet. Create one to communicate with companies, admins, and agents."
                             type="warning"
                             showIcon
                             style={{ marginTop: 8 }}
@@ -3352,7 +3210,7 @@ const UserDashboard: React.FC = () => {
                           loading={creatingEmail}
                           style={{ borderRadius: 6 }}
                         >
-                          {t('userDashboard.communications.createEmail')}
+                          Create SeaHome Email
                         </Button>
                       ) : (
                         <Space>
@@ -3361,20 +3219,20 @@ const UserDashboard: React.FC = () => {
                             onClick={handleRefreshSeaHomeEmail}
                             loading={refreshingEmail}
                           >
-                            {t('userDashboard.chatspot.refresh')}
+                            Refresh
                           </Button>
                           <Button 
                             type="primary"
                             icon={<MailOutlined />}
                             onClick={handleCopySeaHomeEmail}
                           >
-                            {t('userDashboard.communications.copyEmail')}
+                            Copy Email
                           </Button>
                           <Button 
                             icon={<EditOutlined />}
                             onClick={handleChangeSeaHomeEmail}
                           >
-                            {t('userDashboard.communications.changeEmail')}
+                            Change Email
                           </Button>
                         </Space>
                       )}
@@ -3386,16 +3244,16 @@ const UserDashboard: React.FC = () => {
                   <>
                     <Divider />
                     <div>
-                      <Text strong>{t('userDashboard.communications.howToUse')}</Text>
+                      <Text strong>How to use your SeaHome email:</Text>
                       <List
                         size="small"
                         style={{ marginTop: 8 }}
                         dataSource={[
-                          t('userDashboard.communications.useCase1'),
-                          t('userDashboard.communications.useCase2'),
-                          t('userDashboard.communications.useCase3'),
-                          t('userDashboard.communications.useCase4'),
-                          t('userDashboard.communications.useCase5')
+                          'Communicate with property management companies',
+                          'Send inquiries to SeaHome Net admins',
+                          'Contact agents and support teams',
+                          'Receive notifications and updates',
+                          'Access exclusive SeaHome Net features'
                         ]}
                         renderItem={(item) => (
                           <List.Item>
@@ -3416,7 +3274,7 @@ const UserDashboard: React.FC = () => {
 
               {/* Change SeaHome Email Modal */}
               <Modal
-                title={t('userDashboard.communications.changeEmailTitle')}
+                title="Change SeaHome Email"
                 open={changeEmailModalVisible}
                 onCancel={() => setChangeEmailModalVisible(false)}
                 footer={null}
@@ -3428,35 +3286,35 @@ const UserDashboard: React.FC = () => {
                   onFinish={handleChangeEmailSubmit}
                 >
                   <Alert
-                    message={t('userDashboard.communications.emailGuidelines')}
-                    description={t('userDashboard.communications.guidelinesDesc')}
+                    message="Email Name Guidelines"
+                    description="Choose a unique name for your SeaHome email. Only letters, numbers, and dots are allowed. The name will be followed by @seahomenet.com"
                     type="info"
                     showIcon
                     style={{ marginBottom: 16 }}
                   />
                   
                   <Form.Item
-                    label={t('userDashboard.communications.newEmailName')}
+                    label="New Email Name"
                     name="emailName"
                     rules={[
-                      { required: true, message: t('userDashboard.communications.emailRequired') },
+                      { required: true, message: 'Please enter the email name' },
                       { 
                         pattern: /^[a-zA-Z0-9.]+$/, 
-                        message: t('userDashboard.communications.emailPattern') 
+                        message: 'Only letters, numbers, and dots are allowed' 
                       },
                       { 
                         min: 3, 
-                        message: t('userDashboard.communications.emailMinLength') 
+                        message: 'Email name must be at least 3 characters' 
                       },
                       { 
                         max: 20, 
-                        message: t('userDashboard.communications.emailMaxLength') 
+                        message: 'Email name must be less than 20 characters' 
                       }
                     ]}
-                    extra={t('userDashboard.communications.willCreate')}
+                    extra="This will create: yourname@seahomenet.com"
                   >
                     <Input 
-                      placeholder={t('userDashboard.communications.enterEmailName')}
+                      placeholder="Enter email name (e.g., john.doe)" 
                       addonAfter="@seahomenet.com"
                     />
                   </Form.Item>
@@ -3469,10 +3327,10 @@ const UserDashboard: React.FC = () => {
                         loading={changingEmail}
                         icon={<EditOutlined />}
                       >
-                        {t('userDashboard.communications.changeEmail')}
+                        Change Email
                       </Button>
                       <Button onClick={() => setChangeEmailModalVisible(false)}>
-                        {t('userDashboard.communications.cancel')}
+                        Cancel
                       </Button>
                     </Space>
                   </Form.Item>
@@ -3490,11 +3348,11 @@ const UserDashboard: React.FC = () => {
                     message={
                       <Space>
                         <Tag color={socketConnected ? 'green' : 'red'}>
-                          {socketConnected ? t('userDashboard.propertyRequests.realTimeConnected') : t('userDashboard.propertyRequests.realTimeDisconnected')}
+                          {socketConnected ? '🟢 Real-time Connected' : '🔴 Real-time Disconnected'}
                         </Tag>
-                        <span>{t('userDashboard.propertyRequests.updatingRealTime')}</span>
+                        <span>Property requests are updating in real-time</span>
                         {autoRefresh && (
-                          <Tag color="blue">{t('userDashboard.propertyRequests.autoRefresh')}: {refreshInterval / 1000}s</Tag>
+                          <Tag color="blue">Auto-refresh: {refreshInterval / 1000}s</Tag>
                         )}
                       </Space>
                     }
@@ -3510,30 +3368,30 @@ const UserDashboard: React.FC = () => {
               <Row style={{ marginBottom: 16 }}>
                 <Col span={24}>
                   <Collapse size="small" style={{ borderRadius: 6 }}>
-                    <Collapse.Panel header={t('userDashboard.propertyRequests.debugInfo')} key="debug">
+                    <Collapse.Panel header="🔧 Debug Information" key="debug">
                       <Row gutter={[16, 8]}>
                         <Col span={12}>
-                          <Text strong>{t('userDashboard.propertyRequests.userEmail')}:</Text> {user?.email || 'Not available'}
+                          <Text strong>User Email:</Text> {user?.email || 'Not available'}
                         </Col>
                         <Col span={12}>
-                          <Text strong>{t('userDashboard.propertyRequests.userId')}:</Text> {user?.id || 'Not available'}
+                          <Text strong>User ID:</Text> {user?.id || 'Not available'}
                         </Col>
                         <Col span={12}>
-                          <Text strong>{t('userDashboard.propertyRequests.tokenStatus')}:</Text> 
+                          <Text strong>Token Status:</Text> 
                           <Tag color={localStorage.getItem('seahome_token') ? 'green' : 'red'}>
-                            {localStorage.getItem('seahome_token') ? t('userDashboard.propertyRequests.present') : t('userDashboard.propertyRequests.missing')}
+                            {localStorage.getItem('seahome_token') ? 'Present' : 'Missing'}
                           </Tag>
                         </Col>
                         <Col span={12}>
-                          <Text strong>{t('userDashboard.propertyRequests.dataCount')}:</Text> {propertyRequests.length} {t('userDashboard.propertyRequests.requests')}
+                          <Text strong>Data Count:</Text> {propertyRequests.length} requests
                         </Col>
                         <Col span={12}>
-                          <Text strong>{t('userDashboard.propertyRequests.lastUpdate')}:</Text> {lastUpdateTime.toLocaleString()}
+                          <Text strong>Last Update:</Text> {lastUpdateTime.toLocaleString()}
                         </Col>
                         <Col span={12}>
-                          <Text strong>{t('userDashboard.propertyRequests.autoRefreshStatus')}:</Text> 
+                          <Text strong>Auto-refresh:</Text> 
                           <Tag color={autoRefresh ? 'green' : 'red'}>
-                            {autoRefresh ? t('userDashboard.propertyRequests.enabled') : t('userDashboard.propertyRequests.disabled')}
+                            {autoRefresh ? 'Enabled' : 'Disabled'}
                           </Tag>
                         </Col>
                       </Row>
@@ -3546,30 +3404,30 @@ const UserDashboard: React.FC = () => {
               <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
                 <Col xs={24} sm={12} md={8}>
                   <Search
-                    placeholder={t('userDashboard.propertyRequests.searchPlaceholder')}
+                    placeholder="Search property requests..."
                     style={{ borderRadius: 6 }}
                   />
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder={t('userDashboard.propertyRequests.filterByStatus')}
+                    placeholder="Filter by status"
                     style={{ width: '100%', borderRadius: 6 }}
                   >
-                    <Option value="all">{t('userDashboard.propertyRequests.allStatus')}</Option>
-                    <Option value="pending">{t('userDashboard.propertyRequests.pending')}</Option>
-                    <Option value="in_progress">{t('userDashboard.propertyRequests.inProgress')}</Option>
-                    <Option value="completed">{t('userDashboard.propertyRequests.completed')}</Option>
-                    <Option value="cancelled">{t('userDashboard.propertyRequests.cancelled')}</Option>
+                    <Option value="all">All Status</Option>
+                    <Option value="pending">Pending</Option>
+                    <Option value="in_progress">In Progress</Option>
+                    <Option value="completed">Completed</Option>
+                    <Option value="cancelled">Cancelled</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder={t('userDashboard.propertyRequests.sortBy')}
+                    placeholder="Sort by"
                     style={{ width: '100%', borderRadius: 6 }}
                   >
-                    <Option value="date">{t('userDashboard.propertyRequests.date')}</Option>
-                    <Option value="status">{t('userDashboard.propertyRequests.status')}</Option>
-                    <Option value="city">{t('userDashboard.propertyRequests.city')}</Option>
+                    <Option value="date">Date</Option>
+                    <Option value="status">Status</Option>
+                    <Option value="city">City</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={8}>
@@ -3580,45 +3438,45 @@ const UserDashboard: React.FC = () => {
                       style={{ borderRadius: 6, fontWeight: '500' }}
                       onClick={() => window.location.href = '/'}
                     >
-                      {t('userDashboard.propertyRequests.newRequest')}
+                      New Request
                     </Button>
                     <Button
                       icon={<ReloadOutlined />}
                       style={{ borderRadius: 6, fontWeight: '500' }}
                       onClick={handleRefreshPropertyRequests}
                     >
-                      {t('userDashboard.propertyRequests.refresh')}
+                      Refresh
                     </Button>
-                    <Tooltip title={t('userDashboard.propertyRequests.toggleAutoRefresh')}>
+                    <Tooltip title="Toggle auto-refresh">
                       <Button
                         icon={autoRefresh ? <CheckOutlined /> : <CloseOutlined />}
                         type={autoRefresh ? 'primary' : 'default'}
                         style={{ borderRadius: 6, fontWeight: '500' }}
                         onClick={() => setAutoRefresh(!autoRefresh)}
                       >
-                        {t('userDashboard.propertyRequests.auto')}
+                        Auto
                       </Button>
                     </Tooltip>
                     {propertyRequests.length > 0 && (
-                      <Tooltip title={t('userDashboard.propertyRequests.clearAllRequests')}>
+                      <Tooltip title="Clear all property requests">
                         <Button
                           icon={<DeleteOutlined />}
                           danger
                           style={{ borderRadius: 6, fontWeight: '500' }}
                           onClick={handleClearAllPropertyRequests}
                         >
-                          {t('userDashboard.propertyRequests.clearAll')}
+                          Clear All
                         </Button>
                       </Tooltip>
                     )}
-                    <Tooltip title={t('userDashboard.propertyRequests.forceReloadFromServer')}>
+                    <Tooltip title="Force reload from server">
                       <Button
                         icon={<ReloadOutlined />}
                         type="dashed"
                         style={{ borderRadius: 6, fontWeight: '500' }}
                         onClick={handleForceReload}
                       >
-                        {t('userDashboard.propertyRequests.forceReload')}
+                        Force Reload
                       </Button>
                     </Tooltip>
                   </Space>
@@ -3630,7 +3488,7 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} sm={12} md={6}>
                   <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
                     <Statistic
-                      title={t('userDashboard.propertyRequests.totalRequests')}
+                      title="Total Requests"
                       value={propertyRequests.length}
                       valueStyle={{ color: '#1890ff' }}
                       prefix={<FileTextOutlined />}
@@ -3640,7 +3498,7 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} sm={12} md={6}>
                   <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
                     <Statistic
-                      title={t('userDashboard.propertyRequests.pendingRequests')}
+                      title="Pending Requests"
                       value={propertyRequests.filter(r => r.status === 'pending').length}
                       valueStyle={{ color: '#faad14' }}
                       prefix={<ClockCircleOutlined />}
@@ -3650,7 +3508,7 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} sm={12} md={6}>
                   <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
                     <Statistic
-                      title={t('userDashboard.propertyRequests.inProgress')}
+                      title="In Progress"
                       value={propertyRequests.filter(r => r.status === 'in_progress').length}
                       valueStyle={{ color: '#1890ff' }}
                       prefix={<ToolOutlined />}
@@ -3660,7 +3518,7 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} sm={12} md={6}>
                   <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
                     <Statistic
-                      title={t('userDashboard.propertyRequests.completed')}
+                      title="Completed"
                       value={propertyRequests.filter(r => r.status === 'completed').length}
                       valueStyle={{ color: '#52c41a' }}
                       prefix={<CheckCircleOutlined />}
@@ -3675,10 +3533,10 @@ const UserDashboard: React.FC = () => {
                   <Card
                     title={
                       <Space>
-                        <span>{t('userDashboard.propertyRequests.myPropertyRequests')}</span>
+                        <span>My Property Requests</span>
                         {socketConnected && (
                           <Tag color="green" style={{ fontSize: '10px' }}>
-                            {t('userDashboard.propertyRequests.live')}
+                            Live
                           </Tag>
                         )}
                       </Space>
@@ -3686,15 +3544,15 @@ const UserDashboard: React.FC = () => {
                     style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     extra={
                       <Space>
-                        <Text type="secondary">{t('userDashboard.propertyRequests.total')}: {propertyRequests.length} {t('userDashboard.propertyRequests.requests')}</Text>
-                        <Text type="secondary">{t('userDashboard.propertyRequests.active')}: {propertyRequests.filter(r => r.status === 'pending' || r.status === 'in_progress').length}</Text>
+                        <Text type="secondary">Total: {propertyRequests.length} requests</Text>
+                        <Text type="secondary">Active: {propertyRequests.filter(r => r.status === 'pending' || r.status === 'in_progress').length}</Text>
                         {socketConnected && (
                           <Tag color="blue" style={{ fontSize: '10px' }}>
-                            {t('userDashboard.propertyRequests.lastUpdated')}: {lastUpdateTime.toLocaleTimeString()}
+                            Last updated: {lastUpdateTime.toLocaleTimeString()}
                           </Tag>
                         )}
                         <Tag color={propertyRequests.length > 0 ? 'green' : 'orange'} style={{ fontSize: '10px' }}>
-                          {propertyRequests.length > 0 ? t('userDashboard.propertyRequests.realData') : t('userDashboard.propertyRequests.noData')}
+                          {propertyRequests.length > 0 ? 'Real Data' : 'No Data'}
                         </Tag>
                       </Space>
                     }
@@ -3702,7 +3560,7 @@ const UserDashboard: React.FC = () => {
                     <Table
                       columns={[
                         {
-                          title: t('userDashboard.propertyRequests.requestDetails'),
+                          title: 'Request Details',
                           key: 'details',
                           render: (_, record: PropertyRequest) => (
                             <div>
@@ -3713,24 +3571,24 @@ const UserDashboard: React.FC = () => {
                               </div>
                               <div style={{ marginBottom: 4 }}>
                                 <Text type="secondary" style={{ fontSize: 12 }}>
-                                  {t('userDashboard.propertyRequests.budget')}: {typeof record.rentBudget === 'string' ? record.rentBudget : `¥${record.rentBudget?.toLocaleString()}`}
+                                  Budget: {typeof record.rentBudget === 'string' ? record.rentBudget : `¥${record.rentBudget?.toLocaleString()}`}
                                 </Text>
                               </div>
                               <div style={{ marginBottom: 4 }}>
                                 <Text type="secondary" style={{ fontSize: 12 }}>
-                                  {t('userDashboard.propertyRequests.initialCost')}: {typeof record.initialCost === 'string' ? record.initialCost : `¥${record.initialCost?.toLocaleString()}`}
+                                  Initial Cost: {typeof record.initialCost === 'string' ? record.initialCost : `¥${record.initialCost?.toLocaleString()}`}
                                 </Text>
                               </div>
                               <div>
                                 <Text type="secondary" style={{ fontSize: 12 }}>
-                                  {t('userDashboard.propertyRequests.moveIn')}: {dayjs(record.moveInDate).format('MMM DD, YYYY')}
+                                  Move-in: {dayjs(record.moveInDate).format('MMM DD, YYYY')}
                                 </Text>
                               </div>
                             </div>
                           )
                         },
                         {
-                          title: t('userDashboard.propertyRequests.location'),
+                          title: 'Location',
                           key: 'location',
                           render: (_, record: PropertyRequest) => (
                             <div>
@@ -3740,7 +3598,7 @@ const UserDashboard: React.FC = () => {
                               {record.stationName && (
                                 <div>
                                   <Text type="secondary" style={{ fontSize: 11 }}>
-                                    {t('userDashboard.propertyRequests.near')}: {record.stationName}
+                                    Near: {record.stationName}
                                   </Text>
                                 </div>
                               )}
@@ -3748,31 +3606,31 @@ const UserDashboard: React.FC = () => {
                           )
                         },
                         {
-                          title: t('userDashboard.propertyRequests.requirements'),
+                          title: 'Requirements',
                           key: 'requirements',
                           render: (_, record: PropertyRequest) => (
                             <div>
                               <div style={{ marginBottom: 4 }}>
                                 <Text type="secondary" style={{ fontSize: 12 }}>
-                                  {t('userDashboard.propertyRequests.japanese')}: {record.japaneseLevel}
+                                  Japanese: {record.japaneseLevel}
                                 </Text>
                               </div>
                               <div style={{ marginBottom: 4 }}>
                                 <Text type="secondary" style={{ fontSize: 12 }}>
-                                  {t('userDashboard.propertyRequests.visa')}: {record.visaType}
+                                  Visa: {record.visaType}
                                 </Text>
                               </div>
                               {record.numberOfPersons && (
                                 <div style={{ marginBottom: 4 }}>
                                   <Text type="secondary" style={{ fontSize: 12 }}>
-                                    {t('userDashboard.propertyRequests.persons')}: {record.numberOfPersons}
+                                    Persons: {record.numberOfPersons}
                                   </Text>
                                 </div>
                               )}
                               {record.hasChildrenUnder10 && (
                                 <div style={{ marginBottom: 4 }}>
                                   <Text type="secondary" style={{ fontSize: 12 }}>
-                                    {t('userDashboard.propertyRequests.children')}: {record.hasChildrenUnder10 === 'yes' ? t('userDashboard.propertyRequests.yes') : t('userDashboard.propertyRequests.no')}
+                                    Children: {record.hasChildrenUnder10 === 'yes' ? 'Yes' : 'No'}
                                   </Text>
                                 </div>
                               )}
@@ -3785,7 +3643,7 @@ const UserDashboard: React.FC = () => {
                           )
                         },
                         {
-                          title: t('userDashboard.propertyRequests.processStage'),
+                          title: 'Process Stage',
                           key: 'processStage',
                           render: (_, record: PropertyRequest) => (
                             <div>
@@ -3813,7 +3671,7 @@ const UserDashboard: React.FC = () => {
                           )
                         },
                         {
-                          title: t('userDashboard.propertyRequests.status'),
+                          title: 'Status',
                           dataIndex: 'status',
                           key: 'status',
                           render: (status: string) => (
@@ -3827,12 +3685,12 @@ const UserDashboard: React.FC = () => {
                               }
                               style={{ borderRadius: 4 }}
                             >
-                              {status === 'in_progress' ? t('userDashboard.propertyRequests.inProgress') : status === 'pending' ? t('userDashboard.propertyRequests.pending') : status === 'completed' ? t('userDashboard.propertyRequests.completed') : status === 'cancelled' ? t('userDashboard.propertyRequests.cancelled') : status.charAt(0).toUpperCase() + status.slice(1)}
+                              {status === 'in_progress' ? 'In Progress' : status.charAt(0).toUpperCase() + status.slice(1)}
                             </Tag>
                           )
                         },
                         {
-                          title: t('userDashboard.propertyRequests.agent'),
+                          title: 'Agent',
                           key: 'agent',
                           render: (_, record: PropertyRequest) => (
                             <div>
@@ -3853,7 +3711,7 @@ const UserDashboard: React.FC = () => {
                           )
                         },
                         {
-                          title: t('userDashboard.propertyRequests.response'),
+                          title: 'Response',
                           key: 'response',
                           render: (_, record: PropertyRequest) => (
                             <div>
@@ -3875,7 +3733,7 @@ const UserDashboard: React.FC = () => {
                           )
                         },
                         {
-                          title: t('userDashboard.propertyRequests.actions'),
+                          title: 'Actions',
                           key: 'actions',
                           render: (_, record: PropertyRequest) => (
                             <Space size="small">
@@ -3935,10 +3793,10 @@ const UserDashboard: React.FC = () => {
                 <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)', textAlign: 'center', padding: 48 }}>
                   <FileTextOutlined style={{ fontSize: 64, color: '#d9d9d9', marginBottom: 16 }} />
                   <Title level={4} style={{ color: '#8c8c8c', marginBottom: 8 }}>
-                    {t('userDashboard.propertyRequests.noPropertyRequestsYet')}
+                    No Property Requests Yet
                   </Title>
                   <Text type="secondary" style={{ marginBottom: 24 }}>
-                    {t('userDashboard.propertyRequests.startPropertySearch')}
+                    Start your property search by submitting a request from the homepage.
                   </Text>
                   <Button
                     type="primary"
@@ -3947,7 +3805,7 @@ const UserDashboard: React.FC = () => {
                     style={{ borderRadius: 6, fontWeight: '500' }}
                     onClick={() => window.location.href = '/'}
                   >
-                    {t('userDashboard.propertyRequests.submitNewRequest')}
+                    Submit New Request
                   </Button>
                 </Card>
               )}
@@ -3960,31 +3818,31 @@ const UserDashboard: React.FC = () => {
               <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
                 <Col xs={24} sm={12} md={8}>
                   <Search
-                    placeholder={t('userDashboard.earnings.searchPlaceholder')}
+                    placeholder="Search earnings..."
                     style={{ borderRadius: 6 }}
                   />
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder={t('userDashboard.earnings.filterByType')}
+                    placeholder="Filter by type"
                     style={{ width: '100%', borderRadius: 6 }}
                   >
-                    <Option value="all">{t('userDashboard.earnings.allTypes')}</Option>
-                    <Option value="introduction">{t('userDashboard.earnings.introduction')}</Option>
-                    <Option value="referral">{t('userDashboard.earnings.referral')}</Option>
-                    <Option value="bonus">{t('userDashboard.earnings.bonus')}</Option>
-                    <Option value="commission">{t('userDashboard.earnings.commission')}</Option>
+                    <Option value="all">All Types</Option>
+                    <Option value="introduction">Introduction</Option>
+                    <Option value="referral">Referral</Option>
+                    <Option value="bonus">Bonus</Option>
+                    <Option value="commission">Commission</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder={t('userDashboard.earnings.filterByStatus')}
+                    placeholder="Filter by status"
                     style={{ width: '100%', borderRadius: 6 }}
                   >
-                    <Option value="all">{t('userDashboard.earnings.allStatus')}</Option>
-                    <Option value="pending">{t('userDashboard.earnings.pending')}</Option>
-                    <Option value="approved">{t('userDashboard.earnings.approved')}</Option>
-                    <Option value="paid">{t('userDashboard.earnings.paid')}</Option>
+                    <Option value="all">All Status</Option>
+                    <Option value="pending">Pending</Option>
+                    <Option value="approved">Approved</Option>
+                    <Option value="paid">Paid</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={8}>
@@ -4013,7 +3871,7 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} sm={12} md={6}>
                   <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
                     <Statistic
-                      title={t('userDashboard.earnings.totalEarnings')}
+                      title="Total Earnings"
                       value={totalEarnings}
                       valueStyle={{ color: '#52c41a' }}
                       prefix={<GiftOutlined />}
@@ -4023,7 +3881,7 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} sm={12} md={6}>
                   <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
                     <Statistic
-                      title={t('userDashboard.earnings.availableBalance')}
+                      title="Available Balance"
                       value={availableBalance}
                       valueStyle={{ color: '#1890ff' }}
                       prefix={<WalletOutlined />}
@@ -4033,7 +3891,7 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} sm={12} md={6}>
                   <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
                     <Statistic
-                      title={t('userDashboard.earnings.pendingEarnings')}
+                      title="Pending Earnings"
                       value={totalPending}
                       valueStyle={{ color: '#faad14' }}
                       prefix={<ClockCircleOutlined />}
@@ -4043,7 +3901,7 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} sm={12} md={6}>
                   <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
                     <Statistic
-                      title={t('userDashboard.earnings.totalWithdrawn')}
+                      title="Total Withdrawn"
                       value={totalWithdrawn}
                       valueStyle={{ color: '#722ed1' }}
                       prefix={<BankOutlined />}
@@ -4056,19 +3914,19 @@ const UserDashboard: React.FC = () => {
               <Row gutter={[16, 16]}>
                 <Col xs={24} lg={16}>
                   <Card
-                    title={t('userDashboard.earnings.earningsHistory')}
+                    title="Earnings History"
                     style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     extra={
                       <Space>
-                        <Text type="secondary">{t('userDashboard.earnings.total')}: {earnings.length} {t('userDashboard.earnings.earnings')}</Text>
-                        <Text type="secondary">{t('userDashboard.earnings.value')}: ¥{totalEarnings.toLocaleString()}</Text>
+                        <Text type="secondary">Total: {earnings.length} earnings</Text>
+                        <Text type="secondary">Value: ¥{totalEarnings.toLocaleString()}</Text>
                       </Space>
                     }
                   >
                     <Table
                       columns={[
                         {
-                          title: t('userDashboard.earnings.type'),
+                          title: 'Type',
                           dataIndex: 'type',
                           key: 'type',
                           render: (type: string) => (
@@ -4081,12 +3939,12 @@ const UserDashboard: React.FC = () => {
                               }
                               style={{ borderRadius: 4 }}
                             >
-                              {t(`userDashboard.earnings.${type}`)}
+                              {type.charAt(0).toUpperCase() + type.slice(1)}
                             </Tag>
                           )
                         },
                         {
-                          title: t('userDashboard.earnings.amount'),
+                          title: 'Amount',
                           dataIndex: 'amount',
                           key: 'amount',
                           render: (amount: number) => (
@@ -4094,7 +3952,7 @@ const UserDashboard: React.FC = () => {
                           )
                         },
                         {
-                          title: t('userDashboard.earnings.description'),
+                          title: 'Description',
                           dataIndex: 'description',
                           key: 'description',
                           render: (text: string, record: Earnings) => (
@@ -4103,14 +3961,14 @@ const UserDashboard: React.FC = () => {
                               {record.friendName && (
                                 <div>
                                   <Text type="secondary" style={{ fontSize: 12 }}>
-                                    {t('userDashboard.earnings.friend')}: {record.friendName}
+                                    Friend: {record.friendName}
                                   </Text>
                                 </div>
                               )}
                               {record.propertyName && (
                                 <div>
                                   <Text type="secondary" style={{ fontSize: 12 }}>
-                                    {t('userDashboard.earnings.property')}: {record.propertyName}
+                                    Property: {record.propertyName}
                                   </Text>
                                 </div>
                               )}
@@ -4118,7 +3976,7 @@ const UserDashboard: React.FC = () => {
                           )
                         },
                         {
-                          title: t('userDashboard.earnings.status'),
+                          title: 'Status',
                           dataIndex: 'status',
                           key: 'status',
                           render: (status: string) => (
@@ -4130,12 +3988,12 @@ const UserDashboard: React.FC = () => {
                               }
                               style={{ borderRadius: 4 }}
                             >
-                              {t(`userDashboard.earnings.${status}`)}
+                              {status.charAt(0).toUpperCase() + status.slice(1)}
                             </Tag>
                           )
                         },
                         {
-                          title: t('userDashboard.earnings.date'),
+                          title: 'Date',
                           dataIndex: 'date',
                           key: 'date',
                           render: (date: string) => (
@@ -4143,7 +4001,7 @@ const UserDashboard: React.FC = () => {
                           )
                         },
                         {
-                          title: t('userDashboard.earnings.actions'),
+                          title: 'Actions',
                           key: 'actions',
                           render: (_, record: Earnings) => (
                             <Space size="small">
@@ -4152,7 +4010,7 @@ const UserDashboard: React.FC = () => {
                                 icon={<EyeOutlined />}
                                 style={{ borderRadius: 4 }}
                               >
-                                {t('userDashboard.earnings.view')}
+                                View
                               </Button>
                               {record.status === 'paid' && (
                                 <Button
@@ -4161,7 +4019,7 @@ const UserDashboard: React.FC = () => {
                                   style={{ borderRadius: 4 }}
                                   onClick={() => setWithdrawalModalVisible(true)}
                                 >
-                                  {t('userDashboard.earnings.withdraw')}
+                                  Withdraw
                                 </Button>
                               )}
                             </Space>
@@ -4174,7 +4032,7 @@ const UserDashboard: React.FC = () => {
                         pageSize: 10,
                         showSizeChanger: true,
                         showQuickJumper: true,
-                        showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} ${t('userDashboard.earnings.earnings')}`,
+                        showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} earnings`,
                       }}
                     />
                   </Card>
@@ -4183,7 +4041,7 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} lg={8}>
                   <Space direction="vertical" style={{ width: '100%' }} size="middle">
                     <Card
-                      title={t('userDashboard.earnings.withdrawalHistory')}
+                      title="Withdrawal History"
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <List
@@ -4204,7 +4062,7 @@ const UserDashboard: React.FC = () => {
                                     }
                                     style={{ borderRadius: 4, fontSize: 10 }}
                                   >
-                                    {t(`userDashboard.earnings.${withdrawal.status}`)}
+                                    {withdrawal.status.charAt(0).toUpperCase() + withdrawal.status.slice(1)}
                                   </Tag>
                                 </div>
                               }
@@ -4226,7 +4084,7 @@ const UserDashboard: React.FC = () => {
                     </Card>
 
                     <Card
-                      title={t('userDashboard.earnings.quickActions')}
+                      title="Quick Actions"
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <Space direction="vertical" style={{ width: '100%' }} size="middle">
@@ -4243,44 +4101,44 @@ const UserDashboard: React.FC = () => {
                             borderColor: '#d4af37'
                           }}
                         >
-                          {t('userDashboard.earnings.withdrawEarnings')}
+                          Withdraw Earnings
                         </Button>
                         <Button
                           icon={<UserAddOutlined />}
                           onClick={() => setIntroduceModalVisible(true)}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          {t('userDashboard.earnings.introduceFriends')}
+                          Introduce Friends
                         </Button>
                         <Button
                           icon={<TrophyOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          {t('userDashboard.earnings.viewRewards')}
+                          View Rewards
                         </Button>
                       </Space>
                     </Card>
 
                     <Card
-                      title={t('userDashboard.earnings.earningsTips')}
+                      title="Earnings Tips"
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <Space direction="vertical" style={{ width: '100%' }} size="small">
                         <div style={{ display: 'flex', alignItems: 'center' }}>
                           <CheckCircleOutlined style={{ color: '#52c41a', marginRight: 8 }} />
-                          <Text style={{ fontSize: 12 }}>{t('userDashboard.earnings.tip1')}</Text>
+                          <Text style={{ fontSize: 12 }}>Introduce friends to earn ¥10,000 per successful rental</Text>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center' }}>
                           <CheckCircleOutlined style={{ color: '#52c41a', marginRight: 8 }} />
-                          <Text style={{ fontSize: 12 }}>{t('userDashboard.earnings.tip2')}</Text>
+                          <Text style={{ fontSize: 12 }}>Get ¥5,000 bonus for 3+ introductions in a month</Text>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center' }}>
                           <CheckCircleOutlined style={{ color: '#52c41a', marginRight: 8 }} />
-                          <Text style={{ fontSize: 12 }}>{t('userDashboard.earnings.tip3')}</Text>
+                          <Text style={{ fontSize: 12 }}>Withdraw anytime with multiple payment options</Text>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center' }}>
                           <CheckCircleOutlined style={{ color: '#52c41a', marginRight: 8 }} />
-                          <Text style={{ fontSize: 12 }}>{t('userDashboard.earnings.tip4')}</Text>
+                          <Text style={{ fontSize: 12 }}>Earnings are processed within 24-48 hours</Text>
                         </div>
                       </Space>
                     </Card>
@@ -4296,30 +4154,30 @@ const UserDashboard: React.FC = () => {
               <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
                 <Col xs={24} sm={12} md={8}>
                   <Search
-                    placeholder={t('userDashboard.payments.searchPlaceholder')}
+                    placeholder="Search payments..."
                     style={{ borderRadius: 6 }}
                   />
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder={t('userDashboard.payments.filterByType')}
+                    placeholder="Filter by type"
                     style={{ width: '100%', borderRadius: 6 }}
                   >
-                    <Option value="all">{t('userDashboard.payments.allTypes')}</Option>
-                    <Option value="rent">{t('userDashboard.payments.rent')}</Option>
-                    <Option value="utilities">{t('userDashboard.payments.utilities')}</Option>
-                    <Option value="maintenance">{t('userDashboard.payments.maintenance')}</Option>
-                    <Option value="deposit">{t('userDashboard.payments.deposit')}</Option>
+                    <Option value="all">All Types</Option>
+                    <Option value="rent">Rent</Option>
+                    <Option value="utilities">Utilities</Option>
+                    <Option value="maintenance">Maintenance</Option>
+                    <Option value="deposit">Deposit</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder={t('userDashboard.payments.filterByStatus')}
+                    placeholder="Filter by status"
                     style={{ width: '100%', borderRadius: 6 }}
                   >
-                    <Option value="all">{t('userDashboard.payments.allStatus')}</Option>
-                    <Option value="paid">{t('userDashboard.payments.paid')}</Option>
-                    <Option value="pending">{t('userDashboard.payments.pending')}</Option>
+                    <Option value="all">All Status</Option>
+                    <Option value="paid">Paid</Option>
+                    <Option value="pending">Pending</Option>
                     <Option value="overdue">Overdue</Option>
                   </Select>
                 </Col>
@@ -4330,13 +4188,13 @@ const UserDashboard: React.FC = () => {
                       type="primary"
                       style={{ borderRadius: 6, fontWeight: '500' }}
                     >
-                      {t('userDashboard.payments.makePayment')}
+                      Make Payment
                     </Button>
                     <Button
                       icon={<DownloadOutlined />}
                       style={{ borderRadius: 6, fontWeight: '500' }}
                     >
-                      {t('userDashboard.payments.exportHistory')}
+                      Export History
                     </Button>
                   </Space>
                 </Col>
@@ -4346,19 +4204,19 @@ const UserDashboard: React.FC = () => {
               <Row gutter={[16, 16]}>
                 <Col xs={24} lg={16}>
                   <Card
-                    title={t('userDashboard.payments.paymentHistory')}
+                    title="Payment History"
                     style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     extra={
                       <Space>
-                        <Text type="secondary">{t('userDashboard.payments.total')}: {payments.length} {t('userDashboard.payments.payments')}</Text>
-                        <Text type="secondary">{t('userDashboard.payments.pending')}: ${payments.filter(p => p.status === 'pending').reduce((sum, p) => sum + p.amount, 0).toLocaleString()}</Text>
+                        <Text type="secondary">Total: {payments.length} payments</Text>
+                        <Text type="secondary">Pending: ${payments.filter(p => p.status === 'pending').reduce((sum, p) => sum + p.amount, 0).toLocaleString()}</Text>
                       </Space>
                     }
                   >
                     <Table
                       columns={[
                         {
-                          title: t('userDashboard.payments.property'),
+                          title: 'Property',
                           dataIndex: 'propertyName',
                           key: 'propertyName',
                           render: (text: string) => (
@@ -4366,7 +4224,7 @@ const UserDashboard: React.FC = () => {
                           )
                         },
                         {
-                          title: t('userDashboard.payments.type'),
+                          title: 'Type',
                           dataIndex: 'type',
                           key: 'type',
                           render: (type: string) => (
@@ -4379,12 +4237,12 @@ const UserDashboard: React.FC = () => {
                               }
                               style={{ borderRadius: 4 }}
                             >
-                              {t(`userDashboard.payments.${type}`)}
+                              {type.charAt(0).toUpperCase() + type.slice(1)}
                             </Tag>
                           )
                         },
                         {
-                          title: t('userDashboard.payments.amount'),
+                          title: 'Amount',
                           dataIndex: 'amount',
                           key: 'amount',
                           render: (amount: number) => (
@@ -4392,7 +4250,7 @@ const UserDashboard: React.FC = () => {
                           )
                         },
                         {
-                          title: t('userDashboard.payments.dueDate'),
+                          title: 'Due Date',
                           dataIndex: 'dueDate',
                           key: 'dueDate',
                           render: (date: string) => (
@@ -4400,7 +4258,7 @@ const UserDashboard: React.FC = () => {
                           )
                         },
                         {
-                          title: t('userDashboard.payments.status'),
+                          title: 'Status',
                           dataIndex: 'status',
                           key: 'status',
                           render: (status: string) => (
@@ -4412,12 +4270,12 @@ const UserDashboard: React.FC = () => {
                               }
                               style={{ borderRadius: 4 }}
                             >
-                              {t(`userDashboard.payments.${status}`)}
+                              {status.charAt(0).toUpperCase() + status.slice(1)}
                             </Tag>
                           )
                         },
                         {
-                          title: t('userDashboard.payments.actions'),
+                          title: 'Actions',
                           key: 'actions',
                           render: (_, record: Payment) => (
                             <Space size="small">
@@ -4427,7 +4285,7 @@ const UserDashboard: React.FC = () => {
                                   type="primary"
                                   style={{ borderRadius: 4 }}
                                 >
-                                  {t('userDashboard.payments.payNow')}
+                                  Pay Now
                                 </Button>
                               )}
                               <Button
@@ -4435,15 +4293,15 @@ const UserDashboard: React.FC = () => {
                                 icon={<EyeOutlined />}
                                 style={{ borderRadius: 4 }}
                               >
-                                {t('userDashboard.payments.view')}
+                                View
                               </Button>
                               <Dropdown
                                 menu={{
                                   items: [
-                                    { key: 'receipt', label: t('userDashboard.payments.downloadReceipt'), icon: <DownloadOutlined /> },
-                                    { key: 'invoice', label: t('userDashboard.payments.viewInvoice'), icon: <FileTextOutlined /> },
-                                    { key: 'history', label: t('userDashboard.payments.paymentHistory'), icon: <HistoryOutlined /> },
-                                    { key: 'dispute', label: t('userDashboard.payments.disputePayment'), icon: <ExclamationCircleOutlined />, danger: true }
+                                    { key: 'receipt', label: 'Download Receipt', icon: <DownloadOutlined /> },
+                                    { key: 'invoice', label: 'View Invoice', icon: <FileTextOutlined /> },
+                                    { key: 'history', label: 'Payment History', icon: <HistoryOutlined /> },
+                                    { key: 'dispute', label: 'Dispute Payment', icon: <ExclamationCircleOutlined />, danger: true }
                                   ]
                                 }}
                               >
@@ -4459,9 +4317,8 @@ const UserDashboard: React.FC = () => {
                         pageSize: 10,
                         showSizeChanger: true,
                         showQuickJumper: true,
-                        showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} ${t('userDashboard.payments.payments')}`,
+                        showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} payments`,
                       }}
-                      locale={{ emptyText: t('userDashboard.payments.noData') }}
                     />
                   </Card>
                 </Col>
@@ -4469,24 +4326,24 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} lg={8}>
                   <Space direction="vertical" style={{ width: '100%' }} size="middle">
                     <Card
-                      title={t('userDashboard.payments.paymentOverview')}
+                      title="Payment Overview"
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <Space direction="vertical" style={{ width: '100%' }} size="middle">
                         <Statistic
-                          title={t('userDashboard.payments.totalPaidThisMonth')}
+                          title="Total Paid This Month"
                           value={payments.filter(p => p.status === 'paid' && dayjs(p.dueDate).isAfter(dayjs().startOf('month'))).reduce((sum, p) => sum + p.amount, 0)}
                           prefix="$"
                           valueStyle={{ color: '#52c41a' }}
                         />
                         <Statistic
-                          title={t('userDashboard.payments.pendingPayments')}
+                          title="Pending Payments"
                           value={payments.filter(p => p.status === 'pending').reduce((sum, p) => sum + p.amount, 0)}
                           prefix="$"
                           valueStyle={{ color: '#faad14' }}
                         />
                         <Statistic
-                          title={t('userDashboard.payments.overdueAmount')}
+                          title="Overdue Amount"
                           value={payments.filter(p => p.status === 'overdue').reduce((sum, p) => sum + p.amount, 0)}
                           prefix="$"
                           valueStyle={{ color: '#ff4d4f' }}
@@ -4495,7 +4352,7 @@ const UserDashboard: React.FC = () => {
                     </Card>
 
                     <Card
-                      title={t('userDashboard.payments.quickActions')}
+                      title="Quick Actions"
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <Space direction="vertical" style={{ width: '100%' }} size="middle">
@@ -4504,25 +4361,25 @@ const UserDashboard: React.FC = () => {
                           type="primary"
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          {t('userDashboard.payments.payAllPending')}
+                          Pay All Pending
                         </Button>
                         <Button
                           icon={<BankOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          {t('userDashboard.payments.setupAutoPay')}
+                          Setup Auto-Pay
                         </Button>
                         <Button
                           icon={<WalletOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          {t('userDashboard.payments.paymentMethods')}
+                          Payment Methods
                         </Button>
                       </Space>
                     </Card>
 
                     <Card
-                      title={t('userDashboard.payments.upcomingPayments')}
+                      title="Upcoming Payments"
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <List
@@ -4535,17 +4392,16 @@ const UserDashboard: React.FC = () => {
                               description={
                                 <div>
                                   <Text type="secondary" style={{ fontSize: 11 }}>
-                                    ${payment.amount} - {t('userDashboard.payments.due')} {dayjs(payment.dueDate).format('MMM DD')}
+                                    ${payment.amount} - Due {dayjs(payment.dueDate).format('MMM DD')}
                                   </Text>
                                 </div>
                               }
                             />
                             <Button size="small" type="primary" style={{ borderRadius: 4 }}>
-                              {t('userDashboard.payments.pay')}
+                              Pay
                             </Button>
                           </List.Item>
                         )}
-                        locale={{ emptyText: t('userDashboard.payments.noData') }}
                       />
                     </Card>
                   </Space>
@@ -4560,32 +4416,32 @@ const UserDashboard: React.FC = () => {
               <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
                 <Col xs={24} sm={12} md={8}>
                   <Search
-                    placeholder={t('userDashboard.maintenance.searchPlaceholder')}
+                    placeholder="Search maintenance requests..."
                     style={{ borderRadius: 6 }}
                   />
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder={t('userDashboard.maintenance.filterByPriority')}
+                    placeholder="Filter by priority"
                     style={{ width: '100%', borderRadius: 6 }}
                   >
-                    <Option value="all">{t('userDashboard.maintenance.allPriorities')}</Option>
-                    <Option value="urgent">{t('userDashboard.maintenance.urgent')}</Option>
-                    <Option value="high">{t('userDashboard.maintenance.high')}</Option>
-                    <Option value="medium">{t('userDashboard.maintenance.medium')}</Option>
-                    <Option value="low">{t('userDashboard.maintenance.low')}</Option>
+                    <Option value="all">All Priorities</Option>
+                    <Option value="urgent">Urgent</Option>
+                    <Option value="high">High</Option>
+                    <Option value="medium">Medium</Option>
+                    <Option value="low">Low</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder={t('userDashboard.maintenance.filterByStatus')}
+                    placeholder="Filter by status"
                     style={{ width: '100%', borderRadius: 6 }}
                   >
-                    <Option value="all">{t('userDashboard.maintenance.allStatus')}</Option>
-                    <Option value="open">{t('userDashboard.maintenance.open')}</Option>
-                    <Option value="in_progress">{t('userDashboard.maintenance.inProgress')}</Option>
-                    <Option value="completed">{t('userDashboard.maintenance.completed')}</Option>
-                    <Option value="cancelled">{t('userDashboard.maintenance.cancelled')}</Option>
+                    <Option value="all">All Status</Option>
+                    <Option value="open">Open</Option>
+                    <Option value="in_progress">In Progress</Option>
+                    <Option value="completed">Completed</Option>
+                    <Option value="cancelled">Cancelled</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={8}>
@@ -4595,13 +4451,13 @@ const UserDashboard: React.FC = () => {
                       type="primary"
                       style={{ borderRadius: 6, fontWeight: '500' }}
                     >
-                      {t('userDashboard.maintenance.newRequest')}
+                      New Request
                     </Button>
                     <Button
                       icon={<ReloadOutlined />}
                       style={{ borderRadius: 6, fontWeight: '500' }}
                     >
-                      {t('userDashboard.maintenance.refresh')}
+                      Refresh
                     </Button>
                   </Space>
                 </Col>
@@ -4611,19 +4467,19 @@ const UserDashboard: React.FC = () => {
               <Row gutter={[16, 16]}>
                 <Col xs={24} lg={16}>
                   <Card
-                    title={t('userDashboard.maintenance.maintenanceRequests')}
+                    title="Maintenance Requests"
                     style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     extra={
                       <Space>
-                        <Text type="secondary">{t('userDashboard.maintenance.total')}: {maintenanceRequests.length} {t('userDashboard.maintenance.requests')}</Text>
-                        <Text type="secondary">{t('userDashboard.maintenance.open')}: {maintenanceRequests.filter(r => r.status === 'open' || r.status === 'in_progress').length}</Text>
+                        <Text type="secondary">Total: {maintenanceRequests.length} requests</Text>
+                        <Text type="secondary">Open: {maintenanceRequests.filter(r => r.status === 'open' || r.status === 'in_progress').length}</Text>
                       </Space>
                     }
                   >
                     <Table
                       columns={[
                         {
-                          title: t('userDashboard.maintenance.property'),
+                          title: 'Property',
                           dataIndex: 'propertyName',
                           key: 'propertyName',
                           render: (text: string) => (
@@ -4631,7 +4487,7 @@ const UserDashboard: React.FC = () => {
                           )
                         },
                         {
-                          title: t('userDashboard.maintenance.request'),
+                          title: 'Request',
                           dataIndex: 'title',
                           key: 'title',
                           render: (text: string, record: MaintenanceRequest) => (
@@ -4645,7 +4501,7 @@ const UserDashboard: React.FC = () => {
                           )
                         },
                         {
-                          title: t('userDashboard.maintenance.priority'),
+                          title: 'Priority',
                           dataIndex: 'priority',
                           key: 'priority',
                           render: (priority: string) => (
@@ -4658,12 +4514,12 @@ const UserDashboard: React.FC = () => {
                               }
                               style={{ borderRadius: 4 }}
                             >
-                              {t(`userDashboard.maintenance.${priority}`)}
+                              {priority.charAt(0).toUpperCase() + priority.slice(1)}
                             </Tag>
                           )
                         },
                         {
-                          title: t('userDashboard.maintenance.status'),
+                          title: 'Status',
                           dataIndex: 'status',
                           key: 'status',
                           render: (status: string) => (
@@ -4676,12 +4532,12 @@ const UserDashboard: React.FC = () => {
                               }
                               style={{ borderRadius: 4 }}
                             >
-                              {status === 'in_progress' ? t('userDashboard.maintenance.inProgress') : t(`userDashboard.maintenance.${status}`)}
+                              {status.replace('_', ' ').split(' ').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')}
                             </Tag>
                           )
                         },
                         {
-                          title: t('userDashboard.maintenance.assignedTo'),
+                          title: 'Assigned To',
                           dataIndex: 'assignedTo',
                           key: 'assignedTo',
                           render: (text: string) => (
@@ -4689,7 +4545,7 @@ const UserDashboard: React.FC = () => {
                           )
                         },
                         {
-                          title: t('userDashboard.maintenance.actions'),
+                          title: 'Actions',
                           key: 'actions',
                           render: (_, record: MaintenanceRequest) => (
                             <Space size="small">
@@ -4698,7 +4554,7 @@ const UserDashboard: React.FC = () => {
                                 icon={<EyeOutlined />}
                                 style={{ borderRadius: 4 }}
                               >
-                                {t('userDashboard.maintenance.view')}
+                                View
                               </Button>
                               {record.status === 'open' && (
                                 <Button
@@ -4706,15 +4562,15 @@ const UserDashboard: React.FC = () => {
                                   icon={<EditOutlined />}
                                   style={{ borderRadius: 4 }}
                                 >
-                                  {t('userDashboard.maintenance.edit')}
+                                  Edit
                                 </Button>
                               )}
                               <Dropdown
                                 menu={{
                                   items: [
-                                    { key: 'details', label: t('userDashboard.maintenance.viewDetails'), icon: <EyeOutlined /> },
-                                    { key: 'update', label: t('userDashboard.maintenance.updateStatus'), icon: <EditOutlined /> },
-                                    { key: 'cancel', label: t('userDashboard.maintenance.cancelRequest'), icon: <CloseOutlined />, danger: true }
+                                    { key: 'details', label: 'View Details', icon: <EyeOutlined /> },
+                                    { key: 'update', label: 'Update Status', icon: <EditOutlined /> },
+                                    { key: 'cancel', label: 'Cancel Request', icon: <CloseOutlined />, danger: true }
                                   ]
                                 }}
                               >
@@ -4730,9 +4586,8 @@ const UserDashboard: React.FC = () => {
                         pageSize: 10,
                         showSizeChanger: true,
                         showQuickJumper: true,
-                        showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} ${t('userDashboard.maintenance.requests')}`,
+                        showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} requests`,
                       }}
-                      locale={{ emptyText: t('userDashboard.maintenance.noData') }}
                     />
                   </Card>
                 </Col>
@@ -4740,22 +4595,22 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} lg={8}>
                   <Space direction="vertical" style={{ width: '100%' }} size="middle">
                     <Card
-                      title={t('userDashboard.maintenance.maintenanceOverview')}
+                      title="Maintenance Overview"
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <Space direction="vertical" style={{ width: '100%' }} size="middle">
                         <Statistic
-                          title={t('userDashboard.maintenance.openRequests')}
+                          title="Open Requests"
                           value={maintenanceRequests.filter(r => r.status === 'open').length}
                           valueStyle={{ color: '#faad14' }}
                         />
                         <Statistic
-                          title={t('userDashboard.maintenance.inProgress')}
+                          title="In Progress"
                           value={maintenanceRequests.filter(r => r.status === 'in_progress').length}
                           valueStyle={{ color: '#1890ff' }}
                         />
                         <Statistic
-                          title={t('userDashboard.maintenance.completedThisMonth')}
+                          title="Completed This Month"
                           value={maintenanceRequests.filter(r => r.status === 'completed' && dayjs(r.createdAt).isAfter(dayjs().startOf('month'))).length}
                           valueStyle={{ color: '#52c41a' }}
                         />
@@ -4763,7 +4618,7 @@ const UserDashboard: React.FC = () => {
                     </Card>
 
                     <Card
-                      title={t('userDashboard.maintenance.quickActions')}
+                      title="Quick Actions"
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <Space direction="vertical" style={{ width: '100%' }} size="middle">
@@ -4772,25 +4627,25 @@ const UserDashboard: React.FC = () => {
                           type="primary"
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          {t('userDashboard.maintenance.requestMaintenance')}
+                          Request Maintenance
                         </Button>
                         <Button
                           icon={<PhoneOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          {t('userDashboard.maintenance.emergencyContact')}
+                          Emergency Contact
                         </Button>
                         <Button
                           icon={<ScheduleOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          {t('userDashboard.maintenance.scheduleInspection')}
+                          Schedule Inspection
                         </Button>
                       </Space>
                     </Card>
 
                     <Card
-                      title={t('userDashboard.maintenance.recentRequests')}
+                      title="Recent Requests"
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <List
@@ -4815,14 +4670,13 @@ const UserDashboard: React.FC = () => {
                                     }
                                     style={{ borderRadius: 2 }}
                                   >
-                                    {t(`userDashboard.maintenance.${request.priority}`)}
+                                    {request.priority}
                                   </Tag>
                                 </div>
                               }
                             />
                           </List.Item>
                         )}
-                        locale={{ emptyText: t('userDashboard.maintenance.noData') }}
                       />
                     </Card>
                   </Space>
@@ -4837,32 +4691,32 @@ const UserDashboard: React.FC = () => {
               <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
                 <Col xs={24} sm={12} md={8}>
                   <Search
-                    placeholder={t('userDashboard.documents.searchPlaceholder')}
+                    placeholder="Search documents..."
                     style={{ borderRadius: 6 }}
                   />
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder={t('userDashboard.documents.filterByType')}
+                    placeholder="Filter by type"
                     style={{ width: '100%', borderRadius: 6 }}
                   >
-                    <Option value="all">{t('userDashboard.documents.allTypes')}</Option>
-                    <Option value="lease">{t('userDashboard.documents.lease')}</Option>
-                    <Option value="receipt">{t('userDashboard.documents.receipt')}</Option>
-                    <Option value="invoice">{t('userDashboard.documents.invoice')}</Option>
-                    <Option value="contract">{t('userDashboard.documents.contract')}</Option>
-                    <Option value="other">{t('userDashboard.documents.other')}</Option>
+                    <Option value="all">All Types</Option>
+                    <Option value="lease">Lease</Option>
+                    <Option value="receipt">Receipt</Option>
+                    <Option value="invoice">Invoice</Option>
+                    <Option value="contract">Contract</Option>
+                    <Option value="other">Other</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder={t('userDashboard.documents.filterByStatus')}
+                    placeholder="Filter by status"
                     style={{ width: '100%', borderRadius: 6 }}
                   >
-                    <Option value="all">{t('userDashboard.documents.allStatus')}</Option>
-                    <Option value="active">{t('userDashboard.documents.active')}</Option>
-                    <Option value="expired">{t('userDashboard.documents.expired')}</Option>
-                    <Option value="pending">{t('userDashboard.documents.pending')}</Option>
+                    <Option value="all">All Status</Option>
+                    <Option value="active">Active</Option>
+                    <Option value="expired">Expired</Option>
+                    <Option value="pending">Pending</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={8}>
@@ -4872,13 +4726,13 @@ const UserDashboard: React.FC = () => {
                       type="primary"
                       style={{ borderRadius: 6, fontWeight: '500' }}
                     >
-                      {t('userDashboard.documents.uploadDocument')}
+                      Upload Document
                     </Button>
                     <Button
                       icon={<DownloadOutlined />}
                       style={{ borderRadius: 6, fontWeight: '500' }}
                     >
-                      {t('userDashboard.documents.downloadAll')}
+                      Download All
                     </Button>
                   </Space>
                 </Col>
@@ -4888,19 +4742,19 @@ const UserDashboard: React.FC = () => {
               <Row gutter={[16, 16]}>
                 <Col xs={24} lg={16}>
                   <Card
-                    title={t('userDashboard.documents.myDocuments')}
+                    title="My Documents"
                     style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     extra={
                       <Space>
-                        <Text type="secondary">{t('userDashboard.documents.total')}: {documents.length} {t('userDashboard.documents.documents')}</Text>
-                        <Text type="secondary">{t('userDashboard.documents.active')}: {documents.filter(d => d.status === 'active').length}</Text>
+                        <Text type="secondary">Total: {documents.length} documents</Text>
+                        <Text type="secondary">Active: {documents.filter(d => d.status === 'active').length}</Text>
                       </Space>
                     }
                   >
                     <Table
                       columns={[
                         {
-                          title: t('userDashboard.documents.document'),
+                          title: 'Document',
                           dataIndex: 'name',
                           key: 'name',
                           render: (text: string, record: Document) => (
@@ -4916,14 +4770,14 @@ const UserDashboard: React.FC = () => {
                                 <Text strong>{text}</Text>
                                 <br />
                                 <Text type="secondary" style={{ fontSize: 12 }}>
-                                  {t('userDashboard.documents.size')}: {record.size}
+                                  Size: {record.size}
                                 </Text>
                               </div>
                             </div>
                           )
                         },
                         {
-                          title: t('userDashboard.documents.type'),
+                          title: 'Type',
                           dataIndex: 'type',
                           key: 'type',
                           render: (type: string) => (
@@ -4937,12 +4791,12 @@ const UserDashboard: React.FC = () => {
                               }
                               style={{ borderRadius: 4 }}
                             >
-                              {t(`userDashboard.documents.${type}`)}
+                              {type.charAt(0).toUpperCase() + type.slice(1)}
                             </Tag>
                           )
                         },
                         {
-                          title: t('userDashboard.documents.status'),
+                          title: 'Status',
                           dataIndex: 'status',
                           key: 'status',
                           render: (status: string) => (
@@ -4954,12 +4808,12 @@ const UserDashboard: React.FC = () => {
                               }
                               style={{ borderRadius: 4 }}
                             >
-                              {t(`userDashboard.documents.${status}`)}
+                              {status.charAt(0).toUpperCase() + status.slice(1)}
                             </Tag>
                           )
                         },
                         {
-                          title: t('userDashboard.documents.uploaded'),
+                          title: 'Uploaded',
                           dataIndex: 'uploadedAt',
                           key: 'uploadedAt',
                           render: (date: string) => (
@@ -4967,7 +4821,7 @@ const UserDashboard: React.FC = () => {
                           )
                         },
                         {
-                          title: t('userDashboard.documents.actions'),
+                          title: 'Actions',
                           key: 'actions',
                           render: (_, record: Document) => (
                             <Space size="small">
@@ -4976,22 +4830,22 @@ const UserDashboard: React.FC = () => {
                                 icon={<EyeOutlined />}
                                 style={{ borderRadius: 4 }}
                               >
-                                {t('userDashboard.documents.view')}
+                                View
                               </Button>
                               <Button
                                 size="small"
                                 icon={<DownloadOutlined />}
                                 style={{ borderRadius: 4 }}
                               >
-                                {t('userDashboard.documents.download')}
+                                Download
                               </Button>
                               <Dropdown
                                 menu={{
                                   items: [
-                                    { key: 'preview', label: t('userDashboard.documents.preview'), icon: <EyeOutlined /> },
-                                    { key: 'share', label: t('userDashboard.documents.share'), icon: <ShareAltOutlined /> },
-                                    { key: 'edit', label: t('userDashboard.documents.edit'), icon: <EditOutlined /> },
-                                    { key: 'delete', label: t('userDashboard.documents.delete'), icon: <DeleteOutlined />, danger: true }
+                                    { key: 'preview', label: 'Preview', icon: <EyeOutlined /> },
+                                    { key: 'share', label: 'Share', icon: <ShareAltOutlined /> },
+                                    { key: 'edit', label: 'Edit', icon: <EditOutlined /> },
+                                    { key: 'delete', label: 'Delete', icon: <DeleteOutlined />, danger: true }
                                   ]
                                 }}
                               >
@@ -5007,9 +4861,8 @@ const UserDashboard: React.FC = () => {
                         pageSize: 10,
                         showSizeChanger: true,
                         showQuickJumper: true,
-                        showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} ${t('userDashboard.documents.documents')}`,
+                        showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} documents`,
                       }}
-                      locale={{ emptyText: t('userDashboard.documents.noData') }}
                     />
                   </Card>
                 </Col>
@@ -5017,22 +4870,22 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} lg={8}>
                   <Space direction="vertical" style={{ width: '100%' }} size="middle">
                     <Card
-                      title={t('userDashboard.documents.documentOverview')}
+                      title="Document Overview"
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <Space direction="vertical" style={{ width: '100%' }} size="middle">
                         <Statistic
-                          title={t('userDashboard.documents.totalDocuments')}
+                          title="Total Documents"
                           value={documents.length}
                           valueStyle={{ color: '#1890ff' }}
                         />
                         <Statistic
-                          title={t('userDashboard.documents.activeDocuments')}
+                          title="Active Documents"
                           value={documents.filter(d => d.status === 'active').length}
                           valueStyle={{ color: '#52c41a' }}
                         />
                         <Statistic
-                          title={t('userDashboard.documents.expiredDocuments')}
+                          title="Expired Documents"
                           value={documents.filter(d => d.status === 'expired').length}
                           valueStyle={{ color: '#ff4d4f' }}
                         />
@@ -5040,7 +4893,7 @@ const UserDashboard: React.FC = () => {
                     </Card>
 
                     <Card
-                      title={t('userDashboard.documents.quickActions')}
+                      title="Quick Actions"
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <Space direction="vertical" style={{ width: '100%' }} size="middle">
@@ -5049,25 +4902,25 @@ const UserDashboard: React.FC = () => {
                           type="primary"
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          {t('userDashboard.documents.uploadNew')}
+                          Upload New
                         </Button>
                         <Button
                           icon={<FolderOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          {t('userDashboard.documents.createFolder')}
+                          Create Folder
                         </Button>
                         <Button
                           icon={<CloudOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          {t('userDashboard.documents.cloudBackup')}
+                          Cloud Backup
                         </Button>
                       </Space>
                     </Card>
 
                     <Card
-                      title={t('userDashboard.documents.recentUploads')}
+                      title="Recent Uploads"
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <List
@@ -5085,11 +4938,10 @@ const UserDashboard: React.FC = () => {
                               }
                             />
                             <Button size="small" icon={<DownloadOutlined />} style={{ borderRadius: 4 }}>
-                              {t('userDashboard.documents.download')}
+                              Download
                             </Button>
                           </List.Item>
                         )}
-                        locale={{ emptyText: t('userDashboard.documents.noData') }}
                       />
                     </Card>
                   </Space>
@@ -5104,30 +4956,30 @@ const UserDashboard: React.FC = () => {
               <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
                 <Col xs={24} sm={12} md={8}>
                   <Search
-                    placeholder={t('userDashboard.community.searchPlaceholder')}
+                    placeholder="Search community posts..."
                     style={{ borderRadius: 6 }}
                   />
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder={t('userDashboard.community.filterByCategory')}
+                    placeholder="Filter by category"
                     style={{ width: '100%', borderRadius: 6 }}
                   >
-                    <Option value="all">{t('userDashboard.community.allCategories')}</Option>
-                    <Option value="events">{t('userDashboard.community.events')}</Option>
-                    <Option value="announcements">{t('userDashboard.community.announcements')}</Option>
-                    <Option value="discussions">{t('userDashboard.community.discussions')}</Option>
-                    <Option value="help">{t('userDashboard.community.helpSupport')}</Option>
+                    <Option value="all">All Categories</Option>
+                    <Option value="events">Events</Option>
+                    <Option value="announcements">Announcements</Option>
+                    <Option value="discussions">Discussions</Option>
+                    <Option value="help">Help & Support</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder={t('userDashboard.community.sortBy')}
+                    placeholder="Sort by"
                     style={{ width: '100%', borderRadius: 6 }}
                   >
-                    <Option value="recent">{t('userDashboard.community.mostRecent')}</Option>
-                    <Option value="popular">{t('userDashboard.community.mostPopular')}</Option>
-                    <Option value="trending">{t('userDashboard.community.trending')}</Option>
+                    <Option value="recent">Most Recent</Option>
+                    <Option value="popular">Most Popular</Option>
+                    <Option value="trending">Trending</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={8}>
@@ -5137,13 +4989,13 @@ const UserDashboard: React.FC = () => {
                       type="primary"
                       style={{ borderRadius: 6, fontWeight: '500' }}
                     >
-                      {t('userDashboard.community.newPost')}
+                      New Post
                     </Button>
                     <Button
                       icon={<TeamOutlined />}
                       style={{ borderRadius: 6, fontWeight: '500' }}
                     >
-                      {t('userDashboard.community.joinGroups')}
+                      Join Groups
                     </Button>
                   </Space>
                 </Col>
@@ -5153,12 +5005,12 @@ const UserDashboard: React.FC = () => {
               <Row gutter={[16, 16]}>
                 <Col xs={24} lg={16}>
                   <Card
-                    title={t('userDashboard.community.communityFeed')}
+                    title="Community Feed"
                     style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     extra={
                       <Space>
-                        <Text type="secondary">{t('userDashboard.community.activeMembers')}: 1,234</Text>
-                        <Text type="secondary">{t('userDashboard.community.online')}: 89</Text>
+                        <Text type="secondary">Active Members: 1,234</Text>
+                        <Text type="secondary">Online: 89</Text>
                       </Space>
                     }
                   >
@@ -5201,7 +5053,7 @@ const UserDashboard: React.FC = () => {
                                 <Text strong>{post.author}</Text>
                                 <Space size="small">
                                   <Tag color="blue" style={{ borderRadius: 4 }}>
-                                    {t(`userDashboard.community.${post.category}`)}
+                                    {post.category.charAt(0).toUpperCase() + post.category.slice(1)}
                                   </Tag>
                                   <Text type="secondary" style={{ fontSize: 12 }}>
                                     {dayjs(post.timestamp).format('MMM DD, HH:mm')}
@@ -5234,7 +5086,7 @@ const UserDashboard: React.FC = () => {
                                     icon={<ShareAltOutlined />}
                                     style={{ borderRadius: 4 }}
                                   >
-                                    {t('userDashboard.community.share')}
+                                    Share
                                   </Button>
                                 </Space>
                               </div>
@@ -5249,22 +5101,22 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} lg={8}>
                   <Space direction="vertical" style={{ width: '100%' }} size="middle">
                     <Card
-                      title={t('userDashboard.community.communityStats')}
+                      title="Community Stats"
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <Space direction="vertical" style={{ width: '100%' }} size="middle">
                         <Statistic
-                          title={t('userDashboard.community.totalMembers')}
+                          title="Total Members"
                           value={1234}
                           valueStyle={{ color: '#1890ff' }}
                         />
                         <Statistic
-                          title={t('userDashboard.community.activePosts')}
+                          title="Active Posts"
                           value={89}
                           valueStyle={{ color: '#52c41a' }}
                         />
                         <Statistic
-                          title={t('userDashboard.community.eventsThisMonth')}
+                          title="Events This Month"
                           value={5}
                           valueStyle={{ color: '#722ed1' }}
                         />
@@ -5272,7 +5124,7 @@ const UserDashboard: React.FC = () => {
                     </Card>
 
                     <Card
-                      title={t('userDashboard.community.upcomingEvents')}
+                      title="Upcoming Events"
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <List
@@ -5289,13 +5141,13 @@ const UserDashboard: React.FC = () => {
                               description={
                                 <div>
                                   <Text type="secondary" style={{ fontSize: 11 }}>
-                                    {dayjs(event.date).format('MMM DD')} • {event.attendees} {t('userDashboard.community.attending')}
+                                    {dayjs(event.date).format('MMM DD')} • {event.attendees} attending
                                   </Text>
                                 </div>
                               }
                             />
                             <Button size="small" style={{ borderRadius: 4 }}>
-                              {t('userDashboard.community.join')}
+                              Join
                             </Button>
                           </List.Item>
                         )}
@@ -5303,7 +5155,7 @@ const UserDashboard: React.FC = () => {
                     </Card>
 
                     <Card
-                      title={t('userDashboard.community.quickActions')}
+                      title="Quick Actions"
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <Space direction="vertical" style={{ width: '100%' }} size="middle">
@@ -5312,19 +5164,19 @@ const UserDashboard: React.FC = () => {
                           type="primary"
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          {t('userDashboard.community.createPost')}
+                          Create Post
                         </Button>
                         <Button
                           icon={<CalendarOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          {t('userDashboard.community.viewEvents')}
+                          View Events
                         </Button>
                         <Button
                           icon={<TeamOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          {t('userDashboard.community.findNeighbors')}
+                          Find Neighbors
                         </Button>
                       </Space>
                     </Card>
@@ -5347,41 +5199,40 @@ const UserDashboard: React.FC = () => {
                         <div style={{ textAlign: 'center' }}>
                           <Avatar
                             size={120}
-                            style={{ marginBottom: 16, backgroundColor: '#1890ff', fontSize: 48 }}
-                          >
-                            {user?.name?.charAt(0).toUpperCase() || 'U'}
-                          </Avatar>
-                          <Title level={4} style={{ margin: 0 }}>{user?.name || 'User'}</Title>
-                          <Text type="secondary">{t('userDashboard.profile.standardMember')}</Text>
+                            src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=200"
+                            style={{ marginBottom: 16 }}
+                          />
+                          <Title level={4} style={{ margin: 0 }}>John Doe</Title>
+                          <Text type="secondary">Premium Member</Text>
                         </div>
                       </Col>
                       <Col xs={24} sm={16}>
                         <Row gutter={[16, 16]}>
                           <Col xs={24} sm={12}>
                             <Statistic
-                              title={t('userDashboard.profile.properties')}
+                              title="Properties"
                               value={properties.length}
                               valueStyle={{ color: '#1890ff' }}
                             />
                           </Col>
                           <Col xs={24} sm={12}>
                             <Statistic
-                              title={t('userDashboard.profile.bookings')}
+                              title="Bookings"
                               value={bookings.length}
                               valueStyle={{ color: '#52c41a' }}
                             />
                           </Col>
                           <Col xs={24} sm={12}>
                             <Statistic
-                              title={t('userDashboard.profile.memberSince')}
-                              value={new Date().getFullYear()}
+                              title="Member Since"
+                              value="2023"
                               valueStyle={{ color: '#722ed1' }}
                             />
                           </Col>
                           <Col xs={24} sm={12}>
                             <Statistic
-                              title={t('userDashboard.profile.rating')}
-                              value={5.0}
+                              title="Rating"
+                              value={4.8}
                               suffix="/5"
                               valueStyle={{ color: '#faad14' }}
                             />
@@ -5397,50 +5248,50 @@ const UserDashboard: React.FC = () => {
               <Row gutter={[16, 16]}>
                 <Col xs={24} lg={16}>
                   <Card
-                    title={t('userDashboard.profile.personalInformation')}
+                    title="Personal Information"
                     style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     extra={
                       <Button
                         icon={<EditOutlined />}
                         style={{ borderRadius: 6, fontWeight: '500' }}
                       >
-                        {t('userDashboard.profile.editProfile')}
+                        Edit Profile
                       </Button>
                     }
                   >
                     <Row gutter={[16, 16]}>
                       <Col xs={24} sm={12}>
                         <div style={{ marginBottom: 16 }}>
-                          <Text strong>{t('userDashboard.profile.fullName')}</Text>
+                          <Text strong>Full Name</Text>
                           <br />
-                          <Text>{user?.name || t('userDashboard.profile.notProvided')}</Text>
+                          <Text>John Michael Doe</Text>
                         </div>
                         <div style={{ marginBottom: 16 }}>
-                          <Text strong>{t('userDashboard.profile.email')}</Text>
+                          <Text strong>Email</Text>
                           <br />
-                          <Text>{user?.email || t('userDashboard.profile.notProvided')}</Text>
+                          <Text>john.doe@email.com</Text>
                         </div>
                         <div style={{ marginBottom: 16 }}>
-                          <Text strong>{t('userDashboard.profile.phone')}</Text>
+                          <Text strong>Phone</Text>
                           <br />
-                          <Text>{user?.phone || t('userDashboard.profile.notProvided')}</Text>
+                          <Text>+1 (555) 123-4567</Text>
                         </div>
                       </Col>
                       <Col xs={24} sm={12}>
                         <div style={{ marginBottom: 16 }}>
-                          <Text strong>{t('userDashboard.profile.dateOfBirth')}</Text>
+                          <Text strong>Date of Birth</Text>
                           <br />
-                          <Text>{t('userDashboard.profile.notProvided')}</Text>
+                          <Text>March 15, 1985</Text>
                         </div>
                         <div style={{ marginBottom: 16 }}>
-                          <Text strong>{t('userDashboard.profile.address')}</Text>
+                          <Text strong>Address</Text>
                           <br />
-                          <Text>{t('userDashboard.profile.notProvided')}</Text>
+                          <Text>123 Main Street, Apt 4B<br />New York, NY 10001</Text>
                         </div>
                         <div style={{ marginBottom: 16 }}>
-                          <Text strong>{t('userDashboard.profile.emergencyContact')}</Text>
+                          <Text strong>Emergency Contact</Text>
                           <br />
-                          <Text>{t('userDashboard.profile.notProvided')}</Text>
+                          <Text>Jane Doe (Spouse)<br />+1 (555) 987-6543</Text>
                         </div>
                       </Col>
                     </Row>
@@ -5450,7 +5301,7 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} lg={8}>
                   <Space direction="vertical" style={{ width: '100%' }} size="middle">
                     <Card
-                      title={t('userDashboard.profile.accountSettings')}
+                      title="Account Settings"
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <Space direction="vertical" style={{ width: '100%' }} size="middle">
@@ -5458,39 +5309,39 @@ const UserDashboard: React.FC = () => {
                           icon={<LockOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          {t('userDashboard.profile.changePassword')}
+                          Change Password
                         </Button>
                         <Button
                           icon={<SafetyOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          {t('userDashboard.profile.twoFactorAuth')}
+                          Two-Factor Auth
                         </Button>
                         <Button
                           icon={<BellOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          {t('userDashboard.profile.notificationSettings')}
+                          Notification Settings
                         </Button>
                         <Button
                           icon={<GlobalOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          {t('userDashboard.profile.privacySettings')}
+                          Privacy Settings
                         </Button>
                       </Space>
                     </Card>
 
                     <Card
-                      title={t('userDashboard.profile.accountActivity')}
+                      title="Account Activity"
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <List
                         size="small"
                         dataSource={[
-                          { action: t('userDashboard.profile.login'), time: `2 ${t('userDashboard.profile.hoursAgo')}`, device: t('userDashboard.profile.desktop') },
-                          { action: t('userDashboard.profile.payment'), time: `1 ${t('userDashboard.profile.daysAgo')}`, device: t('userDashboard.profile.mobile') },
-                          { action: t('userDashboard.profile.profileUpdate'), time: `3 ${t('userDashboard.profile.daysAgo')}`, device: t('userDashboard.profile.desktop') }
+                          { action: 'Login', time: '2 hours ago', device: 'Desktop' },
+                          { action: 'Payment', time: '1 day ago', device: 'Mobile' },
+                          { action: 'Profile Update', time: '3 days ago', device: 'Desktop' }
                         ]}
                         renderItem={(activity) => (
                           <List.Item>
@@ -5508,7 +5359,7 @@ const UserDashboard: React.FC = () => {
                     </Card>
 
                     <Card
-                      title={t('userDashboard.profile.support')}
+                      title="Support"
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <Space direction="vertical" style={{ width: '100%' }} size="middle">
@@ -5516,19 +5367,19 @@ const UserDashboard: React.FC = () => {
                           icon={<QuestionOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          {t('userDashboard.profile.helpCenter')}
+                          Help Center
                         </Button>
                         <Button
                           icon={<MessageOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          {t('userDashboard.profile.contactSupport')}
+                          Contact Support
                         </Button>
                         <Button
                           icon={<FileTextOutlined />}
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                         >
-                          {t('userDashboard.profile.termsOfService')}
+                          Terms of Service
                         </Button>
                       </Space>
                     </Card>
