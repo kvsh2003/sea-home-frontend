@@ -1,15 +1,6 @@
 // Service to fetch all train stations within a selected city/ward using
 // OpenStreetMap Nominatim (for geocoding) and Overpass API (for stations).
-
-const fallbackByCityPrefecture: Record<string, string[]> = {
-  'kanagawa:kawasaki': [
-    'Kawasaki', 'Shin-Kawasaki', 'Hama-Kawasaki', 'Shitte', 'Kashimada', 'Hirama',
-    'Musashi-Kosugi', 'Musashi-Nakahara', 'Musashi-Shinjo', 'Tsudayama', 'Musashi-Mizonokuchi',
-    'Shin-Maruko', 'Motosumiyoshi', 'Futako-Shinchi', 'Takatsu', 'Mizonokuchi', 'Kajigaya', 'Miyazakidai', 'Miyamaedaira', 'Saginuma',
-    'Noborito', 'Mukogaoka-Yuen', 'Ikuta', 'Yomiuriland-mae', 'Yurigaoka', 'Shin-Yurigaoka', 'Kakio',
-    'Keikyu Kawasaki', 'Minatocho', 'Asada', 'Kawasaki-Daishi', 'Higashi-Monzen', 'Sangyo-doro'
-  ]
-};
+// NO HARDCODED DATA - All stations are fetched dynamically from real APIs
 
 function toTitleCase(input: string): string {
   if (!input) return input;
@@ -21,29 +12,44 @@ function toTitleCase(input: string): string {
 
 export async function fetchStationsForCity(prefecture: string, cityOrWard: string): Promise<string[]> {
   try {
+    console.log(`🚉 Fetching stations for ${cityOrWard}, ${prefecture}`);
+    
     const cityTC = toTitleCase(cityOrWard || '');
     const prefTC = toTitleCase(prefecture || '');
     const candidates = [
       `${cityTC}, ${prefTC}, Japan`,
       `${cityTC}-shi, ${prefTC}, Japan`,
       `${cityTC} City, ${prefTC}, Japan`,
-      `${cityTC}, Japan`
+      `${cityTC}, Japan`,
+      `${cityTC}-ku, ${prefTC}, Japan`,
+      `${cityTC} Ward, ${prefTC}, Japan`
     ];
 
     let bbox: string[] | undefined;
+    let foundLocation = '';
+    
+    // Try multiple location formats to find the city
     for (const q of candidates) {
+      console.log(`🔍 Trying location: ${q}`);
       const nominatimUrl = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&limit=1&addressdetails=1`;
-      const nominatimResp = await fetch(nominatimUrl, { headers: { 'Accept': 'application/json' } });
+      const nominatimResp = await fetch(nominatimUrl, { 
+        headers: { 
+          'Accept': 'application/json',
+          'User-Agent': 'SeaHome-Net/1.0'
+        } 
+      });
       const nominatimJson = await nominatimResp.json();
       if (Array.isArray(nominatimJson) && nominatimJson.length > 0 && nominatimJson[0]?.boundingbox?.length >= 4) {
         bbox = nominatimJson[0].boundingbox;
+        foundLocation = q;
+        console.log(`✅ Found location: ${foundLocation}`);
         break;
       }
     }
 
     if (!bbox || bbox.length < 4) {
-      const key = `${(prefecture || '').toLowerCase()}:${(cityOrWard || '').toLowerCase()}`;
-      return (fallbackByCityPrefecture[key] || []).slice().sort((a, b) => a.localeCompare(b));
+      console.log(`❌ Could not find location for ${cityOrWard}, ${prefecture}`);
+      return [];
     }
 
     const south = bbox[0];
@@ -51,18 +57,27 @@ export async function fetchStationsForCity(prefecture: string, cityOrWard: strin
     const west = bbox[2];
     const east = bbox[3];
 
-    // Overpass query: railway=station and public_transport=station within bbox
+    console.log(`📍 Bounding box: ${south}, ${west}, ${north}, ${east}`);
+
+    // Enhanced Overpass query to get more station types
     const overpassQuery = `
-      [out:json][timeout:25];
+      [out:json][timeout:30];
       (
         node["railway"="station"](${south},${west},${north},${east});
-        way["railway"="station"](${south},${west},${north},${east});
-        relation["railway"="station"](${south},${west},${north},${east});
+        node["railway"="halt"](${south},${west},${north},${east});
+        node["railway"="tram_stop"](${south},${west},${north},${east});
         node["public_transport"="station"](${south},${west},${north},${east});
+        node["public_transport"="stop_position"](${south},${west},${north},${east});
+        way["railway"="station"](${south},${west},${north},${east});
+        way["railway"="halt"](${south},${west},${north},${east});
+        way["railway"="tram_stop"](${south},${west},${north},${east});
+        relation["railway"="station"](${south},${west},${north},${east});
+        relation["public_transport"="station"](${south},${west},${north},${east});
       );
       out center;
     `;
 
+    console.log(`🚉 Querying Overpass API for stations...`);
     const overpassResp = await fetch('https://overpass-api.de/api/interpreter', {
       method: 'POST',
       headers: {
@@ -70,39 +85,58 @@ export async function fetchStationsForCity(prefecture: string, cityOrWard: strin
       },
       body: new URLSearchParams({ data: overpassQuery })
     });
+    
+    if (!overpassResp.ok) {
+      throw new Error(`Overpass API error: ${overpassResp.status}`);
+    }
+    
     const overpassJson = await overpassResp.json();
+    console.log(`📊 Overpass API returned ${overpassJson?.elements?.length || 0} elements`);
 
     const elements: Array<{ tags?: Record<string, string> }> = overpassJson?.elements || [];
 
-    const resolveEnglishName = (tags: Record<string, string> | undefined): string | undefined => {
+    const resolveStationName = (tags: Record<string, string> | undefined): string | undefined => {
       if (!tags) return undefined;
-      return (
-        tags['name:en'] ||
-        tags['official_name:en'] ||
-        tags['alt_name:en'] ||
-        tags['int_name'] ||
-        tags['loc_name:en'] ||
-        tags['name:ja_rm'] ||
-        tags['name:romaji'] ||
-        tags['name_rm'] ||
-        tags['brand:en'] ||
-        tags['operator:en'] ||
-        tags['name']
-      );
+      
+      // Priority order for station names
+      const namePriority = [
+        'name:en',           // English name
+        'name:ja_rm',      // Japanese romanized
+        'name:romaji',     // Romaji
+        'name_rm',         // Romanized name
+        'int_name',        // International name
+        'official_name:en', // Official English name
+        'alt_name:en',     // Alternative English name
+        'loc_name:en',     // Local English name
+        'name',            // Default name
+        'brand:en',        // Brand name in English
+        'operator:en'      // Operator name in English
+      ];
+      
+      for (const nameField of namePriority) {
+        if (tags[nameField] && tags[nameField].trim()) {
+          return tags[nameField].trim();
+        }
+      }
+      
+      return undefined;
     };
 
-    const names = elements
-      .map(el => resolveEnglishName(el.tags))
-      .filter((n): n is string => Boolean(n));
+    const stationNames = elements
+      .map(el => resolveStationName(el.tags))
+      .filter((name): name is string => Boolean(name && name.trim()))
+      .map(name => name.trim());
 
-    const key = `${(prefecture || '').toLowerCase()}:${(cityOrWard || '').toLowerCase()}`;
-    const fallback = fallbackByCityPrefecture[key] || [];
-    const merged = Array.from(new Set([...names, ...fallback]));
-    const unique = merged.sort((a, b) => a.localeCompare(b));
-    return unique;
-  } catch {
-    const key = `${(prefecture || '').toLowerCase()}:${(cityOrWard || '').toLowerCase()}`;
-    return (fallbackByCityPrefecture[key] || []).slice().sort((a, b) => a.localeCompare(b));
+    // Remove duplicates and sort
+    const uniqueStations = Array.from(new Set(stationNames)).sort((a, b) => a.localeCompare(b));
+    
+    console.log(`✅ Found ${uniqueStations.length} unique stations for ${cityOrWard}, ${prefecture}`);
+    console.log(`🚉 Stations:`, uniqueStations.slice(0, 10), uniqueStations.length > 10 ? '...' : '');
+    
+    return uniqueStations;
+  } catch (error) {
+    console.error(`❌ Error fetching stations for ${cityOrWard}, ${prefecture}:`, error);
+    return [];
   }
 }
 

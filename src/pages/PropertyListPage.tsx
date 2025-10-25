@@ -422,20 +422,8 @@ const PropertyListPage: React.FC = () => {
                       (option?.children as unknown as string)?.toLowerCase().includes(input.toLowerCase())
                     }
                   >
-                    <Option value="Shibuya Station">Shibuya Station</Option>
-                    <Option value="Shinjuku Station">Shinjuku Station</Option>
-                    <Option value="Tokyo Station">Tokyo Station</Option>
-                    <Option value="Roppongi Station">Roppongi Station</Option>
-                    <Option value="Harajuku Station">Harajuku Station</Option>
-                    <Option value="Ikebukuro Station">Ikebukuro Station</Option>
-                    <Option value="Ginza Station">Ginza Station</Option>
-                    <Option value="Akihabara Station">Akihabara Station</Option>
-                    <Option value="Ueno Station">Ueno Station</Option>
-                    <Option value="Asakusa Station">Asakusa Station</Option>
-                    <Option value="Kyoto Station">Kyoto Station</Option>
-                    <Option value="Osaka Station">Osaka Station</Option>
-                    <Option value="Namba Station">Namba Station</Option>
-                    <Option value="Waseda Station">Waseda Station</Option>
+                    {/* Dynamic station options will be loaded based on selected city */}
+                    <Option value="other">Other Station</Option>
                   </Select>
                 </div>
 
