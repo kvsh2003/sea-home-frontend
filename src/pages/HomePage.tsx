@@ -1798,7 +1798,9 @@ const HomePage: React.FC = () => {
                               setShowStationSelect(true);
                               setShowCustomStationInput(false);
                               setStationsLoading(true);
+                              console.log('🚉 Fetching stations for:', searchFilters.prefecture, value);
                               const stations = await stationService.fetchStationsForCity(searchFilters.prefecture || '', value);
+                              console.log('🚉 Stations found:', stations);
                               setCityStations(stations);
                               setStationsLoading(false);
                             }}
@@ -1842,18 +1844,12 @@ const HomePage: React.FC = () => {
                             value={searchFilters.stationName}
                             loading={stationsLoading}
                             onChange={(value) => {
-                              if (value === 'other') {
-                                setSearchFilters({ ...searchFilters, stationName: undefined });
-                                setShowCustomStationInput(true);
-                              } else {
-                                setSearchFilters({ ...searchFilters, stationName: value });
-                                setShowCustomStationInput(false);
-                              }
+                              setSearchFilters({ ...searchFilters, stationName: value });
+                              setShowCustomStationInput(false);
                             }}
                             suffixIcon={<EnvironmentOutlined style={{ color: '#1890ff' }} />}
                             allowClear={true}
                           >
-                            <Option value="other">Other</Option>
                             {cityStations.map((station) => (
                               <Option key={station} value={station}>{station}</Option>
                             ))}
