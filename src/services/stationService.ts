@@ -155,7 +155,50 @@ const stationTranslations: Record<string, string> = {
   '京急久里浜': 'Keikyū-Kurihama',
   '京急大津': 'Keikyū-Ōtsu',
   '馬堀海岸': 'Umahori-Kaigan',
-  '浦賀': 'Uraga'
+  '浦賀': 'Uraga',
+  // Additional Aomori area stations
+  'あすなろ医療前': 'Asunaro Medical Center',
+  'オリンパス工場前': 'Olympus Factory',
+  'ぐみの木': 'Gumi-no-ki',
+  'ぐみの木十文字': 'Gumi-no-ki Jūmonji',
+  'マツダ自動車前': 'Mazda Factory',
+  '柳町通り': 'Yanagimachi Dori',
+  '蓬田': 'Yomogita',
+  // Common station suffixes and patterns
+  '駅': 'Station',
+  '前': 'Front',
+  '工場前': 'Factory Front',
+  '医療前': 'Medical Center Front',
+  '自動車前': 'Auto Factory Front',
+  '十文字': 'Jūmonji',
+  '通り': 'Street',
+  '町': 'Town',
+  '市': 'City',
+  '区': 'Ward',
+  '村': 'Village',
+  '町': 'Town',
+  '駅前': 'Station Front',
+  'バス停': 'Bus Stop',
+  '停留所': 'Bus Stop',
+  'ターミナル': 'Terminal',
+  '空港': 'Airport',
+  '港': 'Port',
+  '大学': 'University',
+  '病院': 'Hospital',
+  '学校': 'School',
+  '公園': 'Park',
+  '中央': 'Central',
+  '東': 'East',
+  '西': 'West',
+  '南': 'South',
+  '北': 'North',
+  '新': 'New',
+  '旧': 'Old',
+  '上': 'Upper',
+  '下': 'Lower',
+  '中': 'Middle',
+  '本': 'Main',
+  '支': 'Branch'
 };
 
 function toTitleCase(input: string): string {
@@ -307,7 +350,28 @@ export async function fetchStationsForCity(prefecture: string, cityOrWard: strin
     
     const translatedStations = language === 'en' 
       ? stationNames.map(name => {
-          const translated = stationTranslations[name] || name;
+          // First try exact match
+          let translated = stationTranslations[name];
+          
+          // If no exact match, try to translate common patterns
+          if (!translated) {
+            translated = name;
+            
+            // Translate common suffixes
+            const suffixes = ['駅', '前', '工場前', '医療前', '自動車前', '十文字', '通り', '町', '市', '区', '村', '駅前', 'バス停', '停留所', 'ターミナル', '空港', '港', '大学', '病院', '学校', '公園', '中央', '東', '西', '南', '北', '新', '旧', '上', '下', '中', '本', '支'];
+            
+            for (const suffix of suffixes) {
+              if (name.endsWith(suffix)) {
+                const baseName = name.slice(0, -suffix.length);
+                const suffixTranslation = stationTranslations[suffix];
+                if (suffixTranslation) {
+                  translated = `${baseName} ${suffixTranslation}`;
+                  break;
+                }
+              }
+            }
+          }
+          
           console.log(`🔄 Translating: "${name}" → "${translated}"`);
           return translated;
         })
