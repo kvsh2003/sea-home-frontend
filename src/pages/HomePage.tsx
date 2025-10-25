@@ -815,11 +815,12 @@ const HomePage: React.FC = () => {
     // Hokkaidō Region
     hokkaido: [
       'Sapporo', 'Hakodate', 'Asahikawa', 'Kushiro', 'Obihiro', 'Kitami', 'Muroran', 'Otaru', 'Chitose', 'Tomakomai',
-      'Iwamizawa', 'Ebetsu', 'Ishikari', 'Kitahiroshima', 'Eniwa', 'Noboribetsu', 'Date', 'Sunagawa', 'Takikawa', 'Fukagawa'
+      'Iwamizawa', 'Ebetsu', 'Ishikari', 'Kitahiroshima', 'Eniwa', 'Noboribetsu', 'Date', 'Sunagawa', 'Takikawa', 'Fukagawa',
+      'Nayoro', 'Wakkanai', 'Monbetsu', 'Abashiri', 'Nemuro', 'Kushiro', 'Obihiro', 'Kitami', 'Asahikawa', 'Hakodate'
     ],
     
     // Tōhoku Region
-    aomori: ['Aomori', 'Hachinohe', 'Hirosaki', 'Towada', 'Mutsu', 'Tsugaru', 'Goshogawara', 'Kuroishi', 'Misawa'],
+    aomori: ['Aomori', 'Hachinohe', 'Hirosaki', 'Towada', 'Mutsu', 'Tsugaru', 'Goshogawara', 'Kuroishi', 'Misawa', 'Aomori'],
     iwate: ['Morioka', 'Ichikawa', 'Hanamaki', 'Kitakami', 'Ōshū', 'Kuji', 'Miyako', 'Kamaishi', 'Ōfunato', 'Rikuzentakata'],
     miyagi: ['Sendai', 'Ishinomaki', 'Shiogama', 'Natori', 'Kakuda', 'Tagajō', 'Iwanuma', 'Tome', 'Kurihara', 'Ōsaki'],
     akita: ['Akita', 'Yurihonjō', 'Kazuno', 'Ōdate', 'Noshiro', 'Yokote', 'Daisen', 'Katagami', 'Kitaakita', 'Semboku'],
@@ -837,7 +838,11 @@ const HomePage: React.FC = () => {
       'Ōta', 'Setagaya', 'Shibuya', 'Nakano', 'Suginami', 'Toshima', 'Kita', 'Arakawa', 'Itabashi', 'Nerima',
       'Adachi', 'Katsushika', 'Edogawa'
     ],
-    kanagawa: ['Yokohama', 'Kawasaki', 'Sagamihara', 'Yokosuka', 'Fujisawa', 'Atsugi', 'Kamakura', 'Odawara', 'Chigasaki', 'Zama'],
+    kanagawa: [
+      'Yokohama', 'Kawasaki', 'Sagamihara', 'Yokosuka', 'Fujisawa', 'Atsugi', 'Kamakura', 'Odawara', 'Chigasaki', 'Zama',
+      'Tsurumi', 'Yamato', 'Ebina', 'Zushi', 'Hayama', 'Miura', 'Isehara', 'Hadano', 'Minamiashigara', 'Kaisei',
+      'Nakai', 'Matsuda', 'Ōi', 'Hiratsuka', 'Samukawa', 'Ninomiya', 'Ōiso', 'Manazuru', 'Hakone', 'Yugawara'
+    ],
     
     // Chūbu Region
     niigata: ['Niigata', 'Nagaoka', 'Sanjō', 'Kashiwazaki', 'Shibata', 'Ojiya', 'Kamo', 'Mitsuke', 'Murakami', 'Tsubame'],
