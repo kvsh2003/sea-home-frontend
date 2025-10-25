@@ -22,8 +22,7 @@ import {
   Modal,
   Form,
   InputNumber,
-  Switch,
-  App
+  Switch
 } from 'antd';
 import { 
   ShoppingOutlined, 
@@ -48,7 +47,6 @@ const { Search } = Input;
 
 const AdminFurnitureManagement: React.FC = () => {
   const { t } = useTranslation();
-  const { message } = App.useApp();
   const [furniture, setFurniture] = useState<Furniture[]>([]);
   const [loading, setLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -331,8 +329,7 @@ const AdminFurnitureManagement: React.FC = () => {
   ];
 
   return (
-    <App>
-      <div style={{ padding: '24px', background: '#f5f5f5', minHeight: '100vh' }}>
+    <div style={{ padding: '24px', background: '#f5f5f5', minHeight: '100vh' }}>
       <div style={{ 
         maxWidth: '1400px', 
         margin: '0 auto',
@@ -588,7 +585,6 @@ const AdminFurnitureManagement: React.FC = () => {
         </Modal>
       </div>
     </div>
-    </App>
   );
 };
 
