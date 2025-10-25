@@ -1781,7 +1781,7 @@ const HomePage: React.FC = () => {
                               fontSize: isMobile ? '10px' : '12px', 
                               color: '#666', 
                               fontWeight: 500 
-                            }}>City / Ward</Text>
+                            }}>{t('placeholders.cityWard')}</Text>
                           </div>
                           <Select
                             placeholder={t('placeholders.selectCityOrWard')}
@@ -1820,10 +1820,10 @@ const HomePage: React.FC = () => {
                       {showStationSelect && searchFilters.city && (
                         <Col xs={24} sm={12} md={8}>
                           <div style={{ marginBottom: '8px' }}>
-                            <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>Nearest Station</Text>
+                            <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>{t('placeholders.station')}</Text>
                           </div>
                           <Select
-                            placeholder={`Select station in ${searchFilters.city || 'selected city'}`}
+                            placeholder={t('placeholders.selectStationInCity', { city: searchFilters.city || t('placeholders.selectedCity') })}
                             style={{ 
                               width: '100%',
                               height: '48px',
