@@ -1805,7 +1805,15 @@ const HomePage: React.FC = () => {
                             suffixIcon={<EnvironmentOutlined style={{ color: '#13c2c2' }} />}
                           >
                             {(prefectureToCities[searchFilters.prefecture as string] || []).map((c) => {
-                              const cityKey = c.toLowerCase();
+                              // Normalize city name to match translation keys
+                              const cityKey = c.toLowerCase()
+                                .replace(/ō/g, 'o')
+                                .replace(/ū/g, 'u')
+                                .replace(/ī/g, 'i')
+                                .replace(/ē/g, 'e')
+                                .replace(/ā/g, 'a');
+                              
+                              // Try to get Japanese translation, fallback to English if not found
                               const japaneseName = t(`formOptions.cities.${searchFilters.prefecture}.${cityKey}`, { defaultValue: c });
                               return (
                                 <Option key={cityKey} value={cityKey}>{japaneseName}</Option>
