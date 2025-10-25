@@ -211,6 +211,8 @@ function toTitleCase(input: string): string {
 export async function fetchStationsForCity(prefecture: string, cityOrWard: string, language: string = 'ja'): Promise<string[]> {
   try {
     console.log(`🚉 Fetching stations for ${cityOrWard}, ${prefecture} (language: ${language})`);
+    console.log(`🌐 Language parameter received: "${language}"`);
+    console.log(`🌐 Will translate to English: ${language === 'en'}`);
     
     const cityTC = toTitleCase(cityOrWard || '');
     const prefTC = toTitleCase(prefecture || '');
@@ -349,29 +351,67 @@ export async function fetchStationsForCity(prefecture: string, cityOrWard: strin
     
     const translatedStations = language === 'en' 
       ? stationNames.map(name => {
+          console.log(`🔄 Processing station: "${name}"`);
+          
           // First try exact match
           let translated = stationTranslations[name];
+          console.log(`🔍 Exact match result: "${translated}"`);
           
           // If no exact match, try to translate common patterns
           if (!translated) {
             translated = name;
             
-            // Translate common suffixes
-            const suffixes = ['駅', '前', '工場前', '医療前', '自動車前', '十文字', '通り', '町', '市', '区', '村', '駅前', 'バス停', '停留所', 'ターミナル', '空港', '港', '大学', '病院', '学校', '公園', '中央', '東', '西', '南', '北', '新', '旧', '上', '下', '中', '本', '支'];
+            // Check if the name contains Japanese characters
+            const hasJapanese = /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FAF]/.test(name);
+            console.log(`🔍 Contains Japanese characters: ${hasJapanese}`);
             
-            for (const suffix of suffixes) {
-              if (name.endsWith(suffix)) {
-                const baseName = name.slice(0, -suffix.length);
-                const suffixTranslation = stationTranslations[suffix];
-                if (suffixTranslation) {
-                  translated = `${baseName} ${suffixTranslation}`;
-                  break;
+            if (hasJapanese) {
+              // Try to translate common suffixes
+              const suffixes = ['駅', '前', '工場前', '医療前', '自動車前', '十文字', '通り', '町', '市', '区', '村', '駅前', 'バス停', '停留所', 'ターミナル', '空港', '港', '大学', '病院', '学校', '公園', '中央', '東', '西', '南', '北', '新', '旧', '上', '下', '中', '本', '支'];
+              
+              for (const suffix of suffixes) {
+                if (name.endsWith(suffix)) {
+                  const baseName = name.slice(0, -suffix.length);
+                  const suffixTranslation = stationTranslations[suffix];
+                  if (suffixTranslation) {
+                    translated = `${baseName} ${suffixTranslation}`;
+                    console.log(`🔍 Pattern match: "${name}" → "${translated}" (suffix: ${suffix})`);
+                    break;
+                  }
+                }
+              }
+              
+              // If still no translation found, try to romanize the name
+              if (translated === name) {
+                // Simple romanization attempt for common Japanese characters
+                const romanizationMap: Record<string, string> = {
+                  'あ': 'a', 'い': 'i', 'う': 'u', 'え': 'e', 'お': 'o',
+                  'か': 'ka', 'き': 'ki', 'く': 'ku', 'け': 'ke', 'こ': 'ko',
+                  'さ': 'sa', 'し': 'shi', 'す': 'su', 'せ': 'se', 'そ': 'so',
+                  'た': 'ta', 'ち': 'chi', 'つ': 'tsu', 'て': 'te', 'と': 'to',
+                  'な': 'na', 'に': 'ni', 'ぬ': 'nu', 'ね': 'ne', 'の': 'no',
+                  'は': 'ha', 'ひ': 'hi', 'ふ': 'fu', 'へ': 'he', 'ほ': 'ho',
+                  'ま': 'ma', 'み': 'mi', 'む': 'mu', 'め': 'me', 'も': 'mo',
+                  'や': 'ya', 'ゆ': 'yu', 'よ': 'yo',
+                  'ら': 'ra', 'り': 'ri', 'る': 'ru', 'れ': 're', 'ろ': 'ro',
+                  'わ': 'wa', 'を': 'wo', 'ん': 'n'
+                };
+                
+                // Simple romanization (this is basic and may not be perfect)
+                let romanized = name;
+                for (const [japanese, roman] of Object.entries(romanizationMap)) {
+                  romanized = romanized.replace(new RegExp(japanese, 'g'), roman);
+                }
+                
+                if (romanized !== name) {
+                  translated = romanized;
+                  console.log(`🔍 Romanization: "${name}" → "${translated}"`);
                 }
               }
             }
           }
           
-          console.log(`🔄 Translating: "${name}" → "${translated}"`);
+          console.log(`✅ Final translation: "${name}" → "${translated}"`);
           return translated;
         })
       : stationNames;

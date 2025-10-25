@@ -1797,10 +1797,16 @@ const HomePage: React.FC = () => {
                               setShowStationSelect(true);
                               setStationsLoading(true);
                               console.log('🚉 Fetching stations for:', searchFilters.prefecture, value);
-                              const currentLanguage = i18n.language || 'en';
-                              console.log('🌐 Current language detected:', currentLanguage);
-                              console.log('🌐 i18n.language:', i18n.language);
-                              console.log('🌐 localStorage i18nextLng:', localStorage.getItem('i18nextLng'));
+                              // Try multiple language detection methods
+                              const i18nLanguage = i18n.language;
+                              const localStorageLanguage = localStorage.getItem('i18nextLng');
+                              const currentLanguage = i18nLanguage || localStorageLanguage || 'en';
+                              
+                              console.log('🌐 Language detection:');
+                              console.log('🌐 i18n.language:', i18nLanguage);
+                              console.log('🌐 localStorage i18nextLng:', localStorageLanguage);
+                              console.log('🌐 Final language:', currentLanguage);
+                              console.log('🌐 Will translate to English:', currentLanguage === 'en');
                               const stations = await stationService.fetchStationsForCity(searchFilters.prefecture || '', value, currentLanguage);
                               console.log('🚉 Stations found:', stations);
                               setCityStations(stations);
