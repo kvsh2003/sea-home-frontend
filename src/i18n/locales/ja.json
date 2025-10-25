@@ -1598,7 +1598,6 @@
     "propertyType": "物件タイプ",
     "prefecture": "都道府県",
     "cityWard": "市区町村",
-    "station": "最寄り駅",
     "selectStationInCity": "{{city}}の駅を選択",
     "selectedCity": "選択された市区町村",
     "minPrice": "最低価格",
