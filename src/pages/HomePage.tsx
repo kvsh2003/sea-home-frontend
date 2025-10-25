@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import FooterComponent from '../components/Footer';
 import { 
   Typography, 
   Row, 
@@ -199,70 +200,70 @@ const HomePage: React.FC = () => {
     {
       id: 1,
       profileId: 4,
-      name: "Kurosawa Shiiho",
-      title: "Founder & CEO",
-      company: "Seahome Real Estate Co,. Ltd",
+      name: t('agents.kurosawaShiiho.name'),
+      title: t('agents.kurosawaShiiho.title'),
+      company: t('agents.kurosawaShiiho.company'),
       image: "/shiiho-kurosawa.jpg",
-      description: "I help people worldwide find their ideal homes in Japan. Whether buying, renting, or selling, I make the process simple and transparent—for residents and newcomers alike.",
+      description: t('agents.kurosawaShiiho.description'),
       fullBio: "Kurosawa Shiiho is a seasoned real estate professional with over 15 years of experience in residential and commercial property sales. As the Founder & CEO of Modern House Real Estate, he has helped thousands of families find their dream homes. Kurosawa specializes in luxury properties and has been recognized as a top performer in the industry multiple times.",
       email: "kurosawa.shiiho@modernhouse.com",
       phone: "+1 (555) 123-4567",
       experience: "15+ Years",
       properties: "500+ Properties Sold",
       rating: 4.9,
-      specialties: ["Luxury Homes", "Commercial Properties", "Investment Properties"],
-      languages: ["English", "Spanish", "Japanese"]
+      specialties: t('agents.kurosawaShiiho.specialties', { returnObjects: true }),
+      languages: t('agents.kurosawaShiiho.languages', { returnObjects: true })
     },
     {
       id: 2,
       profileId: 1,
-      name: "Sahan Abeysinghe",
-      title: "Designer of Seahome Net, and Senior Agent",
-      company: "Seahome Real Estate Co., Ltd",
+      name: t('agents.sahanAbeysinghe.name'),
+      title: t('agents.sahanAbeysinghe.title'),
+      company: t('agents.sahanAbeysinghe.company'),
       image: "/sahan-abeysinghe.png",
-      description: "I blend design, technology, and real estate to connect buyers, sellers, and renters with the right opportunities in Japan.",
+      description: t('agents.sahanAbeysinghe.description'),
       fullBio: "Sahan Abeysinghe brings a fresh perspective to real estate with his innovative approach and deep understanding of market trends. He specializes in helping first-time homebuyers navigate the complex process of purchasing their first property. Sahan's dedication to his clients and attention to detail has earned him a reputation as one of the most reliable agents in the area.",
       email: "sahan.abeysinghe@countryhouse.com",
       phone: "+1 (555) 234-5678",
       experience: "8+ Years",
       properties: "300+ Properties Sold",
       rating: 4.8,
-      specialties: ["First-Time Buyers", "Condominiums", "Rental Properties"],
-      languages: ["English", "French"]
+      specialties: t('agents.sahanAbeysinghe.specialties', { returnObjects: true }),
+      languages: t('agents.sahanAbeysinghe.languages', { returnObjects: true })
     },
     {
       id: 3,
       profileId: 2,
-      name: "Kimura Yasushi",
-      title: "Senior Company Agent and Owner",
-      company: "Seahome Interiors & Logistics",
+      name: t('agents.kimuraYasushi.name'),
+      title: t('agents.kimuraYasushi.title'),
+      company: t('agents.kimuraYasushi.company'),
       image: "/kimura-yasushi.jpg",
-      description: "I deliver seamless real estate, interior design, and logistics services in Japan—creating functional, beautiful spaces with stress-free support.",
+      description: t('agents.kimuraYasushi.description'),
       fullBio: "Kimura Yasushi is a highly accomplished senior agent with a passion for matching families with their perfect homes. His expertise in market analysis and negotiation has saved his clients millions of dollars over his career. Kimura is known for his personalized service and ability to handle even the most complex transactions with ease.",
       email: "kimura.yasushi@allamerican.com",
       phone: "+1 (555) 345-6789",
       experience: "12+ Years",
       properties: "450+ Properties Sold",
       rating: 4.9,
-      specialties: ["Family Homes", "Luxury Properties", "New Construction"],
-      languages: ["English", "German", "Italian"]
+      specialties: t('agents.kimuraYasushi.specialties', { returnObjects: true }),
+      languages: t('agents.kimuraYasushi.languages', { returnObjects: true })
     },
     {
       id: 4,
       profileId: 3,
-      name: "Nakayama Yuuki",
-      title: "Senior Agent & Head of Short-Stay Services",
-      company: "Modern House Real Estate",
+      name: t('agents.nakayamaYuuki.name'),
+      title: t('agents.nakayamaYuuki.title'),
+      company: t('agents.nakayamaYuuki.company'),
       image: "/yuuki-nakayama.jpg",
-      description: "Specializing in hotel bookings and short-term stays, she is also the head of all junior agents, supervising and supporting them to ensure every client receives a seamless and professional real estate experience.",
+      description: t('agents.nakayamaYuuki.description'),
       fullBio: "Yuuki Nakayama is a dynamic and results-driven agent who specializes in urban properties and downtown living. Her deep knowledge of city neighborhoods and market dynamics makes her the go-to agent for clients looking to buy or sell in metropolitan areas. Yuuki's bilingual capabilities and cultural awareness make her particularly effective with diverse clientele.",
       email: "yuuki.nakayama@modernhouse.com",
       phone: "+1 (555) 456-7890",
       experience: "10+ Years",
       properties: "380+ Properties Sold",
       rating: 4.7,
-      specialties: ["Urban Properties", "Downtown Living", "International Clients"],
-      languages: ["English", "Spanish", "Portuguese"]
+      specialties: t('agents.nakayamaYuuki.specialties', { returnObjects: true }),
+      languages: t('agents.nakayamaYuuki.languages', { returnObjects: true })
     }
   ];
 
@@ -1058,16 +1059,16 @@ const HomePage: React.FC = () => {
                           onChange={(value) => setSearchFilters({ ...searchFilters, rentBudget: value })}
                           suffixIcon={<DollarOutlined style={{ color: '#1890ff' }} />}
                         >
-                          <Option value="0-30000">¥30,000 below</Option>
-                          <Option value="30000-40000">¥30,000 - ¥40,000</Option>
-                          <Option value="40000-50000">¥40,000 - ¥50,000</Option>
-                          <Option value="50000-60000">¥50,000 - ¥60,000</Option>
-                          <Option value="60000-70000">¥60,000 - ¥70,000</Option>
-                          <Option value="70000-80000">¥70,000 - ¥80,000</Option>
-                          <Option value="80000-100000">¥80,000 - ¥100,000</Option>
-                          <Option value="100000-120000">¥100,000 - ¥120,000</Option>
-                          <Option value="120000-150000">¥120,000 - ¥150,000</Option>
-                          <Option value="150000+">¥150,000+</Option>
+                          <Option value="0-30000">{t('formOptions.rentBudget.below30000')}</Option>
+                          <Option value="30000-40000">{t('formOptions.rentBudget.30000to40000')}</Option>
+                          <Option value="40000-50000">{t('formOptions.rentBudget.40000to50000')}</Option>
+                          <Option value="50000-60000">{t('formOptions.rentBudget.50000to60000')}</Option>
+                          <Option value="60000-70000">{t('formOptions.rentBudget.60000to70000')}</Option>
+                          <Option value="70000-80000">{t('formOptions.rentBudget.70000to80000')}</Option>
+                          <Option value="80000-100000">{t('formOptions.rentBudget.80000to100000')}</Option>
+                          <Option value="100000-120000">{t('formOptions.rentBudget.100000to120000')}</Option>
+                          <Option value="120000-150000">{t('formOptions.rentBudget.120000to150000')}</Option>
+                          <Option value="150000+">{t('formOptions.rentBudget.above150000')}</Option>
                         </Select>
                       </Col>
                       <Col xs={24} sm={12} md={8}>
@@ -1092,14 +1093,14 @@ const HomePage: React.FC = () => {
                           onChange={(value) => setSearchFilters({ ...searchFilters, initialCost: value })}
                           suffixIcon={<BankOutlined style={{ color: '#52c41a' }} />}
                         >
-                          <Option value="0-100000">¥0 - ¥100,000</Option>
-                          <Option value="100000-150000">¥100,000 - ¥150,000</Option>
-                          <Option value="150000-200000">¥150,000 - ¥200,000</Option>
-                          <Option value="200000-250000">¥200,000 - ¥250,000</Option>
-                          <Option value="250000-300000">¥250,000 - ¥300,000</Option>
-                          <Option value="300000-350000">¥300,000 - ¥350,000</Option>
-                          <Option value="350000-400000">¥350,000 - ¥400,000</Option>
-                          <Option value="400000+">¥400,000+</Option>
+                          <Option value="0-100000">{t('formOptions.initialCost.below100000')}</Option>
+                          <Option value="100000-150000">{t('formOptions.initialCost.100000to150000')}</Option>
+                          <Option value="150000-200000">{t('formOptions.initialCost.150000to200000')}</Option>
+                          <Option value="200000-250000">{t('formOptions.initialCost.200000to250000')}</Option>
+                          <Option value="250000-300000">{t('formOptions.initialCost.250000to300000')}</Option>
+                          <Option value="300000-350000">{t('formOptions.initialCost.300000to400000')}</Option>
+                          <Option value="350000-400000">{t('formOptions.initialCost.400000to500000')}</Option>
+                          <Option value="400000+">{t('formOptions.initialCost.above500000')}</Option>
                         </Select>
                       </Col>
                       <Col xs={24} sm={12} md={8}>
@@ -1149,10 +1150,10 @@ const HomePage: React.FC = () => {
                               fontSize: isMobile ? '10px' : '12px', 
                               color: '#666', 
                               fontWeight: 500 
-                            }}>Number of Persons</Text>
+                            }}>{t('requestPanel.numberOfPersons')}</Text>
                           </div>
                           <Select
-                            placeholder="Select number of persons"
+                            placeholder={t('placeholders.selectNumberOfPersons')}
                             style={{ 
                               width: '100%',
                               height: isMobile ? '40px' : '48px',
@@ -1165,11 +1166,11 @@ const HomePage: React.FC = () => {
                             onChange={(value) => setSearchFilters({ ...searchFilters, numberOfPersons: value })}
                             suffixIcon={<TeamOutlined style={{ color: '#722ed1' }} />}
                           >
-                            <Option value="2">2 persons</Option>
-                            <Option value="3">3 persons</Option>
-                            <Option value="4">4 persons</Option>
-                            <Option value="5">5 persons</Option>
-                            <Option value="6+">6+ persons</Option>
+                            <Option value="2">2{t('requestPanel.numberOfPersons')}</Option>
+                            <Option value="3">3{t('requestPanel.numberOfPersons')}</Option>
+                            <Option value="4">4{t('requestPanel.numberOfPersons')}</Option>
+                            <Option value="5">5{t('requestPanel.numberOfPersons')}</Option>
+                            <Option value="6+">6+{t('requestPanel.numberOfPersons')}</Option>
                           </Select>
                         </Col>
                       )}
@@ -1182,10 +1183,10 @@ const HomePage: React.FC = () => {
                               fontSize: isMobile ? '10px' : '12px', 
                               color: '#666', 
                               fontWeight: 500 
-                            }}>Children Under 10</Text>
+                            }}>{t('requestPanel.childrenUnder10')}</Text>
                           </div>
                           <Select
-                            placeholder="Do you have children under 10?"
+                            placeholder={t('placeholders.doYouHaveChildrenUnder10')}
                             style={{ 
                               width: '100%',
                               height: isMobile ? '40px' : '48px',
@@ -1198,8 +1199,8 @@ const HomePage: React.FC = () => {
                             onChange={(value) => setSearchFilters({ ...searchFilters, hasChildrenUnder10: value })}
                             suffixIcon={<TeamOutlined style={{ color: '#722ed1' }} />}
                           >
-                            <Option value="yes">Yes, I have children under 10</Option>
-                            <Option value="no">No children under 10</Option>
+                            <Option value="yes">{t('requestPanel.childrenOptions.yes')}</Option>
+                            <Option value="no">{t('requestPanel.childrenOptions.no')}</Option>
                           </Select>
                         </Col>
                       )}
@@ -1211,10 +1212,10 @@ const HomePage: React.FC = () => {
                       fontSize: isMobile ? '10px' : '12px', 
                       color: '#666', 
                       fontWeight: 500 
-                    }}>Move-in Date</Text>
+                    }}>{t('requestPanel.moveInDate')}</Text>
                         </div>
                         <DatePicker
-                          placeholder="Select move-in date"
+                          placeholder={t('placeholders.selectMoveInDate')}
                           style={{ 
                             width: '100%',
                       height: isMobile ? '40px' : '48px',
@@ -1241,10 +1242,10 @@ const HomePage: React.FC = () => {
                       fontSize: isMobile ? '10px' : '12px', 
                       color: '#666', 
                       fontWeight: 500 
-                    }}>Layout</Text>
+                    }}>{t('requestPanel.layout')}</Text>
                         </div>
                         <Select
-                          placeholder="Select layout"
+                          placeholder={t('placeholders.selectLayout')}
                           style={{ 
                             width: '100%',
                       height: isMobile ? '40px' : '48px',
@@ -1274,10 +1275,10 @@ const HomePage: React.FC = () => {
                       fontSize: isMobile ? '10px' : '12px', 
                       color: '#666', 
                       fontWeight: 500 
-                    }}>Japanese Level</Text>
+                    }}>{t('requestPanel.japaneseLevel')}</Text>
                         </div>
                         <Select
-                          placeholder="Select Japanese level"
+                          placeholder={t('placeholders.selectJapaneseLevel')}
                           style={{ 
                             width: '100%',
                       height: isMobile ? '40px' : '48px',
@@ -1290,11 +1291,11 @@ const HomePage: React.FC = () => {
                           onChange={(value) => setSearchFilters({ ...searchFilters, japaneseLevel: value })}
                           suffixIcon={<GlobalOutlined style={{ color: '#eb2f96' }} />}
                         >
-                          <Option value="none">No Japanese</Option>
-                          <Option value="basic">Basic Japanese</Option>
-                          <Option value="conversational">Conversational</Option>
-                          <Option value="fluent">Fluent Japanese</Option>
-                          <Option value="native">Native Level</Option>
+                          <Option value="none">{t('requestPanel.japaneseLevelOptions.none')}</Option>
+                          <Option value="basic">{t('requestPanel.japaneseLevelOptions.basic')}</Option>
+                          <Option value="conversational">{t('requestPanel.japaneseLevelOptions.conversational')}</Option>
+                          <Option value="fluent">{t('requestPanel.japaneseLevelOptions.fluent')}</Option>
+                          <Option value="native">{t('requestPanel.japaneseLevelOptions.native')}</Option>
                         </Select>
                       </Col>
                       
@@ -1305,10 +1306,10 @@ const HomePage: React.FC = () => {
                       fontSize: isMobile ? '10px' : '12px', 
                       color: '#666', 
                       fontWeight: 500 
-                    }}>Visa Type</Text>
+                    }}>{t('requestPanel.visaType')}</Text>
                         </div>
                         <Select
-                          placeholder="Select visa type"
+                          placeholder={t('placeholders.selectVisaType')}
                           style={{ 
                             width: '100%',
                       height: isMobile ? '40px' : '48px',
@@ -1335,10 +1336,10 @@ const HomePage: React.FC = () => {
                       fontSize: isMobile ? '10px' : '12px', 
                       color: '#666', 
                       fontWeight: 500 
-                    }}>Prefecture</Text>
+                    }}>{t('requestPanel.prefecture')}</Text>
                         </div>
                         <Select
-                          placeholder="Select prefecture"
+                          placeholder={t('placeholders.selectPrefecture')}
                           style={{ 
                             width: '100%',
                             height: '48px',
@@ -1354,7 +1355,7 @@ const HomePage: React.FC = () => {
                           }}
                           suffixIcon={<EnvironmentOutlined style={{ color: '#52c41a' }} />}
                         >
-                          <Select.OptGroup label="Hokkaidō Region (北海道地方)">
+                          <Select.OptGroup label={t('regions.hokkaido')}>
                             <Option value="hokkaido">Hokkaidō (北海道)</Option>
                           </Select.OptGroup>
                           <Select.OptGroup label="Tōhoku Region (東北地方)">
@@ -1365,7 +1366,7 @@ const HomePage: React.FC = () => {
                             <Option value="yamagata">Yamagata (山形県)</Option>
                             <Option value="fukushima">Fukushima (福島県)</Option>
                           </Select.OptGroup>
-                          <Select.OptGroup label="Kantō Region (関東地方)">
+                          <Select.OptGroup label={t('regions.kanto')}>
                             <Option value="ibaraki">Ibaraki (茨城県)</Option>
                             <Option value="tochigi">Tochigi (栃木県)</Option>
                             <Option value="gunma">Gunma (群馬県)</Option>
@@ -1374,7 +1375,7 @@ const HomePage: React.FC = () => {
                             <Option value="tokyo">Tokyo (東京都)</Option>
                             <Option value="kanagawa">Kanagawa (神奈川県)</Option>
                           </Select.OptGroup>
-                          <Select.OptGroup label="Chūbu Region (中部地方)">
+                          <Select.OptGroup label={t('regions.chubu')}>
                             <Option value="niigata">Niigata (新潟県)</Option>
                             <Option value="toyama">Toyama (富山県)</Option>
                             <Option value="ishikawa">Ishikawa (石川県)</Option>
@@ -1385,7 +1386,7 @@ const HomePage: React.FC = () => {
                             <Option value="shizuoka">Shizuoka (静岡県)</Option>
                             <Option value="aichi">Aichi (愛知県)</Option>
                           </Select.OptGroup>
-                          <Select.OptGroup label="Kinki / Kansai Region (近畿地方)">
+                          <Select.OptGroup label={t('regions.kinki')}>
                             <Option value="mie">Mie (三重県)</Option>
                             <Option value="shiga">Shiga (滋賀県)</Option>
                             <Option value="kyoto">Kyoto (京都府)</Option>
@@ -1394,20 +1395,20 @@ const HomePage: React.FC = () => {
                             <Option value="nara">Nara (奈良県)</Option>
                             <Option value="wakayama">Wakayama (和歌山県)</Option>
                           </Select.OptGroup>
-                          <Select.OptGroup label="Chūgoku Region (中国地方)">
+                          <Select.OptGroup label={t('regions.chugoku')}>
                             <Option value="tottori">Tottori (鳥取県)</Option>
                             <Option value="shimane">Shimane (島根県)</Option>
                             <Option value="okayama">Okayama (岡山県)</Option>
                             <Option value="hiroshima">Hiroshima (広島県)</Option>
                             <Option value="yamaguchi">Yamaguchi (山口県)</Option>
                           </Select.OptGroup>
-                          <Select.OptGroup label="Shikoku Region (四国地方)">
+                          <Select.OptGroup label={t('regions.shikoku')}>
                             <Option value="tokushima">Tokushima (徳島県)</Option>
                             <Option value="kagawa">Kagawa (香川県)</Option>
                             <Option value="ehime">Ehime (愛媛県)</Option>
                             <Option value="kochi">Kōchi (高知県)</Option>
                           </Select.OptGroup>
-                          <Select.OptGroup label="Kyūshū & Okinawa Region (九州・沖縄地方)">
+                          <Select.OptGroup label={t('regions.kyushu')}>
                             <Option value="fukuoka">Fukuoka (福岡県)</Option>
                             <Option value="saga">Saga (佐賀県)</Option>
                             <Option value="nagasaki">Nagasaki (長崎県)</Option>
@@ -1431,7 +1432,7 @@ const HomePage: React.FC = () => {
                             }}>City / Ward</Text>
                           </div>
                           <Select
-                            placeholder="Select city or ward"
+                            placeholder={t('placeholders.selectCityOrWard')}
                             style={{ 
                               width: '100%',
                               height: '48px',
@@ -1503,7 +1504,7 @@ const HomePage: React.FC = () => {
                             <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>Station Name</Text>
                           </div>
                           <Input
-                            placeholder="Type the name of your nearest station"
+                            placeholder={t('placeholders.typeNearestStation')}
                             style={{ 
                               width: '100%',
                               height: '48px',
@@ -1526,7 +1527,7 @@ const HomePage: React.FC = () => {
                               <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>Your Name</Text>
                             </div>
                             <Input
-                              placeholder="Enter your name"
+                              placeholder={t('placeholders.enterYourName')}
                               style={{ 
                                 width: '100%',
                                 height: isMobile ? '40px' : '48px',
@@ -1545,7 +1546,7 @@ const HomePage: React.FC = () => {
                               <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>Your Email</Text>
                             </div>
                             <Input
-                              placeholder="Enter your email"
+                              placeholder={t('placeholders.enterYourEmail')}
                               style={{ 
                                 width: '100%',
                                 height: isMobile ? '40px' : '48px',
@@ -1565,10 +1566,10 @@ const HomePage: React.FC = () => {
                       {/* Additional Notes Field */}
                       <Col xs={24}>
                         <div style={{ marginBottom: '8px' }}>
-                          <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>Additional Notes (Optional)</Text>
+                          <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>{t('requestPanel.additionalNotes')}</Text>
                         </div>
                         <Input.TextArea
-                          placeholder="Any additional requirements or preferences..."
+                          placeholder={t('placeholders.additionalRequirements')}
                           style={{ 
                             width: '100%',
                             borderRadius: '12px',
@@ -1585,7 +1586,7 @@ const HomePage: React.FC = () => {
                       {/* Country Code Field */}
                       <Col xs={24} sm={6} md={6}>
                         <div style={{ marginBottom: '8px' }}>
-                          <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>Country Code</Text>
+                          <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>{t('requestPanel.countryCode')}</Text>
                         </div>
                         <Input
                           placeholder="+81"
@@ -1625,10 +1626,10 @@ const HomePage: React.FC = () => {
                       {/* Phone Number Field */}
                       <Col xs={24} sm={18} md={18}>
                         <div style={{ marginBottom: '8px' }}>
-                          <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>Phone Number</Text>
+                          <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>{t('requestPanel.phoneNumber')}</Text>
                         </div>
                         <Input
-                          placeholder="Enter your phone number"
+                          placeholder={t('placeholders.enterYourPhoneNumber')}
                           style={{ 
                             width: '100%',
                             height: isMobile ? '40px' : '48px',
@@ -1661,10 +1662,10 @@ const HomePage: React.FC = () => {
                       {/* WhatsApp Availability Field */}
                       <Col xs={24} sm={12} md={12}>
                         <div style={{ marginBottom: '8px' }}>
-                          <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>WhatsApp Available</Text>
+                          <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>{t('requestPanel.whatsAppAvailable')}</Text>
                         </div>
                         <Select
-                          placeholder="Is WhatsApp available on this number?"
+                          placeholder={t('placeholders.isWhatsAppAvailable')}
                           style={{ 
                             width: '100%',
                             height: isMobile ? '40px' : '48px',
@@ -1677,83 +1678,11 @@ const HomePage: React.FC = () => {
                           onChange={(value) => setSearchFilters({ ...searchFilters, whatsappAvailable: value })}
                           suffixIcon={<MessageOutlined style={{ color: '#25d366' }} />}
                         >
-                          <Option value={true}>Yes, WhatsApp is available</Option>
-                          <Option value={false}>No, WhatsApp not available</Option>
+                          <Option value={true}>{t('requestPanel.whatsAppOptions.yes')}</Option>
+                          <Option value={false}>{t('requestPanel.whatsAppOptions.no')}</Option>
                         </Select>
                       </Col>
 
-                      {/* Station Search Input */}
-                      <Col xs={24}>
-                        <Input.Search
-                          placeholder="Search station (auto-fills Prefecture, City/Ward, Station)"
-                          value={stationSearchQuery}
-                          onChange={async (e) => {
-                            const q = e.target.value;
-                            setStationSearchQuery(q);
-                            if (q && q.length >= 2) {
-                              setStationSearchLoading(true);
-                              try {
-                                const results = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q + ' station, Japan')}&limit=10&addressdetails=1`, { headers: { 'Accept': 'application/json' } });
-                                const json = await results.json();
-                                setStationSearchResults(Array.isArray(json) ? json : []);
-                              } finally {
-                                setStationSearchLoading(false);
-                              }
-                            } else {
-                              setStationSearchResults([]);
-                            }
-                          }}
-                          enterButton
-                          loading={stationSearchLoading}
-                          onSearch={async (q) => {
-                            if (!q || q.length < 2) return;
-                            setStationSearchLoading(true);
-                            try {
-                              const results = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q + ' station, Japan')}&limit=10&addressdetails=1`, { headers: { 'Accept': 'application/json' } });
-                              const json = await results.json();
-                              const arr = Array.isArray(json) ? json : [];
-                              setStationSearchResults(arr);
-                              if (arr.length > 0) {
-                                const top = arr[0];
-                                const address = top?.address || {};
-                                const prefRaw = (address?.state || address?.province || '').toLowerCase();
-                                const cityRaw = (address?.city || address?.town || address?.village || address?.municipality || address?.suburb || '').toLowerCase();
-                                const name = top?.namedetails?.['name:en'] || top?.namedetails?.name || top?.name || top?.display_name || q;
-                                setSearchFilters({ ...searchFilters, prefecture: prefRaw || searchFilters.prefecture, city: cityRaw || searchFilters.city, stationName: name });
-                                setShowStationSelect(true);
-                                setShowCustomStationInput(false);
-                              }
-                            } finally {
-                              setStationSearchLoading(false);
-                            }
-                          }}
-                          allowClear
-                        />
-                        {stationSearchResults.length > 0 && (
-                          <div style={{ marginTop: 8 }}>
-                            <Select
-                              style={{ width: '100%' }}
-                              placeholder="Select a result to auto-fill"
-                              onChange={(val) => {
-                                const picked = stationSearchResults.find((r: any) => (r?.display_name || '') === val);
-                                if (picked) {
-                                  const address = picked?.address || {};
-                                  const prefRaw = (address?.state || address?.province || '').toLowerCase();
-                                  const cityRaw = (address?.city || address?.town || address?.village || address?.municipality || address?.suburb || '').toLowerCase();
-                                  const name = picked?.namedetails?.['name:en'] || picked?.namedetails?.name || picked?.name || picked?.display_name || '';
-                                  setSearchFilters({ ...searchFilters, prefecture: prefRaw || searchFilters.prefecture, city: cityRaw || searchFilters.city, stationName: name });
-                                  setShowStationSelect(true);
-                                  setShowCustomStationInput(false);
-                                }
-                              }}
-                            >
-                              {stationSearchResults.map((r: any) => (
-                                <Option key={`${r.display_name}-${r.lat}-${r.lon}`} value={r.display_name}>{r.display_name}</Option>
-                              ))}
-                            </Select>
-                          </div>
-                        )}
-                      </Col>
                       
                       {/* Submit Request Button - Full Width */}
                       <Col xs={24}>
@@ -1866,7 +1795,7 @@ const HomePage: React.FC = () => {
               <Row gutter={[12, 12]} style={{ marginBottom: '16px' }}>
                 <Col xs={24}>
                   <Input.Search
-                    placeholder="Search station to show nearby apartments"
+                    placeholder={t('placeholders.searchStationNearbyApartments')}
                     value={featuredStationQuery}
                     onChange={(e) => setFeaturedStationQuery(e.target.value)}
                     enterButton
@@ -1895,102 +1824,102 @@ const HomePage: React.FC = () => {
               <Row gutter={[12, 12]} style={{ marginBottom: '20px' }}>
                 <Col xs={24} sm={12} md={6}>
                   <Input
-                    placeholder="Search by keyword..."
+                    placeholder={t('placeholders.searchByKeyword')}
                     prefix={<SearchOutlined style={{ color: '#999' }} />}
                     style={{ width: '100%' }}
                   />
                 </Col>
                 <Col xs={24} sm={12} md={6}>
                   <Select
-                    placeholder="Property Type"
+                    placeholder={t('placeholders.propertyType')}
                     style={{ width: '100%' }}
                     allowClear
                   >
-                    <Option value="apartment">Apartment</Option>
-                    <Option value="house">House</Option>
-                    <Option value="condo">Condo</Option>
-                    <Option value="villa">Villa</Option>
-                    <Option value="studio">Studio</Option>
-                    <Option value="penthouse">Penthouse</Option>
+                    <Option value="apartment">{t('formOptions.propertyTypes.apartment')}</Option>
+                    <Option value="house">{t('formOptions.propertyTypes.house')}</Option>
+                    <Option value="condo">{t('formOptions.propertyTypes.condo')}</Option>
+                    <Option value="villa">{t('formOptions.propertyTypes.villa')}</Option>
+                    <Option value="studio">{t('formOptions.propertyTypes.studio')}</Option>
+                    <Option value="penthouse">{t('formOptions.propertyTypes.penthouse')}</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={6}>
                   <Select
-                    placeholder="Prefecture"
+                    placeholder={t('placeholders.prefecture')}
                     style={{ width: '100%' }}
                     allowClear
                     value={featuredPrefecture}
                     onChange={(value) => { setFeaturedPrefecture(value); setFeaturedCity(undefined); }}
                   >
-                    <Select.OptGroup label="Hokkaidō Region (北海道地方)">
-                      <Option value="hokkaido">Hokkaidō (北海道)</Option>
+                    <Select.OptGroup label={t('regions.hokkaido')}>
+                      <Option value="hokkaido">{t('formOptions.prefectures.hokkaido')}</Option>
                     </Select.OptGroup>
-                    <Select.OptGroup label="Tōhoku Region (東北地方)">
-                      <Option value="aomori">Aomori (青森県)</Option>
-                      <Option value="iwate">Iwate (岩手県)</Option>
-                      <Option value="miyagi">Miyagi (宮城県)</Option>
-                      <Option value="akita">Akita (秋田県)</Option>
-                      <Option value="yamagata">Yamagata (山形県)</Option>
-                      <Option value="fukushima">Fukushima (福島県)</Option>
+                    <Select.OptGroup label={t('regions.tohoku')}>
+                      <Option value="aomori">{t('formOptions.prefectures.aomori')}</Option>
+                      <Option value="iwate">{t('formOptions.prefectures.iwate')}</Option>
+                      <Option value="miyagi">{t('formOptions.prefectures.miyagi')}</Option>
+                      <Option value="akita">{t('formOptions.prefectures.akita')}</Option>
+                      <Option value="yamagata">{t('formOptions.prefectures.yamagata')}</Option>
+                      <Option value="fukushima">{t('formOptions.prefectures.fukushima')}</Option>
                     </Select.OptGroup>
-                    <Select.OptGroup label="Kantō Region (関東地方)">
-                      <Option value="ibaraki">Ibaraki (茨城県)</Option>
-                      <Option value="tochigi">Tochigi (栃木県)</Option>
-                      <Option value="gunma">Gunma (群馬県)</Option>
-                      <Option value="saitama">Saitama (埼玉県)</Option>
-                      <Option value="chiba">Chiba (千葉県)</Option>
-                      <Option value="tokyo">Tokyo (東京都)</Option>
-                      <Option value="kanagawa">Kanagawa (神奈川県)</Option>
+                    <Select.OptGroup label={t('regions.kanto')}>
+                      <Option value="ibaraki">{t('formOptions.prefectures.ibaraki')}</Option>
+                      <Option value="tochigi">{t('formOptions.prefectures.tochigi')}</Option>
+                      <Option value="gunma">{t('formOptions.prefectures.gunma')}</Option>
+                      <Option value="saitama">{t('formOptions.prefectures.saitama')}</Option>
+                      <Option value="chiba">{t('formOptions.prefectures.chiba')}</Option>
+                      <Option value="tokyo">{t('formOptions.prefectures.tokyo')}</Option>
+                      <Option value="kanagawa">{t('formOptions.prefectures.kanagawa')}</Option>
                     </Select.OptGroup>
-                    <Select.OptGroup label="Chūbu Region (中部地方)">
-                      <Option value="niigata">Niigata (新潟県)</Option>
-                      <Option value="toyama">Toyama (富山県)</Option>
-                      <Option value="ishikawa">Ishikawa (石川県)</Option>
-                      <Option value="fukui">Fukui (福井県)</Option>
-                      <Option value="yamanashi">Yamanashi (山梨県)</Option>
-                      <Option value="nagano">Nagano (長野県)</Option>
-                      <Option value="gifu">Gifu (岐阜県)</Option>
-                      <Option value="shizuoka">Shizuoka (静岡県)</Option>
-                      <Option value="aichi">Aichi (愛知県)</Option>
+                    <Select.OptGroup label={t('regions.chubu')}>
+                      <Option value="niigata">{t('formOptions.prefectures.niigata')}</Option>
+                      <Option value="toyama">{t('formOptions.prefectures.toyama')}</Option>
+                      <Option value="ishikawa">{t('formOptions.prefectures.ishikawa')}</Option>
+                      <Option value="fukui">{t('formOptions.prefectures.fukui')}</Option>
+                      <Option value="yamanashi">{t('formOptions.prefectures.yamanashi')}</Option>
+                      <Option value="nagano">{t('formOptions.prefectures.nagano')}</Option>
+                      <Option value="gifu">{t('formOptions.prefectures.gifu')}</Option>
+                      <Option value="shizuoka">{t('formOptions.prefectures.shizuoka')}</Option>
+                      <Option value="aichi">{t('formOptions.prefectures.aichi')}</Option>
                     </Select.OptGroup>
-                    <Select.OptGroup label="Kinki / Kansai Region (近畿地方)">
-                      <Option value="mie">Mie (三重県)</Option>
-                      <Option value="shiga">Shiga (滋賀県)</Option>
-                      <Option value="kyoto">Kyoto (京都府)</Option>
-                      <Option value="osaka">Osaka (大阪府)</Option>
-                      <Option value="hyogo">Hyōgo (兵庫県)</Option>
-                      <Option value="nara">Nara (奈良県)</Option>
-                      <Option value="wakayama">Wakayama (和歌山県)</Option>
+                    <Select.OptGroup label={t('regions.kinki')}>
+                      <Option value="mie">{t('formOptions.prefectures.mie')}</Option>
+                      <Option value="shiga">{t('formOptions.prefectures.shiga')}</Option>
+                      <Option value="kyoto">{t('formOptions.prefectures.kyoto')}</Option>
+                      <Option value="osaka">{t('formOptions.prefectures.osaka')}</Option>
+                      <Option value="hyogo">{t('formOptions.prefectures.hyogo')}</Option>
+                      <Option value="nara">{t('formOptions.prefectures.nara')}</Option>
+                      <Option value="wakayama">{t('formOptions.prefectures.wakayama')}</Option>
                     </Select.OptGroup>
-                    <Select.OptGroup label="Chūgoku Region (中国地方)">
-                      <Option value="tottori">Tottori (鳥取県)</Option>
-                      <Option value="shimane">Shimane (島根県)</Option>
-                      <Option value="okayama">Okayama (岡山県)</Option>
-                      <Option value="hiroshima">Hiroshima (広島県)</Option>
-                      <Option value="yamaguchi">Yamaguchi (山口県)</Option>
+                    <Select.OptGroup label={t('regions.chugoku')}>
+                      <Option value="tottori">{t('formOptions.prefectures.tottori')}</Option>
+                      <Option value="shimane">{t('formOptions.prefectures.shimane')}</Option>
+                      <Option value="okayama">{t('formOptions.prefectures.okayama')}</Option>
+                      <Option value="hiroshima">{t('formOptions.prefectures.hiroshima')}</Option>
+                      <Option value="yamaguchi">{t('formOptions.prefectures.yamaguchi')}</Option>
                     </Select.OptGroup>
-                    <Select.OptGroup label="Shikoku Region (四国地方)">
-                      <Option value="tokushima">Tokushima (徳島県)</Option>
-                      <Option value="kagawa">Kagawa (香川県)</Option>
-                      <Option value="ehime">Ehime (愛媛県)</Option>
-                      <Option value="kochi">Kōchi (高知県)</Option>
+                    <Select.OptGroup label={t('regions.shikoku')}>
+                      <Option value="tokushima">{t('formOptions.prefectures.tokushima')}</Option>
+                      <Option value="kagawa">{t('formOptions.prefectures.kagawa')}</Option>
+                      <Option value="ehime">{t('formOptions.prefectures.ehime')}</Option>
+                      <Option value="kochi">{t('formOptions.prefectures.kochi')}</Option>
                     </Select.OptGroup>
-                    <Select.OptGroup label="Kyūshū & Okinawa Region (九州・沖縄地方)">
-                      <Option value="fukuoka">Fukuoka (福岡県)</Option>
-                      <Option value="saga">Saga (佐賀県)</Option>
-                      <Option value="nagasaki">Nagasaki (長崎県)</Option>
-                      <Option value="kumamoto">Kumamoto (熊本県)</Option>
-                      <Option value="oita">Ōita (大分県)</Option>
-                      <Option value="miyazaki">Miyazaki (宮崎県)</Option>
-                      <Option value="kagoshima">Kagoshima (鹿児島県)</Option>
-                      <Option value="okinawa">Okinawa (沖縄県)</Option>
+                    <Select.OptGroup label={t('regions.kyushu')}>
+                      <Option value="fukuoka">{t('formOptions.prefectures.fukuoka')}</Option>
+                      <Option value="saga">{t('formOptions.prefectures.saga')}</Option>
+                      <Option value="nagasaki">{t('formOptions.prefectures.nagasaki')}</Option>
+                      <Option value="kumamoto">{t('formOptions.prefectures.kumamoto')}</Option>
+                      <Option value="oita">{t('formOptions.prefectures.oita')}</Option>
+                      <Option value="miyazaki">{t('formOptions.prefectures.miyazaki')}</Option>
+                      <Option value="kagoshima">{t('formOptions.prefectures.kagoshima')}</Option>
+                      <Option value="okinawa">{t('formOptions.prefectures.okinawa')}</Option>
                     </Select.OptGroup>
                   </Select>
                 </Col>
                 {featuredPrefecture && (
                 <Col xs={24} sm={12} md={6}>
                   <Select
-                      placeholder="City / Ward"
+                      placeholder={t('placeholders.cityWard')}
                     style={{ width: '100%' }}
                     allowClear
                       value={featuredCity}
@@ -2008,7 +1937,7 @@ const HomePage: React.FC = () => {
               <Row gutter={[12, 12]} style={{ marginBottom: '20px' }}>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder="Min Price"
+                    placeholder={t('placeholders.minPrice')}
                     style={{ width: '100%' }}
                     allowClear
                   >
@@ -2022,7 +1951,7 @@ const HomePage: React.FC = () => {
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder="Max Price"
+                    placeholder={t('placeholders.maxPrice')}
                     style={{ width: '100%' }}
                     allowClear
                   >
@@ -2036,29 +1965,29 @@ const HomePage: React.FC = () => {
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Input
-                    placeholder="Min Area (sq m)"
+                    placeholder={t('placeholders.minArea')}
                     suffix="sq m"
                     style={{ width: '100%' }}
                   />
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Input
-                    placeholder="Max Area (sq m)"
+                    placeholder={t('placeholders.maxArea')}
                     suffix="sq m"
                     style={{ width: '100%' }}
                   />
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder="Bedrooms"
+                    placeholder={t('placeholders.bedrooms')}
                     style={{ width: '100%' }}
                     allowClear
                   >
-                    <Option value="1">1 Bedroom</Option>
-                    <Option value="2">2 Bedrooms</Option>
-                    <Option value="3">3 Bedrooms</Option>
-                    <Option value="4">4 Bedrooms</Option>
-                    <Option value="5">5+ Bedrooms</Option>
+                    <Option value="1">{t('formOptions.bedrooms.1')}</Option>
+                    <Option value="2">{t('formOptions.bedrooms.2')}</Option>
+                    <Option value="3">{t('formOptions.bedrooms.3')}</Option>
+                    <Option value="4">{t('formOptions.bedrooms.4')}</Option>
+                    <Option value="5">{t('formOptions.bedrooms.5')}</Option>
                   </Select>
                 </Col>
               </Row>
@@ -2067,49 +1996,49 @@ const HomePage: React.FC = () => {
               <Row gutter={[12, 12]} style={{ marginBottom: '24px' }}>
                 <Col xs={24} sm={12} md={6}>
                   <Select
-                    placeholder="Floor Level"
+                    placeholder={t('placeholders.floorLevel')}
                     style={{ width: '100%' }}
                     allowClear
                   >
-                    <Option value="ground">Ground Floor</Option>
-                    <Option value="low">Low Floor (1-5)</Option>
-                    <Option value="mid">Mid Floor (6-15)</Option>
-                    <Option value="high">High Floor (16+)</Option>
-                    <Option value="penthouse">Penthouse</Option>
+                    <Option value="ground">{t('formOptions.floorLevels.ground')}</Option>
+                    <Option value="low">{t('formOptions.floorLevels.low')}</Option>
+                    <Option value="mid">{t('formOptions.floorLevels.mid')}</Option>
+                    <Option value="high">{t('formOptions.floorLevels.high')}</Option>
+                    <Option value="penthouse">{t('formOptions.floorLevels.penthouse')}</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={6}>
                   <Select
-                    placeholder="Parking"
+                    placeholder={t('placeholders.parking')}
                     style={{ width: '100%' }}
                     allowClear
                   >
-                    <Option value="available">Available</Option>
-                    <Option value="not-available">Not Available</Option>
+                    <Option value="available">{t('formOptions.parking.available')}</Option>
+                    <Option value="not-available">{t('formOptions.parking.notAvailable')}</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={6}>
                   <Select
-                    placeholder="Furnishing"
+                    placeholder={t('placeholders.furnishing')}
                     style={{ width: '100%' }}
                     allowClear
                   >
-                    <Option value="furnished">Furnished</Option>
-                    <Option value="semi-furnished">Semi-Furnished</Option>
-                    <Option value="unfurnished">Unfurnished</Option>
-                    <Option value="partially">Partially Furnished</Option>
+                    <Option value="furnished">{t('formOptions.furnishing.furnished')}</Option>
+                    <Option value="semi-furnished">{t('formOptions.furnishing.semiFurnished')}</Option>
+                    <Option value="unfurnished">{t('formOptions.furnishing.unfurnished')}</Option>
+                    <Option value="partially">{t('formOptions.furnishing.semiFurnished')}</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={6}>
                   <Select
-                    placeholder="Pet Policy"
+                    placeholder={t('placeholders.petPolicy')}
                     style={{ width: '100%' }}
                     allowClear
                   >
-                    <Option value="allowed">Pets Allowed</Option>
-                    <Option value="cats-only">Cats Only</Option>
-                    <Option value="dogs-only">Dogs Only</Option>
-                    <Option value="not-allowed">No Pets</Option>
+                    <Option value="allowed">{t('formOptions.petPolicy.allowed')}</Option>
+                    <Option value="cats-only">{t('formOptions.petPolicy.catsOnly')}</Option>
+                    <Option value="dogs-only">{t('formOptions.petPolicy.dogsOnly')}</Option>
+                    <Option value="not-allowed">{t('formOptions.petPolicy.notAllowed')}</Option>
                   </Select>
                 </Col>
               </Row>
@@ -2118,41 +2047,41 @@ const HomePage: React.FC = () => {
               <Row gutter={[12, 12]} style={{ marginBottom: '24px' }}>
                 <Col xs={24} sm={12} md={8}>
                   <div style={{ marginBottom: '12px' }}>
-                    <Text strong style={{ fontSize: '14px', color: '#333' }}>Essential Amenities</Text>
+                    <Text strong style={{ fontSize: '14px', color: '#333' }}>{t('formOptions.amenities.essential')}</Text>
             </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                    <Checkbox>Air Conditioning</Checkbox>
-                    <Checkbox>Heating</Checkbox>
-                    <Checkbox>WiFi</Checkbox>
-                    <Checkbox>Balcony</Checkbox>
-                    <Checkbox>Elevator</Checkbox>
-                    <Checkbox>Security System</Checkbox>
+                    <Checkbox>{t('formOptions.amenities.airConditioning')}</Checkbox>
+                    <Checkbox>{t('formOptions.amenities.heating')}</Checkbox>
+                    <Checkbox>{t('formOptions.amenities.wifi')}</Checkbox>
+                    <Checkbox>{t('formOptions.amenities.balcony')}</Checkbox>
+                    <Checkbox>{t('formOptions.amenities.elevator')}</Checkbox>
+                    <Checkbox>{t('formOptions.amenities.securitySystem')}</Checkbox>
                   </div>
                 </Col>
                 <Col xs={24} sm={12} md={8}>
                   <div style={{ marginBottom: '12px' }}>
-                    <Text strong style={{ fontSize: '14px', color: '#333' }}>Kitchen & Appliances</Text>
+                    <Text strong style={{ fontSize: '14px', color: '#333' }}>{t('formOptions.amenities.kitchenAppliances')}</Text>
                   </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                    <Checkbox>Refrigerator</Checkbox>
-                    <Checkbox>Microwave</Checkbox>
-                    <Checkbox>Dishwasher</Checkbox>
-                    <Checkbox>Oven</Checkbox>
-                    <Checkbox>Washing Machine</Checkbox>
-                    <Checkbox>Dryer</Checkbox>
+                    <Checkbox>{t('formOptions.amenities.refrigerator')}</Checkbox>
+                    <Checkbox>{t('formOptions.amenities.microwave')}</Checkbox>
+                    <Checkbox>{t('formOptions.amenities.dishwasher')}</Checkbox>
+                    <Checkbox>{t('formOptions.amenities.oven')}</Checkbox>
+                    <Checkbox>{t('formOptions.amenities.washingMachine')}</Checkbox>
+                    <Checkbox>{t('formOptions.amenities.dryer')}</Checkbox>
                   </div>
                 </Col>
                 <Col xs={24} sm={12} md={8}>
                   <div style={{ marginBottom: '12px' }}>
-                    <Text strong style={{ fontSize: '14px', color: '#333' }}>Luxury Features</Text>
+                    <Text strong style={{ fontSize: '14px', color: '#333' }}>{t('formOptions.amenities.luxuryFeatures')}</Text>
                   </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                    <Checkbox>Swimming Pool</Checkbox>
-                    <Checkbox>Gym</Checkbox>
-                    <Checkbox>Sauna</Checkbox>
-                    <Checkbox>Garden</Checkbox>
-                    <Checkbox>Concierge</Checkbox>
-                    <Checkbox>Doorman</Checkbox>
+                    <Checkbox>{t('formOptions.amenities.pool')}</Checkbox>
+                    <Checkbox>{t('formOptions.amenities.gym')}</Checkbox>
+                    <Checkbox>{t('formOptions.amenities.sauna')}</Checkbox>
+                    <Checkbox>{t('formOptions.amenities.garden')}</Checkbox>
+                    <Checkbox>{t('formOptions.amenities.concierge')}</Checkbox>
+                    <Checkbox>{t('formOptions.amenities.doorman')}</Checkbox>
                   </div>
                 </Col>
               </Row>
@@ -2161,55 +2090,55 @@ const HomePage: React.FC = () => {
               <Row gutter={[12, 12]} style={{ marginBottom: '24px' }}>
                 <Col xs={24} sm={12} md={6}>
                   <Select
-                    placeholder="Visa Types"
+                    placeholder={t('placeholders.visaTypes')}
                     style={{ width: '100%' }}
                     allowClear
                     mode="multiple"
                   >
-                    <Option value="all">All Visas</Option>
-                    <Option value="student">Student Visa</Option>
-                    <Option value="work">Work Visa</Option>
-                    <Option value="tourist">Tourist Visa</Option>
-                    <Option value="permanent">Permanent Resident</Option>
+                    <Option value="all">{t('formOptions.visaTypes.all')}</Option>
+                    <Option value="student">{t('formOptions.visaTypes.student')}</Option>
+                    <Option value="work">{t('formOptions.visaTypes.work')}</Option>
+                    <Option value="tourist">{t('formOptions.visaTypes.tourist')}</Option>
+                    <Option value="permanent">{t('formOptions.visaTypes.permanent')}</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={6}>
                   <Select
-                    placeholder="Distance to Station"
+                    placeholder={t('placeholders.distanceToStation')}
                     style={{ width: '100%' }}
                     allowClear
                   >
-                    <Option value="0-5">0-5 minutes</Option>
-                    <Option value="5-10">5-10 minutes</Option>
-                    <Option value="10-15">10-15 minutes</Option>
-                    <Option value="15-20">15-20 minutes</Option>
-                    <Option value="20+">20+ minutes</Option>
+                    <Option value="0-5">{t('formOptions.distanceToStation.0to5')}</Option>
+                    <Option value="5-10">{t('formOptions.distanceToStation.5to10')}</Option>
+                    <Option value="10-15">{t('formOptions.distanceToStation.10to15')}</Option>
+                    <Option value="15-20">{t('formOptions.distanceToStation.15to20')}</Option>
+                    <Option value="20+">{t('formOptions.distanceToStation.20plus')}</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={6}>
                   <Select
-                    placeholder="Building Age"
+                    placeholder={t('placeholders.buildingAge')}
                     style={{ width: '100%' }}
                     allowClear
                   >
-                    <Option value="0-5">0-5 years</Option>
-                    <Option value="5-10">5-10 years</Option>
-                    <Option value="10-20">10-20 years</Option>
-                    <Option value="20-30">20-30 years</Option>
-                    <Option value="30+">30+ years</Option>
+                    <Option value="0-5">{t('formOptions.buildingAge.0to5')}</Option>
+                    <Option value="5-10">{t('formOptions.buildingAge.5to10')}</Option>
+                    <Option value="10-20">{t('formOptions.buildingAge.10to20')}</Option>
+                    <Option value="20-30">{t('formOptions.buildingAge.20to30')}</Option>
+                    <Option value="30+">{t('formOptions.buildingAge.30plus')}</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={6}>
                   <Select
-                    placeholder="View Type"
+                    placeholder={t('placeholders.viewType')}
                     style={{ width: '100%' }}
                     allowClear
                   >
-                    <Option value="city">City View</Option>
-                    <Option value="ocean">Ocean View</Option>
-                    <Option value="mountain">Mountain View</Option>
-                    <Option value="garden">Garden View</Option>
-                    <Option value="street">Street View</Option>
+                    <Option value="city">{t('formOptions.viewType.city')}</Option>
+                    <Option value="ocean">{t('formOptions.viewType.ocean')}</Option>
+                    <Option value="mountain">{t('formOptions.viewType.mountain')}</Option>
+                    <Option value="garden">{t('formOptions.viewType.garden')}</Option>
+                    <Option value="street">{t('formOptions.viewType.park')}</Option>
                   </Select>
                 </Col>
               </Row>
@@ -3275,7 +3204,7 @@ const HomePage: React.FC = () => {
                       marginBottom: isMobile ? 16 : 24,
                       textAlign: 'left'
                   }}>
-                      "SeaHome Net found us a beautiful apartment in Tokyo within days. The team handled everything in English and made the move stress‑free."
+                      t('testimonials.testimonial1')
                   </Paragraph>
                   <div style={{ 
                       display: 'flex', 
@@ -3340,7 +3269,7 @@ const HomePage: React.FC = () => {
                       marginBottom: isMobile ? 16 : 24,
                       textAlign: 'left'
                   }}>
-                      "As a student coming to Kyoto, I was nervous about housing. SeaHome's agent matched me to a safe dorm near campus and explained every step."
+                      t('testimonials.testimonial2')
                   </Paragraph>
                   <div style={{ 
                       display: 'flex', 
@@ -3758,7 +3687,7 @@ const HomePage: React.FC = () => {
         </div>
       </Content>
 
-      <Footer />
+      <FooterComponent />
 
       {/* Contact Modal */}
       <Modal
@@ -3775,38 +3704,38 @@ const HomePage: React.FC = () => {
         >
           <Form.Item
             name="name"
-            label="Your Name"
-            rules={[{ required: true, message: 'Please enter your name' }]}
+            label={t('requestPanel.yourName')}
+            rules={[{ required: true, message: t('placeholders.enterYourName') }]}
           >
-            <Input placeholder="Enter your name" />
+            <Input placeholder={t('placeholders.enterYourName')} />
           </Form.Item>
           
           <Form.Item
             name="email"
-            label="Email"
+            label={t('requestPanel.email')}
             rules={[
-              { required: true, message: 'Please enter your email' },
-              { type: 'email', message: 'Please enter a valid email' }
+              { required: true, message: t('placeholders.enterYourEmail') },
+              { type: 'email', message: t('placeholders.enterYourEmail') }
             ]}
           >
-            <Input placeholder="Enter your email" />
+            <Input placeholder={t('placeholders.enterYourEmail')} />
           </Form.Item>
           
           <Form.Item
             name="phone"
-            label="Phone Number"
+            label={t('requestPanel.phoneNumber')}
           >
-            <Input placeholder="Enter your phone number" />
+            <Input placeholder={t('placeholders.enterYourPhoneNumber')} />
           </Form.Item>
           
           <Form.Item
             name="message"
-            label="Message"
-            rules={[{ required: true, message: 'Please enter your message' }]}
+            label={t('requestPanel.message')}
+            rules={[{ required: true, message: t('placeholders.additionalRequirements') }]}
           >
             <Input.TextArea 
               rows={4} 
-              placeholder="Tell us about your requirements..."
+              placeholder={t('placeholders.additionalRequirements')}
             />
           </Form.Item>
           

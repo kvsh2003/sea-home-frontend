@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { 
   Typography, 
@@ -29,7 +29,7 @@ import {
   DollarOutlined
 } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
-import Footer from '../components/Footer';
+import FooterComponent from '../components/Footer';
 
 const { Title, Paragraph, Text } = Typography;
 const { Search } = Input;
@@ -64,129 +64,32 @@ const BlogPage: React.FC = () => {
   const screens = Grid.useBreakpoint();
   const isMobile = !screens.md;
 
-  // Mock blog data
-  const blogPosts: BlogPost[] = [
-    {
-      id: '1',
-      title: 'Complete Guide to Renting an Apartment in Tokyo as a Foreigner',
-      excerpt: 'Everything you need to know about finding and renting an apartment in Tokyo, from required documents to cultural considerations.',
-      content: 'Tokyo is one of the most exciting cities in the world, but finding accommodation as a foreigner can be challenging...',
-      author: {
-        name: 'Yuki Tanaka',
-        avatar: 'YT',
-        role: 'Senior Real Estate Agent'
-      },
-      category: 'Rental Guide',
-      tags: ['Tokyo', 'Rental', 'Foreigner', 'Guide'],
-      publishDate: '2025-01-12',
-      readTime: 8,
-      views: 1247,
-      likes: 89,
-      comments: 23,
-      image: 'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=600',
-      featured: true
-    },
-    {
-      id: '2',
-      title: 'Student Housing in Japan: What International Students Need to Know',
-      excerpt: 'A comprehensive overview of student accommodation options, costs, and application processes for international students.',
-      content: 'Studying in Japan is an incredible opportunity, but finding the right accommodation is crucial for your success...',
-      author: {
-        name: 'Sarah Johnson',
-        avatar: 'SJ',
-        role: 'Student Housing Specialist'
-      },
-      category: 'Student Housing',
-      tags: ['Student', 'Housing', 'International', 'University'],
-      publishDate: '2025-02-18',
-      readTime: 6,
-      views: 892,
-      likes: 67,
-      comments: 18,
-      image: 'https://images.unsplash.com/photo-1560448075-bb485b067938?w=600',
-      featured: true
-    },
-    {
-      id: '3',
-      title: 'Understanding Japanese Rental Contracts: Key Terms and Conditions',
-      excerpt: 'Decode the complex world of Japanese rental agreements and understand what you\'re signing up for.',
-      content: 'Japanese rental contracts can be quite different from what you might be used to in your home country...',
-      author: {
-        name: 'Kenji Yamamoto',
-        avatar: 'KY',
-        role: 'Legal Advisor'
-      },
-      category: 'Legal Guide',
-      tags: ['Contracts', 'Legal', 'Rental', 'Japan'],
-      publishDate: '2025-03-05',
-      readTime: 10,
-      views: 756,
-      likes: 45,
-      comments: 12,
-      image: 'https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=600',
-      featured: false
-    },
-    {
-      id: '4',
-      title: 'Best Neighborhoods in Osaka for Expats and Foreign Workers',
-      excerpt: 'Discover the most foreigner-friendly areas in Osaka with detailed insights into lifestyle, costs, and amenities.',
-      content: 'Osaka offers a fantastic quality of life for expats, with several neighborhoods that are particularly welcoming...',
-      author: {
-        name: 'Emma Wilson',
-        avatar: 'EW',
-        role: 'Osaka Area Specialist'
-      },
-      category: 'Location Guide',
-      tags: ['Osaka', 'Neighborhoods', 'Expats', 'Lifestyle'],
-      publishDate: '2025-04-22',
-      readTime: 7,
-      views: 634,
-      likes: 38,
-      comments: 9,
-      image: 'https://images.unsplash.com/photo-1542051841857-5f90071e7989?w=600',
-      featured: false
-    },
-    {
-      id: '5',
-      title: 'Furnished vs Unfurnished: Making the Right Choice for Your Stay',
-      excerpt: 'Compare the pros and cons of furnished and unfurnished apartments to make the best decision for your needs.',
-      content: 'One of the biggest decisions you\'ll face when renting in Japan is whether to choose furnished or unfurnished...',
-      author: {
-        name: 'Maria Garcia',
-        avatar: 'MG',
-        role: 'Interior Design Consultant'
-      },
-      category: 'Lifestyle',
-      tags: ['Furnished', 'Unfurnished', 'Comparison', 'Lifestyle'],
-      publishDate: '2025-05-10',
-      readTime: 5,
-      views: 523,
-      likes: 29,
-      comments: 7,
-      image: 'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=600',
-      featured: false
-    },
-    {
-      id: '6',
-      title: 'Utilities Setup in Japan: A Step-by-Step Guide for New Residents',
-      excerpt: 'Everything you need to know about setting up electricity, gas, water, and internet in your new Japanese home.',
-      content: 'Setting up utilities in Japan can be overwhelming, especially if you don\'t speak Japanese...',
-      author: {
-        name: 'David Chen',
-        avatar: 'DC',
-        role: 'Utilities Specialist'
-      },
-      category: 'Utilities',
-      tags: ['Utilities', 'Setup', 'Electricity', 'Internet'],
-      publishDate: '2025-06-02',
-      readTime: 9,
-      views: 445,
-      likes: 34,
-      comments: 11,
-      image: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=600',
-      featured: false
-    }
-  ];
+  // Real blog data - will be fetched from API
+  const [blogPosts, setBlogPosts] = useState<BlogPost[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  // Load blog posts from API
+  useEffect(() => {
+    const loadBlogPosts = async () => {
+      try {
+        setLoading(true);
+        // TODO: Replace with actual API call
+        // const response = await fetch('/api/blog-posts');
+        // const data = await response.json();
+        // setBlogPosts(data);
+        
+        // For now, set empty array
+        setBlogPosts([]);
+      } catch (error) {
+        console.error('Error loading blog posts:', error);
+        setBlogPosts([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadBlogPosts();
+  }, []);
 
   const categories = [
     { value: 'all', label: 'All Categories', icon: <BookOutlined /> },
@@ -352,77 +255,114 @@ const BlogPage: React.FC = () => {
           </div>
         )}
 
+        {/* Empty State for Featured Posts */}
+        {!loading && featuredPosts.length === 0 && blogPosts.length > 0 && (
+          <div style={{ marginBottom: 60, textAlign: 'center', padding: '40px 20px' }}>
+            <BookOutlined style={{ fontSize: '48px', color: '#d9d9d9', marginBottom: '16px' }} />
+            <Title level={3} type="secondary">No Featured Articles</Title>
+            <Paragraph type="secondary">Check back later for featured content.</Paragraph>
+          </div>
+        )}
+
         {/* Regular Posts */}
         <div>
           <Title level={2} style={{ marginBottom: 32, textAlign: 'center' }}>
             Latest Articles
           </Title>
           
-          <Row gutter={[isMobile ? 16 : 32, isMobile ? 16 : 32]}>
-            {currentPosts.map(post => (
-              <Col xs={24} sm={12} lg={8} key={post.id}>
-                <Card
-                  hoverable
-                  style={{ 
-                    borderRadius: 16,
-                    overflow: 'hidden',
-                    boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
-                    border: 'none',
-                    height: '100%'
-                  }}
-                  cover={
-                    <div style={{ height: isMobile ? 160 : 200, overflow: 'hidden' }}>
-                      <img
-                        alt={post.title}
-                        src={post.image}
-                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                      />
-                    </div>
-                  }
-                >
-                  <div style={{ padding: '16px 0' }}>
-                    <Tag color="blue" style={{ marginBottom: 12 }}>{post.category}</Tag>
-                    
-                    <Title level={4} style={{ marginBottom: 12, fontSize: isMobile ? '1rem' : '1.1rem' }}>
-                      <Link to={`/blog/${post.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>
-                        {post.title}
-                      </Link>
-                    </Title>
-                    
-                    <Paragraph style={{ color: '#666', marginBottom: 16, fontSize: isMobile ? '0.85rem' : '0.9rem' }}>
-                      {post.excerpt.length > 120 ? post.excerpt.substring(0, 120) + '...' : post.excerpt}
-                    </Paragraph>
-                    
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <Space>
-                        <Avatar size="small" icon={<UserOutlined />} />
-                        <Text type="secondary" style={{ fontSize: isMobile ? '0.75rem' : '0.8rem' }}>{post.author.name}</Text>
-                      </Space>
-                      <Text type="secondary" style={{ fontSize: isMobile ? '0.75rem' : '0.8rem' }}>{post.readTime} min</Text>
-                    </div>
-                  </div>
-                </Card>
-              </Col>
-            ))}
-          </Row>
-          
-          {/* Pagination */}
-          {totalPages > 1 && (
-            <div style={{ textAlign: 'center', marginTop: 40 }}>
-              <Pagination
-                current={currentPage}
-                total={filteredPosts.length}
-                pageSize={postsPerPage}
-                onChange={setCurrentPage}
-                showSizeChanger={false}
-                showQuickJumper
-                showTotal={(total, range) => `${range[0]}-${range[1]} of ${total} articles`}
-              />
+          {/* Loading State */}
+          {loading && (
+            <div style={{ textAlign: 'center', padding: '60px 20px' }}>
+              <div style={{ fontSize: '48px', color: '#1890ff', marginBottom: '16px' }}>⏳</div>
+              <Title level={3} type="secondary">Loading Articles...</Title>
+              <Paragraph type="secondary">Please wait while we fetch the latest content.</Paragraph>
             </div>
+          )}
+
+          {/* Empty State */}
+          {!loading && blogPosts.length === 0 && (
+            <div style={{ textAlign: 'center', padding: '60px 20px' }}>
+              <BookOutlined style={{ fontSize: '64px', color: '#d9d9d9', marginBottom: '24px' }} />
+              <Title level={3} type="secondary">No Articles Yet</Title>
+              <Paragraph type="secondary" style={{ fontSize: '16px', marginBottom: '24px' }}>
+                We're working on creating amazing content for you. Check back soon!
+              </Paragraph>
+              <Button type="primary" size="large" icon={<BookOutlined />}>
+                Subscribe for Updates
+              </Button>
+            </div>
+          )}
+
+          {/* Posts Grid */}
+          {!loading && blogPosts.length > 0 && (
+            <>
+              <Row gutter={[isMobile ? 16 : 32, isMobile ? 16 : 32]}>
+                {currentPosts.map(post => (
+                  <Col xs={24} sm={12} lg={8} key={post.id}>
+                    <Card
+                      hoverable
+                      style={{ 
+                        borderRadius: 16,
+                        overflow: 'hidden',
+                        boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
+                        border: 'none',
+                        height: '100%'
+                      }}
+                      cover={
+                        <div style={{ height: isMobile ? 160 : 200, overflow: 'hidden' }}>
+                          <img
+                            alt={post.title}
+                            src={post.image}
+                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                          />
+                        </div>
+                      }
+                    >
+                      <div style={{ padding: '16px 0' }}>
+                        <Tag color="blue" style={{ marginBottom: 12 }}>{post.category}</Tag>
+                        
+                        <Title level={4} style={{ marginBottom: 12, fontSize: isMobile ? '1rem' : '1.1rem' }}>
+                          <Link to={`/blog/${post.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>
+                            {post.title}
+                          </Link>
+                        </Title>
+                        
+                        <Paragraph style={{ color: '#666', marginBottom: 16, fontSize: isMobile ? '0.85rem' : '0.9rem' }}>
+                          {post.excerpt.length > 120 ? post.excerpt.substring(0, 120) + '...' : post.excerpt}
+                        </Paragraph>
+                        
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                          <Space>
+                            <Avatar size="small" icon={<UserOutlined />} />
+                            <Text type="secondary" style={{ fontSize: isMobile ? '0.75rem' : '0.8rem' }}>{post.author.name}</Text>
+                          </Space>
+                          <Text type="secondary" style={{ fontSize: isMobile ? '0.75rem' : '0.8rem' }}>{post.readTime} min</Text>
+                        </div>
+                      </div>
+                    </Card>
+                  </Col>
+                ))}
+              </Row>
+              
+              {/* Pagination */}
+              {totalPages > 1 && (
+                <div style={{ textAlign: 'center', marginTop: 40 }}>
+                  <Pagination
+                    current={currentPage}
+                    total={filteredPosts.length}
+                    pageSize={postsPerPage}
+                    onChange={setCurrentPage}
+                    showSizeChanger={false}
+                    showQuickJumper
+                    showTotal={(total, range) => `${range[0]}-${range[1]} of ${total} articles`}
+                  />
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>
-      <Footer />
+      <FooterComponent />
     </div>
   );
 };

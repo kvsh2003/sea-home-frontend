@@ -5,6 +5,7 @@ import { AuthProvider } from './contexts/AuthContext';
 import { AgentAuthProvider } from './contexts/AgentAuthContext';
 import { FurnitureVendorAuthProvider } from './contexts/FurnitureVendorAuthContext';
 import { CartProvider } from './contexts/CartContext';
+import './i18n/config';
 import Header from './components/Header';
 import GoToTop from './components/GoToTop';
 import CartWrapper from './components/CartWrapper'; 

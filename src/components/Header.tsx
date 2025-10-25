@@ -988,7 +988,7 @@ const Header: React.FC = () => {
                     e.currentTarget.style.boxShadow = '0 4px 15px rgba(102, 126, 234, 0.3)';
                   }}
                 >
-                  {t('header.auth.login')}
+                  {t('header.auth.signup')}
                 </Button>
               )}
             </>

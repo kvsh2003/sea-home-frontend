@@ -749,34 +749,84 @@ const AdminDashboard: React.FC = () => {
 
   return (
     <Layout className="admin-dashboard" style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }}>
+      <style>
+        {`
+          .admin-dashboard .ant-layout-header {
+            position: fixed !important;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000 !important;
+            width: 100% !important;
+            height: 80px !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            padding: 0 32px !important;
+          }
+          .admin-dashboard .ant-layout-content {
+            margin-top: 80px !important;
+            padding-top: 0 !important;
+          }
+          .admin-dashboard .ant-layout-header a {
+            display: flex !important;
+            align-items: center !important;
+            height: 100% !important;
+            text-decoration: none !important;
+          }
+          .admin-dashboard .ant-layout-header img {
+            display: block !important;
+            height: 32px !important;
+            width: auto !important;
+            object-fit: contain !important;
+          }
+          .admin-dashboard .ant-layout-header .ant-space {
+            display: flex !important;
+            align-items: center !important;
+          }
+        `}
+      </style>
       <Header style={{ 
         background: 'rgba(255, 255, 255, 0.95)', 
-        padding: '0 32px', 
         boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
         backdropFilter: 'blur(10px)',
         borderBottom: '1px solid rgba(255,255,255,0.2)'
       }}>
-        <Link to="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '14px' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <img 
-                src="/logo-image.png" 
-                alt="SeaHome Net Logo" 
-                style={{ 
-                  height: '34px'
-                }}
-              />
+        <Link to="/" style={{ 
+          textDecoration: 'none', 
+          display: 'flex', 
+          alignItems: 'center', 
+          height: '100%',
+          padding: '12px 0'
+        }}>
+          <div style={{ 
+            display: 'flex', 
+            alignItems: 'center', 
+            gap: '12px'
+          }}>
+            <img 
+              src="/logo-image.png" 
+              alt="SeaHome Net Logo" 
+              style={{ 
+                height: '32px',
+                width: 'auto',
+                objectFit: 'contain'
+              }}
+            />
+            <div style={{ 
+              display: 'flex', 
+              flexDirection: 'column',
+              alignItems: 'flex-start',
+              gap: '2px'
+            }}>
               <span 
                 style={{ 
-                  fontSize: '1.4rem', 
+                  fontSize: '1.3rem', 
                   fontWeight: '700',
                   letterSpacing: '0.5px',
                   color: '#667eea',
                   fontFamily: '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-                  lineHeight: 1.2,
+                  lineHeight: 1,
                   background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
                   WebkitBackgroundClip: 'text',
                   WebkitTextFillColor: 'transparent',
@@ -785,17 +835,18 @@ const AdminDashboard: React.FC = () => {
               >
                 SeaHome Net
               </span>
-            </div>
-            <div 
-              style={{
-                fontSize: '11px',
-                color: '#8c8c8c',
-                fontWeight: '500',
-                letterSpacing: '0.2px',
-                marginLeft: '46px'
-              }}
-            >
-              Admin Dashboard
+              <span 
+                style={{
+                  fontSize: '10px',
+                  color: '#8c8c8c',
+                  fontWeight: '500',
+                  letterSpacing: '0.5px',
+                  textTransform: 'uppercase',
+                  lineHeight: 1
+                }}
+              >
+                Admin Dashboard
+              </span>
             </div>
           </div>
         </Link>
