@@ -99,6 +99,7 @@ export async function fetchStationsForCity(prefecture: string, cityOrWard: strin
       if (!tags) return undefined;
       
       // Priority order for station names based on language
+      console.log(`🌐 Language setting: ${language}, will prioritize ${language === 'ja' ? 'Japanese' : 'English'} names`);
       const namePriority = language === 'ja' ? [
         // Japanese language priority
         'name:ja',         // Japanese name (kanji/hiragana)
@@ -131,6 +132,7 @@ export async function fetchStationsForCity(prefecture: string, cityOrWard: strin
       
       for (const nameField of namePriority) {
         if (tags[nameField] && tags[nameField].trim()) {
+          console.log(`🏷️ Selected name field: ${nameField} = "${tags[nameField].trim()}"`);
           return tags[nameField].trim();
         }
       }

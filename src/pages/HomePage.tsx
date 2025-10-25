@@ -1797,7 +1797,7 @@ const HomePage: React.FC = () => {
                               setShowStationSelect(true);
                               setStationsLoading(true);
                               console.log('🚉 Fetching stations for:', searchFilters.prefecture, value);
-                              const currentLanguage = localStorage.getItem('i18nextLng') || 'en';
+                              const currentLanguage = i18n.language || 'en';
                               const stations = await stationService.fetchStationsForCity(searchFilters.prefecture || '', value, currentLanguage);
                               console.log('🚉 Stations found:', stations);
                               setCityStations(stations);
