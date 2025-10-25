@@ -139,3 +139,5 @@ If CORS errors appear:
 The main issue is likely that the backend server is not running. Once the backend is started properly, the furniture creation should work without the 404 error.
 
 All other issues (401 upload, Ant Design warnings, findDOMNode) have been fixed.
+
+

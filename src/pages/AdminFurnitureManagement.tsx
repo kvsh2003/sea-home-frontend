@@ -550,3 +550,5 @@ const AdminFurnitureManagement: React.FC = () => {
 };
 
 export default AdminFurnitureManagement;
+
+

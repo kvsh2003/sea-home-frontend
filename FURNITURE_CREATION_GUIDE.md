@@ -209,3 +209,5 @@ The furniture creation flow is fully implemented and should work as follows:
 
 All the code is in place and working. If you're experiencing issues, follow the troubleshooting steps above.
 
+
+

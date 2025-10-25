@@ -70,6 +70,8 @@ import housingRequestService from '../services/housingRequestService';
 import { furnitureService, Furniture } from '../services/furnitureService';
 import stationService from '../services/stationService';
 import { useAuth } from '../contexts/AuthContext';
+import blogService from '../services/blogService';
+import testimonialsService from '../services/testimonialsService';
 import dayjs from 'dayjs';
 
 const { Title, Text, Paragraph } = Typography;
@@ -142,6 +144,14 @@ const HomePage: React.FC = () => {
   const [stationSearchLoading, setStationSearchLoading] = useState(false);
   const [stationSearchResults, setStationSearchResults] = useState<any[]>([]);
 
+  // Blog posts state
+  const [blogPosts, setBlogPosts] = useState<any[]>([]);
+  const [blogLoading, setBlogLoading] = useState(true);
+
+  // Testimonials state
+  const [testimonials, setTestimonials] = useState<any[]>([]);
+  const [testimonialsLoading, setTestimonialsLoading] = useState(true);
+
   // Hero search bar state
   interface HeroSearchResult {
     _id: string;
@@ -205,7 +215,7 @@ const HomePage: React.FC = () => {
       company: t('agents.kurosawaShiiho.company'),
       image: "/shiiho-kurosawa.jpg",
       description: t('agents.kurosawaShiiho.description'),
-      fullBio: "Kurosawa Shiiho is a seasoned real estate professional with over 15 years of experience in residential and commercial property sales. As the Founder & CEO of Modern House Real Estate, he has helped thousands of families find their dream homes. Kurosawa specializes in luxury properties and has been recognized as a top performer in the industry multiple times.",
+      fullBio: t('agents.kurosawaShiiho.fullBio'),
       email: "kurosawa.shiiho@modernhouse.com",
       phone: "+1 (555) 123-4567",
       experience: "15+ Years",
@@ -222,7 +232,7 @@ const HomePage: React.FC = () => {
       company: t('agents.sahanAbeysinghe.company'),
       image: "/sahan-abeysinghe.png",
       description: t('agents.sahanAbeysinghe.description'),
-      fullBio: "Sahan Abeysinghe brings a fresh perspective to real estate with his innovative approach and deep understanding of market trends. He specializes in helping first-time homebuyers navigate the complex process of purchasing their first property. Sahan's dedication to his clients and attention to detail has earned him a reputation as one of the most reliable agents in the area.",
+      fullBio: t('agents.sahanAbeysinghe.fullBio'),
       email: "sahan.abeysinghe@countryhouse.com",
       phone: "+1 (555) 234-5678",
       experience: "8+ Years",
@@ -239,7 +249,7 @@ const HomePage: React.FC = () => {
       company: t('agents.kimuraYasushi.company'),
       image: "/kimura-yasushi.jpg",
       description: t('agents.kimuraYasushi.description'),
-      fullBio: "Kimura Yasushi is a highly accomplished senior agent with a passion for matching families with their perfect homes. His expertise in market analysis and negotiation has saved his clients millions of dollars over his career. Kimura is known for his personalized service and ability to handle even the most complex transactions with ease.",
+      fullBio: t('agents.kimuraYasushi.fullBio'),
       email: "kimura.yasushi@allamerican.com",
       phone: "+1 (555) 345-6789",
       experience: "12+ Years",
@@ -256,7 +266,7 @@ const HomePage: React.FC = () => {
       company: t('agents.nakayamaYuuki.company'),
       image: "/yuuki-nakayama.jpg",
       description: t('agents.nakayamaYuuki.description'),
-      fullBio: "Yuuki Nakayama is a dynamic and results-driven agent who specializes in urban properties and downtown living. Her deep knowledge of city neighborhoods and market dynamics makes her the go-to agent for clients looking to buy or sell in metropolitan areas. Yuuki's bilingual capabilities and cultural awareness make her particularly effective with diverse clientele.",
+      fullBio: t('agents.nakayamaYuuki.fullBio'),
       email: "yuuki.nakayama@modernhouse.com",
       phone: "+1 (555) 456-7890",
       experience: "10+ Years",
@@ -382,7 +392,49 @@ const HomePage: React.FC = () => {
     loadFurniture();
   }, []);
 
+  // Fetch blog posts for homepage
+  useEffect(() => {
+    const loadBlogPosts = async () => {
+      setBlogLoading(true);
+      try {
+        console.log('📝 Fetching blog posts for homepage...');
+        const currentLanguage = localStorage.getItem('i18nextLng') || 'en';
+        const response = await blogService.getAllBlogPosts(currentLanguage, 4);
+        console.log('📝 Blog posts API response:', response);
+        setBlogPosts(response);
+      } catch (error) {
+        console.error('Error loading blog posts:', error);
+        // Set empty array if API fails
+        setBlogPosts([]);
+      } finally {
+        setBlogLoading(false);
+      }
+    };
 
+    loadBlogPosts();
+  }, []);
+
+  // Fetch testimonials for homepage
+  useEffect(() => {
+    const loadTestimonials = async () => {
+      setTestimonialsLoading(true);
+      try {
+        console.log('💬 Fetching testimonials for homepage...');
+        const currentLanguage = localStorage.getItem('i18nextLng') || 'en';
+        const response = await testimonialsService.getAllTestimonials(currentLanguage, 3);
+        console.log('💬 Testimonials API response:', response);
+        setTestimonials(response);
+      } catch (error) {
+        console.error('Error loading testimonials:', error);
+        // Set empty array if API fails
+        setTestimonials([]);
+      } finally {
+        setTestimonialsLoading(false);
+      }
+    };
+
+    loadTestimonials();
+  }, []);
 
   const handleSearch = async () => {
     try {
@@ -1727,12 +1779,12 @@ const HomePage: React.FC = () => {
                               {isAuthenticated ? (
                                 <>
                             <SearchOutlined style={{ fontSize: isMobile ? '14px' : '16px' }} />
-                                  <span>Submit Request</span>
+                                  <span>{t('requestPanel.submitButton')}</span>
                                 </>
                               ) : (
                                 <>
                             <LockOutlined style={{ fontSize: isMobile ? '14px' : '16px' }} />
-                                  <span>Login to Request</span>
+                                  <span>{t('requestPanel.loginToRequest')}</span>
                                 </>
                               )}
                             </span>
@@ -1966,14 +2018,14 @@ const HomePage: React.FC = () => {
                 <Col xs={24} sm={12} md={4}>
                   <Input
                     placeholder={t('placeholders.minArea')}
-                    suffix="sq m"
+                    suffix={t('units.sqm')}
                     style={{ width: '100%' }}
                   />
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Input
                     placeholder={t('placeholders.maxArea')}
-                    suffix="sq m"
+                    suffix={t('units.sqm')}
                     style={{ width: '100%' }}
                   />
                 </Col>
@@ -2159,7 +2211,7 @@ const HomePage: React.FC = () => {
                     fontWeight: 'bold'
                   }}
                 >
-                  Search Properties
+                  {t('featuredProperties.searchButton')}
                 </Button>
               </div>
             </div>
@@ -2293,17 +2345,17 @@ const HomePage: React.FC = () => {
                               <div style={{ position: 'absolute', top: '8px', left: '8px' }}>
                                 {product.isNewProduct && (
                                   <Tag color="green" style={{ margin: '0 0 4px 0', display: 'block' }}>
-                                    NEW
+                                    {t('furniture.new')}
                                   </Tag>
                                 )}
                                 {product.isFeatured && (
                                   <Tag color="gold" style={{ margin: '0 0 4px 0', display: 'block' }}>
-                                    FEATURED
+                                    {t('furniture.featured')}
                                   </Tag>
                                 )}
                                 {product.isBestSeller && (
                                   <Tag color="red" style={{ margin: 0, display: 'block' }}>
-                                    BEST SELLER
+                                    {t('furniture.bestSeller')}
                                   </Tag>
                                 )}
                               </div>
@@ -2392,7 +2444,7 @@ const HomePage: React.FC = () => {
                         fontWeight: 'bold'
                       }}
                     >
-                      View All Furniture
+                      {t('furniture.viewAll')}
                     </Button>
                   </div>
                 </>
@@ -2418,7 +2470,7 @@ const HomePage: React.FC = () => {
               fontWeight: 'bold',
               color: '#1f2937'
             }}>
-              We help people buy, rent and manage homes
+              {t('services.title')}
             </Title>
             <Paragraph style={{ 
                   textAlign: 'center', 
@@ -2427,7 +2479,7 @@ const HomePage: React.FC = () => {
               maxWidth: '800px',
               margin: '0 auto 60px auto'
             }}>
-              Search for homes online, get insights about your neighborhood no matter where you live, and find the best mortgage options.
+              {t('services.subtitle')}
             </Paragraph>
 
             <Row gutter={isMobile ? [16, 24] : [32, 32]}>
@@ -2466,7 +2518,7 @@ const HomePage: React.FC = () => {
                         fontSize: '14px',
                         fontWeight: 'bold'
                       }}>
-                        FOR SALE
+                        {t('services.buy.badge')}
                       </div>
                     </div>
                   }
@@ -2484,7 +2536,7 @@ const HomePage: React.FC = () => {
                     fontSize: isMobile ? '1.2rem' : '1.5rem',
                     color: '#1f2937'
                   }}>
-                    Buy a home
+                    {t('services.buy.title')}
                   </Title>
                   <Paragraph style={{ 
                     color: '#6b7280',
@@ -2492,7 +2544,7 @@ const HomePage: React.FC = () => {
                     lineHeight: 1.6,
                     flex: 1
                   }}>
-                    Find your new home with neighborhood info. Search for one-of-a-kind homes for sale including neighborhood features and you can find anywhere else.
+                    {t('services.buy.description')}
                   </Paragraph>
                   <Button 
                     type="primary" 
@@ -2506,7 +2558,7 @@ const HomePage: React.FC = () => {
                       marginTop: 'auto'
                     }}
                   >
-                    Browse Homes
+                    {t('services.buy.button')}
                   </Button>
                 </Card>
               </Col>
@@ -2546,7 +2598,7 @@ const HomePage: React.FC = () => {
                         fontSize: '14px',
                         fontWeight: 'bold'
                       }}>
-                        FOR RENT
+                        {t('services.rent.badge')}
                       </div>
                     </div>
                   }
@@ -2564,7 +2616,7 @@ const HomePage: React.FC = () => {
                     fontSize: isMobile ? '1.2rem' : '1.5rem',
                     color: '#1f2937'
                   }}>
-                    Rent or Lend an Apartment
+                    {t('services.rent.title')}
                   </Title>
                   <Paragraph style={{ 
                     color: '#6b7280',
@@ -2572,7 +2624,7 @@ const HomePage: React.FC = () => {
                     lineHeight: 1.6,
                     flex: 1
                   }}>
-                    Renting in our network has never been easier. We have a variety of different rental and comfortable places that suits your needs easily on our site.
+                    {t('services.rent.description')}
                   </Paragraph>
                   <Button 
                     type="primary" 
@@ -2586,7 +2638,7 @@ const HomePage: React.FC = () => {
                       marginTop: 'auto'
                     }}
                   >
-                    Find Rentals
+                    {t('services.rent.button')}
                   </Button>
                 </Card>
               </Col>
@@ -2626,7 +2678,7 @@ const HomePage: React.FC = () => {
                         fontSize: '14px',
                         fontWeight: 'bold'
                       }}>
-                        FOR SALE
+                        {t('services.buy.badge')}
                       </div>
                     </div>
                   }
@@ -2644,7 +2696,7 @@ const HomePage: React.FC = () => {
                     fontSize: isMobile ? '1.2rem' : '1.5rem',
                     color: '#1f2937'
                   }}>
-                    Ask for Seahome Manage
+                    {t('services.manage.title')}
                   </Title>
                   <Paragraph style={{ 
                     color: '#6b7280',
@@ -2652,7 +2704,7 @@ const HomePage: React.FC = () => {
                     lineHeight: 1.6,
                     flex: 1
                   }}>
-                    Our team will handle listings, marketing, inquiries, and viewings end‑to‑end. Get expert strategy and transparent reporting while we manage your property for the best outcome.
+                    {t('services.manage.description')}
                   </Paragraph>
                   <Button 
                     type="primary" 
@@ -2666,7 +2718,7 @@ const HomePage: React.FC = () => {
                       marginTop: 'auto'
                     }}
                   >
-                    Request Management
+                    {t('services.manage.button')}
                   </Button>
                 </Card>
               </Col>
@@ -2692,7 +2744,7 @@ const HomePage: React.FC = () => {
               fontWeight: 'bold',
               color: 'white'
             }}>
-              Meet Our Real Estate Agents
+              {t('agents.title')}
             </Title>
             <Paragraph style={{ 
               textAlign: 'center', 
@@ -2702,7 +2754,7 @@ const HomePage: React.FC = () => {
               maxWidth: '800px',
               margin: '0 auto 40px auto'
             }}>
-              Provide your sales agents with attractive profile pages where they can display their contact info and listings.
+              {t('agents.subtitle')}
             </Paragraph>
 
             {/* Agents Cards Container */}
@@ -2776,7 +2828,7 @@ const HomePage: React.FC = () => {
                             fontSize: isMobile ? '12px' : '14px'
                           }}
                         >
-                          View Profile
+                          {t('agents.viewProfile')}
                         </Button>
                       </Link>
                     </Card>
@@ -2804,7 +2856,7 @@ const HomePage: React.FC = () => {
               fontWeight: 'bold',
               color: '#333'
             }}>
-              News From Our Blog
+              {t('blog.title')}
             </Title>
             <Paragraph style={{ 
               textAlign: 'center', 
@@ -2814,318 +2866,101 @@ const HomePage: React.FC = () => {
               maxWidth: '600px',
               margin: '0 auto 40px auto'
             }}>
-              Keep always update on latest topics
+              {t('blog.subtitle')}
             </Paragraph>
 
-            <Row gutter={isMobile ? [16, 24] : [24, 24]}>
-              {/* Blog Post 1 */}
-              <Col xs={24} sm={12} lg={6}>
-                <Card 
-                  style={{ 
-                    height: '100%',
-                    borderRadius: '12px',
-                    boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
-                    overflow: 'hidden'
-                  }}
-                  cover={
-                    <img 
-                      alt="Blog Post 1"
-                      src="https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=400"
-                      style={{ height: 200, objectFit: 'cover' }}
-                    />
-                  }
-                >
-                  <div style={{ padding: '16px' }}>
-                    <div style={{ 
-                      display: 'flex', 
-                      alignItems: 'center', 
-                      gap: '16px',
-                      marginBottom: '12px',
-                      fontSize: '12px',
-                      color: '#999'
-                    }}>
-                      <Space>
-                        <CalendarOutlined />
-                        <span>January 12, 2025</span>
-                      </Space>
-                      <Space>
-                        <span>📅</span>
-                        <span>Business</span>
-                    </Space>
-                  </div>
-                    <Title level={4} style={{ 
-                      margin: '0 0 12px 0',
-                      fontSize: isMobile ? '14px' : '16px',
-                      fontWeight: 'bold',
-                      lineHeight: 1.4
-                    }}>
-                      Skills That You Can Learn In The Real Estate Market
-                    </Title>
-                    <Paragraph style={{ 
-                      color: '#666',
-                      fontSize: isMobile ? '12px' : '14px',
-                      lineHeight: 1.5,
-                      margin: '0 0 16px 0'
-                    }}>
-                      Lorem ipsum dolor sit amet, consectetur adipiscing elit. Duis mollis et sem sed sollicitudin. Donec...
-                    </Paragraph>
-                    <Button 
-                      type="link" 
+            {blogLoading ? (
+              <Row gutter={isMobile ? [16, 24] : [24, 24]} justify="center">
+                <Col>
+                  <Spin size="large" />
+                </Col>
+              </Row>
+            ) : blogPosts.length > 0 ? (
+              <Row gutter={isMobile ? [16, 24] : [24, 24]}>
+                {blogPosts.map((post) => (
+                  <Col xs={24} sm={12} lg={6} key={post._id}>
+                    <Card 
                       style={{ 
-                        color: '#1890ff', 
-                        padding: 0,
-                        fontSize: isMobile ? '12px' : '14px',
-                        marginBottom: '12px'
-                      }}
-                      onClick={() => navigate('/blog/1')}
-                    >
-                      Continue reading
-                    </Button>
-                    <div style={{ 
-                      display: 'flex', 
-                      alignItems: 'center', 
-                      gap: '6px',
-                      fontSize: '12px',
-                      color: '#999'
-                    }}>
-                      <UserOutlined />
-                      <span>by Mike Moore</span>
-                </div>
-                  </div>
-                </Card>
-              </Col>
-              
-              {/* Blog Post 2 */}
-              <Col xs={24} sm={12} lg={6}>
-                <Card 
-                  style={{ 
-                    height: '100%',
-                    borderRadius: '12px',
-                    boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
-                    overflow: 'hidden'
-                  }}
-                  cover={
-                    <img 
-                      alt="Blog Post 2"
-                      src="https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=400"
-                      style={{ height: 200, objectFit: 'cover' }}
-                    />
-                  }
-                >
-                  <div style={{ padding: '16px' }}>
-                    <div style={{ 
-                      display: 'flex', 
-                      alignItems: 'center', 
-                      gap: '16px',
-                      marginBottom: '12px',
-                      fontSize: '12px',
-                      color: '#999'
-                    }}>
-                      <Space>
-                        <CalendarOutlined />
-                        <span>February 18, 2025</span>
-                      </Space>
-                      <Space>
-                        <span>🏗️</span>
-                        <span>Construction</span>
-                      </Space>
-                    </div>
-                    <Title level={4} style={{ 
-                      margin: '0 0 12px 0',
-                      fontSize: isMobile ? '14px' : '16px',
-                      fontWeight: 'bold',
-                      lineHeight: 1.4
-                    }}>
-                      Learn The Truth About Real Estate Industry
-                  </Title>
-                    <Paragraph style={{ 
-                      color: '#666',
-                      fontSize: isMobile ? '12px' : '14px',
-                      lineHeight: 1.5,
-                      margin: '0 0 16px 0'
-                    }}>
-                      Lorem ipsum dolor sit amet, consectetur adipiscing elit. Duis mollis et sem sed sollicitudin. Donec...
-                  </Paragraph>
-                    <Button 
-                      type="link" 
-                      style={{ 
-                        color: '#1890ff', 
-                        padding: 0,
-                        fontSize: isMobile ? '12px' : '14px',
-                        marginBottom: '12px'
-                      }}
-                      onClick={() => navigate('/blog/2')}
-                    >
-                      Continue reading
-                    </Button>
-                      <div style={{ 
-                      display: 'flex', 
-                      alignItems: 'center', 
-                      gap: '6px',
-                      fontSize: '12px',
-                      color: '#999'
-                    }}>
-                      <UserOutlined />
-                      <span>by Mike Moore</span>
-                    </div>
-                  </div>
-                </Card>
-              </Col>
-
-              {/* Blog Post 3 */}
-              <Col xs={24} sm={12} lg={6}>
-                <Card 
-                  style={{ 
-                    height: '100%',
-                    borderRadius: '12px',
-                    boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
+                        height: '100%',
+                        borderRadius: '12px',
+                        boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
                         overflow: 'hidden'
-                  }}
-                  cover={
-                    <img 
-                      alt="Blog Post 3"
-                      src="https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=400"
-                      style={{ height: 200, objectFit: 'cover' }}
-                    />
-                  }
-                >
-                  <div style={{ padding: '16px' }}>
-                    <div style={{ 
-                      display: 'flex', 
-                      alignItems: 'center', 
-                      gap: '16px',
-                      marginBottom: '12px',
-                      fontSize: '12px',
-                      color: '#999'
-                    }}>
-                      <Space>
-                        <CalendarOutlined />
-                        <span>March 5, 2025</span>
-                      </Space>
-                      <Space>
-                        <span>🏠</span>
-                        <span>Real Estate</span>
-                      </Space>
-                    </div>
-                    <Title level={4} style={{ 
-                      margin: '0 0 12px 0',
-                      fontSize: isMobile ? '14px' : '16px',
-                      fontWeight: 'bold',
-                      lineHeight: 1.4
-                    }}>
-                      10 Quick Tips About Business Development
-                    </Title>
-                    <Paragraph style={{ 
-                      color: '#666',
-                      fontSize: isMobile ? '12px' : '14px',
-                      lineHeight: 1.5,
-                      margin: '0 0 16px 0'
-                    }}>
-                      Lorem ipsum dolor sit amet, consectetur adipiscing elit. Duis mollis et sem sed sollicitudin. Donec...
-                    </Paragraph>
-                    <Button 
-                      type="link" 
-                      style={{ 
-                        color: '#1890ff', 
-                        padding: 0,
-                        fontSize: isMobile ? '12px' : '14px',
-                        marginBottom: '12px'
                       }}
-                      onClick={() => navigate('/blog/3')}
+                      cover={
+                        <img 
+                          alt={post.title}
+                          src={post.image || 'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=400'}
+                          style={{ height: 200, objectFit: 'cover' }}
+                        />
+                      }
                     >
-                      Continue reading
-                    </Button>
+                      <div style={{ padding: '16px' }}>
                         <div style={{ 
-                      display: 'flex', 
-                      alignItems: 'center', 
-                      gap: '6px',
-                      fontSize: '12px',
-                      color: '#999'
-                    }}>
-                      <UserOutlined />
-                      <span>by Mike Moore</span>
+                          display: 'flex', 
+                          alignItems: 'center', 
+                          gap: '16px',
+                          marginBottom: '12px',
+                          fontSize: '12px',
+                          color: '#999'
+                        }}>
+                          <Space>
+                            <CalendarOutlined />
+                            <span>{dayjs(post.publishDate).format('MMMM DD, YYYY')}</span>
+                          </Space>
+                          <Space>
+                            <Tag color="blue">{post.category}</Tag>
+                          </Space>
+                        </div>
+                        <Title level={4} style={{ 
+                          margin: '0 0 12px 0',
+                          fontSize: isMobile ? '14px' : '16px',
+                          fontWeight: 'bold',
+                          lineHeight: 1.4
+                        }}>
+                          {post.title}
+                        </Title>
+                        <Paragraph style={{ 
+                          color: '#666',
+                          fontSize: isMobile ? '12px' : '14px',
+                          lineHeight: 1.5,
+                          margin: '0 0 16px 0'
+                        }}>
+                          {post.excerpt}
+                        </Paragraph>
+                        <Button 
+                          type="link" 
+                          style={{ 
+                            color: '#1890ff', 
+                            padding: 0,
+                            fontSize: isMobile ? '12px' : '14px',
+                            marginBottom: '12px'
+                          }}
+                          onClick={() => navigate(`/blog/${post._id}`)}
+                        >
+                          {t('blog.readMore')}
+                        </Button>
+                        <div style={{ 
+                          display: 'flex', 
+                          alignItems: 'center', 
+                          gap: '6px',
+                          fontSize: '12px',
+                          color: '#999'
+                        }}>
+                          <UserOutlined />
+                          <span>{t('blog.posts.by')} {post.author.name}</span>
+                        </div>
                       </div>
-                  </div>
-                </Card>
-              </Col>
-
-              {/* Blog Post 4 */}
-              <Col xs={24} sm={12} lg={6}>
-                <Card 
-                  style={{ 
-                    height: '100%',
-                    borderRadius: '12px',
-                    boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
-                    overflow: 'hidden'
-                  }}
-                  cover={
-                    <img 
-                      alt="Blog Post 4"
-                      src="https://images.unsplash.com/photo-1560448204-603b3fc33ddc?w=400"
-                      style={{ height: 200, objectFit: 'cover' }}
-                    />
-                  }
-                >
-                  <div style={{ padding: '16px' }}>
-                    <div style={{ 
-                      display: 'flex', 
-                      alignItems: 'center', 
-                      gap: '16px',
-                      marginBottom: '12px',
-                      fontSize: '12px',
-                      color: '#999'
-                    }}>
-                      <Space>
-                        <CalendarOutlined />
-                        <span>April 22, 2025</span>
-                      </Space>
-                      <Space>
-                        <span>🏠</span>
-                        <span>Real Estate</span>
-                    </Space>
-                  </div>
-                    <Title level={4} style={{ 
-                      margin: '0 0 12px 0',
-                      fontSize: isMobile ? '14px' : '16px',
-                      fontWeight: 'bold',
-                      lineHeight: 1.4
-                    }}>
-                      14 Common Misconceptions About Business Development
-                    </Title>
-                    <Paragraph style={{ 
-                      color: '#666',
-                      fontSize: isMobile ? '12px' : '14px',
-                      lineHeight: 1.5,
-                      margin: '0 0 16px 0'
-                    }}>
-                      Lorem ipsum dolor sit amet, consectetur adipiscing elit. Duis mollis et sem sed sollicitudin. Donec...
-                    </Paragraph>
-                    <Button 
-                      type="link" 
-                      style={{ 
-                        color: '#1890ff', 
-                        padding: 0,
-                        fontSize: isMobile ? '12px' : '14px',
-                        marginBottom: '12px'
-                      }}
-                      onClick={() => navigate('/blog/4')}
-                    >
-                      Continue reading
-                    </Button>
-                    <div style={{ 
-                      display: 'flex', 
-                      alignItems: 'center', 
-                      gap: '6px',
-                      fontSize: '12px',
-                      color: '#999'
-                    }}>
-                      <UserOutlined />
-                      <span>by Mike Moore</span>
-                </div>
-                  </div>
-                </Card>
-              </Col>
-            </Row>
+                    </Card>
+                  </Col>
+                ))}
+              </Row>
+            ) : (
+              <Row gutter={isMobile ? [16, 24] : [24, 24]} justify="center">
+                <Col>
+                  <Text type="secondary">{t('blog.noPosts')}</Text>
+                </Col>
+              </Row>
+            )}
           </div>
         </div>
 
@@ -3151,7 +2986,7 @@ const HomePage: React.FC = () => {
                 fontWeight: 'bold',
                 color: '#333'
               }}>
-                Testimonials
+                {t('testimonials.title')}
               </Title>
               <Paragraph style={{ 
                 fontSize: isMobile ? '13px' : '18px', 
@@ -3160,206 +2995,97 @@ const HomePage: React.FC = () => {
                 margin: '0 auto',
                 lineHeight: 1.6
               }}>
-                Lorem ipsum dolor sit amet, consectetur adipisicing elit
+                {t('testimonials.subtitle')}
               </Paragraph>
             </div>
             
-            <Row gutter={isMobile ? [16, 16] : [32, 32]}>
-              <Col xs={24} md={8}>
-                <Card style={{ 
-                  textAlign: 'left', 
-                  borderRadius: isMobile ? '12px' : '16px', 
-                  boxShadow: '0 8px 32px rgba(0,0,0,0.08)',
-                  border: 'none',
-                  height: '100%',
-                  background: 'white',
-                  transition: 'all 0.3s ease',
-                  cursor: 'pointer',
-                  position: 'relative'
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.transform = 'translateY(-8px)';
-                  e.currentTarget.style.boxShadow = '0 16px 48px rgba(0,0,0,0.12)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.transform = 'translateY(0)';
-                  e.currentTarget.style.boxShadow = '0 8px 32px rgba(0,0,0,0.08)';
-                }}>
-                  <div style={{
-                    position: 'absolute',
-                    top: isMobile ? '12px' : '20px',
-                    left: isMobile ? '12px' : '20px',
-                    fontSize: isMobile ? '32px' : '48px',
-                    color: '#1890ff',
-                    fontWeight: 'bold',
-                    opacity: 0.3
-                  }}>
-                    "
-                  </div>
-                  <div style={{ padding: isMobile ? '40px 12px 12px 12px' : '60px 20px 20px 20px' }}>
-                  <Paragraph style={{ 
-                      fontSize: isMobile ? '13px' : '16px', 
-                      lineHeight: 1.8, 
-                    color: '#333',
-                      marginBottom: isMobile ? 16 : 24,
-                      textAlign: 'left'
-                  }}>
-                      t('testimonials.testimonial1')
-                  </Paragraph>
-                  <div style={{ 
-                      display: 'flex', 
-                      alignItems: 'center', 
-                      gap: isMobile ? '8px' : '12px'
-                    }}>
-                      <Avatar 
-                        size={isMobile ? 36 : 48} 
-                        src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100"
-                        style={{ border: '2px solid #1890ff' }}
-                      />
-                      <div>
-                        <Text strong style={{ fontSize: isMobile ? '13px' : '16px', color: '#333' }}>
-                          Daniel Park
-                        </Text>
-                        <br />
-                        <Text type="secondary" style={{ fontSize: isMobile ? '11px' : '14px' }}>
-                          Relocated from USA
-                        </Text>
-                      </div>
-                    </div>
-                  </div>
-                </Card>
-              </Col>
-              
-              <Col xs={24} md={8}>
-                <Card style={{ 
-                  textAlign: 'left', 
-                  borderRadius: isMobile ? '12px' : '16px', 
-                  boxShadow: '0 8px 32px rgba(0,0,0,0.08)',
-                  border: 'none',
-                  height: '100%',
-                  background: 'white',
-                  transition: 'all 0.3s ease',
-                  cursor: 'pointer',
-                  position: 'relative'
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.transform = 'translateY(-8px)';
-                  e.currentTarget.style.boxShadow = '0 16px 48px rgba(0,0,0,0.12)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.transform = 'translateY(0)';
-                  e.currentTarget.style.boxShadow = '0 8px 32px rgba(0,0,0,0.08)';
-                }}>
-                  <div style={{
-                    position: 'absolute',
-                    top: isMobile ? '12px' : '20px',
-                    left: isMobile ? '12px' : '20px',
-                    fontSize: isMobile ? '32px' : '48px',
-                    color: '#52c41a',
-                    fontWeight: 'bold',
-                    opacity: 0.3
-                  }}>
-                    "
-                  </div>
-                  <div style={{ padding: isMobile ? '40px 12px 12px 12px' : '60px 20px 20px 20px' }}>
-                  <Paragraph style={{ 
-                      fontSize: isMobile ? '13px' : '16px', 
-                      lineHeight: 1.8, 
-                    color: '#333',
-                      marginBottom: isMobile ? 16 : 24,
-                      textAlign: 'left'
-                  }}>
-                      t('testimonials.testimonial2')
-                  </Paragraph>
-                  <div style={{ 
-                      display: 'flex', 
-                      alignItems: 'center', 
-                      gap: isMobile ? '8px' : '12px'
-                    }}>
-                      <Avatar 
-                        size={isMobile ? 36 : 48} 
-                        src="https://images.unsplash.com/photo-1494790108755-2616b612b786?w=100"
-                        style={{ border: '2px solid #52c41a' }}
-                      />
-                      <div>
-                        <Text strong style={{ fontSize: isMobile ? '13px' : '16px', color: '#333' }}>
-                          Mei Lin
-                        </Text>
-                        <br />
-                        <Text type="secondary" style={{ fontSize: isMobile ? '11px' : '14px' }}>
-                          International Student
-                        </Text>
-                      </div>
-                    </div>
-                  </div>
-                </Card>
-              </Col>
-              
-              <Col xs={24} md={8}>
-                <Card style={{ 
-                  textAlign: 'left', 
-                  borderRadius: isMobile ? '12px' : '16px', 
-                  boxShadow: '0 8px 32px rgba(0,0,0,0.08)',
-                  border: 'none',
-                  height: '100%',
-                  background: 'white',
-                  transition: 'all 0.3s ease',
-                  cursor: 'pointer',
-                  position: 'relative'
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.transform = 'translateY(-8px)';
-                  e.currentTarget.style.boxShadow = '0 16px 48px rgba(0,0,0,0.12)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.transform = 'translateY(0)';
-                  e.currentTarget.style.boxShadow = '0 8px 32px rgba(0,0,0,0.08)';
-                }}>
-                  <div style={{
-                    position: 'absolute',
-                    top: isMobile ? '12px' : '20px',
-                    left: isMobile ? '12px' : '20px',
-                    fontSize: isMobile ? '32px' : '48px',
-                    color: '#722ed1',
-                    fontWeight: 'bold',
-                    opacity: 0.3
-                  }}>
-                    "
-                  </div>
-                  <div style={{ padding: isMobile ? '40px 12px 12px 12px' : '60px 20px 20px 20px' }}>
-                  <Paragraph style={{ 
-                      fontSize: isMobile ? '13px' : '16px', 
-                      lineHeight: 1.8, 
-                    color: '#333',
-                      marginBottom: isMobile ? 16 : 24,
-                      textAlign: 'left'
-                  }}>
-                      「私たちはSeaHomeでマンションを掲載しました。保証会社の手配から内見対応まで任せることができ、短期間で信頼できる入居者が決まりました。強くおすすめします。」
-                  </Paragraph>
-                  <div style={{ 
-                      display: 'flex', 
-                      alignItems: 'center', 
-                      gap: isMobile ? '8px' : '12px'
-                    }}>
-                      <Avatar 
-                        size={isMobile ? 36 : 48} 
-                        src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100"
-                        style={{ border: '2px solid #722ed1' }}
-                      />
-                    <div>
-                        <Text strong style={{ fontSize: isMobile ? '13px' : '16px', color: '#333' }}>
-                          佐藤ご一家
-                        </Text>
-                      <br />
-                        <Text type="secondary" style={{ fontSize: isMobile ? '11px' : '14px' }}>
-                          横浜の物件オーナー
-                        </Text>
-                    </div>
-                  </div>
-                    </div>
-                </Card>
-              </Col>
-            </Row>
+            {testimonialsLoading ? (
+              <Row gutter={isMobile ? [16, 16] : [32, 32]} justify="center">
+                <Col>
+                  <Spin size="large" />
+                </Col>
+              </Row>
+            ) : testimonials.length > 0 ? (
+              <Row gutter={isMobile ? [16, 16] : [32, 32]}>
+                {testimonials.map((testimonial, index) => {
+                  const colors = ['#1890ff', '#52c41a', '#722ed1'];
+                  const color = colors[index % colors.length];
+                  
+                  return (
+                    <Col xs={24} md={8} key={testimonial._id}>
+                      <Card style={{ 
+                        textAlign: 'left', 
+                        borderRadius: isMobile ? '12px' : '16px', 
+                        boxShadow: '0 8px 32px rgba(0,0,0,0.08)',
+                        border: 'none',
+                        height: '100%',
+                        background: 'white',
+                        transition: 'all 0.3s ease',
+                        cursor: 'pointer',
+                        position: 'relative'
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.transform = 'translateY(-8px)';
+                        e.currentTarget.style.boxShadow = '0 16px 48px rgba(0,0,0,0.12)';
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.transform = 'translateY(0)';
+                        e.currentTarget.style.boxShadow = '0 8px 32px rgba(0,0,0,0.08)';
+                      }}>
+                        <div style={{
+                          position: 'absolute',
+                          top: isMobile ? '12px' : '20px',
+                          left: isMobile ? '12px' : '20px',
+                          fontSize: isMobile ? '32px' : '48px',
+                          color: color,
+                          fontWeight: 'bold',
+                          opacity: 0.3
+                        }}>
+                          "
+                        </div>
+                        <div style={{ padding: isMobile ? '40px 12px 12px 12px' : '60px 20px 20px 20px' }}>
+                          <Paragraph style={{ 
+                            fontSize: isMobile ? '13px' : '16px', 
+                            lineHeight: 1.8, 
+                            color: '#333',
+                            marginBottom: isMobile ? 16 : 24,
+                            textAlign: 'left'
+                          }}>
+                            {testimonial.text}
+                          </Paragraph>
+                          <div style={{ 
+                            display: 'flex', 
+                            alignItems: 'center', 
+                            gap: isMobile ? '8px' : '12px'
+                          }}>
+                            <Avatar 
+                              size={isMobile ? 36 : 48} 
+                              src={testimonial.author.avatar || `https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&ix=${index}`}
+                              style={{ border: `2px solid ${color}` }}
+                            />
+                            <div>
+                              <Text strong style={{ fontSize: isMobile ? '13px' : '16px', color: '#333' }}>
+                                {testimonial.author.name}
+                              </Text>
+                              <br />
+                              <Text type="secondary" style={{ fontSize: isMobile ? '11px' : '14px' }}>
+                                {testimonial.author.role}
+                              </Text>
+                            </div>
+                          </div>
+                        </div>
+                      </Card>
+                    </Col>
+                  );
+                })}
+              </Row>
+            ) : (
+              <Row gutter={isMobile ? [16, 16] : [32, 32]} justify="center">
+                <Col>
+                  <Text type="secondary">{t('testimonials.noTestimonials')}</Text>
+                </Col>
+              </Row>
+            )}
           </div>
         </div>
 
@@ -3381,7 +3107,7 @@ const HomePage: React.FC = () => {
               fontWeight: 'bold',
               color: '#1f2937'
             }}>
-              Learn Apartment Layouts in Japan
+              {t('apartmentLayouts.title')}
             </Title>
             <Paragraph style={{ 
               textAlign: 'center', 
@@ -3391,23 +3117,23 @@ const HomePage: React.FC = () => {
               maxWidth: 800,
               margin: '0 auto'
             }}>
-              Japanese listings use short codes like 1R, 1K, 1DK, and 1LDK to describe the number of rooms and the kitchen/living area. Here's a quick guide.
+              {t('apartmentLayouts.subtitle')}
             </Paragraph>
 
             <Row gutter={isMobile ? [12, 12] : [16, 16]}>
               {[
-                { code: '1R', label: 'Studio (1 Room)', desc: 'Single room with kitchenette or compact kitchen area; no separate kitchen room.' },
-                { code: '1K', label: '1 Room + Kitchen', desc: 'One main room plus a separate small kitchen room.' },
-                { code: '1DK', label: '1 Room + Dining Kitchen', desc: 'One room plus a dining-kitchen space big enough for a table.' },
-                { code: '1LDK', label: '1 Room + Living Dining Kitchen', desc: 'One bedroom plus a combined living/dining/kitchen area.' },
-                { code: '2K', label: '2 Rooms + Kitchen', desc: 'Two rooms plus a separate small kitchen room.' },
-                { code: '2DK', label: '2 Rooms + Dining Kitchen', desc: 'Two rooms plus a dining-kitchen space.' },
-                { code: '2LDK', label: '2 Rooms + Living Dining Kitchen', desc: 'Two bedrooms plus a living/dining/kitchen area.' },
-                { code: '3K', label: '3 Rooms + Kitchen', desc: 'Three rooms plus a separate small kitchen room.' },
-                { code: '3DK', label: '3 Rooms + Dining Kitchen', desc: 'Three rooms plus a dining-kitchen space.' },
-                { code: '3LDK', label: '3 Rooms + Living Dining Kitchen', desc: 'Three bedrooms plus a living/dining/kitchen area.' },
-                { code: '4LDK', label: '4 Rooms + Living Dining Kitchen', desc: 'Four bedrooms plus a living/dining/kitchen area.' },
-                { code: '5K+', label: '5+ Rooms + Kitchen', desc: 'Larger homes; K/DK/LDK varies. Often for families.' },
+                { code: '1R', labelKey: 'apartmentLayouts.layouts.1R.label', descKey: 'apartmentLayouts.layouts.1R.desc' },
+                { code: '1K', labelKey: 'apartmentLayouts.layouts.1K.label', descKey: 'apartmentLayouts.layouts.1K.desc' },
+                { code: '1DK', labelKey: 'apartmentLayouts.layouts.1DK.label', descKey: 'apartmentLayouts.layouts.1DK.desc' },
+                { code: '1LDK', labelKey: 'apartmentLayouts.layouts.1LDK.label', descKey: 'apartmentLayouts.layouts.1LDK.desc' },
+                { code: '2K', labelKey: 'apartmentLayouts.layouts.2K.label', descKey: 'apartmentLayouts.layouts.2K.desc' },
+                { code: '2DK', labelKey: 'apartmentLayouts.layouts.2DK.label', descKey: 'apartmentLayouts.layouts.2DK.desc' },
+                { code: '2LDK', labelKey: 'apartmentLayouts.layouts.2LDK.label', descKey: 'apartmentLayouts.layouts.2LDK.desc' },
+                { code: '3K', labelKey: 'apartmentLayouts.layouts.3K.label', descKey: 'apartmentLayouts.layouts.3K.desc' },
+                { code: '3DK', labelKey: 'apartmentLayouts.layouts.3DK.label', descKey: 'apartmentLayouts.layouts.3DK.desc' },
+                { code: '3LDK', labelKey: 'apartmentLayouts.layouts.3LDK.label', descKey: 'apartmentLayouts.layouts.3LDK.desc' },
+                { code: '4LDK', labelKey: 'apartmentLayouts.layouts.4LDK.label', descKey: 'apartmentLayouts.layouts.4LDK.desc' },
+                { code: '5K+', labelKey: 'apartmentLayouts.layouts.5KPlus.label', descKey: 'apartmentLayouts.layouts.5KPlus.desc' },
               ].map((item) => (
                 <Col xs={12} sm={8} lg={6} key={item.code}>
                   <Card 
@@ -3421,10 +3147,10 @@ const HomePage: React.FC = () => {
                   >
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
                       <Tag color="#1890ff" style={{ fontSize: isMobile ? 12 : 14, padding: isMobile ? '2px 8px' : '4px 10px', borderRadius: 8 }}>{item.code}</Tag>
-                      <Text type="secondary" style={{ fontSize: isMobile ? 10 : 12 }}>Japan Standard</Text>
+                      <Text type="secondary" style={{ fontSize: isMobile ? 10 : 12 }}>{t('apartmentLayouts.japanStandard')}</Text>
                     </div>
-                    <Title level={4} style={{ fontSize: isMobile ? '14px' : '16px', margin: '0 0 6px 0', color: '#111827' }}>{item.label}</Title>
-                    <Paragraph style={{ fontSize: isMobile ? '12px' : '13px', color: '#4b5563', margin: 0 }}>{item.desc}</Paragraph>
+                    <Title level={4} style={{ fontSize: isMobile ? '14px' : '16px', margin: '0 0 6px 0', color: '#111827' }}>{t(item.labelKey)}</Title>
+                    <Paragraph style={{ fontSize: isMobile ? '12px' : '13px', color: '#4b5563', margin: 0 }}>{t(item.descKey)}</Paragraph>
                   </Card>
                 </Col>
               ))}
@@ -3449,7 +3175,7 @@ const HomePage: React.FC = () => {
               fontWeight: 'bold',
               color: '#1f2937'
             }}>
-              Frequently Asked Questions
+              {t('faq.title')}
             </Title>
             <Paragraph style={{ 
               textAlign: 'center', 
@@ -3458,7 +3184,7 @@ const HomePage: React.FC = () => {
               maxWidth: '800px',
               margin: '0 auto 60px auto'
             }}>
-              Find answers to common questions about our services and rental process
+              {t('faq.subtitle')}
                   </Paragraph>
 
                   <div style={{ 
@@ -3484,7 +3210,7 @@ const HomePage: React.FC = () => {
                         fontSize: isMobile ? '16px' : '18px',
                         fontWeight: 'bold'
                       }}>
-                        How do I search for properties?
+                        {t('faq.questions.search.q')}
                       </span>
                     ),
                     children: (
@@ -3494,7 +3220,7 @@ const HomePage: React.FC = () => {
                         fontSize: isMobile ? '14px' : '16px',
                         lineHeight: 1.6
                       }}>
-                        You can search for properties using our advanced search filters on the homepage. Filter by location, price range, property type, number of bedrooms, and special features like pet-friendly or visa-friendly options. You can also use the map view to explore properties in specific neighborhoods.
+                        {t('faq.questions.search.a')}
                   </Paragraph>
                     )
                   },
@@ -3506,7 +3232,7 @@ const HomePage: React.FC = () => {
                         fontSize: isMobile ? '16px' : '18px',
                         fontWeight: 'bold'
                       }}>
-                        What documents do I need to rent an apartment?
+                        {t('faq.questions.documents.q')}
                       </span>
                     ),
                     children: (
@@ -3516,7 +3242,7 @@ const HomePage: React.FC = () => {
                         fontSize: isMobile ? '14px' : '16px',
                         lineHeight: 1.6
                       }}>
-                        Typically, you'll need a valid passport, visa or residence card, proof of income (employment certificate or bank statements), and sometimes a guarantor. For international residents, we offer properties that don't require a Japanese guarantor and provide support throughout the application process.
+                        {t('faq.questions.documents.a')}
                   </Paragraph>
                     )
                   },
@@ -3528,7 +3254,7 @@ const HomePage: React.FC = () => {
                         fontSize: isMobile ? '16px' : '18px',
                         fontWeight: 'bold'
                       }}>
-                        Are there any fees for using SeaHome Net?
+                        {t('faq.questions.fees.q')}
                       </span>
                     ),
                     children: (
@@ -3538,7 +3264,7 @@ const HomePage: React.FC = () => {
                         fontSize: isMobile ? '14px' : '16px',
                         lineHeight: 1.6
                       }}>
-                        Browsing and searching properties on SeaHome Net is completely free. We only charge a small service fee upon successful rental completion. All fees are transparent and clearly stated before you proceed with any application. There are no hidden costs or surprise charges.
+                        {t('faq.questions.fees.a')}
                       </Paragraph>
                     )
                   },
@@ -3550,7 +3276,7 @@ const HomePage: React.FC = () => {
                         fontSize: isMobile ? '16px' : '18px',
                         fontWeight: 'bold'
                       }}>
-                        Can I schedule property viewings?
+                        {t('faq.questions.viewings.q')}
                       </span>
                     ),
                     children: (
@@ -3560,7 +3286,7 @@ const HomePage: React.FC = () => {
                         fontSize: isMobile ? '14px' : '16px',
                         lineHeight: 1.6
                       }}>
-                        Yes! You can schedule property viewings directly through our platform. We offer both in-person and virtual tours. Our agents can accommodate flexible viewing times, including evenings and weekends. We also provide video calls for international clients who want to view properties remotely.
+                        {t('faq.questions.viewings.a')}
                       </Paragraph>
                     )
                   },
@@ -3572,7 +3298,7 @@ const HomePage: React.FC = () => {
                         fontSize: isMobile ? '16px' : '18px',
                         fontWeight: 'bold'
                       }}>
-                        Do you provide support in English?
+                        {t('faq.questions.support.q')}
                       </span>
                     ),
                     children: (
@@ -3582,32 +3308,10 @@ const HomePage: React.FC = () => {
                         fontSize: isMobile ? '14px' : '16px',
                         lineHeight: 1.6
                       }}>
-                        Absolutely! We have multilingual support available in English, Japanese, and several other languages. Our international team understands the unique challenges faced by foreign residents and can assist you throughout the entire rental process in your preferred language.
+                        {t('faq.questions.support.a')}
                       </Paragraph>
                     )
                   },
-                  {
-                    key: '6',
-                    label: (
-                      <span style={{ 
-                        color: '#1890ff', 
-                        fontSize: isMobile ? '16px' : '18px',
-                        fontWeight: 'bold'
-                      }}>
-                        How long does the rental application process take?
-                      </span>
-                    ),
-                    children: (
-                      <Paragraph style={{ 
-                        color: '#4b5563', 
-                        margin: 0,
-                        fontSize: isMobile ? '14px' : '16px',
-                        lineHeight: 1.6
-                      }}>
-                        The application process typically takes 3-7 business days from submission to approval. This includes document verification, background checks, and landlord approval. We keep you updated throughout the process and can expedite applications when needed for urgent situations.
-                      </Paragraph>
-                    )
-                  }
                 ]}
                 expandIconPosition="end"
               />

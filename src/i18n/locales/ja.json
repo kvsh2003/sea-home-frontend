@@ -12,6 +12,8 @@
   "requestPanel": {
     "title": "理想の住まいを見つける最良の方法",
     "subtitle": "ご希望をお聞かせください。あなたにぴったりの住まいをご提案いたします",
+    "submitButton": "リクエスト送信",
+    "loginToRequest": "ログインしてリクエスト",
     "rentBudget": "家賃予算",
     "initialCost": "初期費用",
     "residents": "入居者",
@@ -61,7 +63,6 @@
       "no": "いいえ、WhatsApp利用不可"
     },
     "submitRequest": "リクエストを送信",
-    "loginToRequest": "ログインしてリクエスト",
     "loginRequired": "リクエスト送信にはログインが必要です",
     "loginWarning": "物件リクエストを送信するにはログインしてください",
     "requestSuccess": "物件リクエストが送信されました！24時間以内にマッチする物件をご連絡いたします。",
@@ -106,6 +107,458 @@
     "furnishing": "家具",
       "petPolicy": "ペット可"
     }
+  },
+  "featuredProperties": {
+    "title": "おすすめ物件",
+    "subtitle": "期待されるすべての機能を備えた物件リストを作成します。",
+    "searchButton": "物件を検索",
+    "noProperties": "現在利用可能な物件はありません",
+    "browseAll": "すべての物件を見る",
+    "viewAll": "すべての物件を見る",
+    "loading": "物件を読み込み中...",
+    "month": "/月",
+    "searchStationPlaceholder": "駅を検索して近くのアパートを表示"
+  },
+  "furniture": {
+    "title": "プレミアム家具コレクション",
+    "subtitle": "日本のアパートとモダンな生活空間に最適な最新の高品質家具をご紹介します。",
+    "viewDetails": "詳細を見る",
+    "viewAll": "すべての家具を見る",
+    "loading": "家具を読み込み中...",
+    "new": "新着",
+    "featured": "おすすめ",
+    "bestSeller": "ベストセラー"
+  },
+  "services": {
+    "title": "私たちは人々が家を購入、賃貸、管理するのを支援します",
+    "subtitle": "オンラインで家を検索し、どこに住んでいても近所についての洞察を得て、最適な住宅ローンオプションを見つけます。",
+    "buy": {
+      "title": "家を購入",
+      "description": "近所の情報で新しい家を見つけましょう。近所の特徴を含む売り出し中のユニークな家を検索できます。",
+      "button": "家を閲覧",
+      "badge": "売り出し中"
+    },
+    "rent": {
+      "title": "アパートを賃貸または貸し出し",
+      "description": "私たちのネットワークでの賃貸はこれまでになく簡単です。私たちのサイトで、あなたのニーズに合う様々な賃貸物件と快適な場所を簡単に見つけることができます。",
+      "button": "賃貸物件を探す",
+      "badge": "賃貸中"
+    },
+    "manage": {
+      "title": "Seahome管理を依頼",
+      "description": "私たちのチームがリスティング、マーケティング、お問い合わせ、内見を一貫して処理します。最良の結果のために物件を管理しながら、専門的な戦略と透明なレポートを提供します。",
+      "button": "管理を依頼",
+      "badge": "売り出し中"
+    }
+  },
+  "agents": {
+    "title": "私たちの不動産エージェントをご紹介",
+    "subtitle": "営業エージェントに魅力的なプロフィールページを提供し、連絡先情報とリスティングを表示できます。",
+    "viewProfile": "プロフィールを見る",
+    "kurosawaShiiho": {
+      "name": "黒澤志保",
+      "title": "創設者兼CEO",
+      "company": "モダンハウス不動産",
+      "description": "高級物件を専門とし、業界でトップパフォーマーとして複数回認められています。",
+      "fullBio": "黒澤志保は、住宅・商業不動産販売で15年以上の経験を持つベテランの不動産専門家です。モダンハウス不動産の創設者兼CEOとして、何千もの家族が理想の家を見つけるのを支援してきました。黒澤は高級物件を専門とし、業界でトップパフォーマーとして複数回認められています。"
+    },
+    "sahanAbeysinghe": {
+      "name": "サハン・アベイシンヘ",
+      "title": "シニアエージェント",
+      "company": "カントリーハウス不動産",
+      "description": "初回住宅購入者が複雑な購入プロセスをナビゲートするのを支援することを専門としています。",
+      "fullBio": "サハン・アベイシンヘは、革新的なアプローチと市場動向の深い理解で不動産に新しい視点をもたらします。初回住宅購入者が複雑な購入プロセスをナビゲートするのを専門としています。サハンのクライアントへの献身と細部への注意は、地域で最も信頼できるエージェントの一人としての評判を築いています。"
+    },
+    "kimuraYasushi": {
+      "name": "木村康",
+      "title": "シニアエージェント",
+      "company": "オールアメリカン不動産",
+      "description": "家族を理想の家にマッチングすることに情熱を持つ、非常に優秀なシニアエージェントです。",
+      "fullBio": "木村康は、家族を理想の家にマッチングすることに情熱を持つ、非常に優秀なシニアエージェントです。市場分析と交渉の専門知識により、キャリアを通じてクライアントに数百万ドルを節約してきました。木村はパーソナライズされたサービスと最も複雑な取引でも簡単に処理する能力で知られています。"
+    },
+    "nakayamaYuuki": {
+      "name": "中山優希",
+      "title": "シニアエージェント",
+      "company": "モダンハウス不動産",
+      "description": "都市物件とダウンタウン生活を専門とする、ダイナミックで結果重視のエージェントです。",
+      "fullBio": "中山優希は、都市物件とダウンタウン生活を専門とする、ダイナミックで結果重視のエージェントです。都市の近所と市場動向の深い知識により、都市部での購入や売却を検討するクライアントにとって頼れるエージェントです。優希のバイリンガル能力と文化的意識により、多様なクライアントに対して特に効果的です。"
+    }
+  },
+  "blog": {
+    "title": "ブログとリソース",
+    "subtitle": "日本での生活に関する専門家の洞察、ガイド、ヒント",
+    "search": "記事を検索...",
+    "allCategories": "すべてのカテゴリ",
+    "featured": "おすすめ",
+    "readMore": "続きを読む",
+    "noPosts": "現在利用可能なブログ記事はありません",
+    "minRead": "分で読める",
+    "views": "閲覧数",
+    "likes": "いいね",
+    "comments": "コメント",
+    "categories": {
+      "rentalGuide": "賃貸ガイド",
+      "studentHousing": "学生向け住宅",
+      "investment": "投資",
+      "lifestyle": "ライフスタイル"
+    },
+    "posts": {
+      "by": "著者：",
+      "post1": {
+        "title": "不動産市場で学べるスキル",
+        "excerpt": "不動産市場で成功するために必要なスキルと知識について詳しく解説します。投資判断から交渉術まで、実践的なスキルを身につけましょう。",
+        "category": "ビジネス",
+        "author": "マイク・ムーア",
+        "date": "2025年1月12日"
+      },
+      "post2": {
+        "title": "不動産業界の真実を学ぶ",
+        "excerpt": "不動産業界の現状と将来性について、業界の専門家が詳しく解説します。成功するための秘訣と注意点をお伝えします。",
+        "category": "建設",
+        "author": "マイク・ムーア",
+        "date": "2025年2月18日"
+      },
+      "post3": {
+        "title": "ビジネス発展のための10のヒント",
+        "excerpt": "不動産ビジネスを成功に導くための実践的なヒントを10個紹介します。初心者から上級者まで役立つ情報をお届けします。",
+        "category": "不動産",
+        "author": "マイク・ムーア",
+        "date": "2025年3月5日"
+      },
+      "post4": {
+        "title": "ビジネス発展に関する14の誤解",
+        "excerpt": "不動産ビジネスでよくある誤解と真実について解説します。正しい知識を身につけて、成功への道を歩みましょう。",
+        "category": "不動産",
+        "author": "マイク・ムーア",
+        "date": "2025年4月22日"
+      }
+    }
+  },
+  "formOptions": {
+    "rentBudget": {
+      "below30000": "¥30,000未満",
+      "30000to40000": "¥30,000 - ¥40,000",
+      "40000to50000": "¥40,000 - ¥50,000",
+      "50000to60000": "¥50,000 - ¥60,000",
+      "60000to70000": "¥60,000 - ¥70,000",
+      "70000to80000": "¥70,000 - ¥80,000",
+      "80000to100000": "¥80,000 - ¥100,000",
+      "100000to120000": "¥100,000 - ¥120,000",
+      "120000to150000": "¥120,000 - ¥150,000",
+      "above150000": "¥150,000以上"
+    },
+    "initialCost": {
+      "below100000": "¥0 - ¥100,000",
+      "100000to150000": "¥100,000 - ¥150,000",
+      "150000to200000": "¥150,000 - ¥200,000",
+      "200000to250000": "¥200,000 - ¥250,000",
+      "250000to300000": "¥250,000 - ¥300,000",
+      "300000to400000": "¥300,000 - ¥400,000",
+      "400000to500000": "¥400,000 - ¥500,000",
+      "above500000": "¥500,000以上"
+    },
+    "residents": {
+      "alone": "一人",
+      "family": "家族と",
+      "friends": "友人と",
+      "couple": "カップル"
+    },
+    "layout": {
+      "studio": "スタジオ（1K）",
+      "oneBedroom": "1ベッドルーム（1DK/1LDK）",
+      "twoBedroom": "2ベッドルーム（2DK/2LDK）",
+      "threeBedroom": "3ベッドルーム（3DK/3LDK）",
+      "fourBedroom": "4+ベッドルーム（4DK+）",
+      "house": "一戸建て"
+    },
+    "japaneseLevel": {
+      "none": "日本語不可",
+      "basic": "基礎日本語",
+      "conversational": "日常会話レベル",
+      "fluent": "流暢な日本語",
+      "native": "ネイティブレベル"
+    },
+    "visaType": {
+      "tourist": "観光ビザ",
+      "student": "学生ビザ",
+      "work": "就労ビザ",
+      "spouse": "配偶者ビザ",
+      "permanent": "永住者",
+      "other": "その他"
+    },
+    "amenities": {
+      "essential": "基本設備",
+      "airConditioning": "エアコン",
+      "heating": "暖房",
+      "wifi": "WiFi",
+      "balcony": "バルコニー",
+      "elevator": "エレベーター",
+      "securitySystem": "セキュリティシステム",
+      "kitchenAppliances": "キッチン家電",
+      "refrigerator": "冷蔵庫",
+      "microwave": "電子レンジ",
+      "dishwasher": "食器洗い機",
+      "oven": "オーブン",
+      "washingMachine": "洗濯機",
+      "dryer": "乾燥機",
+      "luxuryFeatures": "高級設備",
+      "pool": "プール",
+      "gym": "ジム",
+      "sauna": "サウナ",
+      "garden": "庭",
+      "concierge": "コンシェルジュ",
+      "doorman": "ドアマン"
+    }
+  },
+  "placeholders": {
+    "selectNumberOfPersons": "人数を選択",
+    "enterYourName": "お名前を入力",
+    "searchByKeyword": "キーワードで検索...",
+    "selectLayout": "間取りを選択",
+    "selectJapaneseLevel": "日本語レベルを選択",
+    "selectVisaType": "ビザの種類を選択",
+    "selectPrefecture": "都道府県を選択",
+    "enterYourEmail": "メールアドレスを入力",
+    "enterYourPhoneNumber": "電話番号を入力",
+    "isWhatsAppAvailable": "この番号でWhatsAppは利用可能ですか？",
+    "additionalRequirements": "追加の要件や希望...",
+    "selectMovingIndate": "入居希望日を選択",
+    "selectMoveInDate": "入居希望日を選択",
+    "searchStationNearbyApartments": "近くのアパートを表示する駅を検索",
+    "propertyType": "物件タイプ",
+    "prefecture": "都道府県",
+    "cityWard": "市区町村",
+    "minPrice": "最低価格",
+    "maxPrice": "最高価格",
+    "minArea": "最小面積",
+    "maxArea": "最大面積",
+    "bedrooms": "寝室数",
+    "floorLevel": "階層",
+    "parking": "駐車場",
+    "furnishing": "家具",
+    "petPolicy": "ペット可",
+    "visaTypes": "ビザの種類",
+    "distanceToStation": "駅からの距離",
+    "buildingAge": "築年数",
+    "viewType": "眺望"
+  },
+  "units": {
+    "sqm": "㎡"
+  },
+  "header": {
+    "menu": {
+      "properties": "物件",
+      "furniture": "家具",
+      "findAgents": "エージェントを探す",
+      "blog": "ブログ"
+    },
+    "auth": {
+      "login": "ログイン",
+      "signup": "サインアップ",
+      "logout": "ログアウト",
+      "myDashboard": "マイダッシュボード",
+      "agentLogin": "エージェントログイン"
+    },
+    "authModal": {
+      "title": "SeaHome Netへようこそ",
+      "subtitle": "日本での理想の住まい探しの旅がここから始まります",
+      "signupTab": "サインアップ",
+      "loginTab": "ログイン",
+      "continueWithGoogle": "Googleで続行",
+      "continueWithLinkedIn": "LinkedInで続行",
+      "orSignupEmail": "またはメールでサインアップ",
+      "orLoginEmail": "またはメールでログイン",
+      "fullName": "フルネーム",
+      "email": "メールアドレス",
+      "password": "パスワード",
+      "confirmPassword": "パスワード確認",
+      "agreement": "{terms}と{privacy}に同意します",
+      "terms": "利用規約",
+      "privacy": "プライバシーポリシー",
+      "createAccount": "アカウント作成",
+      "forgotPassword": "パスワードを忘れましたか？",
+      "termsFooter": "続行することで、{terms}と{privacy}に同意したことになります",
+      "termsOfService": "利用規約",
+      "privacyPolicy": "プライバシーポリシー",
+      "enterFullName": "フルネームを入力してください",
+      "enterEmail": "メールアドレスを入力してください",
+      "validEmail": "有効なメールアドレスを入力してください",
+      "enterPassword": "パスワードを入力してください",
+      "passwordMinLength": "パスワードは6文字以上である必要があります",
+      "confirmPasswordRequired": "パスワードを確認してください",
+      "passwordsNotMatch": "パスワードが一致しません",
+      "mustAgree": "利用規約とプライバシーポリシーに同意する必要があります",
+      "fullNamePlaceholder": "フルネームを入力",
+      "emailPlaceholder": "メールアドレスを入力",
+      "passwordPlaceholder": "パスワードを作成",
+      "confirmPasswordPlaceholder": "パスワードを確認",
+      "loginEmailPlaceholder": "メールアドレスを入力",
+      "loginPasswordPlaceholder": "パスワードを入力"
+    },
+    "messages": {
+      "loginSuccess": "ログインに成功しました！おかえりなさい！",
+      "loginError": "メールアドレスまたはパスワードが無効です。認証情報を確認するか、まずサインアップしてください。",
+      "logoutSuccess": "ログアウトに成功しました！",
+      "signupError": "このメールアドレスのユーザーは既に存在します。代わりにログインを試してください。",
+      "emailVerified": "メールが確認されました。ログインできます。",
+      "linkCopied": "リンクがクリップボードにコピーされました！",
+      "googleSignup": "Googleサインアップ機能はここに実装されます",
+      "linkedinSignup": "LinkedInサインアップ機能はここに実装されます"
+    },
+    "notifications": {
+      "title": "すべての通知",
+      "refresh": "更新",
+      "markAllRead": "すべて既読にする",
+      "loading": "通知を読み込み中...",
+      "noNotifications": "通知はありません",
+      "allMarkedRead": "すべての通知が既読としてマークされました",
+      "markError": "すべての通知を既読にするのに失敗しました",
+      "viewMessage": "メッセージを見る",
+      "viewRequest": "リクエストを見る",
+      "showing": "すべての{count}件の通知を表示中",
+      "moreNotifications": "+{count}件の追加通知"
+    },
+    "userMenu": {
+      "dashboard": "ダッシュボード",
+      "userManagement": "ユーザー管理",
+      "supportAgent": "サポートエージェント",
+      "analyticsFinancial": "分析・財務",
+      "apartmentInquiries": "アパート問い合わせ",
+      "agentManagement": "エージェント管理",
+      "settings": "設定",
+      "logout": "ログアウト",
+      "adminPanel": "管理パネル",
+      "adminPanelDesc": "管理機能にアクセス",
+      "newsBlog": "ニュース・ブログ",
+      "marketing": "マーケティング",
+      "listProperty": "物件を掲載"
+    },
+    "social": {
+      "shareText": "SeaHome Netで日本での理想の住まいを見つけましょう"
+    }
+  },
+  "testimonials": {
+    "title": "お客様の声",
+    "subtitle": "SeaHome Netをご利用いただいたお客様からの感想",
+    "noTestimonials": "現在利用可能なお客様の声はありません"
+  },
+  "apartmentLayouts": {
+    "title": "日本のアパートの間取りを学ぶ",
+    "subtitle": "日本の物件リストでは、1R、1K、1DK、1LDKなどの短いコードを使用して、部屋の数とキッチン/リビングエリアを説明します。簡単なガイドをご覧ください。",
+    "japanStandard": "日本標準",
+    "layouts": {
+      "1R": {
+        "label": "スタジオ（1部屋）",
+        "desc": "キッチンネットまたはコンパクトなキッチンエリアがある単一の部屋。別のキッチンルームはありません。"
+      },
+      "1K": {
+        "label": "1部屋 + キッチン",
+        "desc": "1つのメインルームと別の小さなキッチンルーム。"
+      },
+      "1DK": {
+        "label": "1部屋 + ダイニングキッチン",
+        "desc": "1つの部屋とテーブルを置ける大きさのダイニングキッチンスペース。"
+      },
+      "1LDK": {
+        "label": "1部屋 + リビングダイニングキッチン",
+        "desc": "1つの寝室とリビング/ダイニング/キッチンが一体となったエリア。"
+      },
+      "2K": {
+        "label": "2部屋 + キッチン",
+        "desc": "2つの部屋と別の小さなキッチンルーム。"
+      },
+      "2DK": {
+        "label": "2部屋 + ダイニングキッチン",
+        "desc": "2つの部屋とダイニングキッチンスペース。"
+      },
+      "2LDK": {
+        "label": "2部屋 + リビングダイニングキッチン",
+        "desc": "2つの寝室とリビング/ダイニング/キッチンエリア。"
+      },
+      "3K": {
+        "label": "3部屋 + キッチン",
+        "desc": "3つの部屋と別の小さなキッチンルーム。"
+      },
+      "3DK": {
+        "label": "3部屋 + ダイニングキッチン",
+        "desc": "3つの部屋とダイニングキッチンスペース。"
+      },
+      "3LDK": {
+        "label": "3部屋 + リビングダイニングキッチン",
+        "desc": "3つの寝室とリビング/ダイニング/キッチンエリア。"
+      },
+      "4LDK": {
+        "label": "4部屋 + リビングダイニングキッチン",
+        "desc": "4つの寝室とリビング/ダイニング/キッチンエリア。"
+      },
+      "5KPlus": {
+        "label": "5部屋以上 + キッチン",
+        "desc": "より大きな住宅。K/DK/LDKは様々。主に家族向け。"
+      }
+    }
+  },
+  "faq": {
+    "title": "よくある質問",
+    "subtitle": "サービスと賃貸プロセスに関するよくある質問への回答",
+    "questions": {
+      "search": {
+        "q": "物件の検索方法は？",
+        "a": "ホームページの高度な検索フィルターを使用して物件を検索できます。場所、価格帯、物件タイプ、寝室の数、ペット可やビザ対応などの特別な機能でフィルタリングできます。また、マップビューを使用して特定の地域の物件を探索することもできます。"
+      },
+      "documents": {
+        "q": "アパートを借りるために必要な書類は？",
+        "a": "通常、有効なパスポート、ビザまたは在留カード、収入証明（雇用証明書または銀行取引明細書）、場合によっては保証人が必要です。外国人居住者向けには、日本人保証人を必要としない物件を提供し、申請プロセス全体をサポートします。"
+      },
+      "fees": {
+        "q": "SeaHome Netの利用料金は？",
+        "a": "SeaHome Netでの物件の閲覧と検索は完全に無料です。賃貸契約が成功した場合にのみ、少額のサービス料金を請求します。すべての料金は透明で、申請を進める前に明確に記載されます。隠れた費用や予期しない請求はありません。"
+      },
+      "viewings": {
+        "q": "物件の内見をスケジュールできますか？",
+        "a": "はい！プラットフォームから直接物件の内見をスケジュールできます。対面とバーチャルの両方のツアーを提供しています。エージェントは夜間や週末を含む柔軟な内見時間に対応し、リモートで物件を見たい国際的なクライアントにはビデオ通話も提供します。"
+      },
+      "support": {
+        "q": "英語でのサポートはありますか？",
+        "a": "もちろんです！英語、日本語、その他複数の言語での多言語サポートを提供しています。国際チームは外国人居住者が直面する独特の課題を理解し、お好みの言語で賃貸プロセス全体をサポートします。"
+      }
+    }
+  },
+  "cta": {
+    "title": "理想の住まいを見つける準備はできていますか？",
+    "subtitle": "SeaHome Netで理想の住まいを見つけた何千人もの満足したお客様に参加してください。",
+    "browseButton": "物件を閲覧",
+    "contactButton": "お問い合わせ"
+  },
+  "footer": {
+    "companyName": "SeaHome Net",
+    "companyDescription": "日本で理想の住まいを見つけるための信頼できるパートナー。外国人の方が日本の不動産市場をナビゲートするお手伝いを専門としています。",
+    "quickLinks": "クイックリンク",
+    "home": "ホーム",
+    "properties": "物件",
+    "findAgent": "エージェント検索",
+    "furniture": "家具",
+    "blog": "ブログ",
+    "services": "サービス",
+    "apartmentRentals": "アパート賃貸",
+    "studentHousing": "学生向け住宅",
+    "furnitureRental": "家具レンタル",
+    "realEstateConsultation": "不動産コンサルティング",
+    "legalSupport": "法的サポート",
+    "contactUs": "お問い合わせ",
+    "copyright": "© 2024 SeaHome Net. All rights reserved.",
+    "privacyPolicy": "プライバシーポリシー",
+    "termsOfService": "利用規約",
+    "contact": "お問い合わせ",
+    "contactInfo": "お問い合わせ情報",
+    "phoneNumber": "電話番号",
+    "emailAddress": "メールアドレス",
+    "officeAddress": "オフィス住所",
+    "officeAddressText": "〒237-0064 神奈川県横須賀市追浜町2丁目6番地",
+    "followUs": "フォローしてください",
+    "madeWithLove": "日本で❤️と共に作られました",
+    "newsletterTitle": "ニュースレターに登録",
+    "emailPlaceholder": "メールアドレスを入力",
+    "subscribeButton": "登録"
   }
 }
 

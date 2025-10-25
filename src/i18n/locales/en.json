@@ -12,6 +12,8 @@
   "requestPanel": {
     "title": "The Best Way To Find Your Home",
     "subtitle": "Tell us your preferences and we'll find the perfect accommodation for you",
+    "submitButton": "Submit Request",
+    "loginToRequest": "Login to Request",
     "rentBudget": "Rent Budget",
     "initialCost": "Initial Cost",
     "residents": "Residents",
@@ -126,26 +128,72 @@
       "spouse": "Spouse Visa",
       "permanent": "Permanent Resident",
       "other": "Other"
+    },
+    "amenities": {
+      "essential": "Essential Amenities",
+      "airConditioning": "Air Conditioning",
+      "heating": "Heating",
+      "wifi": "WiFi",
+      "balcony": "Balcony",
+      "elevator": "Elevator",
+      "securitySystem": "Security System",
+      "kitchenAppliances": "Kitchen Appliances",
+      "refrigerator": "Refrigerator",
+      "microwave": "Microwave",
+      "dishwasher": "Dishwasher",
+      "oven": "Oven",
+      "washingMachine": "Washing Machine",
+      "dryer": "Dryer",
+      "luxuryFeatures": "Luxury Features",
+      "pool": "Pool",
+      "gym": "Gym",
+      "sauna": "Sauna",
+      "garden": "Garden",
+      "concierge": "Concierge",
+      "doorman": "Doorman"
     }
   },
   "placeholders": {
     "selectNumberOfPersons": "Select number of persons",
-    "enterYourName": "Enter your name",
-    "searchByKeyword": "Search by keyword...",
+    "doYouHaveChildrenUnder10": "Do you have children under 10?",
+    "selectMoveInDate": "Select move-in date",
     "selectLayout": "Select layout",
     "selectJapaneseLevel": "Select Japanese level",
     "selectVisaType": "Select visa type",
     "selectPrefecture": "Select prefecture",
+    "selectCityOrWard": "Select city/ward",
+    "typeNearestStation": "Type nearest station name",
+    "enterYourName": "Enter your name",
     "enterYourEmail": "Enter your email",
+    "additionalRequirements": "Any additional requirements or preferences...",
     "enterYourPhoneNumber": "Enter your phone number",
     "isWhatsAppAvailable": "Is WhatsApp available for this number?",
-    "additionalRequirements": "Any additional requirements or preferences...",
     "selectMovingIndate": "Select move-in date",
-    "selectMoveInDate": "Select move-in date"
+    "searchStationAutoFill": "Search station (prefecture, city, station auto-fill)",
+    "selectResultToAutoFill": "Select result to auto-fill",
+    "searchStationNearbyApartments": "Search station to show nearby apartments",
+    "searchByKeyword": "Search by keyword...",
+    "propertyType": "Property type",
+    "prefecture": "Prefecture",
+    "cityWard": "City/Ward",
+    "minPrice": "Minimum price",
+    "maxPrice": "Maximum price",
+    "minArea": "Minimum area (sqm)",
+    "maxArea": "Maximum area (sqm)",
+    "bedrooms": "Bedrooms",
+    "floorLevel": "Floor level",
+    "parking": "Parking",
+    "furnishing": "Furnishing",
+    "petPolicy": "Pet policy",
+    "visaTypes": "Visa types",
+    "distanceToStation": "Distance to station",
+    "buildingAge": "Building age",
+    "viewType": "View type"
   },
   "featuredProperties": {
     "title": "Our Featured Properties",
     "subtitle": "Create property listings with all the features you'd expect.",
+    "searchButton": "Search Properties",
     "noProperties": "No properties available at the moment",
     "browseAll": "Browse All Properties",
     "viewAll": "View All Properties",
@@ -188,7 +236,35 @@
   "agents": {
     "title": "Meet Our Real Estate Agents",
     "subtitle": "Provide your sales agents with attractive profile pages where they can display their contact info and listings.",
-    "viewProfile": "View Profile"
+    "viewProfile": "View Profile",
+    "kurosawaShiiho": {
+      "name": "Kurosawa Shiiho",
+      "title": "Founder & CEO",
+      "company": "Modern House Real Estate",
+      "description": "Specializes in luxury properties and has been recognized as a top performer in the industry multiple times.",
+      "fullBio": "Kurosawa Shiiho is a seasoned real estate professional with over 15 years of experience in residential and commercial property sales. As the Founder & CEO of Modern House Real Estate, he has helped thousands of families find their dream homes. Kurosawa specializes in luxury properties and has been recognized as a top performer in the industry multiple times."
+    },
+    "sahanAbeysinghe": {
+      "name": "Sahan Abeysinghe",
+      "title": "Senior Agent",
+      "company": "Country House Real Estate",
+      "description": "Specializes in helping first-time homebuyers navigate the complex process of purchasing their first property.",
+      "fullBio": "Sahan Abeysinghe brings a fresh perspective to real estate with his innovative approach and deep understanding of market trends. He specializes in helping first-time homebuyers navigate the complex process of purchasing their first property. Sahan's dedication to his clients and attention to detail has earned him a reputation as one of the most reliable agents in the area."
+    },
+    "kimuraYasushi": {
+      "name": "Kimura Yasushi",
+      "title": "Senior Agent",
+      "company": "All American Real Estate",
+      "description": "Highly accomplished senior agent with a passion for matching families with their perfect homes.",
+      "fullBio": "Kimura Yasushi is a highly accomplished senior agent with a passion for matching families with their perfect homes. His expertise in market analysis and negotiation has saved his clients millions of dollars over his career. Kimura is known for his personalized service and ability to handle even the most complex transactions with ease."
+    },
+    "nakayamaYuuki": {
+      "name": "Yuuki Nakayama",
+      "title": "Senior Agent",
+      "company": "Modern House Real Estate",
+      "description": "Dynamic and results-driven agent who specializes in urban properties and downtown living.",
+      "fullBio": "Yuuki Nakayama is a dynamic and results-driven agent who specializes in urban properties and downtown living. Her deep knowledge of city neighborhoods and market dynamics makes her the go-to agent for clients looking to buy or sell in metropolitan areas. Yuuki's bilingual capabilities and cultural awareness make her particularly effective with diverse clientele."
+    }
   },
   "blog": {
     "title": "Blog & Resources",
@@ -197,6 +273,7 @@
     "allCategories": "All Categories",
     "featured": "Featured",
     "readMore": "Read More",
+    "noPosts": "No blog posts available at the moment",
     "minRead": "min read",
     "views": "views",
     "likes": "likes",
@@ -206,11 +283,43 @@
       "studentHousing": "Student Housing",
       "investment": "Investment",
       "lifestyle": "Lifestyle"
+    },
+    "posts": {
+      "by": "by",
+      "post1": {
+        "title": "Skills That You Can Learn In The Real Estate Market",
+        "excerpt": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Duis mollis et sem sed sollicitudin. Donec...",
+        "category": "Business",
+        "author": "Mike Moore",
+        "date": "January 12, 2025"
+      },
+      "post2": {
+        "title": "Learn The Truth About Real Estate Industry",
+        "excerpt": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Duis mollis et sem sed sollicitudin. Donec...",
+        "category": "Construction",
+        "author": "Mike Moore",
+        "date": "February 18, 2025"
+      },
+      "post3": {
+        "title": "10 Quick Tips About Business Development",
+        "excerpt": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Duis mollis et sem sed sollicitudin. Donec...",
+        "category": "Real Estate",
+        "author": "Mike Moore",
+        "date": "March 5, 2025"
+      },
+      "post4": {
+        "title": "14 Common Misconceptions About Business Development",
+        "excerpt": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Duis mollis et sem sed sollicitudin. Donec...",
+        "category": "Real Estate",
+        "author": "Mike Moore",
+        "date": "April 22, 2025"
+      }
     }
   },
   "testimonials": {
     "title": "Testimonials",
-    "subtitle": "Lorem ipsum dolor sit amet, consectetur adipisicing elit",
+    "subtitle": "What our clients say about their experience with SeaHome Net",
+    "noTestimonials": "No testimonials available at the moment",
     "testimonial1": {
       "text": "SeaHome Net found us a beautiful apartment in Tokyo within days. The team handled everything in English and made the move stress‑free.",
       "name": "Daniel Park",
@@ -230,7 +339,57 @@
   "apartmentLayouts": {
     "title": "Learn Apartment Layouts in Japan",
     "subtitle": "Japanese listings use short codes like 1R, 1K, 1DK, and 1LDK to describe the number of rooms and the kitchen/living area. Here's a quick guide.",
-    "japanStandard": "Japan Standard"
+    "japanStandard": "Japan Standard",
+    "layouts": {
+      "1R": {
+        "label": "Studio (1 Room)",
+        "desc": "Single room with kitchenette or compact kitchen area; no separate kitchen room."
+      },
+      "1K": {
+        "label": "1 Room + Kitchen",
+        "desc": "One main room plus a separate small kitchen room."
+      },
+      "1DK": {
+        "label": "1 Room + Dining Kitchen",
+        "desc": "One room plus a dining-kitchen space big enough for a table."
+      },
+      "1LDK": {
+        "label": "1 Room + Living Dining Kitchen",
+        "desc": "One bedroom plus a combined living/dining/kitchen area."
+      },
+      "2K": {
+        "label": "2 Rooms + Kitchen",
+        "desc": "Two rooms plus a separate small kitchen room."
+      },
+      "2DK": {
+        "label": "2 Rooms + Dining Kitchen",
+        "desc": "Two rooms plus a dining-kitchen space."
+      },
+      "2LDK": {
+        "label": "2 Rooms + Living Dining Kitchen",
+        "desc": "Two bedrooms plus a living/dining/kitchen area."
+      },
+      "3K": {
+        "label": "3 Rooms + Kitchen",
+        "desc": "Three rooms plus a separate small kitchen room."
+      },
+      "3DK": {
+        "label": "3 Rooms + Dining Kitchen",
+        "desc": "Three rooms plus a dining-kitchen space."
+      },
+      "3LDK": {
+        "label": "3 Rooms + Living Dining Kitchen",
+        "desc": "Three bedrooms plus a living/dining/kitchen area."
+      },
+      "4LDK": {
+        "label": "4 Rooms + Living Dining Kitchen",
+        "desc": "Four bedrooms plus a living/dining/kitchen area."
+      },
+      "5KPlus": {
+        "label": "5+ Rooms + Kitchen",
+        "desc": "Larger homes; K/DK/LDK varies. Often for families."
+      }
+    }
   },
   "faq": {
     "title": "Frequently Asked Questions",
@@ -255,10 +414,6 @@
       "support": {
         "q": "Do you provide support in English?",
         "a": "Absolutely! We have multilingual support available in English, Japanese, and several other languages. Our international team understands the unique challenges faced by foreign residents and can assist you throughout the entire rental process in your preferred language."
-      },
-      "timeline": {
-        "q": "How long does the rental application process take?",
-        "a": "The application process typically takes 3-7 business days from submission to approval. This includes document verification, background checks, and landlord approval. We keep you updated throughout the process and can expedite applications when needed for urgent situations."
       }
     }
   },
@@ -287,7 +442,17 @@
     "copyright": "© 2024 SeaHome Net. All rights reserved.",
     "privacyPolicy": "Privacy Policy",
     "termsOfService": "Terms of Service",
-    "contact": "Contact"
+    "contact": "Contact",
+    "contactInfo": "Contact Information",
+    "phoneNumber": "Phone Number",
+    "emailAddress": "Email Address",
+    "officeAddress": "Office Address",
+    "officeAddressText": "2 Chome-6 Oppamacho, Yokosuka, Kanagawa 237-0064",
+    "followUs": "Follow Us",
+    "madeWithLove": "Made with ❤️ in Japan",
+    "newsletterTitle": "Subscribe to Newsletter",
+    "emailPlaceholder": "Enter your email",
+    "subscribeButton": "Subscribe"
   },
   "modal": {
     "contactUs": "Contact Us",
@@ -2176,39 +2341,9 @@
       "noPropertyRequestsYet": "No Property Requests Yet",
       "startPropertySearch": "Start your property search by submitting a request from the homepage.",
       "submitNewRequest": "Submit New Request"
-    },
-    "placeholders": {
-      "selectNumberOfPersons": "Select number of persons",
-      "doYouHaveChildrenUnder10": "Do you have children under 10?",
-      "selectMoveInDate": "Select move-in date",
-      "selectLayout": "Select layout",
-      "selectJapaneseLevel": "Select Japanese level",
-      "selectVisaType": "Select visa type",
-      "selectPrefecture": "Select prefecture",
-      "selectCityOrWard": "Select city/ward",
-      "typeNearestStation": "Type nearest station name",
-      "enterYourName": "Enter your name",
-      "enterYourEmail": "Enter your email",
-      "additionalRequirements": "Additional requirements or preferences...",
-      "enterYourPhoneNumber": "Enter your phone number",
-      "isWhatsAppAvailable": "Is WhatsApp available on this number?",
-      "selectMovingIndate": "Select move-in date",
-      "searchStationAutoFill": "Search station (prefecture, city, station auto-fill)",
-      "selectResultToAutoFill": "Select result to auto-fill",
-      "searchStationNearbyApartments": "Search station to show nearby apartments",
-      "searchByKeyword": "Search by keyword...",
-      "propertyType": "Property type",
-      "prefecture": "Prefecture",
-      "cityWard": "City/Ward",
-      "minPrice": "Minimum price",
-      "maxPrice": "Maximum price",
-      "minArea": "Minimum area (sqm)",
-      "maxArea": "Maximum area (sqm)",
-      "bedrooms": "Bedrooms",
-      "floorLevel": "Floor level",
-      "parking": "Parking",
-      "furnishing": "Furnishing",
-      "petPolicy": "Pet policy"
     }
+  },
+  "units": {
+    "sqm": "sq m"
   }
 }
