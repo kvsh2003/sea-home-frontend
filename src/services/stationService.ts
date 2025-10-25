@@ -302,8 +302,15 @@ export async function fetchStationsForCity(prefecture: string, cityOrWard: strin
       .map(name => name.trim());
 
     // Apply translation mapping for English language
+    console.log(`🌐 Station service language: ${language}`);
+    console.log(`🌐 Will translate to English: ${language === 'en'}`);
+    
     const translatedStations = language === 'en' 
-      ? stationNames.map(name => stationTranslations[name] || name)
+      ? stationNames.map(name => {
+          const translated = stationTranslations[name] || name;
+          console.log(`🔄 Translating: "${name}" → "${translated}"`);
+          return translated;
+        })
       : stationNames;
 
     // Remove duplicates and sort

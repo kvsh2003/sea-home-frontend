@@ -1798,6 +1798,9 @@ const HomePage: React.FC = () => {
                               setStationsLoading(true);
                               console.log('🚉 Fetching stations for:', searchFilters.prefecture, value);
                               const currentLanguage = i18n.language || 'en';
+                              console.log('🌐 Current language detected:', currentLanguage);
+                              console.log('🌐 i18n.language:', i18n.language);
+                              console.log('🌐 localStorage i18nextLng:', localStorage.getItem('i18nextLng'));
                               const stations = await stationService.fetchStationsForCity(searchFilters.prefecture || '', value, currentLanguage);
                               console.log('🚉 Stations found:', stations);
                               setCityStations(stations);
@@ -1858,13 +1861,22 @@ const HomePage: React.FC = () => {
                           </div>
                           <Select
                             placeholder={(() => {
-                              console.log('🔍 Testing translation keys:');
-                              console.log('🔍 placeholders.selectStationInCity:', t('placeholders.selectStationInCity'));
-                              console.log('🔍 placeholders.selectedCity:', t('placeholders.selectedCity'));
-                              console.log('🔍 Current language:', i18n.language);
-                              const placeholder = t('placeholders.selectStationInCity', { city: searchFilters.city || t('placeholders.selectedCity') });
-                              console.log('🏷️ Station placeholder translation:', placeholder);
-                              return placeholder;
+                              // Try different translation key paths
+                              const placeholder1 = t('placeholders.selectStationInCity', { city: searchFilters.city || t('placeholders.selectedCity') });
+                              const placeholder2 = t('placeholders.selectStationInCity', { city: searchFilters.city || '選択された市区町村' });
+                              const placeholder3 = searchFilters.city ? `${searchFilters.city}の駅を選択` : '駅を選択';
+                              
+                              console.log('🔍 Placeholder 1 (with interpolation):', placeholder1);
+                              console.log('🔍 Placeholder 2 (hardcoded fallback):', placeholder2);
+                              console.log('🔍 Placeholder 3 (direct Japanese):', placeholder3);
+                              
+                              // Use language-aware placeholder
+                              const isJapanese = i18n.language === 'ja' || i18n.language?.startsWith('ja');
+                              if (isJapanese) {
+                                return placeholder3; // Japanese placeholder
+                              } else {
+                                return searchFilters.city ? `Select station in ${searchFilters.city}` : 'Select station';
+                              }
                             })()}
                             style={{ 
                               width: '100%',
