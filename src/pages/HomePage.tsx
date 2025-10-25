@@ -1806,13 +1806,17 @@ const HomePage: React.FC = () => {
                           >
                             {(() => {
                               // Get cities from Japanese translations only - NO hardcoded fallback
-                              const prefectureCities = t(`formOptions.cities.${searchFilters.prefecture}`, { returnObjects: true });
+                              const translationKey = `formOptions.cities.${searchFilters.prefecture}`;
+                              console.log('🔍 Translation key:', translationKey);
+                              const prefectureCities = t(translationKey, { returnObjects: true });
+                              console.log('🏙️ Prefecture cities:', prefectureCities);
                               if (typeof prefectureCities === 'object' && prefectureCities !== null) {
                                 return Object.entries(prefectureCities).map(([cityKey, japaneseName]) => (
                                   <Option key={cityKey} value={cityKey}>{japaneseName}</Option>
                                 ));
                               }
                               // If no translations found, show empty dropdown
+                              console.log('❌ No cities found for prefecture:', searchFilters.prefecture);
                               return [];
                             })()}
                           </Select>
@@ -2287,13 +2291,17 @@ const HomePage: React.FC = () => {
                     >
                       {(() => {
                         // Get cities from Japanese translations only - NO hardcoded fallback
-                        const prefectureCities = t(`formOptions.cities.${featuredPrefecture}`, { returnObjects: true });
+                        const translationKey = `formOptions.cities.${featuredPrefecture}`;
+                        console.log('🔍 Featured Properties Translation key:', translationKey);
+                        const prefectureCities = t(translationKey, { returnObjects: true });
+                        console.log('🏙️ Featured Properties Prefecture cities:', prefectureCities);
                         if (typeof prefectureCities === 'object' && prefectureCities !== null) {
                           return Object.entries(prefectureCities).map(([cityKey, japaneseName]) => (
                             <Option key={cityKey} value={cityKey}>{japaneseName}</Option>
                           ));
                         }
                         // If no translations found, show empty dropdown
+                        console.log('❌ Featured Properties No cities found for prefecture:', featuredPrefecture);
                         return [];
                       })()}
                   </Select>
