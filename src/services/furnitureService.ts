@@ -278,6 +278,13 @@ export const furnitureAdminService = {
     const api = createAxiosInstance(); // Use admin token
     const response = await api.put(`/furniture/admin/${furnitureId}/status`, updates);
     return response.data;
+  },
+
+  // Delete furniture (admin only)
+  deleteFurniture: async (furnitureId: string) => {
+    const api = createAxiosInstance(); // Use admin token
+    const response = await api.delete(`/furniture/admin/${furnitureId}`);
+    return response.data;
   }
 };
 

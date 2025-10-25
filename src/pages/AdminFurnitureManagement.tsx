@@ -39,7 +39,7 @@ import {
   FilterOutlined,
   ReloadOutlined
 } from '@ant-design/icons';
-import { furnitureService, Furniture } from '../services/furnitureService';
+import { furnitureService, furnitureAdminService, Furniture } from '../services/furnitureService';
 
 const { Title, Text } = Typography;
 const { Option } = Select;
@@ -111,7 +111,7 @@ const AdminFurnitureManagement: React.FC = () => {
 
   const handleDelete = async (id: string) => {
     try {
-      const response = await furnitureService.deleteFurniture(id);
+      const response = await furnitureAdminService.deleteFurniture(id);
       if (response.success) {
         message.success('Furniture deleted successfully');
         loadFurniture();
