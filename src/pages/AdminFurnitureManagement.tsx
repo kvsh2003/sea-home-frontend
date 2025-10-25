@@ -22,7 +22,8 @@ import {
   Modal,
   Form,
   InputNumber,
-  Switch
+  Switch,
+  App
 } from 'antd';
 import { 
   ShoppingOutlined, 
@@ -47,6 +48,7 @@ const { Search } = Input;
 
 const AdminFurnitureManagement: React.FC = () => {
   const { t } = useTranslation();
+  const { message } = App.useApp();
   const [furniture, setFurniture] = useState<Furniture[]>([]);
   const [loading, setLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -122,7 +124,8 @@ const AdminFurnitureManagement: React.FC = () => {
       
       console.log('🗑️ User is authenticated, proceeding with delete');
       
-      const response = await furnitureAdminService.deleteFurniture(id);
+      // Use regular furniture service instead of admin service
+      const response = await furnitureService.deleteFurniture(id);
       console.log('🗑️ Delete response:', response);
       
       if (response && response.success) {
@@ -142,7 +145,7 @@ const AdminFurnitureManagement: React.FC = () => {
         const errorMessage = error.response.data?.message || error.response.data?.error;
         
         if (status === 401) {
-          message.error('You are not authorized to delete furniture');
+          message.error('You are not authorized to delete furniture. Please check your admin permissions.');
         } else if (status === 403) {
           message.error('You do not have permission to delete furniture');
         } else if (status === 404) {
@@ -328,7 +331,8 @@ const AdminFurnitureManagement: React.FC = () => {
   ];
 
   return (
-    <div style={{ padding: '24px', background: '#f5f5f5', minHeight: '100vh' }}>
+    <App>
+      <div style={{ padding: '24px', background: '#f5f5f5', minHeight: '100vh' }}>
       <div style={{ 
         maxWidth: '1400px', 
         margin: '0 auto',
@@ -584,6 +588,7 @@ const AdminFurnitureManagement: React.FC = () => {
         </Modal>
       </div>
     </div>
+    </App>
   );
 };
 
