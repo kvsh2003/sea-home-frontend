@@ -2285,9 +2285,17 @@ const HomePage: React.FC = () => {
                       value={featuredCity}
                       onChange={(value) => setFeaturedCity(value)}
                     >
-                      {(prefectureToCities[featuredPrefecture as string] || []).map((c) => (
-                        <Option key={c.toLowerCase()} value={c.toLowerCase()}>{c}</Option>
-                      ))}
+                      {(() => {
+                        // Get cities from Japanese translations only - NO hardcoded fallback
+                        const prefectureCities = t(`formOptions.cities.${featuredPrefecture}`, { returnObjects: true });
+                        if (typeof prefectureCities === 'object' && prefectureCities !== null) {
+                          return Object.entries(prefectureCities).map(([cityKey, japaneseName]) => (
+                            <Option key={cityKey} value={cityKey}>{japaneseName}</Option>
+                          ));
+                        }
+                        // If no translations found, show empty dropdown
+                        return [];
+                      })()}
                   </Select>
                 </Col>
                 )}
