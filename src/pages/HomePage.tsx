@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import i18n from 'i18next';
 import FooterComponent from '../components/Footer';
 import { 
   Typography, 
@@ -1807,8 +1808,12 @@ const HomePage: React.FC = () => {
                               // Get cities from Japanese translations only - NO hardcoded fallback
                               const translationKey = `formOptions.cities.${searchFilters.prefecture}`;
                               console.log('🔍 Translation key:', translationKey);
+                              console.log('🔍 Current language:', i18n.language);
                               const prefectureCities = t(translationKey, { returnObjects: true });
                               console.log('🏙️ Prefecture cities:', prefectureCities);
+                              console.log('🏙️ Type of prefectureCities:', typeof prefectureCities);
+                              console.log('🏙️ Is object:', typeof prefectureCities === 'object');
+                              console.log('🏙️ Is null:', prefectureCities === null);
                               if (typeof prefectureCities === 'object' && prefectureCities !== null) {
                                 return Object.entries(prefectureCities).map(([cityKey, japaneseName]) => (
                                   <Option key={cityKey} value={cityKey}>{japaneseName}</Option>
@@ -2274,8 +2279,12 @@ const HomePage: React.FC = () => {
                         // Get cities from Japanese translations only - NO hardcoded fallback
                         const translationKey = `formOptions.cities.${featuredPrefecture}`;
                         console.log('🔍 Featured Properties Translation key:', translationKey);
+                        console.log('🔍 Featured Properties Current language:', i18n.language);
                         const prefectureCities = t(translationKey, { returnObjects: true });
                         console.log('🏙️ Featured Properties Prefecture cities:', prefectureCities);
+                        console.log('🏙️ Featured Properties Type of prefectureCities:', typeof prefectureCities);
+                        console.log('🏙️ Featured Properties Is object:', typeof prefectureCities === 'object');
+                        console.log('🏙️ Featured Properties Is null:', prefectureCities === null);
                         if (typeof prefectureCities === 'object' && prefectureCities !== null) {
                           return Object.entries(prefectureCities).map(([cityKey, japaneseName]) => (
                             <Option key={cityKey} value={cityKey}>{japaneseName}</Option>
