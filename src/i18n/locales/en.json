@@ -164,6 +164,45 @@
       "dogsOnly": "Dogs Only",
       "notAllowed": "No Pets"
     },
+    "visaTypes": {
+      "all": "All Visa Types",
+      "student": "Student Visa",
+      "work": "Work Visa",
+      "tourist": "Tourist Visa",
+      "permanent": "Permanent Resident"
+    },
+    "distanceToStation": {
+      "0to5": "0-5 minutes",
+      "5to10": "5-10 minutes",
+      "10to15": "10-15 minutes",
+      "15to20": "15-20 minutes",
+      "20plus": "20+ minutes"
+    },
+    "buildingAge": {
+      "0to5": "0-5 years",
+      "5to10": "5-10 years",
+      "10to20": "10-20 years",
+      "20to30": "20-30 years",
+      "30plus": "30+ years"
+    },
+    "viewType": {
+      "city": "City View",
+      "ocean": "Ocean View",
+      "mountain": "Mountain View",
+      "garden": "Garden View",
+      "park": "Park View"
+    },
+    "priceRanges": {
+      "0": "¥0",
+      "50000": "¥50,000",
+      "100000": "¥100,000",
+      "150000": "¥150,000",
+      "200000": "¥200,000",
+      "300000": "¥300,000",
+      "500000": "¥500,000",
+      "1000000": "¥1,000,000",
+      "2000000": "¥2,000,000+"
+    },
     "rentBudget": {
       "below30000": "Below ¥30,000",
       "30000to40000": "¥30,000 - ¥40,000",

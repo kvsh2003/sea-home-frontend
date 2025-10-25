@@ -1993,12 +1993,12 @@ const HomePage: React.FC = () => {
                     style={{ width: '100%' }}
                     allowClear
                   >
-                    <Option value="0">¥0</Option>
-                    <Option value="50000">¥50,000</Option>
-                    <Option value="100000">¥100,000</Option>
-                    <Option value="150000">¥150,000</Option>
-                    <Option value="200000">¥200,000</Option>
-                    <Option value="300000">¥300,000</Option>
+                    <Option value="0">{t('formOptions.priceRanges.0')}</Option>
+                    <Option value="50000">{t('formOptions.priceRanges.50000')}</Option>
+                    <Option value="100000">{t('formOptions.priceRanges.100000')}</Option>
+                    <Option value="150000">{t('formOptions.priceRanges.150000')}</Option>
+                    <Option value="200000">{t('formOptions.priceRanges.200000')}</Option>
+                    <Option value="300000">{t('formOptions.priceRanges.300000')}</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={4}>
@@ -2007,12 +2007,12 @@ const HomePage: React.FC = () => {
                     style={{ width: '100%' }}
                     allowClear
                   >
-                    <Option value="100000">¥100,000</Option>
-                    <Option value="200000">¥200,000</Option>
-                    <Option value="300000">¥300,000</Option>
-                    <Option value="500000">¥500,000</Option>
-                    <Option value="1000000">¥1,000,000</Option>
-                    <Option value="2000000">¥2,000,000+</Option>
+                    <Option value="100000">{t('formOptions.priceRanges.100000')}</Option>
+                    <Option value="200000">{t('formOptions.priceRanges.200000')}</Option>
+                    <Option value="300000">{t('formOptions.priceRanges.300000')}</Option>
+                    <Option value="500000">{t('formOptions.priceRanges.500000')}</Option>
+                    <Option value="1000000">{t('formOptions.priceRanges.1000000')}</Option>
+                    <Option value="2000000">{t('formOptions.priceRanges.2000000')}</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={4}>
