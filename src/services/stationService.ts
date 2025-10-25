@@ -164,6 +164,13 @@ const stationTranslations: Record<string, string> = {
   'マツダ自動車前': 'Mazda Factory',
   '柳町通り': 'Yanagimachi Dori',
   '蓬田': 'Yomogita',
+  // More specific Aomori stations
+  'あすなろ': 'Asunaro',
+  'オリンパス': 'Olympus',
+  'ぐみの木': 'Gumi-no-ki',
+  'マツダ': 'Mazda',
+  '柳町': 'Yanagimachi',
+  '蓬田': 'Yomogita',
   // Common station suffixes and patterns
   '駅': 'Station',
   '前': 'Front',
@@ -349,7 +356,15 @@ export async function fetchStationsForCity(prefecture: string, cityOrWard: strin
     console.log(`🌐 Station service language: ${language}`);
     console.log(`🌐 Will translate to English: ${language === 'en'}`);
     
-    const translatedStations = language === 'en' 
+    // Check if any station names contain Japanese characters
+    const hasJapaneseStations = stationNames.some(name => /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FAF]/.test(name));
+    console.log(`🌐 Has Japanese stations: ${hasJapaneseStations}`);
+    
+    // Force English translation if language is 'en' or if we detect Japanese characters
+    const shouldTranslate = language === 'en' || language === 'en-US' || language === 'en-GB' || hasJapaneseStations;
+    console.log(`🌐 Should translate to English: ${shouldTranslate}`);
+    
+    const translatedStations = shouldTranslate 
       ? stationNames.map(name => {
           console.log(`🔄 Processing station: "${name}"`);
           
