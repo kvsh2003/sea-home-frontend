@@ -1804,21 +1804,28 @@ const HomePage: React.FC = () => {
                             }}
                             suffixIcon={<EnvironmentOutlined style={{ color: '#13c2c2' }} />}
                           >
-                            {(prefectureToCities[searchFilters.prefecture as string] || []).map((c) => {
-                              // Normalize city name to match translation keys
-                              const cityKey = c.toLowerCase()
-                                .replace(/ō/g, 'o')
-                                .replace(/ū/g, 'u')
-                                .replace(/ī/g, 'i')
-                                .replace(/ē/g, 'e')
-                                .replace(/ā/g, 'a');
-                              
-                              // Try to get Japanese translation, fallback to English if not found
-                              const japaneseName = t(`formOptions.cities.${searchFilters.prefecture}.${cityKey}`, { defaultValue: c });
-                              return (
-                                <Option key={cityKey} value={cityKey}>{japaneseName}</Option>
-                              );
-                            })}
+                            {(() => {
+                              // Get cities from Japanese translations instead of hardcoded mapping
+                              const prefectureCities = t(`formOptions.cities.${searchFilters.prefecture}`, { returnObjects: true });
+                              if (typeof prefectureCities === 'object' && prefectureCities !== null) {
+                                return Object.entries(prefectureCities).map(([cityKey, japaneseName]) => (
+                                  <Option key={cityKey} value={cityKey}>{japaneseName}</Option>
+                                ));
+                              }
+                              // Fallback to hardcoded mapping if translations not found
+                              return (prefectureToCities[searchFilters.prefecture as string] || []).map((c) => {
+                                const cityKey = c.toLowerCase()
+                                  .replace(/ō/g, 'o')
+                                  .replace(/ū/g, 'u')
+                                  .replace(/ī/g, 'i')
+                                  .replace(/ē/g, 'e')
+                                  .replace(/ā/g, 'a');
+                                const japaneseName = t(`formOptions.cities.${searchFilters.prefecture}.${cityKey}`, { defaultValue: c });
+                                return (
+                                  <Option key={cityKey} value={cityKey}>{japaneseName}</Option>
+                                );
+                              });
+                            })()}
                           </Select>
                         </Col>
                       )}
