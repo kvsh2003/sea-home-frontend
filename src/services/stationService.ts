@@ -10,9 +10,9 @@ function toTitleCase(input: string): string {
     .join(' ');
 }
 
-export async function fetchStationsForCity(prefecture: string, cityOrWard: string): Promise<string[]> {
+export async function fetchStationsForCity(prefecture: string, cityOrWard: string, language: string = 'ja'): Promise<string[]> {
   try {
-    console.log(`🚉 Fetching stations for ${cityOrWard}, ${prefecture}`);
+    console.log(`🚉 Fetching stations for ${cityOrWard}, ${prefecture} (language: ${language})`);
     
     const cityTC = toTitleCase(cityOrWard || '');
     const prefTC = toTitleCase(prefecture || '');
@@ -98,8 +98,9 @@ export async function fetchStationsForCity(prefecture: string, cityOrWard: strin
     const resolveStationName = (tags: Record<string, string> | undefined): string | undefined => {
       if (!tags) return undefined;
       
-      // Priority order for station names - Japanese first, then English
-      const namePriority = [
+      // Priority order for station names based on language
+      const namePriority = language === 'ja' ? [
+        // Japanese language priority
         'name:ja',         // Japanese name (kanji/hiragana)
         'name',            // Default name (often Japanese)
         'name:ja_rm',      // Japanese romanized
@@ -112,6 +113,20 @@ export async function fetchStationsForCity(prefecture: string, cityOrWard: strin
         'loc_name:en',     // Local English name
         'brand:en',        // Brand name in English
         'operator:en'      // Operator name in English
+      ] : [
+        // English language priority
+        'name:en',         // English name
+        'official_name:en', // Official English name
+        'alt_name:en',     // Alternative English name
+        'loc_name:en',     // Local English name
+        'brand:en',        // Brand name in English
+        'operator:en',     // Operator name in English
+        'int_name',        // International name
+        'name',            // Default name
+        'name:ja_rm',      // Japanese romanized
+        'name:romaji',     // Romaji
+        'name_rm',         // Romanized name
+        'name:ja'          // Japanese name (fallback)
       ];
       
       for (const nameField of namePriority) {
