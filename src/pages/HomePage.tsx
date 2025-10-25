@@ -1849,7 +1849,7 @@ const HomePage: React.FC = () => {
                           <div style={{ marginBottom: '8px' }}>
                             <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>
                               {(() => {
-                                const stationLabel = t('placeholders.station');
+                                const stationLabel = t('requestPanel.station');
                                 console.log('🏷️ Station label translation:', stationLabel);
                                 return stationLabel;
                               })()}
