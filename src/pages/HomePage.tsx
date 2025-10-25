@@ -1815,12 +1815,15 @@ const HomePage: React.FC = () => {
                               console.log('🏙️ Is object:', typeof prefectureCities === 'object');
                               console.log('🏙️ Is null:', prefectureCities === null);
                               if (typeof prefectureCities === 'object' && prefectureCities !== null) {
+                                console.log('✅ Cities found, mapping to options');
                                 return Object.entries(prefectureCities).map(([cityKey, japaneseName]) => (
                                   <Option key={cityKey} value={cityKey}>{japaneseName}</Option>
                                 ));
                               }
                               // If no translations found, show empty dropdown
                               console.log('❌ No cities found for prefecture:', searchFilters.prefecture);
+                              console.log('❌ Translation key was:', translationKey);
+                              console.log('❌ Raw translation result:', t(translationKey));
                               return [];
                             })()}
                           </Select>
@@ -2286,12 +2289,15 @@ const HomePage: React.FC = () => {
                         console.log('🏙️ Featured Properties Is object:', typeof prefectureCities === 'object');
                         console.log('🏙️ Featured Properties Is null:', prefectureCities === null);
                         if (typeof prefectureCities === 'object' && prefectureCities !== null) {
+                          console.log('✅ Featured Properties Cities found, mapping to options');
                           return Object.entries(prefectureCities).map(([cityKey, japaneseName]) => (
                             <Option key={cityKey} value={cityKey}>{japaneseName}</Option>
                           ));
                         }
                         // If no translations found, show empty dropdown
                         console.log('❌ Featured Properties No cities found for prefecture:', featuredPrefecture);
+                        console.log('❌ Featured Properties Translation key was:', translationKey);
+                        console.log('❌ Featured Properties Raw translation result:', t(translationKey));
                         return [];
                       })()}
                   </Select>
