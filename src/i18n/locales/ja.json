@@ -1541,8 +1541,7 @@
       "garden": "庭",
       "concierge": "コンシェルジュ",
       "doorman": "ドアマン"
-    }
-  },
+    },
   "placeholders": {
     "selectNumberOfPersons": "人数を選択",
     "enterYourName": "お名前を入力",
