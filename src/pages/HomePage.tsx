@@ -810,24 +810,77 @@ const HomePage: React.FC = () => {
     }
   };
 
-  // Prefecture to City/Ward mapping for dependent selection
+  // Comprehensive Prefecture to City/Ward mapping for all 47 prefectures
   const prefectureToCities: Record<string, string[]> = {
+    // Hokkaidō Region
+    hokkaido: [
+      'Sapporo', 'Hakodate', 'Asahikawa', 'Kushiro', 'Obihiro', 'Kitami', 'Muroran', 'Otaru', 'Chitose', 'Tomakomai',
+      'Iwamizawa', 'Ebetsu', 'Ishikari', 'Kitahiroshima', 'Eniwa', 'Noboribetsu', 'Date', 'Sunagawa', 'Takikawa', 'Fukagawa'
+    ],
+    
+    // Tōhoku Region
+    aomori: ['Aomori', 'Hachinohe', 'Hirosaki', 'Towada', 'Mutsu', 'Tsugaru', 'Goshogawara', 'Kuroishi', 'Misawa'],
+    iwate: ['Morioka', 'Ichikawa', 'Hanamaki', 'Kitakami', 'Ōshū', 'Kuji', 'Miyako', 'Kamaishi', 'Ōfunato', 'Rikuzentakata'],
+    miyagi: ['Sendai', 'Ishinomaki', 'Shiogama', 'Natori', 'Kakuda', 'Tagajō', 'Iwanuma', 'Tome', 'Kurihara', 'Ōsaki'],
+    akita: ['Akita', 'Yurihonjō', 'Kazuno', 'Ōdate', 'Noshiro', 'Yokote', 'Daisen', 'Katagami', 'Kitaakita', 'Semboku'],
+    yamagata: ['Yamagata', 'Sakata', 'Tsuruoka', 'Shinjō', 'Sagae', 'Kaminoyama', 'Murayama', 'Nagai', 'Tendō', 'Higashine'],
+    fukushima: ['Fukushima', 'Aizuwakamatsu', 'Kōriyama', 'Iwaki', 'Shirakawa', 'Nihonmatsu', 'Sukagawa', 'Tamura', 'Minamisōma', 'Date'],
+    
+    // Kantō Region
+    ibaraki: ['Mito', 'Hitachi', 'Tsuchiura', 'Yūki', 'Ryūgasaki', 'Shimotsuma', 'Jōsō', 'Hitachinaka', 'Naka', 'Kashima'],
+    tochigi: ['Utsunomiya', 'Ashikaga', 'Tochigi', 'Sano', 'Kanuma', 'Ōtawara', 'Yaita', 'Mooka', 'Nasukarasuyama', 'Shimotsuke'],
+    gunma: ['Maebashi', 'Takasaki', 'Kiryu', 'Isesaki', 'Ōta', 'Numata', 'Tatebayashi', 'Fujioka', 'Shibukawa', 'Annaka'],
+    saitama: ['Saitama', 'Kawaguchi', 'Koshigaya', 'Kumagaya', 'Kasukabe', 'Chichibu', 'Tokorozawa', 'Hannō', 'Kazo', 'Honjō'],
+    chiba: ['Chiba', 'Funabashi', 'Matsudo', 'Kashiwa', 'Ichikawa', 'Narashino', 'Abiko', 'Kamagaya', 'Kimitsu', 'Futtsu'],
     tokyo: [
-      'Chiyoda', 'Chuo', 'Minato', 'Shinjuku', 'Bunkyo', 'Taito', 'Sumida', 'Koto', 'Shinagawa', 'Meguro',
-      'Ota', 'Setagaya', 'Shibuya', 'Nakano', 'Suginami', 'Toshima', 'Kita', 'Arakawa', 'Itabashi', 'Nerima',
+      'Chiyoda', 'Chūō', 'Minato', 'Shinjuku', 'Bunkyō', 'Taitō', 'Sumida', 'Kōtō', 'Shinagawa', 'Meguro',
+      'Ōta', 'Setagaya', 'Shibuya', 'Nakano', 'Suginami', 'Toshima', 'Kita', 'Arakawa', 'Itabashi', 'Nerima',
       'Adachi', 'Katsushika', 'Edogawa'
     ],
-    kanagawa: ['Yokohama', 'Kawasaki', 'Sagamihara', 'Yokosuka', 'Fujisawa'],
-    osaka: ['Osaka', 'Sakai', 'Higashiosaka', 'Moriguchi'],
-    kyoto: ['Kyoto', 'Uji'],
-    hokkaido: ['Sapporo', 'Hakodate', 'Asahikawa'],
-    aichi: ['Nagoya', 'Toyota', 'Okazaki'],
-    fukuoka: ['Fukuoka', 'Kitakyushu'],
-    okinawa: ['Naha', 'Okinawa City'],
-    chiba: ['Chiba', 'Funabashi', 'Matsudo', 'Kashiwa'],
-    saitama: ['Saitama', 'Kawaguchi', 'Koshigaya'],
-    hyogo: ['Kobe', 'Himeji', 'Amagasaki']
-    // Add more as needed
+    kanagawa: ['Yokohama', 'Kawasaki', 'Sagamihara', 'Yokosuka', 'Fujisawa', 'Atsugi', 'Kamakura', 'Odawara', 'Chigasaki', 'Zama'],
+    
+    // Chūbu Region
+    niigata: ['Niigata', 'Nagaoka', 'Sanjō', 'Kashiwazaki', 'Shibata', 'Ojiya', 'Kamo', 'Mitsuke', 'Murakami', 'Tsubame'],
+    toyama: ['Toyama', 'Takaoka', 'Uozu', 'Himi', 'Namerikawa', 'Tonami', 'Oyabe', 'Nanto', 'Imizu', 'Kurobe'],
+    ishikawa: ['Kanazawa', 'Nonoichi', 'Hakusan', 'Kaga', 'Komatsu', 'Wajima', 'Suzu', 'Nanao', 'Kaga', 'Hakui'],
+    fukui: ['Fukui', 'Tsuruga', 'Ōno', 'Katsuyama', 'Sabae', 'Awara', 'Echizen', 'Sakai', 'Mihama', 'Wakasa'],
+    yamanashi: ['Kōfu', 'Fujiyoshida', 'Tsuru', 'Yamanashi', 'Hokuto', 'Minami-Alps', 'Kai', 'Fuefuki', 'Uenohara', 'Nirasaki'],
+    nagano: ['Nagano', 'Matsumoto', 'Ueda', 'Iida', 'Saku', 'Chino', 'Komoro', 'Suwa', 'Suzaka', 'Ina'],
+    gifu: ['Gifu', 'Ōgaki', 'Takayama', 'Seki', 'Nakatsugawa', 'Hashima', 'Ena', 'Minokamo', 'Mino', 'Gujō'],
+    shizuoka: ['Shizuoka', 'Hamamatsu', 'Numazu', 'Atami', 'Mishima', 'Fujinomiya', 'Kakegawa', 'Fujieda', 'Gotemba', 'Izu'],
+    aichi: ['Nagoya', 'Toyota', 'Okazaki', 'Ichinomiya', 'Seto', 'Handa', 'Kasugai', 'Anjō', 'Nishio', 'Gamagōri'],
+    
+    // Kinki Region
+    mie: ['Tsu', 'Yokkaichi', 'Ise', 'Matsusaka', 'Kuwana', 'Suzuka', 'Nabari', 'Owase', 'Kameyama', 'Inabe'],
+    shiga: ['Ōtsu', 'Hikone', 'Nagahama', 'Ōmihachiman', 'Kusatsu', 'Moriyama', 'Rittō', 'Kōka', 'Takashima', 'Maibara'],
+    kyoto: ['Kyoto', 'Uji', 'Miyazu', 'Maizuru', 'Ayabe', 'Fukuchiyama', 'Kyōtamba', 'Nantan', 'Kameoka', 'Yawata'],
+    osaka: ['Osaka', 'Sakai', 'Higashiōsaka', 'Moriguchi', 'Ibaraki', 'Suita', 'Toyonaka', 'Takatsuki', 'Hirakata', 'Neyagawa'],
+    hyogo: ['Kobe', 'Himeji', 'Amagasaki', 'Akashi', 'Nishinomiya', 'Ashiya', 'Itami', 'Takarazuka', 'Kakogawa', 'Aioi'],
+    nara: ['Nara', 'Kashihara', 'Ikoma', 'Yamatokōriyama', 'Yamatotakada', 'Tenri', 'Katsuragi', 'Uda', 'Yamatotakada', 'Gojō'],
+    wakayama: ['Wakayama', 'Kainan', 'Hashimoto', 'Arida', 'Gobō', 'Tanabe', 'Shingū', 'Katsuragi', 'Kinokawa', 'Iwade'],
+    
+    // Chūgoku Region
+    tottori: ['Tottori', 'Yonago', 'Kurayoshi', 'Sakaiminato', 'Hokuei', 'Daisen', 'Nanbu', 'Hino', 'Nichinan', 'Misasa'],
+    shimane: ['Matsue', 'Izumo', 'Hamada', 'Masuda', 'Ōda', 'Yasugi', 'Gōtsu', 'Unnan', 'Ōnan', 'Iinan'],
+    okayama: ['Okayama', 'Kurashiki', 'Tsuyama', 'Tamano', 'Kasaoka', 'Ibara', 'Soja', 'Takahashi', 'Niimi', 'Asakuchi'],
+    hiroshima: ['Hiroshima', 'Fukuyama', 'Kure', 'Mihara', 'Onomichi', 'Fukuyama', 'Miyoshi', 'Shōbara', 'Ōtake', 'Hatsukaichi'],
+    yamaguchi: ['Yamaguchi', 'Shimonoseki', 'Ube', 'Iwakuni', 'Hōfu', 'Kudamatsu', 'Mine', 'Hagi', 'San\'yō-Onoda', 'Yanai'],
+    
+    // Shikoku Region
+    tokushima: ['Tokushima', 'Naruto', 'Komatsushima', 'Anan', 'Yoshinogawa', 'Awa', 'Mima', 'Miyoshi', 'Katsuura', 'Kamiita'],
+    kagawa: ['Takamatsu', 'Marugame', 'Sakaide', 'Zentsūji', 'Kan\'onji', 'Mitoyo', 'Higashikagawa', 'Sanuki', 'Ayauta', 'Utazu'],
+    ehime: ['Matsuyama', 'Niihama', 'Shikokuchūō', 'Seiyo', 'Ōzu', 'Yawatahama', 'Iyo', 'Kamiukena', 'Kumakōgen', 'Masaki'],
+    kochi: ['Kōchi', 'Sukumo', 'Aki', 'Tosa', 'Susaki', 'Nankoku', 'Shimanto', 'Tosa', 'Ōtoyo', 'Yasuda'],
+    
+    // Kyūshū Region
+    fukuoka: ['Fukuoka', 'Kitakyūshū', 'Ōmuta', 'Kurume', 'Nōgata', 'Iizuka', 'Chikugo', 'Onga', 'Munakata', 'Dazaifu'],
+    saga: ['Saga', 'Karatsu', 'Tosu', 'Imari', 'Takeo', 'Kashima', 'Ōgi', 'Ureshino', 'Kanzaki', 'Genkai'],
+    nagasaki: ['Nagasaki', 'Sasebo', 'Shimabara', 'Ōmura', 'Isahaya', 'Hirado', 'Matsuura', 'Tsushima', 'Iki', 'Gotō'],
+    kumamoto: ['Kumamoto', 'Yatsushiro', 'Hitoyoshi', 'Arao', 'Minamata', 'Tamana', 'Kikuchi', 'Uto', 'Kami-Amakusa', 'Amakusa'],
+    oita: ['Ōita', 'Beppu', 'Nakatsu', 'Hita', 'Saiki', 'Usuki', 'Tsukumi', 'Taketa', 'Bungo-Ōno', 'Kitsuki'],
+    miyazaki: ['Miyazaki', 'Miyakonojō', 'Nobeoka', 'Nichinan', 'Kobayashi', 'Hyūga', 'Kushima', 'Saito', 'Takanabe', 'Kadogawa'],
+    kagoshima: ['Kagoshima', 'Kanoya', 'Makurazaki', 'Akune', 'Izumi', 'Ibusuki', 'Minamisatsuma', 'Nishinoomote', 'Soo', 'Tarumizu'],
+    okinawa: ['Naha', 'Okinawa', 'Urasoe', 'Ginowan', 'Nago', 'Ishigaki', 'Uruma', 'Itoman', 'Tomigusuku', 'Nanjo']
   };
 
   // Debug furniture section
