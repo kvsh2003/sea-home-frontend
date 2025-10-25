@@ -1858,6 +1858,10 @@ const HomePage: React.FC = () => {
                           </div>
                           <Select
                             placeholder={(() => {
+                              console.log('🔍 Testing translation keys:');
+                              console.log('🔍 placeholders.selectStationInCity:', t('placeholders.selectStationInCity'));
+                              console.log('🔍 placeholders.selectedCity:', t('placeholders.selectedCity'));
+                              console.log('🔍 Current language:', i18n.language);
                               const placeholder = t('placeholders.selectStationInCity', { city: searchFilters.city || t('placeholders.selectedCity') });
                               console.log('🏷️ Station placeholder translation:', placeholder);
                               return placeholder;
