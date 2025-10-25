@@ -167,10 +167,8 @@ const stationTranslations: Record<string, string> = {
   // More specific Aomori stations
   'あすなろ': 'Asunaro',
   'オリンパス': 'Olympus',
-  'ぐみの木': 'Gumi-no-ki',
   'マツダ': 'Mazda',
   '柳町': 'Yanagimachi',
-  '蓬田': 'Yomogita',
   // Common station suffixes and patterns
   '駅': 'Station',
   '前': 'Front',
