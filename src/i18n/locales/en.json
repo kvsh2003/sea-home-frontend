@@ -78,6 +78,92 @@
     "selectStation": "Please select a nearest station for better property matching"
   },
   "formOptions": {
+    "propertyTypes": {
+      "apartment": "Apartment",
+      "house": "House",
+      "condo": "Condo",
+      "villa": "Villa",
+      "studio": "Studio",
+      "penthouse": "Penthouse"
+    },
+    "prefectures": {
+      "hokkaido": "Hokkaidō",
+      "aomori": "Aomori",
+      "iwate": "Iwate",
+      "miyagi": "Miyagi",
+      "akita": "Akita",
+      "yamagata": "Yamagata",
+      "fukushima": "Fukushima",
+      "ibaraki": "Ibaraki",
+      "tochigi": "Tochigi",
+      "gunma": "Gunma",
+      "saitama": "Saitama",
+      "chiba": "Chiba",
+      "tokyo": "Tokyo",
+      "kanagawa": "Kanagawa",
+      "niigata": "Niigata",
+      "toyama": "Toyama",
+      "ishikawa": "Ishikawa",
+      "fukui": "Fukui",
+      "yamanashi": "Yamanashi",
+      "nagano": "Nagano",
+      "gifu": "Gifu",
+      "shizuoka": "Shizuoka",
+      "aichi": "Aichi",
+      "mie": "Mie",
+      "shiga": "Shiga",
+      "kyoto": "Kyoto",
+      "osaka": "Osaka",
+      "hyogo": "Hyōgo",
+      "nara": "Nara",
+      "wakayama": "Wakayama",
+      "tottori": "Tottori",
+      "shimane": "Shimane",
+      "okayama": "Okayama",
+      "hiroshima": "Hiroshima",
+      "yamaguchi": "Yamaguchi",
+      "tokushima": "Tokushima",
+      "kagawa": "Kagawa",
+      "ehime": "Ehime",
+      "kochi": "Kōchi",
+      "fukuoka": "Fukuoka",
+      "saga": "Saga",
+      "nagasaki": "Nagasaki",
+      "kumamoto": "Kumamoto",
+      "oita": "Ōita",
+      "miyazaki": "Miyazaki",
+      "kagoshima": "Kagoshima",
+      "okinawa": "Okinawa"
+    },
+    "bedrooms": {
+      "1": "1 Bedroom",
+      "2": "2 Bedrooms",
+      "3": "3 Bedrooms",
+      "4": "4 Bedrooms",
+      "5": "5+ Bedrooms"
+    },
+    "floorLevels": {
+      "ground": "Ground Floor",
+      "low": "Low Floor (1-3)",
+      "mid": "Mid Floor (4-7)",
+      "high": "High Floor (8+)",
+      "penthouse": "Penthouse"
+    },
+    "parking": {
+      "available": "Available",
+      "notAvailable": "Not Available"
+    },
+    "furnishing": {
+      "furnished": "Furnished",
+      "semiFurnished": "Semi-Furnished",
+      "unfurnished": "Unfurnished"
+    },
+    "petPolicy": {
+      "allowed": "Pets Allowed",
+      "catsOnly": "Cats Only",
+      "dogsOnly": "Dogs Only",
+      "notAllowed": "No Pets"
+    },
     "rentBudget": {
       "below30000": "Below ¥30,000",
       "30000to40000": "¥30,000 - ¥40,000",
