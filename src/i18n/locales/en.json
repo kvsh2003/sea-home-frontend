@@ -423,6 +423,16 @@
     "browseButton": "Browse Properties",
     "contactButton": "Contact Us"
   },
+  "regions": {
+    "hokkaido": "Hokkaidō (北海道)",
+    "tohoku": "Tōhoku Region (東北地方)",
+    "kanto": "Kantō Region (関東地方)",
+    "chubu": "Chūbu Region (中部地方)",
+    "kinki": "Kinki Region (近畿地方)",
+    "chugoku": "Chūgoku Region (中国地方)",
+    "shikoku": "Shikoku Region (四国地方)",
+    "kyushu": "Kyūshū Region (九州地方)"
+  },
   "footer": {
     "companyName": "SeaHome Net",
     "companyDescription": "Your trusted partner for finding the perfect accommodation in Japan. We specialize in helping foreigners navigate the Japanese real estate market.",

@@ -529,6 +529,16 @@
     "browseButton": "物件を閲覧",
     "contactButton": "お問い合わせ"
   },
+  "regions": {
+    "hokkaido": "北海道",
+    "tohoku": "東北地方",
+    "kanto": "関東地方",
+    "chubu": "中部地方",
+    "kinki": "近畿地方",
+    "chugoku": "中国地方",
+    "shikoku": "四国地方",
+    "kyushu": "九州地方"
+  },
   "footer": {
     "companyName": "SeaHome Net",
     "companyDescription": "日本で理想の住まいを見つけるための信頼できるパートナー。外国人の方が日本の不動産市場をナビゲートするお手伝いを専門としています。",

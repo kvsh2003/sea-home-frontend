@@ -1410,7 +1410,7 @@ const HomePage: React.FC = () => {
                           <Select.OptGroup label={t('regions.hokkaido')}>
                             <Option value="hokkaido">Hokkaidō (北海道)</Option>
                           </Select.OptGroup>
-                          <Select.OptGroup label="Tōhoku Region (東北地方)">
+                          <Select.OptGroup label={t('regions.tohoku')}>
                             <Option value="aomori">Aomori (青森県)</Option>
                             <Option value="iwate">Iwate (岩手県)</Option>
                             <Option value="miyagi">Miyagi (宮城県)</Option>
