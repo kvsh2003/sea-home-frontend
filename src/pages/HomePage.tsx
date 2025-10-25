@@ -1708,67 +1708,67 @@ const HomePage: React.FC = () => {
                           suffixIcon={<EnvironmentOutlined style={{ color: '#52c41a' }} />}
                         >
                           <Select.OptGroup label={t('regions.hokkaido')}>
-                            <Option value="hokkaido">Hokkaidō (北海道)</Option>
+                            <Option value="hokkaido">{t('formOptions.prefectures.hokkaido')}</Option>
                           </Select.OptGroup>
                           <Select.OptGroup label={t('regions.tohoku')}>
-                            <Option value="aomori">Aomori (青森県)</Option>
-                            <Option value="iwate">Iwate (岩手県)</Option>
-                            <Option value="miyagi">Miyagi (宮城県)</Option>
-                            <Option value="akita">Akita (秋田県)</Option>
-                            <Option value="yamagata">Yamagata (山形県)</Option>
-                            <Option value="fukushima">Fukushima (福島県)</Option>
+                            <Option value="aomori">{t('formOptions.prefectures.aomori')}</Option>
+                            <Option value="iwate">{t('formOptions.prefectures.iwate')}</Option>
+                            <Option value="miyagi">{t('formOptions.prefectures.miyagi')}</Option>
+                            <Option value="akita">{t('formOptions.prefectures.akita')}</Option>
+                            <Option value="yamagata">{t('formOptions.prefectures.yamagata')}</Option>
+                            <Option value="fukushima">{t('formOptions.prefectures.fukushima')}</Option>
                           </Select.OptGroup>
                           <Select.OptGroup label={t('regions.kanto')}>
-                            <Option value="ibaraki">Ibaraki (茨城県)</Option>
-                            <Option value="tochigi">Tochigi (栃木県)</Option>
-                            <Option value="gunma">Gunma (群馬県)</Option>
-                            <Option value="saitama">Saitama (埼玉県)</Option>
-                            <Option value="chiba">Chiba (千葉県)</Option>
-                            <Option value="tokyo">Tokyo (東京都)</Option>
-                            <Option value="kanagawa">Kanagawa (神奈川県)</Option>
+                            <Option value="ibaraki">{t('formOptions.prefectures.ibaraki')}</Option>
+                            <Option value="tochigi">{t('formOptions.prefectures.tochigi')}</Option>
+                            <Option value="gunma">{t('formOptions.prefectures.gunma')}</Option>
+                            <Option value="saitama">{t('formOptions.prefectures.saitama')}</Option>
+                            <Option value="chiba">{t('formOptions.prefectures.chiba')}</Option>
+                            <Option value="tokyo">{t('formOptions.prefectures.tokyo')}</Option>
+                            <Option value="kanagawa">{t('formOptions.prefectures.kanagawa')}</Option>
                           </Select.OptGroup>
                           <Select.OptGroup label={t('regions.chubu')}>
-                            <Option value="niigata">Niigata (新潟県)</Option>
-                            <Option value="toyama">Toyama (富山県)</Option>
-                            <Option value="ishikawa">Ishikawa (石川県)</Option>
-                            <Option value="fukui">Fukui (福井県)</Option>
-                            <Option value="yamanashi">Yamanashi (山梨県)</Option>
-                            <Option value="nagano">Nagano (長野県)</Option>
-                            <Option value="gifu">Gifu (岐阜県)</Option>
-                            <Option value="shizuoka">Shizuoka (静岡県)</Option>
-                            <Option value="aichi">Aichi (愛知県)</Option>
+                            <Option value="niigata">{t('formOptions.prefectures.niigata')}</Option>
+                            <Option value="toyama">{t('formOptions.prefectures.toyama')}</Option>
+                            <Option value="ishikawa">{t('formOptions.prefectures.ishikawa')}</Option>
+                            <Option value="fukui">{t('formOptions.prefectures.fukui')}</Option>
+                            <Option value="yamanashi">{t('formOptions.prefectures.yamanashi')}</Option>
+                            <Option value="nagano">{t('formOptions.prefectures.nagano')}</Option>
+                            <Option value="gifu">{t('formOptions.prefectures.gifu')}</Option>
+                            <Option value="shizuoka">{t('formOptions.prefectures.shizuoka')}</Option>
+                            <Option value="aichi">{t('formOptions.prefectures.aichi')}</Option>
                           </Select.OptGroup>
                           <Select.OptGroup label={t('regions.kinki')}>
-                            <Option value="mie">Mie (三重県)</Option>
-                            <Option value="shiga">Shiga (滋賀県)</Option>
-                            <Option value="kyoto">Kyoto (京都府)</Option>
-                            <Option value="osaka">Osaka (大阪府)</Option>
-                            <Option value="hyogo">Hyōgo (兵庫県)</Option>
-                            <Option value="nara">Nara (奈良県)</Option>
-                            <Option value="wakayama">Wakayama (和歌山県)</Option>
+                            <Option value="mie">{t('formOptions.prefectures.mie')}</Option>
+                            <Option value="shiga">{t('formOptions.prefectures.shiga')}</Option>
+                            <Option value="kyoto">{t('formOptions.prefectures.kyoto')}</Option>
+                            <Option value="osaka">{t('formOptions.prefectures.osaka')}</Option>
+                            <Option value="hyogo">{t('formOptions.prefectures.hyogo')}</Option>
+                            <Option value="nara">{t('formOptions.prefectures.nara')}</Option>
+                            <Option value="wakayama">{t('formOptions.prefectures.wakayama')}</Option>
                           </Select.OptGroup>
                           <Select.OptGroup label={t('regions.chugoku')}>
-                            <Option value="tottori">Tottori (鳥取県)</Option>
-                            <Option value="shimane">Shimane (島根県)</Option>
-                            <Option value="okayama">Okayama (岡山県)</Option>
-                            <Option value="hiroshima">Hiroshima (広島県)</Option>
-                            <Option value="yamaguchi">Yamaguchi (山口県)</Option>
+                            <Option value="tottori">{t('formOptions.prefectures.tottori')}</Option>
+                            <Option value="shimane">{t('formOptions.prefectures.shimane')}</Option>
+                            <Option value="okayama">{t('formOptions.prefectures.okayama')}</Option>
+                            <Option value="hiroshima">{t('formOptions.prefectures.hiroshima')}</Option>
+                            <Option value="yamaguchi">{t('formOptions.prefectures.yamaguchi')}</Option>
                           </Select.OptGroup>
                           <Select.OptGroup label={t('regions.shikoku')}>
-                            <Option value="tokushima">Tokushima (徳島県)</Option>
-                            <Option value="kagawa">Kagawa (香川県)</Option>
-                            <Option value="ehime">Ehime (愛媛県)</Option>
-                            <Option value="kochi">Kōchi (高知県)</Option>
+                            <Option value="tokushima">{t('formOptions.prefectures.tokushima')}</Option>
+                            <Option value="kagawa">{t('formOptions.prefectures.kagawa')}</Option>
+                            <Option value="ehime">{t('formOptions.prefectures.ehime')}</Option>
+                            <Option value="kochi">{t('formOptions.prefectures.kochi')}</Option>
                           </Select.OptGroup>
                           <Select.OptGroup label={t('regions.kyushu')}>
-                            <Option value="fukuoka">Fukuoka (福岡県)</Option>
-                            <Option value="saga">Saga (佐賀県)</Option>
-                            <Option value="nagasaki">Nagasaki (長崎県)</Option>
-                            <Option value="kumamoto">Kumamoto (熊本県)</Option>
-                            <Option value="oita">Ōita (大分県)</Option>
-                            <Option value="miyazaki">Miyazaki (宮崎県)</Option>
-                            <Option value="kagoshima">Kagoshima (鹿児島県)</Option>
-                            <Option value="okinawa">Okinawa (沖縄県)</Option>
+                            <Option value="fukuoka">{t('formOptions.prefectures.fukuoka')}</Option>
+                            <Option value="saga">{t('formOptions.prefectures.saga')}</Option>
+                            <Option value="nagasaki">{t('formOptions.prefectures.nagasaki')}</Option>
+                            <Option value="kumamoto">{t('formOptions.prefectures.kumamoto')}</Option>
+                            <Option value="oita">{t('formOptions.prefectures.oita')}</Option>
+                            <Option value="miyazaki">{t('formOptions.prefectures.miyazaki')}</Option>
+                            <Option value="kagoshima">{t('formOptions.prefectures.kagoshima')}</Option>
+                            <Option value="okinawa">{t('formOptions.prefectures.okinawa')}</Option>
                           </Select.OptGroup>
                         </Select>
                       </Col>
@@ -1804,9 +1804,13 @@ const HomePage: React.FC = () => {
                             }}
                             suffixIcon={<EnvironmentOutlined style={{ color: '#13c2c2' }} />}
                           >
-                            {(prefectureToCities[searchFilters.prefecture as string] || []).map((c) => (
-                              <Option key={c.toLowerCase()} value={c.toLowerCase()}>{c}</Option>
-                            ))}
+                            {(prefectureToCities[searchFilters.prefecture as string] || []).map((c) => {
+                              const cityKey = c.toLowerCase();
+                              const japaneseName = t(`formOptions.cities.${searchFilters.prefecture}.${cityKey}`, { defaultValue: c });
+                              return (
+                                <Option key={cityKey} value={cityKey}>{japaneseName}</Option>
+                              );
+                            })}
                           </Select>
                         </Col>
                       )}

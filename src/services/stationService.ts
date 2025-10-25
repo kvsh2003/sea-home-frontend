@@ -98,17 +98,18 @@ export async function fetchStationsForCity(prefecture: string, cityOrWard: strin
     const resolveStationName = (tags: Record<string, string> | undefined): string | undefined => {
       if (!tags) return undefined;
       
-      // Priority order for station names
+      // Priority order for station names - Japanese first, then English
       const namePriority = [
-        'name:en',           // English name
+        'name:ja',         // Japanese name (kanji/hiragana)
+        'name',            // Default name (often Japanese)
         'name:ja_rm',      // Japanese romanized
         'name:romaji',     // Romaji
         'name_rm',         // Romanized name
         'int_name',        // International name
+        'name:en',         // English name
         'official_name:en', // Official English name
         'alt_name:en',     // Alternative English name
         'loc_name:en',     // Local English name
-        'name',            // Default name
         'brand:en',        // Brand name in English
         'operator:en'      // Operator name in English
       ];
