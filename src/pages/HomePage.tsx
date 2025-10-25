@@ -1809,6 +1809,8 @@ const HomePage: React.FC = () => {
                               const translationKey = `formOptions.cities.${searchFilters.prefecture}`;
                               console.log('🔍 Translation key:', translationKey);
                               console.log('🔍 Current language:', i18n.language);
+                              console.log('🔍 Test basic translation:', t('formOptions.prefectures.aomori'));
+                              console.log('🔍 Test cities translation:', t('formOptions.cities'));
                               const prefectureCities = t(translationKey, { returnObjects: true });
                               console.log('🏙️ Prefecture cities:', prefectureCities);
                               console.log('🏙️ Type of prefectureCities:', typeof prefectureCities);
@@ -1824,6 +1826,16 @@ const HomePage: React.FC = () => {
                               console.log('❌ No cities found for prefecture:', searchFilters.prefecture);
                               console.log('❌ Translation key was:', translationKey);
                               console.log('❌ Raw translation result:', t(translationKey));
+                              
+                              // Fallback: Try to get cities from the hardcoded mapping as a last resort
+                              const fallbackCities = prefectureToCities[searchFilters.prefecture as string] || [];
+                              if (fallbackCities.length > 0) {
+                                console.log('🔄 Using fallback cities:', fallbackCities);
+                                return fallbackCities.map((city) => (
+                                  <Option key={city.toLowerCase()} value={city.toLowerCase()}>{city}</Option>
+                                ));
+                              }
+                              
                               return [];
                             })()}
                           </Select>
@@ -2298,6 +2310,16 @@ const HomePage: React.FC = () => {
                         console.log('❌ Featured Properties No cities found for prefecture:', featuredPrefecture);
                         console.log('❌ Featured Properties Translation key was:', translationKey);
                         console.log('❌ Featured Properties Raw translation result:', t(translationKey));
+                        
+                        // Fallback: Try to get cities from the hardcoded mapping as a last resort
+                        const fallbackCities = prefectureToCities[featuredPrefecture as string] || [];
+                        if (fallbackCities.length > 0) {
+                          console.log('🔄 Featured Properties Using fallback cities:', fallbackCities);
+                          return fallbackCities.map((city) => (
+                            <Option key={city.toLowerCase()} value={city.toLowerCase()}>{city}</Option>
+                          ));
+                        }
+                        
                         return [];
                       })()}
                   </Select>
