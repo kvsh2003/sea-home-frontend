@@ -387,7 +387,7 @@ const Footer: React.FC = () => {
                       {t('footer.emailAddress')}
                     </Text>
                     <Text style={{ color: 'white', fontSize: '15px', fontWeight: '500' }}>
-                      info@seahome.com
+                      info@seahomenet.com
                     </Text>
                   </div>
                 </div>
