@@ -139,7 +139,7 @@ const AdminFurnitureManagement: React.FC = () => {
       // Handle specific error types
       if (error.response) {
         const status = error.response.status;
-        const message = error.response.data?.message || error.response.data?.error;
+        const errorMessage = error.response.data?.message || error.response.data?.error;
         
         if (status === 401) {
           message.error('You are not authorized to delete furniture');
@@ -150,7 +150,7 @@ const AdminFurnitureManagement: React.FC = () => {
         } else if (status === 500) {
           message.error('Server error occurred while deleting furniture');
         } else {
-          message.error(`Delete failed: ${message || 'Unknown error'}`);
+          message.error(`Delete failed: ${errorMessage || 'Unknown error'}`);
         }
       } else if (error.request) {
         message.error('Unable to connect to server. Please check your internet connection.');
