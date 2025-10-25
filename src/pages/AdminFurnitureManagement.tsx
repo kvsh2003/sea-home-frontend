@@ -111,14 +111,19 @@ const AdminFurnitureManagement: React.FC = () => {
 
   const handleDelete = async (id: string) => {
     try {
+      console.log('🗑️ Attempting to delete furniture with ID:', id);
       const response = await furnitureAdminService.deleteFurniture(id);
+      console.log('🗑️ Delete response:', response);
+      
       if (response.success) {
         message.success('Furniture deleted successfully');
         loadFurniture();
+      } else {
+        message.error(response.message || 'Failed to delete furniture');
       }
     } catch (error) {
-      console.error('Error deleting furniture:', error);
-      message.error('Failed to delete furniture');
+      console.error('🗑️ Error deleting furniture:', error);
+      message.error('Failed to delete furniture. Please check console for details.');
     }
   };
 

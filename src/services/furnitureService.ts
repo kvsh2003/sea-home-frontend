@@ -282,9 +282,22 @@ export const furnitureAdminService = {
 
   // Delete furniture (admin only)
   deleteFurniture: async (furnitureId: string) => {
+    console.log('🗑️ Admin service: Deleting furniture with ID:', furnitureId);
     const api = createAxiosInstance(); // Use admin token
-    const response = await api.delete(`/furniture/admin/${furnitureId}`);
-    return response.data;
+    console.log('🗑️ Admin service: API instance created');
+    
+    try {
+      // Try admin endpoint first
+      const response = await api.delete(`/furniture/admin/${furnitureId}`);
+      console.log('🗑️ Admin service: Delete response:', response.data);
+      return response.data;
+    } catch (error) {
+      console.log('🗑️ Admin endpoint failed, trying regular endpoint:', error);
+      // Fallback to regular delete endpoint
+      const response = await api.delete(`/furniture/${furnitureId}`);
+      console.log('🗑️ Regular service: Delete response:', response.data);
+      return response.data;
+    }
   }
 };
 
