@@ -176,7 +176,6 @@ const stationTranslations: Record<string, string> = {
   '市': 'City',
   '区': 'Ward',
   '村': 'Village',
-  '町': 'Town',
   '駅前': 'Station Front',
   'バス停': 'Bus Stop',
   '停留所': 'Bus Stop',
