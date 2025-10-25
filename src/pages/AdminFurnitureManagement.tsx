@@ -112,18 +112,51 @@ const AdminFurnitureManagement: React.FC = () => {
   const handleDelete = async (id: string) => {
     try {
       console.log('🗑️ Attempting to delete furniture with ID:', id);
+      
+      // Check if user is authenticated
+      const token = localStorage.getItem('seahome_token');
+      if (!token) {
+        message.error('You must be logged in to delete furniture');
+        return;
+      }
+      
+      console.log('🗑️ User is authenticated, proceeding with delete');
+      
       const response = await furnitureAdminService.deleteFurniture(id);
       console.log('🗑️ Delete response:', response);
       
-      if (response.success) {
+      if (response && response.success) {
         message.success('Furniture deleted successfully');
         loadFurniture();
+      } else if (response && response.message) {
+        message.error(response.message);
       } else {
-        message.error(response.message || 'Failed to delete furniture');
+        message.error('Failed to delete furniture - no response from server');
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('🗑️ Error deleting furniture:', error);
-      message.error('Failed to delete furniture. Please check console for details.');
+      
+      // Handle specific error types
+      if (error.response) {
+        const status = error.response.status;
+        const message = error.response.data?.message || error.response.data?.error;
+        
+        if (status === 401) {
+          message.error('You are not authorized to delete furniture');
+        } else if (status === 403) {
+          message.error('You do not have permission to delete furniture');
+        } else if (status === 404) {
+          message.error('Furniture item not found');
+        } else if (status === 500) {
+          message.error('Server error occurred while deleting furniture');
+        } else {
+          message.error(`Delete failed: ${message || 'Unknown error'}`);
+        }
+      } else if (error.request) {
+        message.error('Unable to connect to server. Please check your internet connection.');
+      } else {
+        message.error('An unexpected error occurred while deleting furniture');
+      }
     }
   };
 

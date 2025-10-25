@@ -288,15 +288,28 @@ export const furnitureAdminService = {
     
     try {
       // Try admin endpoint first
+      console.log('🗑️ Trying admin endpoint: /furniture/admin/' + furnitureId);
       const response = await api.delete(`/furniture/admin/${furnitureId}`);
       console.log('🗑️ Admin service: Delete response:', response.data);
       return response.data;
-    } catch (error) {
+    } catch (error: any) {
       console.log('🗑️ Admin endpoint failed, trying regular endpoint:', error);
-      // Fallback to regular delete endpoint
-      const response = await api.delete(`/furniture/${furnitureId}`);
-      console.log('🗑️ Regular service: Delete response:', response.data);
-      return response.data;
+      
+      // Check if it's a 404 (endpoint doesn't exist) or other error
+      if (error.response?.status === 404) {
+        console.log('🗑️ Admin endpoint not found, trying regular endpoint');
+        try {
+          const response = await api.delete(`/furniture/${furnitureId}`);
+          console.log('🗑️ Regular service: Delete response:', response.data);
+          return response.data;
+        } catch (regularError: any) {
+          console.error('🗑️ Both endpoints failed:', regularError);
+          throw regularError;
+        }
+      } else {
+        // Re-throw the original error if it's not a 404
+        throw error;
+      }
     }
   }
 };
