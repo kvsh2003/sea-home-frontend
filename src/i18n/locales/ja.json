@@ -326,7 +326,9 @@
       "student": "学生ビザ",
       "work": "就労ビザ",
       "tourist": "観光ビザ",
-      "permanent": "永住者"
+      "spouse": "配偶者ビザ",
+      "permanent": "永住者",
+      "japanese": "日本国籍"
     },
     "distanceToStation": {
       "0to5": "0-5分",

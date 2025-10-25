@@ -246,13 +246,13 @@
       "fluent": "Fluent Japanese",
       "native": "Native Level"
     },
-    "visaType": {
+    "visaTypes": {
       "tourist": "Tourist Visa",
       "student": "Student Visa",
       "work": "Work Visa",
       "spouse": "Spouse Visa",
       "permanent": "Permanent Resident",
-      "other": "Other"
+      "japanese": "Japanese Citizen"
     },
     "amenities": {
       "essential": "Essential Amenities",

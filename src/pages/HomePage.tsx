@@ -1374,12 +1374,12 @@ const HomePage: React.FC = () => {
                           onChange={(value) => setSearchFilters({ ...searchFilters, visaType: value })}
                           suffixIcon={<IdcardOutlined style={{ color: '#f5222d' }} />}
                         >
-                          <Option value="student">Student Visa</Option>
-                          <Option value="work">Work Visa</Option>
-                          <Option value="tourist">Tourist Visa</Option>
-                          <Option value="spouse">Spouse Visa</Option>
-                          <Option value="permanent">Permanent Resident</Option>
-                          <Option value="japanese">Japanese Citizen</Option>
+                          <Option value="student">{t('formOptions.visaTypes.student')}</Option>
+                          <Option value="work">{t('formOptions.visaTypes.work')}</Option>
+                          <Option value="tourist">{t('formOptions.visaTypes.tourist')}</Option>
+                          <Option value="spouse">{t('formOptions.visaTypes.spouse')}</Option>
+                          <Option value="permanent">{t('formOptions.visaTypes.permanent')}</Option>
+                          <Option value="japanese">{t('formOptions.visaTypes.japanese')}</Option>
                         </Select>
                       </Col>
                       <Col xs={24} sm={12} md={8}>
