@@ -134,7 +134,6 @@ const HomePage: React.FC = () => {
   const [isMobile, setIsMobile] = useState(false);
   const [loginModalVisible, setLoginModalVisible] = useState(false);
   const [showStationSelect, setShowStationSelect] = useState(false);
-  const [showCustomStationInput, setShowCustomStationInput] = useState(false);
   const [featuredPrefecture, setFeaturedPrefecture] = useState<string | undefined>(undefined);
   const [featuredCity, setFeaturedCity] = useState<string | undefined>(undefined);
   const [stationsLoading, setStationsLoading] = useState(false);
@@ -1796,7 +1795,6 @@ const HomePage: React.FC = () => {
                             onChange={async (value) => {
                               setSearchFilters({ ...searchFilters, city: value, stationName: undefined });
                               setShowStationSelect(true);
-                              setShowCustomStationInput(false);
                               setStationsLoading(true);
                               console.log('🚉 Fetching stations for:', searchFilters.prefecture, value);
                               const stations = await stationService.fetchStationsForCity(searchFilters.prefecture || '', value);
@@ -1830,10 +1828,20 @@ const HomePage: React.FC = () => {
                       {showStationSelect && searchFilters.city && (
                         <Col xs={24} sm={12} md={8}>
                           <div style={{ marginBottom: '8px' }}>
-                            <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>{t('placeholders.station')}</Text>
+                            <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>
+                              {(() => {
+                                const stationLabel = t('placeholders.station');
+                                console.log('🏷️ Station label translation:', stationLabel);
+                                return stationLabel;
+                              })()}
+                            </Text>
                           </div>
                           <Select
-                            placeholder={t('placeholders.selectStationInCity', { city: searchFilters.city || t('placeholders.selectedCity') })}
+                            placeholder={(() => {
+                              const placeholder = t('placeholders.selectStationInCity', { city: searchFilters.city || t('placeholders.selectedCity') });
+                              console.log('🏷️ Station placeholder translation:', placeholder);
+                              return placeholder;
+                            })()}
                             style={{ 
                               width: '100%',
                               height: '48px',
@@ -1845,7 +1853,6 @@ const HomePage: React.FC = () => {
                             loading={stationsLoading}
                             onChange={(value) => {
                               setSearchFilters({ ...searchFilters, stationName: value });
-                              setShowCustomStationInput(false);
                             }}
                             suffixIcon={<EnvironmentOutlined style={{ color: '#1890ff' }} />}
                             allowClear={true}
@@ -1857,27 +1864,6 @@ const HomePage: React.FC = () => {
                         </Col>
                       )}
                       
-                      {/* Custom Station Input - Only show when "Other" is selected */}
-                      {showCustomStationInput && searchFilters.city && (
-                        <Col xs={24} sm={12} md={8}>
-                          <div style={{ marginBottom: '8px' }}>
-                            <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>Station Name</Text>
-                          </div>
-                          <Input
-                            placeholder={t('placeholders.typeNearestStation')}
-                            style={{ 
-                              width: '100%',
-                              height: '48px',
-                              borderRadius: '12px',
-                              border: '1px solid #e8e8e8',
-                              boxShadow: '0 2px 8px rgba(0,0,0,0.04)'
-                            }}
-                            value={searchFilters.stationName}
-                            onChange={(e) => setSearchFilters({ ...searchFilters, stationName: e.target.value })}
-                            suffix={<EnvironmentOutlined style={{ color: '#fa8c16' }} />}
-                          />
-                        </Col>
-                      )}
                       
                       {/* User Information Fields for Anonymous Users */}
                       {!isAuthenticated && (
