@@ -1702,7 +1702,6 @@ const HomePage: React.FC = () => {
                           onChange={(value) => {
                             setSearchFilters({ ...searchFilters, prefecture: value, city: undefined, stationName: undefined });
                             setShowStationSelect(true);
-                            setShowCustomStationInput(false);
                           }}
                           suffixIcon={<EnvironmentOutlined style={{ color: '#52c41a' }} />}
                         >
