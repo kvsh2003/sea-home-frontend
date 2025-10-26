@@ -28,7 +28,25 @@ class NearbyStationsService {
     'kawaguchi': { latitude: 35.8078, longitude: 139.7242 },
     'koshigaya': { latitude: 35.8883, longitude: 139.7914 },
     'kumagaya': { latitude: 36.1474, longitude: 139.3891 },
-    'kasukabe': { latitude: 35.9764, longitude: 139.7525 }
+    'kasukabe': { latitude: 35.9764, longitude: 139.7525 },
+    // Kanagawa prefecture cities
+    'tsurumi': { latitude: 35.5000, longitude: 139.6833 },
+    'zama': { latitude: 35.5000, longitude: 139.4000 },
+    'yokosuka': { latitude: 35.2814, longitude: 139.6722 },
+    'fujisawa': { latitude: 35.3389, longitude: 139.4911 },
+    'odawara': { latitude: 35.2561, longitude: 139.1547 },
+    'hiratsuka': { latitude: 35.3231, longitude: 139.3422 },
+    'chigasaki': { latitude: 35.3300, longitude: 139.4039 },
+    'sagamihara': { latitude: 35.5681, longitude: 139.3614 },
+    'ayase': { latitude: 35.4397, longitude: 139.4300 },
+    'ebina': { latitude: 35.4333, longitude: 139.4000 },
+    'hadano': { latitude: 35.3711, longitude: 139.2236 },
+    'isehara': { latitude: 35.4000, longitude: 139.2500 },
+    'kamakura': { latitude: 35.3192, longitude: 139.5500 },
+    'minamiashigara': { latitude: 35.3167, longitude: 139.1000 },
+    'miura': { latitude: 35.1500, longitude: 139.6167 },
+    'ninomiya': { latitude: 35.3000, longitude: 139.2500 },
+    'odawara': { latitude: 35.2561, longitude: 139.1547 }
   };
   private baseUrl: string = 'https://maps.googleapis.com/maps/api/place';
 
@@ -36,67 +54,8 @@ class NearbyStationsService {
   async getNearbyStations(latitude: number, longitude: number, radius: number = 2000): Promise<NearbyStation[]> {
     console.log('🚇 Fetching nearby stations for coordinates:', { latitude, longitude });
     
-    // Try each API key until one works
-    for (let i = 0; i < this.apiKeys.length; i++) {
-      const apiKey = this.apiKeys[i];
-      console.log(`🔑 Trying API key ${i + 1}/${this.apiKeys.length}`);
-      
-      try {
-        // Search for transit stations
-        const transitResponse = await this.searchNearbyPlaces(latitude, longitude, radius, 'transit_station', apiKey);
-        console.log('🚇 Transit stations found:', transitResponse.length);
-        
-        // Search specifically for train stations
-        const trainResponse = await this.searchNearbyPlaces(latitude, longitude, radius, 'train_station', apiKey);
-        console.log('🚇 Train stations found:', trainResponse.length);
-        
-        // Combine and deduplicate results
-        const allStations = [...transitResponse, ...trainResponse];
-        const uniqueStations = this.deduplicateStations(allStations);
-        console.log('🚇 Unique stations after deduplication:', uniqueStations.length);
-        
-        if (uniqueStations.length > 0) {
-          // Calculate distances and walking times
-          const stationsWithDetails = await Promise.all(
-            uniqueStations.map(async (station) => {
-              const distance = this.calculateDistance(latitude, longitude, station.geometry.location.lat, station.geometry.location.lng);
-              const walkingTime = this.calculateWalkingTime(distance);
-              
-              return {
-                name: station.name,
-                line: this.extractTrainLine(station.name, station.vicinity),
-                distanceKm: Math.round(distance * 10) / 10, // Round to 1 decimal place
-                walkingMinutes: Math.round(walkingTime)
-              };
-            })
-          );
-          
-          // Sort by distance and return top 5
-          const result = stationsWithDetails
-            .sort((a, b) => a.distanceKm - b.distanceKm)
-            .slice(0, 5)
-            .filter(station => 
-              station.name && 
-              station.name !== 'fdsfsfdsf' && 
-              station.name !== 'dfssfd' &&
-              station.name !== 'Test Station' &&
-              station.name.length > 2 &&
-              !station.name.includes('test') &&
-              !station.name.includes('Test')
-            );
-          
-          console.log('✅ Returning API stations:', result);
-          return result;
-        }
-      } catch (error) {
-        console.error(`❌ Error with API key ${i + 1}:`, error);
-        // Continue to next API key
-        continue;
-      }
-    }
-    
-    // If all API keys fail, try to return fallback stations for major cities
-    console.log('⚠️ All API keys failed; trying fallback stations');
+    // Skip API calls due to CORS issues and use fallback data directly
+    console.log('⚠️ Using fallback stations due to CORS restrictions');
     return this.getFallbackStations(latitude, longitude);
   }
 
@@ -299,7 +258,7 @@ class NearbyStationsService {
       'saitama': ['chichibu', 'kawaguchi', 'koshigaya', 'kumagaya', 'kasukabe'],
       'tokyo': ['tokyo', 'shibuya', 'shinjuku', 'ikebukuro'],
       'osaka': ['osaka', 'namba', 'umeda'],
-      'kanagawa': ['yokohama', 'kawasaki', 'yokosuka']
+      'kanagawa': ['yokohama', 'kawasaki', 'yokosuka', 'tsurumi', 'zama', 'fujisawa', 'odawara', 'hiratsuka', 'chigasaki', 'sagamihara', 'ayase', 'ebina', 'hadano', 'isehara', 'kamakura', 'minamiashigara', 'miura', 'ninomiya']
     };
     
     for (const prefecture in prefectureCities) {
@@ -422,6 +381,13 @@ class NearbyStationsService {
         { name: 'Kannai Station', line: 'JR Negishi Line', distanceKm: 1.0, walkingMinutes: 12 },
         { name: 'Ishikawacho Station', line: 'JR Negishi Line', distanceKm: 1.2, walkingMinutes: 15 },
         { name: 'Yamate Station', line: 'JR Negishi Line', distanceKm: 0.7, walkingMinutes: 9 }
+      ],
+      'kanagawa': [
+        { name: 'Yokohama Station', line: 'JR Tokaido Line', distanceKm: 0.5, walkingMinutes: 6 },
+        { name: 'Kawasaki Station', line: 'JR Tokaido Line', distanceKm: 0.8, walkingMinutes: 10 },
+        { name: 'Tsurumi Station', line: 'JR Tsurumi Line', distanceKm: 0.3, walkingMinutes: 4 },
+        { name: 'Zama Station', line: 'JR Sagami Line', distanceKm: 0.4, walkingMinutes: 5 },
+        { name: 'Fujisawa Station', line: 'JR Tokaido Line', distanceKm: 0.6, walkingMinutes: 7 }
       ]
     };
     
@@ -450,6 +416,11 @@ class NearbyStationsService {
     // Yokohama area
     if (latitude >= 35.3 && latitude <= 35.6 && longitude >= 139.5 && longitude <= 139.8) {
       return 'yokohama';
+    }
+    
+    // Kanagawa area (broader range)
+    if (latitude >= 35.1 && latitude <= 35.6 && longitude >= 139.0 && longitude <= 139.8) {
+      return 'kanagawa';
     }
     
     return null;
