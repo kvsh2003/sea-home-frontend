@@ -575,7 +575,7 @@ const AdminAgentDashboard: React.FC = () => {
 
   // Performance tracking
   const handleViewPerformance = (agent: Agent) => {
-    // Generate mock performance data (in real app, this would come from API)
+    // TODO: Fetch real performance data from API
     const mockPerformance: AgentPerformance = {
       agentId: agent._id,
       agentName: agent.name,

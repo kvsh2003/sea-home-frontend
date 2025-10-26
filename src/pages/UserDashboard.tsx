@@ -4,6 +4,7 @@ import { io, Socket } from 'socket.io-client';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import CommunicationDashboard from '../components/CommunicationDashboard';
+import { getUserId, isUserAuthenticated } from '../utils/userUtils';
 
 import appointmentService, { Appointment } from '../services/appointmentService';
 import visitRequestService, { VisitRequest } from '../services/visitRequestService';
@@ -548,6 +549,19 @@ interface AppliedApartment {
   applicationNotes?: string;
 }
 
+interface Activity {
+  id: string;
+  type: 'booking' | 'payment' | 'message' | 'maintenance' | 'property_request' | 'favorite' | 'appointment' | 'document' | 'earnings' | 'withdrawal';
+  title: string;
+  description: string;
+  timestamp: string;
+  status?: 'pending' | 'completed' | 'cancelled' | 'in_progress' | 'upcoming' | 'active' | 'paid' | 'overdue' | 'failed' | 'confirmed' | 'approved' | 'processing';
+  icon: React.ReactNode;
+  color: string;
+  actionUrl?: string;
+  metadata?: any;
+}
+
 const UserDashboard: React.FC = () => {
   const { user, updateUser } = useAuth();
   
@@ -574,6 +588,159 @@ const UserDashboard: React.FC = () => {
   const [workWithUsModalVisible, setWorkWithUsModalVisible] = useState(false);
   const [workWithUsForm] = Form.useForm();
   const [propertyRequests, setPropertyRequests] = useState<PropertyRequest[]>([]);
+  
+  // Recent activity state
+  const [recentActivities, setRecentActivities] = useState<Activity[]>([]);
+  const [activityLoading, setActivityLoading] = useState(false);
+  
+  // Function to generate recent activities from all data sources
+  const generateRecentActivities = () => {
+    const activities: Activity[] = [];
+    
+    // Add booking activities
+    bookings.forEach(booking => {
+      activities.push({
+        id: `booking-${booking.id}`,
+        type: 'booking',
+        title: `Booking ${booking.status === 'upcoming' ? 'Scheduled' : booking.status === 'completed' ? 'Completed' : 'Updated'}`,
+        description: `${booking.propertyName} - Check-in: ${booking.checkIn}`,
+        timestamp: booking.checkIn || new Date().toISOString(),
+        status: booking.status as any,
+        icon: <CalendarOutlined />,
+        color: booking.status === 'completed' ? '#52c41a' : booking.status === 'cancelled' ? '#ff4d4f' : '#1890ff',
+        actionUrl: '/user-dashboard?menu=bookings'
+      });
+    });
+    
+    // Add payment activities
+    payments.forEach(payment => {
+      activities.push({
+        id: `payment-${payment.id}`,
+        type: 'payment',
+        title: `Payment ${payment.status === 'paid' ? 'Completed' : payment.status === 'pending' ? 'Pending' : 'Overdue'}`,
+        description: `$${payment.amount} for ${payment.propertyName} (${payment.type})`,
+        timestamp: payment.dueDate,
+        status: payment.status as any,
+        icon: <DollarOutlined />,
+        color: payment.status === 'paid' ? '#52c41a' : payment.status === 'overdue' ? '#ff4d4f' : '#faad14',
+        actionUrl: '/user-dashboard?menu=payments'
+      });
+    });
+    
+    // Add message activities
+    messages.forEach(message => {
+      activities.push({
+        id: `message-${message.id}`,
+        type: 'message',
+        title: 'New Message',
+        description: `From ${message.sender}: ${message.content.substring(0, 50)}...`,
+        timestamp: message.timestamp,
+        icon: <MessageOutlined />,
+        color: '#1890ff',
+        actionUrl: '/user-dashboard?menu=communications'
+      });
+    });
+    
+    // Add maintenance request activities
+    maintenanceRequests.forEach(request => {
+      activities.push({
+        id: `maintenance-${request.id}`,
+        type: 'maintenance',
+        title: `Maintenance Request ${request.status === 'completed' ? 'Completed' : request.status === 'in_progress' ? 'In Progress' : 'Submitted'}`,
+        description: `${request.title} - ${request.propertyName}`,
+        timestamp: request.createdAt,
+        status: request.status as any,
+        icon: <ToolOutlined />,
+        color: request.status === 'completed' ? '#52c41a' : request.status === 'cancelled' ? '#ff4d4f' : '#faad14',
+        actionUrl: '/user-dashboard?menu=maintenance'
+      });
+    });
+    
+    // Add property request activities
+    propertyRequests.forEach(request => {
+      activities.push({
+        id: `property-request-${request._id}`,
+        type: 'property_request',
+        title: `Property Request ${request.status === 'completed' ? 'Completed' : request.status === 'in_progress' ? 'In Progress' : 'Submitted'}`,
+        description: `${request.city} - ${request.layout} (${request.residents})`,
+        timestamp: request.createdAt || request.requestDate,
+        status: request.status as any,
+        icon: <FileTextOutlined />,
+        color: request.status === 'completed' ? '#52c41a' : request.status === 'cancelled' ? '#ff4d4f' : '#faad14',
+        actionUrl: '/user-dashboard?menu=property-requests'
+      });
+    });
+    
+    // Add appointment activities
+    appointments.forEach(appointment => {
+      activities.push({
+        id: `appointment-${appointment._id}`,
+        type: 'appointment',
+        title: `Appointment ${appointment.status === 'completed' ? 'Completed' : appointment.status === 'cancelled' ? 'Cancelled' : 'Scheduled'}`,
+        description: `${appointment.apartmentTitle} - ${appointment.preferredDate} at ${appointment.preferredTime}`,
+        timestamp: appointment.createdAt,
+        status: appointment.status as any,
+        icon: <CalendarOutlined />,
+        color: appointment.status === 'completed' ? '#52c41a' : appointment.status === 'cancelled' ? '#ff4d4f' : '#1890ff',
+        actionUrl: '/user-dashboard?menu=bookings'
+      });
+    });
+    
+    // Add earnings activities
+    earnings.forEach(earning => {
+      activities.push({
+        id: `earning-${earning.id}`,
+        type: 'earnings',
+        title: `Earning ${earning.status === 'paid' ? 'Paid' : earning.status === 'pending' ? 'Pending' : 'Approved'}`,
+        description: `$${earning.amount} from ${earning.type} - ${earning.description}`,
+        timestamp: earning.date,
+        status: earning.status as any,
+        icon: <GiftOutlined />,
+        color: earning.status === 'paid' ? '#52c41a' : earning.status === 'pending' ? '#faad14' : '#1890ff',
+        actionUrl: '/user-dashboard?menu=earnings'
+      });
+    });
+    
+    // Add withdrawal activities
+    withdrawals.forEach(withdrawal => {
+      activities.push({
+        id: `withdrawal-${withdrawal.id}`,
+        type: 'withdrawal',
+        title: `Withdrawal ${withdrawal.status === 'completed' ? 'Completed' : withdrawal.status === 'pending' ? 'Pending' : 'Failed'}`,
+        description: `$${withdrawal.amount} to ${withdrawal.accountDetails}`,
+        timestamp: withdrawal.date,
+        status: withdrawal.status as any,
+        icon: <DollarOutlined />,
+        color: withdrawal.status === 'completed' ? '#52c41a' : withdrawal.status === 'failed' ? '#ff4d4f' : '#faad14',
+        actionUrl: '/user-dashboard?menu=earnings'
+      });
+    });
+    
+    // Sort by timestamp (most recent first) and limit to 20 items
+    return activities
+      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+      .slice(0, 20);
+  };
+  
+  // Update recent activities when data changes
+  useEffect(() => {
+    console.log('🔄 Updating recent activities...');
+    console.log('📊 Data counts:', {
+      bookings: bookings.length,
+      payments: payments.length,
+      messages: messages.length,
+      maintenanceRequests: maintenanceRequests.length,
+      propertyRequests: propertyRequests.length,
+      appointments: appointments.length,
+      earnings: earnings.length,
+      withdrawals: withdrawals.length
+    });
+    
+    const activities = generateRecentActivities();
+    console.log('✅ Generated activities:', activities.length);
+    
+    setRecentActivities(activities);
+  }, [bookings, payments, messages, maintenanceRequests, propertyRequests, appointments, earnings, withdrawals]);
   
   // Real-time socket states
   const [socket, setSocket] = useState<Socket | null>(null);
@@ -939,7 +1106,15 @@ const UserDashboard: React.FC = () => {
   const loadPropertyRequests = async () => {
     try {
       console.log('🔍 Loading property requests for user...');
-      console.log('👤 Current user:', user?.email, user?.id);
+      console.log('👤 Current user:', user?.email, getUserId(user));
+      console.log('🔑 Auth token present:', !!localStorage.getItem('seahome_token'));
+      
+      // Check if user is authenticated
+      if (!isUserAuthenticated(user)) {
+        console.log('⚠️ User not authenticated, showing empty state');
+        setPropertyRequests([]);
+        return;
+      }
       
       // Fetch both regular property requests and homepage property requests
       const [propertyRequestsResponse, homepageRequestsResponse] = await Promise.allSettled([
@@ -969,8 +1144,8 @@ const UserDashboard: React.FC = () => {
       
       console.log('✅ Combined property requests response:', allPropertyRequests);
       
-      // Only set real data, don't fallback to mock data
       setPropertyRequests(allPropertyRequests);
+      
       setLastUpdateTime(new Date());
       
       if (allPropertyRequests.length === 0) {
@@ -988,8 +1163,9 @@ const UserDashboard: React.FC = () => {
 
   useEffect(() => {
     console.log('🔍 UserDashboard loaded for user:', user);
-    console.log('🔍 User ID:', user?.id);
+    console.log('🔍 User ID:', getUserId(user));
     console.log('🔍 User role:', user?.role);
+    console.log('🔍 Auth token present:', !!localStorage.getItem('seahome_token'));
     
     setProperties([]);
     setBookings([]);
@@ -998,7 +1174,9 @@ const UserDashboard: React.FC = () => {
     setMaintenanceRequests([]);
     setDocuments([]);
 
+    console.log('🚀 Calling loadPropertyRequests...');
     loadPropertyRequests();
+    
 
     // Initialize real-time socket connection
     const initializeSocket = () => {
@@ -1278,7 +1456,7 @@ const UserDashboard: React.FC = () => {
         return;
       }
 
-      const response = await fetch(`${API_BASE_URL}/users/${user?.id}/generate-seahome-credentials`, {
+      const response = await fetch(`${API_BASE_URL}/users/${getUserId(user)}/generate-seahome-credentials`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -1368,7 +1546,7 @@ const UserDashboard: React.FC = () => {
         return;
       }
 
-      const response = await fetch(`http://localhost:5000/api/users/${user?.id}/change-seahome-email`, {
+      const response = await fetch(`http://localhost:5000/api/users/${getUserId(user)}/change-seahome-email`, {
         method: 'PUT',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -1418,6 +1596,11 @@ const UserDashboard: React.FC = () => {
       key: 'overview',
       icon: <DashboardOutlined />,
       label: 'Overview'
+    },
+    {
+      key: 'recent-activity',
+      icon: <BellOutlined />,
+      label: 'Recent Activity'
     },
     {
       key: 'properties',
@@ -1750,6 +1933,9 @@ const UserDashboard: React.FC = () => {
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         <BellOutlined style={{ color: '#1890ff' }} />
                         <span style={{ fontSize: '16px', fontWeight: 'bold' }}>Recent Activity</span>
+                        {recentActivities.length > 0 && (
+                          <Badge count={recentActivities.length} style={{ backgroundColor: '#1890ff' }} />
+                        )}
                       </div>
                     }
                     style={{ 
@@ -1758,19 +1944,93 @@ const UserDashboard: React.FC = () => {
                       border: 'none'
                     }}
                     extra={
-                      <Button 
-                        type="link" 
-                        icon={<ReloadOutlined />}
-                        style={{ color: '#1890ff' }}
-                      >
-                        Refresh
-                      </Button>
+                      <Space>
+                        <Button 
+                          type="link" 
+                          icon={<ReloadOutlined />}
+                          style={{ color: '#1890ff' }}
+                          onClick={() => {
+                            console.log('🔄 Manual refresh triggered');
+                            const activities = generateRecentActivities();
+                            console.log('📊 Generated activities:', activities.length);
+                            setRecentActivities(activities);
+                          }}
+                        >
+                          Refresh
+                        </Button>
+                      </Space>
                     }
                   >
-                    <div style={{ textAlign: 'center', padding: '20px', color: '#999' }}>
-                      <BellOutlined style={{ fontSize: 24, marginBottom: 8 }} />
-                      <div>No notifications</div>
-                    </div>
+                    {recentActivities.length > 0 ? (
+                      <Timeline
+                        items={recentActivities.map((activity, index) => ({
+                          key: activity.id,
+                          dot: (
+                            <div style={{
+                              width: '32px',
+                              height: '32px',
+                              borderRadius: '50%',
+                              background: activity.color,
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              color: 'white',
+                              fontSize: '14px',
+                              fontWeight: 'bold'
+                            }}>
+                              {activity.icon}
+                            </div>
+                          ),
+                          children: (
+                            <div style={{ marginLeft: '8px' }}>
+                              <div style={{ 
+                                display: 'flex', 
+                                justifyContent: 'space-between', 
+                                alignItems: 'flex-start',
+                                marginBottom: '4px'
+                              }}>
+                                <div style={{ fontWeight: 'bold', color: '#333', fontSize: '14px' }}>
+                                  {activity.title}
+                                </div>
+                                <div style={{ 
+                                  fontSize: '12px', 
+                                  color: '#999',
+                                  whiteSpace: 'nowrap',
+                                  marginLeft: '8px'
+                                }}>
+                                  {new Date(activity.timestamp).toLocaleDateString()} {new Date(activity.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                                </div>
+                              </div>
+                              <div style={{ 
+                                color: '#666', 
+                                fontSize: '13px',
+                                marginBottom: '4px'
+                              }}>
+                                {activity.description}
+                              </div>
+                              {activity.status && (
+                                <Tag 
+                                  color={
+                                    activity.status === 'completed' ? 'green' :
+                                    activity.status === 'pending' ? 'orange' :
+                                    activity.status === 'cancelled' || activity.status === 'failed' ? 'red' :
+                                    'blue'
+                                  }
+                                  style={{ fontSize: '11px' }}
+                                >
+                                  {activity.status.charAt(0).toUpperCase() + activity.status.slice(1)}
+                                </Tag>
+                              )}
+                            </div>
+                          )
+                        }))}
+                      />
+                    ) : (
+                      <div style={{ textAlign: 'center', padding: '20px', color: '#999' }}>
+                        <BellOutlined style={{ fontSize: 24, marginBottom: 8 }} />
+                        <div>No recent activity</div>
+                      </div>
+                    )}
                   </Card>
                 </Col>
                 <Col xs={24} lg={8}>
@@ -1929,6 +2189,210 @@ const UserDashboard: React.FC = () => {
                   </Card>
                 </Col>
               </Row>
+            </div>
+          )}
+
+          {selectedMenu === 'recent-activity' && (
+            <div>
+              {/* Recent Activity Header */}
+              <div style={{ 
+                marginBottom: isMobile ? 16 : 24,
+                padding: isMobile ? '16px' : '24px',
+                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                borderRadius: 12,
+                color: 'white',
+                boxShadow: '0 4px 12px rgba(102, 126, 234, 0.3)'
+              }}>
+                <Title level={3} style={{ color: 'white', margin: '0 0 8px 0' }}>
+                  Recent Activity 📊
+                </Title>
+                <Paragraph style={{ color: 'rgba(255,255,255,0.9)', margin: 0, fontSize: '16px' }}>
+                  Track all your recent activities and stay updated with your account.
+                </Paragraph>
+              </div>
+
+              {/* Activity Filters */}
+              <Card style={{ marginBottom: 16, borderRadius: 12, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
+                <Row gutter={[16, 16]} align="middle">
+                  <Col xs={24} sm={12} md={8}>
+                    <Select
+                      placeholder="Filter by type"
+                      style={{ width: '100%' }}
+                      allowClear
+                      onChange={(value) => {
+                        // Filter activities by type
+                        if (value) {
+                          const filtered = generateRecentActivities().filter(activity => activity.type === value);
+                          setRecentActivities(filtered);
+                        } else {
+                          const activities = generateRecentActivities();
+                          setRecentActivities(activities);
+                        }
+                      }}
+                    >
+                      <Option value="booking">Bookings</Option>
+                      <Option value="payment">Payments</Option>
+                      <Option value="message">Messages</Option>
+                      <Option value="maintenance">Maintenance</Option>
+                      <Option value="property_request">Property Requests</Option>
+                      <Option value="appointment">Appointments</Option>
+                      <Option value="earnings">Earnings</Option>
+                      <Option value="withdrawal">Withdrawals</Option>
+                    </Select>
+                  </Col>
+                  <Col xs={24} sm={12} md={8}>
+                    <Select
+                      placeholder="Filter by status"
+                      style={{ width: '100%' }}
+                      allowClear
+                      onChange={(value) => {
+                        // Filter activities by status
+                        if (value) {
+                          const filtered = generateRecentActivities().filter(activity => activity.status === value);
+                          setRecentActivities(filtered);
+                        } else {
+                          const activities = generateRecentActivities();
+                          setRecentActivities(activities);
+                        }
+                      }}
+                    >
+                      <Option value="pending">Pending</Option>
+                      <Option value="completed">Completed</Option>
+                      <Option value="cancelled">Cancelled</Option>
+                      <Option value="in_progress">In Progress</Option>
+                    </Select>
+                  </Col>
+                  <Col xs={24} sm={12} md={8}>
+                    <Button
+                      type="primary"
+                      icon={<ReloadOutlined />}
+                      onClick={() => {
+                        const activities = generateRecentActivities();
+                        setRecentActivities(activities);
+                      }}
+                      style={{ width: '100%' }}
+                    >
+                      Refresh All
+                    </Button>
+                  </Col>
+                </Row>
+              </Card>
+
+              {/* Activity Timeline */}
+              <Card
+                title={
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <BellOutlined style={{ color: '#1890ff' }} />
+                    <span style={{ fontSize: '18px', fontWeight: 'bold' }}>All Activities</span>
+                    <Badge count={recentActivities.length} style={{ backgroundColor: '#1890ff' }} />
+                  </div>
+                }
+                style={{ 
+                  borderRadius: 12, 
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                  border: 'none'
+                }}
+              >
+                {recentActivities.length > 0 ? (
+                  <Timeline
+                    items={recentActivities.map((activity, index) => ({
+                      key: activity.id,
+                      dot: (
+                        <div style={{
+                          width: '36px',
+                          height: '36px',
+                          borderRadius: '50%',
+                          background: activity.color,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          color: 'white',
+                          fontSize: '16px',
+                          fontWeight: 'bold',
+                          boxShadow: '0 2px 8px rgba(0,0,0,0.2)'
+                        }}>
+                          {activity.icon}
+                        </div>
+                      ),
+                      children: (
+                        <Card
+                          size="small"
+                          style={{
+                            marginLeft: '12px',
+                            borderRadius: '8px',
+                            border: '1px solid #f0f0f0',
+                            boxShadow: '0 1px 4px rgba(0,0,0,0.1)'
+                          }}
+                        >
+                          <div style={{ 
+                            display: 'flex', 
+                            justifyContent: 'space-between', 
+                            alignItems: 'flex-start',
+                            marginBottom: '8px'
+                          }}>
+                            <div style={{ fontWeight: 'bold', color: '#333', fontSize: '16px' }}>
+                              {activity.title}
+                            </div>
+                            <div style={{ 
+                              fontSize: '12px', 
+                              color: '#999',
+                              whiteSpace: 'nowrap',
+                              marginLeft: '8px'
+                            }}>
+                              {new Date(activity.timestamp).toLocaleDateString()} {new Date(activity.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                            </div>
+                          </div>
+                          <div style={{ 
+                            color: '#666', 
+                            fontSize: '14px',
+                            marginBottom: '8px'
+                          }}>
+                            {activity.description}
+                          </div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            {activity.status && (
+                              <Tag 
+                                color={
+                                  activity.status === 'completed' ? 'green' :
+                                  activity.status === 'pending' ? 'orange' :
+                                  activity.status === 'cancelled' || activity.status === 'failed' ? 'red' :
+                                  'blue'
+                                }
+                                style={{ fontSize: '12px' }}
+                              >
+                                {activity.status.charAt(0).toUpperCase() + activity.status.slice(1)}
+                              </Tag>
+                            )}
+                            {activity.actionUrl && (
+                              <Button
+                                type="link"
+                                size="small"
+                                onClick={() => {
+                                  // Navigate to the relevant section
+                                  const url = new URL(activity.actionUrl!, window.location.origin);
+                                  const menu = url.searchParams.get('menu');
+                                  if (menu) {
+                                    setSelectedMenu(menu);
+                                  }
+                                }}
+                                style={{ padding: 0, height: 'auto' }}
+                              >
+                                View Details →
+                              </Button>
+                            )}
+                          </div>
+                        </Card>
+                      )
+                    }))}
+                  />
+                ) : (
+                  <div style={{ textAlign: 'center', padding: '40px', color: '#999' }}>
+                    <BellOutlined style={{ fontSize: 48, marginBottom: 16, color: '#d9d9d9' }} />
+                    <div style={{ fontSize: '16px', marginBottom: '8px' }}>No recent activity</div>
+                    <div style={{ fontSize: '14px' }}>Your activities will appear here as you use the platform</div>
+                  </div>
+                )}
+              </Card>
             </div>
           )}
 
@@ -3374,7 +3838,7 @@ const UserDashboard: React.FC = () => {
                           <Text strong>User Email:</Text> {user?.email || 'Not available'}
                         </Col>
                         <Col span={12}>
-                          <Text strong>User ID:</Text> {user?.id || 'Not available'}
+                          <Text strong>User ID:</Text> {getUserId(user) || 'Not available'}
                         </Col>
                         <Col span={12}>
                           <Text strong>Token Status:</Text> 
@@ -3557,6 +4021,56 @@ const UserDashboard: React.FC = () => {
                       </Space>
                     }
                   >
+                    {propertyRequests.length === 0 ? (
+                      <div style={{ 
+                        textAlign: 'center', 
+                        padding: '40px 20px',
+                        background: '#fafafa',
+                        borderRadius: '8px',
+                        border: '2px dashed #d9d9d9'
+                      }}>
+                        <FileTextOutlined style={{ 
+                          fontSize: '48px', 
+                          color: '#d9d9d9', 
+                          marginBottom: '16px' 
+                        }} />
+                        <div style={{ 
+                          fontSize: '18px', 
+                          fontWeight: 'bold', 
+                          color: '#666',
+                          marginBottom: '8px'
+                        }}>
+                          No Property Requests Found
+                        </div>
+                        <div style={{ 
+                          fontSize: '14px', 
+                          color: '#999',
+                          marginBottom: '20px'
+                        }}>
+                          {!isUserAuthenticated(user) ? 
+                            'Please log in to view your property requests, or submit a new request from the homepage.' :
+                            'You haven\'t submitted any property requests yet. Submit your first request from the homepage!'
+                          }
+                        </div>
+                        <Space>
+                          <Button 
+                            type="primary" 
+                            icon={<PlusOutlined />}
+                            onClick={() => window.location.href = '/'}
+                          >
+                            Submit New Request
+                          </Button>
+                          {!isUserAuthenticated(user) && (
+                            <Button 
+                              icon={<UserOutlined />}
+                              onClick={() => window.location.href = '/login'}
+                            >
+                              Log In
+                            </Button>
+                          )}
+                        </Space>
+                      </div>
+                    ) : (
                     <Table
                       columns={[
                         {
@@ -3784,6 +4298,7 @@ const UserDashboard: React.FC = () => {
                         showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} requests`,
                       }}
                     />
+                    )}
                   </Card>
                 </Col>
               </Row>

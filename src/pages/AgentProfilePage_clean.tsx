@@ -73,8 +73,7 @@ interface Agent {
   }>;
 }
 
-// No mock data - use real API data only
-const mockAgents: Agent[] = [];
+// Use real API data only
 
 const AgentProfilePage: React.FC = () => {
   const { t } = useTranslation();
@@ -86,8 +85,8 @@ const AgentProfilePage: React.FC = () => {
 
   useEffect(() => {
     if (agentId) {
-      const foundAgent = mockAgents.find(a => a.id === parseInt(agentId));
-      setAgent(foundAgent || null);
+      // TODO: Load real agent data from API
+      setAgent(null);
     }
   }, [agentId]);
 

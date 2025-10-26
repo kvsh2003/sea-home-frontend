@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, Link } from 'react-router-dom';
 import { 
@@ -55,8 +55,15 @@ const BlogArticlePage: React.FC = () => {
   const screens = Grid.useBreakpoint();
   const isMobile = !screens.md;
 
-  // Mock blog data - in a real app, this would come from an API
-  const blogPosts: BlogPost[] = [
+  // Load blog data from API
+  const [blogPosts, setBlogPosts] = useState<BlogPost[]>([]);
+  
+  useEffect(() => {
+    // TODO: Load real blog data from API
+    setBlogPosts([]);
+  }, []);
+  
+  const staticBlogPosts: BlogPost[] = [
     {
       id: '1',
       title: 'Complete Guide to Renting an Apartment in Tokyo as a Foreigner',
@@ -477,7 +484,7 @@ const BlogArticlePage: React.FC = () => {
     }
   ];
 
-  const post = blogPosts.find(p => p.id === id);
+  const post = staticBlogPosts.find(p => p.id === id);
 
   if (!post) {
     return (
@@ -631,10 +638,10 @@ const BlogArticlePage: React.FC = () => {
                 title={t('blogArticle.relatedArticles')} 
                 style={{ borderRadius: 16, border: 'none', boxShadow: '0 4px 20px rgba(0,0,0,0.1)' }}
               >
-                {blogPosts
-                  .filter(p => p.id !== post.id && p.category === post.category)
+                {staticBlogPosts
+                  .filter((p: BlogPost) => p.id !== post.id && p.category === post.category)
                   .slice(0, 3)
-                  .map(relatedPost => (
+                  .map((relatedPost: BlogPost) => (
                     <div key={relatedPost.id} style={{ marginBottom: 16 }}>
                       <Link to={`/blog/${relatedPost.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>
                         <div style={{ display: 'flex', alignItems: 'center' }}>

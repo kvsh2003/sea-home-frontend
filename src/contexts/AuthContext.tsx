@@ -2,19 +2,7 @@ import React, { createContext, useContext, useState, useEffect, ReactNode } from
 import { getAuthToken, setAuthToken, removeAuthToken, getUserData, setUserData, removeUserData } from '../config/environment';
 import { API_BASE_URL } from '../config/api';
 import { clearAllAuthData, checkBackendAvailability, validateTokenWithBackend } from '../utils/authUtils';
-
-interface User {
-  id: string;
-  _id?: string;
-  name: string;
-  email: string;
-  role: 'user' | 'admin' | 'company' | 'agent' | 'furniture_vendor';
-  avatar?: string;
-  seahomeEmail?: string;
-  seahomeId?: string;
-  phone?: string;
-  isVerified?: boolean;
-}
+import { getUserId as getUserIDUtil, User } from '../utils/userUtils';
 
 interface AuthContextType {
   user: User | null;
@@ -25,6 +13,7 @@ interface AuthContextType {
   updateUser: (userData: Partial<User>) => void;
   loading: boolean;
   clearAuthData: () => void;
+  getUserId: () => string | null;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -60,11 +49,18 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       const data = await response.json();
 
       if (data.success) {
+        // Ensure user object has consistent ID structure
+        const userWithId = {
+          ...data.user,
+          _id: data.user._id || data.user.id,
+          id: data.user._id || data.user.id // Keep both for compatibility
+        };
+        
         setAuthToken(data.token);
-        setUserData(data.user);
-        setUser(data.user);
+        setUserData(userWithId);
+        setUser(userWithId);
         setIsAuthenticated(true);
-        return { success: true, user: data.user };
+        return { success: true, user: userWithId };
       } else {
         return { 
           success: false, 
@@ -109,7 +105,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       
       if (token && userData) {
         console.log('✅ AuthContext - Found authentication data, setting authenticated state');
-        setUser(userData);
+        // Ensure user object has consistent ID structure
+        const userWithId = {
+          ...userData,
+          _id: userData._id || userData.id,
+          id: userData._id || userData.id // Keep both for compatibility
+        };
+        setUser(userWithId);
         setIsAuthenticated(true);
       } else {
         console.log('❌ AuthContext - No valid authentication data found');
@@ -164,6 +166,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   };
 
+  const getUserId = () => {
+    return getUserIDUtil(user);
+  };
+
   const value = {
     user,
     isAuthenticated,
@@ -173,6 +179,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     updateUser,
     loading,
     clearAuthData,
+    getUserId,
   };
 
   return (

@@ -84,6 +84,7 @@ export interface SearchFilters {
   city?: string;
   distanceToStation?: number;
   stationName?: string;
+  nearStations?: string[];
   visaTypes?: VisaType[];
   isFurnished?: boolean;
   hasParking?: boolean;

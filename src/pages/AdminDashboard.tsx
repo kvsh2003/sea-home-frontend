@@ -160,8 +160,6 @@ const AdminDashboard: React.FC = () => {
 
   const systemHealth: SystemHealth[] = [];
 
-  // Mock property data (will be replaced with real data)
-  const mockProperties: Property[] = [];
 
   // Load properties on component mount
   useEffect(() => {

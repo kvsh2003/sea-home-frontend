@@ -69,10 +69,11 @@ import { Property, SearchFilters } from '../types/Property';
 import apartmentService from '../services/apartmentService';
 import housingRequestService from '../services/housingRequestService';
 import { furnitureService, Furniture } from '../services/furnitureService';
-import stationService from '../services/stationService';
 import { useAuth } from '../contexts/AuthContext';
 import blogService from '../services/blogService';
 import testimonialsService from '../services/testimonialsService';
+import nearbyStationsService from '../services/nearbyStationsService';
+import { getUserId } from '../utils/userUtils';
 import dayjs from 'dayjs';
 
 const { Title, Text, Paragraph } = Typography;
@@ -126,6 +127,61 @@ const HomePage: React.FC = () => {
   const { isAuthenticated, user } = useAuth();
   const [searchFilters, setSearchFilters] = useState<SearchFilters>({});
   const [properties, setProperties] = useState<Property[]>([]);
+  
+  // Station search state
+  const [stationOptions, setStationOptions] = useState<Array<{name: string, line?: string, distanceKm?: number, walkingMinutes?: number}>>([]);
+  const [stationSearchLoading, setStationSearchLoading] = useState(false);
+  const [selectedStations, setSelectedStations] = useState<string[]>([]);
+  
+  // Function to handle station selection
+  const toggleStationSelection = (stationName: string) => {
+    setSelectedStations(prev => {
+      if (prev.includes(stationName)) {
+        return prev.filter(name => name !== stationName);
+      } else {
+        return [...prev, stationName];
+      }
+    });
+  };
+  
+  // Function to load stations for a selected city
+  const loadStationsForCity = async (city: string) => {
+    setStationSearchLoading(true);
+    try {
+      console.log('🏙️ Loading stations for city:', city);
+      console.log('🏙️ Prefecture:', searchFilters.prefecture);
+
+      // Try to get coordinates for the city first
+      const coordinates = await nearbyStationsService.getCityCoordinates(city, searchFilters.prefecture);
+      
+      if (coordinates) {
+        console.log('📍 City coordinates found:', coordinates);
+        // Use the nearby stations service to get real station data
+        const nearbyStations = await nearbyStationsService.getNearbyStations(
+          coordinates.latitude, 
+          coordinates.longitude, 
+          2000 // 2km radius
+        );
+        
+        if (nearbyStations && nearbyStations.length > 0) {
+          console.log('🚉 Found nearby stations:', nearbyStations.length);
+          setStationOptions(nearbyStations);
+        } else {
+          console.log('⚠️ No nearby stations found for:', city);
+          setStationOptions([]);
+        }
+      } else {
+        console.log('⚠️ Could not get coordinates for:', city);
+        setStationOptions([]);
+      }
+    } catch (error) {
+      console.error('❌ Error loading stations:', error);
+      setStationOptions([]);
+    } finally {
+      setStationSearchLoading(false);
+    }
+  };
+
   const [loading, setLoading] = useState(false);
   const [furniture, setFurniture] = useState<Furniture[]>([]);
   const [furnitureLoading, setFurnitureLoading] = useState(false);
@@ -136,6 +192,8 @@ const HomePage: React.FC = () => {
   const [loginModalVisible, setLoginModalVisible] = useState(false);
   const [featuredPrefecture, setFeaturedPrefecture] = useState<string | undefined>(undefined);
   const [featuredCity, setFeaturedCity] = useState<string | undefined>(undefined);
+  
+
 
   // Blog posts state
   const [blogPosts, setBlogPosts] = useState<any[]>([]);
@@ -485,7 +543,7 @@ const HomePage: React.FC = () => {
       
       // Prepare request data for company dashboard
       const requestData = {
-        customerId: user?.id || 'anonymous',
+        customerId: getUserId(user) || 'anonymous',
         customerName: user?.name || searchFilters.customerName || 'Anonymous User',
         customerEmail: user?.email || searchFilters.customerEmail || 'anonymous@seahome.net',
         requestDate: new Date().toISOString(),
@@ -503,7 +561,8 @@ const HomePage: React.FC = () => {
         additionalNotes: searchFilters.additionalNotes || '',
         countryCode: searchFilters.countryCode || '',
         phoneNumber: searchFilters.phoneNumber || '',
-        whatsappAvailable: searchFilters.whatsappAvailable || false
+        whatsappAvailable: searchFilters.whatsappAvailable || false,
+        selectedStations: selectedStations
       };
       
       console.log('📋 Request data for company dashboard:', requestData);
@@ -1765,7 +1824,14 @@ const HomePage: React.FC = () => {
                             }}
                             value={searchFilters.city}
                             onChange={(value) => {
-                              setSearchFilters({ ...searchFilters, city: value });
+                              setSearchFilters({ 
+                                ...searchFilters, 
+                                city: value
+                              });
+                              // Load stations when city is selected
+                              if (value) {
+                                loadStationsForCity(value);
+                              }
                             }}
                             suffixIcon={<EnvironmentOutlined style={{ color: '#13c2c2' }} />}
                           >
@@ -1807,9 +1873,188 @@ const HomePage: React.FC = () => {
                         </Col>
                       )}
 
-                      
-                      
-                      
+                      {/* Nearest Stations Display */}
+                      {searchFilters.city && stationOptions.length > 0 && (
+                        <Col xs={24}>
+                          <div style={{ 
+                            marginTop: '16px',
+                            padding: '16px',
+                            background: '#f8f9fa',
+                            borderRadius: '12px',
+                            border: '1px solid #e8e8e8'
+                          }}>
+                            <div style={{ 
+                              display: 'flex', 
+                              alignItems: 'center', 
+                              marginBottom: '12px' 
+                            }}>
+                              <EnvironmentOutlined style={{ 
+                                color: '#13c2c2', 
+                                marginRight: '8px',
+                                fontSize: '16px'
+                              }} />
+                              <Text style={{ 
+                                fontSize: '14px', 
+                                fontWeight: 600, 
+                                color: '#333' 
+                              }}>
+                                Nearest Stations in {searchFilters.city.charAt(0).toUpperCase() + searchFilters.city.slice(1)}
+                              </Text>
+                            </div>
+                            <Row gutter={[8, 8]}>
+                              {stationOptions.slice(0, 12).map((station, index) => {
+                                const isSelected = selectedStations.includes(station.name);
+                                return (
+                                  <Col xs={24} sm={12} md={8} lg={6} key={index}>
+                                    <div 
+                                      onClick={() => toggleStationSelection(station.name)}
+                                      style={{
+                                        padding: '8px 12px',
+                                        background: isSelected ? '#e6f7ff' : 'white',
+                                        borderRadius: '8px',
+                                        border: isSelected ? '2px solid #1890ff' : '1px solid #e8e8e8',
+                                        fontSize: '12px',
+                                        boxShadow: isSelected ? '0 2px 8px rgba(24, 144, 255, 0.2)' : '0 1px 3px rgba(0,0,0,0.1)',
+                                        cursor: 'pointer',
+                                        transition: 'all 0.2s ease',
+                                        position: 'relative'
+                                      }}
+                                      onMouseEnter={(e) => {
+                                        if (!isSelected) {
+                                          e.currentTarget.style.background = '#f5f5f5';
+                                          e.currentTarget.style.borderColor = '#d9d9d9';
+                                        }
+                                      }}
+                                      onMouseLeave={(e) => {
+                                        if (!isSelected) {
+                                          e.currentTarget.style.background = 'white';
+                                          e.currentTarget.style.borderColor = '#e8e8e8';
+                                        }
+                                      }}
+                                    >
+                                      <div style={{ 
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'space-between',
+                                        marginBottom: '4px'
+                                      }}>
+                                        <div style={{ 
+                                          fontWeight: 'bold', 
+                                          color: isSelected ? '#1890ff' : '#333',
+                                          flex: 1
+                                        }}>
+                                          {station.name}
+                                        </div>
+                                        {isSelected && (
+                                          <div style={{
+                                            color: '#1890ff',
+                                            fontSize: '14px',
+                                            fontWeight: 'bold'
+                                          }}>
+                                            ✓
+                                          </div>
+                                        )}
+                                      </div>
+                                      {station.line && (
+                                        <div style={{ 
+                                          color: isSelected ? '#1890ff' : '#666', 
+                                          fontSize: '11px',
+                                          marginBottom: '2px'
+                                        }}>
+                                          {station.line}
+                                        </div>
+                                      )}
+                                      {station.distanceKm && (
+                                        <div style={{ 
+                                          color: isSelected ? '#1890ff' : '#1890ff', 
+                                          fontSize: '10px',
+                                          fontWeight: 500
+                                        }}>
+                                          {station.distanceKm}km
+                                        </div>
+                                      )}
+                                    </div>
+                                  </Col>
+                                );
+                              })}
+                            </Row>
+                            {stationOptions.length > 12 && (
+                              <div style={{ 
+                                textAlign: 'center', 
+                                marginTop: '12px' 
+                              }}>
+                                <Text style={{ 
+                                  color: '#666', 
+                                  fontSize: '12px' 
+                                }}>
+                                  And {stationOptions.length - 12} more stations...
+                                </Text>
+                              </div>
+                            )}
+                            
+                            {/* Selected Stations Summary */}
+                            {selectedStations.length > 0 && (
+                              <div style={{
+                                marginTop: '16px',
+                                padding: '12px',
+                                background: '#f0f9ff',
+                                borderRadius: '8px',
+                                border: '1px solid #bae7ff'
+                              }}>
+                                <div style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'space-between',
+                                  marginBottom: '8px'
+                                }}>
+                                  <Text style={{
+                                    fontSize: '13px',
+                                    fontWeight: 600,
+                                    color: '#1890ff'
+                                  }}>
+                                    Selected Stations ({selectedStations.length})
+                                  </Text>
+                                  <Button
+                                    size="small"
+                                    type="link"
+                                    onClick={() => setSelectedStations([])}
+                                    style={{
+                                      padding: '0',
+                                      height: 'auto',
+                                      fontSize: '11px',
+                                      color: '#1890ff'
+                                    }}
+                                  >
+                                    Clear All
+                                  </Button>
+                                </div>
+                                <div style={{
+                                  display: 'flex',
+                                  flexWrap: 'wrap',
+                                  gap: '4px'
+                                }}>
+                                  {selectedStations.map((stationName, index) => (
+                                    <div
+                                      key={index}
+                                      style={{
+                                        padding: '2px 8px',
+                                        background: '#1890ff',
+                                        color: 'white',
+                                        borderRadius: '12px',
+                                        fontSize: '11px',
+                                        fontWeight: 500
+                                      }}
+                                    >
+                                      {stationName}
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        </Col>
+                      )}
+
                       {/* User Information Fields for Anonymous Users */}
                       {!isAuthenticated && (
                         <>

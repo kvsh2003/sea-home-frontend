@@ -5,8 +5,7 @@ class NearbyStationsService {
   // Try multiple API keys in case one is restricted
   private apiKeys: string[] = [
     'AIzaSyB41DRUbKWJHPxaFjMAwdrzWzbVKartNGg', // Current key
-    'AIzaSyD-9tSrke72PouQMnMX-a7eZSW0jkFMBWY', // Alternative key
-    'AIzaSyC94vidJXzKjHmHhHhHhHhHhHhHhHhHhHhH'  // Placeholder for additional key
+    'AIzaSyD-9tSrke72PouQMnMX-a7eZSW0jkFMBWY'  // Alternative key
   ];
   private baseUrl: string = 'https://maps.googleapis.com/maps/api/place';
 
@@ -170,6 +169,144 @@ class NearbyStationsService {
       seen.add(key);
       return true;
     });
+  }
+
+  // Get stations for a specific city by name
+  async getStationsByCity(cityName: string, prefecture?: string): Promise<NearbyStation[]> {
+    console.log('🏙️ Getting stations for city:', cityName, prefecture ? `in ${prefecture}` : '');
+    
+    try {
+      // First, get coordinates for the city
+      const coordinates = await this.getCityCoordinates(cityName, prefecture);
+      console.log('🔍 Coordinates result:', coordinates);
+      
+      if (!coordinates) {
+        console.log('❌ Could not get coordinates for city:', cityName);
+        return [];
+      }
+      
+      console.log('📍 City coordinates:', coordinates);
+      
+      // Then get nearby stations using the coordinates
+      const stations = await this.getNearbyStations(coordinates.latitude, coordinates.longitude, 5000); // 5km radius for city-wide search
+      console.log('🚇 Final stations result:', stations);
+      return stations;
+    } catch (error) {
+      console.error('❌ Error getting stations for city:', error);
+      return [];
+    }
+  }
+
+  // Get coordinates for a city using Google Geocoding API
+  async getCityCoordinates(cityName: string, prefecture?: string): Promise<{ latitude: number; longitude: number } | null> {
+    const address = prefecture ? `${cityName}, ${prefecture}, Japan` : `${cityName}, Japan`;
+    
+    // Try each API key until one works
+    for (let i = 0; i < this.apiKeys.length; i++) {
+      const apiKey = this.apiKeys[i];
+      console.log(`🔑 Trying geocoding API key ${i + 1}/${this.apiKeys.length} for: ${address}`);
+      
+      try {
+        const encodedAddress = encodeURIComponent(address);
+        const url = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodedAddress}&key=${apiKey}`;
+        
+        console.log('🌍 Calling Google Geocoding API:', url);
+        const response = await fetch(url);
+        const data = await response.json();
+        
+        if (data.status === 'OK' && data.results && data.results.length > 0) {
+          const location = data.results[0].geometry.location;
+          console.log('✅ Got city coordinates:', location);
+          return {
+            latitude: location.lat,
+            longitude: location.lng
+          };
+        } else if (data.status === 'REQUEST_DENIED') {
+          console.warn(`⚠️ Google Geocoding API access denied: ${data.status}`, data.error_message);
+          throw new Error('API access denied');
+        } else if (data.status === 'OVER_QUERY_LIMIT') {
+          console.warn(`⚠️ Google Geocoding API quota exceeded: ${data.status}`, data.error_message);
+          throw new Error('API quota exceeded');
+        } else {
+          console.warn(`⚠️ Google Geocoding API error: ${data.status}`, data.error_message);
+          continue; // Try next API key
+        }
+      } catch (error) {
+        console.error(`❌ Error with geocoding API key ${i + 1}:`, error);
+        continue; // Try next API key
+      }
+    }
+    
+    console.log('❌ All geocoding API keys failed for city:', cityName);
+    return null;
+  }
+
+  // Test function to debug API issues
+  async testApiConnection(): Promise<boolean> {
+    console.log('🧪 Testing API connection...');
+    try {
+      const testUrl = `https://maps.googleapis.com/maps/api/geocode/json?address=Tokyo,Japan&key=${this.apiKeys[0]}`;
+      console.log('🔍 Testing URL:', testUrl);
+      const response = await fetch(testUrl);
+      const data = await response.json();
+      console.log('🧪 Test response:', data);
+      return data.status === 'OK';
+    } catch (error) {
+      console.error('🧪 Test failed:', error);
+      return false;
+    }
+  }
+
+  // Search for stations by name (for autocomplete functionality)
+  async searchStationsByQuery(query: string, cityName?: string): Promise<NearbyStation[]> {
+    console.log('🔍 Searching stations by query:', query, cityName ? `in ${cityName}` : '');
+    
+    if (!query || query.length < 2) {
+      return [];
+    }
+    
+    // Try each API key until one works
+    for (let i = 0; i < this.apiKeys.length; i++) {
+      const apiKey = this.apiKeys[i];
+      console.log(`🔑 Trying text search API key ${i + 1}/${this.apiKeys.length}`);
+      
+      try {
+        const searchQuery = cityName ? `${query} station ${cityName} Japan` : `${query} station Japan`;
+        const encodedQuery = encodeURIComponent(searchQuery);
+        const url = `${this.baseUrl}/textsearch/json?query=${encodedQuery}&type=transit_station&key=${apiKey}`;
+        
+        console.log('🔍 Calling Google Places Text Search API:', url);
+        const response = await fetch(url);
+        const data = await response.json();
+        
+        if (data.status === 'OK' && data.results && data.results.length > 0) {
+          const stations = data.results.map((place: any) => ({
+            name: place.name,
+            line: this.extractTrainLine(place.name, place.formatted_address || ''),
+            distanceKm: 0, // Text search doesn't provide distance
+            walkingMinutes: 0
+          }));
+          
+          console.log('✅ Found stations by text search:', stations.length);
+          return stations.slice(0, 10); // Return top 10 results
+        } else if (data.status === 'REQUEST_DENIED') {
+          console.warn(`⚠️ Google Places Text Search API access denied: ${data.status}`, data.error_message);
+          throw new Error('API access denied');
+        } else if (data.status === 'OVER_QUERY_LIMIT') {
+          console.warn(`⚠️ Google Places Text Search API quota exceeded: ${data.status}`, data.error_message);
+          throw new Error('API quota exceeded');
+        } else {
+          console.warn(`⚠️ Google Places Text Search API error: ${data.status}`, data.error_message);
+          continue; // Try next API key
+        }
+      } catch (error) {
+        console.error(`❌ Error with text search API key ${i + 1}:`, error);
+        continue; // Try next API key
+      }
+    }
+    
+    console.log('❌ All text search API keys failed for query:', query);
+    return [];
   }
 
   // Fallback removed to ensure only real API data is used
