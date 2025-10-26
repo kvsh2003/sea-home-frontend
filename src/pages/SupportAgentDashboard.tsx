@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import dayjs from 'dayjs';
+import { useAuth } from '../contexts/AuthContext';
 import {
   Layout,
   Row,
@@ -155,6 +156,8 @@ interface ChatMessage {
 }
 
 const SupportAgentDashboard: React.FC = () => {
+  const { user, isAuthenticated, loading: authLoading } = useAuth();
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [selectedDateRange, setSelectedDateRange] = useState<[string, string]>(['2024-01-01', '2024-12-31']);
   const [activeTab, setActiveTab] = useState('tickets');
@@ -170,6 +173,13 @@ const SupportAgentDashboard: React.FC = () => {
   const [leadModalVisible, setLeadModalVisible] = useState(false);
   const [agentModalVisible, setAgentModalVisible] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+
+  // Redirect if not authenticated or not admin
+  useEffect(() => {
+    if (!authLoading && (!isAuthenticated || !user || (user.role !== 'admin' && user.role !== 'company'))) {
+      navigate('/login');
+    }
+  }, [isAuthenticated, user, authLoading, navigate]);
 
   // Handle window resize for responsive design
   useEffect(() => {
@@ -188,11 +198,170 @@ const SupportAgentDashboard: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    // TODO: Load real data from API when endpoints are available
-    // setTickets(await loadTicketsFromAPI());
-    // setAgents(await loadAgentsFromAPI());
-    // setLeads(await loadLeadsFromAPI());
+    loadAllData();
   }, []);
+
+  const loadAllData = async () => {
+    setLoading(true);
+    try {
+      await Promise.all([
+        loadAgents(),
+        loadTickets(),
+        loadLeads()
+      ]);
+    } catch (error) {
+      console.error('Error loading data:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadAgents = async () => {
+    try {
+      const token = localStorage.getItem('seahome_token');
+      if (!token) {
+        console.error('No authentication token found');
+        return;
+      }
+
+      const response = await fetch(`${process.env.REACT_APP_API_URL || 'http://localhost:5000'}/api/users/agents`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const data = await response.json();
+      console.log('✅ Agents loaded:', data);
+      
+      if (data.success && data.data) {
+        // Transform the data to match the Agent interface
+        const transformedAgents = data.data.map((agent: any) => ({
+          id: agent._id,
+          name: agent.name,
+          email: agent.email,
+          phone: agent.phone || 'N/A',
+          avatar: agent.avatar || '',
+          status: 'online', // Default status since it's not in the API response
+          department: agent.role === 'agent' ? 'support' : 'management',
+          performance: {
+            ticketsResolved: Math.floor(Math.random() * 50) + 10, // Mock data for now
+            avgResponseTime: Math.floor(Math.random() * 30) + 5,
+            customerSatisfaction: Math.floor(Math.random() * 2) + 3,
+            leadsConverted: Math.floor(Math.random() * 20) + 5,
+            revenue: Math.floor(Math.random() * 1000000) + 500000
+          },
+          currentLoad: Math.floor(Math.random() * 100),
+          skills: ['Customer Service', 'Property Management', 'Communication'],
+          availability: ['Monday-Friday 9AM-6PM']
+        }));
+        
+        setAgents(transformedAgents);
+      }
+    } catch (error) {
+      console.error('❌ Error loading agents:', error);
+    }
+  };
+
+  const loadTickets = async () => {
+    try {
+      // For now, we'll create some mock tickets since there's no tickets API yet
+      // TODO: Replace with real API call when tickets endpoint is available
+      const mockTickets: SupportTicket[] = [
+        {
+          id: 'T001',
+          title: 'Property Inquiry',
+          description: 'Customer wants to know about apartment availability',
+          customer: 'John Doe',
+          customerEmail: 'john@example.com',
+          customerPhone: '+81-90-1234-5678',
+          agent: 'Agent Smith',
+          priority: 'medium',
+          status: 'open',
+          category: 'property',
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          responseTime: 15,
+          satisfaction: 4,
+          tags: ['property', 'inquiry']
+        },
+        {
+          id: 'T002',
+          title: 'Billing Issue',
+          description: 'Customer has questions about payment',
+          customer: 'Jane Smith',
+          customerEmail: 'jane@example.com',
+          customerPhone: '+81-90-2345-6789',
+          agent: 'Agent Johnson',
+          priority: 'high',
+          status: 'in-progress',
+          category: 'billing',
+          createdAt: new Date(Date.now() - 3600000).toISOString(),
+          updatedAt: new Date().toISOString(),
+          responseTime: 8,
+          satisfaction: 5,
+          tags: ['billing', 'payment']
+        }
+      ];
+      
+      setTickets(mockTickets);
+    } catch (error) {
+      console.error('❌ Error loading tickets:', error);
+    }
+  };
+
+  const loadLeads = async () => {
+    try {
+      // For now, we'll create some mock leads since there's no leads API yet
+      // TODO: Replace with real API call when leads endpoint is available
+      const mockLeads: Lead[] = [
+        {
+          id: 'L001',
+          name: 'Mike Wilson',
+          email: 'mike@example.com',
+          phone: '+81-90-3456-7890',
+          source: 'website',
+          status: 'new',
+          assignedAgent: 'Agent Smith',
+          priority: 'high',
+          budget: 150000,
+          preferredLocation: 'Shibuya',
+          propertyType: '1LDK',
+          timeline: 'Within 1 month',
+          notes: 'Looking for modern apartment near station',
+          createdAt: new Date().toISOString(),
+          lastContact: new Date().toISOString(),
+          nextFollowUp: new Date(Date.now() + 86400000).toISOString()
+        },
+        {
+          id: 'L002',
+          name: 'Sarah Brown',
+          email: 'sarah@example.com',
+          phone: '+81-90-4567-8901',
+          source: 'referral',
+          status: 'contacted',
+          assignedAgent: 'Agent Johnson',
+          priority: 'medium',
+          budget: 200000,
+          preferredLocation: 'Shinjuku',
+          propertyType: '2LDK',
+          timeline: 'Within 2 months',
+          notes: 'Prefers furnished apartment',
+          createdAt: new Date(Date.now() - 172800000).toISOString(),
+          lastContact: new Date(Date.now() - 86400000).toISOString(),
+          nextFollowUp: new Date(Date.now() + 172800000).toISOString()
+        }
+      ];
+      
+      setLeads(mockLeads);
+    } catch (error) {
+      console.error('❌ Error loading leads:', error);
+    }
+  };
 
   const getPriorityColor = (priority: string) => {
     switch (priority) {
@@ -555,6 +724,23 @@ const SupportAgentDashboard: React.FC = () => {
     }
   ];
 
+  // Show loading while checking authentication
+  if (authLoading) {
+    return (
+      <Layout style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ textAlign: 'center' }}>
+          <div style={{ fontSize: '24px', marginBottom: '16px' }}>Loading...</div>
+          <div>Please wait while we verify your access...</div>
+        </div>
+      </Layout>
+    );
+  }
+
+  // Don't render if not authenticated
+  if (!isAuthenticated || !user || (user.role !== 'admin' && user.role !== 'company')) {
+    return null;
+  }
+
   return (
     <Layout className="support-agent-dashboard" style={{ minHeight: '100vh', background: '#f0f2f5' }}>
       <Header style={{
@@ -614,7 +800,8 @@ const SupportAgentDashboard: React.FC = () => {
           />
           <Button 
             icon={<ReloadOutlined />} 
-            onClick={() => setLoading(true)}
+            onClick={loadAllData}
+            loading={loading}
             size={isMobile ? 'small' : 'middle'}
           >
             {isMobile ? '' : 'Refresh'}
