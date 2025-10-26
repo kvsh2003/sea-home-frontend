@@ -143,7 +143,7 @@ const HomePage: React.FC = () => {
       }
     });
   };
-  
+
   // Function to load stations for a selected city
   const loadStationsForCity = async (city: string) => {
     setStationSearchLoading(true);
@@ -2054,7 +2054,7 @@ const HomePage: React.FC = () => {
                           </div>
                         </Col>
                       )}
-
+                      
                       {/* User Information Fields for Anonymous Users */}
                       {!isAuthenticated && (
                         <>

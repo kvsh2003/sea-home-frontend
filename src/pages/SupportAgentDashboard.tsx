@@ -249,13 +249,13 @@ const SupportAgentDashboard: React.FC = () => {
           status: 'online', // Default status since it's not in the API response
           department: agent.role === 'agent' ? 'support' : 'management',
           performance: {
-            ticketsResolved: Math.floor(Math.random() * 50) + 10, // Mock data for now
-            avgResponseTime: Math.floor(Math.random() * 30) + 5,
-            customerSatisfaction: Math.floor(Math.random() * 2) + 3,
-            leadsConverted: Math.floor(Math.random() * 20) + 5,
-            revenue: Math.floor(Math.random() * 1000000) + 500000
+            ticketsResolved: 0, // Will be populated when tickets API is available
+            avgResponseTime: 0,
+            customerSatisfaction: 0,
+            leadsConverted: 0,
+            revenue: 0
           },
-          currentLoad: Math.floor(Math.random() * 100),
+          currentLoad: 0,
           skills: ['Customer Service', 'Property Management', 'Communication'],
           availability: ['Monday-Friday 9AM-6PM']
         }));
@@ -269,97 +269,25 @@ const SupportAgentDashboard: React.FC = () => {
 
   const loadTickets = async () => {
     try {
-      // For now, we'll create some mock tickets since there's no tickets API yet
-      // TODO: Replace with real API call when tickets endpoint is available
-      const mockTickets: SupportTicket[] = [
-        {
-          id: 'T001',
-          title: 'Property Inquiry',
-          description: 'Customer wants to know about apartment availability',
-          customer: 'John Doe',
-          customerEmail: 'john@example.com',
-          customerPhone: '+81-90-1234-5678',
-          agent: 'Agent Smith',
-          priority: 'medium',
-          status: 'open',
-          category: 'property',
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-          responseTime: 15,
-          satisfaction: 4,
-          tags: ['property', 'inquiry']
-        },
-        {
-          id: 'T002',
-          title: 'Billing Issue',
-          description: 'Customer has questions about payment',
-          customer: 'Jane Smith',
-          customerEmail: 'jane@example.com',
-          customerPhone: '+81-90-2345-6789',
-          agent: 'Agent Johnson',
-          priority: 'high',
-          status: 'in-progress',
-          category: 'billing',
-          createdAt: new Date(Date.now() - 3600000).toISOString(),
-          updatedAt: new Date().toISOString(),
-          responseTime: 8,
-          satisfaction: 5,
-          tags: ['billing', 'payment']
-        }
-      ];
-      
-      setTickets(mockTickets);
+      // TODO: Implement real tickets API when available
+      // For now, set empty array - no mock data
+      console.log('📋 Tickets API not yet implemented - showing empty state');
+      setTickets([]);
     } catch (error) {
       console.error('❌ Error loading tickets:', error);
+      setTickets([]);
     }
   };
 
   const loadLeads = async () => {
     try {
-      // For now, we'll create some mock leads since there's no leads API yet
-      // TODO: Replace with real API call when leads endpoint is available
-      const mockLeads: Lead[] = [
-        {
-          id: 'L001',
-          name: 'Mike Wilson',
-          email: 'mike@example.com',
-          phone: '+81-90-3456-7890',
-          source: 'website',
-          status: 'new',
-          assignedAgent: 'Agent Smith',
-          priority: 'high',
-          budget: 150000,
-          preferredLocation: 'Shibuya',
-          propertyType: '1LDK',
-          timeline: 'Within 1 month',
-          notes: 'Looking for modern apartment near station',
-          createdAt: new Date().toISOString(),
-          lastContact: new Date().toISOString(),
-          nextFollowUp: new Date(Date.now() + 86400000).toISOString()
-        },
-        {
-          id: 'L002',
-          name: 'Sarah Brown',
-          email: 'sarah@example.com',
-          phone: '+81-90-4567-8901',
-          source: 'referral',
-          status: 'contacted',
-          assignedAgent: 'Agent Johnson',
-          priority: 'medium',
-          budget: 200000,
-          preferredLocation: 'Shinjuku',
-          propertyType: '2LDK',
-          timeline: 'Within 2 months',
-          notes: 'Prefers furnished apartment',
-          createdAt: new Date(Date.now() - 172800000).toISOString(),
-          lastContact: new Date(Date.now() - 86400000).toISOString(),
-          nextFollowUp: new Date(Date.now() + 172800000).toISOString()
-        }
-      ];
-      
-      setLeads(mockLeads);
+      // TODO: Implement real leads API when available
+      // For now, set empty array - no mock data
+      console.log('👥 Leads API not yet implemented - showing empty state');
+      setLeads([]);
     } catch (error) {
       console.error('❌ Error loading leads:', error);
+      setLeads([]);
     }
   };
 
@@ -945,6 +873,15 @@ const SupportAgentDashboard: React.FC = () => {
                       rowKey="id"
                       loading={loading}
                       style={{ marginTop: isMobile ? 0 : 16 }}
+                      locale={{
+                        emptyText: (
+                          <div style={{ padding: '40px 20px', textAlign: 'center' }}>
+                            <CustomerServiceOutlined style={{ fontSize: '48px', color: '#d9d9d9', marginBottom: '16px' }} />
+                            <div style={{ fontSize: '16px', color: '#8c8c8c', marginBottom: '8px' }}>No Support Tickets</div>
+                            <div style={{ fontSize: '14px', color: '#bfbfbf' }}>Support tickets will appear here when the API is implemented</div>
+                          </div>
+                        )
+                      }}
                       pagination={{
                         pageSize: isMobile ? 5 : 15,
                         showSizeChanger: !isMobile,
@@ -1022,6 +959,15 @@ const SupportAgentDashboard: React.FC = () => {
                       dataSource={agents}
                       rowKey="id"
                       loading={loading}
+                      locale={{
+                        emptyText: (
+                          <div style={{ padding: '40px 20px', textAlign: 'center' }}>
+                            <TeamOutlined style={{ fontSize: '48px', color: '#d9d9d9', marginBottom: '16px' }} />
+                            <div style={{ fontSize: '16px', color: '#8c8c8c', marginBottom: '8px' }}>No Agents Found</div>
+                            <div style={{ fontSize: '14px', color: '#bfbfbf' }}>No agents or companies found in the system</div>
+                          </div>
+                        )
+                      }}
                       pagination={{
                         pageSize: isMobile ? 5 : 10,
                         showSizeChanger: !isMobile,
@@ -1102,6 +1048,15 @@ const SupportAgentDashboard: React.FC = () => {
                       dataSource={leads}
                       rowKey="id"
                       loading={loading}
+                      locale={{
+                        emptyText: (
+                          <div style={{ padding: '40px 20px', textAlign: 'center' }}>
+                            <UserOutlined style={{ fontSize: '48px', color: '#d9d9d9', marginBottom: '16px' }} />
+                            <div style={{ fontSize: '16px', color: '#8c8c8c', marginBottom: '8px' }}>No Leads Found</div>
+                            <div style={{ fontSize: '14px', color: '#bfbfbf' }}>Leads will appear here when the API is implemented</div>
+                          </div>
+                        )
+                      }}
                       pagination={{
                         pageSize: isMobile ? 5 : 10,
                         showSizeChanger: !isMobile,

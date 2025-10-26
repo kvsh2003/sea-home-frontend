@@ -881,12 +881,14 @@ const AdminDashboard: React.FC = () => {
           </Badge>
           <Avatar 
             size="large" 
-            icon={<UserOutlined />} 
+            src={user?.avatar}
             style={{ 
               background: 'linear-gradient(135deg, #1890ff, #722ed1)',
               border: '2px solid rgba(255,255,255,0.3)'
             }}
-          />
+          >
+            {user?.name?.charAt(0)?.toUpperCase() || 'A'}
+          </Avatar>
         </Space>
       </Header>
 

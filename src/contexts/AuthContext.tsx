@@ -49,12 +49,22 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       const data = await response.json();
 
       if (data.success) {
+        // Check for preserved avatar
+        const preservedAvatar = localStorage.getItem('seahome_preserved_avatar');
+        
         // Ensure user object has consistent ID structure
         const userWithId = {
           ...data.user,
           _id: data.user._id || data.user.id,
-          id: data.user._id || data.user.id // Keep both for compatibility
+          id: data.user._id || data.user.id, // Keep both for compatibility
+          avatar: data.user.avatar || preservedAvatar || undefined
         };
+        
+        // If we restored a preserved avatar, clean it up
+        if (preservedAvatar && !data.user.avatar) {
+          localStorage.removeItem('seahome_preserved_avatar');
+          console.log('🔄 Restored preserved avatar and cleaned up storage');
+        }
         
         setAuthToken(data.token);
         setUserData(userWithId);
@@ -78,10 +88,20 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   };
 
   const logout = () => {
+    // Preserve avatar before clearing user data
+    const currentUser = user;
+    const avatarToPreserve = currentUser?.avatar;
+    
     removeAuthToken();
     removeUserData();
     setUser(null);
     setIsAuthenticated(false);
+    
+    // If user had an avatar, save it for future use
+    if (avatarToPreserve) {
+      localStorage.setItem('seahome_preserved_avatar', avatarToPreserve);
+      console.log('💾 Avatar preserved for future login');
+    }
   };
 
   const clearAuthData = () => {
@@ -105,12 +125,24 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       
       if (token && userData) {
         console.log('✅ AuthContext - Found authentication data, setting authenticated state');
+        
+        // Check for preserved avatar on page refresh
+        const preservedAvatar = localStorage.getItem('seahome_preserved_avatar');
+        
         // Ensure user object has consistent ID structure
         const userWithId = {
           ...userData,
           _id: userData._id || userData.id,
-          id: userData._id || userData.id // Keep both for compatibility
+          id: userData._id || userData.id, // Keep both for compatibility
+          avatar: userData.avatar || preservedAvatar || undefined
         };
+        
+        // If we restored a preserved avatar, clean it up
+        if (preservedAvatar && !userData.avatar) {
+          localStorage.removeItem('seahome_preserved_avatar');
+          console.log('🔄 Restored preserved avatar on page refresh and cleaned up storage');
+        }
+        
         setUser(userWithId);
         setIsAuthenticated(true);
       } else {

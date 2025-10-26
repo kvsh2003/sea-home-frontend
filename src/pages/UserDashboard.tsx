@@ -105,6 +105,7 @@ import {
   CommentOutlined,
   PictureOutlined,
   VideoCameraOutlined,
+  CameraOutlined,
   AudioOutlined,
   WechatOutlined,
   FileOutlined,
@@ -574,6 +575,12 @@ const UserDashboard: React.FC = () => {
   const [workWithUsModalVisible, setWorkWithUsModalVisible] = useState(false);
   const [workWithUsForm] = Form.useForm();
   const [propertyRequests, setPropertyRequests] = useState<PropertyRequest[]>([]);
+  
+  // Profile image upload states
+  const [profileImageModalVisible, setProfileImageModalVisible] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [profileImageFile, setProfileImageFile] = useState<File | null>(null);
+  const [profileImagePreview, setProfileImagePreview] = useState<string>('');
   
   // Recent activity state
   const [recentActivities, setRecentActivities] = useState<Activity[]>([]);
@@ -1294,6 +1301,20 @@ const UserDashboard: React.FC = () => {
     loadMyVisitRequests();
   }, []);
 
+  // Debug SeaHome email persistence on mount
+  useEffect(() => {
+    console.log('🔍 UserDashboard - User data on mount:', user);
+    console.log('🔍 UserDashboard - SeaHome email:', user?.seahomeEmail);
+    console.log('🔍 UserDashboard - SeaHome ID:', user?.seahomeId);
+    const savedUserData = localStorage.getItem('seahome_user');
+    if (savedUserData) {
+      const parsed = JSON.parse(savedUserData);
+      console.log('💾 UserDashboard - Raw localStorage data:', parsed);
+      console.log('💾 UserDashboard - localStorage seahomeEmail:', parsed.seahomeEmail);
+      console.log('💾 UserDashboard - localStorage seahomeId:', parsed.seahomeId);
+    }
+  }, [user]);
+
   // Check if user has rented properties
   const hasRentedProperties = properties.some(p => p.status === 'rented' || p.status === 'owned');
 
@@ -1461,7 +1482,7 @@ const UserDashboard: React.FC = () => {
         return;
       }
 
-      const response = await fetch(`${API_BASE_URL}/users/${getUserId(user)}/generate-seahome-credentials`, {
+      const response = await fetch(`${API_BASE_URL}/api/users/${getUserId(user)}/generate-seahome-credentials`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -1472,8 +1493,9 @@ const UserDashboard: React.FC = () => {
       if (response.ok) {
         const data = await response.json();
         console.log('✅ SeaHome email created:', data.data);
-        message.success('SeaHome email created successfully!');
-        // Update user data in context instead of reloading
+        message.success(`SeaHome email created successfully! Your email is: ${data.data.seahomeEmail}`);
+        
+        // Update user data in context
         const updatedUserData = {
           seahomeEmail: data.data.seahomeEmail,
           seahomeId: data.data.seahomeId
@@ -1485,6 +1507,12 @@ const UserDashboard: React.FC = () => {
         setTimeout(() => {
           const savedUserData = localStorage.getItem('seahome_user');
           console.log('💾 Saved user data after update:', savedUserData ? JSON.parse(savedUserData) : null);
+          
+          // Show additional success message with the email
+          message.success({
+            content: `Your SeaHome email ${data.data.seahomeEmail} has been saved and will persist across sessions!`,
+            duration: 5,
+          });
         }, 100);
       } else {
         const errorData = await response.json();
@@ -1526,7 +1554,7 @@ const UserDashboard: React.FC = () => {
         return;
       }
 
-      const response = await fetch(`http://localhost:5000/api/users/${getUserId(user)}/change-seahome-email`, {
+      const response = await fetch(`${API_BASE_URL}/api/users/${getUserId(user)}/change-seahome-email`, {
         method: 'PUT',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -1539,11 +1567,19 @@ const UserDashboard: React.FC = () => {
 
       if (response.ok) {
         const data = await response.json();
-        message.success('SeaHome email changed successfully!');
+        message.success(`SeaHome email changed successfully! Your new email is: ${data.data.seahomeEmail}`);
         updateUser({
           seahomeEmail: data.data.seahomeEmail
         });
         setChangeEmailModalVisible(false);
+        
+        // Show additional success message
+        setTimeout(() => {
+          message.success({
+            content: `Your SeaHome email has been updated and will persist across sessions!`,
+            duration: 4,
+          });
+        }, 100);
       } else {
         const errorData = await response.json();
         if (response.status === 400) {
@@ -1560,6 +1596,118 @@ const UserDashboard: React.FC = () => {
     } finally {
       setChangingEmail(false);
     }
+  };
+
+  // Profile image upload handlers
+  const handleProfileImageClick = () => {
+    console.log('🖱️ Profile image clicked, opening modal');
+    setProfileImageModalVisible(true);
+  };
+
+  const handleImageUpload = (info: any) => {
+    console.log('📸 Image upload triggered:', info);
+    const file = info.file.originFileObj || info.file;
+    console.log('📁 File object:', file);
+    
+    if (file) {
+      console.log('✅ File selected:', file.name, file.type, file.size);
+      setProfileImageFile(file);
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const result = e.target?.result as string;
+        console.log('🖼️ Image preview created:', result ? 'Yes' : 'No');
+        setProfileImagePreview(result);
+      };
+      reader.readAsDataURL(file);
+    } else {
+      console.error('❌ No file found in upload info');
+    }
+  };
+
+  const handleImageUploadSubmit = async () => {
+    if (!profileImageFile) {
+      message.error('Please select an image first');
+      return;
+    }
+
+    setUploadingImage(true);
+    try {
+      const token = localStorage.getItem('seahome_token');
+      if (!token) {
+        message.error('Authentication required. Please log in again.');
+        return;
+      }
+
+      // Convert image to base64 for persistent storage
+      const convertToBase64 = (file: File): Promise<string> => {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result as string);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      };
+
+      const base64Image = await convertToBase64(profileImageFile);
+      console.log('📸 Converted image to base64, length:', base64Image.length);
+      
+      try {
+        const formData = new FormData();
+        formData.append('avatar', profileImageFile);
+
+        const response = await fetch(`${API_BASE_URL}/api/users/${getUserId(user)}/upload-avatar`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+          },
+          body: formData,
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          console.log('✅ Profile image uploaded successfully:', data);
+          message.success('Profile image updated successfully!');
+          updateUser({
+            avatar: data.data.avatarUrl
+          });
+          
+          // Clear any preserved avatar since we now have a server-stored one
+          localStorage.removeItem('seahome_preserved_avatar');
+          console.log('🧹 Cleared preserved avatar after successful server upload');
+        } else {
+          const errorData = await response.json();
+          console.error('❌ API upload failed:', errorData);
+          // Fallback to base64 storage
+          message.warning('Server upload failed. Saving locally for now.');
+          updateUser({
+            avatar: base64Image
+          });
+        }
+      } catch (apiError) {
+        console.error('❌ API error, using fallback:', apiError);
+        // Fallback to base64 storage
+        message.warning('Server upload failed. Saving locally for now.');
+        updateUser({
+          avatar: base64Image
+        });
+      }
+
+      setProfileImageModalVisible(false);
+      setProfileImageFile(null);
+      setProfileImagePreview('');
+      
+    } catch (error) {
+      console.error('Error uploading profile image:', error);
+      message.error('Failed to upload profile image. Please try again.');
+    } finally {
+      setUploadingImage(false);
+    }
+  };
+
+  const handleImageUploadCancel = () => {
+    setProfileImageModalVisible(false);
+    setProfileImageFile(null);
+    setProfileImagePreview('');
   };
 
   // Calculate total earnings
@@ -1775,10 +1923,10 @@ const UserDashboard: React.FC = () => {
             </div>
             <Avatar
               size="large"
-              src={user?.avatar ? undefined : undefined}
+              src={user?.avatar}
               style={{ backgroundColor: '#1890ff' }}
             >
-              {user?.avatar || user?.name?.charAt(0)?.toUpperCase() || 'U'}
+              {user?.name?.charAt(0)?.toUpperCase() || 'U'}
             </Avatar>
           </div>
         </Header>
@@ -3712,6 +3860,11 @@ const UserDashboard: React.FC = () => {
                                 ID: {user.seahomeId}
                               </Text>
                             </div>
+                            <div style={{ marginTop: 8 }}>
+                              <Tag color="green" icon={<CheckCircleOutlined />} style={{ fontSize: '12px' }}>
+                                Saved & Persistent
+                              </Tag>
+                            </div>
                           </div>
                         ) : (
                           <Alert
@@ -5588,91 +5741,21 @@ const UserDashboard: React.FC = () => {
                     style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     extra={
                       <Space>
-                        <Text type="secondary">Active Members: 1,234</Text>
-                        <Text type="secondary">Online: 89</Text>
+                        <Text type="secondary">Community Feed</Text>
                       </Space>
                     }
                   >
                     <List
-                      dataSource={[
-                        {
-                          id: '1',
-                          author: 'John Smith',
-                          avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100',
-                          content: 'Great community event last weekend! The neighborhood cleanup was a huge success.',
-                          timestamp: '2024-01-10T14:30:00Z',
-                          likes: 24,
-                          comments: 8,
-                          category: 'events'
-                        },
-                        {
-                          id: '2',
-                          author: 'Sarah Johnson',
-                          avatar: 'https://images.unsplash.com/photo-1494790108755-2616b612b786?w=100',
-                          content: 'Does anyone know a good local plumber? Need recommendations for a quick fix.',
-                          timestamp: '2024-01-09T16:45:00Z',
-                          likes: 12,
-                          comments: 15,
-                          category: 'help'
-                        }
-                      ]}
-                      renderItem={(post) => (
-                        <List.Item
-                          style={{
-                            padding: '16px',
-                            border: '1px solid #f0f0f0',
-                            borderRadius: 8,
-                            marginBottom: 16
-                          }}
-                        >
-                          <List.Item.Meta
-                            avatar={<Avatar src={post.avatar} size="large" />}
-                            title={
-                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                <Text strong>{post.author}</Text>
-                                <Space size="small">
-                                  <Tag color="blue" style={{ borderRadius: 4 }}>
-                                    {post.category.charAt(0).toUpperCase() + post.category.slice(1)}
-                                  </Tag>
-                                  <Text type="secondary" style={{ fontSize: 12 }}>
-                                    {dayjs(post.timestamp).format('MMM DD, HH:mm')}
-                                  </Text>
-                                </Space>
-                              </div>
-                            }
-                            description={
-                              <div>
-                                <Text style={{ fontSize: 14, marginBottom: 12, display: 'block' }}>
-                                  {post.content}
-                                </Text>
-                                <Space size="middle">
-                                  <Button
-                                    size="small"
-                                    icon={<LikeOutlined />}
-                                    style={{ borderRadius: 4 }}
-                                  >
-                                    {post.likes}
-                                  </Button>
-                                  <Button
-                                    size="small"
-                                    icon={<CommentOutlined />}
-                                    style={{ borderRadius: 4 }}
-                                  >
-                                    {post.comments}
-                                  </Button>
-                                  <Button
-                                    size="small"
-                                    icon={<ShareAltOutlined />}
-                                    style={{ borderRadius: 4 }}
-                                  >
-                                    Share
-                                  </Button>
-                                </Space>
-                              </div>
-                            }
-                          />
-                        </List.Item>
-                      )}
+                      dataSource={[]}
+                      locale={{
+                        emptyText: (
+                          <div style={{ padding: '40px 20px', textAlign: 'center' }}>
+                            <TeamOutlined style={{ fontSize: '48px', color: '#d9d9d9', marginBottom: '16px' }} />
+                            <div style={{ fontSize: '16px', color: '#8c8c8c', marginBottom: '8px' }}>No Community Posts</div>
+                            <div style={{ fontSize: '14px', color: '#bfbfbf' }}>Community posts will appear here when the API is implemented</div>
+                          </div>
+                        )
+                      }}
                     />
                   </Card>
                 </Col>
@@ -5683,23 +5766,11 @@ const UserDashboard: React.FC = () => {
                       title="Community Stats"
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
-                      <Space direction="vertical" style={{ width: '100%' }} size="middle">
-                        <Statistic
-                          title="Total Members"
-                          value={1234}
-                          valueStyle={{ color: '#1890ff' }}
-                        />
-                        <Statistic
-                          title="Active Posts"
-                          value={89}
-                          valueStyle={{ color: '#52c41a' }}
-                        />
-                        <Statistic
-                          title="Events This Month"
-                          value={5}
-                          valueStyle={{ color: '#722ed1' }}
-                        />
-                      </Space>
+                      <div style={{ textAlign: 'center', padding: '20px' }}>
+                        <TeamOutlined style={{ fontSize: '32px', color: '#d9d9d9', marginBottom: '12px' }} />
+                        <div style={{ fontSize: '14px', color: '#8c8c8c', marginBottom: '8px' }}>Community Stats</div>
+                        <div style={{ fontSize: '12px', color: '#bfbfbf' }}>Stats will be available when the API is implemented</div>
+                      </div>
                     </Card>
 
                     <Card
@@ -5708,28 +5779,15 @@ const UserDashboard: React.FC = () => {
                     >
                       <List
                         size="small"
-                        dataSource={[
-                          { title: 'Neighborhood BBQ', date: '2024-01-15', attendees: 45 },
-                          { title: 'Community Meeting', date: '2024-01-20', attendees: 23 },
-                          { title: 'Fitness Class', date: '2024-01-25', attendees: 12 }
-                        ]}
-                        renderItem={(event) => (
-                          <List.Item>
-                            <List.Item.Meta
-                              title={<Text strong style={{ fontSize: 12 }}>{event.title}</Text>}
-                              description={
-                                <div>
-                                  <Text type="secondary" style={{ fontSize: 11 }}>
-                                    {dayjs(event.date).format('MMM DD')} • {event.attendees} attending
-                                  </Text>
-                                </div>
-                              }
-                            />
-                            <Button size="small" style={{ borderRadius: 4 }}>
-                              Join
-                            </Button>
-                          </List.Item>
-                        )}
+                        dataSource={[]}
+                        locale={{
+                          emptyText: (
+                            <div style={{ padding: '20px', textAlign: 'center' }}>
+                              <CalendarOutlined style={{ fontSize: '24px', color: '#d9d9d9', marginBottom: '8px' }} />
+                              <div style={{ fontSize: '12px', color: '#8c8c8c' }}>No upcoming events</div>
+                            </div>
+                          )
+                        }}
                       />
                     </Card>
 
@@ -5776,13 +5834,61 @@ const UserDashboard: React.FC = () => {
                     <Row gutter={[16, 16]} align="middle">
                       <Col xs={24} sm={8}>
                         <div style={{ textAlign: 'center' }}>
-                          <Avatar
-                            size={120}
-                            src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=200"
-                            style={{ marginBottom: 16 }}
-                          />
-                          <Title level={4} style={{ margin: 0 }}>John Doe</Title>
-                          <Text type="secondary">Premium Member</Text>
+                          <div style={{ position: 'relative', display: 'inline-block' }}>
+                            <Avatar
+                              size={120}
+                              src={user?.avatar}
+                              style={{ 
+                                marginBottom: 16, 
+                                backgroundColor: '#1890ff',
+                                cursor: 'pointer',
+                                transition: 'all 0.3s ease'
+                              }}
+                              onClick={handleProfileImageClick}
+                            >
+                              {user?.name?.charAt(0)?.toUpperCase() || 'U'}
+                            </Avatar>
+                            <div
+                              style={{
+                                position: 'absolute',
+                                bottom: 20,
+                                right: 0,
+                                backgroundColor: '#1890ff',
+                                borderRadius: '50%',
+                                width: 32,
+                                height: 32,
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                cursor: 'pointer',
+                                boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+                                transition: 'all 0.3s ease'
+                              }}
+                              onClick={handleProfileImageClick}
+                              onMouseEnter={(e) => {
+                                e.currentTarget.style.backgroundColor = '#40a9ff';
+                                e.currentTarget.style.transform = 'scale(1.1)';
+                              }}
+                              onMouseLeave={(e) => {
+                                e.currentTarget.style.backgroundColor = '#1890ff';
+                                e.currentTarget.style.transform = 'scale(1)';
+                              }}
+                            >
+                              <CameraOutlined style={{ color: 'white', fontSize: '14px' }} />
+                            </div>
+                          </div>
+                          <Title level={4} style={{ margin: 0 }}>{user?.name || 'User'}</Title>
+                          <Text type="secondary">{user?.role ? user.role.charAt(0).toUpperCase() + user.role.slice(1) : 'Member'}</Text>
+                          <div style={{ marginTop: 8 }}>
+                            <Button 
+                              type="link" 
+                              size="small" 
+                              onClick={handleProfileImageClick}
+                              style={{ padding: 0, height: 'auto' }}
+                            >
+                              Change Profile Picture
+                            </Button>
+                          </div>
                         </div>
                       </Col>
                       <Col xs={24} sm={16}>
@@ -5803,16 +5909,15 @@ const UserDashboard: React.FC = () => {
                           </Col>
                           <Col xs={24} sm={12}>
                             <Statistic
-                              title="Member Since"
-                              value="2023"
-                              valueStyle={{ color: '#722ed1' }}
+                              title="User ID"
+                              value={getUserId(user) || 'N/A'}
+                              valueStyle={{ color: '#722ed1', fontSize: '14px' }}
                             />
                           </Col>
                           <Col xs={24} sm={12}>
                             <Statistic
-                              title="Rating"
-                              value={4.8}
-                              suffix="/5"
+                              title="Favorites"
+                              value={favourites.length}
                               valueStyle={{ color: '#faad14' }}
                             />
                           </Col>
@@ -5843,34 +5948,46 @@ const UserDashboard: React.FC = () => {
                         <div style={{ marginBottom: 16 }}>
                           <Text strong>Full Name</Text>
                           <br />
-                          <Text>John Michael Doe</Text>
+                          <Text>{user?.name || 'Not provided'}</Text>
                         </div>
                         <div style={{ marginBottom: 16 }}>
                           <Text strong>Email</Text>
                           <br />
-                          <Text>john.doe@email.com</Text>
+                          <Text>{user?.email || 'Not provided'}</Text>
                         </div>
                         <div style={{ marginBottom: 16 }}>
                           <Text strong>Phone</Text>
                           <br />
-                          <Text>+1 (555) 123-4567</Text>
+                          <Text>{user?.phone || 'Not provided'}</Text>
+                        </div>
+                        <div style={{ marginBottom: 16 }}>
+                          <Text strong>User ID</Text>
+                          <br />
+                          <Text code>{getUserId(user) || 'Not available'}</Text>
                         </div>
                       </Col>
                       <Col xs={24} sm={12}>
                         <div style={{ marginBottom: 16 }}>
-                          <Text strong>Date of Birth</Text>
+                          <Text strong>Role</Text>
                           <br />
-                          <Text>March 15, 1985</Text>
+                          <Tag color="blue">{user?.role ? user.role.charAt(0).toUpperCase() + user.role.slice(1) : 'User'}</Tag>
                         </div>
                         <div style={{ marginBottom: 16 }}>
-                          <Text strong>Address</Text>
+                          <Text strong>SeaHome Email</Text>
                           <br />
-                          <Text>123 Main Street, Apt 4B<br />New York, NY 10001</Text>
+                          <Text>{user?.seahomeEmail || 'Not created'}</Text>
                         </div>
                         <div style={{ marginBottom: 16 }}>
-                          <Text strong>Emergency Contact</Text>
+                          <Text strong>SeaHome ID</Text>
                           <br />
-                          <Text>Jane Doe (Spouse)<br />+1 (555) 987-6543</Text>
+                          <Text code>{user?.seahomeId || 'Not available'}</Text>
+                        </div>
+                        <div style={{ marginBottom: 16 }}>
+                          <Text strong>Verification Status</Text>
+                          <br />
+                          <Tag color={user?.isVerified ? 'green' : 'orange'}>
+                            {user?.isVerified ? 'Verified' : 'Not Verified'}
+                          </Tag>
                         </div>
                       </Col>
                     </Row>
@@ -5917,23 +6034,15 @@ const UserDashboard: React.FC = () => {
                     >
                       <List
                         size="small"
-                        dataSource={[
-                          { action: 'Login', time: '2 hours ago', device: 'Desktop' },
-                          { action: 'Payment', time: '1 day ago', device: 'Mobile' },
-                          { action: 'Profile Update', time: '3 days ago', device: 'Desktop' }
-                        ]}
-                        renderItem={(activity) => (
-                          <List.Item>
-                            <List.Item.Meta
-                              title={<Text strong style={{ fontSize: 12 }}>{activity.action}</Text>}
-                              description={
-                                <Text type="secondary" style={{ fontSize: 11 }}>
-                                  {activity.time} • {activity.device}
-                                </Text>
-                              }
-                            />
-                          </List.Item>
-                        )}
+                        dataSource={[]}
+                        locale={{
+                          emptyText: (
+                            <div style={{ padding: '20px', textAlign: 'center' }}>
+                              <BellOutlined style={{ fontSize: '24px', color: '#d9d9d9', marginBottom: '8px' }} />
+                              <div style={{ fontSize: '12px', color: '#8c8c8c' }}>No recent activity</div>
+                            </div>
+                          )
+                        }}
                       />
                     </Card>
 
@@ -5967,6 +6076,74 @@ const UserDashboard: React.FC = () => {
               </Row>
             </div>
           )}
+
+          {/* Profile Image Upload Modal */}
+          <Modal
+            title="Change Profile Picture"
+            open={profileImageModalVisible}
+            onCancel={handleImageUploadCancel}
+            footer={[
+              <Button key="cancel" onClick={handleImageUploadCancel}>
+                Cancel
+              </Button>,
+              <Button 
+                key="upload" 
+                type="primary" 
+                loading={uploadingImage}
+                onClick={handleImageUploadSubmit}
+                disabled={!profileImageFile}
+              >
+                Upload Image
+              </Button>
+            ]}
+            width={500}
+          >
+            <div style={{ textAlign: 'center', padding: '20px 0' }}>
+              <div style={{ marginBottom: 20 }}>
+                <Upload
+                  name="avatar"
+                  listType="picture-card"
+                  showUploadList={false}
+                  beforeUpload={(file) => {
+                    console.log('📤 Before upload check:', file);
+                    return false; // Prevent auto upload
+                  }}
+                  onChange={handleImageUpload}
+                  accept="image/*"
+                  maxCount={1}
+                >
+                  <div style={{ cursor: 'pointer' }}>
+                    <PlusOutlined style={{ fontSize: '24px', color: '#1890ff' }} />
+                    <div style={{ marginTop: 8, color: '#666' }}>Upload Image</div>
+                    <div style={{ fontSize: '12px', color: '#999', marginTop: 4 }}>
+                      Click to select
+                    </div>
+                  </div>
+                </Upload>
+              </div>
+              
+              {profileImagePreview && (
+                <div style={{ marginBottom: 20 }}>
+                  <Text strong>Preview:</Text>
+                  <div style={{ marginTop: 8 }}>
+                    <Avatar
+                      size={100}
+                      src={profileImagePreview}
+                      style={{ border: '2px solid #d9d9d9' }}
+                    />
+                  </div>
+                </div>
+              )}
+              
+              <Alert
+                message="Image Guidelines"
+                description="Please upload a clear photo of yourself. Supported formats: JPG, PNG, GIF. Maximum size: 5MB."
+                type="info"
+                showIcon
+                style={{ textAlign: 'left' }}
+              />
+            </div>
+          </Modal>
 
           {/* Introduce and Earn Modal */}
           <Modal

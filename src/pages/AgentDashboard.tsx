@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, Link } from 'react-router-dom';
+import { useAuth } from '../contexts/AuthContext';
 import {
   Layout,
   Row,
@@ -301,6 +302,7 @@ interface AgentStats {
 const AgentDashboard: React.FC = () => {
   const navigate = useNavigate();
   const { agent } = useAgentAuth();
+  const { user } = useAuth();
   
   // State management
   const [loading, setLoading] = useState(false);
@@ -1203,8 +1205,14 @@ const AgentDashboard: React.FC = () => {
           <Badge count={3}>
             <Button type="text" icon={<BellOutlined />} size="large" />
           </Badge>
-          <Avatar size="large" icon={<UserOutlined />} />
-                          <Text strong>{agent?.name}</Text>
+          <Avatar 
+            size="large" 
+            src={user?.avatar}
+            style={{ backgroundColor: '#1890ff' }}
+          >
+            {user?.name?.charAt(0)?.toUpperCase() || 'A'}
+          </Avatar>
+                          <Text strong>{agent?.name || user?.name}</Text>
         </Space>
       </Header>
 

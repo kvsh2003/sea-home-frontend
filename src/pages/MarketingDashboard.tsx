@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useAuth } from '../contexts/AuthContext';
 import { 
   Layout, 
   Row, 
@@ -149,6 +150,7 @@ interface EmailCampaign {
 }
 
 const MarketingDashboard: React.FC = () => {
+  const { user } = useAuth();
   const [leads, setLeads] = useState<MarketingLead[]>([]);
   const [agents, setAgents] = useState<MarketingAgent[]>([]);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
@@ -656,7 +658,13 @@ const MarketingDashboard: React.FC = () => {
           <Badge count={5}>
             <Button type="text" icon={<BellOutlined />} size="large" />
           </Badge>
-          <Avatar size="large" icon={<UserOutlined />} />
+          <Avatar 
+            size="large" 
+            src={user?.avatar}
+            style={{ backgroundColor: '#1890ff' }}
+          >
+            {user?.name?.charAt(0)?.toUpperCase() || 'M'}
+          </Avatar>
         </Space>
       </Header>
 
