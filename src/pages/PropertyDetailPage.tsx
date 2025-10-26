@@ -62,9 +62,10 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import Footer from '../components/Footer';
 import PropertyCard from '../components/PropertyCard';
-import { Property } from '../types/Property';
+import { Property, PropertyType, ApartmentType } from '../types/Property';
 import apartmentService, { Apartment, Company } from '../services/apartmentService';
 import visitRequestService from '../services/visitRequestService';
+import favoritesService from '../services/favoritesService';
 
 const { Title, Text, Paragraph } = Typography;
 const { TextArea } = Input;
@@ -291,6 +292,11 @@ const PropertyDetailPage: React.FC = () => {
           
           setApartment(apartmentData);
           
+          // Check if property is already favorited
+          const userFavorites = favoritesService.getFavorites();
+          const isAlreadyFavorited = userFavorites.some(fav => fav.property.id === apartmentData._id);
+          setIsFavorited(isAlreadyFavorited);
+          
         } else {
           console.error('❌ Property not found or API error:', response);
           setError(response.message || 'Property not found');
@@ -305,6 +311,28 @@ const PropertyDetailPage: React.FC = () => {
 
     loadProperty();
   }, [id]);
+
+  // Listen for favorites changes to update button state
+  useEffect(() => {
+    const handleFavoritesChange = () => {
+      if (apartment) {
+        const userFavorites = favoritesService.getFavorites();
+        const isAlreadyFavorited = userFavorites.some(fav => fav.property.id === apartment._id);
+        setIsFavorited(isAlreadyFavorited);
+      }
+    };
+
+    // Listen for storage changes (when favorites are updated in other tabs)
+    window.addEventListener('storage', handleFavoritesChange);
+    
+    // Listen for custom events (when favorites are updated in same tab)
+    window.addEventListener('favoritesChanged', handleFavoritesChange);
+
+    return () => {
+      window.removeEventListener('storage', handleFavoritesChange);
+      window.removeEventListener('favoritesChanged', handleFavoritesChange);
+    };
+  }, [apartment]);
 
   const handleContactSubmit = (values: any) => {
     console.log('Contact form submitted:', values);
@@ -348,36 +376,136 @@ const PropertyDetailPage: React.FC = () => {
     }
 
     try {
+      console.log('🔍 Submitting visit request with data:', {
+        apartment: apartment._id,
+        user: user._id || user.id,
+        userEmail: user.email,
+        seahomeEmail: user.seahomeEmail,
+        apartmentData: {
+          title: apartment.title,
+          location: apartment.location,
+          propertyAddress: apartment.propertyAddress
+        },
+        values
+      });
+
       const preferredTimeStr = typeof values.preferredTime === 'string' 
         ? values.preferredTime 
         : (values.preferredTime && values.preferredTime.format ? values.preferredTime.format('HH:mm') : '');
 
+      // Validate required apartment data
+      if (!apartment.title) {
+        message.error('Property title is missing. Please refresh the page and try again.');
+        return;
+      }
+
+      const apartmentLocation = apartment.location || apartment.propertyAddress || 'Location not specified';
+      
       const visitRequestData = {
         apartmentId: apartment._id,
         apartmentTitle: apartment.title,
-        apartmentLocation: apartment.location,
+        apartmentLocation: apartmentLocation,
         preferredDate: values.preferredDate,
         preferredTime: preferredTimeStr,
-        additionalNotes: ''
+        additionalNotes: values.additionalNotes || ''
       };
 
-      await visitRequestService.createVisitRequest(visitRequestData);
+      console.log('📋 Visit request data:', visitRequestData);
+
+      // Check authentication token
+      const token = localStorage.getItem('seahome_token');
+      if (!token) {
+        message.error('Authentication required. Please log in again.');
+        return;
+      }
+
+      const response = await visitRequestService.createVisitRequest(visitRequestData);
+      console.log('✅ Visit request response:', response);
       
       message.success(t('propertyDetail.visitRequestModal.successMessage'));
       setVisitRequestModalVisible(false);
       visitRequestForm.resetFields();
-    } catch (error) {
-      console.error('Error submitting visit request:', error);
-      message.error(t('propertyDetail.visitRequestModal.errorMessage'));
+    } catch (error: any) {
+      console.error('❌ Error submitting visit request:', error);
+      
+      // Provide more specific error messages
+      if (error.response) {
+        const errorData = error.response.data;
+        console.error('❌ API Error Response:', errorData);
+        
+        if (error.response.status === 401) {
+          message.error('Authentication required. Please log in again.');
+        } else if (error.response.status === 400) {
+          message.error(errorData.message || 'Invalid request data. Please check your information.');
+        } else if (error.response.status === 404) {
+          message.error('Property not found. Please try again.');
+        } else {
+          message.error(errorData.message || 'Failed to submit visit request. Please try again.');
+        }
+      } else if (error.request) {
+        console.error('❌ Network Error:', error.request);
+        message.error('Network error. Please check your connection and try again.');
+      } else {
+        console.error('❌ Unknown Error:', error.message);
+        message.error('An unexpected error occurred. Please try again.');
+      }
     }
   };
 
   const handleFavorite = () => {
-    setIsFavorited(!isFavorited);
-    if (!isFavorited) {
-      message.success(t('propertyDetail.editModal.favoriteAdded'));
-    } else {
-      message.success(t('propertyDetail.editModal.favoriteRemoved'));
+    if (!apartment) {
+      message.error('Property not loaded');
+      return;
+    }
+
+    try {
+      if (isFavorited) {
+        // Remove from favorites
+        favoritesService.removeFromFavorites(apartment._id);
+        setIsFavorited(false);
+        message.success(t('propertyDetail.editModal.favoriteRemoved'));
+      } else {
+        // Add to favorites - create proper Property object
+        const propertyData: Property = {
+          id: apartment._id,
+          title: apartment.title,
+          description: apartment.description,
+          price: apartment.rent,
+          currency: 'JPY',
+          location: apartment.location,
+          city: apartment.location.split(',')[0] || 'Tokyo', // Extract city from location
+          propertyType: apartment.type.toLowerCase() as PropertyType,
+          apartmentType: apartment.layout as ApartmentType,
+          bedrooms: apartment.bedrooms,
+          bathrooms: 1, // Default value since it's not in the Apartment interface
+          size: apartment.area,
+          sizeUnit: 'm²',
+          images: apartment.images,
+          amenities: apartment.amenities,
+          availableFrom: apartment.availableFrom,
+          isAvailable: apartment.status === 'active',
+          isFurnished: apartment.furnished,
+          hasParking: apartment.amenities.includes('Parking'),
+          hasGarden: apartment.amenities.includes('Garden'),
+          hasBalcony: apartment.amenities.includes('Balcony'),
+          isPetFriendly: apartment.petFriendly,
+          isStudentFriendly: apartment.visaFriendly,
+          contactInfo: {
+            name: apartment.agentName || 'Agent',
+            email: apartment.contactEmail || '',
+            phone: apartment.contactPhone || ''
+          },
+          createdAt: apartment.createdAt,
+          updatedAt: apartment.updatedAt
+        };
+        
+        favoritesService.addToFavorites(propertyData);
+        setIsFavorited(true);
+        message.success(t('propertyDetail.editModal.favoriteAdded'));
+      }
+    } catch (error) {
+      console.error('Error managing favorite:', error);
+      message.error('Failed to update favorites');
     }
   };
 
@@ -1411,9 +1539,15 @@ const PropertyDetailPage: React.FC = () => {
             </Col>
           </Row>
 
-
-          
-
+          <Form.Item
+            name="additionalNotes"
+            label="Additional Notes (Optional)"
+          >
+            <TextArea 
+              rows={3} 
+              placeholder="Any additional information or special requests for the visit"
+            />
+          </Form.Item>
           
           <Form.Item style={{ marginBottom: 0, textAlign: 'right' }}>
             <Space>

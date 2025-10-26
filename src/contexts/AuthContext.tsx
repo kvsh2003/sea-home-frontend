@@ -161,8 +161,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const updateUser = (userData: Partial<User>) => {
     if (user) {
       const updatedUser = { ...user, ...userData };
+      console.log('🔄 AuthContext - Updating user:', updatedUser);
       setUser(updatedUser);
       setUserData(updatedUser); // Update centralized storage
+      console.log('💾 AuthContext - User data saved to localStorage');
     }
   };
 

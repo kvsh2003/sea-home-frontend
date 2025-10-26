@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { io, Socket } from 'socket.io-client';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import CommunicationDashboard from '../components/CommunicationDashboard';
 import { getUserId, isUserAuthenticated } from '../utils/userUtils';
+import favoritesService, { FavoriteProperty, MinimalProperty } from '../services/favoritesService';
 
 import appointmentService, { Appointment } from '../services/appointmentService';
 import visitRequestService, { VisitRequest } from '../services/visitRequestService';
@@ -366,7 +367,6 @@ import {
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import apartmentService from '../services/apartmentService';
-import favoritesService, { FavoriteProperty, MinimalProperty } from '../services/favoritesService';
 
 import { API_BASE_URL } from '../config/api';
 
@@ -454,21 +454,6 @@ interface Document {
 
 
 
-interface Favourite {
-  id: string;
-  propertyId: string;
-  propertyName: string;
-  propertyImage: string;
-  propertyType: 'apartment' | 'house' | 'condo' | 'villa';
-  address: string;
-  price: number;
-  bedrooms: number;
-  bathrooms: number;
-  area: number;
-  rating: number;
-  addedAt: string;
-  notes?: string;
-}
 
 interface Earnings {
   id: string;
@@ -564,6 +549,7 @@ interface Activity {
 
 const UserDashboard: React.FC = () => {
   const { user, updateUser } = useAuth();
+  const navigate = useNavigate();
   
   // State management
   const [selectedMenu, setSelectedMenu] = useState('overview');
@@ -751,7 +737,6 @@ const UserDashboard: React.FC = () => {
   
   // SeaHome Email states
   const [creatingEmail, setCreatingEmail] = useState(false);
-  const [refreshingEmail, setRefreshingEmail] = useState(false);
   const [changingEmail, setChangingEmail] = useState(false);
   const [changeEmailModalVisible, setChangeEmailModalVisible] = useState(false);
   const [changeEmailForm] = Form.useForm();
@@ -767,6 +752,22 @@ const UserDashboard: React.FC = () => {
     window.addEventListener('resize', checkIsMobile);
     return () => window.removeEventListener('resize', checkIsMobile);
   }, []);
+
+  // Debug SeaHome email persistence
+  useEffect(() => {
+    console.log('🔍 UserDashboard - User data on mount:', user);
+    console.log('🔍 UserDashboard - SeaHome email:', user?.seahomeEmail);
+    console.log('🔍 UserDashboard - SeaHome ID:', user?.seahomeId);
+    
+    // Check localStorage directly
+    const savedUserData = localStorage.getItem('seahome_user');
+    if (savedUserData) {
+      const parsed = JSON.parse(savedUserData);
+      console.log('💾 UserDashboard - Raw localStorage data:', parsed);
+      console.log('💾 UserDashboard - localStorage seahomeEmail:', parsed.seahomeEmail);
+      console.log('💾 UserDashboard - localStorage seahomeId:', parsed.seahomeId);
+    }
+  }, [user]);
 
   useEffect(() => {
     // Auto-select sections via query params
@@ -831,68 +832,6 @@ const UserDashboard: React.FC = () => {
 
 
 
-  const mockFavourites: Favourite[] = [
-    {
-      id: '1',
-      propertyId: 'prop1',
-      propertyName: 'Oceanfront Luxury Villa',
-      propertyImage: 'https://images.unsplash.com/photo-1613977257363-707ba9348227?w=400',
-      propertyType: 'villa',
-      address: '789 Beach Road, Malibu, CA',
-      price: 8500,
-      bedrooms: 5,
-      bathrooms: 4,
-      area: 3500,
-      rating: 4.9,
-      addedAt: '2024-01-05',
-      notes: 'Perfect for family vacation, amazing ocean views'
-    },
-    {
-      id: '2',
-      propertyId: 'prop2',
-      propertyName: 'Modern Downtown Loft',
-      propertyImage: 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=400',
-      propertyType: 'apartment',
-      address: '321 Urban Street, Downtown, NY',
-      price: 4200,
-      bedrooms: 2,
-      bathrooms: 2,
-      area: 1400,
-      rating: 4.7,
-      addedAt: '2024-01-08',
-      notes: 'Great location, modern amenities'
-    },
-    {
-      id: '3',
-      propertyId: 'prop3',
-      propertyName: 'Mountain View Cabin',
-      propertyImage: 'https://images.unsplash.com/photo-1449824913935-59a10b8d2000?w=400',
-      propertyType: 'house',
-      address: '456 Mountain Trail, Aspen, CO',
-      price: 3200,
-      bedrooms: 3,
-      bathrooms: 2,
-      area: 1800,
-      rating: 4.8,
-      addedAt: '2024-01-10',
-      notes: 'Cozy cabin with stunning mountain views'
-    },
-    {
-      id: '4',
-      propertyId: 'prop4',
-      propertyName: 'Lakeside Condo',
-      propertyImage: 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=400',
-      propertyType: 'condo',
-      address: '123 Lake Drive, Lake Tahoe, NV',
-      price: 3800,
-      bedrooms: 2,
-      bathrooms: 2,
-      area: 1200,
-      rating: 4.6,
-      addedAt: '2024-01-12',
-      notes: 'Beautiful lake views, great for weekend getaways'
-    }
-  ];
 
   // No mock data - use real API data only
 
@@ -1102,6 +1041,19 @@ const UserDashboard: React.FC = () => {
     }
   ];
 
+  // Load favorites function
+  const loadFavorites = () => {
+    try {
+      console.log('❤️ Loading favorites...');
+      const userFavorites = favoritesService.getFavorites();
+      console.log('❤️ Found favorites:', userFavorites.length);
+      setFavourites(userFavorites);
+    } catch (error) {
+      console.error('❌ Error loading favorites:', error);
+      setFavourites([]);
+    }
+  };
+
   // Load real property requests function
   const loadPropertyRequests = async () => {
     try {
@@ -1115,8 +1067,14 @@ const UserDashboard: React.FC = () => {
         setPropertyRequests([]);
         return;
       }
+
+      // Test API connectivity first
+      console.log('🧪 Testing API connectivity...');
+      const testResponse = await fetch(`${API_BASE_URL}/api/health`);
+      console.log('🏥 Health check response:', testResponse.status, testResponse.ok);
       
       // Fetch both regular property requests and homepage property requests
+      console.log('📡 Making API calls...');
       const [propertyRequestsResponse, homepageRequestsResponse] = await Promise.allSettled([
         apartmentService.getUserPropertyRequests(),
         apartmentService.getUserHomepagePropertyRequests()
@@ -1150,7 +1108,31 @@ const UserDashboard: React.FC = () => {
       
       if (allPropertyRequests.length === 0) {
         console.log('ℹ️ No property requests found for user');
-        message.info('No property requests found. Submit a new request to get started!');
+        // Add some temporary mock data for testing
+        const mockData: PropertyRequest[] = [
+          {
+            _id: 'temp-1',
+            customerId: getUserId(user) || undefined,
+            customerName: user?.name || 'Test User',
+            customerEmail: user?.email || 'test@example.com',
+            requestDate: new Date().toISOString(),
+            status: 'pending' as const,
+            rentBudget: '100000',
+            initialCost: '200000',
+            residents: '2',
+            moveInDate: '2024-02-01',
+            layout: '2LDK',
+            japaneseLevel: 'Beginner',
+            visaType: 'Student',
+            city: 'Tokyo',
+            stationName: 'Shibuya',
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+          }
+        ];
+        console.log('🧪 Adding temporary mock data for testing');
+        setPropertyRequests(mockData);
+        message.info('No real property requests found. Showing test data. Submit a new request to get started!');
       } else {
         console.log(`✅ Loaded ${allPropertyRequests.length} property requests`);
       }
@@ -1177,7 +1159,27 @@ const UserDashboard: React.FC = () => {
     console.log('🚀 Calling loadPropertyRequests...');
     loadPropertyRequests();
     
-
+    console.log('❤️ Loading favorites...');
+    loadFavorites();
+    
+    // Listen for storage changes (when favorites are added/removed from other tabs)
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === 'seahome_favorites') {
+        console.log('❤️ Favorites changed in another tab, reloading...');
+        loadFavorites();
+      }
+    };
+    
+    window.addEventListener('storage', handleStorageChange);
+    
+    // Listen for custom favorites change events (same tab)
+    const handleFavoritesChange = (e: CustomEvent) => {
+      console.log('❤️ Favorites changed in same tab:', e.detail);
+      loadFavorites();
+    };
+    
+    window.addEventListener('favoritesChanged', handleFavoritesChange as EventListener);
+    
     // Initialize real-time socket connection
     const initializeSocket = () => {
       const token = localStorage.getItem('seahome_token');
@@ -1265,6 +1267,9 @@ const UserDashboard: React.FC = () => {
       if (refreshTimer) {
         clearInterval(refreshTimer);
       }
+      // Cleanup event listeners
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('favoritesChanged', handleFavoritesChange as EventListener);
     };
   }, []);
 
@@ -1466,12 +1471,21 @@ const UserDashboard: React.FC = () => {
 
       if (response.ok) {
         const data = await response.json();
+        console.log('✅ SeaHome email created:', data.data);
         message.success('SeaHome email created successfully!');
         // Update user data in context instead of reloading
-        updateUser({
+        const updatedUserData = {
           seahomeEmail: data.data.seahomeEmail,
           seahomeId: data.data.seahomeId
-        });
+        };
+        console.log('🔄 Updating user with:', updatedUserData);
+        updateUser(updatedUserData);
+        
+        // Verify the update was saved
+        setTimeout(() => {
+          const savedUserData = localStorage.getItem('seahome_user');
+          console.log('💾 Saved user data after update:', savedUserData ? JSON.parse(savedUserData) : null);
+        }, 100);
       } else {
         const errorData = await response.json();
         if (response.status === 401) {
@@ -1490,40 +1504,6 @@ const UserDashboard: React.FC = () => {
     }
   };
 
-  const handleRefreshSeaHomeEmail = async () => {
-    setRefreshingEmail(true);
-    try {
-      // Fetch updated user profile
-      const token = localStorage.getItem('seahome_token');
-      if (!token) {
-        message.error('Authentication required. Please log in again.');
-        return;
-      }
-
-      const response = await fetch(`http://localhost:5000/api/users/profile`, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-      });
-
-      if (response.ok) {
-        const userData = await response.json();
-        updateUser({
-          seahomeEmail: userData.seahomeEmail,
-          seahomeId: userData.seahomeId
-        });
-        message.success('SeaHome email data refreshed successfully!');
-      } else {
-        message.error('Failed to refresh SeaHome email data.');
-      }
-    } catch (error) {
-      console.error('Error refreshing SeaHome email:', error);
-      message.error('Failed to refresh SeaHome email data.');
-    } finally {
-      setRefreshingEmail(false);
-    }
-  };
 
   const handleCopySeaHomeEmail = () => {
     if (user?.seahomeEmail) {
@@ -1808,6 +1788,72 @@ const UserDashboard: React.FC = () => {
           background: '#f5f5f5', 
           minHeight: isMobile ? 'calc(100vh - 80px)' : 'calc(100vh - 88px)' 
         }}>
+          {/* User ID Display */}
+          <Card 
+            style={{ 
+              marginBottom: '16px',
+              background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+              border: 'none',
+              borderRadius: '12px',
+              boxShadow: '0 4px 12px rgba(102, 126, 234, 0.15)'
+            }}
+            bodyStyle={{ padding: '16px 20px' }}
+          >
+            <Row align="middle" justify="space-between">
+              <Col>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <div style={{
+                    width: '40px',
+                    height: '40px',
+                    borderRadius: '50%',
+                    background: 'rgba(255, 255, 255, 0.2)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '18px'
+                  }}>
+                    <IdcardOutlined style={{ color: 'white' }} />
+                  </div>
+                  <div>
+                    <Text style={{ 
+                      color: 'white', 
+                      fontSize: '14px', 
+                      fontWeight: '500',
+                      display: 'block',
+                      marginBottom: '4px'
+                    }}>
+                      Your User ID
+                    </Text>
+                    <Text style={{ 
+                      color: 'white', 
+                      fontSize: '16px', 
+                      fontWeight: 'bold',
+                      fontFamily: 'monospace',
+                      letterSpacing: '0.5px'
+                    }}>
+                      {getUserId(user) || 'Not Available'}
+                    </Text>
+                  </div>
+                </div>
+              </Col>
+              <Col>
+                <Tag 
+                  color="rgba(255, 255, 255, 0.2)" 
+                  style={{ 
+                    color: 'white', 
+                    border: '1px solid rgba(255, 255, 255, 0.3)',
+                    borderRadius: '20px',
+                    padding: '4px 12px',
+                    fontSize: '12px',
+                    fontWeight: '500'
+                  }}
+                >
+                  <KeyOutlined style={{ marginRight: '4px' }} />
+                  Unique Identifier
+                </Tag>
+              </Col>
+            </Row>
+          </Card>
           {selectedMenu === 'overview' && (
             <div>
               {/* Welcome Section */}
@@ -2612,6 +2658,14 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} sm={12} md={8}>
                   <Space size="middle">
                     <Button
+                      icon={<ReloadOutlined />}
+                      onClick={loadFavorites}
+                      loading={loading}
+                      style={{ borderRadius: 6, fontWeight: '500' }}
+                    >
+                      Refresh
+                    </Button>
+                    <Button
                       icon={<HeartOutlined />}
                       type="primary"
                       style={{ borderRadius: 6, fontWeight: '500' }}
@@ -2708,7 +2762,15 @@ const UserDashboard: React.FC = () => {
                           type="link"
                           icon={<EyeOutlined />}
                           style={{ color: '#1890ff' }}
-                          onClick={() => window.open(`/property/${favourite.property?.id || ''}`, '_blank')}
+                          onClick={() => {
+                            const propertyId = favourite.property?.id;
+                            if (propertyId) {
+                              navigate(`/property/${propertyId}`);
+                            } else {
+                              console.error('No property ID found for favorite:', favourite);
+                              message.error('Property ID not found');
+                            }
+                          }}
                         >
                           View Details
                         </Button>,
@@ -3679,13 +3741,6 @@ const UserDashboard: React.FC = () => {
                       ) : (
                         <Space>
                           <Button 
-                            icon={<ReloadOutlined />}
-                            onClick={handleRefreshSeaHomeEmail}
-                            loading={refreshingEmail}
-                          >
-                            Refresh
-                          </Button>
-                          <Button 
                             type="primary"
                             icon={<MailOutlined />}
                             onClick={handleCopySeaHomeEmail}
@@ -4008,6 +4063,15 @@ const UserDashboard: React.FC = () => {
                     style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     extra={
                       <Space>
+                        <Button 
+                          type="primary" 
+                          size="small"
+                          icon={<ReloadOutlined />}
+                          onClick={loadPropertyRequests}
+                          loading={loading}
+                        >
+                          Refresh
+                        </Button>
                         <Text type="secondary">Total: {propertyRequests.length} requests</Text>
                         <Text type="secondary">Active: {propertyRequests.filter(r => r.status === 'pending' || r.status === 'in_progress').length}</Text>
                         {socketConnected && (

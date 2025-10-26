@@ -14,3 +14,4 @@
 3. Copy the new key
 4. Update .env.local file
 5. Restart server with: npm start
+

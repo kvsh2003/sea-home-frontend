@@ -46,3 +46,4 @@
 After testing, remember to add proper restrictions to your API key:
 - Add `http://localhost:3000/*` to HTTP referrers
 - Add your production domain when deploying
+

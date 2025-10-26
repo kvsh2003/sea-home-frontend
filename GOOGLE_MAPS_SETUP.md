@@ -43,3 +43,4 @@ REACT_APP_GOOGLE_MAPS_API_KEY=AIzaSyB41DRUbKWJHPxaFjMAwdrzWzbVKartNGg
 1. Restart development server: `npm start`
 2. Clear browser cache
 3. Test the maps functionality
+

@@ -102,6 +102,12 @@ class FavoritesService {
       try {
         localStorage.setItem(this.FAVORITES_KEY, jsonString);
         console.log('✅ Successfully added to favorites');
+        
+        // Dispatch custom event for same-tab updates
+        window.dispatchEvent(new CustomEvent('favoritesChanged', { 
+          detail: { action: 'add', propertyId: property.id } 
+        }));
+        
         return true;
       } catch (storageError) {
         console.error('❌ Error adding to favorites:', storageError);
@@ -145,6 +151,12 @@ class FavoritesService {
       const favorites = this.getFavorites();
       const filtered = favorites.filter(fav => fav.propertyId !== propertyId);
       localStorage.setItem(this.FAVORITES_KEY, JSON.stringify(filtered));
+      
+      // Dispatch custom event for same-tab updates
+      window.dispatchEvent(new CustomEvent('favoritesChanged', { 
+        detail: { action: 'remove', propertyId } 
+      }));
+      
       return true;
     } catch (error) {
       console.error('Error removing from favorites:', error);
@@ -196,10 +208,20 @@ class FavoritesService {
     }
   }
 
-  // Get current user ID (for now, using a simple approach)
+  // Get current user ID from authentication context
   private getCurrentUserId(): string {
-    // In a real app, this would come from authentication context
-    // For now, using a simple approach
+    // Try to get user ID from localStorage first (set by AuthContext)
+    const userData = localStorage.getItem('seahome_user_data');
+    if (userData) {
+      try {
+        const user = JSON.parse(userData);
+        return user._id || user.id || 'anonymous';
+      } catch (error) {
+        console.error('Error parsing user data:', error);
+      }
+    }
+    
+    // Fallback to simple user ID
     const userId = localStorage.getItem('seahome_user_id');
     if (userId) {
       return userId;

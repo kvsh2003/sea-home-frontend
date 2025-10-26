@@ -90,3 +90,4 @@ export const isAgent = (user: User | null): boolean => {
 export const canCreateProperties = (user: User | null): boolean => {
   return isAdmin(user) || isCompany(user);
 };
+
