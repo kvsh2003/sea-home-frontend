@@ -189,50 +189,24 @@ class NearbyStationsService {
       return this.cityCoordinates[cityKey];
     }
     
-    // Try each API key until one works
-    for (let i = 0; i < this.apiKeys.length; i++) {
-      const apiKey = this.apiKeys[i];
-      console.log(`🔑 Trying geocoding API key ${i + 1}/${this.apiKeys.length} for: ${address}`);
-      
-      try {
-        const encodedAddress = encodeURIComponent(address);
-        const url = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodedAddress}&key=${apiKey}`;
-        
-        console.log('🌍 Calling Google Geocoding API:', url);
-        const response = await fetch(url);
-        const data = await response.json();
-        
-        if (data.status === 'OK' && data.results && data.results.length > 0) {
-          const location = data.results[0].geometry.location;
-          console.log('✅ Got city coordinates:', location);
-          return {
-            latitude: location.lat,
-            longitude: location.lng
-          };
-        } else if (data.status === 'REQUEST_DENIED') {
-          console.warn(`⚠️ Google Geocoding API access denied: ${data.status}`, data.error_message);
-          throw new Error('API access denied');
-        } else if (data.status === 'OVER_QUERY_LIMIT') {
-          console.warn(`⚠️ Google Geocoding API quota exceeded: ${data.status}`, data.error_message);
-          throw new Error('API quota exceeded');
-        } else {
-          console.warn(`⚠️ Google Geocoding API error: ${data.status}`, data.error_message);
-          continue; // Try next API key
-        }
-      } catch (error) {
-        console.error(`❌ Error with geocoding API key ${i + 1}:`, error);
-        continue; // Try next API key
-      }
-    }
-    
-    // If API fails, try to find a close match in fallback coordinates
+    // Try to find a close match in fallback coordinates first
     const fallbackMatch = this.findClosestCity(cityName);
     if (fallbackMatch) {
       console.log('📍 Using closest fallback coordinates for:', cityName, '->', fallbackMatch);
       return this.cityCoordinates[fallbackMatch];
     }
     
-    console.log('❌ All geocoding API keys failed for city:', cityName);
+    // If no fallback match, try API (but skip due to CORS)
+    console.log('⚠️ No fallback coordinates found, skipping API due to CORS restrictions');
+    
+    // Return a default coordinate based on prefecture
+    const defaultCoords = this.getDefaultCoordinatesForPrefecture(prefecture);
+    if (defaultCoords) {
+      console.log('📍 Using default coordinates for prefecture:', prefecture, defaultCoords);
+      return defaultCoords;
+    }
+    
+    console.log('❌ No coordinates found for city:', cityName);
     return null;
   }
   
@@ -393,6 +367,34 @@ class NearbyStationsService {
         { name: 'Fujisawa Station', line: 'JR Tokaido Line', distanceKm: 0.6, walkingMinutes: 7 },
         { name: 'Sagamihara Station', line: 'JR Yokohama Line', distanceKm: 0.9, walkingMinutes: 11 },
         { name: 'Odawara Station', line: 'JR Tokaido Line', distanceKm: 1.1, walkingMinutes: 13 }
+      ],
+      'chiba': [
+        { name: 'Chiba Station', line: 'JR Sobu Line', distanceKm: 0.3, walkingMinutes: 4 },
+        { name: 'Funabashi Station', line: 'JR Sobu Line', distanceKm: 0.8, walkingMinutes: 10 },
+        { name: 'Kashiwa Station', line: 'JR Joban Line', distanceKm: 1.2, walkingMinutes: 15 },
+        { name: 'Narita Station', line: 'JR Narita Line', distanceKm: 1.5, walkingMinutes: 18 },
+        { name: 'Sakura Station', line: 'JR Narita Line', distanceKm: 1.0, walkingMinutes: 12 }
+      ],
+      'kyoto': [
+        { name: 'Kyoto Station', line: 'JR Tokaido Line', distanceKm: 0.4, walkingMinutes: 5 },
+        { name: 'Gion-Shijo Station', line: 'Keihan Main Line', distanceKm: 0.8, walkingMinutes: 10 },
+        { name: 'Karasuma-Oike Station', line: 'Kyoto Municipal Subway', distanceKm: 0.6, walkingMinutes: 7 },
+        { name: 'Arashiyama Station', line: 'JR Sagano Line', distanceKm: 1.2, walkingMinutes: 15 },
+        { name: 'Fushimi-Inari Station', line: 'JR Nara Line', distanceKm: 0.9, walkingMinutes: 11 }
+      ],
+      'hyogo': [
+        { name: 'Kobe Station', line: 'JR Tokaido Line', distanceKm: 0.5, walkingMinutes: 6 },
+        { name: 'Sannomiya Station', line: 'JR Kobe Line', distanceKm: 0.8, walkingMinutes: 10 },
+        { name: 'Himeji Station', line: 'JR Sanyo Line', distanceKm: 1.2, walkingMinutes: 15 },
+        { name: 'Akashi Station', line: 'JR Sanyo Line', distanceKm: 0.9, walkingMinutes: 11 },
+        { name: 'Nishinomiya Station', line: 'JR Kobe Line', distanceKm: 0.7, walkingMinutes: 9 }
+      ],
+      'aichi': [
+        { name: 'Nagoya Station', line: 'JR Tokaido Line', distanceKm: 0.4, walkingMinutes: 5 },
+        { name: 'Sakae Station', line: 'Nagoya Municipal Subway', distanceKm: 0.8, walkingMinutes: 10 },
+        { name: 'Kanayama Station', line: 'Nagoya Municipal Subway', distanceKm: 0.6, walkingMinutes: 7 },
+        { name: 'Fushimi Station', line: 'Nagoya Municipal Subway', distanceKm: 0.9, walkingMinutes: 11 },
+        { name: 'Osu Kannon Station', line: 'Nagoya Municipal Subway', distanceKm: 1.1, walkingMinutes: 13 }
       ]
     };
     
@@ -428,7 +430,76 @@ class NearbyStationsService {
       return 'yokohama';
     }
     
+    // Chiba area
+    if (latitude >= 35.3 && latitude <= 35.8 && longitude >= 139.8 && longitude <= 140.3) {
+      return 'chiba';
+    }
+    
+    // Default to Tokyo for Kanto region
+    if (latitude >= 35.0 && latitude <= 36.5 && longitude >= 138.0 && longitude <= 140.5) {
+      return 'tokyo';
+    }
+    
+    // Default to Osaka for Kansai region
+    if (latitude >= 33.5 && latitude <= 35.5 && longitude >= 134.0 && longitude <= 136.5) {
+      return 'osaka';
+    }
+    
     return null;
+  }
+  
+  // Get default coordinates for a prefecture when city is not found
+  private getDefaultCoordinatesForPrefecture(prefecture?: string): { latitude: number; longitude: number } | null {
+    if (!prefecture) return null;
+    
+    const prefectureKey = prefecture.toLowerCase();
+    const prefectureDefaults: { [key: string]: { latitude: number; longitude: number } } = {
+      'tokyo': { latitude: 35.6762, longitude: 139.6503 },
+      'kanagawa': { latitude: 35.4437, longitude: 139.6380 }, // Yokohama
+      'saitama': { latitude: 35.8617, longitude: 139.6455 },
+      'chiba': { latitude: 35.6074, longitude: 140.1065 },
+      'osaka': { latitude: 34.6937, longitude: 135.5023 },
+      'kyoto': { latitude: 35.0116, longitude: 135.7681 },
+      'hyogo': { latitude: 34.6901, longitude: 135.1956 }, // Kobe
+      'aichi': { latitude: 35.1815, longitude: 136.9066 }, // Nagoya
+      'hokkaido': { latitude: 43.0642, longitude: 141.3469 }, // Sapporo
+      'fukuoka': { latitude: 33.5904, longitude: 130.4017 },
+      'hiroshima': { latitude: 34.3853, longitude: 132.4553 },
+      'miyagi': { latitude: 38.2682, longitude: 140.8694 }, // Sendai
+      'shizuoka': { latitude: 35.0167, longitude: 138.3833 },
+      'ibaraki': { latitude: 36.3418, longitude: 140.4467 },
+      'tochigi': { latitude: 36.5658, longitude: 139.8836 },
+      'gunma': { latitude: 36.3911, longitude: 139.0608 },
+      'niigata': { latitude: 37.9022, longitude: 139.0236 },
+      'toyama': { latitude: 36.6953, longitude: 137.2113 },
+      'ishikawa': { latitude: 36.5947, longitude: 136.6256 },
+      'fukui': { latitude: 36.0642, longitude: 136.2196 },
+      'yamanashi': { latitude: 35.6639, longitude: 138.5683 },
+      'nagano': { latitude: 36.6514, longitude: 138.1811 },
+      'gifu': { latitude: 35.3912, longitude: 136.7223 },
+      'mie': { latitude: 34.7303, longitude: 136.5086 },
+      'shiga': { latitude: 35.0044, longitude: 135.8683 },
+      'nara': { latitude: 34.6851, longitude: 135.8048 },
+      'wakayama': { latitude: 34.2261, longitude: 135.1675 },
+      'tottori': { latitude: 35.5036, longitude: 134.2381 },
+      'shimane': { latitude: 35.4722, longitude: 133.0506 },
+      'okayama': { latitude: 34.6618, longitude: 133.9354 },
+      'yamaguchi': { latitude: 34.1858, longitude: 131.4706 },
+      'tokushima': { latitude: 34.0658, longitude: 134.5594 },
+      'kagawa': { latitude: 34.3403, longitude: 134.0433 },
+      'ehime': { latitude: 33.8417, longitude: 132.7661 },
+      'kochi': { latitude: 33.5597, longitude: 133.5311 },
+      'fukuoka': { latitude: 33.5904, longitude: 130.4017 },
+      'saga': { latitude: 33.2494, longitude: 130.2989 },
+      'nagasaki': { latitude: 32.7447, longitude: 129.8736 },
+      'kumamoto': { latitude: 32.7898, longitude: 130.7417 },
+      'oita': { latitude: 33.2381, longitude: 131.6126 },
+      'miyazaki': { latitude: 31.9077, longitude: 131.4202 },
+      'kagoshima': { latitude: 31.5602, longitude: 130.5581 },
+      'okinawa': { latitude: 26.2124, longitude: 127.6792 }
+    };
+    
+    return prefectureDefaults[prefectureKey] || null;
   }
 }
 
