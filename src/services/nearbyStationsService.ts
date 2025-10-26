@@ -350,6 +350,10 @@ class NearbyStationsService {
     }
     
     console.log('🏙️ Determined city:', city);
+    console.log('🔍 Checking coordinates against ranges:');
+    console.log('  - Kanagawa range: lat 35.1-35.6, lng 139.0-139.8');
+    console.log('  - Tokyo range: lat 35.6-35.8, lng 139.4-139.9');
+    console.log('  - Current coords: lat', latitude, 'lng', longitude);
     
     // Return fallback stations for the city
     const fallbackStations: { [key: string]: NearbyStation[] } = {
@@ -382,11 +386,13 @@ class NearbyStationsService {
         { name: 'Yamate Station', line: 'JR Negishi Line', distanceKm: 0.7, walkingMinutes: 9 }
       ],
       'kanagawa': [
+        { name: 'Tsurumi Station', line: 'JR Tsurumi Line', distanceKm: 0.2, walkingMinutes: 3 },
         { name: 'Yokohama Station', line: 'JR Tokaido Line', distanceKm: 0.5, walkingMinutes: 6 },
         { name: 'Kawasaki Station', line: 'JR Tokaido Line', distanceKm: 0.8, walkingMinutes: 10 },
-        { name: 'Tsurumi Station', line: 'JR Tsurumi Line', distanceKm: 0.3, walkingMinutes: 4 },
         { name: 'Zama Station', line: 'JR Sagami Line', distanceKm: 0.4, walkingMinutes: 5 },
-        { name: 'Fujisawa Station', line: 'JR Tokaido Line', distanceKm: 0.6, walkingMinutes: 7 }
+        { name: 'Fujisawa Station', line: 'JR Tokaido Line', distanceKm: 0.6, walkingMinutes: 7 },
+        { name: 'Sagamihara Station', line: 'JR Yokohama Line', distanceKm: 0.9, walkingMinutes: 11 },
+        { name: 'Odawara Station', line: 'JR Tokaido Line', distanceKm: 1.1, walkingMinutes: 13 }
       ]
     };
     
@@ -397,8 +403,13 @@ class NearbyStationsService {
   
   // Determine city from coordinates
   private determineCityFromCoordinates(latitude: number, longitude: number): string | null {
-    // Tokyo area
-    if (latitude >= 35.5 && latitude <= 35.8 && longitude >= 139.4 && longitude <= 139.9) {
+    // Kanagawa area (check first to avoid overlap with Tokyo)
+    if (latitude >= 35.1 && latitude <= 35.6 && longitude >= 139.0 && longitude <= 139.8) {
+      return 'kanagawa';
+    }
+    
+    // Tokyo area (more specific range to avoid Kanagawa overlap)
+    if (latitude >= 35.6 && latitude <= 35.8 && longitude >= 139.4 && longitude <= 139.9) {
       return 'tokyo';
     }
     
@@ -412,14 +423,9 @@ class NearbyStationsService {
       return 'osaka';
     }
     
-    // Yokohama area
-    if (latitude >= 35.3 && latitude <= 35.6 && longitude >= 139.5 && longitude <= 139.8) {
+    // Yokohama area (specific to Yokohama city)
+    if (latitude >= 35.3 && latitude <= 35.5 && longitude >= 139.5 && longitude <= 139.8) {
       return 'yokohama';
-    }
-    
-    // Kanagawa area (broader range)
-    if (latitude >= 35.1 && latitude <= 35.6 && longitude >= 139.0 && longitude <= 139.8) {
-      return 'kanagawa';
     }
     
     return null;
