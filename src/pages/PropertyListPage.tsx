@@ -48,8 +48,8 @@ const PropertyListPage: React.FC = () => {
       city: cleanCity,
       propertyType: 'apartment' as PropertyType,
       apartmentType: apiApartment.layout as ApartmentType,
-      distanceToStation: 10, // Default value
-      stationName: 'Nearest Station', // Default value
+      distanceToStation: undefined, // Will be calculated from nearby stations
+      stationName: undefined, // Will be set from nearby stations data
       visaTypes: apiApartment.visaFriendly ? ['work', 'student'] as VisaType[] : ['work'] as VisaType[],
       bedrooms: parseInt(apiApartment.layout.match(/\d+/)?.[0] || '1'),
       bathrooms: 0, // No bathroom information in apartment data
@@ -66,9 +66,9 @@ const PropertyListPage: React.FC = () => {
       isPetFriendly: apiApartment.petFriendly,
       isStudentFriendly: apiApartment.visaFriendly,
       contactInfo: {
-        name: 'Property Agent',
-        email: 'agent@seahome.net',
-        phone: '+81-3-1234-5678'
+        name: apiApartment.agentName || 'Property Agent',
+        email: apiApartment.contactEmail || 'agent@seahome.net',
+        phone: apiApartment.contactPhone || '+81-3-1234-5678'
       },
       createdAt: apiApartment.createdAt,
       updatedAt: apiApartment.updatedAt
@@ -169,7 +169,7 @@ const PropertyListPage: React.FC = () => {
             contactInfo: {
               name: newApartmentData.agentName || 'Property Agent',
               email: newApartmentData.contactEmail || 'agent@seahome.net',
-              phone: newApartmentData.contactPhone || '+81-3-1234-5678'
+              phone: '+81-3-1234-5678'
             },
             createdAt: new Date().toISOString().split('T')[0],
             updatedAt: new Date().toISOString().split('T')[0]
@@ -412,7 +412,7 @@ const PropertyListPage: React.FC = () => {
                 <div>
                   <Text strong>Station Name</Text>
                   <Select
-                    placeholder="Select station"
+                    placeholder={t('selectStation')}
                     style={{ width: '100%', marginTop: 8 }}
                     value={filters.stationName}
                     onChange={(value) => handleFilterChange('stationName', value)}
@@ -422,8 +422,7 @@ const PropertyListPage: React.FC = () => {
                       (option?.children as unknown as string)?.toLowerCase().includes(input.toLowerCase())
                     }
                   >
-                    {/* Dynamic station options will be loaded based on selected city */}
-                    <Option value="other">Other Station</Option>
+                    {/* Station options will be loaded dynamically from API */}
                   </Select>
                 </div>
 

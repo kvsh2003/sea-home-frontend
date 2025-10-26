@@ -7,7 +7,8 @@ export const BUSINESS_CONSTANTS = {
     'Permanent Resident',
     'Citizen',
     'Refugee Visa',
-    'SSW Visa'
+    'SSW Visa',
+    'All Visa Types'
   ],
 
   // Property Amenities
@@ -94,7 +95,8 @@ export const BUSINESS_CONSTANTS = {
     PAGE_SIZE: 10,
     REFRESH_INTERVAL: 30000, // 30 seconds
     UPLOAD_MAX_SIZE: 5 * 1024 * 1024, // 5MB
-    SESSION_TIMEOUT: 24 * 60 * 60 * 1000 // 24 hours
+    SESSION_TIMEOUT: 24 * 60 * 60 * 1000, // 24 hours
+    MAX_PROPERTY_IMAGES: 15 // Maximum number of property images allowed
   },
 
   // Validation Rules

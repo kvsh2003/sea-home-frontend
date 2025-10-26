@@ -747,7 +747,7 @@ const UserDashboard: React.FC = () => {
       japaneseLevel: 'Beginner',
       visaType: 'Student Visa',
       city: 'Tokyo',
-      stationName: 'Shibuya Station',
+      stationName: 'Tokyo Station',
       additionalNotes: 'Looking for a place near Shibuya station with good access to universities.',
       assignedAgent: undefined,
       responseMessage: undefined,

@@ -107,7 +107,6 @@ interface PropertyInfo {
   amenities: string[];
   images: any[];
   contactEmail: string;
-  contactPhone: string;
   agentName: string;
   agentId: string;
   stations: StationInfo[];
@@ -416,13 +415,12 @@ const PropertyListingPage: React.FC = () => {
         }
       }
       
-      // Provide default coordinates if none are available
+      // Skip if no coordinates are available
       if (!coordinates) {
-        coordinates = {
-          latitude: 35.6762, // Default Tokyo coordinates
-          longitude: 139.6503
-        };
-        console.log('📍 Using default Tokyo coordinates:', coordinates);
+        console.log('❌ No coordinates available for property location');
+        // Don't set default coordinates - let the user know they need to provide location
+        message.error('Please provide a valid location for the property');
+        return;
       }
 
       // Convert form data to API format
@@ -463,7 +461,6 @@ const PropertyListingPage: React.FC = () => {
   agentId: propertyValues.agentId,
   agentName: propertyValues.agentName,
   contactEmail: propertyValues.contactEmail,
-  contactPhone: propertyValues.contactPhone,
   googleMapsUrl: propertyValues.googleMapsUrl
       };
       
@@ -578,19 +575,24 @@ const PropertyListingPage: React.FC = () => {
   // Function to extract coordinates from Google Maps URL
   const extractCoordinatesFromGoogleMaps = (url: string): { latitude: number; longitude: number } | null => {
     try {
+      console.log('🗺️ Extracting coordinates from URL:', url);
+      
       if (!url.includes('maps.google.com') && !url.includes('google.com/maps')) {
+        console.log('❌ URL does not contain Google Maps domain');
         return null;
       }
 
       const urlObj = new URL(url);
       
-      // Method 1: Check for @lat,lng,zoom format in URL
+      // Method 1: Check for @lat,lng,zoom format in URL (most common)
       const atMatch = url.match(/@(-?\d+\.?\d*),(-?\d+\.?\d*)/);
       if (atMatch) {
-        return {
+        const coords = {
           latitude: parseFloat(atMatch[1]),
           longitude: parseFloat(atMatch[2])
         };
+        console.log('✅ Found coordinates via @ format:', coords);
+        return coords;
       }
       
       // Method 2: Check for ll parameter
@@ -598,10 +600,12 @@ const PropertyListingPage: React.FC = () => {
       if (ll) {
         const [lat, lng] = ll.split(',');
         if (lat && lng) {
-          return {
+          const coords = {
             latitude: parseFloat(lat),
             longitude: parseFloat(lng)
           };
+          console.log('✅ Found coordinates via ll parameter:', coords);
+          return coords;
         }
       }
       
@@ -610,10 +614,12 @@ const PropertyListingPage: React.FC = () => {
       if (center) {
         const [lat, lng] = center.split(',');
         if (lat && lng) {
-          return {
+          const coords = {
             latitude: parseFloat(lat),
             longitude: parseFloat(lng)
           };
+          console.log('✅ Found coordinates via center parameter:', coords);
+          return coords;
         }
       }
       
@@ -622,16 +628,26 @@ const PropertyListingPage: React.FC = () => {
       if (query) {
         const coordMatch = query.match(/(-?\d+\.?\d*),(-?\d+\.?\d*)/);
         if (coordMatch) {
-          return {
+          const coords = {
             latitude: parseFloat(coordMatch[1]),
             longitude: parseFloat(coordMatch[2])
           };
+          console.log('✅ Found coordinates via query parameter:', coords);
+          return coords;
         }
       }
       
+      // Method 5: Check for place_id and try to extract from URL path
+      const placeIdMatch = url.match(/place\/([^\/]+)/);
+      if (placeIdMatch) {
+        console.log('📍 Found place ID, but coordinates extraction not implemented for place IDs');
+        return null;
+      }
+      
+      console.log('❌ No coordinates found in URL');
       return null;
     } catch (error) {
-      console.error('Error extracting coordinates from Google Maps URL:', error);
+      console.error('❌ Error extracting coordinates from Google Maps URL:', error);
       return null;
     }
   };
@@ -915,7 +931,7 @@ const PropertyListingPage: React.FC = () => {
           />
         </Form.Item>
 
-        <Form.Item name="submit">
+        <Form.Item>
           <Button type="primary" htmlType="submit" size="large" block>
             Continue to Property Details
           </Button>
@@ -1373,11 +1389,11 @@ const PropertyListingPage: React.FC = () => {
               <Row gutter={16}>
                 <Col xs={24} md={12}>
                   <Form.Item
-                    label="Station Name"
+                    label={t('requestPanel.stationName')}
                     style={{ marginBottom: 8 }}
                   >
                     <Input
-                      placeholder="e.g., Shibuya Station"
+                      placeholder={t('requestPanel.stationNameExample')}
                       value={station.name}
                       onChange={(e) => handleStationChange(index, 'name', e.target.value)}
                       size="large"
@@ -1458,15 +1474,15 @@ const PropertyListingPage: React.FC = () => {
 
         <Form.Item
           name="images"
-          label="Property Images (Up to 6 images)"
+          label="Property Images (Up to 15 images)"
           rules={[
             {
               validator: (_, value) => {
                 if (!imageFileList || imageFileList.length === 0) {
                   return Promise.reject(new Error('Please upload at least one property image'));
                 }
-                if (imageFileList.length > 6) {
-                  return Promise.reject(new Error('Maximum 6 images allowed'));
+                if (imageFileList.length > 15) {
+                  return Promise.reject(new Error('Maximum 15 images allowed'));
                 }
                 return Promise.resolve();
               }
@@ -1522,8 +1538,8 @@ const PropertyListingPage: React.FC = () => {
                 return false;
               }
               
-              if (imageFileList.length >= 6) {
-                message.warning('Maximum 6 images allowed. Only the first 6 will be saved.');
+              if (imageFileList.length >= 15) {
+                message.warning('Maximum 15 images allowed. Only the first 15 will be saved.');
                 return false;
               }
               
@@ -1555,12 +1571,12 @@ const PropertyListingPage: React.FC = () => {
                 return file;
               });
               
-              // Limit to 6 images
-              const limitedFileList = processedFileList.slice(0, 6);
+              // Limit to 15 images
+              const limitedFileList = processedFileList.slice(0, 15);
               setImageFileList(limitedFileList);
               
-              if (fileList.length > 6) {
-                message.warning('Maximum 6 images allowed. Only the first 6 will be saved.');
+              if (fileList.length > 15) {
+                message.warning('Maximum 15 images allowed. Only the first 15 will be saved.');
               }
             }}
             onRemove={(file) => {
@@ -1575,20 +1591,20 @@ const PropertyListingPage: React.FC = () => {
             }}
             multiple
             accept="image/*"
-            maxCount={6}
+            maxCount={15}
           >
-            {imageFileList.length < 6 && (
+            {imageFileList.length < 15 && (
               <div>
                 <PlusOutlined />
                 <div style={{ marginTop: 8 }}>Upload</div>
                 <div style={{ fontSize: '12px', color: '#999', marginTop: 4 }}>
-                  Max 6 images
+                  Max 15 images
                 </div>
               </div>
             )}
           </Upload>
           <div style={{ marginTop: 8, fontSize: '12px', color: '#666' }}>
-            Upload up to 6 high-quality images of your property. Supported formats: JPG, PNG, GIF. Max file size: 5MB per image.
+            Upload up to 15 high-quality images of your property. Supported formats: JPG, PNG, GIF. Max file size: 5MB per image.
           </div>
           {imageFileList.length > 0 && (
             <div style={{ marginTop: 8, fontSize: '12px', color: '#52c41a' }}>
@@ -1608,17 +1624,6 @@ const PropertyListingPage: React.FC = () => {
               ]}
             >
               <Input placeholder="Contact email will be auto-filled" size="large" disabled />
-            </Form.Item>
-          </Col>
-          <Col xs={24} md={12}>
-            <Form.Item
-              name="contactPhone"
-              label="Contact Phone"
-              rules={[
-                { required: true, message: 'Please enter contact phone' }
-              ]}
-            >
-              <Input placeholder="Enter contact phone number" size="large" />
             </Form.Item>
           </Col>
         </Row>
@@ -1696,7 +1701,7 @@ const PropertyListingPage: React.FC = () => {
           <Card title="Property Information" size="small" style={{ marginBottom: 16 }}>
               <p><strong>Title:</strong> {propertyFormData?.title || propertyForm.getFieldValue('title')}</p>
               <p><strong>Type:</strong> {propertyFormData?.propertyType || propertyForm.getFieldValue('propertyType')}</p>
-              <p><strong>Visa Types Accepted:</strong> 
+              <div><strong>Visa Types Accepted:</strong> 
                 {(propertyFormData?.visaType || propertyForm.getFieldValue('visaType') || []).length > 0 ? (
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
                     {(propertyFormData?.visaType || propertyForm.getFieldValue('visaType') || []).map((visa: string, idx: number) => (
@@ -1706,7 +1711,7 @@ const PropertyListingPage: React.FC = () => {
                 ) : (
                   <span style={{ color: '#999' }}>None selected</span>
                 )}
-              </p>
+              </div>
               <p><strong>Layout:</strong> {propertyFormData?.layout || propertyForm.getFieldValue('layout')}</p>
                              <p><strong>Initial Cost:</strong> ¥{(propertyFormData?.initialCost || propertyForm.getFieldValue('initialCost'))?.toLocaleString()}</p>
                {(propertyFormData?.initialCostItems || propertyForm.getFieldValue('initialCostItems') || []).length > 0 && (

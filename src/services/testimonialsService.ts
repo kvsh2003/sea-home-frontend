@@ -155,3 +155,4 @@ class TestimonialsService {
 }
 
 export default new TestimonialsService();
+

@@ -234,10 +234,10 @@ const SellPropertyPage: React.FC = () => {
                     multiple
                     accept="image/*"
                     listType="picture-card"
-                    maxCount={6}
+                    maxCount={15}
                     beforeUpload={() => false}
                     fileList={photoFiles}
-                    onChange={({ fileList }) => setPhotoFiles(fileList.slice(0, 6))}
+                    onChange={({ fileList }) => setPhotoFiles(fileList.slice(0, 15))}
                   >
                     <p className="ant-upload-drag-icon">
                       <InboxOutlined />

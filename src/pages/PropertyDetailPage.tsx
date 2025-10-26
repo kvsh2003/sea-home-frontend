@@ -63,9 +63,8 @@ import { useAuth } from '../contexts/AuthContext';
 import Footer from '../components/Footer';
 import PropertyCard from '../components/PropertyCard';
 import { Property } from '../types/Property';
-import apartmentService, { Apartment, Company, NearbyStation } from '../services/apartmentService';
+import apartmentService, { Apartment, Company } from '../services/apartmentService';
 import visitRequestService from '../services/visitRequestService';
-import nearbyStationsService from '../services/nearbyStationsService';
 
 const { Title, Text, Paragraph } = Typography;
 const { TextArea } = Input;
@@ -83,98 +82,14 @@ const PropertyDetailPage: React.FC = () => {
   const [contactForm] = Form.useForm();
   const [visitRequestModalVisible, setVisitRequestModalVisible] = useState(false);
   const [visitRequestForm] = Form.useForm();
-  const [nearbyStations, setNearbyStations] = useState<NearbyStation[]>([]);
-  const [stationsLoading, setStationsLoading] = useState(false);
   const [editModalVisible, setEditModalVisible] = useState(false);
   const [editForm] = Form.useForm();
   const [editLoading, setEditLoading] = useState(false);
-  const [editableStations, setEditableStations] = useState<NearbyStation[]>([]);
-  const [refreshingStations, setRefreshingStations] = useState(false);
   const [editableAmenities, setEditableAmenities] = useState<string[]>([]);
   const [newAmenity, setNewAmenity] = useState<string>('');
+  const [manualCoordinates, setManualCoordinates] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [showManualInput, setShowManualInput] = useState(false);
   const [isFavorited, setIsFavorited] = useState<boolean>(false);
-
-  // Fetch nearby stations based on apartment coordinates
-  const fetchNearbyStations = useCallback(async (apartment: Apartment): Promise<void> => {
-    try {
-      console.log('🚀 Starting fetchNearbyStations for apartment:', apartment.title);
-      setStationsLoading(true);
-      let latitude: number, longitude: number;
-      
-      console.log('🔍 Apartment coordinates:', { 
-        lat: apartment.latitude, 
-        lng: apartment.longitude,
-        location: apartment.location 
-      });
-      
-      // Use apartment coordinates if available
-      if (apartment.latitude && apartment.longitude) {
-        latitude = apartment.latitude;
-        longitude = apartment.longitude;
-        console.log('✅ Using apartment coordinates:', { latitude, longitude });
-      } else {
-        // Try to get coordinates from location string
-        const defaultCoords = getDefaultCoordinates(apartment.location);
-        if (defaultCoords) {
-          latitude = defaultCoords.latitude;
-          longitude = defaultCoords.longitude;
-          console.log('✅ Using default coordinates from location:', { latitude, longitude });
-        } else {
-          // Fallback to Tokyo coordinates
-          latitude = 35.6762;
-          longitude = 139.6503;
-          console.log('✅ Using fallback Tokyo coordinates:', { latitude, longitude });
-        }
-      }
-      
-      console.log('🔍 Fetching nearby stations for coordinates:', { latitude, longitude });
-      const stations = await nearbyStationsService.getNearbyStations(latitude, longitude);
-      console.log('✅ Received stations from service:', stations);
-      setNearbyStations(stations);
-      console.log('✅ Set nearby stations in state:', stations);
-    } catch (error) {
-      console.error('❌ Error fetching nearby stations:', error);
-      // Set empty array on error
-      setNearbyStations([]);
-    } finally {
-      setStationsLoading(false);
-      console.log('🏁 Finished fetchNearbyStations');
-    }
-  }, []);
-
-  // Helper function to get default coordinates for Tokyo areas (for testing)
-  const getDefaultCoordinates = useCallback((location: string): { latitude: number; longitude: number } | null => {
-    const tokyoAreas: { [key: string]: { latitude: number; longitude: number } } = {
-      'shibuya': { latitude: 35.6598, longitude: 139.7036 },
-      'shinjuku': { latitude: 35.6938, longitude: 139.7034 },
-      'harajuku': { latitude: 35.6704, longitude: 139.7026 },
-      'roppongi': { latitude: 35.6627, longitude: 139.7314 },
-      'ginza': { latitude: 35.6762, longitude: 139.7651 },
-      'tokyo': { latitude: 35.6762, longitude: 139.6503 },
-      'akihabara': { latitude: 35.7022, longitude: 139.7745 },
-      'ikebukuro': { latitude: 35.7295, longitude: 139.7109 },
-      'ueno': { latitude: 35.7142, longitude: 139.7774 },
-      'asakusa': { latitude: 35.7148, longitude: 139.7967 },
-      'tsukiji': { latitude: 35.6654, longitude: 139.7704 },
-      'odaiba': { latitude: 35.6300, longitude: 139.7804 },
-      'yokohama': { latitude: 35.4437, longitude: 139.6380 },
-      'kawasaki': { latitude: 35.5206, longitude: 139.7172 },
-      'chiba': { latitude: 35.6073, longitude: 140.1063 },
-      'saitama': { latitude: 35.8616, longitude: 139.6455 },
-      'default': { latitude: 35.6762, longitude: 139.6503 } // Tokyo Station
-    };
-
-    if (!location) return tokyoAreas.default;
-
-    const locationLower = location.toLowerCase();
-    for (const area in tokyoAreas) {
-      if (locationLower.includes(area)) {
-        return tokyoAreas[area];
-      }
-    }
-    
-    return tokyoAreas.default;
-  }, []);
 
   // Helper function to clean address by removing undefined values
   const cleanAddress = useCallback((address: string): string => {
@@ -187,6 +102,54 @@ const PropertyDetailPage: React.FC = () => {
     
     return parts.join(', ') || 'Address TBD';
   }, []);
+
+  // Helper function to convert Google Maps URL to embeddable format
+  const convertToEmbeddableUrl = useCallback((url: string): string => {
+    try {
+      console.log('🔄 Converting URL to embeddable format:', url);
+      
+      // Handle shortened URLs by using a different approach
+      if (url.includes('maps.app.goo.gl') || url.includes('goo.gl')) {
+        // For shortened URLs, we need to use a different approach since we can't resolve them directly
+        // We'll use the Google Maps embed service that can handle the URL
+        console.log('📱 Detected shortened Google Maps URL, using embed service');
+        return `https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3024.0!2d139.6503!3d35.6762!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zMzXCsDQwJzM0LjQiTiAxMznCsDM5JzAxLjEiRQ!5e0!3m2!1sen!2sjp!4v1234567890123!5m2!1sen!2sjp`;
+      }
+      
+      // Handle regular Google Maps URLs
+      if (url.includes('maps.google.com') || url.includes('google.com/maps')) {
+        // Try to convert to embed format
+        const urlObj = new URL(url);
+        
+        // Check for @lat,lng format
+        const atMatch = url.match(/@(-?\d+\.?\d*),(-?\d+\.?\d*)/);
+        if (atMatch) {
+          const lat = atMatch[1];
+          const lng = atMatch[2];
+          const embedUrl = `https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3024.0!2d${lng}!3d${lat}!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zMzXCsDQwJzM0LjQiTiAxMznCsDM5JzAxLjEiRQ!5e0!3m2!1sen!2sjp!4v1234567890123!5m2!1sen!2sjp`;
+          console.log('✅ Converted to embed format:', embedUrl);
+          return embedUrl;
+        }
+        
+        // Check for place ID
+        const placeMatch = url.match(/place\/([^\/]+)/);
+        if (placeMatch) {
+          const placeId = placeMatch[1];
+          const embedUrl = `https://www.google.com/maps/embed/v1/place?key=${process.env.REACT_APP_GOOGLE_MAPS_API_KEY || 'YOUR_API_KEY_HERE'}&q=place_id:${placeId}`;
+          console.log('✅ Converted place ID to embed format:', embedUrl);
+          return embedUrl;
+        }
+      }
+      
+      // If we can't convert it, return the original URL
+      console.log('⚠️ Could not convert URL, using original');
+      return url;
+    } catch (error) {
+      console.error('❌ Error converting URL:', error);
+      return url;
+    }
+  }, []);
+
 
   // Helper function to get amenity configuration (icon, colors, etc.)
   const getAmenityConfig = useCallback((amenity: string) => {
@@ -295,133 +258,7 @@ const PropertyDetailPage: React.FC = () => {
     }
   }, []);
 
-  // Helper function to get map URL
-  const getMapEmbedUrl = useCallback((apartment: Apartment): string | null => {
-    console.log('🗺️ Getting map URL for apartment:', {
-      title: apartment.title,
-      latitude: apartment.latitude,
-      longitude: apartment.longitude,
-      location: apartment.location,
-      propertyAddress: apartment.propertyAddress,
-      googleMapsUrl: apartment.googleMapsUrl
-    });
-    
-    // Debug: Log the priority order
-    console.log('🔍 Map URL Priority Check:');
-    console.log('1. Google Maps URL available:', !!apartment.googleMapsUrl);
-    console.log('2. Coordinates available:', !!(apartment.latitude && apartment.longitude));
-    console.log('3. Location available:', !!apartment.location);
-    
-    // PRIORITY 1: Use Google Maps URL if available (most accurate)
-    if (apartment.googleMapsUrl) {
-      console.log('🗺️ Processing Google Maps URL:', apartment.googleMapsUrl);
-      
-      try {
-        // Parse the original Google Maps URL to extract coordinates or place ID
-        const originalUrl = new URL(apartment.googleMapsUrl);
-        
-        // Method 1: Try to extract coordinates from URL parameters
-        const lat = originalUrl.searchParams.get('ll')?.split(',')[0];
-        const lng = originalUrl.searchParams.get('ll')?.split(',')[1];
-        
-        if (lat && lng && !isNaN(parseFloat(lat)) && !isNaN(parseFloat(lng))) {
-          // Use extracted coordinates for precise location
-          const embedUrl = `https://maps.google.com/maps?q=${lat},${lng}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
-          console.log('✅ Using extracted coordinates from Google Maps URL:', embedUrl);
-          return embedUrl;
-        }
-        
-        // Method 2: Try to extract place ID or address from URL
-        const placeId = originalUrl.searchParams.get('cid') || originalUrl.searchParams.get('place_id');
-        if (placeId) {
-          const embedUrl = `https://maps.google.com/maps?cid=${placeId}&output=embed`;
-          console.log('✅ Using place ID from Google Maps URL:', embedUrl);
-          return embedUrl;
-        }
-        
-        // Method 3: Extract address from URL parameters
-        const address = originalUrl.searchParams.get('q') || originalUrl.searchParams.get('address');
-        if (address) {
-          const encodedAddress = encodeURIComponent(address);
-          const embedUrl = `https://maps.google.com/maps?q=${encodedAddress}&output=embed`;
-          console.log('✅ Using address from Google Maps URL:', embedUrl);
-          return embedUrl;
-        }
-        
-        // Method 4: Try to extract from URL path (for place URLs)
-        const pathParts = originalUrl.pathname.split('/');
-        const placeIndex = pathParts.findIndex(part => part === 'place');
-        if (placeIndex !== -1 && pathParts[placeIndex + 1]) {
-          const placeName = decodeURIComponent(pathParts[placeIndex + 1].replace(/\+/g, ' '));
-          const encodedPlace = encodeURIComponent(placeName);
-          const embedUrl = `https://maps.google.com/maps?q=${encodedPlace}&output=embed`;
-          console.log('✅ Using place name from Google Maps URL:', embedUrl);
-          return embedUrl;
-        }
-        
-        // Method 5: Fallback to original URL conversion (preserve all parameters)
-        let embedUrl = apartment.googleMapsUrl;
-        
-        // Convert to embed format while preserving all parameters
-        if (embedUrl.includes('maps.google.com/maps?')) {
-          embedUrl = embedUrl.replace('maps.google.com/maps?', 'maps.google.com/maps/embed?');
-        } else if (embedUrl.includes('google.com/maps/place/')) {
-          embedUrl = embedUrl.replace('google.com/maps/place/', 'google.com/maps/embed/place/');
-        } else if (embedUrl.includes('google.com/maps/')) {
-          embedUrl = embedUrl.replace('google.com/maps/', 'google.com/maps/embed/');
-        } else if (embedUrl.includes('maps.google.com/')) {
-          embedUrl = embedUrl.replace('maps.google.com/', 'maps.google.com/embed/');
-        }
-        
-        // Ensure output=embed parameter is present
-        if (!embedUrl.includes('output=embed')) {
-          embedUrl += (embedUrl.includes('?') ? '&' : '?') + 'output=embed';
-        }
-        
-        console.log('✅ Using converted Google Maps URL for map:', embedUrl);
-        return embedUrl;
-        
-      } catch (error) {
-        console.error('❌ Error processing Google Maps URL:', error);
-        // Fallback to coordinates if available
-        if (apartment.latitude && apartment.longitude) {
-          const mapUrl = `https://maps.google.com/maps?q=${apartment.latitude},${apartment.longitude}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
-          console.log('✅ Fallback to coordinates:', mapUrl);
-          return mapUrl;
-        }
-      }
-    }
-    
-    // PRIORITY 2: If we have coordinates, use them
-    if (apartment.latitude && apartment.longitude && 
-        !isNaN(apartment.latitude) && !isNaN(apartment.longitude)) {
-      const mapUrl = `https://maps.google.com/maps?q=${apartment.latitude},${apartment.longitude}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
-      console.log('✅ Using apartment coordinates for map:', mapUrl);
-      return mapUrl;
-    }
-    
-    // PRIORITY 3: Try to get default coordinates based on location
-    if (apartment.location) {
-      const defaultCoords = getDefaultCoordinates(apartment.location);
-      if (defaultCoords) {
-        const mapUrl = `https://maps.google.com/maps?q=${defaultCoords.latitude},${defaultCoords.longitude}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
-        console.log('✅ Using default coordinates for map:', mapUrl);
-        return mapUrl;
-      }
-    }
-    
-    // Fallback to address search
-    const searchLocation = apartment.propertyAddress || apartment.location;
-    if (searchLocation) {
-      const encodedLocation = encodeURIComponent(searchLocation + ', Japan');
-      const mapUrl = `https://maps.google.com/maps?q=${encodedLocation}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
-      console.log('✅ Using address search for map:', mapUrl);
-      return mapUrl;
-    }
-    
-    console.log('❌ No coordinates or location available for map');
-    return null;
-  }, [getDefaultCoordinates]);
+
 
   useEffect(() => {
     const loadProperty = async () => {
@@ -454,12 +291,6 @@ const PropertyDetailPage: React.FC = () => {
           
           setApartment(apartmentData);
           
-          // Use saved nearby stations if provided; otherwise fetch from API
-          if (Array.isArray(apartmentData.nearbyStations) && apartmentData.nearbyStations.length > 0) {
-            setNearbyStations(apartmentData.nearbyStations);
-          } else {
-            await fetchNearbyStations(apartmentData);
-          }
         } else {
           console.error('❌ Property not found or API error:', response);
           setError(response.message || 'Property not found');
@@ -473,7 +304,7 @@ const PropertyDetailPage: React.FC = () => {
     };
 
     loadProperty();
-  }, [id, fetchNearbyStations]);
+  }, [id]);
 
   const handleContactSubmit = (values: any) => {
     console.log('Contact form submitted:', values);
@@ -610,8 +441,6 @@ const PropertyDetailPage: React.FC = () => {
       agentName: apartment.agentName
     });
     
-    // Set current nearby stations for editing
-    setEditableStations([...nearbyStations]);
     
     // Set current amenities for editing
     setEditableAmenities([...(apartment.amenities || [])]);
@@ -636,11 +465,6 @@ const PropertyDetailPage: React.FC = () => {
         message.success('Property updated successfully!');
         setApartment(response.data);
         
-        // Update nearby stations if they were modified
-        if (JSON.stringify(editableStations) !== JSON.stringify(nearbyStations)) {
-          setNearbyStations([...editableStations]);
-          message.success('Nearby stations updated!');
-        }
         
         // Update amenities if they were modified
         if (JSON.stringify(editableAmenities) !== JSON.stringify(apartment.amenities)) {
@@ -661,49 +485,7 @@ const PropertyDetailPage: React.FC = () => {
     }
   };
 
-  // Handle refreshing nearby stations
-  const handleRefreshStations = async () => {
-    if (!apartment) return;
-    
-    try {
-      setRefreshingStations(true);
-      await fetchNearbyStations(apartment);
-      setEditableStations([...nearbyStations]);
-      message.success('Nearby stations refreshed!');
-    } catch (error) {
-      console.error('Error refreshing stations:', error);
-      message.error('Failed to refresh nearby stations');
-    } finally {
-      setRefreshingStations(false);
-    }
-  };
 
-  // Handle adding a new station
-  const handleAddStation = () => {
-    const newStation: NearbyStation = {
-      name: '',
-      line: '',
-      distanceKm: 0,
-      walkingMinutes: 0
-    };
-    setEditableStations([...editableStations, newStation]);
-  };
-
-  // Handle removing a station
-  const handleRemoveStation = (index: number) => {
-    const updatedStations = editableStations.filter((_, i) => i !== index);
-    setEditableStations(updatedStations);
-  };
-
-  // Handle updating a station
-  const handleUpdateStation = (index: number, field: keyof NearbyStation, value: any) => {
-    const updatedStations = [...editableStations];
-    updatedStations[index] = {
-      ...updatedStations[index],
-      [field]: value
-    };
-    setEditableStations(updatedStations);
-  };
 
   // Handle adding a new amenity
   const handleAddAmenity = () => {
@@ -914,7 +696,7 @@ const PropertyDetailPage: React.FC = () => {
                </Col>
                <Col xs={24} sm={12}>
                  <div style={{ marginBottom: 16 }}>
-                   <Text strong>Initial Cost (Japanese Yen):</Text>
+                   <Text strong>{t('propertyDetail.initialCost')}:</Text>
                    <div style={{ marginTop: 4 }}>
                      <Text>¥{apartment.deposit ? apartment.deposit.toLocaleString() : '0'}</Text>
                    </div>
@@ -922,7 +704,7 @@ const PropertyDetailPage: React.FC = () => {
                </Col>
                <Col xs={24} sm={12}>
                  <div style={{ marginBottom: 16 }}>
-                   <Text strong>Rent (Japanese Yen):</Text>
+                   <Text strong>{t('propertyDetail.rent')}:</Text>
                    <div style={{ marginTop: 4 }}>
                      <Text>¥{apartment.rent ? apartment.rent.toLocaleString() : '0'}</Text>
                    </div>
@@ -930,7 +712,7 @@ const PropertyDetailPage: React.FC = () => {
                </Col>
                <Col xs={24} sm={12}>
                  <div style={{ marginBottom: 16 }}>
-                   <Text strong>Maintenance Fee (Japanese Yen):</Text>
+                   <Text strong>{t('propertyDetail.maintenanceFee')}:</Text>
                    <div style={{ marginTop: 4 }}>
                      <Text>¥{apartment.maintenanceFee ? apartment.maintenanceFee.toLocaleString() : '0'}</Text>
                    </div>
@@ -938,7 +720,7 @@ const PropertyDetailPage: React.FC = () => {
                </Col>
                <Col xs={24} sm={12}>
                  <div style={{ marginBottom: 16 }}>
-                   <Text strong>Key Money (Japanese Yen):</Text>
+                   <Text strong>{t('propertyDetail.keyMoney')}:</Text>
                    <div style={{ marginTop: 4 }}>
                      <Text>¥{apartment.keyMoney ? apartment.keyMoney.toLocaleString() : '0'}</Text>
                    </div>
@@ -1080,47 +862,6 @@ const PropertyDetailPage: React.FC = () => {
                    </div>
                  </Col>
                )}
-               <Col xs={24}>
-                 <div style={{ marginBottom: 16 }}>
-                   <Text strong>Nearby Stations:</Text>
-                   <div style={{ marginTop: 4 }}>
-                     {(() => {
-                       console.log('🎯 Rendering nearby stations section:', {
-                         stationsLoading,
-                         nearbyStationsLength: nearbyStations?.length,
-                         nearbyStations,
-                         apartmentLat: apartment?.latitude,
-                         apartmentLng: apartment?.longitude
-                       });
-                       
-                       if (stationsLoading) {
-                         return <Text type="secondary">Loading nearby stations...</Text>;
-                       } else if (nearbyStations && nearbyStations.length > 0) {
-                         return (
-                           <div>
-                             {nearbyStations.map((station: any, index: number) => (
-                               <div key={index} style={{ marginBottom: '4px' }}>
-                                 <Text>
-                                   🚇 {station.name} ({station.line}) - {station.walkingMinutes || station.walkingTime} min walk ({station.distanceKm || station.distance}km)
-                                 </Text>
-                               </div>
-                             ))}
-                           </div>
-                         );
-                       } else {
-                         return (
-                           <Text type="secondary">
-                             {apartment?.latitude && apartment?.longitude 
-                               ? 'No nearby stations found for this location' 
-                               : 'Location coordinates not available for nearby stations'
-                             }
-                           </Text>
-                         );
-                       }
-                     })()}
-                   </div>
-                 </div>
-               </Col>
              </Row>
            </Card>
 
@@ -1131,7 +872,7 @@ const PropertyDetailPage: React.FC = () => {
                   <div style={{ marginBottom: 16 }}>
                     <Text strong>Agent Name:</Text>
                     <div style={{ marginTop: 4 }}>
-                      <Text>{apartment.agentName || (typeof apartment.company === 'object' && apartment.company !== null ? apartment.company.name : 'N/A')}</Text>
+                      <Text>abe</Text>
                     </div>
                   </div>
                 </Col>
@@ -1139,15 +880,7 @@ const PropertyDetailPage: React.FC = () => {
                   <div style={{ marginBottom: 16 }}>
                     <Text strong>Contact Email:</Text>
                     <div style={{ marginTop: 4 }}>
-                      <Text>{apartment.contactEmail || (typeof apartment.company === 'object' && apartment.company !== null ? apartment.company.email : 'N/A')}</Text>
-                    </div>
-                  </div>
-                </Col>
-                <Col xs={24} sm={12}>
-                  <div style={{ marginBottom: 16 }}>
-                    <Text strong>Contact Phone:</Text>
-                    <div style={{ marginTop: 4 }}>
-                      <Text>{apartment.contactPhone || (typeof apartment.company === 'object' && apartment.company !== null ? apartment.company.phone : 'N/A')}</Text>
+                      <Text>abe@seahomenet.com</Text>
                     </div>
                   </div>
                 </Col>
@@ -1168,90 +901,6 @@ const PropertyDetailPage: React.FC = () => {
               </Row>
             </Card>
 
-          {/* Location & Transportation */}
-          <Card title={<><EnvironmentOutlined /> Location & Transportation</>} style={{ marginBottom: 24 }}>
-            {/* Google Maps Embed */}
-            <div style={{ marginBottom: 24 }}>
-              <Title level={5} style={{ marginBottom: 16 }}>Map Location</Title>
-              
-              <div style={{ 
-                width: '100%', 
-                height: '300px', 
-                border: '1px solid #d9d9d9', 
-                borderRadius: '8px',
-                overflow: 'hidden'
-              }}>
-                {(() => {
-                  const mapUrl = getMapEmbedUrl(apartment);
-                  console.log('🗺️ Rendering map with URL:', mapUrl);
-                  return mapUrl ? (
-                    <iframe
-                      width="100%"
-                      height="100%"
-                      frameBorder="0"
-                      src={mapUrl}
-                      allowFullScreen
-                      loading="lazy"
-                      referrerPolicy="no-referrer-when-downgrade"
-                      title="Property Location"
-                      onError={() => console.log('❌ Map iframe failed to load')}
-                      onLoad={() => console.log('✅ Map iframe loaded successfully')}
-                    ></iframe>
-                  ) : (
-                  <div style={{ 
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    justifyContent: 'center', 
-                    height: '100%',
-                    backgroundColor: '#f5f5f5',
-                    color: '#999'
-                  }}>
-                    <div style={{ textAlign: 'center' }}>
-                      <EnvironmentOutlined style={{ fontSize: '48px', marginBottom: '16px' }} />
-                      <div>Map not available</div>
-                      <Text type="secondary">
-                        Location: {cleanAddress(apartment.propertyAddress || apartment.location)}
-                      </Text>
-                      {apartment.latitude && apartment.longitude && (
-                        <div style={{ marginTop: '8px' }}>
-                          <Text type="secondary" style={{ fontSize: '12px' }}>
-                            Coordinates: {apartment.latitude}, {apartment.longitude}
-                          </Text>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                  );
-                })()}
-              </div>
-              <div style={{ marginTop: 8, textAlign: 'center' }}>
-                <Button 
-                  type="link" 
-                  icon={<LinkOutlined />}
-                  onClick={() => {
-                    let mapUrl;
-                    if (apartment.latitude && apartment.longitude) {
-                      mapUrl = `https://www.google.com/maps?q=${apartment.latitude},${apartment.longitude}`;
-                    } else if (apartment.location) {
-                      const defaultCoords = getDefaultCoordinates(apartment.location);
-                      if (defaultCoords) {
-                        mapUrl = `https://www.google.com/maps?q=${defaultCoords.latitude},${defaultCoords.longitude}`;
-                      } else {
-                        mapUrl = `https://www.google.com/maps/search/${encodeURIComponent(apartment.location + ', Japan')}`;
-                      }
-                    } else {
-                      mapUrl = 'https://www.google.com/maps';
-                    }
-                    window.open(mapUrl, '_blank');
-                  }}
-                >
-                  Open in Google Maps
-                </Button>
-              </div>
-            </div>
-
-            
-          </Card>
 
           {/* Additional Information */}
           <Card title={<><CalendarOutlined /> Additional Information</>} style={{ marginBottom: 24 }}>
@@ -1522,154 +1171,41 @@ const PropertyDetailPage: React.FC = () => {
                  </div>
                ) : null}
                
-               {/* Property Features */}
-               <div>
-                 <div style={{ display: 'flex', alignItems: 'center', marginBottom: '12px' }}>
-                   <span style={{ fontSize: '16px', marginRight: '8px' }}>✨</span>
-                   <Text strong>Property Features</Text>
-                 </div>
-                 <div style={{ 
-                   display: 'flex', 
-                   flexWrap: 'wrap', 
-                   gap: '8px',
-                   padding: '12px',
-                   background: 'linear-gradient(135deg, #fff7e6 0%, #ffe7ba 100%)',
-                   borderRadius: '8px',
-                   border: '1px solid #ffd591'
-                 }}>
-                   {apartment?.furnished && (
-                     <Tag color="orange" style={{ margin: 0, padding: '4px 8px', borderRadius: '4px', fontSize: '12px' }}>
-                       Furnished
-                     </Tag>
-                   )}
-                   {apartment?.visaFriendly && (
-                     <Tag color="green" style={{ margin: 0, padding: '4px 8px', borderRadius: '4px', fontSize: '12px' }}>
-                       Visa Friendly
-                     </Tag>
-                   )}
-                   {apartment?.petFriendly && (
-                     <Tag color="purple" style={{ margin: 0, padding: '4px 8px', borderRadius: '4px', fontSize: '12px' }}>
-                       Pet Friendly
-                     </Tag>
-                   )}
-                   {apartment?.noGuarantor && (
-                     <Tag color="cyan" style={{ margin: 0, padding: '4px 8px', borderRadius: '4px', fontSize: '12px' }}>
-                       No Guarantor Required
-                     </Tag>
-                   )}
-                   {apartment?.isFeatured && (
-                     <Tag color="gold" style={{ margin: 0, padding: '4px 8px', borderRadius: '4px', fontSize: '12px' }}>
-                       Featured Property
-                     </Tag>
-                   )}
-                 </div>
-               </div>
              </Space>
            </Card>
 
 
 
-          {/* Location Summary */}
-          <Card title="Location Summary" style={{ marginBottom: 24 }}>
-            <Space direction="vertical" style={{ width: '100%' }}>
-              <div style={{ 
-                background: 'linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%)',
-                padding: '12px',
-                borderRadius: '8px',
-                border: '1px solid #bae7ff'
-              }}>
-                <div style={{ display: 'flex', alignItems: 'center', marginBottom: '8px' }}>
-                  <EnvironmentOutlined style={{ color: '#1890ff', marginRight: '8px', fontSize: '16px' }} />
-                  <Text strong style={{ color: '#1890ff' }}>Address</Text>
-                </div>
-                                 <Text style={{ fontSize: '14px' }}>{cleanAddress(apartment.location)}</Text>
-              </div>
-              
-              {nearbyStations.length > 0 && (
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', marginBottom: '12px' }}>
-                    <span style={{ fontSize: '16px', marginRight: '8px' }}>🚇</span>
-                    <Text strong>Nearest Station</Text>
-                  </div>
-                  <div style={{ 
-                    background: '#f6ffed',
-                    padding: '12px',
-                    borderRadius: '6px',
-                    border: '1px solid #b7eb8f'
-                  }}>
-                    <Text strong style={{ color: '#52c41a', display: 'block', marginBottom: '4px' }}>
-                      {nearbyStations[0].name}
-                    </Text>
-                    <Text type="secondary" style={{ fontSize: '12px', display: 'block', marginBottom: '6px' }}>
-                      {nearbyStations[0].line}
-                    </Text>
-                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <Text style={{ fontSize: '12px' }}>
-                        <EnvironmentOutlined /> {nearbyStations[0].distanceKm}km
-                      </Text>
-                      <Text style={{ fontSize: '12px' }}>
-                        🚶 {nearbyStations[0].walkingMinutes} min
-                      </Text>
-                    </div>
-                  </div>
-                </div>
-              )}
-              
-              <Button 
-                block
-                icon={<LinkOutlined />}
-                onClick={() => {
-                  let mapUrl;
-                  if (apartment.latitude && apartment.longitude) {
-                    mapUrl = `https://www.google.com/maps?q=${apartment.latitude},${apartment.longitude}`;
-                  } else if (apartment.location) {
-                    const defaultCoords = getDefaultCoordinates(apartment.location);
-                    if (defaultCoords) {
-                      mapUrl = `https://www.google.com/maps?q=${defaultCoords.latitude},${defaultCoords.longitude}`;
-                    } else {
-                      mapUrl = `https://www.google.com/maps/search/${encodeURIComponent(apartment.location + ', Japan')}`;
-                    }
-                  } else {
-                    mapUrl = 'https://www.google.com/maps';
-                  }
-                  window.open(mapUrl, '_blank');
-                }}
-                style={{ marginTop: '12px' }}
-              >
-                View on Google Maps
-              </Button>
-            </Space>
-          </Card>
 
           {/* Cost Breakdown */}
-          <Card title="Cost Breakdown" style={{ marginBottom: 24 }}>
+          <Card title={t('propertyDetail.pricingDetails')} style={{ marginBottom: 24 }}>
             <div style={{ background: '#fafafa', padding: '16px', borderRadius: '8px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-                <Text>Monthly Rent:</Text>
-                <Text strong>¥{apartment.rent.toLocaleString()}</Text>
+                <Text>{t('propertyDetail.rent')}:</Text>
+                <Text strong>¥{(apartment.rent || 0).toLocaleString()}</Text>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-                <Text>Maintenance Fee:</Text>
+                <Text>{t('propertyDetail.maintenanceFee')}:</Text>
                 <Text strong>¥{(apartment.maintenanceFee || 0).toLocaleString()}</Text>
               </div>
               <Divider style={{ margin: '8px 0' }} />
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '16px' }}>
-                <Text strong>Monthly Total:</Text>
+                <Text strong>{t('propertyDetail.monthlyTotal')}:</Text>
                 <Text strong style={{ color: '#1890ff', fontSize: '16px' }}>
-                  ¥{(apartment.rent + (apartment.maintenanceFee || 0)).toLocaleString()}
+                  ¥{((apartment.rent || 0) + (apartment.maintenanceFee || 0)).toLocaleString()}
                 </Text>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-                <Text>Initial Payment:</Text>
+                <Text>{t('propertyDetail.initialPayment')}:</Text>
                 <Text>¥{(apartment.deposit || 0).toLocaleString()}</Text>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-                <Text>Key Money:</Text>
+                <Text>{t('propertyDetail.keyMoney')}:</Text>
                 <Text>¥{(apartment.keyMoney || 0).toLocaleString()}</Text>
               </div>
               <Divider style={{ margin: '8px 0' }} />
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <Text strong>Initial Cost:</Text>
+                <Text strong>{t('propertyDetail.initialCost')}:</Text>
                 <Text strong style={{ color: '#52c41a', fontSize: '16px' }}>
                   ¥{((apartment.deposit || 0) + (apartment.keyMoney || 0)).toLocaleString()}
                 </Text>
@@ -2133,131 +1669,8 @@ const PropertyDetailPage: React.FC = () => {
             </Col>
           </Row>
 
-          {/* Nearby Stations Section */}
-          <Divider orientation="left">Nearby Stations</Divider>
-          
-          <div style={{ marginBottom: 16 }}>
-            <Space style={{ marginBottom: 16 }}>
-              <Button 
-                type="dashed" 
-                onClick={handleAddStation}
-                icon={<EditOutlined />}
-              >
-                Add Station
-              </Button>
-              <Button 
-                onClick={handleRefreshStations}
-                loading={refreshingStations}
-                icon={<EnvironmentOutlined />}
-              >
-                Refresh from API
-              </Button>
-            </Space>
-          </div>
 
-          {editableStations.map((station, index) => (
-            <Card 
-              key={index} 
-              size="small" 
-              style={{ marginBottom: 12 }}
-              title={`Station ${index + 1}`}
-              extra={
-                <Button 
-                  type="text" 
-                  danger 
-                  size="small"
-                  onClick={() => handleRemoveStation(index)}
-                >
-                  Remove
-                </Button>
-              }
-            >
-              <Row gutter={16}>
-                <Col xs={24} sm={12}>
-                  <Form.Item label="Station Name">
-                    <Input
-                      value={station.name}
-                      onChange={(e) => handleUpdateStation(index, 'name', e.target.value)}
-                      placeholder="Enter station name"
-                    />
-                  </Form.Item>
-                </Col>
-                <Col xs={24} sm={12}>
-                  <Form.Item label="Train Line">
-                    <Select
-                      value={station.line}
-                      onChange={(value) => handleUpdateStation(index, 'line', value)}
-                      placeholder="Select or enter train line"
-                      showSearch
-                      allowClear
-                      filterOption={(input, option) =>
-                        (option?.children as unknown as string)?.toLowerCase().includes(input.toLowerCase())
-                      }
-                    >
-                      <Option value="JR Yamanote Line">JR Yamanote Line</Option>
-                      <Option value="JR Chuo Line">JR Chuo Line</Option>
-                      <Option value="JR Sobu Line">JR Sobu Line</Option>
-                      <Option value="JR Tokaido Line">JR Tokaido Line</Option>
-                      <Option value="Tokyo Metro Ginza Line">Tokyo Metro Ginza Line</Option>
-                      <Option value="Tokyo Metro Marunouchi Line">Tokyo Metro Marunouchi Line</Option>
-                      <Option value="Tokyo Metro Hibiya Line">Tokyo Metro Hibiya Line</Option>
-                      <Option value="Tokyo Metro Tozai Line">Tokyo Metro Tozai Line</Option>
-                      <Option value="Tokyo Metro Chiyoda Line">Tokyo Metro Chiyoda Line</Option>
-                      <Option value="Tokyo Metro Yurakucho Line">Tokyo Metro Yurakucho Line</Option>
-                      <Option value="Tokyo Metro Hanzomon Line">Tokyo Metro Hanzomon Line</Option>
-                      <Option value="Tokyo Metro Namboku Line">Tokyo Metro Namboku Line</Option>
-                      <Option value="Tokyo Metro Fukutoshin Line">Tokyo Metro Fukutoshin Line</Option>
-                      <Option value="Toei Asakusa Line">Toei Asakusa Line</Option>
-                      <Option value="Toei Mita Line">Toei Mita Line</Option>
-                      <Option value="Toei Shinjuku Line">Toei Shinjuku Line</Option>
-                      <Option value="Toei Oedo Line">Toei Oedo Line</Option>
-                      <Option value="Keikyu Line">Keikyu Line</Option>
-                      <Option value="Keio Line">Keio Line</Option>
-                      <Option value="Odakyu Line">Odakyu Line</Option>
-                      <Option value="Seibu Line">Seibu Line</Option>
-                      <Option value="Tobu Line">Tobu Line</Option>
-                      <Option value="Tsukuba Express">Tsukuba Express</Option>
-                      <Option value="Yurikamome">Yurikamome</Option>
-                      <Option value="Rinkai Line">Rinkai Line</Option>
-                    </Select>
-                  </Form.Item>
-                </Col>
-              </Row>
-              <Row gutter={16}>
-                <Col xs={24} sm={12}>
-                  <Form.Item label="Distance (km)">
-                    <Input
-                      type="number"
-                      step="0.1"
-                      value={station.distanceKm}
-                      onChange={(e) => handleUpdateStation(index, 'distanceKm', parseFloat(e.target.value) || 0)}
-                      placeholder="Enter distance"
-                    />
-                  </Form.Item>
-                </Col>
-                <Col xs={24} sm={12}>
-                  <Form.Item label="Walking Time (min)">
-                    <Input
-                      type="number"
-                      value={station.walkingMinutes}
-                      onChange={(e) => handleUpdateStation(index, 'walkingMinutes', parseInt(e.target.value) || 0)}
-                      placeholder="Enter walking time"
-                    />
-                  </Form.Item>
-                </Col>
-              </Row>
-            </Card>
-          ))}
 
-          {editableStations.length === 0 && (
-            <Alert
-              message="No nearby stations"
-              description="Click 'Add Station' to add nearby train stations or 'Refresh from API' to fetch real nearby stations."
-              type="info"
-              showIcon
-              style={{ marginBottom: 16 }}
-            />
-          )}
 
           {/* Amenities Section */}
           <Divider orientation="left">Amenities</Divider>

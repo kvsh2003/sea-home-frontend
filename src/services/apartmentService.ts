@@ -146,34 +146,22 @@ class ApartmentService {
       });
 
       // Add rentItems as JSON string
-      if (apartmentData.rentItems && apartmentData.rentItems.length > 0) {
-        formData.append('rentItems', JSON.stringify(apartmentData.rentItems));
-      }
+      formData.append('rentItems', JSON.stringify(apartmentData.rentItems || []));
 
       // Add initialCostItems as JSON string
-      if (apartmentData.initialCostItems && apartmentData.initialCostItems.length > 0) {
-        formData.append('initialCostItems', JSON.stringify(apartmentData.initialCostItems));
-      }
+      formData.append('initialCostItems', JSON.stringify(apartmentData.initialCostItems || []));
 
       // Add roomNumbers as JSON string
-      if (apartmentData.roomNumbers && apartmentData.roomNumbers.length > 0) {
-        formData.append('roomNumbers', JSON.stringify(apartmentData.roomNumbers));
-      }
+      formData.append('roomNumbers', JSON.stringify(apartmentData.roomNumbers || []));
 
       // Add nearbyStations as JSON string
-      if (apartmentData.nearbyStations && apartmentData.nearbyStations.length > 0) {
-        formData.append('nearbyStations', JSON.stringify(apartmentData.nearbyStations));
-      }
+      formData.append('nearbyStations', JSON.stringify(apartmentData.nearbyStations || []));
 
       // Add visaType as JSON string
-      if (apartmentData.visaType && apartmentData.visaType.length > 0) {
-        formData.append('visaType', JSON.stringify(apartmentData.visaType));
-      }
+      formData.append('visaType', JSON.stringify(apartmentData.visaType || []));
 
       // Add amenities as JSON string
-      if (apartmentData.amenities && apartmentData.amenities.length > 0) {
-        formData.append('amenities', JSON.stringify(apartmentData.amenities));
-      }
+      formData.append('amenities', JSON.stringify(apartmentData.amenities || []));
 
       // Add images
       if (apartmentData.images) {

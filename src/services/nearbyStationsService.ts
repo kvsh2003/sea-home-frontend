@@ -52,7 +52,16 @@ class NearbyStationsService {
           // Sort by distance and return top 5
           const result = stationsWithDetails
             .sort((a, b) => a.distanceKm - b.distanceKm)
-            .slice(0, 5);
+            .slice(0, 5)
+            .filter(station => 
+              station.name && 
+              station.name !== 'fdsfsfdsf' && 
+              station.name !== 'dfssfd' &&
+              station.name !== 'Test Station' &&
+              station.name.length > 2 &&
+              !station.name.includes('test') &&
+              !station.name.includes('Test')
+            );
           
           console.log('✅ Returning API stations:', result);
           return result;

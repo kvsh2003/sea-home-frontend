@@ -134,15 +134,8 @@ const HomePage: React.FC = () => {
   const [contactForm] = Form.useForm();
   const [isMobile, setIsMobile] = useState(false);
   const [loginModalVisible, setLoginModalVisible] = useState(false);
-  const [showStationSelect, setShowStationSelect] = useState(false);
   const [featuredPrefecture, setFeaturedPrefecture] = useState<string | undefined>(undefined);
   const [featuredCity, setFeaturedCity] = useState<string | undefined>(undefined);
-  const [stationsLoading, setStationsLoading] = useState(false);
-  const [cityStations, setCityStations] = useState<string[]>([]);
-  const [featuredStationQuery, setFeaturedStationQuery] = useState('');
-  const [stationSearchQuery, setStationSearchQuery] = useState('');
-  const [stationSearchLoading, setStationSearchLoading] = useState(false);
-  const [stationSearchResults, setStationSearchResults] = useState<any[]>([]);
 
   // Blog posts state
   const [blogPosts, setBlogPosts] = useState<any[]>([]);
@@ -336,7 +329,6 @@ const HomePage: React.FC = () => {
               isPetFriendly: apartment.petFriendly || false,
               isStudentFriendly: apartment.visaFriendly || false,
               distanceToStation: undefined,
-              stationName: undefined,
               visaTypes: apartment.visaFriendly ? ['student', 'work'] : [],
               contactInfo: {
                 name: apartment.company?.name || 'SeaHome Net',
@@ -485,10 +477,6 @@ const HomePage: React.FC = () => {
         return;
       }
 
-      // Validate station selection if location is selected
-      if (searchFilters.city && !searchFilters.stationName) {
-        message.warning('Please select a nearest station for better property matching');
-      }
 
       console.log('📝 Sending property request to company dashboard:', searchFilters);
       
@@ -510,7 +498,6 @@ const HomePage: React.FC = () => {
         japaneseLevel: searchFilters.japaneseLevel || '',
         visaType: searchFilters.visaType || '',
         city: searchFilters.city || '',
-        stationName: searchFilters.stationName || '',
         numberOfPersons: searchFilters.numberOfPersons || '',
         hasChildrenUnder10: searchFilters.hasChildrenUnder10 || '',
         additionalNotes: searchFilters.additionalNotes || '',
@@ -610,21 +597,7 @@ const HomePage: React.FC = () => {
     tokyo: {
       name: 'Tokyo',
       stations: [
-        'Shibuya Station',
-        'Shinjuku Station', 
-        'Tokyo Station',
-        'Ikebukuro Station',
-        'Shibuya Station',
-        'Harajuku Station',
-        'Roppongi Station',
-        'Ginza Station',
-        'Akihabara Station',
-        'Ueno Station',
-        'Asakusa Station',
-        'Odaiba Station',
-        'Yokohama Station',
-        'Kawasaki Station',
-        'Chiba Station'
+        // Station names will be loaded dynamically from API
       ]
     },
     osaka: {
@@ -1701,8 +1674,7 @@ const HomePage: React.FC = () => {
                           }}
                           value={searchFilters.prefecture}
                           onChange={(value) => {
-                            setSearchFilters({ ...searchFilters, prefecture: value, city: undefined, stationName: undefined });
-                            setShowStationSelect(true);
+                            setSearchFilters({ ...searchFilters, prefecture: value, city: undefined });
                           }}
                           suffixIcon={<EnvironmentOutlined style={{ color: '#52c41a' }} />}
                         >
@@ -1792,25 +1764,8 @@ const HomePage: React.FC = () => {
                               boxShadow: '0 2px 8px rgba(0,0,0,0.04)'
                             }}
                             value={searchFilters.city}
-                            onChange={async (value) => {
-                              setSearchFilters({ ...searchFilters, city: value, stationName: undefined });
-                              setShowStationSelect(true);
-                              setStationsLoading(true);
-                              console.log('🚉 Fetching stations for:', searchFilters.prefecture, value);
-                              // Try multiple language detection methods
-                              const i18nLanguage = i18n.language;
-                              const localStorageLanguage = localStorage.getItem('i18nextLng');
-                              const currentLanguage = i18nLanguage || localStorageLanguage || 'en';
-                              
-                              console.log('🌐 Language detection:');
-                              console.log('🌐 i18n.language:', i18nLanguage);
-                              console.log('🌐 localStorage i18nextLng:', localStorageLanguage);
-                              console.log('🌐 Final language:', currentLanguage);
-                              console.log('🌐 Will translate to English:', currentLanguage === 'en');
-                              const stations = await stationService.fetchStationsForCity(searchFilters.prefecture || '', value, currentLanguage);
-                              console.log('🚉 Stations found:', stations);
-                              setCityStations(stations);
-                              setStationsLoading(false);
+                            onChange={(value) => {
+                              setSearchFilters({ ...searchFilters, city: value });
                             }}
                             suffixIcon={<EnvironmentOutlined style={{ color: '#13c2c2' }} />}
                           >
@@ -1853,58 +1808,6 @@ const HomePage: React.FC = () => {
                       )}
 
                       
-                      {/* Station Selection - Only show after location is selected */}
-                      {showStationSelect && searchFilters.city && (
-                        <Col xs={24} sm={12} md={8}>
-                          <div style={{ marginBottom: '8px' }}>
-                            <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>
-                              {(() => {
-                                const stationLabel = t('requestPanel.station');
-                                console.log('🏷️ Station label translation:', stationLabel);
-                                return stationLabel;
-                              })()}
-                            </Text>
-                          </div>
-                          <Select
-                            placeholder={(() => {
-                              // Try different translation key paths
-                              const placeholder1 = t('placeholders.selectStationInCity', { city: searchFilters.city || t('placeholders.selectedCity') });
-                              const placeholder2 = t('placeholders.selectStationInCity', { city: searchFilters.city || '選択された市区町村' });
-                              const placeholder3 = searchFilters.city ? `${searchFilters.city}の駅を選択` : '駅を選択';
-                              
-                              console.log('🔍 Placeholder 1 (with interpolation):', placeholder1);
-                              console.log('🔍 Placeholder 2 (hardcoded fallback):', placeholder2);
-                              console.log('🔍 Placeholder 3 (direct Japanese):', placeholder3);
-                              
-                              // Use language-aware placeholder
-                              const isJapanese = i18n.language === 'ja' || i18n.language?.startsWith('ja');
-                              if (isJapanese) {
-                                return placeholder3; // Japanese placeholder
-                              } else {
-                                return searchFilters.city ? `Select station in ${searchFilters.city}` : 'Select station';
-                              }
-                            })()}
-                            style={{ 
-                              width: '100%',
-                              height: '48px',
-                              borderRadius: '12px',
-                              border: '1px solid #e8e8e8',
-                              boxShadow: '0 2px 8px rgba(0,0,0,0.04)'
-                            }}
-                            value={searchFilters.stationName}
-                            loading={stationsLoading}
-                            onChange={(value) => {
-                              setSearchFilters({ ...searchFilters, stationName: value });
-                            }}
-                            suffixIcon={<EnvironmentOutlined style={{ color: '#1890ff' }} />}
-                            allowClear={true}
-                          >
-                            {cityStations.map((station) => (
-                              <Option key={station} value={station}>{station}</Option>
-                            ))}
-                          </Select>
-                        </Col>
-                      )}
                       
                       
                       {/* User Information Fields for Anonymous Users */}
@@ -2179,34 +2082,6 @@ const HomePage: React.FC = () => {
               marginBottom: isMobile ? 24 : 32
             }}>
 
-              {/* Station Search for Featured Properties */}
-              <Row gutter={[12, 12]} style={{ marginBottom: '16px' }}>
-                <Col xs={24}>
-                  <Input.Search
-                    placeholder={t('placeholders.searchStationNearbyApartments')}
-                    value={featuredStationQuery}
-                    onChange={(e) => setFeaturedStationQuery(e.target.value)}
-                    enterButton
-                    onSearch={async (q) => {
-                      if (!q || q.trim().length < 2) return;
-                      try {
-                        const results = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q + ' station, Japan')}&limit=1&addressdetails=1`, { headers: { 'Accept': 'application/json' } });
-                        const json = await results.json();
-                        if (Array.isArray(json) && json.length > 0) {
-                          const item = json[0];
-                          const name = item?.namedetails?.['name:en'] || item?.namedetails?.name || item?.name || item?.display_name || q;
-                          // Set the station name filter; if backend supports, you could trigger fetch here
-                          setSearchFilters({ ...searchFilters, stationName: name });
-                          // Optionally filter existing loaded properties by station proximity if available
-                        }
-                      } catch (e) {
-                        // no-op
-                      }
-                    }}
-                    allowClear
-                  />
-                </Col>
-              </Row>
 
               {/* First Row - Basic Filters */}
               <Row gutter={[12, 12]} style={{ marginBottom: '20px' }}>
