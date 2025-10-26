@@ -45,8 +45,7 @@ class NearbyStationsService {
     'kamakura': { latitude: 35.3192, longitude: 139.5500 },
     'minamiashigara': { latitude: 35.3167, longitude: 139.1000 },
     'miura': { latitude: 35.1500, longitude: 139.6167 },
-    'ninomiya': { latitude: 35.3000, longitude: 139.2500 },
-    'odawara': { latitude: 35.2561, longitude: 139.1547 }
+    'ninomiya': { latitude: 35.3000, longitude: 139.2500 }
   };
   private baseUrl: string = 'https://maps.googleapis.com/maps/api/place';
 
