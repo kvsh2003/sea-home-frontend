@@ -463,7 +463,6 @@ class NearbyStationsService {
       'hyogo': { latitude: 34.6901, longitude: 135.1956 }, // Kobe
       'aichi': { latitude: 35.1815, longitude: 136.9066 }, // Nagoya
       'hokkaido': { latitude: 43.0642, longitude: 141.3469 }, // Sapporo
-      'fukuoka': { latitude: 33.5904, longitude: 130.4017 },
       'hiroshima': { latitude: 34.3853, longitude: 132.4553 },
       'miyagi': { latitude: 38.2682, longitude: 140.8694 }, // Sendai
       'shizuoka': { latitude: 35.0167, longitude: 138.3833 },
