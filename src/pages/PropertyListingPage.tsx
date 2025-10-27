@@ -24,8 +24,6 @@ import {
   DatePicker,
   Progress
 } from 'antd';
-
-const { Title, Paragraph, Text } = Typography;
 import { 
   UploadOutlined, 
   PlusOutlined, 
@@ -45,10 +43,11 @@ import axios from 'axios';
 import { BUSINESS_CONSTANTS } from '../constants/business';
 import { getApiUrl, setAuthToken } from '../config/environment';
 
+const { Title, Paragraph, Text } = Typography;
+
 const { Content } = Layout;
 const { TextArea } = Input;
 const { Option } = Select;
-const { Title, Text, Paragraph } = Typography;
 const { Step } = Steps;
 const { RangePicker } = DatePicker;
 
