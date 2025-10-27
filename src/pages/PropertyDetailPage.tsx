@@ -56,7 +56,9 @@ import {
   DollarOutlined,
   BuildOutlined,
   LinkOutlined,
-  EditOutlined
+  EditOutlined,
+  ArrowLeftOutlined,
+  ArrowRightOutlined
 } from '@ant-design/icons';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -91,6 +93,8 @@ const PropertyDetailPage: React.FC = () => {
   const [manualCoordinates, setManualCoordinates] = useState<{ latitude: number; longitude: number } | null>(null);
   const [showManualInput, setShowManualInput] = useState(false);
   const [isFavorited, setIsFavorited] = useState<boolean>(false);
+  const [imageModalVisible, setImageModalVisible] = useState(false);
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
   // Helper function to clean address by removing undefined values
   const cleanAddress = useCallback((address: string): string => {
@@ -644,6 +648,28 @@ const PropertyDetailPage: React.FC = () => {
     }
   };
 
+  // Handle image modal navigation
+  const handleImageClick = (index: number) => {
+    setCurrentImageIndex(index);
+    setImageModalVisible(true);
+  };
+
+  const handlePreviousImage = () => {
+    if (apartment?.images && apartment.images.length > 0) {
+      setCurrentImageIndex((prev) => 
+        prev === 0 ? apartment.images.length - 1 : prev - 1
+      );
+    }
+  };
+
+  const handleNextImage = () => {
+    if (apartment?.images && apartment.images.length > 0) {
+      setCurrentImageIndex((prev) => 
+        prev === apartment.images.length - 1 ? 0 : prev + 1
+      );
+    }
+  };
+
   // Handle Contact Agent button click - redirect to ChatSpot
   const handleContactAgent = () => {
     if (!apartment) return;
@@ -773,7 +799,20 @@ const PropertyDetailPage: React.FC = () => {
                     <img 
                       src={image} 
                       alt={`${apartment?.title || 'Property'} - Image ${index + 1}`}
-                      style={{ width: '100%', height: '400px', objectFit: 'cover' }}
+                      style={{ 
+                        width: '100%', 
+                        height: '400px', 
+                        objectFit: 'cover',
+                        cursor: 'pointer',
+                        transition: 'transform 0.2s ease'
+                      }}
+                      onClick={() => handleImageClick(index)}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.transform = 'scale(1.02)';
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.transform = 'scale(1)';
+                      }}
                       onError={(e) => {
                         e.currentTarget.src = 'https://via.placeholder.com/600x400?text=No+Image+Available';
                       }}
@@ -1982,6 +2021,124 @@ const PropertyDetailPage: React.FC = () => {
       </Modal>
       </div>
       
+      {/* Image Gallery Modal */}
+      <Modal
+        title={
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <span>
+              {apartment?.title || 'Property'} - Image {currentImageIndex + 1} of {apartment?.images?.length || 0}
+            </span>
+            <Button 
+              type="text" 
+              icon={<EyeOutlined />}
+              onClick={() => setImageModalVisible(false)}
+            >
+              Close
+            </Button>
+          </div>
+        }
+        open={imageModalVisible}
+        onCancel={() => setImageModalVisible(false)}
+        footer={null}
+        width="90vw"
+        style={{ top: 20 }}
+        bodyStyle={{ padding: 0, textAlign: 'center' }}
+      >
+        {apartment?.images && apartment.images.length > 0 && (
+          <div style={{ position: 'relative', maxHeight: '80vh' }}>
+            {/* Main Image Display */}
+            <div style={{ position: 'relative', display: 'inline-block' }}>
+              <img
+                src={apartment.images[currentImageIndex]}
+                alt={`${apartment?.title || 'Property'} - Image ${currentImageIndex + 1}`}
+                style={{
+                  maxWidth: '100%',
+                  maxHeight: '80vh',
+                  objectFit: 'contain',
+                  borderRadius: '8px'
+                }}
+                onError={(e) => {
+                  e.currentTarget.src = 'https://via.placeholder.com/800x600?text=No+Image+Available';
+                }}
+              />
+              
+              {/* Navigation Arrows */}
+              {apartment.images.length > 1 && (
+                <>
+                  <Button
+                    type="primary"
+                    shape="circle"
+                    icon={<ArrowLeftOutlined />}
+                    onClick={handlePreviousImage}
+                    style={{
+                      position: 'absolute',
+                      left: 20,
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      zIndex: 10,
+                      width: 50,
+                      height: 50,
+                      fontSize: '18px'
+                    }}
+                  />
+                  <Button
+                    type="primary"
+                    shape="circle"
+                    icon={<ArrowRightOutlined />}
+                    onClick={handleNextImage}
+                    style={{
+                      position: 'absolute',
+                      right: 20,
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      zIndex: 10,
+                      width: 50,
+                      height: 50,
+                      fontSize: '18px'
+                    }}
+                  />
+                </>
+              )}
+            </div>
+            
+            {/* Thumbnail Navigation */}
+            {apartment.images.length > 1 && (
+              <div style={{ 
+                marginTop: 20, 
+                padding: '0 20px 20px',
+                display: 'flex',
+                justifyContent: 'center',
+                gap: 8,
+                overflowX: 'auto',
+                maxWidth: '100%'
+              }}>
+                {apartment.images.map((image, index) => (
+                  <img
+                    key={index}
+                    src={image}
+                    alt={`Thumbnail ${index + 1}`}
+                    style={{
+                      width: 80,
+                      height: 60,
+                      objectFit: 'cover',
+                      borderRadius: 4,
+                      cursor: 'pointer',
+                      border: index === currentImageIndex ? '3px solid #1890ff' : '2px solid transparent',
+                      opacity: index === currentImageIndex ? 1 : 0.7,
+                      transition: 'all 0.2s ease'
+                    }}
+                    onClick={() => setCurrentImageIndex(index)}
+                    onError={(e) => {
+                      e.currentTarget.src = 'https://via.placeholder.com/80x60?text=No+Image';
+                    }}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </Modal>
+
       <Footer />
     </React.Fragment>
   );
