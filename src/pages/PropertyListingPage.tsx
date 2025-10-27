@@ -24,6 +24,8 @@ import {
   DatePicker,
   Progress
 } from 'antd';
+
+const { Title, Paragraph, Text } = Typography;
 import { 
   UploadOutlined, 
   PlusOutlined, 
@@ -156,6 +158,8 @@ const PropertyListingPage: React.FC = () => {
   const [authChecked, setAuthChecked] = useState(false);
   const [agents, setAgents] = useState<Agent[]>([]);
   const [loadingAgents, setLoadingAgents] = useState(false);
+  const [showManualCoordinateInput, setShowManualCoordinateInput] = useState(false);
+  const [manualCoordinates, setManualCoordinates] = useState<{ latitude: number; longitude: number } | null>(null);
 
     // Cleanup object URLs when component unmounts
   useEffect(() => {
@@ -404,9 +408,14 @@ const PropertyListingPage: React.FC = () => {
         return;
       }
       
-      // Extract coordinates from Google Maps URL if available
+      // Extract coordinates from Google Maps URL if available, or use manual coordinates
       let coordinates: { latitude: number; longitude: number } | null = null;
-      if (propertyValues.googleMapsUrl) {
+      
+      // First check if manual coordinates are available
+      if (manualCoordinates) {
+        coordinates = manualCoordinates;
+        console.log('✅ Using manual coordinates:', coordinates);
+      } else if (propertyValues.googleMapsUrl) {
         coordinates = await extractCoordinatesFromGoogleMaps(propertyValues.googleMapsUrl);
         if (coordinates) {
           console.log('✅ Extracted coordinates from Google Maps URL:', coordinates);
@@ -419,7 +428,10 @@ const PropertyListingPage: React.FC = () => {
       if (!coordinates) {
         console.log('❌ No coordinates available for property location');
         // Show a more helpful error message with options
-        message.error('Could not extract coordinates from the Google Maps URL. Please try a different URL format or provide coordinates manually.');
+        message.error('Could not extract coordinates from the Google Maps URL. Please try a different URL format or provide coordinates manually using the manual input option below.');
+        
+        // Show manual coordinate input modal
+        setShowManualCoordinateInput(true);
         return;
       }
 
@@ -576,11 +588,45 @@ const PropertyListingPage: React.FC = () => {
   const resolveShortUrl = async (url: string): Promise<string> => {
     try {
       if (url.includes('maps.app.goo.gl') || url.includes('goo.gl/maps')) {
-        console.log('🔗 Resolving short URL:', url);
-        const response = await fetch(url, { method: 'HEAD', redirect: 'follow' });
-        const resolvedUrl = response.url;
-        console.log('✅ Resolved URL:', resolvedUrl);
-        return resolvedUrl;
+        console.log('🔗 Attempting to resolve short URL:', url);
+        
+        // Try to resolve using a CORS proxy or direct method
+        try {
+          // First try: Use a CORS proxy (you can replace this with your own proxy)
+          const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`;
+          const response = await fetch(proxyUrl);
+          const data = await response.json();
+          
+          if (data.contents) {
+            // Extract the final URL from the response
+            const finalUrl = data.contents;
+            console.log('✅ Resolved URL via proxy:', finalUrl);
+            return finalUrl;
+          }
+        } catch (proxyError) {
+          console.log('⚠️ Proxy resolution failed, trying alternative method');
+        }
+        
+        // Fallback: Try to extract coordinates directly from short URL patterns
+        // Some short URLs contain encoded coordinate information
+        const shortUrlPatterns = [
+          // Pattern for maps.app.goo.gl with coordinates
+          /maps\.app\.goo\.gl\/[^\/]+\/([^\/]+)/,
+          // Pattern for goo.gl/maps with coordinates  
+          /goo\.gl\/maps\/([^\/]+)/
+        ];
+        
+        for (const pattern of shortUrlPatterns) {
+          const match = url.match(pattern);
+          if (match) {
+            console.log('🔍 Found short URL pattern, attempting direct extraction');
+            // For now, return the original URL and let the coordinate extraction handle it
+            return url;
+          }
+        }
+        
+        console.log('⚠️ Could not resolve short URL, using original');
+        return url;
       }
       return url;
     } catch (error) {
@@ -1397,6 +1443,16 @@ const PropertyListingPage: React.FC = () => {
               <div style={{ marginTop: 4, fontSize: '12px', color: '#666' }}>
                 💡 Tip: Paste a Google Maps URL and press Enter or click outside to automatically fill the address field below
               </div>
+              <div style={{ marginTop: 8 }}>
+                <Button 
+                  type="dashed" 
+                  size="small"
+                  onClick={() => setShowManualCoordinateInput(true)}
+                  style={{ fontSize: '12px' }}
+                >
+                  📍 Enter Coordinates Manually
+                </Button>
+              </div>
             </div>
           </Form.Item>
 
@@ -2012,6 +2068,80 @@ const PropertyListingPage: React.FC = () => {
                   : 'Redirecting to your company dashboard...'
                 }
               </Paragraph>
+            </div>
+          </Modal>
+
+          {/* Manual Coordinate Input Modal */}
+          <Modal
+            title="Enter Coordinates Manually"
+            open={showManualCoordinateInput}
+            onCancel={() => setShowManualCoordinateInput(false)}
+            onOk={() => {
+              if (manualCoordinates) {
+                setShowManualCoordinateInput(false);
+                // Retry the form submission with manual coordinates
+                handleFinalSubmit();
+              } else {
+                message.error('Please enter valid coordinates');
+              }
+            }}
+            okText="Use These Coordinates"
+            cancelText="Cancel"
+            centered
+          >
+            <div style={{ padding: '20px 0' }}>
+              <Paragraph>
+                Could not automatically extract coordinates from the Google Maps URL. 
+                Please enter the coordinates manually:
+              </Paragraph>
+              
+              <Row gutter={16}>
+                <Col span={12}>
+                  <div style={{ marginBottom: '8px' }}>
+                    <Text strong>Latitude</Text>
+                  </div>
+                  <Input
+                    placeholder="e.g., 35.6762"
+                    type="number"
+                    step="any"
+                    value={manualCoordinates?.latitude || ''}
+                    onChange={(e) => {
+                      const lat = parseFloat(e.target.value);
+                      setManualCoordinates(prev => ({
+                        latitude: lat,
+                        longitude: prev?.longitude || 0
+                      }));
+                    }}
+                  />
+                </Col>
+                <Col span={12}>
+                  <div style={{ marginBottom: '8px' }}>
+                    <Text strong>Longitude</Text>
+                  </div>
+                  <Input
+                    placeholder="e.g., 139.6503"
+                    type="number"
+                    step="any"
+                    value={manualCoordinates?.longitude || ''}
+                    onChange={(e) => {
+                      const lng = parseFloat(e.target.value);
+                      setManualCoordinates(prev => ({
+                        latitude: prev?.latitude || 0,
+                        longitude: lng
+                      }));
+                    }}
+                  />
+                </Col>
+              </Row>
+              
+              <div style={{ marginTop: '16px', padding: '12px', background: '#f5f5f5', borderRadius: '6px' }}>
+                <Text type="secondary" style={{ fontSize: '12px' }}>
+                  💡 <strong>How to get coordinates:</strong><br/>
+                  1. Open Google Maps and search for your property location<br/>
+                  2. Right-click on the exact location and select "What's here?"<br/>
+                  3. Copy the coordinates that appear in the search box
+                </Text>
+              </div>
             </div>
           </Modal>
         </div>
