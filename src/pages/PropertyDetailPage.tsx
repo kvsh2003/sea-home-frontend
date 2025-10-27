@@ -2092,8 +2092,10 @@ const PropertyDetailPage: React.FC = () => {
                     width: 50,
                     height: 50,
                     fontSize: '18px',
-                    background: 'transparent',
-                    color: 'white'
+                    background: 'rgba(0, 0, 0, 0.7)',
+                    color: 'white',
+                    border: '2px solid white',
+                    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.3)'
                   }}
                 />
                 <Button
@@ -2110,8 +2112,10 @@ const PropertyDetailPage: React.FC = () => {
                     width: 50,
                     height: 50,
                     fontSize: '18px',
-                    background: 'transparent',
-                    color: 'white'
+                    background: 'rgba(0, 0, 0, 0.7)',
+                    color: 'white',
+                    border: '2px solid white',
+                    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.3)'
                   }}
                 />
               </>
