@@ -2040,14 +2040,52 @@ const PropertyDetailPage: React.FC = () => {
         open={imageModalVisible}
         onCancel={() => setImageModalVisible(false)}
         footer={null}
-        width="90vw"
+        width="95vw"
         style={{ top: 20 }}
-        bodyStyle={{ padding: 0, textAlign: 'center' }}
+        bodyStyle={{ padding: '20px', textAlign: 'center' }}
       >
         {apartment?.images && apartment.images.length > 0 && (
           <div style={{ position: 'relative', maxHeight: '80vh' }}>
+            {/* Navigation Arrows - Outside Image */}
+            {apartment.images.length > 1 && (
+              <>
+                <Button
+                  type="primary"
+                  shape="circle"
+                  icon={<ArrowLeftOutlined />}
+                  onClick={handlePreviousImage}
+                  style={{
+                    position: 'absolute',
+                    left: -60,
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    zIndex: 10,
+                    width: 50,
+                    height: 50,
+                    fontSize: '18px'
+                  }}
+                />
+                <Button
+                  type="primary"
+                  shape="circle"
+                  icon={<ArrowRightOutlined />}
+                  onClick={handleNextImage}
+                  style={{
+                    position: 'absolute',
+                    right: -60,
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    zIndex: 10,
+                    width: 50,
+                    height: 50,
+                    fontSize: '18px'
+                  }}
+                />
+              </>
+            )}
+            
             {/* Main Image Display */}
-            <div style={{ position: 'relative', display: 'inline-block' }}>
+            <div style={{ display: 'inline-block' }}>
               <img
                 src={apartment.images[currentImageIndex]}
                 alt={`${apartment?.title || 'Property'} - Image ${currentImageIndex + 1}`}
@@ -2061,44 +2099,6 @@ const PropertyDetailPage: React.FC = () => {
                   e.currentTarget.src = 'https://via.placeholder.com/800x600?text=No+Image+Available';
                 }}
               />
-              
-              {/* Navigation Arrows */}
-              {apartment.images.length > 1 && (
-                <>
-                  <Button
-                    type="primary"
-                    shape="circle"
-                    icon={<ArrowLeftOutlined />}
-                    onClick={handlePreviousImage}
-                    style={{
-                      position: 'absolute',
-                      left: 20,
-                      top: '50%',
-                      transform: 'translateY(-50%)',
-                      zIndex: 10,
-                      width: 50,
-                      height: 50,
-                      fontSize: '18px'
-                    }}
-                  />
-                  <Button
-                    type="primary"
-                    shape="circle"
-                    icon={<ArrowRightOutlined />}
-                    onClick={handleNextImage}
-                    style={{
-                      position: 'absolute',
-                      right: 20,
-                      top: '50%',
-                      transform: 'translateY(-50%)',
-                      zIndex: 10,
-                      width: 50,
-                      height: 50,
-                      fontSize: '18px'
-                    }}
-                  />
-                </>
-              )}
             </div>
             
             {/* Thumbnail Navigation */}
