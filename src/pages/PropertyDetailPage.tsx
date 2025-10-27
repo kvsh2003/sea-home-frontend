@@ -2030,14 +2030,11 @@ const PropertyDetailPage: React.FC = () => {
             justifyContent: 'space-between',
             color: 'white',
             textShadow: '0 2px 4px rgba(0,0,0,0.8)',
-            background: 'rgba(255, 255, 255, 0.1)',
+            background: 'transparent',
             backdropFilter: 'blur(10px)',
             WebkitBackdropFilter: 'blur(10px)',
-            border: '1px solid rgba(255, 255, 255, 0.2)',
-            borderRadius: '8px',
             padding: '12px 20px',
-            margin: '10px',
-            boxShadow: '0 4px 16px rgba(0, 0, 0, 0.2)'
+            margin: '10px'
           }}>
             <span>
               {apartment?.title || 'Property'} - Image {currentImageIndex + 1} of {apartment?.images?.length || 0}
@@ -2048,12 +2045,10 @@ const PropertyDetailPage: React.FC = () => {
               onClick={() => setImageModalVisible(false)}
               style={{ 
                 color: 'white',
-                border: '1px solid rgba(255,255,255,0.3)',
-                background: 'rgba(255, 255, 255, 0.1)',
+                background: 'transparent',
                 backdropFilter: 'blur(10px)',
                 WebkitBackdropFilter: 'blur(10px)',
-                borderRadius: '6px',
-                boxShadow: '0 2px 8px rgba(0, 0, 0, 0.2)'
+                borderRadius: '6px'
               }}
             >
               Close
@@ -2072,18 +2067,16 @@ const PropertyDetailPage: React.FC = () => {
         bodyStyle={{ 
           padding: 0, 
           textAlign: 'center',
-          background: 'rgba(0, 0, 0, 0.3)',
+          background: 'transparent',
           backdropFilter: 'blur(20px)',
           WebkitBackdropFilter: 'blur(20px)',
           height: '100vh',
           display: 'flex',
           alignItems: 'center',
-          justifyContent: 'center',
-          border: '1px solid rgba(255, 255, 255, 0.1)',
-          boxShadow: '0 8px 32px rgba(0, 0, 0, 0.3)'
+          justifyContent: 'center'
         }}
         maskStyle={{
-          background: 'rgba(0, 0, 0, 0.3)',
+          background: 'transparent',
           backdropFilter: 'blur(20px)',
           WebkitBackdropFilter: 'blur(20px)'
         }}
@@ -2107,11 +2100,9 @@ const PropertyDetailPage: React.FC = () => {
                     width: 50,
                     height: 50,
                     fontSize: '18px',
-                    background: 'rgba(255, 255, 255, 0.1)',
+                    background: 'transparent',
                     backdropFilter: 'blur(10px)',
                     WebkitBackdropFilter: 'blur(10px)',
-                    border: '1px solid rgba(255, 255, 255, 0.2)',
-                    boxShadow: '0 4px 16px rgba(0, 0, 0, 0.2)',
                     color: 'white'
                   }}
                 />
@@ -2129,11 +2120,9 @@ const PropertyDetailPage: React.FC = () => {
                     width: 50,
                     height: 50,
                     fontSize: '18px',
-                    background: 'rgba(255, 255, 255, 0.1)',
+                    background: 'transparent',
                     backdropFilter: 'blur(10px)',
                     WebkitBackdropFilter: 'blur(10px)',
-                    border: '1px solid rgba(255, 255, 255, 0.2)',
-                    boxShadow: '0 4px 16px rgba(0, 0, 0, 0.2)',
                     color: 'white'
                   }}
                 />
@@ -2167,13 +2156,10 @@ const PropertyDetailPage: React.FC = () => {
                 gap: 8,
                 overflowX: 'auto',
                 maxWidth: '100%',
-                background: 'rgba(255, 255, 255, 0.05)',
+                background: 'transparent',
                 backdropFilter: 'blur(10px)',
                 WebkitBackdropFilter: 'blur(10px)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
-                borderRadius: '12px',
-                margin: '20px 10px 0',
-                boxShadow: '0 4px 16px rgba(0, 0, 0, 0.2)'
+                margin: '20px 10px 0'
               }}>
                 {apartment.images.map((image, index) => (
                   <img
@@ -2189,8 +2175,7 @@ const PropertyDetailPage: React.FC = () => {
                       border: index === currentImageIndex ? '3px solid #1890ff' : '2px solid rgba(255, 255, 255, 0.2)',
                       opacity: index === currentImageIndex ? 1 : 0.7,
                       transition: 'all 0.2s ease',
-                      boxShadow: '0 4px 12px rgba(0, 0, 0, 0.3)',
-                      background: 'rgba(255, 255, 255, 0.1)',
+                      background: 'transparent',
                       backdropFilter: 'blur(5px)',
                       WebkitBackdropFilter: 'blur(5px)'
                     }}
