@@ -1008,20 +1008,22 @@ const PropertyDetailPage: React.FC = () => {
                     </div>
                   </div>
                 </Col>
-                {apartment.googleMapsUrl && (
-                  <Col xs={24}>
-                    <div style={{ marginBottom: 16 }}>
-                      <Text strong>Google Maps URL:</Text>
-                      <div style={{ marginTop: 4 }}>
-                        <Text>
+                <Col xs={24}>
+                  <div style={{ marginBottom: 16 }}>
+                    <Text strong>Google Maps URL:</Text>
+                    <div style={{ marginTop: 4 }}>
+                      <Text>
+                        {apartment.googleMapsUrl ? (
                           <a href={apartment.googleMapsUrl} target="_blank" rel="noopener noreferrer" style={{ color: '#1890ff' }}>
                             View on Google Maps
                           </a>
-                        </Text>
-                      </div>
+                        ) : (
+                          'Not provided'
+                        )}
+                      </Text>
                     </div>
-                  </Col>
-                )}
+                  </div>
+                </Col>
               </Row>
             </Card>
 
