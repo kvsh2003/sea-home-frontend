@@ -2031,8 +2031,6 @@ const PropertyDetailPage: React.FC = () => {
             color: 'white',
             textShadow: '0 2px 4px rgba(0,0,0,0.8)',
             background: 'transparent',
-            backdropFilter: 'blur(10px)',
-            WebkitBackdropFilter: 'blur(10px)',
             padding: '12px 20px',
             margin: '10px'
           }}>
@@ -2046,8 +2044,6 @@ const PropertyDetailPage: React.FC = () => {
               style={{ 
                 color: 'white',
                 background: 'transparent',
-                backdropFilter: 'blur(10px)',
-                WebkitBackdropFilter: 'blur(10px)',
                 borderRadius: '6px'
               }}
             >
@@ -2068,17 +2064,13 @@ const PropertyDetailPage: React.FC = () => {
           padding: 0, 
           textAlign: 'center',
           background: 'transparent',
-          backdropFilter: 'blur(20px)',
-          WebkitBackdropFilter: 'blur(20px)',
           height: '100vh',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center'
         }}
         maskStyle={{
-          background: 'transparent',
-          backdropFilter: 'blur(20px)',
-          WebkitBackdropFilter: 'blur(20px)'
+          background: 'transparent'
         }}
       >
         {apartment?.images && apartment.images.length > 0 && (
@@ -2101,8 +2093,6 @@ const PropertyDetailPage: React.FC = () => {
                     height: 50,
                     fontSize: '18px',
                     background: 'transparent',
-                    backdropFilter: 'blur(10px)',
-                    WebkitBackdropFilter: 'blur(10px)',
                     color: 'white'
                   }}
                 />
@@ -2121,8 +2111,6 @@ const PropertyDetailPage: React.FC = () => {
                     height: 50,
                     fontSize: '18px',
                     background: 'transparent',
-                    backdropFilter: 'blur(10px)',
-                    WebkitBackdropFilter: 'blur(10px)',
                     color: 'white'
                   }}
                 />
@@ -2157,8 +2145,6 @@ const PropertyDetailPage: React.FC = () => {
                 overflowX: 'auto',
                 maxWidth: '100%',
                 background: 'transparent',
-                backdropFilter: 'blur(10px)',
-                WebkitBackdropFilter: 'blur(10px)',
                 margin: '20px 10px 0'
               }}>
                 {apartment.images.map((image, index) => (
@@ -2175,9 +2161,7 @@ const PropertyDetailPage: React.FC = () => {
                       border: index === currentImageIndex ? '3px solid #1890ff' : '2px solid rgba(255, 255, 255, 0.2)',
                       opacity: index === currentImageIndex ? 1 : 0.7,
                       transition: 'all 0.2s ease',
-                      background: 'transparent',
-                      backdropFilter: 'blur(5px)',
-                      WebkitBackdropFilter: 'blur(5px)'
+                      background: 'transparent'
                     }}
                     onClick={() => setCurrentImageIndex(index)}
                     onError={(e) => {
