@@ -369,7 +369,266 @@ class NearbyStationsService {
         'kanagawa': cityStations['yokohama'],
         'saitama': cityStations['saitama'],
         'chiba': cityStations['chiba'],
-        'osaka': cityStations['osaka']
+        'osaka': cityStations['osaka'],
+        'aomori': [
+          { name: 'Aomori Station', line: 'JR Ou Line', distanceKm: 0.5, walkingMinutes: 6 },
+          { name: 'Shin-Aomori Station', line: 'JR Tohoku Shinkansen', distanceKm: 1.2, walkingMinutes: 15 },
+          { name: 'Mutsu Station', line: 'JR Ou Line', distanceKm: 0.8, walkingMinutes: 10 },
+          { name: 'Hirosaki Station', line: 'JR Ou Line', distanceKm: 1.5, walkingMinutes: 18 },
+          { name: 'Hachinohe Station', line: 'JR Tohoku Line', distanceKm: 2.0, walkingMinutes: 24 }
+        ],
+        'akita': [
+          { name: 'Akita Station', line: 'JR Ou Line', distanceKm: 0.5, walkingMinutes: 6 },
+          { name: 'Yokote Station', line: 'JR Ou Line', distanceKm: 1.2, walkingMinutes: 15 },
+          { name: 'Yuzawa Station', line: 'JR Ou Line', distanceKm: 1.8, walkingMinutes: 22 },
+          { name: 'Odate Station', line: 'JR Ou Line', distanceKm: 2.0, walkingMinutes: 24 },
+          { name: 'Kakunodate Station', line: 'JR Akita Shinkansen', distanceKm: 2.5, walkingMinutes: 30 }
+        ],
+        'iwate': [
+          { name: 'Morioka Station', line: 'JR Tohoku Line', distanceKm: 0.5, walkingMinutes: 6 },
+          { name: 'Hanamaki Station', line: 'JR Tohoku Line', distanceKm: 1.2, walkingMinutes: 15 },
+          { name: 'Kitakami Station', line: 'JR Tohoku Line', distanceKm: 1.8, walkingMinutes: 22 },
+          { name: 'Ichinoseki Station', line: 'JR Tohoku Line', distanceKm: 2.0, walkingMinutes: 24 },
+          { name: 'Mizusawa Station', line: 'JR Tohoku Line', distanceKm: 2.5, walkingMinutes: 30 }
+        ],
+        'miyagi': [
+          { name: 'Sendai Station', line: 'JR Tohoku Line', distanceKm: 0.5, walkingMinutes: 6 },
+          { name: 'Natori Station', line: 'JR Tohoku Line', distanceKm: 1.2, walkingMinutes: 15 },
+          { name: 'Shiogama Station', line: 'JR Senseki Line', distanceKm: 1.8, walkingMinutes: 22 },
+          { name: 'Tagajo Station', line: 'JR Senseki Line', distanceKm: 2.0, walkingMinutes: 24 },
+          { name: 'Rifu Station', line: 'JR Senseki Line', distanceKm: 2.5, walkingMinutes: 30 }
+        ],
+        'fukushima': [
+          { name: 'Fukushima Station', line: 'JR Tohoku Line', distanceKm: 0.5, walkingMinutes: 6 },
+          { name: 'Koriyama Station', line: 'JR Tohoku Line', distanceKm: 1.2, walkingMinutes: 15 },
+          { name: 'Aizuwakamatsu Station', line: 'JR Banetsu West Line', distanceKm: 1.8, walkingMinutes: 22 },
+          { name: 'Shirakawa Station', line: 'JR Tohoku Line', distanceKm: 2.0, walkingMinutes: 24 },
+          { name: 'Sukagawa Station', line: 'JR Tohoku Line', distanceKm: 2.5, walkingMinutes: 30 }
+        ],
+        'ibaraki': [
+          { name: 'Mito Station', line: 'JR Joban Line', distanceKm: 0.5, walkingMinutes: 6 },
+          { name: 'Hitachi Station', line: 'JR Joban Line', distanceKm: 1.2, walkingMinutes: 15 },
+          { name: 'Tsuchiura Station', line: 'JR Joban Line', distanceKm: 1.8, walkingMinutes: 22 },
+          { name: 'Tsukuba Station', line: 'Tsukuba Express', distanceKm: 2.0, walkingMinutes: 24 },
+          { name: 'Kashima Station', line: 'JR Kashima Line', distanceKm: 2.5, walkingMinutes: 30 }
+        ],
+        'tochigi': [
+          { name: 'Utsunomiya Station', line: 'JR Tohoku Line', distanceKm: 0.5, walkingMinutes: 6 },
+          { name: 'Ashikaga Station', line: 'JR Ryomo Line', distanceKm: 1.2, walkingMinutes: 15 },
+          { name: 'Oyama Station', line: 'JR Tohoku Line', distanceKm: 1.8, walkingMinutes: 22 },
+          { name: 'Sano Station', line: 'Tobu Sano Line', distanceKm: 2.0, walkingMinutes: 24 },
+          { name: 'Tochigi Station', line: 'JR Nikko Line', distanceKm: 2.5, walkingMinutes: 30 }
+        ],
+        'gunma': [
+          { name: 'Maebashi Station', line: 'JR Ryomo Line', distanceKm: 0.5, walkingMinutes: 6 },
+          { name: 'Takasaki Station', line: 'JR Takasaki Line', distanceKm: 1.2, walkingMinutes: 15 },
+          { name: 'Kiryu Station', line: 'JR Ryomo Line', distanceKm: 1.8, walkingMinutes: 22 },
+          { name: 'Isesaki Station', line: 'Tobu Isesaki Line', distanceKm: 2.0, walkingMinutes: 24 },
+          { name: 'Ota Station', line: 'JR Ryomo Line', distanceKm: 2.5, walkingMinutes: 30 }
+        ],
+        'niigata': [
+          { name: 'Niigata Station', line: 'JR Echigo Line', distanceKm: 0.5, walkingMinutes: 6 },
+          { name: 'Nagaoka Station', line: 'JR Joetsu Shinkansen', distanceKm: 1.2, walkingMinutes: 15 },
+          { name: 'Joetsu Station', line: 'JR Shinetsu Line', distanceKm: 1.8, walkingMinutes: 22 },
+          { name: 'Sanjo Station', line: 'JR Echigo Line', distanceKm: 2.0, walkingMinutes: 24 },
+          { name: 'Kashiwazaki Station', line: 'JR Shinetsu Line', distanceKm: 2.5, walkingMinutes: 30 }
+        ],
+        'toyama': [
+          { name: 'Toyama Station', line: 'JR Hokuriku Line', distanceKm: 0.5, walkingMinutes: 6 },
+          { name: 'Takaoka Station', line: 'JR Hokuriku Line', distanceKm: 1.2, walkingMinutes: 15 },
+          { name: 'Uozu Station', line: 'JR Hokuriku Line', distanceKm: 1.8, walkingMinutes: 22 },
+          { name: 'Kurobe Station', line: 'JR Hokuriku Line', distanceKm: 2.0, walkingMinutes: 24 },
+          { name: 'Namerikawa Station', line: 'JR Hokuriku Line', distanceKm: 2.5, walkingMinutes: 30 }
+        ],
+        'ishikawa': [
+          { name: 'Kanazawa Station', line: 'JR Hokuriku Line', distanceKm: 0.5, walkingMinutes: 6 },
+          { name: 'Komatsu Station', line: 'JR Hokuriku Line', distanceKm: 1.2, walkingMinutes: 15 },
+          { name: 'Kaga Station', line: 'JR Hokuriku Line', distanceKm: 1.8, walkingMinutes: 22 },
+          { name: 'Hakusan Station', line: 'JR Hokuriku Line', distanceKm: 2.0, walkingMinutes: 24 },
+          { name: 'Nonoichi Station', line: 'JR Hokuriku Line', distanceKm: 2.5, walkingMinutes: 30 }
+        ],
+        'fukui': [
+          { name: 'Fukui Station', line: 'JR Hokuriku Line', distanceKm: 0.5, walkingMinutes: 6 },
+          { name: 'Tsuruga Station', line: 'JR Hokuriku Line', distanceKm: 1.2, walkingMinutes: 15 },
+          { name: 'Sabae Station', line: 'JR Hokuriku Line', distanceKm: 1.8, walkingMinutes: 22 },
+          { name: 'Takefu Station', line: 'JR Hokuriku Line', distanceKm: 2.0, walkingMinutes: 24 },
+          { name: 'Awara Station', line: 'JR Hokuriku Line', distanceKm: 2.5, walkingMinutes: 30 }
+        ],
+        'yamanashi': [
+          { name: 'Kofu Station', line: 'JR Chuo Line', distanceKm: 0.5, walkingMinutes: 6 },
+          { name: 'Kai-Yamato Station', line: 'JR Chuo Line', distanceKm: 1.2, walkingMinutes: 15 },
+          { name: 'Minobu Station', line: 'JR Minobu Line', distanceKm: 1.8, walkingMinutes: 22 },
+          { name: 'Katsunuma Station', line: 'JR Chuo Line', distanceKm: 2.0, walkingMinutes: 24 },
+          { name: 'Enzan Station', line: 'JR Chuo Line', distanceKm: 2.5, walkingMinutes: 30 }
+        ],
+        'nagano': [
+          { name: 'Nagano Station', line: 'JR Shinetsu Line', distanceKm: 0.5, walkingMinutes: 6 },
+          { name: 'Matsumoto Station', line: 'JR Chuo Line', distanceKm: 1.2, walkingMinutes: 15 },
+          { name: 'Ueda Station', line: 'JR Shinetsu Line', distanceKm: 1.8, walkingMinutes: 22 },
+          { name: 'Saku Station', line: 'JR Koumi Line', distanceKm: 2.0, walkingMinutes: 24 },
+          { name: 'Komoro Station', line: 'JR Koumi Line', distanceKm: 2.5, walkingMinutes: 30 }
+        ],
+        'gifu': [
+          { name: 'Gifu Station', line: 'JR Tokaido Line', distanceKm: 0.5, walkingMinutes: 6 },
+          { name: 'Ogaki Station', line: 'JR Tokaido Line', distanceKm: 1.2, walkingMinutes: 15 },
+          { name: 'Tajimi Station', line: 'JR Chuo Line', distanceKm: 1.8, walkingMinutes: 22 },
+          { name: 'Mino-Ota Station', line: 'JR Takayama Line', distanceKm: 2.0, walkingMinutes: 24 },
+          { name: 'Seki Station', line: 'JR Takayama Line', distanceKm: 2.5, walkingMinutes: 30 }
+        ],
+        'shizuoka': [
+          { name: 'Shizuoka Station', line: 'JR Tokaido Line', distanceKm: 0.5, walkingMinutes: 6 },
+          { name: 'Hamamatsu Station', line: 'JR Tokaido Line', distanceKm: 1.2, walkingMinutes: 15 },
+          { name: 'Numazu Station', line: 'JR Tokaido Line', distanceKm: 1.8, walkingMinutes: 22 },
+          { name: 'Fuji Station', line: 'JR Tokaido Line', distanceKm: 2.0, walkingMinutes: 24 },
+          { name: 'Atami Station', line: 'JR Tokaido Line', distanceKm: 2.5, walkingMinutes: 30 }
+        ],
+        'mie': [
+          { name: 'Tsu Station', line: 'JR Kansai Line', distanceKm: 0.5, walkingMinutes: 6 },
+          { name: 'Yokkaichi Station', line: 'JR Kansai Line', distanceKm: 1.2, walkingMinutes: 15 },
+          { name: 'Matsusaka Station', line: 'JR Kansai Line', distanceKm: 1.8, walkingMinutes: 22 },
+          { name: 'Ise Station', line: 'JR Sangū Line', distanceKm: 2.0, walkingMinutes: 24 },
+          { name: 'Kuwana Station', line: 'JR Kansai Line', distanceKm: 2.5, walkingMinutes: 30 }
+        ],
+        'shiga': [
+          { name: 'Otsu Station', line: 'JR Tokaido Line', distanceKm: 0.5, walkingMinutes: 6 },
+          { name: 'Hikone Station', line: 'JR Tokaido Line', distanceKm: 1.2, walkingMinutes: 15 },
+          { name: 'Omihachiman Station', line: 'JR Tokaido Line', distanceKm: 1.8, walkingMinutes: 22 },
+          { name: 'Maibara Station', line: 'JR Tokaido Line', distanceKm: 2.0, walkingMinutes: 24 },
+          { name: 'Nagahama Station', line: 'JR Hokuriku Line', distanceKm: 2.5, walkingMinutes: 30 }
+        ],
+        'nara': [
+          { name: 'Nara Station', line: 'JR Nara Line', distanceKm: 0.5, walkingMinutes: 6 },
+          { name: 'Yamato-Koriyama Station', line: 'JR Nara Line', distanceKm: 1.2, walkingMinutes: 15 },
+          { name: 'Tenri Station', line: 'JR Nara Line', distanceKm: 1.8, walkingMinutes: 22 },
+          { name: 'Kashihara Station', line: 'JR Nara Line', distanceKm: 2.0, walkingMinutes: 24 },
+          { name: 'Yamato-Takada Station', line: 'JR Nara Line', distanceKm: 2.5, walkingMinutes: 30 }
+        ],
+        'wakayama': [
+          { name: 'Wakayama Station', line: 'JR Kisei Line', distanceKm: 0.5, walkingMinutes: 6 },
+          { name: 'Kainan Station', line: 'JR Kisei Line', distanceKm: 1.2, walkingMinutes: 15 },
+          { name: 'Hashimoto Station', line: 'JR Wakayama Line', distanceKm: 1.8, walkingMinutes: 22 },
+          { name: 'Gobo Station', line: 'JR Kisei Line', distanceKm: 2.0, walkingMinutes: 24 },
+          { name: 'Shingu Station', line: 'JR Kisei Line', distanceKm: 2.5, walkingMinutes: 30 }
+        ],
+        'tottori': [
+          { name: 'Tottori Station', line: 'JR Sanin Line', distanceKm: 0.5, walkingMinutes: 6 },
+          { name: 'Yonago Station', line: 'JR Sanin Line', distanceKm: 1.2, walkingMinutes: 15 },
+          { name: 'Kurayoshi Station', line: 'JR Sanin Line', distanceKm: 1.8, walkingMinutes: 22 },
+          { name: 'Sakaiminato Station', line: 'JR Sanin Line', distanceKm: 2.0, walkingMinutes: 24 },
+          { name: 'Hoki Station', line: 'JR Sanin Line', distanceKm: 2.5, walkingMinutes: 30 }
+        ],
+        'shimane': [
+          { name: 'Matsue Station', line: 'JR Sanin Line', distanceKm: 0.5, walkingMinutes: 6 },
+          { name: 'Izumo Station', line: 'JR Sanin Line', distanceKm: 1.2, walkingMinutes: 15 },
+          { name: 'Masuda Station', line: 'JR Sanin Line', distanceKm: 1.8, walkingMinutes: 22 },
+          { name: 'Yasugi Station', line: 'JR Sanin Line', distanceKm: 2.0, walkingMinutes: 24 },
+          { name: 'Hamada Station', line: 'JR Sanin Line', distanceKm: 2.5, walkingMinutes: 30 }
+        ],
+        'okayama': [
+          { name: 'Okayama Station', line: 'JR Sanyo Line', distanceKm: 0.5, walkingMinutes: 6 },
+          { name: 'Kurashiki Station', line: 'JR Sanyo Line', distanceKm: 1.2, walkingMinutes: 15 },
+          { name: 'Tsuyama Station', line: 'JR Tsuyama Line', distanceKm: 1.8, walkingMinutes: 22 },
+          { name: 'Takahashi Station', line: 'JR Hakubi Line', distanceKm: 2.0, walkingMinutes: 24 },
+          { name: 'Bizen Station', line: 'JR Sanyo Line', distanceKm: 2.5, walkingMinutes: 30 }
+        ],
+        'hiroshima': [
+          { name: 'Hiroshima Station', line: 'JR Sanyo Line', distanceKm: 0.5, walkingMinutes: 6 },
+          { name: 'Fukuyama Station', line: 'JR Sanyo Line', distanceKm: 1.2, walkingMinutes: 15 },
+          { name: 'Kure Station', line: 'JR Kure Line', distanceKm: 1.8, walkingMinutes: 22 },
+          { name: 'Miyoshi Station', line: 'JR Geibi Line', distanceKm: 2.0, walkingMinutes: 24 },
+          { name: 'Onomichi Station', line: 'JR Sanyo Line', distanceKm: 2.5, walkingMinutes: 30 }
+        ],
+        'yamaguchi': [
+          { name: 'Yamaguchi Station', line: 'JR Yamaguchi Line', distanceKm: 0.5, walkingMinutes: 6 },
+          { name: 'Shimonoseki Station', line: 'JR Sanyo Line', distanceKm: 1.2, walkingMinutes: 15 },
+          { name: 'Ube Station', line: 'JR Sanyo Line', distanceKm: 1.8, walkingMinutes: 22 },
+          { name: 'Hagi Station', line: 'JR Sanin Line', distanceKm: 2.0, walkingMinutes: 24 },
+          { name: 'Iwakuni Station', line: 'JR Sanyo Line', distanceKm: 2.5, walkingMinutes: 30 }
+        ],
+        'tokushima': [
+          { name: 'Tokushima Station', line: 'JR Tokushima Line', distanceKm: 0.5, walkingMinutes: 6 },
+          { name: 'Naruto Station', line: 'JR Naruto Line', distanceKm: 1.2, walkingMinutes: 15 },
+          { name: 'Komatsushima Station', line: 'JR Mugi Line', distanceKm: 1.8, walkingMinutes: 22 },
+          { name: 'Anan Station', line: 'JR Mugi Line', distanceKm: 2.0, walkingMinutes: 24 },
+          { name: 'Mugi Station', line: 'JR Mugi Line', distanceKm: 2.5, walkingMinutes: 30 }
+        ],
+        'kagawa': [
+          { name: 'Takamatsu Station', line: 'JR Yosan Line', distanceKm: 0.5, walkingMinutes: 6 },
+          { name: 'Marugame Station', line: 'JR Yosan Line', distanceKm: 1.2, walkingMinutes: 15 },
+          { name: 'Utazu Station', line: 'JR Yosan Line', distanceKm: 1.8, walkingMinutes: 22 },
+          { name: 'Zentsuji Station', line: 'JR Yosan Line', distanceKm: 2.0, walkingMinutes: 24 },
+          { name: 'Kotohira Station', line: 'JR Yosan Line', distanceKm: 2.5, walkingMinutes: 30 }
+        ],
+        'ehime': [
+          { name: 'Matsuyama Station', line: 'JR Yosan Line', distanceKm: 0.5, walkingMinutes: 6 },
+          { name: 'Niihama Station', line: 'JR Yosan Line', distanceKm: 1.2, walkingMinutes: 15 },
+          { name: 'Saijo Station', line: 'JR Yosan Line', distanceKm: 1.8, walkingMinutes: 22 },
+          { name: 'Imabari Station', line: 'JR Yosan Line', distanceKm: 2.0, walkingMinutes: 24 },
+          { name: 'Uwajima Station', line: 'JR Yosan Line', distanceKm: 2.5, walkingMinutes: 30 }
+        ],
+        'kochi': [
+          { name: 'Kochi Station', line: 'JR Dosan Line', distanceKm: 0.5, walkingMinutes: 6 },
+          { name: 'Tosa Station', line: 'JR Dosan Line', distanceKm: 1.2, walkingMinutes: 15 },
+          { name: 'Sakawa Station', line: 'JR Dosan Line', distanceKm: 1.8, walkingMinutes: 22 },
+          { name: 'Susaki Station', line: 'JR Dosan Line', distanceKm: 2.0, walkingMinutes: 24 },
+          { name: 'Kubokawa Station', line: 'JR Dosan Line', distanceKm: 2.5, walkingMinutes: 30 }
+        ],
+        'fukuoka': [
+          { name: 'Fukuoka Station', line: 'JR Kagoshima Line', distanceKm: 0.5, walkingMinutes: 6 },
+          { name: 'Kurume Station', line: 'JR Kagoshima Line', distanceKm: 1.2, walkingMinutes: 15 },
+          { name: 'Omuta Station', line: 'JR Kagoshima Line', distanceKm: 1.8, walkingMinutes: 22 },
+          { name: 'Yanagawa Station', line: 'JR Kagoshima Line', distanceKm: 2.0, walkingMinutes: 24 },
+          { name: 'Chikugo Station', line: 'JR Kagoshima Line', distanceKm: 2.5, walkingMinutes: 30 }
+        ],
+        'saga': [
+          { name: 'Saga Station', line: 'JR Nagasaki Line', distanceKm: 0.5, walkingMinutes: 6 },
+          { name: 'Tosu Station', line: 'JR Nagasaki Line', distanceKm: 1.2, walkingMinutes: 15 },
+          { name: 'Kashima Station', line: 'JR Nagasaki Line', distanceKm: 1.8, walkingMinutes: 22 },
+          { name: 'Karatsu Station', line: 'JR Chikuhi Line', distanceKm: 2.0, walkingMinutes: 24 },
+          { name: 'Takeo Station', line: 'JR Nagasaki Line', distanceKm: 2.5, walkingMinutes: 30 }
+        ],
+        'nagasaki': [
+          { name: 'Nagasaki Station', line: 'JR Nagasaki Line', distanceKm: 0.5, walkingMinutes: 6 },
+          { name: 'Sasebo Station', line: 'JR Sasebo Line', distanceKm: 1.2, walkingMinutes: 15 },
+          { name: 'Isahaya Station', line: 'JR Nagasaki Line', distanceKm: 1.8, walkingMinutes: 22 },
+          { name: 'Omura Station', line: 'JR Omura Line', distanceKm: 2.0, walkingMinutes: 24 },
+          { name: 'Hirado Station', line: 'JR Matsuura Line', distanceKm: 2.5, walkingMinutes: 30 }
+        ],
+        'kumamoto': [
+          { name: 'Kumamoto Station', line: 'JR Kagoshima Line', distanceKm: 0.5, walkingMinutes: 6 },
+          { name: 'Yatsushiro Station', line: 'JR Kagoshima Line', distanceKm: 1.2, walkingMinutes: 15 },
+          { name: 'Hitoyoshi Station', line: 'JR Hisatsu Line', distanceKm: 1.8, walkingMinutes: 22 },
+          { name: 'Tamana Station', line: 'JR Kagoshima Line', distanceKm: 2.0, walkingMinutes: 24 },
+          { name: 'Arao Station', line: 'JR Kagoshima Line', distanceKm: 2.5, walkingMinutes: 30 }
+        ],
+        'oita': [
+          { name: 'Oita Station', line: 'JR Nippo Line', distanceKm: 0.5, walkingMinutes: 6 },
+          { name: 'Beppu Station', line: 'JR Nippo Line', distanceKm: 1.2, walkingMinutes: 15 },
+          { name: 'Nakatsu Station', line: 'JR Nippo Line', distanceKm: 1.8, walkingMinutes: 22 },
+          { name: 'Usa Station', line: 'JR Nippo Line', distanceKm: 2.0, walkingMinutes: 24 },
+          { name: 'Saiki Station', line: 'JR Nippo Line', distanceKm: 2.5, walkingMinutes: 30 }
+        ],
+        'miyazaki': [
+          { name: 'Miyazaki Station', line: 'JR Nippo Line', distanceKm: 0.5, walkingMinutes: 6 },
+          { name: 'Miyakonojou Station', line: 'JR Kitto Line', distanceKm: 1.2, walkingMinutes: 15 },
+          { name: 'Nobeoka Station', line: 'JR Nippo Line', distanceKm: 1.8, walkingMinutes: 22 },
+          { name: 'Hyuga Station', line: 'JR Nippo Line', distanceKm: 2.0, walkingMinutes: 24 },
+          { name: 'Kobayashi Station', line: 'JR Kitto Line', distanceKm: 2.5, walkingMinutes: 30 }
+        ],
+        'kagoshima': [
+          { name: 'Kagoshima Station', line: 'JR Kagoshima Line', distanceKm: 0.5, walkingMinutes: 6 },
+          { name: 'Sendai Station', line: 'JR Kagoshima Line', distanceKm: 1.2, walkingMinutes: 15 },
+          { name: 'Izumi Station', line: 'JR Kagoshima Line', distanceKm: 1.8, walkingMinutes: 22 },
+          { name: 'Akune Station', line: 'JR Kagoshima Line', distanceKm: 2.0, walkingMinutes: 24 },
+          { name: 'Ibusuki Station', line: 'JR Ibusuki Makurazaki Line', distanceKm: 2.5, walkingMinutes: 30 }
+        ],
+        'okinawa': [
+          { name: 'Naha Station', line: 'Okinawa Monorail', distanceKm: 0.5, walkingMinutes: 6 },
+          { name: 'Shuri Station', line: 'Okinawa Monorail', distanceKm: 1.2, walkingMinutes: 15 },
+          { name: 'Urasoe Station', line: 'Okinawa Monorail', distanceKm: 1.8, walkingMinutes: 22 },
+          { name: 'Ginowan Station', line: 'Okinawa Monorail', distanceKm: 2.0, walkingMinutes: 24 },
+          { name: 'Nishihara Station', line: 'Okinawa Monorail', distanceKm: 2.5, walkingMinutes: 30 }
+        ]
       };
       
       if (prefectureStations[prefectureKey]) {
