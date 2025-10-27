@@ -407,7 +407,7 @@ const PropertyListingPage: React.FC = () => {
       // Extract coordinates from Google Maps URL if available
       let coordinates: { latitude: number; longitude: number } | null = null;
       if (propertyValues.googleMapsUrl) {
-        coordinates = extractCoordinatesFromGoogleMaps(propertyValues.googleMapsUrl);
+        coordinates = await extractCoordinatesFromGoogleMaps(propertyValues.googleMapsUrl);
         if (coordinates) {
           console.log('✅ Extracted coordinates from Google Maps URL:', coordinates);
         } else {
@@ -418,8 +418,8 @@ const PropertyListingPage: React.FC = () => {
       // Skip if no coordinates are available
       if (!coordinates) {
         console.log('❌ No coordinates available for property location');
-        // Don't set default coordinates - let the user know they need to provide location
-        message.error('Please provide a valid location for the property');
+        // Show a more helpful error message with options
+        message.error('Could not extract coordinates from the Google Maps URL. Please try a different URL format or provide coordinates manually.');
         return;
       }
 
@@ -572,20 +572,46 @@ const PropertyListingPage: React.FC = () => {
     }
   };
 
+  // Function to resolve short URLs (like maps.app.goo.gl) to get the actual Google Maps URL
+  const resolveShortUrl = async (url: string): Promise<string> => {
+    try {
+      if (url.includes('maps.app.goo.gl') || url.includes('goo.gl/maps')) {
+        console.log('🔗 Resolving short URL:', url);
+        const response = await fetch(url, { method: 'HEAD', redirect: 'follow' });
+        const resolvedUrl = response.url;
+        console.log('✅ Resolved URL:', resolvedUrl);
+        return resolvedUrl;
+      }
+      return url;
+    } catch (error) {
+      console.error('❌ Error resolving short URL:', error);
+      return url;
+    }
+  };
+
   // Function to extract coordinates from Google Maps URL
-  const extractCoordinatesFromGoogleMaps = (url: string): { latitude: number; longitude: number } | null => {
+  const extractCoordinatesFromGoogleMaps = async (url: string): Promise<{ latitude: number; longitude: number } | null> => {
     try {
       console.log('🗺️ Extracting coordinates from URL:', url);
       
-      if (!url.includes('maps.google.com') && !url.includes('google.com/maps')) {
+      // Check for various Google Maps URL formats
+      const isGoogleMapsUrl = url.includes('maps.google.com') || 
+                             url.includes('google.com/maps') || 
+                             url.includes('maps.app.goo.gl') ||
+                             url.includes('goo.gl/maps') ||
+                             url.includes('maps.google.co.jp');
+      
+      if (!isGoogleMapsUrl) {
         console.log('❌ URL does not contain Google Maps domain');
         return null;
       }
 
-      const urlObj = new URL(url);
+      // Resolve short URLs first
+      const resolvedUrl = await resolveShortUrl(url);
+      const urlObj = new URL(resolvedUrl);
       
       // Method 1: Check for @lat,lng,zoom format in URL (most common)
-      const atMatch = url.match(/@(-?\d+\.?\d*),(-?\d+\.?\d*)/);
+      const atMatch = resolvedUrl.match(/@(-?\d+\.?\d*),(-?\d+\.?\d*)/);
       if (atMatch) {
         const coords = {
           latitude: parseFloat(atMatch[1]),
@@ -635,6 +661,17 @@ const PropertyListingPage: React.FC = () => {
           console.log('✅ Found coordinates via query parameter:', coords);
           return coords;
         }
+      }
+      
+      // Method 5: Check for coordinates in the resolved URL path
+      const pathCoordMatch = resolvedUrl.match(/(-?\d+\.?\d*),(-?\d+\.?\d*)/);
+      if (pathCoordMatch) {
+        const coords = {
+          latitude: parseFloat(pathCoordMatch[1]),
+          longitude: parseFloat(pathCoordMatch[2])
+        };
+        console.log('✅ Found coordinates in URL path:', coords);
+        return coords;
       }
       
       // Method 5: Check for place_id and try to extract from URL path
@@ -710,9 +747,9 @@ const PropertyListingPage: React.FC = () => {
   };
 
   // Function to handle Google Maps URL change
-  const handleGoogleMapsUrlChange = (url: string) => {
+  const handleGoogleMapsUrlChange = async (url: string) => {
     const extractedAddress = extractAddressFromGoogleMaps(url);
-    const extractedCoords = extractCoordinatesFromGoogleMaps(url);
+    const extractedCoords = await extractCoordinatesFromGoogleMaps(url);
     
     if (extractedAddress) {
       const addressComponents = parseAddressComponents(extractedAddress);
@@ -1344,16 +1381,16 @@ const PropertyListingPage: React.FC = () => {
                 placeholder="https://maps.google.com/..." 
                 size="large"
                 addonBefore="🗺️"
-                onBlur={(e) => {
+                onBlur={async (e) => {
                   const url = e.target.value;
-                  if (url && (url.includes('maps.google.com') || url.includes('google.com/maps'))) {
-                    handleGoogleMapsUrlChange(url);
+                  if (url && (url.includes('maps.google.com') || url.includes('google.com/maps') || url.includes('maps.app.goo.gl') || url.includes('goo.gl/maps'))) {
+                    await handleGoogleMapsUrlChange(url);
                   }
                 }}
-                onPressEnter={(e) => {
+                onPressEnter={async (e) => {
                   const url = (e.target as HTMLInputElement).value;
-                  if (url && (url.includes('maps.google.com') || url.includes('google.com/maps'))) {
-                    handleGoogleMapsUrlChange(url);
+                  if (url && (url.includes('maps.google.com') || url.includes('google.com/maps') || url.includes('maps.app.goo.gl') || url.includes('goo.gl/maps'))) {
+                    await handleGoogleMapsUrlChange(url);
                   }
                 }}
               />
