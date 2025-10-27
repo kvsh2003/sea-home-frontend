@@ -2024,7 +2024,13 @@ const PropertyDetailPage: React.FC = () => {
       {/* Image Gallery Modal */}
       <Modal
         title={
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div style={{ 
+            display: 'flex', 
+            alignItems: 'center', 
+            justifyContent: 'space-between',
+            color: 'white',
+            textShadow: '0 2px 4px rgba(0,0,0,0.8)'
+          }}>
             <span>
               {apartment?.title || 'Property'} - Image {currentImageIndex + 1} of {apartment?.images?.length || 0}
             </span>
@@ -2032,6 +2038,11 @@ const PropertyDetailPage: React.FC = () => {
               type="text" 
               icon={<EyeOutlined />}
               onClick={() => setImageModalVisible(false)}
+              style={{ 
+                color: 'white',
+                border: '1px solid rgba(255,255,255,0.3)',
+                background: 'rgba(0,0,0,0.3)'
+              }}
             >
               Close
             </Button>
@@ -2040,9 +2051,24 @@ const PropertyDetailPage: React.FC = () => {
         open={imageModalVisible}
         onCancel={() => setImageModalVisible(false)}
         footer={null}
-        width="95vw"
-        style={{ top: 20 }}
-        bodyStyle={{ padding: '20px', textAlign: 'center' }}
+        width="100vw"
+        style={{ 
+          top: 0,
+          padding: 0,
+          maxWidth: '100vw'
+        }}
+        bodyStyle={{ 
+          padding: 0, 
+          textAlign: 'center',
+          background: 'rgba(0, 0, 0, 0.9)',
+          height: '100vh',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center'
+        }}
+        maskStyle={{
+          background: 'rgba(0, 0, 0, 0.9)'
+        }}
       >
         {apartment?.images && apartment.images.length > 0 && (
           <div style={{ position: 'relative', maxHeight: '80vh' }}>
@@ -2062,7 +2088,10 @@ const PropertyDetailPage: React.FC = () => {
                     zIndex: 10,
                     width: 50,
                     height: 50,
-                    fontSize: '18px'
+                    fontSize: '18px',
+                    background: 'rgba(0, 0, 0, 0.7)',
+                    border: '1px solid rgba(255, 255, 255, 0.3)',
+                    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.5)'
                   }}
                 />
                 <Button
@@ -2078,7 +2107,10 @@ const PropertyDetailPage: React.FC = () => {
                     zIndex: 10,
                     width: 50,
                     height: 50,
-                    fontSize: '18px'
+                    fontSize: '18px',
+                    background: 'rgba(0, 0, 0, 0.7)',
+                    border: '1px solid rgba(255, 255, 255, 0.3)',
+                    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.5)'
                   }}
                 />
               </>
@@ -2123,9 +2155,10 @@ const PropertyDetailPage: React.FC = () => {
                       objectFit: 'cover',
                       borderRadius: 4,
                       cursor: 'pointer',
-                      border: index === currentImageIndex ? '3px solid #1890ff' : '2px solid transparent',
+                      border: index === currentImageIndex ? '3px solid #1890ff' : '2px solid rgba(255, 255, 255, 0.3)',
                       opacity: index === currentImageIndex ? 1 : 0.7,
-                      transition: 'all 0.2s ease'
+                      transition: 'all 0.2s ease',
+                      boxShadow: '0 2px 8px rgba(0, 0, 0, 0.5)'
                     }}
                     onClick={() => setCurrentImageIndex(index)}
                     onError={(e) => {
