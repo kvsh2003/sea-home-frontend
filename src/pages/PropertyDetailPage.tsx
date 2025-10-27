@@ -648,13 +648,9 @@ const PropertyDetailPage: React.FC = () => {
   const handleContactAgent = () => {
     if (!apartment) return;
 
-    // Get agent/company information
-    const agentName = typeof apartment.company === 'object' && apartment.company !== null 
-      ? apartment.company.name 
-      : 'Property Agent';
-    const agentEmail = typeof apartment.company === 'object' && apartment.company !== null 
-      ? apartment.company.email 
-      : '';
+    // Get agent information from apartment data
+    const agentName = apartment.agentName || 'Property Agent';
+    const agentEmail = apartment.contactEmail || '';
 
     // Store property and agent information for ChatSpot
     const chatspotData = {
@@ -1000,7 +996,7 @@ const PropertyDetailPage: React.FC = () => {
                   <div style={{ marginBottom: 16 }}>
                     <Text strong>Agent Name:</Text>
                     <div style={{ marginTop: 4 }}>
-                      <Text>abe</Text>
+                      <Text>{apartment.agentName || 'Not specified'}</Text>
                     </div>
                   </div>
                 </Col>
@@ -1008,7 +1004,7 @@ const PropertyDetailPage: React.FC = () => {
                   <div style={{ marginBottom: 16 }}>
                     <Text strong>Contact Email:</Text>
                     <div style={{ marginTop: 4 }}>
-                      <Text>abe@seahomenet.com</Text>
+                      <Text>{apartment.contactEmail || 'Not specified'}</Text>
                     </div>
                   </div>
                 </Col>
