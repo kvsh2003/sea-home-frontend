@@ -151,27 +151,14 @@ const HomePage: React.FC = () => {
       console.log('🏙️ Loading stations for city:', city);
       console.log('🏙️ Prefecture:', searchFilters.prefecture);
 
-      // Try to get coordinates for the city first
-      const coordinates = await nearbyStationsService.getCityCoordinates(city, searchFilters.prefecture);
+      // Use the getStationsByCity method which handles all fallback logic
+      const stations = await nearbyStationsService.getStationsByCity(city, searchFilters.prefecture);
       
-      if (coordinates) {
-        console.log('📍 City coordinates found:', coordinates);
-        // Use the nearby stations service to get real station data
-        const nearbyStations = await nearbyStationsService.getNearbyStations(
-          coordinates.latitude, 
-          coordinates.longitude, 
-          2000 // 2km radius
-        );
-        
-        if (nearbyStations && nearbyStations.length > 0) {
-          console.log('🚉 Found nearby stations:', nearbyStations.length);
-          setStationOptions(nearbyStations);
-        } else {
-          console.log('⚠️ No nearby stations found for:', city);
-          setStationOptions([]);
-        }
+      if (stations && stations.length > 0) {
+        console.log('🚉 Found stations:', stations.length);
+        setStationOptions(stations);
       } else {
-        console.log('⚠️ Could not get coordinates for:', city);
+        console.log('⚠️ No stations found for city:', city);
         setStationOptions([]);
       }
     } catch (error) {
@@ -1874,7 +1861,7 @@ const HomePage: React.FC = () => {
                       )}
 
                       {/* Nearest Stations Display */}
-                      {searchFilters.city && stationOptions.length > 0 && (
+                      {searchFilters.city && (
                         <Col xs={24}>
                           <div style={{ 
                             marginTop: '16px',
@@ -1901,15 +1888,22 @@ const HomePage: React.FC = () => {
                                 Nearest Stations in {searchFilters.city.charAt(0).toUpperCase() + searchFilters.city.slice(1)}
                               </Text>
                             </div>
-                            <Row gutter={[8, 8]}>
-                              {stationOptions.slice(0, 12).map((station, index) => {
-                                const isSelected = selectedStations.includes(station.name);
-                                return (
-                                  <Col xs={24} sm={12} md={8} lg={6} key={index}>
-                                    <div 
-                                      onClick={() => toggleStationSelection(station.name)}
-                                      style={{
-                                        padding: '8px 12px',
+                            {stationSearchLoading ? (
+                              <div style={{ textAlign: 'center', padding: '20px' }}>
+                                <Spin size="small" />
+                                <div style={{ marginTop: '8px', color: '#666' }}>Loading stations...</div>
+                              </div>
+                            ) : stationOptions.length > 0 ? (
+                              <>
+                                <Row gutter={[8, 8]}>
+                                  {stationOptions.slice(0, 12).map((station, index) => {
+                                    const isSelected = selectedStations.includes(station.name);
+                                    return (
+                                      <Col xs={24} sm={12} md={8} lg={6} key={index}>
+                                        <div 
+                                          onClick={() => toggleStationSelection(station.name)}
+                                          style={{
+                                            padding: '8px 12px',
                                         background: isSelected ? '#e6f7ff' : 'white',
                                         borderRadius: '8px',
                                         border: isSelected ? '2px solid #1890ff' : '1px solid #e8e8e8',
@@ -2048,6 +2042,16 @@ const HomePage: React.FC = () => {
                                       {stationName}
                                     </div>
                                   ))}
+                                </div>
+                              </div>
+                                )}
+                              </>
+                            ) : (
+                              <div style={{ textAlign: 'center', padding: '20px', color: '#666' }}>
+                                <EnvironmentOutlined style={{ fontSize: '24px', marginBottom: '8px' }} />
+                                <div>No stations found for this city</div>
+                                <div style={{ fontSize: '12px', marginTop: '4px' }}>
+                                  Try selecting a different city or prefecture
                                 </div>
                               </div>
                             )}
