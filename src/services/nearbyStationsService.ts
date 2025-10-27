@@ -164,7 +164,16 @@ class NearbyStationsService {
         return citySpecificStations;
       }
       
-      // If no city-specific data, get coordinates and use fallback
+      // If no city-specific data, try prefecture-based fallback
+      if (prefecture) {
+        const prefectureStations = this.getCitySpecificStations('', prefecture);
+        if (prefectureStations.length > 0) {
+          console.log('✅ Found prefecture-based stations:', prefectureStations.length);
+          return prefectureStations;
+        }
+      }
+      
+      // If no prefecture data, get coordinates and use fallback
       const coordinates = await this.getCityCoordinates(cityName, prefecture);
       console.log('🔍 Coordinates result:', coordinates);
       
@@ -308,6 +317,36 @@ class NearbyStationsService {
         { name: 'Honjo Station', line: 'JR Takasaki Line', distanceKm: 2.0, walkingMinutes: 24 },
         { name: 'Omiya Station', line: 'JR Utsunomiya Line', distanceKm: 2.5, walkingMinutes: 30 },
         { name: 'Saitama Station', line: 'JR Saikyo Line', distanceKm: 3.0, walkingMinutes: 36 }
+      ],
+      
+      // Aomori area cities
+      'hachinohe': [
+        { name: 'Hachinohe Station', line: 'JR Tohoku Line', distanceKm: 0.2, walkingMinutes: 3 },
+        { name: 'Same Station', line: 'JR Tohoku Line', distanceKm: 0.8, walkingMinutes: 10 },
+        { name: 'Mutsu Station', line: 'JR Ou Line', distanceKm: 1.5, walkingMinutes: 18 },
+        { name: 'Aomori Station', line: 'JR Ou Line', distanceKm: 2.0, walkingMinutes: 24 },
+        { name: 'Shin-Aomori Station', line: 'JR Tohoku Shinkansen', distanceKm: 2.5, walkingMinutes: 30 }
+      ],
+      'hirosaki': [
+        { name: 'Hirosaki Station', line: 'JR Ou Line', distanceKm: 0.3, walkingMinutes: 4 },
+        { name: 'Aomori Station', line: 'JR Ou Line', distanceKm: 1.2, walkingMinutes: 15 },
+        { name: 'Shin-Aomori Station', line: 'JR Tohoku Shinkansen', distanceKm: 1.8, walkingMinutes: 22 },
+        { name: 'Mutsu Station', line: 'JR Ou Line', distanceKm: 2.0, walkingMinutes: 24 },
+        { name: 'Hachinohe Station', line: 'JR Tohoku Line', distanceKm: 2.5, walkingMinutes: 30 }
+      ],
+      'mutsu': [
+        { name: 'Mutsu Station', line: 'JR Ou Line', distanceKm: 0.2, walkingMinutes: 3 },
+        { name: 'Aomori Station', line: 'JR Ou Line', distanceKm: 1.0, walkingMinutes: 12 },
+        { name: 'Shin-Aomori Station', line: 'JR Tohoku Shinkansen', distanceKm: 1.5, walkingMinutes: 18 },
+        { name: 'Hirosaki Station', line: 'JR Ou Line', distanceKm: 2.0, walkingMinutes: 24 },
+        { name: 'Hachinohe Station', line: 'JR Tohoku Line', distanceKm: 2.5, walkingMinutes: 30 }
+      ],
+      'towada': [
+        { name: 'Towada Station', line: 'JR Ou Line', distanceKm: 0.3, walkingMinutes: 4 },
+        { name: 'Aomori Station', line: 'JR Ou Line', distanceKm: 1.2, walkingMinutes: 15 },
+        { name: 'Shin-Aomori Station', line: 'JR Tohoku Shinkansen', distanceKm: 1.8, walkingMinutes: 22 },
+        { name: 'Mutsu Station', line: 'JR Ou Line', distanceKm: 2.0, walkingMinutes: 24 },
+        { name: 'Hirosaki Station', line: 'JR Ou Line', distanceKm: 2.5, walkingMinutes: 30 }
       ],
       
       // Chiba area
