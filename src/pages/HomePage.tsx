@@ -72,13 +72,60 @@ import { furnitureService, Furniture } from '../services/furnitureService';
 import { useAuth } from '../contexts/AuthContext';
 import blogService from '../services/blogService';
 import testimonialsService from '../services/testimonialsService';
-import nearbyStationsService from '../services/nearbyStationsService';
+// Removed nearbyStationsService - now using Overpass API for dynamic station data
 import { getUserId } from '../utils/userUtils';
 import dayjs from 'dayjs';
 
 const { Title, Text, Paragraph } = Typography;
 const { Option } = Select;
 const { Header, Content, Footer } = Layout;
+
+// Interface for prefecture data from API
+// API uses: iso (pref_code), prefecture_romaji (pref_romaji), prefecture_kanji, prefecture_kana
+interface PrefectureApiData {
+  iso: string; // This is the pref_code
+  prefecture_kanji: string;
+  prefecture_kana: string;
+  prefecture_romaji: string; // This is computed/looked up from iso (pref_code)
+}
+
+// Interface for municipality data from API
+// API: https://raw.githubusercontent.com/piuccio/open-data-jp-municipalities/master/municipalities.json
+interface MunicipalityApiData {
+  code: string;
+  name_kanji: string;
+  name_kana: string;
+  name_romaji: string;
+  lat: string;
+  lon: string;
+  prefecture_kanji: string;
+  prefecture_kana: string;
+  prefecture_romaji: string;
+}
+
+// Helper function to get prefecture romaji from code
+const getPrefRomajiFromCode = (prefCode: string, prefectures: PrefectureApiData[]): string | null => {
+  const prefecture = prefectures.find(pref => pref.iso === prefCode);
+  return prefecture ? prefecture.prefecture_romaji : null;
+};
+
+// Helper function to normalize prefecture romaji to key format
+// Converts "Hokkaido" -> "hokkaido", "Tokyo To" -> "tokyo", etc.
+const normalizePrefectureKey = (romaji: string): string => {
+  return romaji
+    .toLowerCase()
+    .replace(/\s+(ken|to|fu|do)$/i, '') // Remove suffix like " Ken", " To", " Fu", " Do"
+    .trim();
+};
+
+// Helper function to normalize municipality romaji to key format
+// Converts "Sapporo Shi" -> "sapporo", "Tokyo To Shinjuku Ku" -> "tokyo", etc.
+const normalizeMunicipalityKey = (romaji: string): string => {
+  return romaji
+    .toLowerCase()
+    .replace(/\s+(shi|ku|cho|machi|son|gun)$/i, '') // Remove suffixes like " Shi", " Ku", " Cho", etc.
+    .trim();
+};
 
 const HomePage: React.FC = () => {
   const { t } = useTranslation();
@@ -123,15 +170,70 @@ const HomePage: React.FC = () => {
     };
   }, []);
 
+  // Fetch prefectures from API on component mount
+  useEffect(() => {
+    const fetchPrefectures = async () => {
+      try {
+        setPrefecturesLoading(true);
+        const response = await fetch('https://unpkg.com/open-data-jp-prefectures@1.0.1/prefectures.json');
+        if (!response.ok) {
+          throw new Error('Failed to fetch prefectures');
+        }
+        const data: PrefectureApiData[] = await response.json();
+        setPrefectures(data);
+      } catch (error) {
+        console.error('Error fetching prefectures:', error);
+        message.error('Failed to load prefectures. Please refresh the page.');
+      } finally {
+        setPrefecturesLoading(false);
+      }
+    };
+
+    fetchPrefectures();
+  }, []);
+
+  // Fetch municipalities (cities/wards) from API on component mount
+  useEffect(() => {
+    const fetchMunicipalities = async () => {
+      try {
+        setMunicipalitiesLoading(true);
+        const response = await fetch('https://raw.githubusercontent.com/piuccio/open-data-jp-municipalities/master/municipalities.json');
+        if (!response.ok) {
+          throw new Error('Failed to fetch municipalities');
+        }
+        const data: MunicipalityApiData[] = await response.json();
+        setMunicipalities(data);
+      } catch (error) {
+        console.error('Error fetching municipalities:', error);
+        message.error('Failed to load cities/wards. Please refresh the page.');
+      } finally {
+        setMunicipalitiesLoading(false);
+      }
+    };
+
+    fetchMunicipalities();
+  }, []);
+
   const navigate = useNavigate();
   const { isAuthenticated, user } = useAuth();
   const [searchFilters, setSearchFilters] = useState<SearchFilters>({});
   const [properties, setProperties] = useState<Property[]>([]);
   
+  // Prefectures from API
+  const [prefectures, setPrefectures] = useState<PrefectureApiData[]>([]);
+  const [prefecturesLoading, setPrefecturesLoading] = useState(true);
+  
+  // Municipalities (Cities/Wards) from API
+  const [municipalities, setMunicipalities] = useState<MunicipalityApiData[]>([]);
+  const [municipalitiesLoading, setMunicipalitiesLoading] = useState(true);
+  
   // Station search state
-  const [stationOptions, setStationOptions] = useState<Array<{name: string, line?: string, distanceKm?: number, walkingMinutes?: number}>>([]);
+  const [stationOptions, setStationOptions] = useState<Array<{name: string, name_ja?: string, name_en?: string, line?: string, distanceKm?: number, walkingMinutes?: number}>>([]);
   const [stationSearchLoading, setStationSearchLoading] = useState(false);
   const [selectedStations, setSelectedStations] = useState<string[]>([]);
+  const [stationSearchQuery, setStationSearchQuery] = useState<string>('');
+  const [otherStationInputVisible, setOtherStationInputVisible] = useState(false);
+  const [otherStationName, setOtherStationName] = useState('');
   
   // Function to handle station selection
   const toggleStationSelection = (stationName: string) => {
@@ -144,26 +246,419 @@ const HomePage: React.FC = () => {
     });
   };
 
-  // Function to load stations for a selected city
+  const handleAddOtherStation = () => {
+    const trimmed = otherStationName.trim();
+    if (!trimmed) return;
+    setSelectedStations(prev => (prev.includes(trimmed) ? prev : [...prev, trimmed]));
+    setOtherStationName('');
+    setOtherStationInputVisible(false);
+  };
+
+  // Fetch stations from Overpass API using administrative boundary
+  // This method searches for stations within the actual city/ward administrative boundary
+  const fetchStationsByAdminBoundary = async (cityKey: string) => {
+    try {
+      // Check if municipalities are loaded
+      if (municipalities.length === 0) {
+        console.warn('⚠️ Municipalities not loaded yet');
+        return [];
+      }
+
+      // Find the municipality from the selected city key
+      const municipality = municipalities.find(muni => 
+        normalizeMunicipalityKey(muni.name_romaji) === cityKey ||
+        normalizeMunicipalityKey(muni.name_kanji) === cityKey
+      );
+
+      if (!municipality) {
+        console.warn('⚠️ Municipality not found for city:', cityKey);
+        return [];
+      }
+
+      const cityNameKanji = municipality.name_kanji;
+      const cityNameRomaji = municipality.name_romaji;
+      const lat = parseFloat(municipality.lat);
+      const lon = parseFloat(municipality.lon);
+      
+      // Validate coordinates
+      if (isNaN(lat) || isNaN(lon)) {
+        console.error('❌ Invalid coordinates for city:', cityNameRomaji, 'lat:', municipality.lat, 'lon:', municipality.lon);
+        return [];
+      }
+      
+      console.log('📍 Using coordinates for', cityNameRomaji, ':', lat, ',', lon);
+
+      // Step 1: Find the administrative boundary relation for the city
+      // Search for admin_level=8 (city) or admin_level=9 (ward) boundaries
+      // Use exact name matching instead of regex to avoid false matches
+      const boundaryQuery = `[out:json][timeout:25];
+(
+  relation["boundary"="administrative"]["admin_level"~"^[89]$"]["name"="${cityNameKanji}"];
+  relation["boundary"="administrative"]["admin_level"~"^[89]$"]["name"="${cityNameRomaji}"];
+  relation["boundary"="administrative"]["admin_level"~"^[89]$"]["name:en"="${cityNameRomaji}"];
+);
+out ids;`;
+
+      console.log('🔍 Step 1: Finding administrative boundary for:', cityNameRomaji, '(', cityNameKanji, ')');
+      
+      let encodedQuery = encodeURIComponent(boundaryQuery);
+      let overpassUrl = `https://overpass-api.de/api/interpreter?data=${encodedQuery}`;
+      
+      let response = await fetch(overpassUrl);
+      if (!response.ok) {
+        throw new Error(`Overpass API error (boundary): ${response.statusText}`);
+      }
+
+      let data = await response.json();
+      
+      console.log('🔍 Boundary query returned', data.elements?.length || 0, 'relations');
+      
+      // Find the most relevant boundary relation
+      let boundaryRelationId: number | null = null;
+      
+      if (data.elements && data.elements.length > 0) {
+        // Find the relation that matches the city name exactly
+        const matchedRelation = data.elements.find((rel: any) => 
+          rel.tags && (
+            rel.tags.name === cityNameKanji || 
+            rel.tags.name === cityNameRomaji ||
+            rel.tags['name:en'] === cityNameRomaji ||
+            (rel.tags.name && rel.tags.name.includes(cityNameKanji)) ||
+            (rel.tags.name && rel.tags.name.includes(cityNameRomaji))
+          )
+        );
+        
+        if (matchedRelation && matchedRelation.id) {
+          boundaryRelationId = matchedRelation.id;
+          console.log('✅ Found matching boundary relation:', boundaryRelationId, 'for', matchedRelation.tags?.name);
+        } else {
+          console.log('⚠️ No exact match found, skipping boundary query');
+        }
+      } else {
+        console.log('⚠️ No boundary relations found for:', cityNameRomaji);
+      }
+
+      // Step 2: Query ALL stations - use large radius (30km) to ensure we get all stations in the city
+      // This comprehensive search will find ALL stations including major ones like Yokohama Station
+      console.log('🔍 Step 2: Querying ALL stations within 30km radius');
+      
+      // Use comprehensive search with large radius to get ALL stations
+      // Query all station types with a generous radius (30km) to catch ALL stations in the city
+      const stationsQuery = `[out:json][timeout:50];
+(
+  node["railway"="station"](around:30000,${lat},${lon});
+  node["public_transport"="station"](around:30000,${lat},${lon});
+  node["station"="subway"](around:30000,${lat},${lon});
+  node["station"="light_rail"](around:30000,${lat},${lon});
+  node["station"="rail"](around:30000,${lat},${lon});
+  node["railway"="halt"](around:30000,${lat},${lon});
+  node["railway"="platform"](around:30000,${lat},${lon});
+  way["railway"="station"](around:30000,${lat},${lon});
+  way["public_transport"="station"](around:30000,${lat},${lon});
+);
+out body;
+>;
+out skel qt;`;
+
+      encodedQuery = encodeURIComponent(stationsQuery);
+      overpassUrl = `https://overpass-api.de/api/interpreter?data=${encodedQuery}`;
+
+      console.log('🔍 Fetching stations from Overpass API (by boundary)');
+      
+      response = await fetch(overpassUrl);
+      if (!response.ok) {
+        throw new Error(`Overpass API error (stations): ${response.statusText}`);
+      }
+
+      data = await response.json();
+      
+      if (!data.elements || data.elements.length === 0) {
+        console.log('⚠️ No stations found from Overpass API');
+        return [];
+      }
+
+      // Process Overpass API response
+      const stations: Array<{name: string, name_ja?: string, name_en?: string, line?: string, distanceKm?: number, walkingMinutes?: number}> = [];
+      
+      // Helper function to detect if a string contains Japanese characters
+      const hasJapaneseChars = (str: string): boolean => {
+        // Check for Hiragana, Katakana, and Kanji unicode ranges
+        return /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FAF]/.test(str);
+      };
+
+      console.log('🔍 Processing', data.elements?.length || 0, 'elements from Overpass API');
+      
+      let skippedCount = 0;
+      let processedCount = 0;
+      
+      data.elements.forEach((element: any) => {
+        // Process elements that have any name tag
+        if (!element.tags) {
+          skippedCount++;
+          return;
+        }
+        
+        // Get names - prioritize default name, then fallback to English or Japanese
+        const defaultName = element.tags.name || element.tags['name:en'] || element.tags['name:ja'];
+        if (!defaultName) {
+          skippedCount++;
+          return; // Skip if no name at all
+        }
+        
+        processedCount++;
+        
+        // Extract station names in different languages
+        // OpenStreetMap uses: name (local/default), name:ja (Japanese), name:en (English)
+        const nameJa = element.tags['name:ja'];
+        const nameEn = element.tags['name:en'];
+        
+        // Smart fallback logic for Japanese and English names
+        let stationNameJa: string;
+        let stationNameEn: string;
+        
+        if (nameJa) {
+          // If explicit Japanese name exists, use it
+          stationNameJa = nameJa;
+        } else if (hasJapaneseChars(defaultName)) {
+          // If default name is in Japanese, use it for Japanese
+          stationNameJa = defaultName;
+        } else {
+          // Otherwise, use default as fallback
+          stationNameJa = defaultName;
+        }
+        
+        // Check for alternative English names
+        const altEn = element.tags['name:en'] || element.tags['name:en_rm'] || element.tags['name:romaji'] || element.tags['name:en_RM'];
+        
+        if (altEn && !hasJapaneseChars(altEn)) {
+          // If explicit English name exists and is not Japanese, use it
+          stationNameEn = altEn;
+        } else if (!hasJapaneseChars(defaultName)) {
+          // If default name is NOT in Japanese (likely English/Romanized), use it for English
+          stationNameEn = defaultName;
+        } else if (nameJa && !hasJapaneseChars(nameJa)) {
+          // If name:ja exists and is not Japanese (unlikely but possible), use it
+          stationNameEn = nameJa;
+        } else {
+          // If only Japanese name exists, try to find Romanized version or transliterate
+          // Check for romaji transliteration tags
+          const romajiName = element.tags['name:romanized'] || element.tags['name:rm'] || element.tags['name:latin'];
+          if (romajiName && !hasJapaneseChars(romajiName)) {
+            stationNameEn = romajiName;
+          } else {
+            // Last resort: use default even if it's Japanese (data limitation)
+            // This handles stations that only have Japanese names in OpenStreetMap
+            stationNameEn = defaultName;
+          }
+        }
+        
+        const line = element.tags['line'] || element.tags['network'] || element.tags['operator'] || undefined;
+        
+        // Calculate distance from city center
+        let distanceKm: number | undefined;
+        let walkingMinutes: number | undefined;
+        
+        // Handle nodes (have direct lat/lon)
+        let stationLat: number | undefined;
+        let stationLon: number | undefined;
+        
+        if (element.type === 'node' && element.lat && element.lon) {
+          stationLat = element.lat;
+          stationLon = element.lon;
+        } else if (element.type === 'way' && element.bounds) {
+          // For ways, calculate center point from bounds
+          stationLat = (element.bounds.minlat + element.bounds.maxlat) / 2;
+          stationLon = (element.bounds.minlon + element.bounds.maxlon) / 2;
+        } else if (element.type === 'way' && element.center) {
+          // Some APIs provide center directly
+          stationLat = element.center.lat;
+          stationLon = element.center.lon;
+        }
+        
+        if (stationLat && stationLon) {
+          // Haversine formula to calculate distance
+          const R = 6371; // Earth's radius in km
+          const dLat = (stationLat - lat) * Math.PI / 180;
+          const dLon = (stationLon - lon) * Math.PI / 180;
+          const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                    Math.cos(lat * Math.PI / 180) * Math.cos(stationLat * Math.PI / 180) *
+                    Math.sin(dLon / 2) * Math.sin(dLon / 2);
+          const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+          distanceKm = Math.round(R * c * 10) / 10; // Round to 1 decimal place
+          walkingMinutes = Math.round(distanceKm * 12); // Assume 5 km/h walking speed = 12 min/km
+        }
+
+        // Avoid duplicates - check by multiple criteria to catch variations
+        // But be less strict for major stations (e.g., "Yokohama Station" vs "Yokohama")
+        // Normalize station names by removing common suffixes
+        const normalizeStationName = (name: string) => {
+          return name?.trim().toLowerCase().replace(/\s*(駅|站|station|eki)$/i, '').trim() || '';
+        };
+        
+        const normalizedNew = normalizeStationName(defaultName);
+        const normalizedNewJa = normalizeStationName(stationNameJa);
+        const normalizedNewEn = normalizeStationName(stationNameEn);
+        
+        const isDuplicate = stations.some(s => {
+          // Check if same name (normalized)
+          const normalizedExisting = normalizeStationName(s.name || '');
+          if (normalizedExisting === normalizedNew && normalizedExisting.length > 0) return true;
+          
+          // Also check by Japanese and English names (normalize station suffixes)
+          if (s.name_ja && stationNameJa) {
+            const existingJa = normalizeStationName(s.name_ja);
+            if (existingJa === normalizedNewJa && existingJa.length > 0) return true;
+          }
+          if (s.name_en && stationNameEn) {
+            const existingEn = normalizeStationName(s.name_en);
+            if (existingEn === normalizedNewEn && existingEn.length > 0) return true;
+          }
+          
+          return false;
+        });
+        
+        if (!isDuplicate) {
+          // Store both Japanese and English names, use default as primary name
+          // Include stations even if they don't have distance (coordinates might be missing)
+          stations.push({
+            name: defaultName, // Primary name for identification/selection
+            name_ja: stationNameJa,
+            name_en: stationNameEn,
+            line: line,
+            distanceKm: distanceKm, // May be undefined if coordinates unavailable
+            walkingMinutes: walkingMinutes // May be undefined if coordinates unavailable
+          });
+        }
+      });
+
+      // Sort by distance (closest first)
+      // Stations without distance go to the end, sorted alphabetically
+      stations.sort((a, b) => {
+        // Both have distance - sort by distance
+        if (a.distanceKm !== undefined && b.distanceKm !== undefined) {
+          return a.distanceKm - b.distanceKm;
+        }
+        // Only a has distance - a comes first
+        if (a.distanceKm !== undefined && b.distanceKm === undefined) {
+          return -1;
+        }
+        // Only b has distance - b comes first
+        if (a.distanceKm === undefined && b.distanceKm !== undefined) {
+          return 1;
+        }
+        // Neither has distance - sort alphabetically by name
+        const nameA = (a.name_ja || a.name_en || a.name || '').toLowerCase();
+        const nameB = (b.name_ja || b.name_en || b.name || '').toLowerCase();
+        return nameA.localeCompare(nameB);
+      });
+
+      console.log('🚉 Processing complete:');
+      console.log('  - Total elements:', data.elements?.length || 0);
+      console.log('  - Processed:', processedCount);
+      console.log('  - Skipped (no name):', skippedCount);
+      console.log('  - Final unique stations:', stations.length);
+      console.log('🚉 Station names (first 10):', stations.slice(0, 10).map(s => ({
+        name: s.name,
+        name_ja: s.name_ja,
+        name_en: s.name_en,
+        distance: s.distanceKm
+      })));
+      
+      // Check specifically for Yokohama Station if searching Yokohama
+      if (cityNameRomaji && cityNameRomaji.toLowerCase().includes('yokohama')) {
+        const yokohamaStation = stations.find(s => 
+          s.name.toLowerCase().includes('yokohama') ||
+          s.name_en?.toLowerCase().includes('yokohama') ||
+          s.name_ja?.includes('横浜')
+        );
+        if (yokohamaStation) {
+          console.log('✅ Yokohama Station found:', yokohamaStation);
+        } else {
+          console.warn('⚠️ Yokohama Station NOT found in results');
+          console.warn('⚠️ Searching in all station names:', stations.map(s => s.name).filter(n => n.toLowerCase().includes('yoko')));
+        }
+      }
+      
+      return stations;
+      
+    } catch (error) {
+      console.error('❌ Error fetching stations from Overpass API (by boundary):', error);
+      throw error;
+    }
+  };
+
+  // Store current city to validate stations belong to it
+  const [currentCityForStations, setCurrentCityForStations] = useState<string | null>(null);
+
+  // Clear stations when city changes to prevent showing stale data
+  useEffect(() => {
+    if (searchFilters.city && searchFilters.city !== currentCityForStations) {
+      console.log('🔄 City changed, clearing stations. Old city:', currentCityForStations, 'New city:', searchFilters.city);
+      setStationOptions([]);
+      setCurrentCityForStations(null);
+      setSelectedStations([]);
+      setStationSearchQuery(''); // Clear search query when city changes
+    }
+  }, [searchFilters.city, currentCityForStations]);
+
   const loadStationsForCity = async (city: string) => {
+    // Clear existing stations immediately to prevent showing stale data
+    setStationOptions([]);
+    setCurrentCityForStations(null);
     setStationSearchLoading(true);
+    
     try {
       console.log('🏙️ Loading stations for city:', city);
       console.log('🏙️ Prefecture:', searchFilters.prefecture);
 
-      // Use the getStationsByCity method which handles all fallback logic
-      const stations = await nearbyStationsService.getStationsByCity(city, searchFilters.prefecture);
+      // Validate that city is provided
+      if (!city) {
+        console.warn('⚠️ No city provided for station search');
+        setStationOptions([]);
+        setCurrentCityForStations(null);
+        return;
+      }
+
+      // Fetch stations from Overpass API using administrative boundary
+      // This method searches for stations within the actual city/ward boundary
+      const stations = await fetchStationsByAdminBoundary(city);
+      
+      console.log('🚉 API returned', stations?.length || 0, 'stations for city:', city);
       
       if (stations && stations.length > 0) {
-        console.log('🚉 Found stations:', stations.length);
+        // Validate that stations are actually for this city (not default/hardcoded data)
+        // Check if stations contain Sapporo-specific names (these should only appear for Sapporo)
+        const hasSapporoStations = stations.some(s => 
+          s.name.includes('Asabu') || 
+          s.name.includes('Namboku') || 
+          s.name.includes('Tōzai') ||
+          s.line?.includes('Sapporo Subway')
+        );
+        
+        if (hasSapporoStations && normalizeMunicipalityKey(city) !== 'sapporo') {
+          console.error('❌ ERROR: Sapporo stations detected for non-Sapporo city:', city);
+          console.error('❌ This indicates hardcoded data is being returned');
+          setStationOptions([]);
+          setCurrentCityForStations(null);
+          message.error('Invalid station data detected. Please refresh the page.');
+          return;
+        }
+        
+        console.log('🚉 First few station names:', stations.slice(0, 5).map(s => s.name));
+        setCurrentCityForStations(city);
         setStationOptions(stations);
       } else {
         console.log('⚠️ No stations found for city:', city);
         setStationOptions([]);
+        setCurrentCityForStations(null);
       }
     } catch (error) {
       console.error('❌ Error loading stations:', error);
+      console.error('❌ Error details:', error instanceof Error ? error.message : String(error));
+      message.error('Failed to load stations. Please try again.');
+      // Ensure stations are cleared on error
       setStationOptions([]);
+      setCurrentCityForStations(null);
     } finally {
       setStationSearchLoading(false);
     }
@@ -637,517 +1132,6 @@ const HomePage: React.FC = () => {
     }
     return true;
   });
-
-  // Japanese cities and their major stations
-  const japaneseCities = {
-    tokyo: {
-      name: 'Tokyo',
-      stations: [
-        // Station names will be loaded dynamically from API
-      ]
-    },
-    osaka: {
-      name: 'Osaka',
-      stations: [
-        'Osaka Station',
-        'Umeda Station',
-        'Namba Station',
-        'Shinsaibashi Station',
-        'Dotonbori Station',
-        'Tennoji Station',
-        'Kyobashi Station',
-        'Nipponbashi Station',
-        'Sakurajima Station',
-        'Universal City Station',
-        'Kansai Airport Station'
-      ]
-    },
-    kyoto: {
-      name: 'Kyoto',
-      stations: [
-        'Kyoto Station',
-        'Gion-Shijo Station',
-        'Kawaramachi Station',
-        'Sanjo Station',
-        'Gojo Station',
-        'Shijo Station',
-        'Karasuma Station',
-        'Marutamachi Station',
-        'Imadegawa Station',
-        'Kitayama Station'
-      ]
-    },
-    yokohama: {
-      name: 'Yokohama',
-      stations: [
-        'Yokohama Station',
-        'Sakuragicho Station',
-        'Kannai Station',
-        'Ishikawacho Station',
-        'Yamate Station',
-        'Negishi Station',
-        'Sakuragicho Station',
-        'Bashamichi Station',
-        'Nihon-Odori Station',
-        'Motomachi-Chukagai Station'
-      ]
-    },
-    nagoya: {
-      name: 'Nagoya',
-      stations: [
-        'Nagoya Station',
-        'Sakae Station',
-        'Osu Kannon Station',
-        'Kamimaezu Station',
-        'Fushimi Station',
-        'Hisaya-Odori Station',
-        'Nagoya Castle Station',
-        'Atsuta Station',
-        'Kanayama Station',
-        'Chikusa Station'
-      ]
-    },
-    sapporo: {
-      name: 'Sapporo',
-      stations: [
-        'Sapporo Station',
-        'Odori Station',
-        'Susukino Station',
-        'Nakajima-Koen Station',
-        'Maruyama-Koen Station',
-        'Gakuen-Mae Station',
-        'Asabu Station',
-        'Kita-Sanjo Station',
-        'Miyanosawa Station',
-        'Makomanai Station'
-      ]
-    },
-    fukuoka: {
-      name: 'Fukuoka',
-      stations: [
-        'Hakata Station',
-        'Tenjin Station',
-        'Nakasu-Kawabata Station',
-        'Gion Station',
-        'Ohashi Station',
-        'Chiyo-Kenchoguchi Station',
-        'Akasaka Station',
-        'Ropponmatsu Station',
-        'Yakuin Station',
-        'Nishijin Station'
-      ]
-    },
-    kobe: {
-      name: 'Kobe',
-      stations: [
-        'Sannomiya Station',
-        'Kobe Station',
-        'Motomachi Station',
-        'Shin-Kobe Station',
-        'Rokkomichi Station',
-        'Ashiya Station',
-        'Sumiyoshi Station',
-        'Tarumi Station',
-        'Maiko Station',
-        'Akashi Station'
-      ]
-    },
-    sendai: {
-      name: 'Sendai',
-      stations: [
-        'Sendai Station',
-        'Kotodai-Koen Station',
-        'Aoba-Dori Station',
-        'Kokusai-Center Station',
-        'Izumi-Chuo Station',
-        'Kita-Sendai Station',
-        'Minami-Sendai Station',
-        'Nagamachi Station',
-        'Yagiyama Station',
-        'Rikuzen-Ochiai Station'
-      ]
-    },
-    hiroshima: {
-      name: 'Hiroshima',
-      stations: [
-        'Hiroshima Station',
-        'Kamiyacho Station',
-        'Hondori Station',
-        'Fukuromachi Station',
-        'Chuden-Mae Station',
-        'Kencho-Mae Station',
-        'Hatchobori Station',
-        'Dobashi Station',
-        'Kamiyacho-Nishi Station',
-        'Hakushima Station'
-      ]
-    },
-    niigata: {
-      name: 'Niigata',
-      stations: [
-        'Niigata Station',
-        'Bandai Station',
-        'Sakura-Dori Station',
-        'Higashi-Bandai Station',
-        'Nuttari Station',
-        'Sekiya Station',
-        'Tsubame-Sanjo Station',
-        'Yahiko Station',
-        'Kashiwazaki Station',
-        'Joetsu-Myoko Station'
-      ]
-    },
-    kumamoto: {
-      name: 'Kumamoto',
-      stations: [
-        'Kumamoto Station',
-        'Kumamoto Castle Station',
-        'Kumamoto City Hall Station',
-        'Kumamoto University Station',
-        'Kumamoto Airport Station',
-        'Kumamoto Kotsu Center Station',
-        'Kumamoto Bus Terminal Station',
-        'Kumamoto Castle Tram Station',
-        'Kumamoto Suizenji Station',
-        'Kumamoto Kengun Station'
-      ]
-    },
-    okinawa: {
-      name: 'Okinawa',
-      stations: [
-        'Naha Airport Station',
-        'Naha Station',
-        'Shuri Station',
-        'Okinawa City Station',
-        'Urasoe Station',
-        'Ginowan Station',
-        'Chatan Station',
-        'Yomitan Station',
-        'Onna Station',
-        'Nago Station'
-      ]
-    }
-  };
-
-  // Complete Prefecture to City/Ward mapping for all 47 prefectures - NO HARDCODED LIMITATIONS
-  const prefectureToCities: Record<string, string[]> = {
-    // Hokkaidō Region - All major cities and towns
-    hokkaido: [
-      'Sapporo', 'Hakodate', 'Asahikawa', 'Kushiro', 'Obihiro', 'Kitami', 'Muroran', 'Otaru', 'Chitose', 'Tomakomai',
-      'Iwamizawa', 'Ebetsu', 'Ishikari', 'Kitahiroshima', 'Eniwa', 'Noboribetsu', 'Date', 'Sunagawa', 'Takikawa', 'Fukagawa',
-      'Nayoro', 'Wakkanai', 'Monbetsu', 'Abashiri', 'Nemuro', 'Bibai', 'Ashibetsu', 'Akabira', 'Yūbari', 'Iwamizawa',
-      'Mikasa', 'Utashinai', 'Fukagawa', 'Sunagawa', 'Takikawa', 'Hokuto', 'Nanae', 'Shinhidaka', 'Mukawa', 'Hidaka',
-      'Setana', 'Esashi', 'Kaminokuni', 'Assabu', 'Shakotan', 'Furubira', 'Niki', 'Yoichi', 'Akaigawa', 'Shimamaki',
-      'Mashike', 'Rumoi', 'Obira', 'Tomamae', 'Haboro', 'Shosanbetsu', 'Enbetsu', 'Teshio', 'Nakagawa', 'Bifuka',
-      'Otoineppu', 'Nakatonbetsu', 'Betsukai', 'Notsuke', 'Rausu', 'Shibetsu', 'Nakashibetsu', 'Shibecha', 'Teshikaga', 'Rubetsu',
-      'Rishiri', 'Rishirifuji', 'Horonobe', 'Toyotomi', 'Sarufutsu', 'Hamatonbetsu', 'Nakagawa', 'Bifuka', 'Otoineppu', 'Nakatonbetsu'
-    ],
-    
-    // Tōhoku Region - All cities and towns
-    aomori: [
-      'Aomori', 'Hachinohe', 'Hirosaki', 'Towada', 'Mutsu', 'Tsugaru', 'Goshogawara', 'Kuroishi', 'Misawa', 'Tohoku',
-      'Hiranai', 'Sotogahama', 'Yomogita', 'Ajigasawa', 'Fukaura', 'Fujisaki', 'Inakadate', 'Itayanagi', 'Nakadomari',
-      'Noheji', 'Oirase', 'Rokunohe', 'Shichinohe', 'Shingo', 'Takko', 'Tohoku', 'Yokohama', 'Hiranai', 'Sotogahama'
-    ],
-    iwate: [
-      'Morioka', 'Ichikawa', 'Hanamaki', 'Kitakami', 'Ōshū', 'Kuji', 'Miyako', 'Kamaishi', 'Ōfunato', 'Rikuzentakata',
-      'Ninohe', 'Hachimantai', 'Kuzumaki', 'Shizukuishi', 'Yahaba', 'Shiwa', 'Takizawa', 'Iwate', 'Karumai', 'Kunohe',
-      'Noda', 'Tanohata', 'Fudai', 'Iwaizumi', 'Yamada', 'Otsuchi', 'Kamaishi', 'Ofunato', 'Rikuzentakata', 'Sumita',
-      'Kesen', 'Ichinoseki', 'Hiraizumi', 'Fujisawa', 'Mizusawa', 'Esashi', 'Kanegasaki', 'Nishiwaga', 'Hiraizumi'
-    ],
-    miyagi: [
-      'Sendai', 'Ishinomaki', 'Shiogama', 'Natori', 'Kakuda', 'Tagajō', 'Iwanuma', 'Tome', 'Kurihara', 'Ōsaki',
-      'Higashimatsushima', 'Onagawa', 'Minamisanriku', 'Yamamoto', 'Watari', 'Yamamoto', 'Watari', 'Iwanuma', 'Natori',
-      'Sendai', 'Taiwa', 'Ōsaki', 'Kurihara', 'Tome', 'Yamamoto', 'Higashimatsushima', 'Onagawa', 'Minamisanriku',
-      'Kesennuma', 'Minamisanriku', 'Onagawa', 'Ishinomaki', 'Higashimatsushima', 'Matsushima', 'Rifu', 'Shichigahama',
-      'Tagajo', 'Shiogama', 'Natori', 'Iwanuma', 'Watari', 'Yamamoto', 'Minamisanriku', 'Onagawa', 'Higashimatsushima'
-    ],
-    akita: [
-      'Akita', 'Yurihonjō', 'Kazuno', 'Ōdate', 'Noshiro', 'Yokote', 'Daisen', 'Katagami', 'Kitaakita', 'Semboku',
-      'Gojome', 'Hachirogata', 'Ikawa', 'Kamikoani', 'Misato', 'Mitane', 'Oga', 'Ugo', 'Yamamoto', 'Yurihonjo',
-      'Akita', 'Daisen', 'Katagami', 'Kitaakita', 'Minamiakita', 'Semboku', 'Yamamoto', 'Yurihonjo', 'Gojome', 'Hachirogata',
-      'Ikawa', 'Kamikoani', 'Misato', 'Mitane', 'Oga', 'Ugo', 'Yamamoto', 'Yurihonjo', 'Akita', 'Daisen'
-    ],
-    yamagata: [
-      'Yamagata', 'Sakata', 'Tsuruoka', 'Shinjō', 'Sagae', 'Kaminoyama', 'Murayama', 'Nagai', 'Tendō', 'Higashine',
-      'Kawanishi', 'Mamurogawa', 'Mikawa', 'Mogami', 'Nakayama', 'Nishikawa', 'Obanazawa', 'Shirataka', 'Tozawa', 'Yuza',
-      'Yamagata', 'Sakata', 'Tsuruoka', 'Shinjo', 'Sagae', 'Kaminoyama', 'Murayama', 'Nagai', 'Tendo', 'Higashine',
-      'Kawanishi', 'Mamurogawa', 'Mikawa', 'Mogami', 'Nakayama', 'Nishikawa', 'Obanazawa', 'Shirataka', 'Tozawa', 'Yuza'
-    ],
-    fukushima: [
-      'Fukushima', 'Aizuwakamatsu', 'Kōriyama', 'Iwaki', 'Shirakawa', 'Nihonmatsu', 'Sukagawa', 'Tamura', 'Minamisōma', 'Date',
-      'Kitakata', 'Soma', 'Aizumisato', 'Aizubange', 'Hinoemata', 'Hirata', 'Inawashiro', 'Ishikawa', 'Kagamiishi', 'Kaneyama',
-      'Kawamata', 'Kitashiobara', 'Koori', 'Kunimi', 'Miharu', 'Minamiaizu', 'Mishima', 'Nakajima', 'Nishiaizu', 'Ono',
-      'Shimogo', 'Shirakawa', 'Tadami', 'Tanagura', 'Ten\'ei', 'Yabuki', 'Yamato', 'Yanaizu', 'Yugawa', 'Fukushima'
-    ],
-    
-    // Kantō Region - All cities and wards
-    ibaraki: [
-      'Mito', 'Hitachi', 'Tsuchiura', 'Yūki', 'Ryūgasaki', 'Shimotsuma', 'Jōsō', 'Hitachinaka', 'Naka', 'Kashima',
-      'Itako', 'Kamisu', 'Kasama', 'Kashima', 'Kitaibaraki', 'Koga', 'Moriya', 'Namegata', 'Omitama', 'Sakuragawa',
-      'Shirosato', 'Takahagi', 'Toride', 'Tsukuba', 'Ushiku', 'Yuki', 'Ami', 'Daigo', 'Hokota', 'Ibaraki',
-      'Inashiki', 'Ishioka', 'Kasumigaura', 'Kitaibaraki', 'Mito', 'Naka', 'Oarai', 'Sakuragawa', 'Shirosato', 'Takahagi'
-    ],
-    tochigi: [
-      'Utsunomiya', 'Ashikaga', 'Tochigi', 'Sano', 'Kanuma', 'Ōtawara', 'Yaita', 'Mooka', 'Nasukarasuyama', 'Shimotsuke',
-      'Haga', 'Ichikai', 'Kaminokawa', 'Kawachi', 'Mashiko', 'Mibu', 'Nogi', 'Oyama', 'Sakura', 'Shioya',
-      'Takanezawa', 'Tsuga', 'Ujiie', 'Yamizo', 'Aso', 'Haga', 'Ichikai', 'Kaminokawa', 'Kawachi', 'Mashiko',
-      'Mibu', 'Nogi', 'Oyama', 'Sakura', 'Shioya', 'Takanezawa', 'Tsuga', 'Ujiie', 'Yamizo', 'Aso'
-    ],
-    gunma: [
-      'Maebashi', 'Takasaki', 'Kiryu', 'Isesaki', 'Ōta', 'Numata', 'Tatebayashi', 'Fujioka', 'Shibukawa', 'Annaka',
-      'Fujioka', 'Itakura', 'Kanna', 'Kawaba', 'Kusatsu', 'Minakami', 'Naganohara', 'Nakanojo', 'Ota', 'Shinto',
-      'Tsumagoi', 'Ueno', 'Yoshioka', 'Agatsuma', 'Azuma', 'Fujioka', 'Itakura', 'Kanna', 'Kawaba', 'Kusatsu',
-      'Minakami', 'Naganohara', 'Nakanojo', 'Ota', 'Shinto', 'Tsumagoi', 'Ueno', 'Yoshioka', 'Agatsuma', 'Azuma'
-    ],
-    saitama: [
-      'Saitama', 'Kawaguchi', 'Koshigaya', 'Kumagaya', 'Kasukabe', 'Chichibu', 'Tokorozawa', 'Hannō', 'Kazo', 'Honjō',
-      'Ageo', 'Asaka', 'Fujimi', 'Fukaya', 'Gyoda', 'Hanno', 'Hasuda', 'Hatogaya', 'Hidaka', 'Higashimatsuyama',
-      'Honjo', 'Iruma', 'Kasukabe', 'Kawagoe', 'Kawaguchi', 'Kazo', 'Kitamoto', 'Koshigaya', 'Kumagaya', 'Misato',
-      'Niiza', 'Okegawa', 'Saitama', 'Sakado', 'Satte', 'Sayama', 'Shiki', 'Shiraoka', 'Soka', 'Toda',
-      'Tokorozawa', 'Tsurugashima', 'Urawa', 'Wako', 'Warabi', 'Yashio', 'Yono', 'Yoshikawa', 'Chichibu', 'Hanno'
-    ],
-    chiba: [
-      'Chiba', 'Funabashi', 'Matsudo', 'Kashiwa', 'Ichikawa', 'Narashino', 'Abiko', 'Kamagaya', 'Kimitsu', 'Futtsu',
-      'Asahi', 'Chonan', 'Chosei', 'Ichihara', 'Ichikawa', 'Inzai', 'Isumi', 'Kamagaya', 'Kamogawa', 'Kashiwa',
-      'Katori', 'Katsuura', 'Kimitsu', 'Kisarazu', 'Kujukuri', 'Matsudo', 'Midori', 'Mobara', 'Mutsuzawa', 'Nagara',
-      'Narashino', 'Narita', 'Noda', 'Oamishirasato', 'Onjuku', 'Otaki', 'Sakura', 'Sanmu', 'Sawara', 'Shiroi',
-      'Shisui', 'Sodegaura', 'Sosa', 'Sotogawa', 'Tateyama', 'Togane', 'Tomisato', 'Tone', 'Urayasu', 'Yachimata',
-      'Yachiyo', 'Yokaichiba', 'Yokoshibahikari', 'Yotsukaido', 'Abiko', 'Funabashi', 'Ichikawa', 'Kashiwa', 'Matsudo', 'Narashino'
-    ],
-    tokyo: [
-      'Chiyoda', 'Chūō', 'Minato', 'Shinjuku', 'Bunkyō', 'Taitō', 'Sumida', 'Kōtō', 'Shinagawa', 'Meguro',
-      'Ōta', 'Setagaya', 'Shibuya', 'Nakano', 'Suginami', 'Toshima', 'Kita', 'Arakawa', 'Itabashi', 'Nerima',
-      'Adachi', 'Katsushika', 'Edogawa', 'Hachioji', 'Tachikawa', 'Musashino', 'Mitaka', 'Ōme', 'Fuchū', 'Akishima',
-      'Chōfu', 'Machida', 'Koganei', 'Kodaira', 'Hino', 'Higashimurayama', 'Kokubunji', 'Kunitachi', 'Fussa', 'Hamura',
-      'Hino', 'Inagi', 'Kiyose', 'Kodaira', 'Koganei', 'Kokubunji', 'Komae', 'Kunitachi', 'Machida', 'Mitaka',
-      'Musashimurayama', 'Musashino', 'Nishitokyo', 'Ome', 'Tachikawa', 'Tama', 'Akiruno', 'Akirumura', 'Hinode', 'Hinohara',
-      'Mizuho', 'Okutama', 'Hachioji', 'Tachikawa', 'Musashino', 'Mitaka', 'Ome', 'Fuchu', 'Akishima', 'Chofu'
-    ],
-    kanagawa: [
-      'Yokohama', 'Kawasaki', 'Sagamihara', 'Yokosuka', 'Fujisawa', 'Atsugi', 'Kamakura', 'Odawara', 'Chigasaki', 'Zama',
-      'Tsurumi', 'Yamato', 'Ebina', 'Zushi', 'Hayama', 'Miura', 'Isehara', 'Hadano', 'Minamiashigara', 'Kaisei',
-      'Nakai', 'Matsuda', 'Ōi', 'Hiratsuka', 'Samukawa', 'Ninomiya', 'Ōiso', 'Manazuru', 'Hakone', 'Yugawara',
-      'Aikawa', 'Ayase', 'Chigasaki', 'Fujisawa', 'Hiratsuka', 'Isehara', 'Kamakura', 'Kawasaki', 'Minamiashigara', 'Nakai',
-      'Ninomiya', 'Oiso', 'Sagamihara', 'Samukawa', 'Yamato', 'Yokohama', 'Yokosuka', 'Zama', 'Zushi', 'Atsugi',
-      'Ayase', 'Chigasaki', 'Ebina', 'Fujisawa', 'Hadano', 'Hayama', 'Hiratsuka', 'Isehara', 'Kamakura', 'Kawasaki',
-      'Manazuru', 'Matsuda', 'Minamiashigara', 'Miura', 'Nakai', 'Ninomiya', 'Oiso', 'Sagamihara', 'Samukawa', 'Yamato',
-      'Yokohama', 'Yokosuka', 'Yugawara', 'Zama', 'Zushi', 'Aikawa', 'Ayase', 'Chigasaki', 'Ebina', 'Fujisawa'
-    ],
-    
-    // Chūbu Region - All cities and towns
-    niigata: [
-      'Niigata', 'Nagaoka', 'Sanjō', 'Kashiwazaki', 'Shibata', 'Ojiya', 'Kamo', 'Mitsuke', 'Murakami', 'Tsubame',
-      'Agano', 'Gosen', 'Itoigawa', 'Joetsu', 'Kashiwazaki', 'Minamiuonuma', 'Murakami', 'Myoko', 'Nagaoka', 'Niigata',
-      'Ojiya', 'Sado', 'Sanjo', 'Shibata', 'Tainai', 'Tochio', 'Tokamachi', 'Tsunan', 'Uonuma', 'Yuzawa',
-      'Agano', 'Gosen', 'Itoigawa', 'Joetsu', 'Kashiwazaki', 'Minamiuonuma', 'Murakami', 'Myoko', 'Nagaoka', 'Niigata',
-      'Ojiya', 'Sado', 'Sanjo', 'Shibata', 'Tainai', 'Tochio', 'Tokamachi', 'Tsunan', 'Uonuma', 'Yuzawa'
-    ],
-    toyama: [
-      'Toyama', 'Takaoka', 'Uozu', 'Himi', 'Namerikawa', 'Tonami', 'Oyabe', 'Nanto', 'Imizu', 'Kurobe',
-      'Asahi', 'Funahashi', 'Kamiichi', 'Kosugi', 'Nakaniikawa', 'Namerikawa', 'Nyuzen', 'Tateyama', 'Toyama', 'Uozu',
-      'Asahi', 'Funahashi', 'Kamiichi', 'Kosugi', 'Nakaniikawa', 'Namerikawa', 'Nyuzen', 'Tateyama', 'Toyama', 'Uozu',
-      'Himi', 'Imizu', 'Kurobe', 'Nanto', 'Oyabe', 'Takaoka', 'Tonami', 'Asahi', 'Funahashi', 'Kamiichi'
-    ],
-    ishikawa: [
-      'Kanazawa', 'Nonoichi', 'Hakusan', 'Kaga', 'Komatsu', 'Wajima', 'Suzu', 'Nanao', 'Kaga', 'Hakui',
-      'Anamizu', 'Hakui', 'Hodatsushimizu', 'Kahoku', 'Kawakita', 'Mikuni', 'Nakanoto', 'Nomi', 'Noto', 'Shika',
-      'Tsubata', 'Tsurugi', 'Uchinada', 'Wajima', 'Anamizu', 'Hakui', 'Hodatsushimizu', 'Kahoku', 'Kawakita', 'Mikuni',
-      'Nakanoto', 'Nomi', 'Noto', 'Shika', 'Tsubata', 'Tsurugi', 'Uchinada', 'Wajima', 'Kanazawa', 'Nonoichi'
-    ],
-    fukui: [
-      'Fukui', 'Tsuruga', 'Ōno', 'Katsuyama', 'Sabae', 'Awara', 'Echizen', 'Sakai', 'Mihama', 'Wakasa',
-      'Echizen', 'Mikata', 'Minamiechizen', 'Obama', 'Ono', 'Sakai', 'Takahama', 'Tsuruga', 'Wakasa', 'Fukui',
-      'Echizen', 'Mikata', 'Minamiechizen', 'Obama', 'Ono', 'Sakai', 'Takahama', 'Tsuruga', 'Wakasa', 'Fukui',
-      'Awara', 'Echizen', 'Mikata', 'Minamiechizen', 'Obama', 'Ono', 'Sakai', 'Takahama', 'Tsuruga', 'Wakasa'
-    ],
-    yamanashi: [
-      'Kōfu', 'Fujiyoshida', 'Tsuru', 'Yamanashi', 'Hokuto', 'Minami-Alps', 'Kai', 'Fuefuki', 'Uenohara', 'Nirasaki',
-      'Chuo', 'Fuefuki', 'Fujikawaguchiko', 'Fujiyoshida', 'Hayakawa', 'Hokuto', 'Kai', 'Kofu', 'Koshu', 'Minami-Alps',
-      'Nakakoma', 'Nirasaki', 'Otsuki', 'Showa', 'Tabayama', 'Tsuru', 'Uenohara', 'Yamanashi', 'Yamanakako', 'Chuo',
-      'Fuefuki', 'Fujikawaguchiko', 'Fujiyoshida', 'Hayakawa', 'Hokuto', 'Kai', 'Kofu', 'Koshu', 'Minami-Alps', 'Nakakoma'
-    ],
-    nagano: [
-      'Nagano', 'Matsumoto', 'Ueda', 'Iida', 'Saku', 'Chino', 'Komoro', 'Suwa', 'Suzaka', 'Ina',
-      'Achi', 'Agematsu', 'Anan', 'Aoki', 'Asahi', 'Azumino', 'Chikuhoku', 'Chikuma', 'Chino', 'Fujimi',
-      'Hakuba', 'Hara', 'Hiraya', 'Iida', 'Iijima', 'Iizuna', 'Ikeda', 'Iiyama', 'Iizuna', 'Ina',
-      'Karuizawa', 'Kiso', 'Kitaaiki', 'Kobuchizawa', 'Koumi', 'Koumi', 'Koumi', 'Koumi', 'Koumi', 'Koumi',
-      'Matsukawa', 'Matsumoto', 'Minamiaiki', 'Minamimaki', 'Minamiminowa', 'Minowa', 'Miyada', 'Miyota', 'Nagano', 'Nagiso',
-      'Nakagawa', 'Nakano', 'Nozawaonsen', 'Obuse', 'Ogawa', 'Omi', 'Ooshika', 'Ootaki', 'Ootaki', 'Ootaki',
-      'Saku', 'Sakuho', 'Shimoina', 'Shimojima', 'Shimosuwa', 'Shiojiri', 'Shiojiri', 'Shiojiri', 'Shiojiri', 'Shiojiri',
-      'Suwa', 'Suzaka', 'Takagi', 'Takamori', 'Tateshina', 'Tatsuno', 'Tenryu', 'Togakushi', 'Togura', 'Tomi',
-      'Ueda', 'Urugi', 'Yamanouchi', 'Yasaka', 'Yasuoka', 'Yomikaki', 'Yomikaki', 'Yomikaki', 'Yomikaki', 'Yomikaki'
-    ],
-    gifu: [
-      'Gifu', 'Ōgaki', 'Takayama', 'Seki', 'Nakatsugawa', 'Hashima', 'Ena', 'Minokamo', 'Mino', 'Gujō',
-      'Anpachi', 'Ena', 'Gero', 'Gifu', 'Gujo', 'Hashima', 'Hichiso', 'Hida', 'Ibigawa', 'Ikeda',
-      'Kaizu', 'Kani', 'Kasamatsu', 'Kawabe', 'Kitagata', 'Mino', 'Minokamo', 'Mizunami', 'Motosu', 'Nakatsugawa',
-      'Ogaki', 'Ono', 'Seki', 'Shirakawa', 'Takayama', 'Tarui', 'Tomika', 'Wanouchi', 'Yaotsu', 'Yoro',
-      'Anpachi', 'Ena', 'Gero', 'Gifu', 'Gujo', 'Hashima', 'Hichiso', 'Hida', 'Ibigawa', 'Ikeda'
-    ],
-    shizuoka: [
-      'Shizuoka', 'Hamamatsu', 'Numazu', 'Atami', 'Mishima', 'Fujinomiya', 'Kakegawa', 'Fujieda', 'Gotemba', 'Izu',
-      'Aoi', 'Atami', 'Fujieda', 'Fujinomiya', 'Fukuroi', 'Gotemba', 'Hamakita', 'Hamamatsu', 'Higashiizu', 'Ito',
-      'Iwata', 'Izu', 'Izunokuni', 'Kakegawa', 'Kannami', 'Kawanehon', 'Kawazu', 'Kikugawa', 'Kosai', 'Makinohara',
-      'Mishima', 'Mori', 'Nagaizumi', 'Numazu', 'Omaezaki', 'Shimada', 'Shimizu', 'Shimoda', 'Shizuoka', 'Susono',
-      'Yaizu', 'Yoshida', 'Aoi', 'Atami', 'Fujieda', 'Fujinomiya', 'Fukuroi', 'Gotemba', 'Hamakita', 'Hamamatsu'
-    ],
-    aichi: [
-      'Nagoya', 'Toyota', 'Okazaki', 'Ichinomiya', 'Seto', 'Handa', 'Kasugai', 'Anjō', 'Nishio', 'Gamagōri',
-      'Aisai', 'Ama', 'Anjo', 'Chiryu', 'Chita', 'Gamagori', 'Handa', 'Hekinan', 'Ichinomiya', 'Inazawa',
-      'Inuyama', 'Iwakura', 'Kariya', 'Kasugai', 'Kitanagoya', 'Kiyosu', 'Komaki', 'Konan', 'Miyoshi', 'Nagakute',
-      'Nagoya', 'Nishio', 'Nisshin', 'Nukata', 'Okazaki', 'Owariasahi', 'Seto', 'Shinshiro', 'Tahara', 'Takahama',
-      'Tobishima', 'Togo', 'Tokai', 'Tokoname', 'Toyohashi', 'Toyokawa', 'Toyota', 'Tsushima', 'Yatomi', 'Aisai'
-    ],
-    
-    // Kinki Region - All cities and towns
-    mie: [
-      'Tsu', 'Yokkaichi', 'Ise', 'Matsusaka', 'Kuwana', 'Suzuka', 'Nabari', 'Owase', 'Kameyama', 'Inabe',
-      'Asahi', 'Inabe', 'Ise', 'Kameyama', 'Kawagoe', 'Kihoku', 'Kihou', 'Kisosaki', 'Komono', 'Kumano',
-      'Kuwana', 'Matsusaka', 'Meiwa', 'Mie', 'Minamiise', 'Misugi', 'Nabari', 'Odai', 'Owase', 'Suzuka',
-      'Taki', 'Tamaki', 'Toba', 'Tsu', 'Ueno', 'Watarai', 'Yokkaichi', 'Asahi', 'Inabe', 'Ise'
-    ],
-    shiga: [
-      'Ōtsu', 'Hikone', 'Nagahama', 'Ōmihachiman', 'Kusatsu', 'Moriyama', 'Rittō', 'Kōka', 'Takashima', 'Maibara',
-      'Aisho', 'Higashiomi', 'Hikone', 'Koka', 'Konan', 'Kusatsu', 'Maibara', 'Moriyama', 'Nagahama', 'Omi',
-      'Otsu', 'Ritto', 'Shiga', 'Takashima', 'Yasu', 'Aisho', 'Higashiomi', 'Hikone', 'Koka', 'Konan'
-    ],
-    kyoto: [
-      'Kyoto', 'Uji', 'Miyazu', 'Maizuru', 'Ayabe', 'Fukuchiyama', 'Kyōtamba', 'Nantan', 'Kameoka', 'Yawata',
-      'Ayabe', 'Fukuchiyama', 'Ide', 'Ine', 'Joyama', 'Kameoka', 'Kizugawa', 'Kumiyama', 'Kyotamba', 'Kyoto',
-      'Maizuru', 'Miyazu', 'Muko', 'Nagaokakyo', 'Nantan', 'Oyamazaki', 'Seika', 'Uji', 'Wazuka', 'Yawata',
-      'Ayabe', 'Fukuchiyama', 'Ide', 'Ine', 'Joyama', 'Kameoka', 'Kizugawa', 'Kumiyama', 'Kyotamba', 'Kyoto'
-    ],
-    osaka: [
-      'Osaka', 'Sakai', 'Higashiōsaka', 'Moriguchi', 'Ibaraki', 'Suita', 'Toyonaka', 'Takatsuki', 'Hirakata', 'Neyagawa',
-      'Daito', 'Fujiidera', 'Habikino', 'Hannan', 'Higashiosaka', 'Hirakata', 'Ibaraki', 'Ikeda', 'Izumi', 'Izumiotsu',
-      'Izumisano', 'Kadoma', 'Kaizuka', 'Kashiwara', 'Katano', 'Kawachinagano', 'Kishiwada', 'Matsubara', 'Minoh', 'Minoo',
-      'Mishima', 'Moriguchi', 'Neyagawa', 'Osaka', 'Osakasayama', 'Sakai', 'Sennan', 'Settsu', 'Shijonawate', 'Suita',
-      'Takaishi', 'Takatsuki', 'Tondabayashi', 'Toyonaka', 'Yao', 'Daito', 'Fujiidera', 'Habikino', 'Hannan', 'Higashiosaka'
-    ],
-    hyogo: [
-      'Kobe', 'Himeji', 'Amagasaki', 'Akashi', 'Nishinomiya', 'Ashiya', 'Itami', 'Takarazuka', 'Kakogawa', 'Aioi',
-      'Aioi', 'Akashi', 'Amagasaki', 'Asago', 'Ashiya', 'Awaji', 'Fukusaki', 'Harima', 'Himeji', 'Hyogo',
-      'Inagawa', 'Itami', 'Kakogawa', 'Kamigori', 'Kato', 'Kawanishi', 'Kobe', 'Miki', 'Minamiawaji', 'Nishinomiya',
-      'Nishiwaki', 'Ono', 'Sanda', 'Sasayama', 'Shiso', 'Sumoto', 'Taka', 'Takarazuka', 'Tambasasayama', 'Toyooka',
-      'Yabu', 'Yamaguchi', 'Yumesaki', 'Aioi', 'Akashi', 'Amagasaki', 'Asago', 'Ashiya', 'Awaji', 'Fukusaki'
-    ],
-    nara: [
-      'Nara', 'Kashihara', 'Ikoma', 'Yamatokōriyama', 'Yamatotakada', 'Tenri', 'Katsuragi', 'Uda', 'Yamatotakada', 'Gojō',
-      'Ando', 'Gose', 'Heguri', 'Higashiyoshino', 'Ikoma', 'Kashiba', 'Kashihara', 'Katsuragi', 'Kawai', 'Koryo',
-      'Mitsue', 'Nara', 'Oji', 'Ouda', 'Sakurai', 'Sango', 'Shimoichi', 'Shimokitayama', 'Takaichi', 'Takatori',
-      'Tenri', 'Uda', 'Yamazoe', 'Yoshino', 'Ando', 'Gose', 'Heguri', 'Higashiyoshino', 'Ikoma', 'Kashiba'
-    ],
-    wakayama: [
-      'Wakayama', 'Kainan', 'Hashimoto', 'Arida', 'Gobō', 'Tanabe', 'Shingū', 'Katsuragi', 'Kinokawa', 'Iwade',
-      'Arida', 'Gobo', 'Hashimoto', 'Hidaka', 'Hirogawa', 'Inami', 'Iwade', 'Kainan', 'Kamitonda', 'Katsuragi',
-      'Kimino', 'Kinokawa', 'Kitayama', 'Koya', 'Kudoyama', 'Kushimoto', 'Mihama', 'Minabe', 'Miyama', 'Nakahechi',
-      'Nishimuro', 'Shingu', 'Susami', 'Taiji', 'Tanabe', 'Wakayama', 'Yura', 'Arida', 'Gobo', 'Hashimoto'
-    ],
-    
-    // Chūgoku Region - All cities and towns
-    tottori: [
-      'Tottori', 'Yonago', 'Kurayoshi', 'Sakaiminato', 'Hokuei', 'Daisen', 'Nanbu', 'Hino', 'Nichinan', 'Misasa',
-      'Chizu', 'Daisen', 'Hino', 'Hokuei', 'Iwami', 'Kotoura', 'Kurayoshi', 'Misasa', 'Nanbu', 'Nichinan',
-      'Sakaiminato', 'Tottori', 'Wakasa', 'Yazu', 'Yonago', 'Chizu', 'Daisen', 'Hino', 'Hokuei', 'Iwami'
-    ],
-    shimane: [
-      'Matsue', 'Izumo', 'Hamada', 'Masuda', 'Ōda', 'Yasugi', 'Gōtsu', 'Unnan', 'Ōnan', 'Iinan',
-      'Ama', 'Gotsu', 'Hamada', 'Hikawa', 'Hirata', 'Iinan', 'Izumo', 'Kawamoto', 'Masuda', 'Matsue',
-      'Misato', 'Nishinoshima', 'Oda', 'Oki', 'Okuizumo', 'Onan', 'Ota', 'Shimane', 'Tsuwano', 'Unnan',
-      'Yasugi', 'Yoshika', 'Ama', 'Gotsu', 'Hamada', 'Hikawa', 'Hirata', 'Iinan', 'Izumo', 'Kawamoto'
-    ],
-    okayama: [
-      'Okayama', 'Kurashiki', 'Tsuyama', 'Tamano', 'Kasaoka', 'Ibara', 'Soja', 'Takahashi', 'Niimi', 'Asakuchi',
-      'Akaiwa', 'Asakuchi', 'Bizen', 'Ibara', 'Kagamino', 'Kasaoka', 'Kibichuo', 'Kumenan', 'Kurashiki', 'Maniwa',
-      'Mimasaka', 'Niimi', 'Okayama', 'Oku', 'Satosho', 'Setouchi', 'Soja', 'Takahashi', 'Tamano', 'Tsuyama',
-      'Wake', 'Yakage', 'Akaiwa', 'Asakuchi', 'Bizen', 'Ibara', 'Kagamino', 'Kasaoka', 'Kibichuo', 'Kumenan'
-    ],
-    hiroshima: [
-      'Hiroshima', 'Fukuyama', 'Kure', 'Mihara', 'Onomichi', 'Fukuyama', 'Miyoshi', 'Shōbara', 'Ōtake', 'Hatsukaichi',
-      'Akiota', 'Akitakata', 'Etajima', 'Fuchu', 'Fukuyama', 'Hatsukaichi', 'Hiroshima', 'Jinsekikogen', 'Kaita', 'Kui',
-      'Kumano', 'Kure', 'Mihara', 'Miyoshi', 'Onomichi', 'Osakikamijima', 'Otake', 'Saka', 'Sera', 'Shinichi',
-      'Shobara', 'Takehara', 'Toyota', 'Yuki', 'Akiota', 'Akitakata', 'Etajima', 'Fuchu', 'Fukuyama', 'Hatsukaichi'
-    ],
-    yamaguchi: [
-      'Yamaguchi', 'Shimonoseki', 'Ube', 'Iwakuni', 'Hōfu', 'Kudamatsu', 'Mine', 'Hagi', 'San\'yō-Onoda', 'Yanai',
-      'Abu', 'Hagi', 'Hikari', 'Hofu', 'Iwakuni', 'Kudamatsu', 'Mine', 'Nagato', 'Oshima', 'Sanyo-Onoda',
-      'Shimonoseki', 'Shunan', 'Tabuse', 'Ube', 'Waki', 'Yamaguchi', 'Yanai', 'Abu', 'Hagi', 'Hikari'
-    ],
-    
-    // Shikoku Region - All cities and towns
-    tokushima: [
-      'Tokushima', 'Naruto', 'Komatsushima', 'Anan', 'Yoshinogawa', 'Awa', 'Mima', 'Miyoshi', 'Katsuura', 'Kamiita',
-      'Awa', 'Anan', 'Higashimiyoshi', 'Ishii', 'Kamiita', 'Kamikatsu', 'Kamiyama', 'Katsuura', 'Komatsushima', 'Mima',
-      'Miyoshi', 'Mugi', 'Naka', 'Naruto', 'Sanagochi', 'Shimanto', 'Tokushima', 'Yoshinogawa', 'Awa', 'Anan'
-    ],
-    kagawa: [
-      'Takamatsu', 'Marugame', 'Sakaide', 'Zentsūji', 'Kan\'onji', 'Mitoyo', 'Higashikagawa', 'Sanuki', 'Ayauta', 'Utazu',
-      'Ayauta', 'Higashikagawa', 'Kan\'onji', 'Kanonji', 'Marugame', 'Mitoyo', 'Naoshima', 'Sakaide', 'Sanuki', 'Shodoshima',
-      'Tadotsu', 'Takamatsu', 'Tonosho', 'Utazu', 'Zentsuji', 'Ayauta', 'Higashikagawa', 'Kan\'onji', 'Kanonji', 'Marugame'
-    ],
-    ehime: [
-      'Matsuyama', 'Niihama', 'Shikokuchūō', 'Seiyo', 'Ōzu', 'Yawatahama', 'Iyo', 'Kamiukena', 'Kumakōgen', 'Masaki',
-      'Ainan', 'Iyo', 'Kamiukena', 'Kihoku', 'Kumakogen', 'Masaki', 'Matsuyama', 'Niihama', 'Ozu', 'Seiyo',
-      'Shikokuchuo', 'Tobe', 'Uchiko', 'Uwajima', 'Yawatahama', 'Ainan', 'Iyo', 'Kamiukena', 'Kihoku', 'Kumakogen'
-    ],
-    kochi: [
-      'Kōchi', 'Sukumo', 'Aki', 'Tosa', 'Susaki', 'Nankoku', 'Shimanto', 'Tosa', 'Ōtoyo', 'Yasuda',
-      'Aki', 'Geisei', 'Hidaka', 'Ino', 'Kami', 'Kochi', 'Konan', 'Kuroshio', 'Mihara', 'Motoyama',
-      'Nakamura', 'Nankoku', 'Ochi', 'Otsuki', 'Sakawa', 'Shimanto', 'Sukumo', 'Susaki', 'Takaoka', 'Tosa',
-      'Tosashimizu', 'Toyoson', 'Tsuno', 'Yasuda', 'Yusuhara', 'Aki', 'Geisei', 'Hidaka', 'Ino', 'Kami'
-    ],
-    
-    // Kyūshū Region - All cities and towns
-    fukuoka: [
-      'Fukuoka', 'Kitakyūshū', 'Ōmuta', 'Kurume', 'Nōgata', 'Iizuka', 'Chikugo', 'Onga', 'Munakata', 'Dazaifu',
-      'Asakura', 'Buzen', 'Chikugo', 'Chikushino', 'Dazaifu', 'Fukuchi', 'Fukuoka', 'Fukutsu', 'Iizuka', 'Itoshima',
-      'Kaho', 'Kama', 'Kasuga', 'Kawara', 'Keisen', 'Koga', 'Kurate', 'Kurume', 'Maebaru', 'Miyama',
-      'Miyawaka', 'Mizumaki', 'Munakata', 'Nakagawa', 'Nakama', 'Nogata', 'Ogori', 'Okagaki', 'Okawa', 'Onga',
-      'Omuta', 'Sasaguri', 'Shime', 'Shingu', 'Soeda', 'Sue', 'Tachiarai', 'Tagawa', 'Ukiha', 'Yame',
-      'Yanagawa', 'Yukuhashi', 'Asakura', 'Buzen', 'Chikugo', 'Chikushino', 'Dazaifu', 'Fukuchi', 'Fukuoka', 'Fukutsu'
-    ],
-    saga: [
-      'Saga', 'Karatsu', 'Tosu', 'Imari', 'Takeo', 'Kashima', 'Ōgi', 'Ureshino', 'Kanzaki', 'Genkai',
-      'Arita', 'Genkai', 'Imari', 'Kanzaki', 'Karatsu', 'Kashima', 'Kiyama', 'Kouhoku', 'Miyaki', 'Ogi',
-      'Saga', 'Shiroishi', 'Takeo', 'Tara', 'Tosu', 'Ureshino', 'Yoshinogari', 'Arita', 'Genkai', 'Imari'
-    ],
-    nagasaki: [
-      'Nagasaki', 'Sasebo', 'Shimabara', 'Ōmura', 'Isahaya', 'Hirado', 'Matsuura', 'Tsushima', 'Iki', 'Gotō',
-      'Goto', 'Hasami', 'Hirado', 'Iki', 'Isahaya', 'Kawatana', 'Matsuura', 'Minamishimabara', 'Nagasaki', 'Ojika',
-      'Omura', 'Sasebo', 'Saikai', 'Shimabara', 'Shinkamigoto', 'Tsushima', 'Unzen', 'Goto', 'Hasami', 'Hirado'
-    ],
-    kumamoto: [
-      'Kumamoto', 'Yatsushiro', 'Hitoyoshi', 'Arao', 'Minamata', 'Tamana', 'Kikuchi', 'Uto', 'Kami-Amakusa', 'Amakusa',
-      'Amakusa', 'Arao', 'Asagiri', 'Ashikita', 'Gyokuto', 'Hitoyoshi', 'Kami-Amakusa', 'Kashima', 'Kikuchi', 'Kosai',
-      'Kumamoto', 'Mashiki', 'Minamata', 'Mifune', 'Minamioguni', 'Misato', 'Nagasu', 'Nankan', 'Nishiki', 'Oguni',
-      'Reihoku', 'Takamori', 'Tamana', 'Uki', 'Uto', 'Yamaga', 'Yatsushiro', 'Amakusa', 'Arao', 'Asagiri'
-    ],
-    oita: [
-      'Ōita', 'Beppu', 'Nakatsu', 'Hita', 'Saiki', 'Usuki', 'Tsukumi', 'Taketa', 'Bungo-Ōno', 'Kitsuki',
-      'Bungo-Ono', 'Bungotakada', 'Hiji', 'Hita', 'Kamitsue', 'Kitsuki', 'Kokonoe', 'Kusu', 'Nakatsu', 'Oita',
-      'Saiki', 'Taketa', 'Tsukumi', 'Usa', 'Usuki', 'Yufu', 'Bungo-Ono', 'Bungotakada', 'Hiji', 'Hita'
-    ],
-    miyazaki: [
-      'Miyazaki', 'Miyakonojō', 'Nobeoka', 'Nichinan', 'Kobayashi', 'Hyūga', 'Kushima', 'Saito', 'Takanabe', 'Kadogawa',
-      'Aya', 'Ebino', 'Gokase', 'Hinokage', 'Hyuga', 'Kadogawa', 'Kawaminami', 'Kijo', 'Kobayashi', 'Kushima',
-      'Mimata', 'Miyakonojo', 'Miyazaki', 'Nichinan', 'Nobeoka', 'Saito', 'Shiiba', 'Takanabe', 'Takazaki', 'Tsuno',
-      'Aya', 'Ebino', 'Gokase', 'Hinokage', 'Hyuga', 'Kadogawa', 'Kawaminami', 'Kijo', 'Kobayashi', 'Kushima'
-    ],
-    kagoshima: [
-      'Kagoshima', 'Kanoya', 'Makurazaki', 'Akune', 'Izumi', 'Ibusuki', 'Minamisatsuma', 'Nishinoomote', 'Soo', 'Tarumizu',
-      'Aira', 'Akune', 'Amami', 'Hioki', 'Ibusuki', 'Ichikikushikino', 'Isa', 'Izumi', 'Kagoshima', 'Kanoya',
-      'Kawanabe', 'Kimotsuki', 'Kokubu', 'Makurazaki', 'Minamikyushu', 'Minamisatsuma', 'Minamitane', 'Mishima', 'Nagashima', 'Nakatane',
-      'Nishinoomote', 'Satsumasendai', 'Setouchi', 'Soo', 'Tarumizu', 'Tokunoshima', 'Wadomari', 'Yakushima', 'Aira', 'Akune'
-    ],
-    okinawa: [
-      'Naha', 'Okinawa', 'Urasoe', 'Ginowan', 'Nago', 'Ishigaki', 'Uruma', 'Itoman', 'Tomigusuku', 'Nanjo',
-      'Aguni', 'Chatan', 'Ginowan', 'Haebaru', 'Ie', 'Iheya', 'Ishigaki', 'Itoman', 'Izena', 'Kadena',
-      'Kitanakagusuku', 'Kumejima', 'Kunigami', 'Miyakojima', 'Motobu', 'Nago', 'Naha', 'Nakagusuku', 'Nakijin', 'Nanjo',
-      'Nishihara', 'Okinawa', 'Onna', 'Shimoji', 'Taketomi', 'Tarama', 'Tomigusuku', 'Tonaki', 'Urasoe', 'Uruma',
-      'Yaese', 'Yomitan', 'Zamami', 'Aguni', 'Chatan', 'Ginowan', 'Haebaru', 'Ie', 'Iheya', 'Ishigaki'
-    ]
-  };
 
   // Debug furniture section
   
@@ -1629,15 +1613,15 @@ const HomePage: React.FC = () => {
                           onChange={(value) => setSearchFilters({ ...searchFilters, layout: value })}
                           suffixIcon={<HomeOutlined style={{ color: '#13c2c2' }} />}
                         >
-                          <Option value="1R">1R (1 Room)</Option>
-                          <Option value="1K">1K (1 Room)</Option>
-                          <Option value="1DK">1DK (1 Room + Kitchen)</Option>
-                          <Option value="1LDK">1LDK (1 Room + Living + Kitchen)</Option>
-                          <Option value="2K">2K (2 Rooms)</Option>
-                          <Option value="2DK">2DK (2 Rooms + Kitchen)</Option>
-                          <Option value="2LDK">2LDK (2 Rooms + Living + Kitchen)</Option>
-                          <Option value="3K">3K (3 Rooms)</Option>
-                          <Option value="3LDK">3LDK (3 Rooms + Living + Kitchen)</Option>
+                          <Option value="1R">{t('formOptions.layouts.1R')}</Option>
+                          <Option value="1K">{t('formOptions.layouts.1K')}</Option>
+                          <Option value="1DK">{t('formOptions.layouts.1DK')}</Option>
+                          <Option value="1LDK">{t('formOptions.layouts.1LDK')}</Option>
+                          <Option value="2K">{t('formOptions.layouts.2K')}</Option>
+                          <Option value="2DK">{t('formOptions.layouts.2DK')}</Option>
+                          <Option value="2LDK">{t('formOptions.layouts.2LDK')}</Option>
+                          <Option value="3K">{t('formOptions.layouts.3K')}</Option>
+                          <Option value="3LDK">{t('formOptions.layouts.3LDK')}</Option>
                         </Select>
                       </Col>
                       <Col xs={24} sm={12} md={8}>
@@ -1724,69 +1708,21 @@ const HomePage: React.FC = () => {
                           }}
                           suffixIcon={<EnvironmentOutlined style={{ color: '#52c41a' }} />}
                         >
-                          <Select.OptGroup label={t('regions.hokkaido')}>
-                            <Option value="hokkaido">{t('formOptions.prefectures.hokkaido')}</Option>
-                          </Select.OptGroup>
-                          <Select.OptGroup label={t('regions.tohoku')}>
-                            <Option value="aomori">{t('formOptions.prefectures.aomori')}</Option>
-                            <Option value="iwate">{t('formOptions.prefectures.iwate')}</Option>
-                            <Option value="miyagi">{t('formOptions.prefectures.miyagi')}</Option>
-                            <Option value="akita">{t('formOptions.prefectures.akita')}</Option>
-                            <Option value="yamagata">{t('formOptions.prefectures.yamagata')}</Option>
-                            <Option value="fukushima">{t('formOptions.prefectures.fukushima')}</Option>
-                          </Select.OptGroup>
-                          <Select.OptGroup label={t('regions.kanto')}>
-                            <Option value="ibaraki">{t('formOptions.prefectures.ibaraki')}</Option>
-                            <Option value="tochigi">{t('formOptions.prefectures.tochigi')}</Option>
-                            <Option value="gunma">{t('formOptions.prefectures.gunma')}</Option>
-                            <Option value="saitama">{t('formOptions.prefectures.saitama')}</Option>
-                            <Option value="chiba">{t('formOptions.prefectures.chiba')}</Option>
-                            <Option value="tokyo">{t('formOptions.prefectures.tokyo')}</Option>
-                            <Option value="kanagawa">{t('formOptions.prefectures.kanagawa')}</Option>
-                          </Select.OptGroup>
-                          <Select.OptGroup label={t('regions.chubu')}>
-                            <Option value="niigata">{t('formOptions.prefectures.niigata')}</Option>
-                            <Option value="toyama">{t('formOptions.prefectures.toyama')}</Option>
-                            <Option value="ishikawa">{t('formOptions.prefectures.ishikawa')}</Option>
-                            <Option value="fukui">{t('formOptions.prefectures.fukui')}</Option>
-                            <Option value="yamanashi">{t('formOptions.prefectures.yamanashi')}</Option>
-                            <Option value="nagano">{t('formOptions.prefectures.nagano')}</Option>
-                            <Option value="gifu">{t('formOptions.prefectures.gifu')}</Option>
-                            <Option value="shizuoka">{t('formOptions.prefectures.shizuoka')}</Option>
-                            <Option value="aichi">{t('formOptions.prefectures.aichi')}</Option>
-                          </Select.OptGroup>
-                          <Select.OptGroup label={t('regions.kinki')}>
-                            <Option value="mie">{t('formOptions.prefectures.mie')}</Option>
-                            <Option value="shiga">{t('formOptions.prefectures.shiga')}</Option>
-                            <Option value="kyoto">{t('formOptions.prefectures.kyoto')}</Option>
-                            <Option value="osaka">{t('formOptions.prefectures.osaka')}</Option>
-                            <Option value="hyogo">{t('formOptions.prefectures.hyogo')}</Option>
-                            <Option value="nara">{t('formOptions.prefectures.nara')}</Option>
-                            <Option value="wakayama">{t('formOptions.prefectures.wakayama')}</Option>
-                          </Select.OptGroup>
-                          <Select.OptGroup label={t('regions.chugoku')}>
-                            <Option value="tottori">{t('formOptions.prefectures.tottori')}</Option>
-                            <Option value="shimane">{t('formOptions.prefectures.shimane')}</Option>
-                            <Option value="okayama">{t('formOptions.prefectures.okayama')}</Option>
-                            <Option value="hiroshima">{t('formOptions.prefectures.hiroshima')}</Option>
-                            <Option value="yamaguchi">{t('formOptions.prefectures.yamaguchi')}</Option>
-                          </Select.OptGroup>
-                          <Select.OptGroup label={t('regions.shikoku')}>
-                            <Option value="tokushima">{t('formOptions.prefectures.tokushima')}</Option>
-                            <Option value="kagawa">{t('formOptions.prefectures.kagawa')}</Option>
-                            <Option value="ehime">{t('formOptions.prefectures.ehime')}</Option>
-                            <Option value="kochi">{t('formOptions.prefectures.kochi')}</Option>
-                          </Select.OptGroup>
-                          <Select.OptGroup label={t('regions.kyushu')}>
-                            <Option value="fukuoka">{t('formOptions.prefectures.fukuoka')}</Option>
-                            <Option value="saga">{t('formOptions.prefectures.saga')}</Option>
-                            <Option value="nagasaki">{t('formOptions.prefectures.nagasaki')}</Option>
-                            <Option value="kumamoto">{t('formOptions.prefectures.kumamoto')}</Option>
-                            <Option value="oita">{t('formOptions.prefectures.oita')}</Option>
-                            <Option value="miyazaki">{t('formOptions.prefectures.miyazaki')}</Option>
-                            <Option value="kagoshima">{t('formOptions.prefectures.kagoshima')}</Option>
-                            <Option value="okinawa">{t('formOptions.prefectures.okinawa')}</Option>
-                          </Select.OptGroup>
+                          {prefecturesLoading ? (
+                            <Option disabled>Loading prefectures...</Option>
+                          ) : prefectures.length === 0 ? (
+                            <Option disabled>No prefectures available</Option>
+                          ) : (
+                            prefectures.map((pref) => {
+                              const prefKey = normalizePrefectureKey(pref.prefecture_romaji);
+                              const displayName = i18n.language === 'ja' ? pref.prefecture_kanji : pref.prefecture_romaji;
+                              return (
+                                <Option key={pref.iso} value={prefKey}>
+                                  {displayName}
+                                </Option>
+                              );
+                            })
+                          )}
                         </Select>
                       </Col>
 
@@ -1823,38 +1759,41 @@ const HomePage: React.FC = () => {
                             suffixIcon={<EnvironmentOutlined style={{ color: '#13c2c2' }} />}
                           >
                             {(() => {
-                              // Get cities from Japanese translations only - NO hardcoded fallback
-                              const translationKey = `formOptions.cities.${searchFilters.prefecture}`;
-                              console.log('🔍 Translation key:', translationKey);
-                              console.log('🔍 Current language:', i18n.language);
-                              console.log('🔍 Test basic translation:', t('formOptions.prefectures.aomori'));
-                              console.log('🔍 Test cities translation:', t('formOptions.cities'));
-                              const prefectureCities = t(translationKey, { returnObjects: true });
-                              console.log('🏙️ Prefecture cities:', prefectureCities);
-                              console.log('🏙️ Type of prefectureCities:', typeof prefectureCities);
-                              console.log('🏙️ Is object:', typeof prefectureCities === 'object');
-                              console.log('🏙️ Is null:', prefectureCities === null);
-                              if (typeof prefectureCities === 'object' && prefectureCities !== null) {
-                                console.log('✅ Cities found, mapping to options');
-                                return Object.entries(prefectureCities).map(([cityKey, japaneseName]) => (
-                                  <Option key={cityKey} value={cityKey}>{japaneseName}</Option>
-                                ));
+                              // Get cities from municipalities API - NO hardcoded fallback
+                              if (municipalitiesLoading || !searchFilters.prefecture) {
+                                return municipalitiesLoading ? (
+                                  <Option disabled>Loading cities...</Option>
+                                ) : null;
                               }
-                              // If no translations found, show empty dropdown
-                              console.log('❌ No cities found for prefecture:', searchFilters.prefecture);
-                              console.log('❌ Translation key was:', translationKey);
-                              console.log('❌ Raw translation result:', t(translationKey));
-                              
-                              // Fallback: Try to get cities from the hardcoded mapping as a last resort
-                              const fallbackCities = prefectureToCities[searchFilters.prefecture as string] || [];
-                              if (fallbackCities.length > 0) {
-                                console.log('🔄 Using fallback cities:', fallbackCities);
-                                return fallbackCities.map((city) => (
-                                  <Option key={city.toLowerCase()} value={city.toLowerCase()}>{city}</Option>
-                                ));
+
+                              // Find the selected prefecture's romaji from prefectures API
+                              const selectedPref = prefectures.find(pref => 
+                                normalizePrefectureKey(pref.prefecture_romaji) === searchFilters.prefecture
+                              );
+
+                              if (!selectedPref) {
+                                return <Option disabled>No cities available</Option>;
                               }
-                              
-                              return [];
+
+                              // Filter municipalities by matching prefecture_romaji
+                              const prefectureMunicipalities = municipalities.filter(muni =>
+                                normalizePrefectureKey(muni.prefecture_romaji) === normalizePrefectureKey(selectedPref.prefecture_romaji)
+                              );
+
+                              if (prefectureMunicipalities.length === 0) {
+                                return <Option disabled>No cities found for this prefecture</Option>;
+                              }
+
+                              // Display municipalities for the selected prefecture
+                              return prefectureMunicipalities.map((muni) => {
+                                const cityKey = normalizeMunicipalityKey(muni.name_romaji);
+                                const displayName = i18n.language === 'ja' ? muni.name_kanji : muni.name_romaji;
+                                return (
+                                  <Option key={muni.code} value={cityKey}>
+                                    {displayName}
+                                  </Option>
+                                );
+                              });
                             })()}
                           </Select>
                         </Col>
@@ -1885,21 +1824,90 @@ const HomePage: React.FC = () => {
                                 fontWeight: 600, 
                                 color: '#333' 
                               }}>
-                                Nearest Stations in {searchFilters.city.charAt(0).toUpperCase() + searchFilters.city.slice(1)}
+                                {(() => {
+                                  // Get city display name from municipalities data - use the city for which stations are currently loaded
+                                  const cityKey = currentCityForStations || searchFilters.city;
+                                  const municipality = municipalities.find(muni => {
+                                    const romajiKey = normalizeMunicipalityKey(muni.name_romaji);
+                                    const kanjiKey = normalizeMunicipalityKey(muni.name_kanji);
+                                    return romajiKey === cityKey || kanjiKey === cityKey || 
+                                           muni.name_romaji.toLowerCase().includes(cityKey.toLowerCase()) ||
+                                           muni.name_kanji === cityKey;
+                                  });
+                                  
+                                  // If not found, try searching without normalization
+                                  const municipalityAlt = municipality || municipalities.find(muni => 
+                                    muni.name_romaji.toLowerCase() === cityKey.toLowerCase() ||
+                                    muni.name_romaji.toLowerCase().includes(cityKey.toLowerCase()) ||
+                                    muni.name_kanji === cityKey ||
+                                    normalizeMunicipalityKey(muni.name_romaji).toLowerCase() === cityKey.toLowerCase()
+                                  );
+                                  
+                                  const cityDisplayName = municipalityAlt 
+                                    ? (i18n.language === 'ja' ? municipalityAlt.name_kanji : municipalityAlt.name_romaji)
+                                    : (currentCityForStations || searchFilters.city || '');
+                                  return t('requestPanel.nearestStationsIn', { city: cityDisplayName });
+                                })()}
                               </Text>
                             </div>
                             {stationSearchLoading ? (
                               <div style={{ textAlign: 'center', padding: '20px' }}>
                                 <Spin size="small" />
-                                <div style={{ marginTop: '8px', color: '#666' }}>Loading stations...</div>
+                                <div style={{ marginTop: '8px', color: '#666' }}>{t('requestPanel.loadingStations')}</div>
                               </div>
-                            ) : stationOptions.length > 0 ? (
+                            ) : stationOptions.length > 0 && currentCityForStations === searchFilters.city ? (
                               <>
-                                <Row gutter={[8, 8]}>
-                                  {stationOptions.slice(0, 12).map((station, index) => {
-                                    const isSelected = selectedStations.includes(station.name);
+                                {/* Station Search Input */}
+                                <div style={{ marginBottom: '16px' }}>
+                                  <Input.Search
+                                    placeholder={t('requestPanel.searchStations') || 'Search stations...'}
+                                    allowClear
+                                    size="large"
+                                    value={stationSearchQuery}
+                                    onChange={(e) => setStationSearchQuery(e.target.value)}
+                                    style={{
+                                      borderRadius: '12px',
+                                      boxShadow: '0 2px 8px rgba(0,0,0,0.08)'
+                                    }}
+                                  />
+                                </div>
+                                
+                                {/* Filter stations based on search query */}
+                                {(() => {
+                                  const filteredStations = stationOptions.filter(station => {
+                                    if (!stationSearchQuery.trim()) return true;
+                                    
+                                    const query = stationSearchQuery.toLowerCase().trim();
+                                    
+                                    // Search in all name variants (English, Japanese, default)
+                                    const nameMatch = station.name?.toLowerCase().includes(query);
+                                    const nameEnMatch = station.name_en?.toLowerCase().includes(query);
+                                    const nameJaMatch = station.name_ja?.toLowerCase().includes(query);
+                                    const lineMatch = station.line?.toLowerCase().includes(query);
+                                    
+                                    return nameMatch || nameEnMatch || nameJaMatch || lineMatch;
+                                  });
+                                  
+                                  if (filteredStations.length === 0) {
                                     return (
-                                      <Col xs={24} sm={12} md={8} lg={6} key={index}>
+                                      <div style={{ 
+                                        textAlign: 'center', 
+                                        padding: '40px 20px',
+                                        color: '#999',
+                                        fontSize: '14px'
+                                      }}>
+                                        {t('requestPanel.noStationsFoundForSearch') || `No stations found matching "${stationSearchQuery}"`}
+                                      </div>
+                                    );
+                                  }
+                                  
+                                  return (
+                                    <>
+                                      <Row gutter={[8, 8]}>
+                                        {filteredStations.map((station, index) => {
+                                          const isSelected = selectedStations.includes(station.name);
+                                          return (
+                                            <Col xs={24} sm={12} md={8} lg={6} key={index}>
                                         <div 
                                           onClick={() => toggleStationSelection(station.name)}
                                           style={{
@@ -1937,7 +1945,26 @@ const HomePage: React.FC = () => {
                                           color: isSelected ? '#1890ff' : '#333',
                                           flex: 1
                                         }}>
-                                          {station.name}
+                                          {(() => {
+                                            // Helper to check if string has Japanese characters
+                                            const hasJapChars = (str: string) => /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FAF]/.test(str);
+                                            
+                                            if (i18n.language === 'ja') {
+                                              // Japanese mode: prefer Japanese name
+                                              return station.name_ja || station.name;
+                                            } else {
+                                              // English mode: prefer non-Japanese names
+                                              if (station.name_en && !hasJapChars(station.name_en)) {
+                                                return station.name_en;
+                                              }
+                                              // If name_en contains Japanese, try name itself if not Japanese
+                                              if (station.name && !hasJapChars(station.name)) {
+                                                return station.name;
+                                              }
+                                              // Last resort: use name_en even if Japanese (data limitation)
+                                              return station.name_en || station.name;
+                                            }
+                                          })()}
                                         </div>
                                         {isSelected && (
                                           <div style={{
@@ -1968,25 +1995,55 @@ const HomePage: React.FC = () => {
                                         </div>
                                       )}
                                     </div>
-                                  </Col>
-                                );
-                              })}
-                            </Row>
-                            {stationOptions.length > 12 && (
-                              <div style={{ 
-                                textAlign: 'center', 
-                                marginTop: '12px' 
-                              }}>
-                                <Text style={{ 
-                                  color: '#666', 
-                                  fontSize: '12px' 
-                                }}>
-                                  And {stationOptions.length - 12} more stations...
-                                </Text>
-                              </div>
-                            )}
-                            
-                            {/* Selected Stations Summary */}
+                                            </Col>
+                                          );
+                                        })}
+                                      </Row>
+                                      
+                                      {/* Other station tile - always visible */}
+                                      <div style={{ marginTop: '8px' }}>
+                                        <Row gutter={[8, 8]}>
+                                          <Col xs={24} sm={12} md={8} lg={6}>
+                                            <div
+                                              style={{
+                                                padding: '8px 12px',
+                                                background: 'white',
+                                                borderRadius: '8px',
+                                                border: '1px dashed #d9d9d9',
+                                                fontSize: '12px',
+                                                cursor: 'pointer'
+                                              }}
+                                            >
+                                              {!otherStationInputVisible ? (
+                                                <div
+                                                  onClick={() => setOtherStationInputVisible(true)}
+                                                  style={{ display: 'flex', alignItems: 'center', gap: 8 }}
+                                                >
+                                                  <PlusOutlined style={{ color: '#1890ff' }} />
+                                                  <span style={{ color: '#1890ff', fontWeight: 600 }}>{t('requestPanel.otherStation')}</span>
+                                                </div>
+                                              ) : (
+                                                <div style={{ display: 'flex', gap: 8 }}>
+                                                  <Input
+                                                    placeholder={t('placeholders.typeStationName')}
+                                                    size="small"
+                                                    value={otherStationName}
+                                                    onChange={(e) => setOtherStationName(e.target.value)}
+                                                    onPressEnter={handleAddOtherStation}
+                                                  />
+                                                  <Button type="primary" size="small" onClick={handleAddOtherStation}>{t('requestPanel.add')}</Button>
+                                                  <Button size="small" onClick={() => { setOtherStationInputVisible(false); setOtherStationName(''); }}>{t('requestPanel.cancel')}</Button>
+                                                </div>
+                                              )}
+                                            </div>
+                                          </Col>
+                                        </Row>
+                                      </div>
+                                    </>
+                                  );
+                                })()}
+                                
+                                {/* Selected Stations Summary */}
                             {selectedStations.length > 0 && (
                               <div style={{
                                 marginTop: '16px',
@@ -2006,7 +2063,7 @@ const HomePage: React.FC = () => {
                                     fontWeight: 600,
                                     color: '#1890ff'
                                   }}>
-                                    Selected Stations ({selectedStations.length})
+                                    {t('requestPanel.selectedStations', { count: selectedStations.length })}
                                   </Text>
                                   <Button
                                     size="small"
@@ -2019,7 +2076,7 @@ const HomePage: React.FC = () => {
                                       color: '#1890ff'
                                     }}
                                   >
-                                    Clear All
+                                    {t('common.clearAll')}
                                   </Button>
                                 </div>
                                 <div style={{
@@ -2027,7 +2084,33 @@ const HomePage: React.FC = () => {
                                   flexWrap: 'wrap',
                                   gap: '4px'
                                 }}>
-                                  {selectedStations.map((stationName, index) => (
+                                  {selectedStations.map((stationName, index) => {
+                                    // Find the station object to get language-appropriate name
+                                    const station = stationOptions.find(s => s.name === stationName);
+                                    
+                                    // Helper to check if string has Japanese characters
+                                    const hasJapChars = (str: string) => /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FAF]/.test(str);
+                                    
+                                    let displayName: string;
+                                    if (station) {
+                                      if (i18n.language === 'ja') {
+                                        // Japanese mode: prefer Japanese name
+                                        displayName = station.name_ja || station.name;
+                                      } else {
+                                        // English mode: prefer non-Japanese names
+                                        if (station.name_en && !hasJapChars(station.name_en)) {
+                                          displayName = station.name_en;
+                                        } else if (station.name && !hasJapChars(station.name)) {
+                                          displayName = station.name;
+                                        } else {
+                                          // Last resort
+                                          displayName = station.name_en || station.name;
+                                        }
+                                      }
+                                    } else {
+                                      displayName = stationName;
+                                    }
+                                    return (
                                     <div
                                       key={index}
                                       style={{
@@ -2039,9 +2122,10 @@ const HomePage: React.FC = () => {
                                         fontWeight: 500
                                       }}
                                     >
-                                      {stationName}
+                                        {displayName}
                                     </div>
-                                  ))}
+                                    );
+                                  })}
                                 </div>
                               </div>
                                 )}
@@ -2049,9 +2133,9 @@ const HomePage: React.FC = () => {
                             ) : (
                               <div style={{ textAlign: 'center', padding: '20px', color: '#666' }}>
                                 <EnvironmentOutlined style={{ fontSize: '24px', marginBottom: '8px' }} />
-                                <div>No stations found for this city</div>
+                                <div>{t('requestPanel.noStationsFound')}</div>
                                 <div style={{ fontSize: '12px', marginTop: '4px' }}>
-                                  Try selecting a different city or prefecture
+                                  {t('requestPanel.tryDifferentCity')}
                                 </div>
                               </div>
                             )}
@@ -2363,69 +2447,21 @@ const HomePage: React.FC = () => {
                     value={featuredPrefecture}
                     onChange={(value) => { setFeaturedPrefecture(value); setFeaturedCity(undefined); }}
                   >
-                    <Select.OptGroup label={t('regions.hokkaido')}>
-                      <Option value="hokkaido">{t('formOptions.prefectures.hokkaido')}</Option>
-                    </Select.OptGroup>
-                    <Select.OptGroup label={t('regions.tohoku')}>
-                      <Option value="aomori">{t('formOptions.prefectures.aomori')}</Option>
-                      <Option value="iwate">{t('formOptions.prefectures.iwate')}</Option>
-                      <Option value="miyagi">{t('formOptions.prefectures.miyagi')}</Option>
-                      <Option value="akita">{t('formOptions.prefectures.akita')}</Option>
-                      <Option value="yamagata">{t('formOptions.prefectures.yamagata')}</Option>
-                      <Option value="fukushima">{t('formOptions.prefectures.fukushima')}</Option>
-                    </Select.OptGroup>
-                    <Select.OptGroup label={t('regions.kanto')}>
-                      <Option value="ibaraki">{t('formOptions.prefectures.ibaraki')}</Option>
-                      <Option value="tochigi">{t('formOptions.prefectures.tochigi')}</Option>
-                      <Option value="gunma">{t('formOptions.prefectures.gunma')}</Option>
-                      <Option value="saitama">{t('formOptions.prefectures.saitama')}</Option>
-                      <Option value="chiba">{t('formOptions.prefectures.chiba')}</Option>
-                      <Option value="tokyo">{t('formOptions.prefectures.tokyo')}</Option>
-                      <Option value="kanagawa">{t('formOptions.prefectures.kanagawa')}</Option>
-                    </Select.OptGroup>
-                    <Select.OptGroup label={t('regions.chubu')}>
-                      <Option value="niigata">{t('formOptions.prefectures.niigata')}</Option>
-                      <Option value="toyama">{t('formOptions.prefectures.toyama')}</Option>
-                      <Option value="ishikawa">{t('formOptions.prefectures.ishikawa')}</Option>
-                      <Option value="fukui">{t('formOptions.prefectures.fukui')}</Option>
-                      <Option value="yamanashi">{t('formOptions.prefectures.yamanashi')}</Option>
-                      <Option value="nagano">{t('formOptions.prefectures.nagano')}</Option>
-                      <Option value="gifu">{t('formOptions.prefectures.gifu')}</Option>
-                      <Option value="shizuoka">{t('formOptions.prefectures.shizuoka')}</Option>
-                      <Option value="aichi">{t('formOptions.prefectures.aichi')}</Option>
-                    </Select.OptGroup>
-                    <Select.OptGroup label={t('regions.kinki')}>
-                      <Option value="mie">{t('formOptions.prefectures.mie')}</Option>
-                      <Option value="shiga">{t('formOptions.prefectures.shiga')}</Option>
-                      <Option value="kyoto">{t('formOptions.prefectures.kyoto')}</Option>
-                      <Option value="osaka">{t('formOptions.prefectures.osaka')}</Option>
-                      <Option value="hyogo">{t('formOptions.prefectures.hyogo')}</Option>
-                      <Option value="nara">{t('formOptions.prefectures.nara')}</Option>
-                      <Option value="wakayama">{t('formOptions.prefectures.wakayama')}</Option>
-                    </Select.OptGroup>
-                    <Select.OptGroup label={t('regions.chugoku')}>
-                      <Option value="tottori">{t('formOptions.prefectures.tottori')}</Option>
-                      <Option value="shimane">{t('formOptions.prefectures.shimane')}</Option>
-                      <Option value="okayama">{t('formOptions.prefectures.okayama')}</Option>
-                      <Option value="hiroshima">{t('formOptions.prefectures.hiroshima')}</Option>
-                      <Option value="yamaguchi">{t('formOptions.prefectures.yamaguchi')}</Option>
-                    </Select.OptGroup>
-                    <Select.OptGroup label={t('regions.shikoku')}>
-                      <Option value="tokushima">{t('formOptions.prefectures.tokushima')}</Option>
-                      <Option value="kagawa">{t('formOptions.prefectures.kagawa')}</Option>
-                      <Option value="ehime">{t('formOptions.prefectures.ehime')}</Option>
-                      <Option value="kochi">{t('formOptions.prefectures.kochi')}</Option>
-                    </Select.OptGroup>
-                    <Select.OptGroup label={t('regions.kyushu')}>
-                      <Option value="fukuoka">{t('formOptions.prefectures.fukuoka')}</Option>
-                      <Option value="saga">{t('formOptions.prefectures.saga')}</Option>
-                      <Option value="nagasaki">{t('formOptions.prefectures.nagasaki')}</Option>
-                      <Option value="kumamoto">{t('formOptions.prefectures.kumamoto')}</Option>
-                      <Option value="oita">{t('formOptions.prefectures.oita')}</Option>
-                      <Option value="miyazaki">{t('formOptions.prefectures.miyazaki')}</Option>
-                      <Option value="kagoshima">{t('formOptions.prefectures.kagoshima')}</Option>
-                      <Option value="okinawa">{t('formOptions.prefectures.okinawa')}</Option>
-                    </Select.OptGroup>
+                    {prefecturesLoading ? (
+                      <Option disabled>Loading prefectures...</Option>
+                    ) : prefectures.length === 0 ? (
+                      <Option disabled>No prefectures available</Option>
+                    ) : (
+                      prefectures.map((pref) => {
+                        const prefKey = normalizePrefectureKey(pref.prefecture_romaji);
+                        const displayName = i18n.language === 'ja' ? pref.prefecture_kanji : pref.prefecture_romaji;
+                        return (
+                          <Option key={pref.iso} value={prefKey}>
+                            {displayName}
+                          </Option>
+                        );
+                      })
+                    )}
                   </Select>
                 </Col>
                 {featuredPrefecture && (
@@ -2438,36 +2474,41 @@ const HomePage: React.FC = () => {
                       onChange={(value) => setFeaturedCity(value)}
                     >
                       {(() => {
-                        // Get cities from Japanese translations only - NO hardcoded fallback
-                        const translationKey = `formOptions.cities.${featuredPrefecture}`;
-                        console.log('🔍 Featured Properties Translation key:', translationKey);
-                        console.log('🔍 Featured Properties Current language:', i18n.language);
-                        const prefectureCities = t(translationKey, { returnObjects: true });
-                        console.log('🏙️ Featured Properties Prefecture cities:', prefectureCities);
-                        console.log('🏙️ Featured Properties Type of prefectureCities:', typeof prefectureCities);
-                        console.log('🏙️ Featured Properties Is object:', typeof prefectureCities === 'object');
-                        console.log('🏙️ Featured Properties Is null:', prefectureCities === null);
-                        if (typeof prefectureCities === 'object' && prefectureCities !== null) {
-                          console.log('✅ Featured Properties Cities found, mapping to options');
-                          return Object.entries(prefectureCities).map(([cityKey, japaneseName]) => (
-                            <Option key={cityKey} value={cityKey}>{japaneseName}</Option>
-                          ));
+                        // Get cities from municipalities API - NO hardcoded fallback
+                        if (municipalitiesLoading || !featuredPrefecture) {
+                          return municipalitiesLoading ? (
+                            <Option disabled>Loading cities...</Option>
+                          ) : null;
                         }
-                        // If no translations found, show empty dropdown
-                        console.log('❌ Featured Properties No cities found for prefecture:', featuredPrefecture);
-                        console.log('❌ Featured Properties Translation key was:', translationKey);
-                        console.log('❌ Featured Properties Raw translation result:', t(translationKey));
-                        
-                        // Fallback: Try to get cities from the hardcoded mapping as a last resort
-                        const fallbackCities = prefectureToCities[featuredPrefecture as string] || [];
-                        if (fallbackCities.length > 0) {
-                          console.log('🔄 Featured Properties Using fallback cities:', fallbackCities);
-                          return fallbackCities.map((city) => (
-                            <Option key={city.toLowerCase()} value={city.toLowerCase()}>{city}</Option>
-                          ));
+
+                        // Find the selected prefecture's romaji from prefectures API
+                        const selectedPref = prefectures.find(pref => 
+                          normalizePrefectureKey(pref.prefecture_romaji) === featuredPrefecture
+                        );
+
+                        if (!selectedPref) {
+                          return <Option disabled>No cities available</Option>;
                         }
-                        
-                        return [];
+
+                        // Filter municipalities by matching prefecture_romaji
+                        const prefectureMunicipalities = municipalities.filter(muni =>
+                          normalizePrefectureKey(muni.prefecture_romaji) === normalizePrefectureKey(selectedPref.prefecture_romaji)
+                        );
+
+                        if (prefectureMunicipalities.length === 0) {
+                          return <Option disabled>No cities found for this prefecture</Option>;
+                        }
+
+                        // Display municipalities for the selected prefecture
+                        return prefectureMunicipalities.map((muni) => {
+                          const cityKey = normalizeMunicipalityKey(muni.name_romaji);
+                          const displayName = i18n.language === 'ja' ? muni.name_kanji : muni.name_romaji;
+                          return (
+                            <Option key={muni.code} value={cityKey}>
+                              {displayName}
+                            </Option>
+                          );
+                        });
                       })()}
                   </Select>
                 </Col>

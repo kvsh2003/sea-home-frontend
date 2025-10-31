@@ -26,6 +26,12 @@
     "station": "最寄り駅",
     "stationPlaceholder": "最寄り駅の名前を入力してください",
     "stationNameExample": "例：東京駅",
+    "nearestStationsIn": "{{city}}の最寄り駅",
+    "otherStation": "その他の駅",
+    "loadingStations": "駅を読み込み中...",
+    "noStationsFound": "この都市の駅が見つかりませんでした",
+    "tryDifferentCity": "別の都市または都道府県を選択してみてください",
+    "selectedStations": "選択された駅（{{count}}）",
     "additionalNotes": "追加メモ（任意）",
     "countryCode": "国コード",
     "phoneNumber": "電話番号",
@@ -73,7 +79,11 @@
     "selectStation": "より良いマッチングのために最寄り駅を選択してください",
     "additionalNotesPlaceholder": "その他のご要望や希望事項...",
     "stationSearch": "駅を検索（都道府県、市区町村、駅を自動入力）",
-    "stationSearchSelect": "結果を選択して自動入力"
+    "stationSearchSelect": "結果を選択して自動入力",
+    "add": "追加",
+    "cancel": "キャンセル",
+    "searchStations": "駅名で検索...",
+    "noStationsFoundForSearch": "検索条件に一致する駅が見つかりませんでした"
   },
   "userDashboard": {
     "placeholders": {

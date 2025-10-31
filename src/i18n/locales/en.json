@@ -56,6 +56,12 @@
     "stationPlaceholder": "Type the name of your nearest station",
     "selectStationInCity": "Select station in {{city}}",
     "stationNameExample": "e.g., Tokyo Station",
+    "nearestStationsIn": "Nearest Stations in {{city}}",
+    "otherStation": "Other station",
+    "loadingStations": "Loading stations...",
+    "noStationsFound": "No stations found for this city",
+    "tryDifferentCity": "Try selecting a different city or prefecture",
+    "selectedStations": "Selected Stations ({{count}})",
     "additionalNotes": "Additional Notes (Optional)",
     "countryCode": "Country Code",
     "phoneNumber": "Phone Number",
@@ -75,7 +81,11 @@
     "requestSuccess": "Your property request has been sent to our team! We will contact you within 24 hours with matching properties.",
     "requestFailed": "Request failed. Please try again or contact support.",
     "fillAllFields": "Please fill in all required fields",
-    "selectStation": "Please select a nearest station for better property matching"
+    "selectStation": "Please select a nearest station for better property matching",
+    "add": "Add",
+    "cancel": "Cancel",
+    "searchStations": "Search stations by name...",
+    "noStationsFoundForSearch": "No stations found matching your search"
   },
   "formOptions": {
     "propertyTypes": {
