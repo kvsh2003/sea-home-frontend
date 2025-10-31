@@ -1720,6 +1720,55 @@
       "shareText": "SeaHome Netで日本での理想の住まいを見つけましょう"
     }
   },
+  "passwordReset": {
+    "title": "パスワードリセット",
+    "steps": {
+      "requestReset": "リセットリクエスト",
+      "enterToken": "トークン入力",
+      "newPassword": "新しいパスワード",
+      "complete": "完了"
+    },
+    "requestAlert": {
+      "title": "パスワードリセット",
+      "description": "メールアドレスを入力すると、リセットトークンが送信されます。"
+    },
+    "tokenSentAlert": {
+      "title": "トークン送信済み",
+      "description": "リセットトークンが{{email}}に送信されました。メールを確認して、以下のトークンを入力してください。"
+    },
+    "setPasswordAlert": {
+      "title": "新しいパスワードを設定",
+      "description": "新しいパスワードを以下に入力してください。"
+    },
+    "emailLabel": "メールアドレス",
+    "emailPlaceholder": "メールアドレスを入力",
+    "emailRequired": "メールアドレスを入力してください",
+    "validEmail": "有効なメールアドレスを入力してください",
+    "sendResetToken": "リセットトークンを送信",
+    "tokenLabel": "リセットトークン",
+    "tokenPlaceholder": "メールのトークンを入力",
+    "tokenRequired": "リセットトークンを入力してください",
+    "tokenMinLength": "トークンは10文字以上である必要があります",
+    "verifyToken": "トークンを確認",
+    "invalidToken": "有効なトークンを入力してください",
+    "newPasswordLabel": "新しいパスワード",
+    "newPasswordPlaceholder": "新しいパスワードを入力",
+    "newPasswordRequired": "新しいパスワードを入力してください",
+    "passwordMinLength": "パスワードは6文字以上である必要があります",
+    "confirmPasswordLabel": "パスワード確認",
+    "confirmPasswordPlaceholder": "新しいパスワードを確認",
+    "confirmPasswordRequired": "パスワードを確認してください",
+    "passwordsNotMatch": "パスワードが一致しません",
+    "resetPasswordButton": "パスワードをリセット",
+    "successTitle": "パスワードリセット成功！",
+    "successDescription": "パスワードが正常にリセットされました。新しいパスワードでログインできます。",
+    "tokenSentConsole": "リセットトークンが送信されました！トークンはコンソールで確認できます: {{token}}",
+    "tokenSentEmail": "リセットトークンがメールに送信されました！",
+    "passwordResetSuccess": "パスワードが正常にリセットされました！",
+    "invalidOrExpiredToken": "無効または期限切れのトークンです。新しいリセットトークンをリクエストしてください。",
+    "tokenVerificationFailed": "トークンの確認に失敗しました。もう一度お試しください。",
+    "requestNewToken": "新しいトークンをリクエスト"
+  },
   "testimonials": {
     "title": "お客様の声",
     "subtitle": "SeaHome Netをご利用いただいたお客様からの感想",
@@ -1894,6 +1943,8 @@
     "openInGoogleMaps": "Googleマップで開く",
     "viewOnGoogleMaps": "Googleマップで表示",
     "interactiveMap": "インタラクティブマップ",
+    "locationMap": "物件の場所",
+    "mapCoordinatesNotAvailable": "この物件の地図座標が利用できません。",
     "viewLargerMap": "大きな地図で表示",
     "clickToOpenInGoogleMaps": "クリックしてGoogleマップで開く",
     "loadingMap": "地図を読み込み中...",

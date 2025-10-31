@@ -2234,6 +2234,8 @@
     "openInGoogleMaps": "Open in Google Maps",
     "viewOnGoogleMaps": "View on Google Maps",
     "interactiveMap": "Interactive Map",
+    "locationMap": "Property Location",
+    "mapCoordinatesNotAvailable": "Map coordinates not available for this property.",
     "viewLargerMap": "View Larger Map",
     "clickToOpenInGoogleMaps": "Click to open in Google Maps",
     "loadingMap": "Loading Map...",
@@ -2662,7 +2664,10 @@
     "successDescription": "Your password has been successfully reset. You can now log in with your new password.",
     "tokenSentConsole": "Reset token sent! Check console for token: {{token}}",
     "tokenSentEmail": "Reset token sent to your email!",
-    "passwordResetSuccess": "Password reset successfully!"
+    "passwordResetSuccess": "Password reset successfully!",
+    "invalidOrExpiredToken": "Invalid or expired token. Please request a new reset token.",
+    "tokenVerificationFailed": "Failed to verify token. Please try again.",
+    "requestNewToken": "Request a new token"
   },
   "propertyCard": {
     "featured": "FEATURED",

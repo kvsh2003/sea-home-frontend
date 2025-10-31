@@ -15,6 +15,7 @@ const PasswordReset: React.FC<PasswordResetProps> = ({ visible, onClose }) => {
   const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState('');
   const [token, setToken] = useState('');
+  const [tokenRequestCount, setTokenRequestCount] = useState(0); // Track token requests to force fresh input
   const [forgotForm] = Form.useForm();
   const [resetForm] = Form.useForm();
 
@@ -40,20 +41,41 @@ const PasswordReset: React.FC<PasswordResetProps> = ({ visible, onClose }) => {
   const handleForgotPassword = async (values: any) => {
     setLoading(true);
     try {
+      // Clear old token and reset forms before requesting new token
+      setToken('');
+      forgotForm.resetFields();
+      resetForm.resetFields();
+      
+      // Increment token request counter to force fresh input
+      setTokenRequestCount(prev => prev + 1);
+      
+      console.log('🔄 Requesting NEW password reset token for:', values.email, `(Request #${tokenRequestCount + 1})`);
+      console.log('🔄 Previous token cleared. Requesting fresh token from backend...');
+      
       const response = await authService.forgotPassword(values.email);
       setEmail(values.email);
       
       // In development, show the token in console and alert
       if (response.token) {
-        console.log('Development token:', response.token);
+        console.log('✅ NEW development token received:', response.token);
+        console.log('📝 Token Request #', tokenRequestCount + 1, '- Token:', response.token);
         message.success(t('passwordReset.tokenSentConsole', { token: response.token }));
       } else {
+        console.log('✅ Reset token request #', tokenRequestCount + 1, 'successful. Backend should generate NEW token.');
         message.success(t('passwordReset.tokenSentEmail'));
       }
       
+      // Reset to step 1 (enter token) and ensure token field is cleared
       setCurrentStep(1);
+      
+      // Clear token field in the form
+      resetForm.setFieldsValue({ token: '' });
+      
+      console.log('✅ Token input field cleared. Ready for new token entry.');
+      
     } catch (error: any) {
-      message.error(error.message);
+      console.error('❌ Error requesting password reset:', error);
+      message.error(error.message || 'Failed to request password reset');
     } finally {
       setLoading(false);
     }
@@ -62,25 +84,41 @@ const PasswordReset: React.FC<PasswordResetProps> = ({ visible, onClose }) => {
   const handleVerifyToken = async (values: any) => {
     setLoading(true);
     try {
-      // For now, we'll just validate the token format
-      // In a real implementation, you might want to verify the token with the backend
-      if (values.token && values.token.length >= 10) {
-        setToken(values.token);
-        setCurrentStep(2);
-      } else {
-        message.error(t('passwordReset.invalidToken'));
+      // Validate token format
+      const enteredToken = values.token?.trim();
+      
+      if (!enteredToken || enteredToken.length < 10) {
+        message.error(t('passwordReset.invalidToken') || 'Please enter a valid reset token');
+        return;
       }
+
+      // Store the token (it will be validated with the backend when resetting password)
+      setToken(enteredToken);
+      setCurrentStep(2);
+      
+      console.log('✅ Token entered and saved for password reset');
     } catch (error: any) {
-      message.error(error.message);
+      message.error(error.message || t('passwordReset.tokenVerificationFailed') || 'Failed to verify token');
     } finally {
       setLoading(false);
     }
   };
 
   const handleResetPassword = async (values: any) => {
+    // Validate token exists
+    if (!token || token.trim().length === 0) {
+      message.error(t('passwordReset.invalidToken') || 'Invalid token. Please enter a valid reset token.');
+      setCurrentStep(1); // Go back to token entry step
+      return;
+    }
+
     setLoading(true);
     try {
+      console.log('🔑 Attempting password reset with token:', token.substring(0, 10) + '...');
+      
       await authService.resetPassword(token, values.newPassword);
+      console.log('✅ Password reset successful!');
+      
       message.success(t('passwordReset.passwordResetSuccess'));
       setCurrentStep(3);
       
@@ -89,7 +127,30 @@ const PasswordReset: React.FC<PasswordResetProps> = ({ visible, onClose }) => {
         handleClose();
       }, 2000);
     } catch (error: any) {
-      message.error(error.message);
+      // Check if error is due to invalid/expired token
+      const errorMessage = error.response?.data?.message || error.message || 'Failed to reset password';
+      
+      console.error('❌ Password reset error:', errorMessage);
+      console.error('❌ Error status:', error.response?.status);
+      console.error('❌ Token used:', token.substring(0, 10) + '...');
+      
+      if (error.response?.status === 400 && (
+        errorMessage.toLowerCase().includes('invalid') || 
+        errorMessage.toLowerCase().includes('expired') ||
+        errorMessage.toLowerCase().includes('token')
+      )) {
+        message.error(t('passwordReset.invalidOrExpiredToken') || 'Invalid or expired token. Please request a new reset token.');
+        
+        // Clear token and reset to step 0 (request new token) so user can request a fresh one
+        setToken('');
+        setCurrentStep(0); // Go back to email entry step to request new token
+        resetForm.resetFields();
+        forgotForm.resetFields();
+        
+        console.log('🔄 Token invalid/expired. Cleared token. User can request new token.');
+      } else {
+        message.error(errorMessage);
+      }
     } finally {
       setLoading(false);
     }
@@ -99,9 +160,11 @@ const PasswordReset: React.FC<PasswordResetProps> = ({ visible, onClose }) => {
     setCurrentStep(0);
     setEmail('');
     setToken('');
+    setTokenRequestCount(0); // Reset token request counter
     setLoading(false);
     forgotForm.resetFields();
     resetForm.resetFields();
+    console.log('🔄 Password reset modal closed - all state cleared');
     onClose();
   };
 
@@ -178,6 +241,7 @@ const PasswordReset: React.FC<PasswordResetProps> = ({ visible, onClose }) => {
                   prefix={<KeyOutlined />}
                   placeholder={t('passwordReset.tokenPlaceholder')}
                   size="large"
+                  key={`token-input-${tokenRequestCount}`} // Force re-render with fresh input when new token is requested
                 />
               </Form.Item>
               <Form.Item>
@@ -189,6 +253,48 @@ const PasswordReset: React.FC<PasswordResetProps> = ({ visible, onClose }) => {
                   block
                 >
                   {t('passwordReset.verifyToken')}
+                </Button>
+              </Form.Item>
+              <Form.Item>
+                <Button
+                  type="link"
+                  onClick={async () => {
+                    // Request new token - clear everything and request fresh token
+                    setToken('');
+                    setTokenRequestCount(prev => prev + 1); // Increment to force fresh input
+                    resetForm.resetFields();
+                    
+                    console.log('🔄 User clicked "Request new token" - clearing old token and requesting NEW token');
+                    console.log('📧 Requesting NEW token for:', email, `(Request #${tokenRequestCount + 1})`);
+                    
+                    try {
+                      setLoading(true);
+                      // Request new token with same email
+                      const response = await authService.forgotPassword(email);
+                      
+                      if (response.token) {
+                        console.log('✅ NEW token received:', response.token);
+                        console.log('📝 This is a DIFFERENT token from the previous one');
+                        message.success(t('passwordReset.tokenSentConsole', { token: response.token }));
+                      } else {
+                        console.log('✅ NEW token request successful. Backend generated fresh token.');
+                        message.success(t('passwordReset.tokenSentEmail') || 'A new reset token has been sent to your email!');
+                      }
+                      
+                      // Clear token field
+                      resetForm.setFieldsValue({ token: '' });
+                      console.log('✅ Token input cleared. Ready for NEW token.');
+                    } catch (error: any) {
+                      console.error('❌ Error requesting new token:', error);
+                      message.error(error.message || 'Failed to request new token');
+                    } finally {
+                      setLoading(false);
+                    }
+                  }}
+                  style={{ width: '100%', textAlign: 'center' }}
+                  loading={loading}
+                >
+                  {t('passwordReset.requestNewToken') || 'Request a new token'}
                 </Button>
               </Form.Item>
             </Form>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useParams, useNavigate } from 'react-router-dom';
 import { 
   Typography, 
   Row, 
@@ -60,7 +61,7 @@ import {
   ArrowLeftOutlined,
   ArrowRightOutlined
 } from '@ant-design/icons';
-import { useParams, useNavigate } from 'react-router-dom';
+// Using OpenStreetMap embed via iframe instead of react-leaflet to avoid compatibility issues
 import { useAuth } from '../contexts/AuthContext';
 import Footer from '../components/Footer';
 import PropertyCard from '../components/PropertyCard';
@@ -1066,6 +1067,97 @@ const PropertyDetailPage: React.FC = () => {
               </Row>
             </Card>
 
+            {/* Property Location Map */}
+            {apartment && ((apartment.latitude && apartment.longitude) || apartment.location) ? (
+              <Card 
+                title={
+                  <>
+                    <EnvironmentOutlined /> {t('propertyDetails.locationMap')}
+                  </>
+                } 
+                style={{ marginBottom: 24 }}
+              >
+                {(() => {
+                  // Validate coordinates - ensure they are valid numbers and within valid ranges
+                  const lat = typeof apartment.latitude === 'number' ? apartment.latitude : parseFloat(apartment.latitude as any);
+                  const lon = typeof apartment.longitude === 'number' ? apartment.longitude : parseFloat(apartment.longitude as any);
+                  const isValidLat = !isNaN(lat) && lat >= -90 && lat <= 90;
+                  const isValidLon = !isNaN(lon) && lon >= -180 && lon <= 180;
+                  
+                  return isValidLat && isValidLon ? (
+                  <div>
+                    {/* Display property address/location text */}
+                    <div style={{ 
+                      marginBottom: '12px', 
+                      padding: '12px',
+                      background: '#f5f5f5',
+                      borderRadius: '6px'
+                    }}>
+                      <Text strong style={{ display: 'block', marginBottom: '4px' }}>
+                        {t('propertyDetails.propertyAddress')}:
+                      </Text>
+                      <Text>
+                        {cleanAddress(apartment.propertyAddress || apartment.location || '')}
+                      </Text>
+                    </div>
+                    
+                    {/* OpenStreetMap iframe embed */}
+                    <div style={{ height: '400px', width: '100%', borderRadius: '8px', overflow: 'hidden', border: '1px solid #d9d9d9' }}>
+                      <iframe
+                        width="100%"
+                        height="100%"
+                        frameBorder="0"
+                        scrolling="no"
+                        marginHeight={0}
+                        marginWidth={0}
+                        src={`https://www.openstreetmap.org/export/embed.html?bbox=${lon - 0.01},${lat - 0.01},${lon + 0.01},${lat + 0.01}&layer=mapnik&marker=${lat},${lon}`}
+                        style={{ border: 'none' }}
+                        title={t('propertyDetails.locationMap') || 'Property Location Map'}
+                        allowFullScreen
+                        loading="lazy"
+                      />
+                    </div>
+                    
+                    {/* Link to view larger map */}
+                    <div style={{ 
+                      marginTop: '8px', 
+                      fontSize: '12px', 
+                      textAlign: 'center',
+                      color: '#666'
+                    }}>
+                      <a 
+                        href={`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=15/${lat}/${lon}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ color: '#1890ff' }}
+                      >
+                        {t('propertyDetails.viewLargerMap') || 'View larger map on OpenStreetMap'}
+                      </a>
+                    </div>
+                  </div>
+                  ) : (
+                  <div style={{ 
+                    padding: '40px', 
+                    textAlign: 'center', 
+                    color: '#999',
+                    background: '#f5f5f5',
+                    borderRadius: '8px'
+                  }}>
+                    <EnvironmentOutlined style={{ fontSize: '48px', marginBottom: '16px', color: '#d9d9d9' }} />
+                    <div>
+                      <Text type="secondary">
+                        {t('propertyDetails.mapCoordinatesNotAvailable')}
+                      </Text>
+                      <br />
+                      <Text type="secondary" style={{ fontSize: '12px', marginTop: '8px', display: 'block' }}>
+                        {apartment.location || apartment.propertyAddress || t('propertyDetails.addressNotAvailable') || 'Location: Not specified'}
+                      </Text>
+                    </div>
+                  </div>
+                  );
+                })()}
+              </Card>
+            ) : null}
 
           {/* Additional Information */}
           <Card title={<><CalendarOutlined /> Additional Information</>} style={{ marginBottom: 24 }}>
