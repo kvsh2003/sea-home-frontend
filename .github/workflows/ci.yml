@@ -44,11 +44,12 @@ jobs:
           GENERATE_SOURCEMAP: false
 
       - name: Upload build artifacts
+        if: matrix.node-version == '18.x'
         uses: actions/upload-artifact@v4
         with:
-          name: build-files-${{ matrix.node-version }}
+          name: build-files-18.x
           path: build/
-          retention-days: 7
+          retention-days: 1
 
   deploy:
     needs: build-and-test
