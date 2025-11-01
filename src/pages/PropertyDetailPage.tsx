@@ -1067,6 +1067,68 @@ const PropertyDetailPage: React.FC = () => {
               </Row>
             </Card>
 
+            {/* Nearby Stations Section */}
+            {apartment?.nearbyStations && apartment.nearbyStations.length > 0 && (
+              <Card 
+                title={
+                  <>
+                    <EnvironmentOutlined /> {t('nearbyStations')}
+                  </>
+                } 
+                style={{ marginBottom: 24 }}
+              >
+                <Row gutter={[16, 16]}>
+                  {apartment.nearbyStations.map((station, index) => (
+                    <Col xs={24} sm={12} md={8} key={index}>
+                      <Card 
+                        size="small" 
+                        style={{ 
+                          height: '100%',
+                          border: '1px solid #e8e8e8',
+                          borderRadius: '8px'
+                        }}
+                      >
+                        <Space direction="vertical" style={{ width: '100%' }} size="small">
+                          <div>
+                            <Text strong style={{ fontSize: '16px', display: 'block' }}>
+                              {station.name}
+                            </Text>
+                            {station.line && (
+                              <Text type="secondary" style={{ fontSize: '12px', display: 'block', marginTop: '4px' }}>
+                                {station.line}
+                              </Text>
+                            )}
+                          </div>
+                          <Space split={<Divider type="vertical" />}>
+                            {station.distanceKm !== undefined && (
+                              <Tooltip title={t('distance')}>
+                                <Space size={4}>
+                                  <EnvironmentOutlined style={{ color: '#1890ff' }} />
+                                  <Text type="secondary" style={{ fontSize: '12px' }}>
+                                    {station.distanceKm.toFixed(1)} {t('kilometers')}
+                                  </Text>
+                                </Space>
+                              </Tooltip>
+                            )}
+                            {station.walkingMinutes !== undefined && (
+                              <Tooltip title={t('walkingTime')}>
+                                <Space size={4}>
+                                  <ClockCircleOutlined style={{ color: '#52c41a' }} />
+                                  <Text type="secondary" style={{ fontSize: '12px' }}>
+                                    {station.walkingMinutes} {t('minutes')}
+                                  </Text>
+                                </Space>
+                              </Tooltip>
+                            )}
+                          </Space>
+                        </Space>
+                      </Card>
+                    </Col>
+                  ))}
+                </Row>
+              </Card>
+            )}
+
             {/* Property Location Map */}
             {apartment && ((apartment.latitude && apartment.longitude) || apartment.location) ? (
               <Card 
