@@ -108,6 +108,7 @@ interface PropertyInfo {
   amenities: string[];
   images: any[];
   contactEmail: string;
+  additionalDetails?: string;
   agentName: string;
   agentId: string;
   stations: StationInfo[];
@@ -391,14 +392,27 @@ const PropertyListingPage: React.FC = () => {
         return;
       }
       
-      // Get form data - ensure we have the property data
-      let propertyValues = propertyFormData;
-      if (!propertyValues) {
-        // If propertyFormData is not set, get it from the form
-        propertyValues = propertyForm.getFieldsValue();
-        // Store it for the review step
-        setPropertyFormData(propertyValues);
+      // Validate the form first using Ant Design's validation
+      try {
+        await propertyForm.validateFields();
+      } catch (validationError) {
+        console.error('❌ Form validation failed:', validationError);
+        message.error('Please fill out all required fields correctly');
+        setUploading(false);
+        return;
       }
+      
+      // Always get fresh form values - merge with existing propertyFormData to preserve stations/images
+      const formValues = propertyForm.getFieldsValue();
+      const propertyValues = {
+        ...propertyFormData,
+        ...formValues, // Fresh form values override stored values
+        stations: propertyFormData?.stations || stations,
+        images: propertyFormData?.images || imageFileList
+      };
+      
+      // Store updated values
+      setPropertyFormData(propertyValues);
       
       // Ensure propertyValues is not null
       if (!propertyValues) {
@@ -406,6 +420,35 @@ const PropertyListingPage: React.FC = () => {
         setUploading(false);
         return;
       }
+      
+      // Validate required fields - check both form values and stored values
+      const requiredFields = ['title', 'propertyType', 'rent', 'layout', 'bedrooms', 'area', 'address'];
+      const missingFields = requiredFields.filter(field => {
+        const value = propertyValues[field as keyof typeof propertyValues];
+        // Check if value is undefined, null, or empty string
+        return value === undefined || value === null || (typeof value === 'string' && value.trim() === '');
+      });
+      
+      if (missingFields.length > 0) {
+        console.error('❌ Missing required fields:', missingFields);
+        console.error('📋 Current form values:', formValues);
+        console.error('📋 Stored property data:', propertyFormData);
+        message.error(`Please fill out all required fields: ${missingFields.join(', ')}`);
+        setUploading(false);
+        return;
+      }
+      
+      // Log property values for debugging
+      console.log('📋 Property Values:', {
+        title: propertyValues.title,
+        description: propertyValues.description,
+        type: propertyValues.propertyType,
+        rent: propertyValues.rent,
+        layout: propertyValues.layout,
+        bedrooms: propertyValues.bedrooms,
+        area: propertyValues.area,
+        address: propertyValues.address
+      });
       
       // Extract coordinates from Google Maps URL if available, or use manual coordinates
       let coordinates: { latitude: number; longitude: number } | null = null;
@@ -435,9 +478,15 @@ const PropertyListingPage: React.FC = () => {
       }
 
       // Convert form data to API format
+      console.log('📝 Property Values before creating apartment:', {
+        additionalDetails: propertyValues.additionalDetails,
+        hasAdditionalDetails: !!propertyValues.additionalDetails,
+        additionalDetailsLength: propertyValues.additionalDetails?.length
+      });
+      
       const apartmentData: ApartmentData = {
          title: propertyValues.title,
-  description: propertyValues.description,
+  description: propertyValues.description || propertyValues.title || 'No description provided',
   type: propertyValues.propertyType,
   rent: propertyValues.rent,
   deposit: propertyValues.initialCost || 0,
@@ -466,6 +515,7 @@ const PropertyListingPage: React.FC = () => {
     distanceKm: s.distance || 0,
     walkingMinutes: s.walkingTime || 0
   })),
+  additionalDetails: propertyValues.additionalDetails?.trim() || '',
   roomNumbers: propertyValues.roomNumbers || [],
   amenities: propertyValues.amenities || [],
   visaType: propertyValues.visaType || [],
@@ -506,8 +556,14 @@ const PropertyListingPage: React.FC = () => {
       console.error('📊 Error details:', {
         status: error.response?.status,
         data: error.response?.data,
-        message: error.message
+        message: error.message,
+        errors: error.response?.data?.errors
       });
+      
+      // Log full error response for debugging
+      if (error.response?.data) {
+        console.error('📋 Full error response:', JSON.stringify(error.response.data, null, 2));
+      }
       
       // Handle specific authentication errors
       if (error.response?.status === 401) {
@@ -516,15 +572,39 @@ const PropertyListingPage: React.FC = () => {
         return;
       }
       
-      // Handle image upload errors
-      if (error.response?.status === 400 && error.response?.data?.message?.includes('images')) {
-        message.error(`Image upload error: ${error.response.data.message}`);
+      // Handle validation errors
+      if (error.response?.status === 400) {
+        const errorData = error.response?.data;
+        console.error('❌ Validation error details:', errorData);
+        
+        if (errorData?.errors && Array.isArray(errorData.errors) && errorData.errors.length > 0) {
+          const errorMessages = errorData.errors.map((e: string) => e).join(', ');
+          console.error('❌ Validation errors:', errorMessages);
+          message.error(`Validation errors: ${errorMessages}`);
+        } else if (errorData?.message?.includes('images')) {
+          message.error(`Image upload error: ${errorData.message}`);
+        } else if (errorData?.message) {
+          console.error('❌ Error message:', errorData.message);
+          message.error(`Validation error: ${errorData.message}`);
+        } else {
+          console.error('❌ Unknown validation error');
+          message.error('Please check your form data and try again. Check console for details.');
+        }
         return;
       }
       
       // Handle other specific errors
       if (error.response?.status === 403) {
         message.error('Access denied. You do not have permission to create property listings.');
+        return;
+      }
+      
+      // Handle 500 errors with more detail
+      if (error.response?.status === 500) {
+        const errorData = error.response?.data;
+        const errorMessage = errorData?.error || errorData?.message || error.message || 'Server error occurred. Please check the console for details.';
+        console.error('❌ Server error details:', errorData);
+        message.error(`Server error: ${errorMessage}`);
         return;
       }
       
@@ -1562,6 +1642,22 @@ const PropertyListingPage: React.FC = () => {
           label="Amenities"
         >
           <Checkbox.Group options={amenities} />
+        </Form.Item>
+
+        <Divider orientation="left">{t('additionalDetails') === 'additionalDetails' ? 'Additional Details' : t('additionalDetails')}</Divider>
+        
+        <Form.Item
+          name="additionalDetails"
+          label={t('additionalDetailsLabel') === 'additionalDetailsLabel' ? 'Additional Details (Optional)' : t('additionalDetailsLabel')}
+          tooltip={t('additionalDetailsTooltip') === 'additionalDetailsTooltip' ? 'Add any additional information about the property that doesn\'t fit into the above fields' : t('additionalDetailsTooltip')}
+        >
+          <TextArea
+            rows={6}
+            placeholder={t('additionalDetailsPlaceholder') === 'additionalDetailsPlaceholder' ? 'Enter any additional details about the property, such as special features, nearby attractions, building rules, etc.' : t('additionalDetailsPlaceholder')}
+            showCount
+            maxLength={2000}
+            size="large"
+          />
         </Form.Item>
 
         <Form.Item

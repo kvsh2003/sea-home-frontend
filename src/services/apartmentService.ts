@@ -40,6 +40,7 @@ export interface ApartmentData {
   contactEmail?: string;
   contactPhone?: string;
   googleMapsUrl?: string; // optional but backend supports it
+  additionalDetails?: string; // optional additional details about the property
 }
 
 
@@ -95,6 +96,7 @@ export interface Apartment {
   createdAt: string;
   updatedAt: string;
   nearbyStations?: NearbyStation[];
+  additionalDetails?: string;
 }
 
 class ApartmentService {
@@ -130,6 +132,9 @@ class ApartmentService {
     try {
       const formData = new FormData();
       
+      // Required fields that must always be included
+      const requiredFields = ['title', 'description', 'type', 'rent', 'layout', 'bedrooms', 'area', 'availableFrom', 'propertyAddress', 'location'];
+      
       // Add text fields
       Object.keys(apartmentData).forEach(key => {
         if (
@@ -141,9 +146,20 @@ class ApartmentService {
           key !== 'visaType' &&
           key !== 'amenities'
         ) {
-          formData.append(key, apartmentData[key as keyof ApartmentData] as string);
+          const value = apartmentData[key as keyof ApartmentData];
+          const isRequired = requiredFields.includes(key);
+          
+          // Always include required fields (even if empty), and include optional fields only if they have values
+          if (isRequired || (value !== undefined && value !== null && value !== '')) {
+            formData.append(key, String(value || ''));
+            console.log(`📝 FormData - ${key}:`, value || '(empty but required)');
+          }
         }
       });
+      
+      console.log('📝 FormData includes additionalDetails:', formData.has('additionalDetails'));
+      console.log('📝 FormData includes description:', formData.has('description'));
+      console.log('📝 FormData includes title:', formData.has('title'));
 
       // Add rentItems as JSON string
       formData.append('rentItems', JSON.stringify(apartmentData.rentItems || []));
@@ -182,9 +198,18 @@ class ApartmentService {
         },
       });
 
+      console.log('✅ Apartment created successfully:', response.data);
       return response.data;
-    } catch (error) {
-      console.error('Error creating apartment:', error);
+    } catch (error: any) {
+      console.error('❌ Error creating apartment:', error);
+      if (error.response) {
+        console.error('📋 Error response:', {
+          status: error.response.status,
+          data: error.response.data,
+          headers: error.response.headers
+        });
+        console.error('📋 Full error data:', JSON.stringify(error.response.data, null, 2));
+      }
       throw error;
     }
   }

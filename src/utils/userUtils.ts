@@ -91,3 +91,6 @@ export const canCreateProperties = (user: User | null): boolean => {
   return isAdmin(user) || isCompany(user);
 };
 
+
+
+

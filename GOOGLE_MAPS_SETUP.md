@@ -44,3 +44,6 @@ REACT_APP_GOOGLE_MAPS_API_KEY=AIzaSyB41DRUbKWJHPxaFjMAwdrzWzbVKartNGg
 2. Clear browser cache
 3. Test the maps functionality
 
+
+
+

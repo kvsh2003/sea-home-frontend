@@ -160,7 +160,7 @@ class NearbyStationsService {
       // First, try to get city-specific station data
       const citySpecificStations = this.getCitySpecificStations(cityName, prefecture);
       if (citySpecificStations.length > 0) {
-        console.log('✅ Found city-specific stations:', citySpecificStations.length);
+        console.log('✅ Found city-specific stations:', citySpecificStations.length, 'for', cityName, prefecture);
         return citySpecificStations;
       }
       
@@ -196,8 +196,93 @@ class NearbyStationsService {
   
   // Get city-specific station data
   private getCitySpecificStations(cityName: string, prefecture?: string): NearbyStation[] {
-    const cityKey = cityName.toLowerCase();
-    const prefectureKey = prefecture?.toLowerCase() || '';
+    // Normalize helpers to handle variants like "Sapporo City", "Sapporo-shi", Japanese, accents, spaces
+    const normalize = (value: string) =>
+      value
+        .toLowerCase()
+        .normalize('NFD')
+        // Remove combining diacritical marks without needing Unicode property escapes
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/市|都|道|府|県/g, '')
+        .replace(/[-_]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+    const cityKeyRaw = cityName || '';
+    const prefectureKeyRaw = prefecture || '';
+    let cityKey = normalize(cityKeyRaw);
+    let prefectureKey = normalize(prefectureKeyRaw);
+
+    // Alias maps for common variants
+    const cityAliases: { [k: string]: string } = {
+      'sapporo': 'sapporo',
+      'sapporo city': 'sapporo',
+      'sapporo shi': 'sapporo',
+      '札幌': 'sapporo',
+      '札幌市': 'sapporo',
+      'hakodate': 'hakodate',
+      'hakodate city': 'hakodate',
+      'hakodate shi': 'hakodate',
+      '函館': 'hakodate',
+      '函館市': 'hakodate',
+      'asahikawa': 'asahikawa',
+      'asahikawa city': 'asahikawa',
+      'asahikawa shi': 'asahikawa',
+      '旭川': 'asahikawa',
+      '旭川市': 'asahikawa',
+      'kushiro': 'kushiro',
+      'kushiro city': 'kushiro',
+      'kushiro shi': 'kushiro',
+      '釧路': 'kushiro',
+      '釧路市': 'kushiro',
+      'obihiro': 'obihiro',
+      'obihiro city': 'obihiro',
+      'obihiro shi': 'obihiro',
+      '帯広': 'obihiro',
+      '帯広市': 'obihiro',
+      'kitami': 'kitami',
+      'kitami city': 'kitami',
+      'kitami shi': 'kitami',
+      '北見': 'kitami',
+      '北見市': 'kitami',
+      'muroran': 'muroran',
+      'muroran city': 'muroran',
+      'muroran shi': 'muroran',
+      '室蘭': 'muroran',
+      '室蘭市': 'muroran',
+      'otaru': 'otaru',
+      'otaru city': 'otaru',
+      'otaru shi': 'otaru',
+      '小樽': 'otaru',
+      '小樽市': 'otaru',
+      'chitose': 'chitose',
+      'chitose city': 'chitose',
+      'chitose shi': 'chitose',
+      '千歳': 'chitose',
+      '千歳市': 'chitose',
+      'tomakomai': 'tomakomai',
+      'tomakomai city': 'tomakomai',
+      'tomakomai shi': 'tomakomai',
+      '苫小牧': 'tomakomai',
+      '苫小牧市': 'tomakomai',
+      'iwamizawa': 'iwamizawa',
+      'iwamizawa city': 'iwamizawa',
+      'iwamizawa shi': 'iwamizawa',
+      '岩見沢': 'iwamizawa',
+      '岩見沢市': 'iwamizawa',
+    };
+
+    const prefectureAliases: { [k: string]: string } = {
+      'hokkaido': 'hokkaido',
+      'hokkaidou': 'hokkaido',
+      'hokkaidō': 'hokkaido', // will be de-accented by normalize, but kept for clarity
+      '北海道': 'hokkaido',
+    };
+
+    if (cityAliases[cityKey]) cityKey = cityAliases[cityKey];
+    if (prefectureAliases[prefectureKey]) prefectureKey = prefectureAliases[prefectureKey];
+
+    console.log('🔎 Station lookup keys -> city:', cityKey, 'prefecture:', prefectureKey);
     
     // City-specific station data
     const cityStations: { [key: string]: NearbyStation[] } = {
@@ -380,6 +465,63 @@ class NearbyStationsService {
         { name: 'Shin-Osaka Station', line: 'JR Tokaido Shinkansen', distanceKm: 1.2, walkingMinutes: 15 },
         { name: 'Tennoji Station', line: 'JR Yamatoji Line', distanceKm: 0.9, walkingMinutes: 11 }
       ],
+      // Hokkaido - Sapporo Subway (requested full station list)
+      'sapporo': [
+        // Namboku Line (南北線)
+        { name: 'Asabu (N01)', line: 'Sapporo Subway Namboku Line', distanceKm: 0.5, walkingMinutes: 6 },
+        { name: 'Kita-Sanjūyo-Jō (N02)', line: 'Sapporo Subway Namboku Line', distanceKm: 0.6, walkingMinutes: 7 },
+        { name: 'Kita-Nijūyo-Jō (N03)', line: 'Sapporo Subway Namboku Line', distanceKm: 0.6, walkingMinutes: 7 },
+        { name: 'Kita-Jūhachi-Jō (N04)', line: 'Sapporo Subway Namboku Line', distanceKm: 0.7, walkingMinutes: 9 },
+        { name: 'Kita-Jūni-Jō (N05)', line: 'Sapporo Subway Namboku Line', distanceKm: 0.7, walkingMinutes: 9 },
+        { name: 'Sapporo (N06)', line: 'Sapporo Subway Namboku Line', distanceKm: 0.4, walkingMinutes: 5 },
+        { name: 'Ōdōri (N07)', line: 'Sapporo Subway Namboku Line', distanceKm: 0.4, walkingMinutes: 5 },
+        { name: 'Susukino (N08)', line: 'Sapporo Subway Namboku Line', distanceKm: 0.5, walkingMinutes: 6 },
+        { name: 'Nakajima-Kōen (N09)', line: 'Sapporo Subway Namboku Line', distanceKm: 0.6, walkingMinutes: 7 },
+        { name: 'Horohira-Bashi (N10)', line: 'Sapporo Subway Namboku Line', distanceKm: 0.7, walkingMinutes: 9 },
+        { name: 'Nakanoshima (N11)', line: 'Sapporo Subway Namboku Line', distanceKm: 0.8, walkingMinutes: 10 },
+        { name: 'Hiragishi (N12)', line: 'Sapporo Subway Namboku Line', distanceKm: 0.9, walkingMinutes: 11 },
+        { name: 'Minami-Hiragishi (N13)', line: 'Sapporo Subway Namboku Line', distanceKm: 1.0, walkingMinutes: 12 },
+        { name: 'Sumikawa (N14)', line: 'Sapporo Subway Namboku Line', distanceKm: 1.1, walkingMinutes: 13 },
+        { name: 'Jieitai-Mae (N15)', line: 'Sapporo Subway Namboku Line', distanceKm: 1.2, walkingMinutes: 15 },
+        { name: 'Makomanai (N16)', line: 'Sapporo Subway Namboku Line', distanceKm: 1.4, walkingMinutes: 17 },
+
+        // Tōzai Line (東西線)
+        { name: 'Miyanosawa (T01)', line: 'Sapporo Subway Tōzai Line', distanceKm: 0.5, walkingMinutes: 6 },
+        { name: 'Hassamu-Minami (T02)', line: 'Sapporo Subway Tōzai Line', distanceKm: 0.6, walkingMinutes: 7 },
+        { name: 'Kotoni (T03)', line: 'Sapporo Subway Tōzai Line', distanceKm: 0.6, walkingMinutes: 7 },
+        { name: 'Nijuyon-Ken (T04)', line: 'Sapporo Subway Tōzai Line', distanceKm: 0.7, walkingMinutes: 9 },
+        { name: 'Nishi-Nijuhatchome (T05)', line: 'Sapporo Subway Tōzai Line', distanceKm: 0.7, walkingMinutes: 9 },
+        { name: 'Maruyama-Koen (T06)', line: 'Sapporo Subway Tōzai Line', distanceKm: 0.8, walkingMinutes: 10 },
+        { name: 'Nishi-Juitchome (T07)', line: 'Sapporo Subway Tōzai Line', distanceKm: 0.8, walkingMinutes: 10 },
+        { name: 'Ōdōri (T08)', line: 'Sapporo Subway Tōzai Line', distanceKm: 0.4, walkingMinutes: 5 },
+        { name: 'Bus Center-Mae (T09)', line: 'Sapporo Subway Tōzai Line', distanceKm: 0.5, walkingMinutes: 6 },
+        { name: 'Kikusui (T10)', line: 'Sapporo Subway Tōzai Line', distanceKm: 0.6, walkingMinutes: 7 },
+        { name: 'Higashi-Sapporo (T11)', line: 'Sapporo Subway Tōzai Line', distanceKm: 0.7, walkingMinutes: 9 },
+        { name: 'Shiroishi (T12)', line: 'Sapporo Subway Tōzai Line', distanceKm: 0.8, walkingMinutes: 10 },
+        { name: 'Nango-Nanachome (T13)', line: 'Sapporo Subway Tōzai Line', distanceKm: 0.9, walkingMinutes: 11 },
+        { name: 'Nango-Jūsan-Chome (T14)', line: 'Sapporo Subway Tōzai Line', distanceKm: 1.0, walkingMinutes: 12 },
+        { name: 'Nango-Jūhatchome (T15)', line: 'Sapporo Subway Tōzai Line', distanceKm: 1.1, walkingMinutes: 13 },
+        { name: 'Hibarigaoka (T16)', line: 'Sapporo Subway Tōzai Line', distanceKm: 1.2, walkingMinutes: 15 },
+        { name: 'Ōyachi (T17)', line: 'Sapporo Subway Tōzai Line', distanceKm: 1.3, walkingMinutes: 16 },
+        { name: 'Shin-Sapporo (T18)', line: 'Sapporo Subway Tōzai Line', distanceKm: 1.4, walkingMinutes: 17 },
+        { name: 'Shin-Sapporo (T19)', line: 'Sapporo Subway Tōzai Line', distanceKm: 1.5, walkingMinutes: 18 },
+
+        // Tōhō Line (東豊線)
+        { name: 'Sakaemachi (H01)', line: 'Sapporo Subway Tōhō Line', distanceKm: 0.5, walkingMinutes: 6 },
+        { name: 'Shindō-Higashi', line: 'Sapporo Subway Tōhō Line', distanceKm: 0.6, walkingMinutes: 7 },
+        { name: 'Motomachi (H03)', line: 'Sapporo Subway Tōhō Line', distanceKm: 0.6, walkingMinutes: 7 },
+        { name: 'Kanjō-Dōri-Higashi', line: 'Sapporo Subway Tōhō Line', distanceKm: 0.7, walkingMinutes: 9 },
+        { name: 'Higashi-Kuyakusho-Mae', line: 'Sapporo Subway Tōhō Line', distanceKm: 0.7, walkingMinutes: 9 },
+        { name: 'Kita-Jūsan-Jō-Higashi', line: 'Sapporo Subway Tōhō Line', distanceKm: 0.8, walkingMinutes: 10 },
+        { name: 'Sapporo (H07)', line: 'Sapporo Subway Tōhō Line', distanceKm: 0.4, walkingMinutes: 5 },
+        { name: 'Ōdōri', line: 'Sapporo Subway Tōhō Line', distanceKm: 0.4, walkingMinutes: 5 },
+        { name: 'Hōsui-Susukino', line: 'Sapporo Subway Tōhō Line', distanceKm: 0.5, walkingMinutes: 6 },
+        { name: 'Gakuen-Mae', line: 'Sapporo Subway Tōhō Line', distanceKm: 0.6, walkingMinutes: 7 },
+        { name: 'Toyohira-Kōen', line: 'Sapporo Subway Tōhō Line', distanceKm: 0.7, walkingMinutes: 9 },
+        { name: 'Misono', line: 'Sapporo Subway Tōhō Line', distanceKm: 0.8, walkingMinutes: 10 },
+        { name: 'Tsukisamu-Chūō', line: 'Sapporo Subway Tōhō Line', distanceKm: 0.9, walkingMinutes: 11 },
+        { name: 'Fukuzumi', line: 'Sapporo Subway Tōhō Line', distanceKm: 1.0, walkingMinutes: 12 }
+      ],
       'namba': [
         { name: 'Namba Station', line: 'Osaka Metro Midosuji Line', distanceKm: 0.1, walkingMinutes: 1 },
         { name: 'Osaka Station', line: 'JR Tokaido Line', distanceKm: 0.8, walkingMinutes: 10 },
@@ -393,11 +535,96 @@ class NearbyStationsService {
         { name: 'Namba Station', line: 'Osaka Metro Midosuji Line', distanceKm: 1.0, walkingMinutes: 12 },
         { name: 'Shin-Osaka Station', line: 'JR Tokaido Shinkansen', distanceKm: 1.5, walkingMinutes: 18 },
         { name: 'Tennoji Station', line: 'JR Yamatoji Line', distanceKm: 1.2, walkingMinutes: 15 }
+      ],
+      // Hakodate (Hokkaido)
+      'hakodate': [
+        { name: 'Hakodate Station', line: 'JR Hakodate Main Line', distanceKm: 0.5, walkingMinutes: 6 },
+        { name: 'Goryōkaku Station', line: 'JR Hakodate Main Line', distanceKm: 2.8, walkingMinutes: 0 },
+        { name: 'Shin‑Hakodate‑Hokuto Station', line: 'Hokkaido Shinkansen', distanceKm: 18.0, walkingMinutes: 0 }
+      ],
+      // Asahikawa (Hokkaido)
+      'asahikawa': [
+        { name: 'Asahikawa Station (旭川駅)', line: 'JR Hakodate Main Line', distanceKm: 0.4, walkingMinutes: 5 },
+        { name: 'Asahikawa-Yojō Station (旭川四条駅)', line: 'JR Sōya Main Line', distanceKm: 1.6, walkingMinutes: 0 },
+        { name: 'Kaguraoka Station (神楽岡駅)', line: 'JR Furano Line', distanceKm: 2.8, walkingMinutes: 0 },
+        { name: 'Midorigaoka Station (緑が丘駅)', line: 'JR Furano Line', distanceKm: 3.5, walkingMinutes: 0 },
+        { name: 'Nishi-Goryō Station (西御料駅)', line: 'JR Furano Line', distanceKm: 4.2, walkingMinutes: 0 },
+        { name: 'Nishi-Mizuho Station (西瑞穂駅)', line: 'JR Furano Line', distanceKm: 5.0, walkingMinutes: 0 },
+        { name: 'Chiyogaoka Station (千代ヶ岡駅)', line: 'JR Furano Line', distanceKm: 6.8, walkingMinutes: 0 },
+        { name: 'Kita-Hinode Station (北日ノ出駅)', line: 'JR Sekihoku Main Line', distanceKm: 7.5, walkingMinutes: 0 },
+        { name: 'Minami-Nagayama Station (南永山駅)', line: 'JR Sekihoku Main Line', distanceKm: 3.9, walkingMinutes: 0 },
+        { name: 'Nagayama Station (永山駅)', line: 'JR Sekihoku Main Line', distanceKm: 6.0, walkingMinutes: 0 },
+        { name: 'Shin-Asahikawa Station (新旭川駅)', line: 'JR Sekihoku Main Line', distanceKm: 2.5, walkingMinutes: 0 },
+        { name: 'Kita-Asahikawa Station (北旭川駅)', line: 'JR Sōya Main Line', distanceKm: 8.5, walkingMinutes: 0 }
+      ],
+      // Kushiro (Hokkaido)
+      'kushiro': [
+        { name: 'Kushiro Station (釧路駅)', line: 'JR Nemuro Main Line', distanceKm: 0.5, walkingMinutes: 6 },
+        { name: 'Higashi‑Kushiro Station (東釧路駅)', line: 'JR Nemuro Main Line', distanceKm: 2.5, walkingMinutes: 0 },
+        { name: 'Shin‑Otanoshike Station (新大楽毛駅)', line: 'JR Nemuro Main Line', distanceKm: 10.5, walkingMinutes: 0 },
+        { name: 'Onbetsu Station (音別駅)', line: 'JR Nemuro Main Line', distanceKm: 28.0, walkingMinutes: 0 },
+        { name: 'Musa Station (武佐駅)', line: 'JR Nemuro Main Line', distanceKm: 5.0, walkingMinutes: 0 }
+      ],
+      // Obihiro (Hokkaido)
+      'obihiro': [
+        { name: 'Obihiro Station (帯広駅) [K31]', line: 'JR Nemuro Main Line', distanceKm: 0.5, walkingMinutes: 6 },
+        { name: 'Hakurindai Station (柏林台駅) [K30]', line: 'JR Nemuro Main Line', distanceKm: 2.4, walkingMinutes: 0 },
+        { name: 'Nishi‑Obihiro Station (西帯広駅) [K29]', line: 'JR Nemuro Main Line', distanceKm: 4.8, walkingMinutes: 0 }
+      ],
+      // Kitami (Hokkaido)
+      'kitami': [
+        { name: 'Kitami Station (A60)', line: 'JR Sekihoku Main Line', distanceKm: 0.5, walkingMinutes: 6 },
+        { name: 'Hakuyō Station', line: 'JR Sekihoku Main Line', distanceKm: 2.2, walkingMinutes: 0 },
+        { name: 'Itoshino Station (A62)', line: 'JR Sekihoku Main Line', distanceKm: 5.0, walkingMinutes: 0 },
+        { name: 'Hiushinai Station (A64)', line: 'JR Sekihoku Main Line', distanceKm: 9.5, walkingMinutes: 0 },
+        { name: 'Higashi-Ainonai Station (A58)', line: 'JR Sekihoku Main Line', distanceKm: 6.8, walkingMinutes: 0 },
+        { name: 'Nishi-Rubeshibe Station (A55)', line: 'JR Sekihoku Main Line', distanceKm: 18.0, walkingMinutes: 0 }
+      ],
+      // Muroran (Hokkaido)
+      'muroran': [
+        { name: 'Higashi-Muroran (東室蘭)', line: 'JR Muroran Main Line', distanceKm: 0.5, walkingMinutes: 6 },
+        { name: 'Wanishi (輪西)', line: 'JR Muroran Main Line', distanceKm: 2.2, walkingMinutes: 0 },
+        { name: 'Misaki (御崎)', line: 'JR Muroran Main Line', distanceKm: 3.4, walkingMinutes: 0 },
+        { name: 'Bokoi (母恋)', line: 'JR Muroran Main Line', distanceKm: 4.6, walkingMinutes: 0 },
+        { name: 'Muroran (室蘭)', line: 'JR Muroran Main Line', distanceKm: 5.6, walkingMinutes: 0 }
+      ],
+      // Otaru (Hokkaido)
+      'otaru': [
+        { name: 'Otaru Station (小樽駅)', line: 'JR Hakodate Main Line', distanceKm: 0.5, walkingMinutes: 6 },
+        { name: 'Otaru‑Chikkō Station (小樽築港駅)', line: 'JR Hakodate Main Line', distanceKm: 3.0, walkingMinutes: 0 },
+        { name: 'Asari Station (朝里駅)', line: 'JR Hakodate Main Line', distanceKm: 7.2, walkingMinutes: 0 },
+        { name: 'Zenibako Station (銭函駅)', line: 'JR Hakodate Main Line', distanceKm: 12.0, walkingMinutes: 0 },
+        { name: 'Minami‑Otaru Station (南小樽駅)', line: 'JR Hakodate Main Line', distanceKm: 1.6, walkingMinutes: 0 },
+        { name: 'Shioya Station (塩谷駅)', line: 'JR Hakodate Main Line', distanceKm: 6.0, walkingMinutes: 0 },
+        { name: 'Ranshima Station (蘭島駅)', line: 'JR Hakodate Main Line', distanceKm: 9.8, walkingMinutes: 0 }
+      ],
+      // Chitose (Hokkaido)
+      'chitose': [
+        { name: 'Chitose Station (千歳駅)', line: 'JR Chitose Line', distanceKm: 0.5, walkingMinutes: 6 },
+        { name: 'Minami‑Chitose Station (南千歳駅)', line: 'JR Chitose Line / Airport Branch', distanceKm: 3.0, walkingMinutes: 0 },
+        { name: 'Osatsu Station (長都駅)', line: 'JR Chitose Line', distanceKm: 5.0, walkingMinutes: 0 },
+        { name: 'New Chitose Airport Station (新千歳空港駅)', line: 'JR Chitose Line (Airport)', distanceKm: 8.0, walkingMinutes: 0 }
+      ],
+      // Tomakomai (Hokkaido)
+      'tomakomai': [
+        { name: 'Tomakomai Station (苫小牧駅)', line: 'JR Muroran Main Line', distanceKm: 0.5, walkingMinutes: 6 },
+        { name: 'Numanohata Station (沼ノ端駅)', line: 'JR Chitose Line', distanceKm: 7.5, walkingMinutes: 0 },
+        { name: 'Uenae Station (植苗駅)', line: 'JR Chitose Line', distanceKm: 14.0, walkingMinutes: 0 },
+        { name: 'Itoi Station (糸井駅)', line: 'JR Muroran Main Line', distanceKm: 3.7, walkingMinutes: 0 },
+        { name: 'Yūfutsu Station (勇払駅)', line: 'JR Hidaka Main Line (discontinued passenger service)', distanceKm: 10.5, walkingMinutes: 0 }
+      ],
+      // Iwamizawa (Hokkaido)
+      'iwamizawa': [
+        { name: 'Iwamizawa Station (岩見沢駅)', line: 'JR Hakodate Main Line / JR Muroran Main Line', distanceKm: 0.5, walkingMinutes: 6 },
+        { name: 'Kamihoromui Station (上幌向駅)', line: 'JR Hakodate Main Line', distanceKm: 6.0, walkingMinutes: 0 },
+        { name: 'Minenobu Station (峰延駅)', line: 'JR Hakodate Main Line', distanceKm: 11.0, walkingMinutes: 0 },
+        { name: 'Shibun Station (志文駅)', line: 'JR Muroran Main Line', distanceKm: 5.5, walkingMinutes: 0 }
       ]
     };
     
     // Try exact city match first
     if (cityStations[cityKey]) {
+      console.log('✅ Exact city match for stations:', cityKey, 'count:', cityStations[cityKey].length);
       return cityStations[cityKey];
     }
     
@@ -406,6 +633,7 @@ class NearbyStationsService {
       const prefectureStations: { [key: string]: NearbyStation[] } = {
         'tokyo': cityStations['tokyo'],
         'kanagawa': cityStations['yokohama'],
+          'hokkaido': cityStations['sapporo'],
         'saitama': cityStations['saitama'],
         'chiba': cityStations['chiba'],
         'osaka': cityStations['osaka'],
@@ -671,6 +899,7 @@ class NearbyStationsService {
       };
       
       if (prefectureStations[prefectureKey]) {
+        console.log('✅ Prefecture fallback match for stations:', prefectureKey, 'count:', prefectureStations[prefectureKey].length);
         return prefectureStations[prefectureKey];
       }
     }

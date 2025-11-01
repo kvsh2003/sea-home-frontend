@@ -279,6 +279,7 @@ const ApplicationFormPage: React.FC = () => {
   const [selectedApartment, setSelectedApartment] = useState<Apartment | null>(null);
   const [selectedInsuranceType, setSelectedInsuranceType] = useState<string>('');
   const [selectedIndustryCategory, setSelectedIndustryCategory] = useState<string>('');
+  const [currentRentDisplay, setCurrentRentDisplay] = useState<string>('');
 
   const [formData, setFormData] = useState<ApplicationFormData>({
     personalInfo: {
@@ -409,6 +410,27 @@ const ApplicationFormPage: React.FC = () => {
       }, 100);
     }
   }, [form, user]);
+
+  // Update rent display when form value changes
+  useEffect(() => {
+    const currentRent = form.getFieldValue('currentRent');
+    if (currentRent && currentRent > 0) {
+      setCurrentRentDisplay(currentRent.toLocaleString('en-US'));
+    } else {
+      setCurrentRentDisplay('');
+    }
+  }, [form.getFieldValue('currentRent')]);
+
+  // Listen for form field changes
+  const handleFormChange = (changedValues: any, allValues: any) => {
+    if (changedValues.currentRent !== undefined) {
+      if (changedValues.currentRent && changedValues.currentRent > 0) {
+        setCurrentRentDisplay(changedValues.currentRent.toLocaleString('en-US'));
+      } else {
+        setCurrentRentDisplay('');
+      }
+    }
+  };
 
 
 
@@ -793,13 +815,17 @@ const ApplicationFormPage: React.FC = () => {
       };
 
       // Submit application using BOTH the old service (for compatibility) AND new service
-      // Ensure token exists
+      // Ensure token exists and is valid
       const token = localStorage.getItem('seahome_token');
+      console.log('🔍 Token check:', { token: token ? `${token.substring(0, 20)}...` : 'null' });
       if (!token) {
         message.error('Please log in to submit the application.');
         setLoading(false);
         return;
       }
+
+      // Note: We'll handle token validation in the error handling below
+      // This approach is more efficient as it only validates when needed
       
       console.log('🔍 Submitting to /api/apartment-applications with payload:', applicationData);
       const result = await apartmentApplicationService.submitApplication(applicationData);
@@ -823,14 +849,21 @@ const ApplicationFormPage: React.FC = () => {
       console.error('❌ Error response:', error.response);
       console.error('❌ Error data:', error.response?.data);
       
-      if (error.response?.data?.message) {
+      if (error.response?.status === 401) {
+        console.log('❌ 401 Unauthorized - Token is invalid or expired');
+        console.log('🔄 Clearing auth data and redirecting to login...');
+        message.error('Your session has expired. Please log in again.');
+        // Clear auth data and redirect to login
+        localStorage.removeItem('seahome_token');
+        localStorage.removeItem('seahome_user');
+        console.log('🔄 Redirecting to login page...');
+        navigate('/login');
+      } else if (error.response?.data?.message) {
         message.error(error.response.data.message);
       } else if (error.response?.data?.errors) {
         message.error(`Validation errors: ${error.response.data.errors.join(', ')}`);
       } else if (error.response?.status === 500) {
         message.error('Server error occurred. Please try again later.');
-      } else if (error.response?.status === 401) {
-        message.error('Your session has expired. Please log in again.');
       } else if (error.response?.status === 400) {
         message.error('Please check your form data and try again.');
       } else {
@@ -1027,34 +1060,37 @@ const ApplicationFormPage: React.FC = () => {
                 placeholder="Enter current monthly rent (e.g., 80,000)" 
                 addonBefore="¥"
                 style={{ width: '100%' }}
+                value={currentRentDisplay}
                 onChange={(e) => {
-                  let value = e.target.value.replace(/[^\d]/g, ''); // Remove non-digits
+                  // Remove all non-digit characters
+                  const rawValue = e.target.value.replace(/[^\d]/g, '');
                   
-                  if (value) {
-                    // Format with commas as user types
-                    const formattedValue = parseInt(value).toLocaleString('en-US');
-                    e.target.value = formattedValue;
-                    
-                    // Update form value with raw number (without commas)
-                    form.setFieldsValue({ currentRent: parseInt(value) });
+                  if (rawValue) {
+                    const numericValue = parseInt(rawValue);
+                    // Update form with numeric value
+                    form.setFieldsValue({ currentRent: numericValue });
+                    // Update display with formatted value
+                    setCurrentRentDisplay(numericValue.toLocaleString('en-US'));
                   } else {
                     // Clear form value if empty
                     form.setFieldsValue({ currentRent: undefined });
+                    setCurrentRentDisplay('');
                   }
                 }}
                 onBlur={(e) => {
-                  const value = e.target.value.replace(/[^\d]/g, '');
-                  if (value) {
-                    // Ensure proper formatting when leaving field
-                    const formattedValue = parseInt(value).toLocaleString('en-US');
-                    e.target.value = formattedValue;
+                  // Ensure proper formatting when leaving field
+                  const rawValue = e.target.value.replace(/[^\d]/g, '');
+                  if (rawValue) {
+                    const numericValue = parseInt(rawValue);
+                    form.setFieldsValue({ currentRent: numericValue });
+                    setCurrentRentDisplay(numericValue.toLocaleString('en-US'));
                   }
                 }}
                 onFocus={(e) => {
                   // Show raw number when focusing for easier editing
-                  const value = e.target.value.replace(/[^\d]/g, '');
-                  if (value) {
-                    e.target.value = value;
+                  const rawValue = e.target.value.replace(/[^\d]/g, '');
+                  if (rawValue) {
+                    setCurrentRentDisplay(rawValue);
                   }
                 }}
               />
@@ -1749,6 +1785,7 @@ const ApplicationFormPage: React.FC = () => {
             <Form
               form={form}
               layout="vertical"
+              onValuesChange={handleFormChange}
               onFinish={currentStep === steps.length - 1 ? handleSubmit : handleNext}
             >
               {renderStepContent()}

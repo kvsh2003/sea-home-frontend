@@ -59,7 +59,8 @@ import {
   LinkOutlined,
   EditOutlined,
   ArrowLeftOutlined,
-  ArrowRightOutlined
+  ArrowRightOutlined,
+  FileTextOutlined
 } from '@ant-design/icons';
 // Using OpenStreetMap embed via iframe instead of react-leaflet to avoid compatibility issues
 import { useAuth } from '../contexts/AuthContext';
@@ -286,6 +287,11 @@ const PropertyDetailPage: React.FC = () => {
             latitude: apartmentData.latitude,
             longitude: apartmentData.longitude,
             location: apartmentData.location
+          });
+          console.log('📝 Additional Details:', {
+            exists: !!apartmentData.additionalDetails,
+            value: apartmentData.additionalDetails,
+            trimmed: apartmentData.additionalDetails?.trim()
           });
           
           // Validate that we have the required data
@@ -1065,6 +1071,42 @@ const PropertyDetailPage: React.FC = () => {
                   </div>
                 </Col>
               </Row>
+            </Card>
+
+            {/* Additional Details Section */}
+            <Card 
+              title={
+                <>
+                  <FileTextOutlined /> {t('additionalDetails') === 'additionalDetails' ? 'Additional Details' : t('additionalDetails')}
+                </>
+              } 
+              style={{ marginBottom: 24 }}
+            >
+              {(() => {
+                const hasDetails = apartment?.additionalDetails && apartment.additionalDetails.trim();
+                console.log('🔍 Rendering Additional Details:', {
+                  hasDetails,
+                  value: apartment?.additionalDetails,
+                  apartmentId: apartment?._id
+                });
+                
+                return hasDetails ? (
+                  <Paragraph style={{ 
+                    whiteSpace: 'pre-wrap', 
+                    wordBreak: 'break-word',
+                    fontSize: '15px',
+                    lineHeight: '1.8',
+                    color: '#333',
+                    marginBottom: 0
+                  }}>
+                    {apartment.additionalDetails}
+                  </Paragraph>
+                ) : (
+                  <Text type="secondary" style={{ fontSize: '14px', fontStyle: 'italic' }}>
+                    {t('noAdditionalDetails') === 'noAdditionalDetails' ? 'No additional details provided for this property.' : t('noAdditionalDetails')}
+                  </Text>
+                );
+              })()}
             </Card>
 
             {/* Nearby Stations Section */}
