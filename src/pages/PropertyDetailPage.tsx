@@ -88,7 +88,7 @@ const PropertyDetailPage: React.FC = () => {
   const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const [apartment, setApartment] = useState<Apartment | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -622,7 +622,15 @@ const PropertyDetailPage: React.FC = () => {
     // Set current rent items, initial cost items, nearby stations, images, and room numbers
     setEditableRentItems([...(apartment.rentItems || [])]);
     setEditableInitialCostItems([...(apartment.initialCostItems || [])]);
-    setEditableNearbyStations([...(apartment.nearbyStations || [])]);
+    
+    // Map nearby stations from backend format (distanceKm, walkingMinutes) to frontend format (distance, walkingTime)
+    const mappedStations = (apartment.nearbyStations || []).map((station: any) => ({
+      name: station.name || '',
+      line: station.line || '',
+      distance: station.distanceKm ?? station.distance ?? 0,
+      walkingTime: station.walkingMinutes ?? station.walkingTime ?? 0
+    }));
+    setEditableNearbyStations(mappedStations);
     setEditableImages([...(apartment.images || [])]);
     setRoomNumbersString(apartment.roomNumbers && apartment.roomNumbers.length > 0 ? apartment.roomNumbers.join(', ') : '');
     
@@ -661,6 +669,22 @@ const PropertyDetailPage: React.FC = () => {
         descriptionToUse = 'No description provided';
       }
       
+      // Convert nearby stations from frontend format (distance, walkingTime) to backend format (distanceKm, walkingMinutes)
+      // Filter out incomplete stations (missing required fields)
+      const formattedNearbyStations = editableNearbyStations
+        .filter((station: any) => 
+          station.name && 
+          station.name.trim() !== '' && 
+          (typeof station.distance === 'number' || typeof station.distanceKm === 'number') &&
+          (typeof station.walkingTime === 'number' || typeof station.walkingMinutes === 'number')
+        )
+        .map((station: any) => ({
+          name: station.name.trim(),
+          line: station.line || '',
+          distanceKm: typeof station.distanceKm === 'number' ? station.distanceKm : (station.distance ?? 0),
+          walkingMinutes: typeof station.walkingMinutes === 'number' ? station.walkingMinutes : (station.walkingTime ?? 0)
+        }));
+
       const updatedData: any = {
         ...values,
         // Preserve location from existing apartment (required field but removed from form)
@@ -674,9 +698,9 @@ const PropertyDetailPage: React.FC = () => {
         noGuarantor: values.noGuarantor === 'Yes' || values.noGuarantor === true,
         isFeatured: values.isFeatured === 'Yes' || values.isFeatured === true,
         amenities: editableAmenities,
-        rentItems: editableRentItems,
-        initialCostItems: editableInitialCostItems,
-        nearbyStations: editableNearbyStations,
+        rentItems: editableRentItems.filter((item: any) => item.information && typeof item.price === 'number'),
+        initialCostItems: editableInitialCostItems.filter((item: any) => item.information && typeof item.price === 'number'),
+        nearbyStations: formattedNearbyStations,
         images: editableImages,
         additionalDetails: values.additionalDetails || '',
         googleMapsUrl: values.googleMapsUrl || '',
@@ -736,10 +760,26 @@ const PropertyDetailPage: React.FC = () => {
         console.error('❌ Full error response:', JSON.stringify(error.response.data, null, 2));
       }
       
-      // Handle network errors
-      if (error.code === 'ERR_NETWORK' || error.message === 'Network Error') {
+      // Handle 401 Unauthorized (token expired or invalid)
+      if (error.response?.status === 401 || error.response?.data?.message?.toLowerCase().includes('token')) {
+        console.error('❌ 401 Unauthorized - Token is invalid or expired');
+        message.error('Your session has expired. Please log in again to continue.');
+        logout(); // Clear auth data
+        setTimeout(() => {
+          navigate('/login');
+        }, 2000);
+      } else if (error.code === 'ERR_NETWORK' || error.message === 'Network Error') {
+        // Handle network errors
         message.error('Cannot connect to the server. Please make sure the backend server is running on port 5000.');
         console.error('❌ Network Error: Backend server may not be running or not accessible');
+      } else if (error.response?.status === 400 && error.response?.data?.errors) {
+        // Handle validation errors with specific field messages
+        const validationErrors = error.response.data.errors;
+        const errorMessage = validationErrors.length > 0 
+          ? `Validation failed: ${validationErrors.join(', ')}`
+          : error.response?.data?.message || 'Validation failed';
+        message.error(errorMessage);
+        console.error('❌ Validation errors:', validationErrors);
       } else {
         const errorMessage = error.response?.data?.message || error.response?.data?.error || error.message || 'Failed to update property';
         message.error(`Update failed: ${errorMessage}`);

@@ -217,12 +217,26 @@ class ApartmentService {
   // Update apartment
   async updateApartment(id: string, apartmentData: Partial<ApartmentData>) {
     try {
+      const token = getAuthToken();
+      if (!token) {
+        const error: any = new Error('Authentication token not found. Please log in.');
+        error.response = { status: 401, data: { message: 'Invalid or expired token' } };
+        throw error;
+      }
+
       const response = await axios.put(`${API_BASE_URL}/apartments/${id}`, apartmentData, {
         headers: this.getAuthHeaders(),
       });
       return response.data;
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error updating apartment:', error);
+      
+      // Add more context for 401 errors
+      if (error.response?.status === 401) {
+        console.error('❌ 401 Unauthorized - Token may be invalid or expired');
+        console.error('❌ Token check:', getAuthToken() ? 'Token exists in storage' : 'No token in storage');
+      }
+      
       throw error;
     }
   }
