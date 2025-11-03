@@ -75,7 +75,7 @@ import { useAuth } from '../contexts/AuthContext';
 import Footer from '../components/Footer';
 import PropertyCard from '../components/PropertyCard';
 import { Property, PropertyType, ApartmentType } from '../types/Property';
-import apartmentService, { Apartment, Company } from '../services/apartmentService';
+import apartmentService, { Apartment, Company, NearbyStation } from '../services/apartmentService';
 import visitRequestService from '../services/visitRequestService';
 import favoritesService from '../services/favoritesService';
 import dayjs, { Dayjs } from 'dayjs';
@@ -304,7 +304,7 @@ const PropertyDetailPage: React.FC = () => {
           // Normalize nearbyStations data to ensure consistent format
           if (apartmentData.nearbyStations) {
             if (Array.isArray(apartmentData.nearbyStations) && apartmentData.nearbyStations.length > 0) {
-              const normalizedStations = apartmentData.nearbyStations
+              const normalizedStations: NearbyStation[] = apartmentData.nearbyStations
                 .map((station: any) => {
                   // Handle both object format and string format
                   let stationData = station;
@@ -317,8 +317,14 @@ const PropertyDetailPage: React.FC = () => {
                     }
                   }
                   
+                  const name = stationData?.name || stationData?.stationName || '';
+                  // Only return valid station object if name exists
+                  if (!name || name.trim() === '') {
+                    return null;
+                  }
+                  
                   return {
-                    name: stationData?.name || stationData?.stationName || '',
+                    name: name,
                     line: stationData?.line || stationData?.stationLine || '',
                     distanceKm: typeof stationData?.distanceKm === 'number' ? stationData.distanceKm : 
                                (typeof stationData?.distance === 'number' ? stationData.distance : 0),
@@ -326,7 +332,7 @@ const PropertyDetailPage: React.FC = () => {
                                     (typeof stationData?.walkingTime === 'number' ? stationData.walkingTime : 0)
                   };
                 })
-                .filter((station: any) => station !== null && station.name && station.name.trim() !== '');
+                .filter((station): station is NearbyStation => station !== null && station.name.trim() !== '');
               
               // Only update if we have valid stations
               if (normalizedStations.length > 0) {
