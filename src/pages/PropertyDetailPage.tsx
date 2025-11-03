@@ -317,9 +317,10 @@ const PropertyDetailPage: React.FC = () => {
                     }
                   }
                   
-                  const name = stationData?.name || stationData?.stationName || '';
+                  const name = stationData?.name || stationData?.stationName || stationData?.station || '';
                   // Only return valid station object if name exists
                   if (!name || name.trim() === '') {
+                    console.warn('⚠️ Filtering out station without name:', stationData);
                     return null;
                   }
                   
