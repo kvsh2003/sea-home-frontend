@@ -1332,17 +1332,18 @@ const PropertyDetailPage: React.FC = () => {
 
             {/* Nearby Stations Section */}
             {(() => {
-              const hasNearbyStations = apartment?.nearbyStations && Array.isArray(apartment.nearbyStations) && apartment.nearbyStations.length > 0;
+              const stations = apartment?.nearbyStations;
+              const hasNearbyStations = stations && Array.isArray(stations) && stations.length > 0;
               console.log('🚇 Checking nearbyStations rendering:', {
                 hasApartment: !!apartment,
-                hasNearbyStations: !!apartment?.nearbyStations,
-                isArray: Array.isArray(apartment?.nearbyStations),
-                length: apartment?.nearbyStations?.length || 0,
-                stations: apartment?.nearbyStations,
+                hasNearbyStations: !!stations,
+                isArray: Array.isArray(stations),
+                length: stations?.length || 0,
+                stations: stations,
                 willRender: hasNearbyStations
               });
               
-              return hasNearbyStations ? (
+              return hasNearbyStations && stations ? (
                 <Card 
                   title={
                     <>
@@ -1352,7 +1353,7 @@ const PropertyDetailPage: React.FC = () => {
                   style={{ marginBottom: 24 }}
                 >
                 <Row gutter={[16, 16]}>
-                  {apartment.nearbyStations.map((station, index) => (
+                  {stations.map((station, index) => (
                     <Col xs={24} sm={12} md={8} key={index}>
                       <Card 
                         size="small" 
