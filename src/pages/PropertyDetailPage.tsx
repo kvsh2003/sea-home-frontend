@@ -361,8 +361,20 @@ const PropertyDetailPage: React.FC = () => {
           console.log('🚇 Final Nearby Stations:', {
             exists: !!apartmentData.nearbyStations,
             length: apartmentData.nearbyStations?.length || 0,
-            willRender: !!(apartmentData.nearbyStations && apartmentData.nearbyStations.length > 0)
+            willRender: !!(apartmentData.nearbyStations && apartmentData.nearbyStations.length > 0),
+            fullData: JSON.stringify(apartmentData.nearbyStations, null, 2),
+            apartmentId: apartmentData._id
           });
+          
+          // Debug: Log if section won't render
+          if (!apartmentData.nearbyStations || apartmentData.nearbyStations.length === 0) {
+            console.warn('⚠️ nearbyStations section will NOT render because:', {
+              hasNearbyStations: !!apartmentData.nearbyStations,
+              length: apartmentData.nearbyStations?.length || 0,
+              apartmentId: apartmentData._id,
+              apartmentKeys: Object.keys(apartmentData).filter(k => k.toLowerCase().includes('station'))
+            });
+          }
           
           // Validate that we have the required data
           if (!apartmentData.title || !apartmentData.description) {
