@@ -293,6 +293,25 @@ const PropertyDetailPage: React.FC = () => {
             value: apartmentData.additionalDetails,
             trimmed: apartmentData.additionalDetails?.trim()
           });
+          console.log('🚇 Nearby Stations:', {
+            exists: !!apartmentData.nearbyStations,
+            length: apartmentData.nearbyStations?.length || 0,
+            data: apartmentData.nearbyStations
+          });
+          
+          // Normalize nearbyStations data to ensure consistent format
+          if (apartmentData.nearbyStations && Array.isArray(apartmentData.nearbyStations)) {
+            apartmentData.nearbyStations = apartmentData.nearbyStations.map((station: any) => ({
+              name: station.name || '',
+              line: station.line || '',
+              distanceKm: typeof station.distanceKm === 'number' ? station.distanceKm : 
+                         (typeof station.distance === 'number' ? station.distance : 0),
+              walkingMinutes: typeof station.walkingMinutes === 'number' ? station.walkingMinutes :
+                              (typeof station.walkingTime === 'number' ? station.walkingTime : 0)
+            })).filter((station: any) => station.name && station.name.trim() !== '');
+          }
+          
+          console.log('🚇 Normalized Nearby Stations:', apartmentData.nearbyStations);
           
           // Validate that we have the required data
           if (!apartmentData.title || !apartmentData.description) {
