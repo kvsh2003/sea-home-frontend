@@ -19,6 +19,9 @@ import {
   Form,
   Input,
   Select,
+  InputNumber,
+  DatePicker,
+  Upload,
   message,
   Descriptions,
   Progress,
@@ -60,7 +63,12 @@ import {
   EditOutlined,
   ArrowLeftOutlined,
   ArrowRightOutlined,
-  FileTextOutlined
+  FileTextOutlined,
+  PlusOutlined,
+  MinusCircleOutlined,
+  UploadOutlined,
+  DeleteOutlined,
+  PictureOutlined
 } from '@ant-design/icons';
 // Using OpenStreetMap embed via iframe instead of react-leaflet to avoid compatibility issues
 import { useAuth } from '../contexts/AuthContext';
@@ -70,6 +78,7 @@ import { Property, PropertyType, ApartmentType } from '../types/Property';
 import apartmentService, { Apartment, Company } from '../services/apartmentService';
 import visitRequestService from '../services/visitRequestService';
 import favoritesService from '../services/favoritesService';
+import dayjs, { Dayjs } from 'dayjs';
 
 const { Title, Text, Paragraph } = Typography;
 const { TextArea } = Input;
@@ -97,6 +106,11 @@ const PropertyDetailPage: React.FC = () => {
   const [isFavorited, setIsFavorited] = useState<boolean>(false);
   const [imageModalVisible, setImageModalVisible] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [editableRentItems, setEditableRentItems] = useState<Array<{ information: string; price: number }>>([]);
+  const [editableInitialCostItems, setEditableInitialCostItems] = useState<Array<{ information: string; price: number }>>([]);
+  const [editableNearbyStations, setEditableNearbyStations] = useState<Array<{ name: string; line?: string; distance?: number; walkingTime?: number }>>([]);
+  const [editableImages, setEditableImages] = useState<string[]>([]);
+  const [roomNumbersString, setRoomNumbersString] = useState<string>('');
 
   // Helper function to clean address by removing undefined values
   const cleanAddress = useCallback((address: string): string => {
@@ -540,85 +554,196 @@ const PropertyDetailPage: React.FC = () => {
   const canEditProperty = () => {
     if (!user || !apartment) return false;
     
-    // Admin can edit any property
-    if (user.role === 'admin') return true;
-    
-    // Company can edit their own properties
-    if (user.role === 'company') {
-      return apartment.company && 
-             (typeof apartment.company === 'object' ? 
-               apartment.company._id === user._id || apartment.company._id === user.id :
-               false);
-    }
-    
-    return false;
+    // Only admin can edit properties
+    return user.role === 'admin';
   };
 
   const handleEditProperty = () => {
     if (!apartment) return;
+    
+    // Parse visaType if it's a string (could be JSON string or comma-separated)
+    let visaTypeValue: string = '';
+    const rawVisaType = apartment.visaType;
+    
+    if (!rawVisaType) {
+      visaTypeValue = '';
+    } else if (typeof rawVisaType === 'string') {
+      try {
+        // Try parsing as JSON array first
+        const parsed = JSON.parse(rawVisaType);
+        if (Array.isArray(parsed)) {
+          visaTypeValue = parsed.join(', ');
+        } else {
+          visaTypeValue = rawVisaType.replace(/[\[\]"]/g, ''); // Remove brackets and quotes
+        }
+      } catch {
+        // If not JSON, use as is (might be comma-separated string)
+        visaTypeValue = rawVisaType.replace(/[\[\]"]/g, ''); // Remove brackets and quotes
+      }
+    } else if (Array.isArray(rawVisaType)) {
+      // Type assertion needed because TypeScript doesn't know it could be an array
+      const visaTypeArray = rawVisaType as string[];
+      visaTypeValue = visaTypeArray.join(', ');
+    } else {
+      visaTypeValue = String(rawVisaType);
+    }
     
     // Pre-fill the form with current values
     editForm.setFieldsValue({
       title: apartment.title,
       type: apartment.type,
       rent: apartment.rent,
-      deposit: apartment.deposit,
-      keyMoney: apartment.keyMoney,
-      maintenanceFee: apartment.maintenanceFee,
+      deposit: apartment.deposit || 0,
+      keyMoney: apartment.keyMoney || 0,
+      maintenanceFee: apartment.maintenanceFee || 0,
       area: apartment.area,
       layout: apartment.layout,
       bedrooms: apartment.bedrooms,
-      location: apartment.location,
       propertyAddress: apartment.propertyAddress,
-      furnished: apartment.furnished,
-      visaFriendly: apartment.visaFriendly,
-      petFriendly: apartment.petFriendly,
-      noGuarantor: apartment.noGuarantor,
-      isFeatured: apartment.isFeatured,
-      visaType: apartment.visaType,
-      contactEmail: apartment.contactEmail,
-      agentName: apartment.agentName
+      furnished: apartment.furnished ? 'Yes' : 'No',
+      visaFriendly: apartment.visaFriendly ? 'Yes' : 'No',
+      petFriendly: apartment.petFriendly ? 'Yes' : 'No',
+      noGuarantor: apartment.noGuarantor ? 'Yes' : 'No',
+      isFeatured: apartment.isFeatured ? 'Yes' : 'No',
+      visaType: visaTypeValue || '',
+      contactEmail: apartment.contactEmail || '',
+      agentName: apartment.agentName || '',
+      googleMapsUrl: apartment.googleMapsUrl || '',
+      additionalDetails: apartment.additionalDetails || '',
+      latitude: apartment.latitude || null,
+      longitude: apartment.longitude || null,
+      availableFrom: apartment.availableFrom ? dayjs(apartment.availableFrom) : null,
+      availableTo: apartment.availableTo ? dayjs(apartment.availableTo) : null
     });
-    
     
     // Set current amenities for editing
     setEditableAmenities([...(apartment.amenities || [])]);
+    
+    // Set current rent items, initial cost items, nearby stations, images, and room numbers
+    setEditableRentItems([...(apartment.rentItems || [])]);
+    setEditableInitialCostItems([...(apartment.initialCostItems || [])]);
+    setEditableNearbyStations([...(apartment.nearbyStations || [])]);
+    setEditableImages([...(apartment.images || [])]);
+    setRoomNumbersString(apartment.roomNumbers && apartment.roomNumbers.length > 0 ? apartment.roomNumbers.join(', ') : '');
     
     setEditModalVisible(true);
   };
 
   const handleEditSubmit = async (values: any) => {
-    if (!apartment) return;
+    if (!apartment || !id) return;
     
     try {
       setEditLoading(true);
       
-      const updatedApartment = {
-        ...apartment,
-        ...values
+      // Convert boolean string values from Select to actual booleans
+      // Ensure location is always present - use existing apartment location or propertyAddress as fallback
+      // Location is required by backend schema, so we must ensure it's always present
+      let locationToUse = '';
+      if (apartment.location && apartment.location.trim()) {
+        locationToUse = apartment.location.trim();
+      } else if (apartment.propertyAddress && apartment.propertyAddress.trim()) {
+        locationToUse = apartment.propertyAddress.trim();
+      } else if (values.propertyAddress && values.propertyAddress.trim()) {
+        locationToUse = values.propertyAddress.trim();
+      } else {
+        locationToUse = 'Location not specified';
+      }
+      
+      // Ensure description is always present (required by backend schema)
+      let descriptionToUse = '';
+      if (apartment.description && apartment.description.trim()) {
+        descriptionToUse = apartment.description.trim();
+      } else if (values.title && values.title.trim()) {
+        descriptionToUse = values.title.trim();
+      } else if (apartment.title && apartment.title.trim()) {
+        descriptionToUse = apartment.title.trim();
+      } else {
+        descriptionToUse = 'No description provided';
+      }
+      
+      const updatedData: any = {
+        ...values,
+        // Preserve location from existing apartment (required field but removed from form)
+        // Ensure location is always a non-empty string
+        location: locationToUse,
+        // Also preserve description if not provided
+        description: descriptionToUse,
+        furnished: values.furnished === 'Yes' || values.furnished === true,
+        visaFriendly: values.visaFriendly === 'Yes' || values.visaFriendly === true,
+        petFriendly: values.petFriendly === 'Yes' || values.petFriendly === true,
+        noGuarantor: values.noGuarantor === 'Yes' || values.noGuarantor === true,
+        isFeatured: values.isFeatured === 'Yes' || values.isFeatured === true,
+        amenities: editableAmenities,
+        rentItems: editableRentItems,
+        initialCostItems: editableInitialCostItems,
+        nearbyStations: editableNearbyStations,
+        images: editableImages,
+        additionalDetails: values.additionalDetails || '',
+        googleMapsUrl: values.googleMapsUrl || '',
+        latitude: values.latitude || null,
+        longitude: values.longitude || null,
+        availableFrom: values.availableFrom ? values.availableFrom.toISOString() : null,
+        availableTo: values.availableTo ? values.availableTo.toISOString() : null,
+        roomNumbers: roomNumbersString ? roomNumbersString.split(',').map(r => r.trim()).filter(Boolean) : []
       };
       
-      const response = await apartmentService.updateApartment(apartment._id, updatedApartment);
+      // Handle visaType - if it's a string, convert to array format expected by backend
+      if (updatedData.visaType && typeof updatedData.visaType === 'string') {
+        // Split by comma and clean up
+        updatedData.visaType = updatedData.visaType.split(',').map((v: string) => v.trim()).filter(Boolean);
+      }
+      
+      console.log('📝 Updating apartment with data:', updatedData);
+      console.log('📝 Apartment ID:', apartment._id);
+      
+      const response = await apartmentService.updateApartment(apartment._id, updatedData);
       
       if (response.success) {
         message.success('Property updated successfully!');
-        setApartment(response.data);
         
-        
-        // Update amenities if they were modified
-        if (JSON.stringify(editableAmenities) !== JSON.stringify(apartment.amenities)) {
-          setApartment(prev => prev ? { ...prev, amenities: [...editableAmenities] } : null);
-          message.success('Amenities updated!');
+        // Reload the property data to get fresh data from backend
+        const reloadResponse = await apartmentService.getApartmentById(id);
+        if (reloadResponse.success && reloadResponse.data) {
+          setApartment(reloadResponse.data as Apartment);
+        } else {
+          // Fallback to response data if reload fails
+          setApartment(response.data);
         }
         
         setEditModalVisible(false);
         editForm.resetFields();
+        setEditableAmenities([]);
+        setEditableRentItems([]);
+        setEditableInitialCostItems([]);
+        setEditableNearbyStations([]);
+        setEditableImages([]);
+        setRoomNumbersString('');
       } else {
+        console.error('❌ Update response error:', response);
         message.error(response.message || 'Failed to update property');
       }
     } catch (error: any) {
-      console.error('Error updating property:', error);
-      message.error(error.response?.data?.message || 'Failed to update property');
+      console.error('❌ Error updating property:', error);
+      console.error('❌ Error details:', {
+        status: error.response?.status,
+        statusText: error.response?.statusText,
+        data: error.response?.data,
+        message: error.message,
+        code: error.code
+      });
+      
+      if (error.response?.data) {
+        console.error('❌ Full error response:', JSON.stringify(error.response.data, null, 2));
+      }
+      
+      // Handle network errors
+      if (error.code === 'ERR_NETWORK' || error.message === 'Network Error') {
+        message.error('Cannot connect to the server. Please make sure the backend server is running on port 5000.');
+        console.error('❌ Network Error: Backend server may not be running or not accessible');
+      } else {
+        const errorMessage = error.response?.data?.message || error.response?.data?.error || error.message || 'Failed to update property';
+        message.error(`Update failed: ${errorMessage}`);
+      }
     } finally {
       setEditLoading(false);
     }
@@ -1814,7 +1939,9 @@ const PropertyDetailPage: React.FC = () => {
         open={editModalVisible}
         onCancel={() => setEditModalVisible(false)}
         footer={null}
-        width={800}
+        width={900}
+        style={{ maxHeight: '90vh', overflowY: 'auto' }}
+        bodyStyle={{ maxHeight: '85vh', overflowY: 'auto' }}
       >
         <Form
           form={editForm}
@@ -1917,15 +2044,6 @@ const PropertyDetailPage: React.FC = () => {
                 <Input type="number" placeholder="Enter property area" />
               </Form.Item>
             </Col>
-            <Col xs={24} sm={12}>
-              <Form.Item
-                name="location"
-                label="Location"
-                rules={[{ required: true, message: 'Please enter location' }]}
-              >
-                <Input placeholder="Enter property location" />
-              </Form.Item>
-            </Col>
           </Row>
 
           <Row gutter={16}>
@@ -1942,8 +2060,9 @@ const PropertyDetailPage: React.FC = () => {
               <Form.Item
                 name="visaType"
                 label="Visa Type"
+                tooltip="Enter visa types separated by commas (e.g., Student Visa, Working Visa)"
               >
-                <Input placeholder="Enter visa type requirements" />
+                <Input placeholder="e.g., Student Visa, Working Visa" />
               </Form.Item>
             </Col>
           </Row>
@@ -1975,11 +2094,10 @@ const PropertyDetailPage: React.FC = () => {
               <Form.Item
                 name="furnished"
                 label="Furnished"
-                valuePropName="checked"
               >
                 <Select placeholder="Select furnished status">
-                  <Option value={true}>Yes</Option>
-                  <Option value={false}>No</Option>
+                  <Option value="Yes">Yes</Option>
+                  <Option value="No">No</Option>
                 </Select>
               </Form.Item>
             </Col>
@@ -1987,11 +2105,10 @@ const PropertyDetailPage: React.FC = () => {
               <Form.Item
                 name="visaFriendly"
                 label="Visa Friendly"
-                valuePropName="checked"
               >
                 <Select placeholder="Select visa friendly status">
-                  <Option value={true}>Yes</Option>
-                  <Option value={false}>No</Option>
+                  <Option value="Yes">Yes</Option>
+                  <Option value="No">No</Option>
                 </Select>
               </Form.Item>
             </Col>
@@ -1999,11 +2116,10 @@ const PropertyDetailPage: React.FC = () => {
               <Form.Item
                 name="petFriendly"
                 label="Pet Friendly"
-                valuePropName="checked"
               >
                 <Select placeholder="Select pet friendly status">
-                  <Option value={true}>Yes</Option>
-                  <Option value={false}>No</Option>
+                  <Option value="Yes">Yes</Option>
+                  <Option value="No">No</Option>
                 </Select>
               </Form.Item>
             </Col>
@@ -2014,11 +2130,10 @@ const PropertyDetailPage: React.FC = () => {
               <Form.Item
                 name="noGuarantor"
                 label="No Guarantor Required"
-                valuePropName="checked"
               >
                 <Select placeholder="Select guarantor requirement">
-                  <Option value={true}>Yes</Option>
-                  <Option value={false}>No</Option>
+                  <Option value="Yes">Yes</Option>
+                  <Option value="No">No</Option>
                 </Select>
               </Form.Item>
             </Col>
@@ -2026,18 +2141,425 @@ const PropertyDetailPage: React.FC = () => {
               <Form.Item
                 name="isFeatured"
                 label="Featured Property"
-                valuePropName="checked"
               >
                 <Select placeholder="Select featured status">
-                  <Option value={true}>Yes</Option>
-                  <Option value={false}>No</Option>
+                  <Option value="Yes">Yes</Option>
+                  <Option value="No">No</Option>
                 </Select>
               </Form.Item>
             </Col>
           </Row>
 
+          <Row gutter={16}>
+            <Col xs={24} sm={12}>
+              <Form.Item
+                name="availableFrom"
+                label="Available From"
+              >
+                <DatePicker 
+                  placeholder="Select date" 
+                  style={{ width: '100%' }} 
+                />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={12}>
+              <Form.Item
+                name="availableTo"
+                label="Available To (Optional)"
+              >
+                <DatePicker 
+                  placeholder="Select date" 
+                  style={{ width: '100%' }} 
+                />
+              </Form.Item>
+            </Col>
+          </Row>
 
+          <Form.Item
+            name="googleMapsUrl"
+            label="Google Maps URL"
+            rules={[
+              { type: 'url', message: 'Please enter a valid URL' }
+            ]}
+          >
+            <Input placeholder="https://maps.google.com/..." />
+          </Form.Item>
 
+          <Row gutter={16}>
+            <Col xs={24} sm={12}>
+              <Form.Item
+                name="latitude"
+                label="Latitude"
+              >
+                <InputNumber 
+                  placeholder="Enter latitude" 
+                  style={{ width: '100%' }} 
+                  min={-90}
+                  max={90}
+                  step={0.000001}
+                />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={12}>
+              <Form.Item
+                name="longitude"
+                label="Longitude"
+              >
+                <InputNumber 
+                  placeholder="Enter longitude" 
+                  style={{ width: '100%' }} 
+                  min={-180}
+                  max={180}
+                  step={0.000001}
+                />
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Form.Item
+            label="Room Numbers (comma-separated)"
+          >
+            <Input
+              value={roomNumbersString}
+              onChange={(e) => setRoomNumbersString(e.target.value)}
+              placeholder="e.g., 101, 102, 103"
+            />
+          </Form.Item>
+
+          <Form.Item
+            name="additionalDetails"
+            label={t('additionalDetails') === 'additionalDetails' ? 'Additional Details' : t('additionalDetails')}
+          >
+            <TextArea 
+              rows={4} 
+              placeholder={t('additionalDetailsPlaceholder') || 'Enter any additional details about the property...'} 
+            />
+          </Form.Item>
+
+          {/* Images Section */}
+          <Divider orientation="left">
+            <PictureOutlined /> Images ({editableImages.length})
+          </Divider>
+          <div style={{ marginBottom: 16 }}>
+            {editableImages.length > 0 ? (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
+                {editableImages.map((imageUrl, index) => (
+                  <div key={index} style={{ position: 'relative', width: 120, height: 120 }}>
+                    <img
+                      src={imageUrl}
+                      alt={`Image ${index + 1}`}
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        objectFit: 'cover',
+                        borderRadius: 4,
+                        border: '1px solid #d9d9d9',
+                        cursor: 'pointer'
+                      }}
+                      onClick={() => window.open(imageUrl, '_blank')}
+                      onError={(e) => {
+                        e.currentTarget.src = 'https://via.placeholder.com/120?text=No+Image';
+                      }}
+                    />
+                    <Button
+                      type="text"
+                      danger
+                      icon={<DeleteOutlined />}
+                      size="small"
+                      style={{
+                        position: 'absolute',
+                        top: -8,
+                        right: -8,
+                        background: 'white',
+                        boxShadow: '0 2px 4px rgba(0,0,0,0.2)',
+                        zIndex: 1
+                      }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const newImages = editableImages.filter((_, i) => i !== index);
+                        setEditableImages(newImages);
+                      }}
+                    />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <Alert
+                message="No images"
+                description="Images cannot be edited here. Please use the property listing page to manage images."
+                type="info"
+                showIcon
+                style={{ marginBottom: 16 }}
+              />
+            )}
+          </div>
+
+          {/* Rent Items Section */}
+          <Divider orientation="left">Rent Items ({editableRentItems.length})</Divider>
+          <div style={{ marginBottom: 16 }}>
+            {editableRentItems.map((item, index) => (
+              <Card 
+                key={index} 
+                size="small" 
+                style={{ marginBottom: 12 }}
+                title={`Rent Item ${index + 1}`}
+                extra={
+                  <Button 
+                    type="text" 
+                    danger 
+                    size="small"
+                    icon={<MinusCircleOutlined />}
+                    onClick={() => {
+                      const newItems = editableRentItems.filter((_, i) => i !== index);
+                      setEditableRentItems(newItems);
+                    }}
+                  >
+                    Remove
+                  </Button>
+                }
+              >
+                <Row gutter={16}>
+                  <Col xs={24} md={16}>
+                    <Input
+                      placeholder="e.g., Electricity, Water, Internet"
+                      value={item.information}
+                      onChange={(e) => {
+                        const newItems = [...editableRentItems];
+                        newItems[index] = { ...newItems[index], information: e.target.value };
+                        setEditableRentItems(newItems);
+                      }}
+                    />
+                  </Col>
+                  <Col xs={24} md={8}>
+                    <InputNumber
+                      placeholder="¥0"
+                      style={{ width: '100%' }}
+                      value={item.price}
+                      onChange={(value) => {
+                        const newItems = [...editableRentItems];
+                        newItems[index] = { ...newItems[index], price: value || 0 };
+                        setEditableRentItems(newItems);
+                      }}
+                      formatter={value => `¥ ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                      parser={(value: string | undefined) => {
+                        if (!value) return 0;
+                        const cleaned = value.replace(/¥\s?|(,*)/g, '');
+                        return cleaned ? parseFloat(cleaned) || 0 : 0;
+                      }}
+                    />
+                  </Col>
+                </Row>
+              </Card>
+            ))}
+            {editableRentItems.length < 10 && (
+              <Button 
+                type="dashed" 
+                onClick={() => setEditableRentItems([...editableRentItems, { information: '', price: 0 }])} 
+                block 
+                icon={<PlusOutlined />}
+              >
+                Add Rent Item
+              </Button>
+            )}
+            {editableRentItems.length === 0 && (
+              <Alert
+                message="No rent items"
+                description="Click 'Add Rent Item' to add rent items like Electricity, Water, etc."
+                type="info"
+                showIcon
+                style={{ marginBottom: 16 }}
+              />
+            )}
+          </div>
+
+          {/* Initial Cost Items Section */}
+          <Divider orientation="left">Initial Cost Items ({editableInitialCostItems.length})</Divider>
+          <div style={{ marginBottom: 16 }}>
+            {editableInitialCostItems.map((item, index) => (
+              <Card 
+                key={index} 
+                size="small" 
+                style={{ marginBottom: 12 }}
+                title={`Initial Cost Item ${index + 1}`}
+                extra={
+                  <Button 
+                    type="text" 
+                    danger 
+                    size="small"
+                    icon={<MinusCircleOutlined />}
+                    onClick={() => {
+                      const newItems = editableInitialCostItems.filter((_, i) => i !== index);
+                      setEditableInitialCostItems(newItems);
+                    }}
+                  >
+                    Remove
+                  </Button>
+                }
+              >
+                <Row gutter={16}>
+                  <Col xs={24} md={16}>
+                    <Input
+                      placeholder="e.g., Deposit, Key Money, Agency Fee"
+                      value={item.information}
+                      onChange={(e) => {
+                        const newItems = [...editableInitialCostItems];
+                        newItems[index] = { ...newItems[index], information: e.target.value };
+                        setEditableInitialCostItems(newItems);
+                      }}
+                    />
+                  </Col>
+                  <Col xs={24} md={8}>
+                    <InputNumber
+                      placeholder="¥0"
+                      style={{ width: '100%' }}
+                      value={item.price}
+                      onChange={(value) => {
+                        const newItems = [...editableInitialCostItems];
+                        newItems[index] = { ...newItems[index], price: value || 0 };
+                        setEditableInitialCostItems(newItems);
+                      }}
+                      formatter={value => `¥ ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                      parser={(value: string | undefined) => {
+                        if (!value) return 0;
+                        const cleaned = value.replace(/¥\s?|(,*)/g, '');
+                        return cleaned ? parseFloat(cleaned) || 0 : 0;
+                      }}
+                    />
+                  </Col>
+                </Row>
+              </Card>
+            ))}
+            {editableInitialCostItems.length < 10 && (
+              <Button 
+                type="dashed" 
+                onClick={() => setEditableInitialCostItems([...editableInitialCostItems, { information: '', price: 0 }])} 
+                block 
+                icon={<PlusOutlined />}
+              >
+                Add Initial Cost Item
+              </Button>
+            )}
+            {editableInitialCostItems.length === 0 && (
+              <Alert
+                message="No initial cost items"
+                description="Click 'Add Initial Cost Item' to add items like Deposit, Key Money, etc."
+                type="info"
+                showIcon
+                style={{ marginBottom: 16 }}
+              />
+            )}
+          </div>
+
+          {/* Nearby Stations Section */}
+          <Divider orientation="left">Nearby Stations ({editableNearbyStations.length})</Divider>
+          <div style={{ marginBottom: 16 }}>
+            {editableNearbyStations.map((station, index) => (
+              <Card 
+                key={index} 
+                size="small" 
+                style={{ marginBottom: 12 }}
+                title={`Station ${index + 1}`}
+                extra={
+                  <Button 
+                    type="text" 
+                    danger 
+                    size="small"
+                    icon={<MinusCircleOutlined />}
+                    onClick={() => {
+                      const newStations = editableNearbyStations.filter((_, i) => i !== index);
+                      setEditableNearbyStations(newStations);
+                    }}
+                  >
+                    Remove
+                  </Button>
+                }
+              >
+                <Row gutter={16}>
+                  <Col xs={24} md={12}>
+                    <Form.Item label="Station Name" style={{ marginBottom: 8 }}>
+                      <Input
+                        placeholder="e.g., Shibuya Station"
+                        value={station.name}
+                        onChange={(e) => {
+                          const newStations = [...editableNearbyStations];
+                          newStations[index] = { ...newStations[index], name: e.target.value };
+                          setEditableNearbyStations(newStations);
+                        }}
+                      />
+                    </Form.Item>
+                  </Col>
+                  <Col xs={24} md={12}>
+                    <Form.Item label="Train Line (optional)" style={{ marginBottom: 8 }}>
+                      <Input
+                        placeholder="e.g., JR Yamanote Line"
+                        value={station.line || ''}
+                        onChange={(e) => {
+                          const newStations = [...editableNearbyStations];
+                          newStations[index] = { ...newStations[index], line: e.target.value };
+                          setEditableNearbyStations(newStations);
+                        }}
+                      />
+                    </Form.Item>
+                  </Col>
+                </Row>
+                <Row gutter={16}>
+                  <Col xs={24} md={12}>
+                    <Form.Item label="Distance (km)" style={{ marginBottom: 8 }}>
+                      <InputNumber
+                        placeholder="0.5"
+                        min={0}
+                        step={0.1}
+                        style={{ width: '100%' }}
+                        value={station.distance}
+                        onChange={(value) => {
+                          const newStations = [...editableNearbyStations];
+                          newStations[index] = { ...newStations[index], distance: value || 0 };
+                          setEditableNearbyStations(newStations);
+                        }}
+                        addonAfter="km"
+                      />
+                    </Form.Item>
+                  </Col>
+                  <Col xs={24} md={12}>
+                    <Form.Item label="Walking Time (minutes)" style={{ marginBottom: 8 }}>
+                      <InputNumber
+                        placeholder="5"
+                        min={0}
+                        max={120}
+                        style={{ width: '100%' }}
+                        value={station.walkingTime}
+                        onChange={(value) => {
+                          const newStations = [...editableNearbyStations];
+                          newStations[index] = { ...newStations[index], walkingTime: value || 0 };
+                          setEditableNearbyStations(newStations);
+                        }}
+                        addonAfter="min"
+                      />
+                    </Form.Item>
+                  </Col>
+                </Row>
+              </Card>
+            ))}
+            {editableNearbyStations.length < 4 && (
+              <Button 
+                type="dashed" 
+                onClick={() => setEditableNearbyStations([...editableNearbyStations, { name: '', line: '', distance: 0, walkingTime: 0 }])} 
+                block 
+                icon={<PlusOutlined />}
+              >
+                Add Station
+              </Button>
+            )}
+            {editableNearbyStations.length === 0 && (
+              <Alert
+                message="No nearby stations"
+                description="Click 'Add Station' to add nearby train stations."
+                type="info"
+                showIcon
+                style={{ marginBottom: 16 }}
+              />
+            )}
+          </div>
 
           {/* Amenities Section */}
           <Divider orientation="left">Amenities</Divider>
