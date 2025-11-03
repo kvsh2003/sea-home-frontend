@@ -293,25 +293,70 @@ const PropertyDetailPage: React.FC = () => {
             value: apartmentData.additionalDetails,
             trimmed: apartmentData.additionalDetails?.trim()
           });
-          console.log('🚇 Nearby Stations:', {
+          console.log('🚇 Nearby Stations (Raw):', {
             exists: !!apartmentData.nearbyStations,
+            isArray: Array.isArray(apartmentData.nearbyStations),
             length: apartmentData.nearbyStations?.length || 0,
-            data: apartmentData.nearbyStations
+            data: apartmentData.nearbyStations,
+            type: typeof apartmentData.nearbyStations
           });
           
           // Normalize nearbyStations data to ensure consistent format
-          if (apartmentData.nearbyStations && Array.isArray(apartmentData.nearbyStations)) {
-            apartmentData.nearbyStations = apartmentData.nearbyStations.map((station: any) => ({
-              name: station.name || '',
-              line: station.line || '',
-              distanceKm: typeof station.distanceKm === 'number' ? station.distanceKm : 
-                         (typeof station.distance === 'number' ? station.distance : 0),
-              walkingMinutes: typeof station.walkingMinutes === 'number' ? station.walkingMinutes :
-                              (typeof station.walkingTime === 'number' ? station.walkingTime : 0)
-            })).filter((station: any) => station.name && station.name.trim() !== '');
+          if (apartmentData.nearbyStations) {
+            if (Array.isArray(apartmentData.nearbyStations) && apartmentData.nearbyStations.length > 0) {
+              const normalizedStations = apartmentData.nearbyStations
+                .map((station: any) => {
+                  // Handle both object format and string format
+                  let stationData = station;
+                  if (typeof station === 'string') {
+                    try {
+                      stationData = JSON.parse(station);
+                    } catch (e) {
+                      console.warn('Failed to parse station string:', station);
+                      return null;
+                    }
+                  }
+                  
+                  return {
+                    name: stationData?.name || stationData?.stationName || '',
+                    line: stationData?.line || stationData?.stationLine || '',
+                    distanceKm: typeof stationData?.distanceKm === 'number' ? stationData.distanceKm : 
+                               (typeof stationData?.distance === 'number' ? stationData.distance : 0),
+                    walkingMinutes: typeof stationData?.walkingMinutes === 'number' ? stationData.walkingMinutes :
+                                    (typeof stationData?.walkingTime === 'number' ? stationData.walkingTime : 0)
+                  };
+                })
+                .filter((station: any) => station !== null && station.name && station.name.trim() !== '');
+              
+              // Only update if we have valid stations
+              if (normalizedStations.length > 0) {
+                apartmentData.nearbyStations = normalizedStations;
+                console.log('🚇 Normalized Nearby Stations:', normalizedStations);
+              } else {
+                console.warn('⚠️ All nearbyStations were filtered out after normalization');
+              }
+            } else if (!Array.isArray(apartmentData.nearbyStations)) {
+              // If it's not an array, try to parse it
+              try {
+                const parsed = typeof apartmentData.nearbyStations === 'string' 
+                  ? JSON.parse(apartmentData.nearbyStations) 
+                  : apartmentData.nearbyStations;
+                if (Array.isArray(parsed) && parsed.length > 0) {
+                  apartmentData.nearbyStations = parsed;
+                  console.log('🚇 Parsed nearbyStations from non-array:', apartmentData.nearbyStations);
+                }
+              } catch (e) {
+                console.error('❌ Failed to parse nearbyStations:', e);
+                apartmentData.nearbyStations = [];
+              }
+            }
           }
           
-          console.log('🚇 Normalized Nearby Stations:', apartmentData.nearbyStations);
+          console.log('🚇 Final Nearby Stations:', {
+            exists: !!apartmentData.nearbyStations,
+            length: apartmentData.nearbyStations?.length || 0,
+            willRender: !!(apartmentData.nearbyStations && apartmentData.nearbyStations.length > 0)
+          });
           
           // Validate that we have the required data
           if (!apartmentData.title || !apartmentData.description) {
