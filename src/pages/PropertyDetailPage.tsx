@@ -1331,15 +1331,26 @@ const PropertyDetailPage: React.FC = () => {
             </Card>
 
             {/* Nearby Stations Section */}
-            {apartment?.nearbyStations && apartment.nearbyStations.length > 0 && (
-              <Card 
-                title={
-                  <>
-                    <EnvironmentOutlined /> {t('nearbyStations')}
-                  </>
-                } 
-                style={{ marginBottom: 24 }}
-              >
+            {(() => {
+              const hasNearbyStations = apartment?.nearbyStations && Array.isArray(apartment.nearbyStations) && apartment.nearbyStations.length > 0;
+              console.log('🚇 Checking nearbyStations rendering:', {
+                hasApartment: !!apartment,
+                hasNearbyStations: !!apartment?.nearbyStations,
+                isArray: Array.isArray(apartment?.nearbyStations),
+                length: apartment?.nearbyStations?.length || 0,
+                stations: apartment?.nearbyStations,
+                willRender: hasNearbyStations
+              });
+              
+              return hasNearbyStations ? (
+                <Card 
+                  title={
+                    <>
+                      <EnvironmentOutlined /> {t('nearbyStations')}
+                    </>
+                  } 
+                  style={{ marginBottom: 24 }}
+                >
                 <Row gutter={[16, 16]}>
                   {apartment.nearbyStations.map((station, index) => (
                     <Col xs={24} sm={12} md={8} key={index}>
@@ -1390,7 +1401,8 @@ const PropertyDetailPage: React.FC = () => {
                   ))}
                 </Row>
               </Card>
-            )}
+              ) : null;
+            })()}
 
             {/* Property Location Map */}
             {apartment && ((apartment.latitude && apartment.longitude) || apartment.location || apartment.googleMapsUrl) ? (
