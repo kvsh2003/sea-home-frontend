@@ -124,50 +124,36 @@ const PropertyDetailPage: React.FC = () => {
     return parts.join(', ') || 'Address TBD';
   }, []);
 
-  // Helper function to convert Google Maps URL to embeddable format
-  const convertToEmbeddableUrl = useCallback((url: string): string => {
+  // Helper function to extract coordinates from Google Maps URL
+  const extractCoordinatesFromUrl = useCallback((url: string): { lat: number | null; lng: number | null } => {
     try {
-      console.log('🔄 Converting URL to embeddable format:', url);
-      
-      // Handle shortened URLs by using a different approach
-      if (url.includes('maps.app.goo.gl') || url.includes('goo.gl')) {
-        // For shortened URLs, we need to use a different approach since we can't resolve them directly
-        // We'll use the Google Maps embed service that can handle the URL
-        console.log('📱 Detected shortened Google Maps URL, using embed service');
-        return `https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3024.0!2d139.6503!3d35.6762!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zMzXCsDQwJzM0LjQiTiAxMznCsDM5JzAxLjEiRQ!5e0!3m2!1sen!2sjp!4v1234567890123!5m2!1sen!2sjp`;
-      }
-      
-      // Handle regular Google Maps URLs
-      if (url.includes('maps.google.com') || url.includes('google.com/maps')) {
-        // Try to convert to embed format
-        const urlObj = new URL(url);
-        
-        // Check for @lat,lng format
-        const atMatch = url.match(/@(-?\d+\.?\d*),(-?\d+\.?\d*)/);
-        if (atMatch) {
-          const lat = atMatch[1];
-          const lng = atMatch[2];
-          const embedUrl = `https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3024.0!2d${lng}!3d${lat}!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zMzXCsDQwJzM0LjQiTiAxMznCsDM5JzAxLjEiRQ!5e0!3m2!1sen!2sjp!4v1234567890123!5m2!1sen!2sjp`;
-          console.log('✅ Converted to embed format:', embedUrl);
-          return embedUrl;
-        }
-        
-        // Check for place ID
-        const placeMatch = url.match(/place\/([^\/]+)/);
-        if (placeMatch) {
-          const placeId = placeMatch[1];
-          const embedUrl = `https://www.google.com/maps/embed/v1/place?key=${process.env.REACT_APP_GOOGLE_MAPS_API_KEY || 'YOUR_API_KEY_HERE'}&q=place_id:${placeId}`;
-          console.log('✅ Converted place ID to embed format:', embedUrl);
-          return embedUrl;
+      // Check for @lat,lng format (most common)
+      const atMatch = url.match(/@(-?\d+\.?\d*),(-?\d+\.?\d*)/);
+      if (atMatch) {
+        const lat = parseFloat(atMatch[1]);
+        const lng = parseFloat(atMatch[2]);
+        if (!isNaN(lat) && !isNaN(lng)) {
+          return { lat, lng };
         }
       }
       
-      // If we can't convert it, return the original URL
-      console.log('⚠️ Could not convert URL, using original');
-      return url;
+      // Check for ?q=lat,lng format
+      const qMatch = url.match(/[?&]q=(-?\d+\.?\d*),(-?\d+\.?\d*)/);
+      if (qMatch) {
+        const lat = parseFloat(qMatch[1]);
+        const lng = parseFloat(qMatch[2]);
+        if (!isNaN(lat) && !isNaN(lng)) {
+          return { lat, lng };
+        }
+      }
+      
+      // Check for place ID - we can't extract coordinates from place ID without API call
+      // But we can try to use the Google Maps embed API if available
+      
+      return { lat: null, lng: null };
     } catch (error) {
-      console.error('❌ Error converting URL:', error);
-      return url;
+      console.error('❌ Error extracting coordinates from URL:', error);
+      return { lat: null, lng: null };
     }
   }, []);
 
@@ -1337,75 +1323,101 @@ const PropertyDetailPage: React.FC = () => {
             )}
 
             {/* Property Location Map */}
-            {apartment && ((apartment.latitude && apartment.longitude) || apartment.location) ? (
+            {apartment && ((apartment.latitude && apartment.longitude) || apartment.location || apartment.googleMapsUrl) ? (
               <Card 
                 title={
                   <>
-                    <EnvironmentOutlined /> {t('propertyDetails.locationMap')}
+                    <EnvironmentOutlined /> {t('propertyDetail.locationMap')}
                   </>
                 } 
                 style={{ marginBottom: 24 }}
               >
                 {(() => {
-                  // Validate coordinates - ensure they are valid numbers and within valid ranges
-                  const lat = typeof apartment.latitude === 'number' ? apartment.latitude : parseFloat(apartment.latitude as any);
-                  const lon = typeof apartment.longitude === 'number' ? apartment.longitude : parseFloat(apartment.longitude as any);
-                  const isValidLat = !isNaN(lat) && lat >= -90 && lat <= 90;
-                  const isValidLon = !isNaN(lon) && lon >= -180 && lon <= 180;
+                  // Try to get coordinates from apartment data first
+                  let lat: number | null = null;
+                  let lon: number | null = null;
                   
-                  return isValidLat && isValidLon ? (
-                  <div>
-                    {/* Display property address/location text */}
-                    <div style={{ 
-                      marginBottom: '12px', 
-                      padding: '12px',
-                      background: '#f5f5f5',
-                      borderRadius: '6px'
-                    }}>
-                      <Text strong style={{ display: 'block', marginBottom: '4px' }}>
-                        {t('propertyDetails.propertyAddress')}:
-                      </Text>
-                      <Text>
-                        {cleanAddress(apartment.propertyAddress || apartment.location || '')}
-                      </Text>
-                    </div>
+                  // Check if we have direct coordinates
+                  if (apartment.latitude && apartment.longitude) {
+                    lat = typeof apartment.latitude === 'number' ? apartment.latitude : parseFloat(apartment.latitude as any);
+                    lon = typeof apartment.longitude === 'number' ? apartment.longitude : parseFloat(apartment.longitude as any);
+                  }
+                  
+                  // If no direct coordinates but we have Google Maps URL, try to extract coordinates
+                  if ((!lat || !lon || isNaN(lat) || isNaN(lon)) && apartment.googleMapsUrl) {
+                    const coords = extractCoordinatesFromUrl(apartment.googleMapsUrl);
+                    if (coords.lat && coords.lng) {
+                      lat = coords.lat;
+                      lon = coords.lng;
+                    }
+                  }
+                  
+                  // Validate coordinates - ensure they are valid numbers and within valid ranges
+                  const isValidLat = lat !== null && !isNaN(lat) && lat >= -90 && lat <= 90;
+                  const isValidLon = lon !== null && !isNaN(lon) && lon >= -180 && lon <= 180;
+                  
+                  // TypeScript type narrowing: ensure lat and lon are numbers before using them
+                  if (isValidLat && isValidLon && lat !== null && lon !== null) {
+                    const validLat = lat as number;
+                    const validLon = lon as number;
                     
-                    {/* OpenStreetMap iframe embed */}
-                    <div style={{ height: '400px', width: '100%', borderRadius: '8px', overflow: 'hidden', border: '1px solid #d9d9d9' }}>
-                      <iframe
-                        width="100%"
-                        height="100%"
-                        frameBorder="0"
-                        scrolling="no"
-                        marginHeight={0}
-                        marginWidth={0}
-                        src={`https://www.openstreetmap.org/export/embed.html?bbox=${lon - 0.01},${lat - 0.01},${lon + 0.01},${lat + 0.01}&layer=mapnik&marker=${lat},${lon}`}
-                        style={{ border: 'none' }}
-                        title={t('propertyDetails.locationMap') || 'Property Location Map'}
-                        allowFullScreen
-                        loading="lazy"
-                      />
-                    </div>
-                    
-                    {/* Link to view larger map */}
+                    return (
+                      <div>
+                        {/* Display property address/location text */}
+                        <div style={{ 
+                          marginBottom: '12px', 
+                          padding: '12px',
+                          background: '#f5f5f5',
+                          borderRadius: '6px'
+                        }}>
+                          <Text strong style={{ display: 'block', marginBottom: '4px' }}>
+                            {t('propertyDetail.propertyAddress')}:
+                          </Text>
+                          <Text>
+                            {cleanAddress(apartment.propertyAddress || apartment.location || '')}
+                          </Text>
+                        </div>
+                        
+                        {/* OpenStreetMap iframe embed */}
+                        <div style={{ height: '400px', width: '100%', borderRadius: '8px', overflow: 'hidden', border: '1px solid #d9d9d9' }}>
+                          <iframe
+                            width="100%"
+                            height="100%"
+                            frameBorder="0"
+                            scrolling="no"
+                            marginHeight={0}
+                            marginWidth={0}
+                            src={`https://www.openstreetmap.org/export/embed.html?bbox=${validLon - 0.01},${validLat - 0.01},${validLon + 0.01},${validLat + 0.01}&layer=mapnik&marker=${validLat},${validLon}`}
+                            style={{ border: 'none' }}
+                            title={t('propertyDetail.locationMap') || 'Property Location Map'}
+                            allowFullScreen
+                            loading="lazy"
+                          />
+                        </div>
+                        
+                        {/* Link to view larger map */}
+                        <div style={{ 
+                          marginTop: '8px', 
+                          fontSize: '12px', 
+                          textAlign: 'center',
+                          color: '#666'
+                        }}>
+                          <a 
+                            href={`https://www.openstreetmap.org/?mlat=${validLat}&mlon=${validLon}#map=15/${validLat}/${validLon}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{ color: '#1890ff' }}
+                          >
+                            {t('propertyDetail.viewLargerMap') || 'View larger map on OpenStreetMap'}
+                          </a>
+                        </div>
+                      </div>
+                    );
+                  }
+                  
+                  // Fallback when coordinates are not available
+                  return (
                     <div style={{ 
-                      marginTop: '8px', 
-                      fontSize: '12px', 
-                      textAlign: 'center',
-                      color: '#666'
-                    }}>
-                      <a 
-                        href={`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=15/${lat}/${lon}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{ color: '#1890ff' }}
-                      >
-                        {t('propertyDetails.viewLargerMap') || 'View larger map on OpenStreetMap'}
-                      </a>
-                    </div>
-                  </div>
-                  ) : (
-                  <div style={{ 
                     padding: '40px', 
                     textAlign: 'center', 
                     color: '#999',
@@ -1415,12 +1427,24 @@ const PropertyDetailPage: React.FC = () => {
                     <EnvironmentOutlined style={{ fontSize: '48px', marginBottom: '16px', color: '#d9d9d9' }} />
                     <div>
                       <Text type="secondary">
-                        {t('propertyDetails.mapCoordinatesNotAvailable')}
+                        {t('propertyDetail.mapCoordinatesNotAvailable') || 'Map coordinates not available'}
                       </Text>
                       <br />
                       <Text type="secondary" style={{ fontSize: '12px', marginTop: '8px', display: 'block' }}>
-                        {apartment.location || apartment.propertyAddress || t('propertyDetails.addressNotAvailable') || 'Location: Not specified'}
+                        {apartment.location || apartment.propertyAddress || t('propertyDetail.addressNotAvailable') || 'Location: Not specified'}
                       </Text>
+                      {apartment.googleMapsUrl && (
+                        <div style={{ marginTop: '16px' }}>
+                          <a 
+                            href={apartment.googleMapsUrl} 
+                            target="_blank" 
+                            rel="noopener noreferrer"
+                            style={{ color: '#1890ff' }}
+                          >
+                            View on Google Maps
+                          </a>
+                        </div>
+                      )}
                     </div>
                   </div>
                   );
