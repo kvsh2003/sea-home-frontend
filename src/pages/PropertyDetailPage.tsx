@@ -1343,7 +1343,11 @@ const PropertyDetailPage: React.FC = () => {
                 willRender: hasNearbyStations
               });
               
-              return hasNearbyStations && stations ? (
+              if (!hasNearbyStations || !stations || stations.length === 0) {
+                return null;
+              }
+              
+              return (
                 <Card 
                   title={
                     <>
@@ -1402,7 +1406,7 @@ const PropertyDetailPage: React.FC = () => {
                   ))}
                 </Row>
               </Card>
-              ) : null;
+              );
             })()}
 
             {/* Property Location Map */}
