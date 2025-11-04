@@ -93,6 +93,7 @@ const Header: React.FC = () => {
   const [passwordResetVisible, setPasswordResetVisible] = useState(false);
   const [activeTab, setActiveTab] = useState('signup');
   const [isMobile, setIsMobile] = useState(false);
+  const [isTablet, setIsTablet] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
   const [signupForm] = Form.useForm();
   const [loginForm] = Form.useForm();
@@ -123,15 +124,18 @@ const Header: React.FC = () => {
     }
   }, [location, navigate]);
 
-  // Improved mobile detection with better reliability
+  // Improved mobile detection with better reliability - includes tablet support
   useEffect(() => {
     const checkIsMobile = () => {
       const width = window.innerWidth;
-      // More reliable mobile detection with better breakpoint
+      // Updated breakpoint: mobile <= 768px, tablet 769-1024px, desktop > 1024px
+      // iPad Pro portrait is 1024px, so we treat tablets as mobile for responsive layout
       const isMobileDevice = width <= 768;
+      const isTabletDevice = width > 768 && width <= 1024;
       setIsMobile(isMobileDevice);
+      setIsTablet(isTabletDevice);
       setIsLoaded(true);
-      console.log('Window width:', width, 'Is mobile:', isMobileDevice);
+      console.log('Window width:', width, 'Is mobile:', isMobileDevice, 'Is tablet:', isTabletDevice);
     };
 
     // Check immediately on mount
@@ -159,7 +163,7 @@ const Header: React.FC = () => {
   useEffect(() => {
     const ensureNavigationVisible = () => {
       // Force navigation to be visible on desktop after component mounts
-      if (window.innerWidth > 768 && !isMobile) {
+      if (window.innerWidth > 1024 && !isMobile) {
         const navMenu = document.querySelector('.desktop-navigation-menu');
         if (navMenu) {
           (navMenu as HTMLElement).style.display = 'flex';
@@ -460,7 +464,7 @@ const Header: React.FC = () => {
         borderBottom: scrolled 
           ? '1px solid rgba(0, 0, 0, 0.08)' 
           : '1px solid rgba(0, 0, 0, 0.05)',
-        padding: isMobile ? '10px 20px' : '16px 32px',
+        padding: isMobile ? '10px 16px' : isTablet ? '12px 24px' : '16px 32px',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
@@ -485,12 +489,12 @@ const Header: React.FC = () => {
                   src="/logo-image.png" 
                   alt="SeaHome Net Logo" 
                   style={{ 
-                    height: isMobile ? '28px' : '34px'
+                    height: isMobile ? '28px' : isTablet ? '32px' : '34px'
                   }}
                 />
                 <span 
                   style={{ 
-                    fontSize: isMobile ? '1.2rem' : '1.4rem', 
+                    fontSize: isMobile ? '1.2rem' : isTablet ? '1.3rem' : '1.4rem', 
                     fontWeight: '700',
                     letterSpacing: isMobile ? '0.3px' : '0.5px',
                     color: '#667eea',
@@ -508,7 +512,7 @@ const Header: React.FC = () => {
               <div 
                 style={{ 
                   color: '#667eea',
-                  fontSize: isMobile ? '0.65rem' : '0.75rem',
+                  fontSize: isMobile ? '0.65rem' : isTablet ? '0.7rem' : '0.75rem',
                   fontWeight: '600',
                   letterSpacing: isMobile ? '2px' : '3px',
                   textTransform: 'uppercase',
@@ -532,8 +536,8 @@ const Header: React.FC = () => {
         {/* Center - Removed desktop search bar */}
 
         {/* Right - Navigation Elements */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? '8px' : '12px' }}>
-          {isMobile ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? '8px' : isTablet ? '10px' : '12px' }}>
+          {(isMobile || isTablet) ? (
             <>
               <Button
                 type="text"
@@ -704,7 +708,7 @@ const Header: React.FC = () => {
                 style={{ 
                   border: 'none', 
                   background: 'transparent', 
-                  fontSize: '14px', 
+                  fontSize: isTablet ? '13px' : '14px', 
                   display: 'flex', 
                   alignItems: 'center',
                   lineHeight: 'normal'
