@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card, Row, Col, Input, Select, Button, Rate, Tag, Avatar, Space, Typography, Divider, Badge } from 'antd';
+import { Card, Row, Col, Input, Select, Button, Rate, Tag, Avatar, Space, Typography, Divider, Badge, Grid } from 'antd';
 import { SearchOutlined, StarOutlined, PhoneOutlined, MailOutlined, EnvironmentOutlined, TrophyOutlined, MessageOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import Footer from '../components/Footer';
+
+const { useBreakpoint } = Grid;
 
 const { Search } = Input;
 const { Option } = Select;
@@ -98,10 +100,17 @@ const mockAgents: Agent[] = [
 const FindAgentPage: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const screens = useBreakpoint();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedSpecialization, setSelectedSpecialization] = useState('');
   const [selectedLocation, setSelectedLocation] = useState('');
   const [filteredAgents, setFilteredAgents] = useState<Agent[]>([]);
+
+  // Responsive helpers
+  const isMobile = !screens.md; // < 768px
+  const isTablet = screens.md && !screens.lg; // >= 768px && < 992px
+  const isTabletLarge = screens.lg && !screens.xl; // >= 992px && < 1200px (iPad Pro)
+  const isSmallMobile = screens.xs; // < 576px
 
   // Load real agents from API
   useEffect(() => {
@@ -183,25 +192,61 @@ const FindAgentPage: React.FC = () => {
 
   return (
     <React.Fragment>
-      <div style={{ padding: '24px', maxWidth: '1200px', margin: '0 auto' }}>
+      <div style={{ 
+        padding: isSmallMobile ? '16px 12px' : isMobile ? '20px 16px' : '24px', 
+        maxWidth: '1200px', 
+        margin: '0 auto',
+        width: '100%',
+        boxSizing: 'border-box',
+        overflowX: 'hidden'
+      }}>
       {/* Header */}
-      <div style={{ textAlign: 'center', marginBottom: '40px' }}>
-        <Title level={1} style={{ color: '#1890ff', marginBottom: '16px' }}>
+      <div style={{ 
+        textAlign: 'center', 
+        marginBottom: isSmallMobile ? '24px' : isMobile ? '32px' : '40px' 
+      }}>
+        <Title 
+          level={1} 
+          style={{ 
+            color: '#1890ff', 
+            marginBottom: isSmallMobile ? '8px' : isMobile ? '12px' : '16px',
+            fontSize: isSmallMobile ? '24px' 
+              : isMobile ? '28px' 
+              : isTabletLarge ? '32px' 
+              : '36px',
+            lineHeight: isMobile ? '1.3' : '1.2'
+          }}
+        >
           Find Your Perfect Agent
-                </Title>
-        <Text type="secondary" style={{ fontSize: '18px' }}>
+        </Title>
+        <Text 
+          type="secondary" 
+          style={{ 
+            fontSize: isSmallMobile ? '14px' 
+              : isMobile ? '16px' 
+              : isTabletLarge ? '17px' 
+              : '18px',
+            padding: isMobile ? '0 8px' : '0',
+            display: 'block'
+          }}
+        >
           Connect with experienced real estate professionals who understand your needs
-                </Text>
-              </div>
+        </Text>
+      </div>
 
       {/* Search and Filters */}
-      <Card style={{ marginBottom: '32px', borderRadius: '12px' }}>
-        <Row gutter={[16, 16]} align="middle">
-          <Col xs={24} sm={12} md={8}>
+      <Card style={{ 
+        marginBottom: isMobile ? '24px' : '32px', 
+        borderRadius: '12px',
+        width: '100%',
+        boxSizing: 'border-box'
+      }}>
+        <Row gutter={isSmallMobile ? [12, 12] : isMobile ? [16, 16] : [16, 16]} align="middle">
+          <Col xs={24} sm={24} md={8}>
             <Search
-              placeholder="Search agents by name, specialization..."
+              placeholder={isSmallMobile ? "Search agents..." : "Search agents by name, specialization..."}
               allowClear
-              size="large"
+              size={isSmallMobile ? 'small' : isMobile ? 'middle' : 'large'}
               onSearch={handleSearch}
               onChange={(e) => setSearchTerm(e.target.value)}
               prefix={<SearchOutlined />}
@@ -210,7 +255,7 @@ const FindAgentPage: React.FC = () => {
           <Col xs={24} sm={12} md={6}>
             <Select
               placeholder="Specialization"
-              size="large"
+              size={isSmallMobile ? 'small' : isMobile ? 'middle' : 'large'}
               style={{ width: '100%' }}
               onChange={handleSpecializationChange}
               allowClear
@@ -219,11 +264,11 @@ const FindAgentPage: React.FC = () => {
                 <Option key={spec} value={spec}>{spec}</Option>
               ))}
             </Select>
-            </Col>
+          </Col>
           <Col xs={24} sm={12} md={6}>
             <Select
               placeholder="Location"
-              size="large"
+              size={isSmallMobile ? 'small' : isMobile ? 'middle' : 'large'}
               style={{ width: '100%' }}
               onChange={handleLocationChange}
               allowClear
@@ -232,57 +277,130 @@ const FindAgentPage: React.FC = () => {
                 <Option key={location} value={location}>{location}</Option>
               ))}
             </Select>
-            </Col>
-          <Col xs={24} sm={12} md={4}>
+          </Col>
+          <Col xs={24} sm={24} md={4}>
             <Button 
               type="primary" 
-              size="large" 
+              size={isSmallMobile ? 'small' : isMobile ? 'middle' : 'large'}
               style={{ width: '100%' }}
               onClick={() => filterAgents(searchTerm, selectedSpecialization, selectedLocation)}
             >
               Filter
             </Button>
-            </Col>
-          </Row>
+          </Col>
+        </Row>
       </Card>
 
       {/* Top Agents Section */}
       {topAgents.length > 0 && (
-        <div style={{ marginBottom: '40px' }}>
-          <Title level={2} style={{ marginBottom: '24px', display: 'flex', alignItems: 'center' }}>
-            <TrophyOutlined style={{ marginRight: '8px', color: '#faad14' }} />
+        <div style={{ marginBottom: isMobile ? '32px' : '40px' }}>
+          <Title 
+            level={2} 
+            style={{ 
+              marginBottom: isMobile ? '16px' : '24px', 
+              display: 'flex', 
+              alignItems: 'center',
+              fontSize: isSmallMobile ? '20px' : isMobile ? '22px' : isTabletLarge ? '24px' : '28px',
+              flexWrap: 'wrap',
+              justifyContent: isMobile ? 'center' : 'flex-start'
+            }}
+          >
+            <TrophyOutlined style={{ 
+              marginRight: isMobile ? '6px' : '8px', 
+              color: '#faad14',
+              fontSize: isSmallMobile ? '18px' : isMobile ? '20px' : '24px'
+            }} />
             Top Agents
-            </Title>
-          <Row gutter={[24, 24]}>
+          </Title>
+          <Row gutter={isSmallMobile ? [16, 16] : isMobile ? [20, 20] : [24, 24]}>
             {topAgents.map(agent => (
-              <Col xs={24} sm={12} lg={8} key={agent.id}>
+              <Col xs={24} sm={24} md={12} lg={8} key={agent.id}>
                 <Card 
                   hoverable
-                  style={{ borderRadius: '12px', height: '100%' }}
+                  style={{ 
+                    borderRadius: isMobile ? '8px' : '12px', 
+                    height: '100%',
+                    boxShadow: isMobile ? '0 2px 8px rgba(0,0,0,0.1)' : '0 4px 12px rgba(0,0,0,0.15)'
+                  }}
                   onClick={() => handleAgentClick(agent)}
                 >
                   <div style={{ textAlign: 'center' }}>
-                    <Avatar size={80} src={agent.image} style={{ marginBottom: '16px' }} />
-                    <Title level={4} style={{ marginBottom: '8px' }}>{agent.name}</Title>
-                    <Text type="secondary" style={{ display: 'block', marginBottom: '8px' }}>
+                    <Avatar 
+                      size={isSmallMobile ? 60 : isMobile ? 70 : 80} 
+                      src={agent.image} 
+                      style={{ marginBottom: isMobile ? '12px' : '16px' }} 
+                    />
+                    <Title 
+                      level={4} 
+                      style={{ 
+                        marginBottom: isMobile ? '6px' : '8px',
+                        fontSize: isSmallMobile ? '16px' : isMobile ? '18px' : '20px'
+                      }}
+                    >
+                      {agent.name}
+                    </Title>
+                    <Text 
+                      type="secondary" 
+                      style={{ 
+                        display: 'block', 
+                        marginBottom: isMobile ? '6px' : '8px',
+                        fontSize: isSmallMobile ? '12px' : isMobile ? '13px' : '14px'
+                      }}
+                    >
                       {agent.position}
                     </Text>
-                    <Rate disabled value={agent.rating} style={{ marginBottom: '12px' }} />
-                    <div style={{ marginBottom: '12px' }}>
-                      <Tag color="blue">{agent.experience}</Tag>
-                      <Tag color="green">{agent.location}</Tag>
+                    <Rate 
+                      disabled 
+                      value={agent.rating} 
+                      style={{ 
+                        marginBottom: isMobile ? '8px' : '12px',
+                        fontSize: isSmallMobile ? '14px' : isMobile ? '16px' : '18px'
+                      }} 
+                    />
+                    <div style={{ marginBottom: isMobile ? '8px' : '12px' }}>
+                      <Tag color="blue" style={{ fontSize: isSmallMobile ? '11px' : '12px' }}>
+                        {agent.experience}
+                      </Tag>
+                      <Tag color="green" style={{ fontSize: isSmallMobile ? '11px' : '12px' }}>
+                        {agent.location}
+                      </Tag>
                     </div>
-                    <div style={{ marginBottom: '12px' }}>
+                    <div style={{ marginBottom: isMobile ? '8px' : '12px' }}>
                       {agent.specializations.slice(0, 2).map(spec => (
-                        <Tag key={spec} style={{ margin: '2px' }}>{spec}</Tag>
+                        <Tag 
+                          key={spec} 
+                          style={{ 
+                            margin: '2px',
+                            fontSize: isSmallMobile ? '10px' : '11px'
+                          }}
+                        >
+                          {spec}
+                        </Tag>
                       ))}
                     </div>
-                    <Space>
-                      <Button type="primary" icon={<MessageOutlined />} size="small">
-                        Chat with Agent
+                    <Space 
+                      direction={isMobile ? 'vertical' : 'horizontal'}
+                      size={isSmallMobile ? 'small' : 'middle'}
+                      style={{ width: isMobile ? '100%' : 'auto' }}
+                    >
+                      <Button 
+                        type="primary" 
+                        icon={<MessageOutlined />} 
+                        size={isSmallMobile ? 'small' : 'middle'}
+                        style={{ width: isMobile ? '100%' : 'auto' }}
+                      >
+                        {isSmallMobile ? 'Chat' : 'Chat with Agent'}
                       </Button>
-                      <Button type="link" icon={<MailOutlined />} size="small">
-                        {agent.email}
+                      <Button 
+                        type="link" 
+                        icon={<MailOutlined />} 
+                        size={isSmallMobile ? 'small' : 'middle'}
+                        style={{ 
+                          fontSize: isSmallMobile ? '11px' : '12px',
+                          padding: isMobile ? '0' : undefined
+                        }}
+                      >
+                        {isSmallMobile ? 'Email' : agent.email}
                       </Button>
                     </Space>
                   </div>
@@ -295,62 +413,181 @@ const FindAgentPage: React.FC = () => {
 
       {/* All Agents Section */}
       <div>
-        <Title level={2} style={{ marginBottom: '24px' }}>
+        <Title 
+          level={2} 
+          style={{ 
+            marginBottom: isMobile ? '16px' : '24px',
+            fontSize: isSmallMobile ? '20px' : isMobile ? '22px' : isTabletLarge ? '24px' : '28px'
+          }}
+        >
           All Agents ({filteredAgents.length})
-                  </Title>
+        </Title>
         {filteredAgents.length === 0 ? (
-          <Card style={{ textAlign: 'center', padding: '40px' }}>
-            <Text type="secondary" style={{ fontSize: '16px' }}>
+          <Card style={{ 
+            textAlign: 'center', 
+            padding: isMobile ? '30px 20px' : '40px' 
+          }}>
+            <Text 
+              type="secondary" 
+              style={{ 
+                fontSize: isSmallMobile ? '14px' : isMobile ? '15px' : '16px' 
+              }}
+            >
               No agents found matching your criteria
-                    </Text>
-                </Card>
+            </Text>
+          </Card>
         ) : (
-          <Row gutter={[24, 24]}>
+          <Row gutter={isSmallMobile ? [16, 16] : isMobile ? [20, 20] : [24, 24]}>
             {filteredAgents.map(agent => (
-              <Col xs={24} sm={12} lg={8} key={agent.id}>
+              <Col xs={24} sm={24} md={12} lg={8} key={agent.id}>
                 <Card 
                   hoverable
-                  style={{ borderRadius: '12px', height: '100%' }}
+                  style={{ 
+                    borderRadius: isMobile ? '8px' : '12px', 
+                    height: '100%',
+                    boxShadow: isMobile ? '0 2px 8px rgba(0,0,0,0.1)' : '0 4px 12px rgba(0,0,0,0.15)'
+                  }}
                   onClick={() => handleAgentClick(agent)}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', marginBottom: '12px' }}>
-                    <Avatar size={50} src={agent.image} style={{ marginRight: '12px' }} />
-                    <div style={{ flex: 1 }}>
-                      <Title level={5} style={{ margin: 0 }}>{agent.name}</Title>
-                      <Text type="secondary" style={{ fontSize: '12px' }}>{agent.position}</Text>
+                  <div style={{ 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    marginBottom: isMobile ? '10px' : '12px',
+                    flexWrap: isMobile ? 'wrap' : 'nowrap'
+                  }}>
+                    <Avatar 
+                      size={isSmallMobile ? 45 : isMobile ? 50 : 50} 
+                      src={agent.image} 
+                      style={{ marginRight: isMobile ? '10px' : '12px' }} 
+                    />
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <Title 
+                        level={5} 
+                        style={{ 
+                          margin: 0,
+                          fontSize: isSmallMobile ? '14px' : isMobile ? '15px' : '16px',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap'
+                        }}
+                      >
+                        {agent.name}
+                      </Title>
+                      <Text 
+                        type="secondary" 
+                        style={{ 
+                          fontSize: isSmallMobile ? '11px' : '12px',
+                          display: 'block',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap'
+                        }}
+                      >
+                        {agent.position}
+                      </Text>
                     </div>
-                    {agent.isTopAgent && <Badge count="Top" style={{ backgroundColor: '#faad14' }} />}
+                    {agent.isTopAgent && (
+                      <Badge 
+                        count="Top" 
+                        style={{ 
+                          backgroundColor: '#faad14',
+                          fontSize: isSmallMobile ? '10px' : '11px'
+                        }} 
+                      />
+                    )}
                   </div>
-                  <div style={{ marginBottom: '12px' }}>
-                    <Rate disabled value={agent.rating} />
-                    <Text type="secondary" style={{ marginLeft: '8px' }}>({agent.rating})</Text>
+                  <div style={{ marginBottom: isMobile ? '10px' : '12px' }}>
+                    <Rate 
+                      disabled 
+                      value={agent.rating}
+                      style={{ fontSize: isSmallMobile ? '12px' : isMobile ? '14px' : '16px' }}
+                    />
+                    <Text 
+                      type="secondary" 
+                      style={{ 
+                        marginLeft: '8px',
+                        fontSize: isSmallMobile ? '11px' : '12px'
+                      }}
+                    >
+                      ({agent.rating})
+                    </Text>
                   </div>
-                  <div style={{ marginBottom: '12px' }}>
-                    <Tag color="blue" style={{ margin: '2px' }}>{agent.experience}</Tag>
-                    <Tag color="green" style={{ margin: '2px' }}>{agent.location}</Tag>
+                  <div style={{ marginBottom: isMobile ? '10px' : '12px' }}>
+                    <Tag 
+                      color="blue" 
+                      style={{ 
+                        margin: '2px',
+                        fontSize: isSmallMobile ? '10px' : '11px'
+                      }}
+                    >
+                      {agent.experience}
+                    </Tag>
+                    <Tag 
+                      color="green" 
+                      style={{ 
+                        margin: '2px',
+                        fontSize: isSmallMobile ? '10px' : '11px'
+                      }}
+                    >
+                      {agent.location}
+                    </Tag>
                   </div>
-                  <div style={{ marginBottom: '12px' }}>
+                  <div style={{ marginBottom: isMobile ? '10px' : '12px' }}>
                     {agent.specializations.slice(0, 3).map(spec => (
-                      <Tag key={spec} style={{ margin: '2px', fontSize: '11px' }}>{spec}</Tag>
+                      <Tag 
+                        key={spec} 
+                        style={{ 
+                          margin: '2px', 
+                          fontSize: isSmallMobile ? '9px' : '11px'
+                        }}
+                      >
+                        {spec}
+                      </Tag>
                     ))}
                   </div>
-                  <Space>
-                    <Button type="primary" icon={<MessageOutlined />} size="small">
-                      Chat with Agent
+                  <Space 
+                    direction={isMobile ? 'vertical' : 'horizontal'}
+                    size={isSmallMobile ? 'small' : 'middle'}
+                    style={{ width: isMobile ? '100%' : 'auto' }}
+                    wrap={isMobile}
+                  >
+                    <Button 
+                      type="primary" 
+                      icon={<MessageOutlined />} 
+                      size={isSmallMobile ? 'small' : 'middle'}
+                      style={{ width: isMobile ? '100%' : 'auto' }}
+                    >
+                      {isSmallMobile ? 'Chat' : 'Chat with Agent'}
                     </Button>
-                    <Button type="link" icon={<MailOutlined />} size="small">
+                    <Button 
+                      type="link" 
+                      icon={<MailOutlined />} 
+                      size={isSmallMobile ? 'small' : 'middle'}
+                      style={{ 
+                        fontSize: isSmallMobile ? '11px' : '12px',
+                        padding: isMobile ? '0' : undefined
+                      }}
+                    >
                       Email
                     </Button>
-                    <Button type="link" icon={<EnvironmentOutlined />} size="small">
+                    <Button 
+                      type="link" 
+                      icon={<EnvironmentOutlined />} 
+                      size={isSmallMobile ? 'small' : 'middle'}
+                      style={{ 
+                        fontSize: isSmallMobile ? '11px' : '12px',
+                        padding: isMobile ? '0' : undefined
+                      }}
+                    >
                       Location
-                  </Button>
+                    </Button>
                   </Space>
                 </Card>
               </Col>
             ))}
           </Row>
         )}
-        </div>
+      </div>
       </div>
       
       <Footer />

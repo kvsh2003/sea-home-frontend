@@ -25,17 +25,27 @@ const { Title, Text } = Typography;
 const { Option } = Select;
 
 const PropertyListPage: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [filters, setFilters] = useState<SearchFilters>({});
   const [allProperties, setAllProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
+  // Helper function to handle missing translations
+  // This function is recreated when 't' changes (when language changes)
+  const translate = useCallback((key: string, fallback: string): string => {
+    const result = t(key);
+    // If result is null, undefined, empty, or equals the key itself, use fallback
+    if (!result || result === key) return fallback;
+    return result;
+  }, [t]);
+
   // Function to convert API apartment to Property format
-  const convertApiApartmentToProperty = (apiApartment: Apartment): Property => {
+  // This function uses translate, so it will use the current language
+  const convertApiApartmentToProperty = useCallback((apiApartment: Apartment): Property => {
     // Clean location data to prevent undefined values
     const locationParts = apiApartment.location ? apiApartment.location.split(',').map(part => part.trim()).filter(part => part && part !== 'undefined') : [];
-    const cleanLocation = locationParts[0] || 'Location TBD';
+    const cleanLocation = locationParts[0] || translate('propertyList.locationTBD', 'Location TBD');
     const cleanCity = locationParts[1] || '';
     
     const convertedProperty = {
@@ -56,7 +66,7 @@ const PropertyListPage: React.FC = () => {
       size: apiApartment.area,
       sizeUnit: 'sqm',
       images: apiApartment.images,
-      amenities: apiApartment.furnished ? ['Furnished'] : [],
+      amenities: apiApartment.furnished ? [translate('propertyList.furnished', 'Furnished')] : [],
       availableFrom: new Date().toISOString().split('T')[0],
       isAvailable: apiApartment.status === 'active',
       isFurnished: apiApartment.furnished,
@@ -66,7 +76,7 @@ const PropertyListPage: React.FC = () => {
       isPetFriendly: apiApartment.petFriendly,
       isStudentFriendly: apiApartment.visaFriendly,
       contactInfo: {
-        name: apiApartment.agentName || 'Property Agent',
+        name: apiApartment.agentName || translate('propertyList.propertyAgent', 'Property Agent'),
         email: apiApartment.contactEmail || 'agent@seahome.net',
         phone: apiApartment.contactPhone || '+81-3-1234-5678'
       },
@@ -74,7 +84,16 @@ const PropertyListPage: React.FC = () => {
       updatedAt: apiApartment.updatedAt
     };
     return convertedProperty;
-  };
+  }, [translate]);
+
+  // Store raw apartment data to re-convert when language changes
+  const [rawApartments, setRawApartments] = useState<Apartment[]>([]);
+
+  // Function to convert apartments to properties
+  // This needs to be recreated when language changes
+  const convertApartmentsToProperties = useCallback((apartments: Apartment[]): Property[] => {
+    return apartments.map(convertApiApartmentToProperty);
+  }, [convertApiApartmentToProperty]);
 
   // Function to fetch apartments from API
   const fetchApartments = useCallback(async () => {
@@ -83,19 +102,49 @@ const PropertyListPage: React.FC = () => {
       const response = await apartmentService.getPublicApartments();
       
       if (response.success && response.data) {
+        setRawApartments(response.data);
         const properties = response.data.map(convertApiApartmentToProperty);
         setAllProperties(properties);
       } else {
+        setRawApartments([]);
         setAllProperties([]);
       }
     } catch (error) {
       console.error('Error fetching apartments:', error);
-      message.error(t('propertyList.fetchError'));
+      message.error(translate('propertyList.fetchError', 'Failed to fetch properties. Please try again.'));
+      setRawApartments([]);
       setAllProperties([]);
     } finally {
       setLoading(false);
     }
-  }, [t]);
+  }, [translate, convertApiApartmentToProperty]);
+
+  // Re-convert properties when language changes
+  useEffect(() => {
+    if (rawApartments.length > 0) {
+      // Re-convert all properties with the current language
+      const properties = rawApartments.map(convertApiApartmentToProperty);
+      setAllProperties(properties);
+    }
+  }, [i18n.language, rawApartments, convertApiApartmentToProperty]);
+
+  // Listen to language changes to force re-render
+  useEffect(() => {
+    const handleLanguageChange = () => {
+      // Force component to re-render by updating a state
+      // This ensures all translate() calls use the new language
+      if (rawApartments.length > 0) {
+        const properties = rawApartments.map(convertApiApartmentToProperty);
+        setAllProperties(properties);
+      }
+    };
+
+    i18n.on('languageChanged', handleLanguageChange);
+    
+    return () => {
+      i18n.off('languageChanged', handleLanguageChange);
+    };
+  }, [rawApartments, convertApiApartmentToProperty, i18n]);
 
   // Function to refresh apartments
   const handleRefresh = useCallback(async () => {
@@ -107,7 +156,7 @@ const PropertyListPage: React.FC = () => {
   // Initial load
   useEffect(() => {
     fetchApartments();
-  }, []);
+  }, [fetchApartments]);
 
   // Listen for new apartment notifications from PropertyListingPage
   useEffect(() => {
@@ -116,7 +165,7 @@ const PropertyListPage: React.FC = () => {
         console.log('🆕 PropertyListPage: Received new apartment notification:', event.data.apartmentData);
         // Refresh the properties list to show the new apartment
         fetchApartments();
-        message.success(t('propertyList.newPropertyAdded'));
+        message.success(translate('propertyList.newPropertyAdded', 'New property added successfully!'));
       }
     };
 
@@ -141,23 +190,23 @@ const PropertyListPage: React.FC = () => {
           // Convert the apartment data to Property format
           const newProperty: Property = {
             id: Date.now().toString(),
-            title: newApartmentData.propertyName || 'New Property',
-            description: newApartmentData.description || 'Newly added property',
+            title: newApartmentData.propertyName || translate('propertyList.newProperty', 'New Property'),
+            description: newApartmentData.description || translate('propertyList.newlyAddedProperty', 'Newly added property'),
             price: newApartmentData.initialCost || newApartmentData.rent || 0,
             currency: 'JPY',
-            location: newApartmentData.location?.split(',')[0] || 'Location TBD',
-            city: newApartmentData.location?.split(',')[1]?.trim() || 'Tokyo',
+            location: newApartmentData.location?.split(',')[0] || translate('propertyList.locationTBD', 'Location TBD'),
+            city: newApartmentData.location?.split(',')[1]?.trim() || translate('propertyList.tokyo', 'Tokyo'),
             propertyType: (newApartmentData.propertyType as PropertyType) || 'apartment',
             apartmentType: (newApartmentData.layout as ApartmentType) || '1R',
             distanceToStation: 10,
-            stationName: newApartmentData.stations?.[0]?.name || 'Nearest Station',
+            stationName: newApartmentData.stations?.[0]?.name || translate('propertyList.nearestStation', 'Nearest Station'),
             visaTypes: ['work', 'student'],
             bedrooms: newApartmentData.bedrooms || 1,
             bathrooms: 0,
             size: newApartmentData.area || 30,
             sizeUnit: 'sqm',
             images: ['https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=500'],
-            amenities: newApartmentData.amenities || ['Air Conditioning', 'Kitchen'],
+            amenities: newApartmentData.amenities || [translate('propertyList.airConditioning', 'Air Conditioning'), translate('propertyList.kitchen', 'Kitchen')],
             availableFrom: new Date().toISOString().split('T')[0],
             isAvailable: true,
             isFurnished: true,
@@ -167,7 +216,7 @@ const PropertyListPage: React.FC = () => {
             isPetFriendly: false,
             isStudentFriendly: true,
             contactInfo: {
-              name: newApartmentData.agentName || 'Property Agent',
+              name: newApartmentData.agentName || translate('propertyList.propertyAgent', 'Property Agent'),
               email: newApartmentData.contactEmail || 'agent@seahome.net',
               phone: '+81-3-1234-5678'
             },
@@ -175,12 +224,32 @@ const PropertyListPage: React.FC = () => {
             updatedAt: new Date().toISOString().split('T')[0]
           };
 
-          // Add the new property to the list
+          // Add the new property to the list (convert using current language)
+          const convertedNewProperty = convertApiApartmentToProperty({
+            _id: newProperty.id,
+            title: newProperty.title,
+            description: newProperty.description,
+            rent: newProperty.price,
+            location: `${newProperty.location}, ${newProperty.city}`,
+            layout: newProperty.apartmentType,
+            area: newProperty.size,
+            furnished: newProperty.isFurnished,
+            petFriendly: newProperty.isPetFriendly,
+            visaFriendly: newProperty.isStudentFriendly,
+            status: newProperty.isAvailable ? 'active' : 'inactive',
+            images: newProperty.images,
+            agentName: newProperty.contactInfo.name,
+            contactEmail: newProperty.contactInfo.email,
+            contactPhone: newProperty.contactInfo.phone,
+            createdAt: newProperty.createdAt,
+            updatedAt: newProperty.updatedAt
+          } as Apartment);
+          
           setAllProperties(prev => {
             // Check if property already exists to avoid duplicates
-            const exists = prev.some(p => p.id === newProperty.id);
+            const exists = prev.some(p => p.id === convertedNewProperty.id);
             if (!exists) {
-              return [...prev, newProperty];
+              return [...prev, convertedNewProperty];
             }
             return prev;
           });
@@ -310,10 +379,10 @@ const PropertyListPage: React.FC = () => {
         <Row justify="space-between" align="middle" style={{ marginBottom: 24 }}>
           <Col>
             <Title level={2} className="section-title" style={{ margin: 0 }}>
-              {t('propertyList.title')}
+              {translate('propertyList.title', 'Properties')}
             </Title>
             <Text className="section-subtitle">
-              {t('propertyList.subtitle')}
+              {translate('propertyList.subtitle', 'Find your perfect home in Japan')}
             </Text>
           </Col>
           <Col>
@@ -324,7 +393,7 @@ const PropertyListPage: React.FC = () => {
               loading={refreshing}
               size="large"
             >
-              {t('propertyList.refresh')}
+              {translate('propertyList.refresh', 'Refresh')}
             </Button>
           </Col>
         </Row>
@@ -333,14 +402,14 @@ const PropertyListPage: React.FC = () => {
           {/* Filters Sidebar */}
           <Col xs={24} md={8} lg={6}>
             <Card 
-              title={<><FilterOutlined /> {t('propertyList.filters.title')}</>} 
+              title={<><FilterOutlined /> {translate('propertyList.filters.title', 'Filters')}</>} 
               className="properties-filters"
               style={{ position: 'sticky', top: 100 }}
             >
               {allProperties.length === 0 && (
                 <div style={{ marginBottom: 16, padding: 12, backgroundColor: '#f6ffed', border: '1px solid #b7eb8f', borderRadius: 6 }}>
                   <Text type="secondary">
-                    No properties available yet. Add your first property to see it here!
+                    {translate('propertyList.noPropertiesAvailable', 'No properties available yet. Add your first property to see it here!')}
                   </Text>
                 </div>
               )}
@@ -348,29 +417,29 @@ const PropertyListPage: React.FC = () => {
                 
                 {/* Property Type */}
                 <div>
-                  <Text strong>Property Type</Text>
+                  <Text strong>{translate('propertyList.filters.propertyType', 'Property Type')}</Text>
                   <Select
                     mode="multiple"
-                    placeholder="Select property types"
+                    placeholder={translate('propertyList.filters.selectPropertyTypes', 'Select property types')}
                     style={{ width: '100%', marginTop: 8 }}
                     value={filters.propertyType}
                     onChange={(value) => handleFilterChange('propertyType', value)}
                   >
-                    <Option value="apartment">Apartment</Option>
-                    <Option value="house">House</Option>
-                    <Option value="studio">Studio</Option>
-                    <Option value="shared-room">Shared Room</Option>
-                    <Option value="student-housing">Student Housing</Option>
-                    <Option value="short-term">Short Term</Option>
+                    <Option value="apartment">{translate('propertyList.filters.apartment', 'Apartment')}</Option>
+                    <Option value="house">{translate('propertyList.filters.house', 'House')}</Option>
+                    <Option value="studio">{translate('propertyList.filters.studio', 'Studio')}</Option>
+                    <Option value="shared-room">{translate('propertyList.filters.sharedRoom', 'Shared Room')}</Option>
+                    <Option value="student-housing">{translate('propertyList.filters.studentHousing', 'Student Housing')}</Option>
+                    <Option value="short-term">{translate('propertyList.filters.shortTerm', 'Short Term')}</Option>
                   </Select>
                 </div>
 
                 {/* Apartment Type */}
                 <div>
-                  <Text strong>Apartment Type</Text>
+                  <Text strong>{translate('propertyList.filters.apartmentType', 'Apartment Type')}</Text>
                   <Select
                     mode="multiple"
-                    placeholder="Select apartment types"
+                    placeholder={translate('propertyList.filters.selectApartmentTypes', 'Select apartment types')}
                     style={{ width: '100%', marginTop: 8 }}
                     value={filters.apartmentType}
                     onChange={(value) => handleFilterChange('apartmentType', value)}
@@ -394,9 +463,9 @@ const PropertyListPage: React.FC = () => {
 
                 {/* City */}
                 <div>
-                  <Text strong>City</Text>
+                  <Text strong>{translate('propertyList.filters.city', 'City')}</Text>
                   <Select
-                    placeholder="Select city"
+                    placeholder={translate('propertyList.filters.selectCity', 'Select city')}
                     style={{ width: '100%', marginTop: 8 }}
                     value={filters.city}
                     onChange={(value) => handleFilterChange('city', value)}
@@ -410,9 +479,9 @@ const PropertyListPage: React.FC = () => {
 
                 {/* Station Name */}
                 <div>
-                  <Text strong>Station Name</Text>
+                  <Text strong>{translate('propertyList.filters.stationName', 'Station Name')}</Text>
                   <Select
-                    placeholder={t('selectStation')}
+                    placeholder={translate('propertyList.filters.selectStation', 'Select station')}
                     style={{ width: '100%', marginTop: 8 }}
                     value={filters.stationName}
                     onChange={(value) => handleFilterChange('stationName', value)}
@@ -428,40 +497,40 @@ const PropertyListPage: React.FC = () => {
 
                 {/* Visa Type */}
                 <div>
-                  <Text strong>Visa Type</Text>
+                  <Text strong>{translate('propertyList.filters.visaType', 'Visa Type')}</Text>
                   <Select
                     mode="multiple"
-                    placeholder="Select visa types"
+                    placeholder={translate('propertyList.filters.selectVisaTypes', 'Select visa types')}
                     style={{ width: '100%', marginTop: 8 }}
                     value={filters.visaTypes}
                     onChange={(value) => handleFilterChange('visaTypes', value)}
                     allowClear
                   >
-                    <Option value="tourist">Tourist Visa</Option>
-                    <Option value="student">Student Visa</Option>
-                    <Option value="work">Work Visa</Option>
-                    <Option value="spouse">Spouse Visa</Option>
-                    <Option value="permanent-resident">Permanent Resident</Option>
-                    <Option value="business">Business Visa</Option>
-                    <Option value="working-holiday">Working Holiday Visa</Option>
-                    <Option value="specified-skilled-worker">Specified Skilled Worker</Option>
-                    <Option value="refugee">Refugee Visa</Option>
-                    <Option value="all">All Visa Types</Option>
+                    <Option value="tourist">{translate('propertyList.filters.touristVisa', 'Tourist Visa')}</Option>
+                    <Option value="student">{translate('propertyList.filters.studentVisa', 'Student Visa')}</Option>
+                    <Option value="work">{translate('propertyList.filters.workVisa', 'Work Visa')}</Option>
+                    <Option value="spouse">{translate('propertyList.filters.spouseVisa', 'Spouse Visa')}</Option>
+                    <Option value="permanent-resident">{translate('propertyList.filters.permanentResident', 'Permanent Resident')}</Option>
+                    <Option value="business">{translate('propertyList.filters.businessVisa', 'Business Visa')}</Option>
+                    <Option value="working-holiday">{translate('propertyList.filters.workingHolidayVisa', 'Working Holiday Visa')}</Option>
+                    <Option value="specified-skilled-worker">{translate('propertyList.filters.specifiedSkilledWorker', 'Specified Skilled Worker')}</Option>
+                    <Option value="refugee">{translate('propertyList.filters.refugeeVisa', 'Refugee Visa')}</Option>
+                    <Option value="all">{translate('propertyList.filters.allVisaTypes', 'All Visa Types')}</Option>
                   </Select>
                 </div>
 
                 {/* Price Range */}
                 <div>
-                  <Text strong>Price Range (¥)</Text>
+                  <Text strong>{translate('propertyList.filters.priceRange', 'Price Range (¥)')}</Text>
                   <div style={{ marginTop: 8 }}>
                     <InputNumber
-                      placeholder="Min price"
+                      placeholder={translate('propertyList.filters.minPrice', 'Min price')}
                       style={{ width: '100%', marginBottom: 8 }}
                       value={filters.minPrice}
                       onChange={(value) => handleFilterChange('minPrice', value)}
                     />
                     <InputNumber
-                      placeholder="Max price"
+                      placeholder={translate('propertyList.filters.maxPrice', 'Max price')}
                       style={{ width: '100%' }}
                       value={filters.maxPrice}
                       onChange={(value) => handleFilterChange('maxPrice', value)}
@@ -471,17 +540,17 @@ const PropertyListPage: React.FC = () => {
 
                 {/* Bedrooms */}
                 <div>
-                  <Text strong>Minimum Bedrooms</Text>
+                  <Text strong>{translate('propertyList.filters.minimumBedrooms', 'Minimum Bedrooms')}</Text>
                   <Select
-                    placeholder="Select bedrooms"
+                    placeholder={translate('propertyList.filters.selectBedrooms', 'Select bedrooms')}
                     style={{ width: '100%', marginTop: 8 }}
                     value={filters.bedrooms}
                     onChange={(value) => handleFilterChange('bedrooms', value)}
                     allowClear
                   >
-                    <Option value={1}>1 Bedroom</Option>
-                    <Option value={2}>2 Bedrooms</Option>
-                    <Option value={3}>3+ Bedrooms</Option>
+                    <Option value={1}>{translate('propertyList.filters.oneBedroom', '1 Bedroom')}</Option>
+                    <Option value={2}>{translate('propertyList.filters.twoBedrooms', '2 Bedrooms')}</Option>
+                    <Option value={3}>{translate('propertyList.filters.threePlusBedrooms', '3+ Bedrooms')}</Option>
                   </Select>
                 </div>
 
@@ -489,20 +558,20 @@ const PropertyListPage: React.FC = () => {
 
                 {/* Distance to Station */}
                 <div>
-                  <Text strong>Distance to Station (on foot)</Text>
+                  <Text strong>{translate('propertyList.filters.distanceToStation', 'Distance to Station (on foot)')}</Text>
                   <Select
-                    placeholder="Select maximum walking time"
+                    placeholder={translate('propertyList.filters.selectMaxWalkingTime', 'Select maximum walking time')}
                     style={{ width: '100%', marginTop: 8 }}
                     value={filters.distanceToStation}
                     onChange={(value) => handleFilterChange('distanceToStation', value)}
                     allowClear
                   >
-                    <Option value={5}>5 minutes</Option>
-                    <Option value={10}>10 minutes</Option>
-                    <Option value={15}>15 minutes</Option>
-                    <Option value={20}>20 minutes</Option>
-                    <Option value={30}>30 minutes</Option>
-                    <Option value={60}>More than 30 minutes</Option>
+                    <Option value={5}>{translate('propertyList.filters.fiveMinutes', '5 minutes')}</Option>
+                    <Option value={10}>{translate('propertyList.filters.tenMinutes', '10 minutes')}</Option>
+                    <Option value={15}>{translate('propertyList.filters.fifteenMinutes', '15 minutes')}</Option>
+                    <Option value={20}>{translate('propertyList.filters.twentyMinutes', '20 minutes')}</Option>
+                    <Option value={30}>{translate('propertyList.filters.thirtyMinutes', '30 minutes')}</Option>
+                    <Option value={60}>{translate('propertyList.filters.moreThanThirtyMinutes', 'More than 30 minutes')}</Option>
                   </Select>
                 </div>
 
@@ -510,13 +579,13 @@ const PropertyListPage: React.FC = () => {
 
                 {/* Boolean Filters */}
                 <div>
-                  <Text strong>Amenities & Features</Text>
+                  <Text strong>{translate('propertyList.filters.amenitiesAndFeatures', 'Amenities & Features')}</Text>
                   <div style={{ marginTop: 8 }}>
                     <Checkbox
                       checked={filters.isFurnished}
                       onChange={(e) => handleFilterChange('isFurnished', e.target.checked)}
                     >
-                      Furnished
+                      {translate('propertyList.filters.furnished', 'Furnished')}
                     </Checkbox>
                   </div>
                   <div style={{ marginTop: 8 }}>
@@ -524,7 +593,7 @@ const PropertyListPage: React.FC = () => {
                       checked={filters.hasParking}
                       onChange={(e) => handleFilterChange('hasParking', e.target.checked)}
                     >
-                      Parking Available
+                      {translate('propertyList.filters.parkingAvailable', 'Parking Available')}
                     </Checkbox>
                   </div>
                   <div style={{ marginTop: 8 }}>
@@ -532,7 +601,7 @@ const PropertyListPage: React.FC = () => {
                       checked={filters.isPetFriendly}
                       onChange={(e) => handleFilterChange('isPetFriendly', e.target.checked)}
                     >
-                      Pet Friendly
+                      {translate('propertyList.filters.petFriendly', 'Pet Friendly')}
                     </Checkbox>
                   </div>
                   <div style={{ marginTop: 8 }}>
@@ -540,13 +609,13 @@ const PropertyListPage: React.FC = () => {
                       checked={filters.isStudentFriendly}
                       onChange={(e) => handleFilterChange('isStudentFriendly', e.target.checked)}
                     >
-                      Student Friendly
+                      {translate('propertyList.filters.studentFriendly', 'Student Friendly')}
                     </Checkbox>
                   </div>
                 </div>
 
                 <Button onClick={clearFilters} style={{ width: '100%' }}>
-                  {t('propertyList.filters.clearAll')}
+                  {translate('propertyList.filters.clearAll', 'Clear All Filters')}
                 </Button>
               </Space>
             </Card>
@@ -560,8 +629,8 @@ const PropertyListPage: React.FC = () => {
                 <Col>
                   <Text>
                     {allProperties.length === 0 
-                      ? "No properties available yet" 
-                      : `Showing ${filteredProperties.length} of ${allProperties.length} properties`
+                      ? translate('propertyList.noPropertiesAvailable', 'No properties available yet')
+                      : translate('propertyList.showingProperties', `Showing ${filteredProperties.length} of ${allProperties.length} properties`)
                     }
                   </Text>
                 </Col>
@@ -570,12 +639,12 @@ const PropertyListPage: React.FC = () => {
                     <Select
                       defaultValue="newest"
                       style={{ width: 120 }}
-                      placeholder="Sort by"
+                      placeholder={translate('propertyList.sortBy', 'Sort by')}
                     >
-                      <Option value="newest">Newest First</Option>
-                      <Option value="oldest">Oldest First</Option>
-                      <Option value="price-low">Price: Low to High</Option>
-                      <Option value="price-high">Price: High to Low</Option>
+                      <Option value="newest">{translate('propertyList.sort.newestFirst', 'Newest First')}</Option>
+                      <Option value="oldest">{translate('propertyList.sort.oldestFirst', 'Oldest First')}</Option>
+                      <Option value="price-low">{translate('propertyList.sort.priceLowToHigh', 'Price: Low to High')}</Option>
+                      <Option value="price-high">{translate('propertyList.sort.priceHighToLow', 'Price: High to Low')}</Option>
                     </Select>
                   </Space>
                 </Col>
@@ -586,25 +655,25 @@ const PropertyListPage: React.FC = () => {
               <div style={{ textAlign: 'center', padding: '60px 0' }}>
                 <Spin size="large" />
                 <div style={{ marginTop: 16 }}>
-                  <Text>Loading properties from database...</Text>
+                  <Text>{translate('propertyList.loadingProperties', 'Loading properties from database...')}</Text>
                 </div>
               </div>
             ) : filteredProperties.length > 0 ? (
               <Row gutter={[24, 24]}>
                 {filteredProperties.map(property => (
-                  <Col xs={24} sm={12} lg={12} key={property.id}>
+                  <Col xs={24} sm={12} lg={12} key={`${property.id}-${i18n.language}`}>
                     <PropertyCard property={property} />
                   </Col>
                 ))}
               </Row>
             ) : (
               <Empty
-                description={allProperties.length === 0 ? t('propertyList.loading') : t('propertyList.noProperties')}
+                description={allProperties.length === 0 ? translate('propertyList.noPropertiesAvailable', 'No properties available yet') : translate('propertyList.noProperties', 'No properties match your filters')}
                 style={{ padding: '60px 0' }}
               >
                 {allProperties.length === 0 ? null : (
                   <Button type="primary" onClick={clearFilters}>
-                    {t('propertyList.tryAdjusting')}
+                    {translate('propertyList.tryAdjusting', 'Try Adjusting Filters')}
                   </Button>
                 )}
               </Empty>

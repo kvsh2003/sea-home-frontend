@@ -81,12 +81,32 @@ const Header: React.FC = () => {
   const { user, isAuthenticated, login, logout, signup } = useAuth();
   const navigate = useNavigate();
   
-
+  // Helper function to get translation with fallback
+  // Checks if translation result equals the key (meaning translation is missing)
+  const translate = (key: string, fallback: string): string => {
+    const result = t(key);
+    // If result is null, undefined, empty, or equals the key itself, use fallback
+    if (!result || result === key) return fallback;
+    return result;
+  };
   
   // Helper function to get first name only
   const getFirstName = (fullName: string) => {
     if (!fullName) return '';
     return fullName.split(' ')[0];
+  };
+
+  // Helper function to format user role for display
+  const formatUserRole = (role: string | undefined) => {
+    if (!role) return translate('user.role.user', 'User');
+    const roleMap: Record<string, string> = {
+      'admin': translate('user.role.admin', 'Admin'),
+      'company': translate('user.role.company', 'Company'),
+      'agent': translate('user.role.agent', 'Agent'),
+      'furniture_vendor': translate('user.role.furnitureVendor', 'Furniture Vendor'),
+      'user': translate('user.role.user', 'User')
+    };
+    return roleMap[role] || role.charAt(0).toUpperCase() + role.slice(1).replace(/_/g, ' ');
   };
   const [mobileMenuVisible, setMobileMenuVisible] = useState(false);
   const [authModalVisible, setAuthModalVisible] = useState(false);
@@ -258,10 +278,10 @@ const Header: React.FC = () => {
       setNotifications(prev =>
         prev.map(n => ({ ...n, status: 'read' }))
       );
-      message.success(t('header.notifications.allMarkedRead'));
+      message.success(t('header.notifications.allMarkedRead') || 'All notifications marked as read');
     } catch (error) {
       console.error('Error marking all notifications as read:', error);
-      message.error(t('header.notifications.markError'));
+      message.error(t('header.notifications.markError') || 'Error marking notifications as read');
     }
   };
 
@@ -317,28 +337,28 @@ const Header: React.FC = () => {
       key: '/properties',
       label: <Link to="/properties" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
         <Building2 size={16} strokeWidth={2.5} />
-        <span>{t('header.menu.properties')}</span>
+        <span>{translate('header.menu.properties', 'Properties')}</span>
       </Link>,
     },
     {
       key: '/furniture',
       label: <Link to="/furniture" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
         <Sofa size={16} strokeWidth={2.5} />
-        <span>{t('header.menu.furniture')}</span>
+        <span>{translate('header.menu.furniture', 'Furniture')}</span>
       </Link>,
     },
     {
       key: '/find-agent',
       label: <Link to="/find-agent" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
         <Briefcase size={16} strokeWidth={2.5} />
-        <span>{t('header.menu.findAgents')}</span>
+        <span>{translate('header.menu.findAgents', 'Find Agents')}</span>
       </Link>,
     },
     {
       key: '/blog',
       label: <Link to="/blog" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
         <Newspaper size={16} strokeWidth={2.5} />
-        <span>{t('header.menu.blog')}</span>
+        <span>{translate('header.menu.blog', 'Blog')}</span>
       </Link>,
     },
   ];
@@ -395,14 +415,14 @@ const Header: React.FC = () => {
 
   const handleOtpVerified = async () => {
     setOtpOpen(false);
-    message.success(t('header.messages.emailVerified'));
+    message.success(t('header.messages.emailVerified') || 'Email verified successfully');
     setActiveTab('login');
   };
 
   const handleLogin = async (values: any) => {
     const result = await login(values.email, values.password);
     if (result.success) {
-      message.success(t('header.messages.loginSuccess'));
+      message.success(t('header.messages.loginSuccess') || 'Login successful');
       closeAuthModal();
       
       // Use the user data from the login response
@@ -431,23 +451,23 @@ const Header: React.FC = () => {
         setOtpOpen(true);
         message.info('Please verify your email to continue');
       } else {
-        message.error(result.message || t('header.messages.loginError'));
+        message.error(result.message || t('header.messages.loginError') || 'Login failed');
       }
     }
   };
 
   const handleLogout = () => {
     logout();
-    message.success(t('header.messages.logoutSuccess'));
+    message.success(t('header.messages.logoutSuccess') || 'Logged out successfully');
   };
 
   const handleGoogleSignup = () => {
-    message.info(t('header.messages.googleSignup'));
+    message.info(t('header.messages.googleSignup') || 'Google signup coming soon');
     // Add Google OAuth integration here
   };
 
   const handleLinkedInSignup = () => {
-    message.info(t('header.messages.linkedinSignup'));
+    message.info(t('header.messages.linkedinSignup') || 'LinkedIn signup coming soon');
     // Add LinkedIn OAuth integration here
   };
 
@@ -487,7 +507,7 @@ const Header: React.FC = () => {
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                 <img 
                   src="/logo-image.png" 
-                  alt="SeaHome Net Logo" 
+                  alt={translate('app.logoAlt', 'SeaHome Net Logo')} 
                   style={{ 
                     height: isMobile ? '28px' : isTablet ? '32px' : '34px'
                   }}
@@ -506,7 +526,7 @@ const Header: React.FC = () => {
                     backgroundClip: 'text'
                   }}
                 >
-                  SeaHome Net
+                  {translate('app.name', 'SeaHome Net')}
                 </span>
               </div>
               <div 
@@ -526,7 +546,7 @@ const Header: React.FC = () => {
                 }}
               >
                 <span style={{ color: '#ff6b6b' }}>✦</span>
-                <span>Your Dream Home in Japan</span>
+                <span>{translate('app.tagline', 'Your Dream Home in Japan')}</span>
                 <span style={{ color: '#ff6b6b' }}>✦</span>
               </div>
             </div>
@@ -562,7 +582,7 @@ const Header: React.FC = () => {
                   e.currentTarget.style.background = 'rgba(102, 126, 234, 0.1)';
                   e.currentTarget.style.transform = 'scale(1)';
                 }}
-                aria-label="Open menu"
+                aria-label={t('header.menu.openMenu') || 'Open menu'}
               />
             </>
           ) : (
@@ -576,28 +596,28 @@ const Header: React.FC = () => {
                       icon={<Facebook size={16} strokeWidth={2} />}
                       onClick={() => window.open('https://facebook.com', '_blank')}
                     >
-                      Facebook
+                      {translate('header.social.facebook', 'Facebook')}
                     </Menu.Item>
                     <Menu.Item 
                       key="twitter" 
                       icon={<Twitter size={16} strokeWidth={2} />}
                       onClick={() => window.open('https://twitter.com', '_blank')}
                     >
-                      Twitter
+                      {translate('header.social.twitter', 'Twitter')}
                     </Menu.Item>
                     <Menu.Item 
                       key="instagram" 
                       icon={<Instagram size={16} strokeWidth={2} />}
                       onClick={() => window.open('https://instagram.com', '_blank')}
                     >
-                      Instagram
+                      {translate('header.social.instagram', 'Instagram')}
                     </Menu.Item>
                     <Menu.Item 
                       key="linkedin" 
                       icon={<Linkedin size={16} strokeWidth={2} />}
                       onClick={() => window.open('https://linkedin.com', '_blank')}
                     >
-                      LinkedIn
+                      {translate('header.social.linkedin', 'LinkedIn')}
                     </Menu.Item>
                     <Menu.Divider />
                     <Menu.Item 
@@ -606,17 +626,17 @@ const Header: React.FC = () => {
                       onClick={() => {
                         if (navigator.share) {
                           navigator.share({
-                            title: 'SeaHome Net',
-                            text: t('header.social.shareText'),
+                            title: translate('app.name', 'SeaHome Net'),
+                            text: translate('header.social.shareText', 'Check out SeaHome Net'),
                             url: window.location.href
                           });
                         } else {
                           navigator.clipboard.writeText(window.location.href);
-                          message.success(t('header.messages.linkCopied'));
+                          message.success(translate('header.messages.linkCopied', 'Link copied to clipboard'));
                         }
                       }}
                     >
-                      Share this page
+                      {translate('header.social.sharePage', 'Share this page')}
                     </Menu.Item>
                   </Menu>
                 }
@@ -736,28 +756,28 @@ const Header: React.FC = () => {
                       <div style={{ width: 350, maxHeight: 400, overflow: 'auto' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, paddingBottom: 8, borderBottom: '1px solid #f0f0f0' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                            <Text strong>{t('header.notifications.title')}</Text>
+                            <Text strong>{t('header.notifications.title') || 'Notifications'}</Text>
                             <Badge count={notifications.length} size="small" style={{ backgroundColor: '#1890ff' }} />
                           </div>
                           <div style={{ display: 'flex', gap: 4 }}>
                             <Button type="link" size="small" onClick={loadNotifications} style={{ padding: 0, height: 'auto', fontSize: '11px' }} loading={loadingNotifications}>
-                              {t('header.notifications.refresh')}
+                              {t('header.notifications.refresh') || 'Refresh'}
                             </Button>
                             {notifications.filter(n => n.status === 'unread').length > 0 && (
                               <Button type="link" size="small" onClick={markAllAsRead} style={{ padding: 0, height: 'auto', fontSize: '11px' }}>
-                                {t('header.notifications.markAllRead')}
+                                {t('header.notifications.markAllRead') || 'Mark all as read'}
                               </Button>
                             )}
                           </div>
                         </div>
                         {loadingNotifications ? (
                           <div style={{ textAlign: 'center', padding: '20px', color: '#999' }}>
-                            <div>{t('header.notifications.loading')}</div>
+                            <div>{t('header.notifications.loading') || 'Loading...'}</div>
                           </div>
                         ) : notifications.length === 0 ? (
                           <div style={{ textAlign: 'center', padding: '20px', color: '#999' }}>
                             <Bell size={24} strokeWidth={2} style={{ marginBottom: 8 }} />
-                            <div>{t('header.notifications.noNotifications')}</div>
+                            <div>{t('header.notifications.noNotifications') || 'No notifications'}</div>
                           </div>
                         ) : (
                           <div style={{ maxHeight: '400px', overflow: 'auto' }}>
@@ -805,12 +825,12 @@ const Header: React.FC = () => {
                                           <div style={{ display: 'flex', gap: 4 }}>
                                             {notification.type === 'communication' && (
                                               <Button type="link" size="small" style={{ padding: 0, height: 'auto', fontSize: '11px', color: '#1890ff' }}>
-                                                {t('header.notifications.viewMessage')}
+                                                {t('header.notifications.viewMessage') || 'View Message'}
                                               </Button>
                                             )}
                                             {notification.type === 'property_request' && (
                                               <Button type="link" size="small" style={{ padding: 0, height: 'auto', fontSize: '11px', color: '#52c41a' }}>
-                                                {t('header.notifications.viewRequest')}
+                                                {t('header.notifications.viewRequest') || 'View Request'}
                                               </Button>
                                             )}
                                           </div>
@@ -824,7 +844,7 @@ const Header: React.FC = () => {
                             {notifications.length > 10 && (
                               <div style={{ textAlign: 'center', padding: '12px', borderTop: '1px solid #f0f0f0', marginTop: '8px' }}>
                                 <Text type="secondary" style={{ fontSize: '12px' }}>
-                                  {t('header.notifications.showing', { count: notifications.length })}
+                                  {t('header.notifications.showing', { count: notifications.length }) || `Showing ${notifications.length} notifications`}
                                 </Text>
                               </div>
                             )}
@@ -885,19 +905,19 @@ const Header: React.FC = () => {
                       {user?.role === 'admin' && (
                         <>
                           <Menu.Item key="admin-users" icon={<UsersRound size={16} strokeWidth={2} />}>
-                            <Link to="/admin/users">{t('header.userMenu.userManagement')}</Link>
+                            <Link to="/admin/users">{t('header.userMenu.userManagement') || 'User Management'}</Link>
                           </Menu.Item>
                           <Menu.Item key="admin-support" icon={<HeadphonesIcon size={16} strokeWidth={2} />}>
-                            <Link to="/admin/support-agent">{t('header.userMenu.supportAgent')}</Link>
+                            <Link to="/admin/support-agent">{t('header.userMenu.supportAgent') || 'Support Agent'}</Link>
                           </Menu.Item>
                           <Menu.Item key="admin-analytics" icon={<TrendingUp size={16} strokeWidth={2} />}>
-                            <Link to="/admin/analytics-financial">{t('header.userMenu.analyticsFinancial')}</Link>
+                            <Link to="/admin/analytics-financial">{t('header.userMenu.analyticsFinancial') || 'Analytics & Financial'}</Link>
                           </Menu.Item>
                           <Menu.Item key="admin-inquiries" icon={<ClipboardList size={16} strokeWidth={2} />}>
-                            <Link to="/admin/apartments-inquiries">{t('header.userMenu.apartmentInquiries')}</Link>
+                            <Link to="/admin/apartments-inquiries">{t('header.userMenu.apartmentInquiries') || 'Apartment Inquiries'}</Link>
                           </Menu.Item>
                           <Menu.Item key="admin-agents" icon={<Users size={16} strokeWidth={2} />}>
-                            <Link to="/admin/agent-management">{t('header.userMenu.agentManagement')}</Link>
+                            <Link to="/admin/agent-management">{t('header.userMenu.agentManagement') || 'Agent Management'}</Link>
                           </Menu.Item>
                         </>
                       )}
@@ -959,7 +979,7 @@ const Header: React.FC = () => {
                         textTransform: 'uppercase',
                         letterSpacing: '0.5px'
                       }}>
-                        {user?.role || 'User'}
+                        {formatUserRole(user?.role)}
                       </Text>
                     </div>
                   </div>
@@ -992,7 +1012,7 @@ const Header: React.FC = () => {
                     e.currentTarget.style.boxShadow = '0 4px 15px rgba(102, 126, 234, 0.3)';
                   }}
                 >
-                  {t('header.auth.signup')}
+                  {t('header.auth.signup') || 'Sign Up'}
                 </Button>
               )}
             </>
@@ -1040,18 +1060,18 @@ const Header: React.FC = () => {
             }}>
               <div style={{ display: 'flex', alignItems: 'center' }}>
                 <Bell size={18} strokeWidth={2.5} style={{ marginRight: '8px', color: '#667eea' }} />
-                <span style={{ fontWeight: 500, color: '#1a237e' }}>{t('header.notifications.title')}</span>
+                <span style={{ fontWeight: 500, color: '#1a237e' }}>{t('header.notifications.title') || 'Notifications'}</span>
               </div>
               <Badge count={notifications.filter(n => n.status === 'unread').length} size="small" />
             </div>
             
             {loadingNotifications ? (
               <div style={{ textAlign: 'center', padding: '12px', color: '#999', fontSize: '14px' }}>
-                {t('header.notifications.loading')}
+                {t('header.notifications.loading') || 'Loading...'}
               </div>
             ) : notifications.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '12px', color: '#999', fontSize: '14px' }}>
-                {t('header.notifications.noNotifications')}
+                {t('header.notifications.noNotifications') || 'No notifications'}
               </div>
             ) : (
               <div style={{ maxHeight: '200px', overflow: 'auto' }}>
@@ -1115,7 +1135,7 @@ const Header: React.FC = () => {
                 ))}
                 {notifications.length > 5 && (
                   <div style={{ textAlign: 'center', padding: '8px', color: '#1890ff', fontSize: '12px' }}>
-                    {t('header.notifications.moreNotifications', { count: notifications.length - 5 })}
+                    {t('header.notifications.moreNotifications', { count: notifications.length - 5 }) || `${notifications.length - 5} more notifications`}
                   </div>
                 )}
               </div>
@@ -1128,7 +1148,7 @@ const Header: React.FC = () => {
                 onClick={markAllAsRead}
                 style={{ padding: '4px 0', height: 'auto', fontSize: '12px' }}
               >
-                {t('header.notifications.markAllRead')}
+                {t('header.notifications.markAllRead') || 'Mark all as read'}
               </Button>
             )}
           </div>
@@ -1138,7 +1158,7 @@ const Header: React.FC = () => {
         {(!isAuthenticated || user?.role === 'company' || user?.role === 'admin') && (
           <Button type="primary" size="large" style={{ marginBottom: '12px', width: '100%' }}>
             <Link to="/list-property" style={{ color: 'inherit', textDecoration: 'none' }}>
-              {t('header.userMenu.listProperty')}
+              {t('header.userMenu.listProperty') || 'List Your Property'}
             </Link>
           </Button>
         )}
@@ -1158,10 +1178,10 @@ const Header: React.FC = () => {
                 marginBottom: '8px' 
               }}>
                 <Settings size={18} strokeWidth={2.5} style={{ marginRight: '8px', color: '#1890ff' }} />
-                <span style={{ fontWeight: 500, color: '#1890ff' }}>{t('header.userMenu.adminPanel')}</span>
+                <span style={{ fontWeight: 500, color: '#1890ff' }}>{t('header.userMenu.adminPanel') || 'Admin Panel'}</span>
               </div>
               <div style={{ fontSize: '12px', color: '#666' }}>
-                {t('header.userMenu.adminPanelDesc')}
+                {t('header.userMenu.adminPanelDesc') || 'Manage your platform'}
               </div>
             </div>
             <Button 
@@ -1170,7 +1190,7 @@ const Header: React.FC = () => {
               style={{ width: '100%', marginBottom: '8px' }} 
               onClick={() => { closeMobileMenu(); window.location.href = '/admin/users'; }}
             >
-              {t('header.userMenu.userManagement')}
+              {t('header.userMenu.userManagement') || 'User Management'}
             </Button>
             <Button 
               type="default" 
@@ -1178,7 +1198,7 @@ const Header: React.FC = () => {
               style={{ width: '100%', marginBottom: '8px' }} 
               onClick={() => { closeMobileMenu(); window.location.href = '/admin/support-agent'; }}
             >
-              {t('header.userMenu.supportAgent')}
+              {t('header.userMenu.supportAgent') || 'Support Agent'}
             </Button>
             <Button 
               type="default" 
@@ -1186,7 +1206,7 @@ const Header: React.FC = () => {
               style={{ width: '100%', marginBottom: '8px' }} 
               onClick={() => { closeMobileMenu(); window.location.href = '/admin/analytics-financial'; }}
             >
-              {t('header.userMenu.analyticsFinancial')}
+              {t('header.userMenu.analyticsFinancial') || 'Analytics & Financial'}
             </Button>
             <Button 
               type="default" 
@@ -1194,7 +1214,7 @@ const Header: React.FC = () => {
               style={{ width: '100%', marginBottom: '8px' }} 
               onClick={() => { closeMobileMenu(); window.location.href = '/admin/apartments-inquiries'; }}
             >
-              {t('header.userMenu.apartmentInquiries')}
+              {t('header.userMenu.apartmentInquiries') || 'Apartment Inquiries'}
             </Button>
             <Button 
               type="default" 
@@ -1202,7 +1222,7 @@ const Header: React.FC = () => {
               style={{ width: '100%', marginBottom: '8px' }} 
               onClick={() => { closeMobileMenu(); window.location.href = '/admin/news-blog'; }}
             >
-              {t('header.userMenu.newsBlog')}
+              {t('header.userMenu.newsBlog') || 'News & Blog'}
             </Button>
             <Button 
               type="default" 
@@ -1210,7 +1230,7 @@ const Header: React.FC = () => {
               style={{ width: '100%', marginBottom: '12px' }} 
               onClick={() => { closeMobileMenu(); window.location.href = '/marketing'; }}
             >
-              {t('header.userMenu.marketing')}
+              {t('header.userMenu.marketing') || 'Marketing'}
             </Button>
           </div>
         )}
@@ -1244,7 +1264,7 @@ const Header: React.FC = () => {
                   fontWeight: 'bold',
                   textTransform: 'uppercase'
                 }}>
-                  {user?.role || 'User'}
+                  {formatUserRole(user?.role)}
                 </div>
               </div>
             </div>
@@ -1255,20 +1275,20 @@ const Header: React.FC = () => {
                                    user?.role === 'furniture_vendor' ? '/furniture-vendor/dashboard' :
                                    '/user-dashboard'; 
             }}>
-              {t('header.auth.myDashboard')}
+              {t('header.auth.myDashboard') || 'My Dashboard'}
             </Button>
             <Button type="default" size="large" style={{ width: '100%' }} onClick={() => { handleLogout(); closeMobileMenu(); }}>
-              {t('header.auth.logout')}
+              {t('header.auth.logout') || 'Logout'}
             </Button>
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             <Button type="default" size="large" style={{ width: '100%' }} onClick={showAuthModal}>
-              {t('header.auth.signup')}
+              {t('header.auth.signup') || 'Sign Up'}
             </Button>
             <Link to="/agent-login" style={{ width: '100%' }}>
               <Button type="text" size="large" style={{ width: '100%', color: '#1890ff' }}>
-                {t('header.auth.agentLogin')}
+                {t('header.auth.agentLogin') || 'Agent Login'}
               </Button>
             </Link>
           </div>
@@ -1279,8 +1299,8 @@ const Header: React.FC = () => {
       <Modal
         title={
           <div style={{ textAlign: 'center' }}>
-            <h2 style={{ margin: 0, color: '#1890ff', fontSize: isMobile ? '1.4rem' : '1.8rem' }}>{t('header.authModal.title')}</h2>
-            <p style={{ margin: '8px 0 0 0', color: '#666', fontSize: isMobile ? '14px' : '16px' }}>{t('header.authModal.subtitle')}</p>
+            <h2 style={{ margin: 0, color: '#1890ff', fontSize: isMobile ? '1.4rem' : '1.8rem' }}>{t('header.authModal.title') || 'Welcome to SeaHome Net'}</h2>
+            <p style={{ margin: '8px 0 0 0', color: '#666', fontSize: isMobile ? '14px' : '16px' }}>{t('header.authModal.subtitle') || 'Your dream home in Japan'}</p>
           </div>
         }
         open={authModalVisible}
@@ -1299,7 +1319,7 @@ const Header: React.FC = () => {
           items={[
             {
               key: 'signup',
-              label: t('header.authModal.signupTab'),
+              label: t('header.authModal.signupTab') || 'Sign Up',
               children: (
                 <>
                   {/* Social Login Buttons */}
@@ -1326,7 +1346,7 @@ const Header: React.FC = () => {
                         <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
                         <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
                       </svg>
-                      {t('header.authModal.continueWithGoogle')}
+                      {t('header.authModal.continueWithGoogle') || 'Continue with Google'}
                     </Button>
                     
                     <Button 
@@ -1347,12 +1367,12 @@ const Header: React.FC = () => {
                       <svg width="20" height="20" viewBox="0 0 24 24">
                         <path fill="#0077b5" d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
                       </svg>
-                      {t('header.authModal.continueWithLinkedIn')}
+                      {t('header.authModal.continueWithLinkedIn') || 'Continue with LinkedIn'}
                     </Button>
                   </div>
 
                   <Divider style={{ margin: '24px 0' }}>
-                    <span style={{ color: '#666', fontSize: isMobile ? '12px' : '14px' }}>{t('header.authModal.orSignupEmail')}</span>
+                    <span style={{ color: '#666', fontSize: isMobile ? '12px' : '14px' }}>{t('header.authModal.orSignupEmail') || 'Or sign up with email'}</span>
                   </Divider>
 
                   <Form
@@ -1362,27 +1382,27 @@ const Header: React.FC = () => {
                   >
                     <Form.Item
                       name="fullName"
-                      label={t('header.authModal.fullName')}
-                      rules={[{ required: true, message: t('header.authModal.enterFullName') }]}
+                      label={t('header.authModal.fullName') || 'Full Name'}
+                      rules={[{ required: true, message: t('header.authModal.enterFullName') || 'Please enter your full name' }]}
                     >
                       <Input 
                         prefix={<User size={16} strokeWidth={2} color="#999" />} 
-                        placeholder={t('header.authModal.fullNamePlaceholder')}
+                        placeholder={t('header.authModal.fullNamePlaceholder') || 'Enter your full name'}
                         size={isMobile ? 'middle' : 'large'}
                       />
                     </Form.Item>
 
                     <Form.Item
                       name="email"
-                      label={t('header.authModal.email')}
+                      label={t('header.authModal.email') || 'Email'}
                       rules={[
-                        { required: true, message: t('header.authModal.enterEmail') },
-                        { type: 'email', message: t('header.authModal.validEmail') }
+                        { required: true, message: t('header.authModal.enterEmail') || 'Please enter your email' },
+                        { type: 'email', message: t('header.authModal.validEmail') || 'Please enter a valid email' }
                       ]}
                     >
                       <Input 
                         prefix={<Mail size={16} strokeWidth={2} color="#999" />} 
-                        placeholder={t('header.authModal.emailPlaceholder')}
+                        placeholder={t('header.authModal.emailPlaceholder') || 'Enter your email'}
                         size={isMobile ? 'middle' : 'large'}
                         id="signup-email"
                       />
@@ -1390,15 +1410,15 @@ const Header: React.FC = () => {
 
                     <Form.Item
                       name="password"
-                      label={t('header.authModal.password')}
+                      label={t('header.authModal.password') || 'Password'}
                       rules={[
-                        { required: true, message: t('header.authModal.enterPassword') },
-                        { min: 6, message: t('header.authModal.passwordMinLength') }
+                        { required: true, message: t('header.authModal.enterPassword') || 'Please enter your password' },
+                        { min: 6, message: t('header.authModal.passwordMinLength') || 'Password must be at least 6 characters' }
                       ]}
                     >
                       <Input.Password 
                         prefix={<Lock size={16} strokeWidth={2} color="#999" />} 
-                        placeholder={t('header.authModal.passwordPlaceholder')}
+                        placeholder={t('header.authModal.passwordPlaceholder') || 'Enter your password'}
                         size={isMobile ? 'middle' : 'large'}
                         id="signup-password"
                       />
@@ -1406,22 +1426,22 @@ const Header: React.FC = () => {
 
                     <Form.Item
                       name="confirmPassword"
-                      label={t('header.authModal.confirmPassword')}
+                      label={t('header.authModal.confirmPassword') || 'Confirm Password'}
                       rules={[
-                        { required: true, message: t('header.authModal.confirmPasswordRequired') },
+                        { required: true, message: t('header.authModal.confirmPasswordRequired') || 'Please confirm your password' },
                         ({ getFieldValue }) => ({
                           validator(_, value) {
                             if (!value || getFieldValue('password') === value) {
                               return Promise.resolve();
                             }
-                            return Promise.reject(new Error(t('header.authModal.passwordsNotMatch')));
+                            return Promise.reject(new Error(t('header.authModal.passwordsNotMatch') || 'Passwords do not match'));
                           },
                         }),
                       ]}
                     >
                       <Input.Password 
                         prefix={<Lock size={16} strokeWidth={2} color="#999" />} 
-                        placeholder={t('header.authModal.confirmPasswordPlaceholder')}
+                        placeholder={t('header.authModal.confirmPasswordPlaceholder') || 'Confirm your password'}
                         size={isMobile ? 'middle' : 'large'}
                         id="signup-confirm-password"
                       />
@@ -1433,21 +1453,21 @@ const Header: React.FC = () => {
                       rules={[
                         {
                           validator: (_, value) =>
-                            value ? Promise.resolve() : Promise.reject(new Error(t('header.authModal.mustAgree'))),
+                            value ? Promise.resolve() : Promise.reject(new Error(t('header.authModal.mustAgree') || 'You must agree to the terms and privacy policy')),
                         },
                       ]}
                     >
                       <Checkbox>
                         {t('header.authModal.agreement', { 
-                          terms: <a href="/terms" target="_blank" rel="noopener noreferrer">{t('header.authModal.terms')}</a>,
-                          privacy: <a href="/privacy" target="_blank" rel="noopener noreferrer">{t('header.authModal.privacy')}</a>
-                        })}
+                          terms: <a href="/terms" target="_blank" rel="noopener noreferrer">{t('header.authModal.terms') || 'Terms'}</a>,
+                          privacy: <a href="/privacy" target="_blank" rel="noopener noreferrer">{t('header.authModal.privacy') || 'Privacy Policy'}</a>
+                        }) || <>I agree to the <a href="/terms" target="_blank" rel="noopener noreferrer">Terms</a> and <a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a></>}
                       </Checkbox>
                     </Form.Item>
 
                     <Form.Item>
                       <Button type="primary" htmlType="submit" size={isMobile ? 'middle' : 'large'} block>
-                        {t('header.authModal.createAccount')}
+                        {t('header.authModal.createAccount') || 'Create Account'}
                       </Button>
                     </Form.Item>
                   </Form>
@@ -1456,7 +1476,7 @@ const Header: React.FC = () => {
             },
             {
               key: 'login',
-              label: t('header.authModal.loginTab'),
+              label: t('header.authModal.loginTab') || 'Login',
               children: (
                 <>
                   {/* Social Login Buttons */}
@@ -1483,7 +1503,7 @@ const Header: React.FC = () => {
                         <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
                         <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
                       </svg>
-                      {t('header.authModal.continueWithGoogle')}
+                      {t('header.authModal.continueWithGoogle') || 'Continue with Google'}
                     </Button>
                     
                     <Button 
@@ -1504,12 +1524,12 @@ const Header: React.FC = () => {
                       <svg width="20" height="20" viewBox="0 0 24 24">
                         <path fill="#0077b5" d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
                       </svg>
-                      {t('header.authModal.continueWithLinkedIn')}
+                      {t('header.authModal.continueWithLinkedIn') || 'Continue with LinkedIn'}
                     </Button>
                   </div>
 
                   <Divider style={{ margin: '24px 0' }}>
-                    <span style={{ color: '#666', fontSize: isMobile ? '12px' : '14px' }}>{t('header.authModal.orLoginEmail')}</span>
+                    <span style={{ color: '#666', fontSize: isMobile ? '12px' : '14px' }}>{t('header.authModal.orLoginEmail') || 'Or login with email'}</span>
                   </Divider>
 
                   <Form
@@ -1519,15 +1539,15 @@ const Header: React.FC = () => {
                   >
                     <Form.Item
                       name="email"
-                      label={t('header.authModal.email')}
+                      label={t('header.authModal.email') || 'Email'}
                       rules={[
-                        { required: true, message: t('header.authModal.enterEmail') },
-                        { type: 'email', message: t('header.authModal.validEmail') }
+                        { required: true, message: t('header.authModal.enterEmail') || 'Please enter your email' },
+                        { type: 'email', message: t('header.authModal.validEmail') || 'Please enter a valid email' }
                       ]}
                     >
                       <Input 
                         prefix={<Mail size={16} strokeWidth={2} color="#999" />} 
-                        placeholder={t('header.authModal.loginEmailPlaceholder')}
+                        placeholder={t('header.authModal.loginEmailPlaceholder') || 'Enter your email'}
                         size={isMobile ? 'middle' : 'large'}
                         id="login-email"
                       />
@@ -1535,12 +1555,12 @@ const Header: React.FC = () => {
 
                     <Form.Item
                       name="password"
-                      label={t('header.authModal.password')}
-                      rules={[{ required: true, message: t('header.authModal.enterPassword') }]}
+                      label={t('header.authModal.password') || 'Password'}
+                      rules={[{ required: true, message: t('header.authModal.enterPassword') || 'Please enter your password' }]}
                     >
                       <Input.Password 
                         prefix={<Lock size={16} strokeWidth={2} color="#999" />} 
-                        placeholder={t('header.authModal.loginPasswordPlaceholder')}
+                        placeholder={t('header.authModal.loginPasswordPlaceholder') || 'Enter your password'}
                         size={isMobile ? 'middle' : 'large'}
                         id="login-password"
                       />
@@ -1548,7 +1568,7 @@ const Header: React.FC = () => {
 
                     <Form.Item>
                       <Button type="primary" htmlType="submit" size={isMobile ? 'middle' : 'large'} block>
-                        {t('header.auth.login')}
+                        {t('header.auth.login') || 'Login'}
                       </Button>
                     </Form.Item>
 
@@ -1557,7 +1577,7 @@ const Header: React.FC = () => {
                         onClick={showPasswordReset}
                         style={{ color: '#1890ff', cursor: 'pointer' }}
                       >
-                        {t('header.authModal.forgotPassword')}
+                        {t('header.authModal.forgotPassword') || 'Forgot Password?'}
                       </a>
                     </div>
                   </Form>

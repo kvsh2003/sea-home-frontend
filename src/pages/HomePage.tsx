@@ -130,6 +130,15 @@ const normalizeMunicipalityKey = (romaji: string): string => {
 const HomePage: React.FC = () => {
   const { t } = useTranslation();
   
+  // Helper function to get translation with fallback
+  // Checks if translation result equals the key (meaning translation is missing)
+  const translate = (key: string, fallback: string): string => {
+    const result = t(key);
+    // If result is null, undefined, empty, or equals the key itself, use fallback
+    if (!result || result === key) return fallback;
+    return result;
+  };
+  
   // Add custom CSS for FAQ collapse
   React.useEffect(() => {
     const style = document.createElement('style');
@@ -743,70 +752,70 @@ out skel qt;`;
     {
       id: 1,
       profileId: 4,
-      name: t('agents.kurosawaShiiho.name'),
-      title: t('agents.kurosawaShiiho.title'),
-      company: t('agents.kurosawaShiiho.company'),
+      name: translate('agents.kurosawaShiiho.name', 'Kurosawa Shiiho'),
+      title: translate('agents.kurosawaShiiho.title', 'Senior Real Estate Agent'),
+      company: translate('agents.kurosawaShiiho.company', 'SeaHome Realty'),
       image: "/shiiho-kurosawa.jpg",
-      description: t('agents.kurosawaShiiho.description'),
-      fullBio: t('agents.kurosawaShiiho.fullBio'),
+      description: translate('agents.kurosawaShiiho.description', 'Experienced agent specializing in luxury properties and international clients.'),
+      fullBio: translate('agents.kurosawaShiiho.fullBio', 'Kurosawa Shiiho has been helping clients find their dream homes for over 15 years.'),
       email: "kurosawa.shiiho@modernhouse.com",
       phone: "+1 (555) 123-4567",
       experience: "15+ Years",
       properties: "500+ Properties Sold",
       rating: 4.9,
-      specialties: t('agents.kurosawaShiiho.specialties', { returnObjects: true }),
-      languages: t('agents.kurosawaShiiho.languages', { returnObjects: true })
+      specialties: t('agents.kurosawaShiiho.specialties', { returnObjects: true }) || [],
+      languages: t('agents.kurosawaShiiho.languages', { returnObjects: true }) || []
     },
     {
       id: 2,
       profileId: 1,
-      name: t('agents.sahanAbeysinghe.name'),
-      title: t('agents.sahanAbeysinghe.title'),
-      company: t('agents.sahanAbeysinghe.company'),
+      name: translate('agents.sahanAbeysinghe.name', 'Sahan Abeysinghe'),
+      title: translate('agents.sahanAbeysinghe.title', 'Real Estate Specialist'),
+      company: translate('agents.sahanAbeysinghe.company', 'SeaHome Realty'),
       image: "/sahan-abeysinghe.png",
-      description: t('agents.sahanAbeysinghe.description'),
-      fullBio: t('agents.sahanAbeysinghe.fullBio'),
+      description: translate('agents.sahanAbeysinghe.description', 'Expert in helping international clients find the perfect property in Japan.'),
+      fullBio: translate('agents.sahanAbeysinghe.fullBio', 'Sahan Abeysinghe specializes in international relocation and multilingual support.'),
       email: "sahan.abeysinghe@countryhouse.com",
       phone: "+1 (555) 234-5678",
       experience: "8+ Years",
       properties: "300+ Properties Sold",
       rating: 4.8,
-      specialties: t('agents.sahanAbeysinghe.specialties', { returnObjects: true }),
-      languages: t('agents.sahanAbeysinghe.languages', { returnObjects: true })
+      specialties: t('agents.sahanAbeysinghe.specialties', { returnObjects: true }) || [],
+      languages: t('agents.sahanAbeysinghe.languages', { returnObjects: true }) || []
     },
     {
       id: 3,
       profileId: 2,
-      name: t('agents.kimuraYasushi.name'),
-      title: t('agents.kimuraYasushi.title'),
-      company: t('agents.kimuraYasushi.company'),
+      name: translate('agents.kimuraYasushi.name', 'Kimura Yasushi'),
+      title: translate('agents.kimuraYasushi.title', 'Investment Property Expert'),
+      company: translate('agents.kimuraYasushi.company', 'SeaHome Realty'),
       image: "/kimura-yasushi.jpg",
-      description: t('agents.kimuraYasushi.description'),
-      fullBio: t('agents.kimuraYasushi.fullBio'),
+      description: translate('agents.kimuraYasushi.description', 'Specializes in investment properties and real estate portfolio management.'),
+      fullBio: translate('agents.kimuraYasushi.fullBio', 'Kimura Yasushi has a proven track record in investment property sales.'),
       email: "kimura.yasushi@allamerican.com",
       phone: "+1 (555) 345-6789",
       experience: "12+ Years",
       properties: "450+ Properties Sold",
       rating: 4.9,
-      specialties: t('agents.kimuraYasushi.specialties', { returnObjects: true }),
-      languages: t('agents.kimuraYasushi.languages', { returnObjects: true })
+      specialties: t('agents.kimuraYasushi.specialties', { returnObjects: true }) || [],
+      languages: t('agents.kimuraYasushi.languages', { returnObjects: true }) || []
     },
     {
       id: 4,
       profileId: 3,
-      name: t('agents.nakayamaYuuki.name'),
-      title: t('agents.nakayamaYuuki.title'),
-      company: t('agents.nakayamaYuuki.company'),
+      name: translate('agents.nakayamaYuuki.name', 'Nakayama Yuuki'),
+      title: translate('agents.nakayamaYuuki.title', 'Luxury Property Specialist'),
+      company: translate('agents.nakayamaYuuki.company', 'SeaHome Realty'),
       image: "/yuuki-nakayama.jpg",
-      description: t('agents.nakayamaYuuki.description'),
-      fullBio: t('agents.nakayamaYuuki.fullBio'),
+      description: translate('agents.nakayamaYuuki.description', 'Dedicated to finding premium properties for discerning clients.'),
+      fullBio: translate('agents.nakayamaYuuki.fullBio', 'Nakayama Yuuki brings expertise in luxury real estate and high-end client services.'),
       email: "yuuki.nakayama@modernhouse.com",
       phone: "+1 (555) 456-7890",
       experience: "10+ Years",
       properties: "380+ Properties Sold",
       rating: 4.7,
-      specialties: t('agents.nakayamaYuuki.specialties', { returnObjects: true }),
-      languages: t('agents.nakayamaYuuki.languages', { returnObjects: true })
+      specialties: t('agents.nakayamaYuuki.specialties', { returnObjects: true }) || [],
+      languages: t('agents.nakayamaYuuki.languages', { returnObjects: true }) || []
     }
   ];
 
@@ -1184,7 +1193,7 @@ out skel qt;`;
             <div style={{ position: 'relative' }}>
               <Input
                 prefix={<SearchOutlined style={{ color: '#999' }} />}
-                placeholder={t('hero.searchPlaceholder')}
+                placeholder={translate('hero.searchPlaceholder', 'Search for properties, locations, or keywords...')}
                 value={heroSearchValue}
                 onChange={(e) => handleHeroSearch(e.target.value)}
                 onBlur={handleHeroSearchBlur}
@@ -1273,9 +1282,9 @@ out skel qt;`;
                     textShadow: '2px 2px 4px rgba(0,0,0,0.5)',
                     padding: isMobile ? '0 8px' : '0'
                   }}>
-                    {t('hero.title')}{' '}
-                    <span style={{ color: '#ffd700' }}>{t('hero.titleHighlight')}</span>{' '}
-                    {t('hero.titleEnd')}
+                    {translate('hero.title', 'Find Your')}{' '}
+                    <span style={{ color: '#ffd700' }}>{translate('hero.titleHighlight', 'Dream Home')}</span>{' '}
+                    {translate('hero.titleEnd', 'in Japan')}
                   </Title>
                   <Paragraph style={{ 
                     color: 'white', 
@@ -1286,7 +1295,7 @@ out skel qt;`;
                     textShadow: '1px 1px 2px rgba(0,0,0,0.5)',
                     padding: isMobile ? '0 12px' : '0'
                   }}>
-                    {t('hero.subtitle')}
+                    {translate('hero.subtitle', 'Discover beautiful properties across Japan with multilingual support and expert guidance')}
                   </Paragraph>
                   
                   {/* Feature Tags */}
@@ -1307,7 +1316,7 @@ out skel qt;`;
                         boxShadow: '0 2px 8px rgba(0,0,0,0.2)'
                       }}
                     >
-                      <GlobalOutlined /> {t('hero.forForeigners')}
+                      <GlobalOutlined /> {translate('hero.forForeigners', 'For Foreigners')}
                     </Tag>
                     <Tag 
                       color="white" 
@@ -1321,7 +1330,7 @@ out skel qt;`;
                         boxShadow: '0 2px 8px rgba(0,0,0,0.2)'
                       }}
                     >
-                      <MessageOutlined /> {t('hero.multilingual')}
+                      <MessageOutlined /> {translate('hero.multilingual', 'Multilingual Support')}
                     </Tag>
                     
 
@@ -1337,7 +1346,7 @@ out skel qt;`;
                         boxShadow: '0 2px 8px rgba(0,0,0,0.2)'
                       }}
                     >
-                      <BuildOutlined /> {t('hero.topPartners')}
+                      <BuildOutlined /> {translate('hero.topPartners', 'Top Partners')}
                     </Tag>
                   </Space>
                   
@@ -1378,7 +1387,7 @@ out skel qt;`;
                   fontSize: isMobile ? '1.2rem' : '2.2rem',
                   fontWeight: 'bold'
                 }}>
-                  {t('requestPanel.title')}
+                  {translate('requestPanel.title', 'Submit Your Property Request')}
                 </Title>
                 <Paragraph style={{ 
                   color: '#666',
@@ -1386,7 +1395,7 @@ out skel qt;`;
                   margin: '4px 0 0 0',
                   opacity: 0.8
                 }}>
-                  {t('requestPanel.subtitle')}
+                  {translate('requestPanel.subtitle', 'Tell us what you\'re looking for and we\'ll find the perfect home for you')}
                 </Paragraph>
               </div>
                 
@@ -1398,10 +1407,10 @@ out skel qt;`;
                       fontSize: isMobile ? '10px' : '12px', 
                             color: '#666', 
                             fontWeight: 500 
-                          }}>{t('requestPanel.rentBudget')}</Text>
+                          }}>{translate('requestPanel.rentBudget', 'Rent Budget')}</Text>
                         </div>
                         <Select
-                          placeholder={t('requestPanel.rentBudget')}
+                          placeholder={translate('requestPanel.rentBudget', 'Select rent budget')}
                           style={{ 
                             width: '100%',
                       height: isMobile ? '40px' : '48px',
@@ -1414,16 +1423,16 @@ out skel qt;`;
                           onChange={(value) => setSearchFilters({ ...searchFilters, rentBudget: value })}
                           suffixIcon={<DollarOutlined style={{ color: '#1890ff' }} />}
                         >
-                          <Option value="0-30000">{t('formOptions.rentBudget.below30000')}</Option>
-                          <Option value="30000-40000">{t('formOptions.rentBudget.30000to40000')}</Option>
-                          <Option value="40000-50000">{t('formOptions.rentBudget.40000to50000')}</Option>
-                          <Option value="50000-60000">{t('formOptions.rentBudget.50000to60000')}</Option>
-                          <Option value="60000-70000">{t('formOptions.rentBudget.60000to70000')}</Option>
-                          <Option value="70000-80000">{t('formOptions.rentBudget.70000to80000')}</Option>
-                          <Option value="80000-100000">{t('formOptions.rentBudget.80000to100000')}</Option>
-                          <Option value="100000-120000">{t('formOptions.rentBudget.100000to120000')}</Option>
-                          <Option value="120000-150000">{t('formOptions.rentBudget.120000to150000')}</Option>
-                          <Option value="150000+">{t('formOptions.rentBudget.above150000')}</Option>
+                          <Option value="0-30000">{translate('formOptions.rentBudget.below30000', 'Below ¥30,000')}</Option>
+                          <Option value="30000-40000">{translate('formOptions.rentBudget.30000to40000', '¥30,000 - ¥40,000')}</Option>
+                          <Option value="40000-50000">{translate('formOptions.rentBudget.40000to50000', '¥40,000 - ¥50,000')}</Option>
+                          <Option value="50000-60000">{translate('formOptions.rentBudget.50000to60000', '¥50,000 - ¥60,000')}</Option>
+                          <Option value="60000-70000">{translate('formOptions.rentBudget.60000to70000', '¥60,000 - ¥70,000')}</Option>
+                          <Option value="70000-80000">{translate('formOptions.rentBudget.70000to80000', '¥70,000 - ¥80,000')}</Option>
+                          <Option value="80000-100000">{translate('formOptions.rentBudget.80000to100000', '¥80,000 - ¥100,000')}</Option>
+                          <Option value="100000-120000">{translate('formOptions.rentBudget.100000to120000', '¥100,000 - ¥120,000')}</Option>
+                          <Option value="120000-150000">{translate('formOptions.rentBudget.120000to150000', '¥120,000 - ¥150,000')}</Option>
+                          <Option value="150000+">{translate('formOptions.rentBudget.above150000', 'Above ¥150,000')}</Option>
                         </Select>
                       </Col>
                       <Col xs={24} sm={12} md={8}>
@@ -1432,10 +1441,10 @@ out skel qt;`;
                       fontSize: isMobile ? '10px' : '12px', 
                       color: '#666', 
                       fontWeight: 500 
-                    }}>{t('requestPanel.initialCost')}</Text>
+                    }}>{translate('requestPanel.initialCost', 'Initial Cost')}</Text>
                         </div>
                         <Select
-                          placeholder={t('requestPanel.initialCost')}
+                          placeholder={translate('requestPanel.initialCost', 'Select initial cost')}
                           style={{ 
                             width: '100%',
                       height: isMobile ? '40px' : '48px',
@@ -1448,14 +1457,14 @@ out skel qt;`;
                           onChange={(value) => setSearchFilters({ ...searchFilters, initialCost: value })}
                           suffixIcon={<BankOutlined style={{ color: '#52c41a' }} />}
                         >
-                          <Option value="0-100000">{t('formOptions.initialCost.below100000')}</Option>
-                          <Option value="100000-150000">{t('formOptions.initialCost.100000to150000')}</Option>
-                          <Option value="150000-200000">{t('formOptions.initialCost.150000to200000')}</Option>
-                          <Option value="200000-250000">{t('formOptions.initialCost.200000to250000')}</Option>
-                          <Option value="250000-300000">{t('formOptions.initialCost.250000to300000')}</Option>
-                          <Option value="300000-350000">{t('formOptions.initialCost.300000to400000')}</Option>
-                          <Option value="350000-400000">{t('formOptions.initialCost.400000to500000')}</Option>
-                          <Option value="400000+">{t('formOptions.initialCost.above500000')}</Option>
+                          <Option value="0-100000">{translate('formOptions.initialCost.below100000', 'Below ¥100,000')}</Option>
+                          <Option value="100000-150000">{translate('formOptions.initialCost.100000to150000', '¥100,000 - ¥150,000')}</Option>
+                          <Option value="150000-200000">{translate('formOptions.initialCost.150000to200000', '¥150,000 - ¥200,000')}</Option>
+                          <Option value="200000-250000">{translate('formOptions.initialCost.200000to250000', '¥200,000 - ¥250,000')}</Option>
+                          <Option value="250000-300000">{translate('formOptions.initialCost.250000to300000', '¥250,000 - ¥300,000')}</Option>
+                          <Option value="300000-350000">{translate('formOptions.initialCost.300000to400000', '¥300,000 - ¥400,000')}</Option>
+                          <Option value="350000-400000">{translate('formOptions.initialCost.400000to500000', '¥400,000 - ¥500,000')}</Option>
+                          <Option value="400000+">{translate('formOptions.initialCost.above500000', 'Above ¥500,000')}</Option>
                         </Select>
                       </Col>
                       <Col xs={24} sm={12} md={8}>
@@ -1464,10 +1473,10 @@ out skel qt;`;
                       fontSize: isMobile ? '10px' : '12px', 
                       color: '#666', 
                       fontWeight: 500 
-                    }}>{t('requestPanel.residents')}</Text>
+                    }}>{translate('requestPanel.residents', 'Residents')}</Text>
                         </div>
                         <Select
-                          placeholder={t('requestPanel.residents')}
+                          placeholder={translate('requestPanel.residents', 'Who will live here?')}
                           style={{ 
                             width: '100%',
                       height: isMobile ? '40px' : '48px',
@@ -1490,10 +1499,10 @@ out skel qt;`;
                           }}
                           suffixIcon={<TeamOutlined style={{ color: '#722ed1' }} />}
                         >
-                          <Option value="alone">{t('requestPanel.residentsOptions.alone')}</Option>
-                          <Option value="family">{t('requestPanel.residentsOptions.family')}</Option>
-                          <Option value="friends">{t('requestPanel.residentsOptions.friends')}</Option>
-                          <Option value="couple">{t('requestPanel.residentsOptions.couple')}</Option>
+                          <Option value="alone">{translate('requestPanel.residentsOptions.alone', 'Alone')}</Option>
+                          <Option value="family">{translate('requestPanel.residentsOptions.family', 'Family')}</Option>
+                          <Option value="friends">{translate('requestPanel.residentsOptions.friends', 'Friends')}</Option>
+                          <Option value="couple">{translate('requestPanel.residentsOptions.couple', 'Couple')}</Option>
                         </Select>
                       </Col>
                       
@@ -1505,10 +1514,10 @@ out skel qt;`;
                               fontSize: isMobile ? '10px' : '12px', 
                               color: '#666', 
                               fontWeight: 500 
-                            }}>{t('requestPanel.numberOfPersons')}</Text>
+                            }}>{translate('requestPanel.numberOfPersons', 'Number of Persons')}</Text>
                           </div>
                           <Select
-                            placeholder={t('placeholders.selectNumberOfPersons')}
+                            placeholder={translate('placeholders.selectNumberOfPersons', 'Select number of persons')}
                             style={{ 
                               width: '100%',
                               height: isMobile ? '40px' : '48px',
@@ -1521,11 +1530,11 @@ out skel qt;`;
                             onChange={(value) => setSearchFilters({ ...searchFilters, numberOfPersons: value })}
                             suffixIcon={<TeamOutlined style={{ color: '#722ed1' }} />}
                           >
-                            <Option value="2">2{t('requestPanel.numberOfPersons')}</Option>
-                            <Option value="3">3{t('requestPanel.numberOfPersons')}</Option>
-                            <Option value="4">4{t('requestPanel.numberOfPersons')}</Option>
-                            <Option value="5">5{t('requestPanel.numberOfPersons')}</Option>
-                            <Option value="6+">6+{t('requestPanel.numberOfPersons')}</Option>
+                            <Option value="2">2 {translate('requestPanel.numberOfPersons', 'persons')}</Option>
+                            <Option value="3">3 {translate('requestPanel.numberOfPersons', 'persons')}</Option>
+                            <Option value="4">4 {translate('requestPanel.numberOfPersons', 'persons')}</Option>
+                            <Option value="5">5 {translate('requestPanel.numberOfPersons', 'persons')}</Option>
+                            <Option value="6+">6+ {translate('requestPanel.numberOfPersons', 'persons')}</Option>
                           </Select>
                         </Col>
                       )}
@@ -1538,10 +1547,10 @@ out skel qt;`;
                               fontSize: isMobile ? '10px' : '12px', 
                               color: '#666', 
                               fontWeight: 500 
-                            }}>{t('requestPanel.childrenUnder10')}</Text>
+                            }}>{translate('requestPanel.childrenUnder10', 'Children Under 10')}</Text>
                           </div>
                           <Select
-                            placeholder={t('placeholders.doYouHaveChildrenUnder10')}
+                            placeholder={translate('placeholders.doYouHaveChildrenUnder10', 'Do you have children under 10?')}
                             style={{ 
                               width: '100%',
                               height: isMobile ? '40px' : '48px',
@@ -1554,8 +1563,8 @@ out skel qt;`;
                             onChange={(value) => setSearchFilters({ ...searchFilters, hasChildrenUnder10: value })}
                             suffixIcon={<TeamOutlined style={{ color: '#722ed1' }} />}
                           >
-                            <Option value="yes">{t('requestPanel.childrenOptions.yes')}</Option>
-                            <Option value="no">{t('requestPanel.childrenOptions.no')}</Option>
+                            <Option value="yes">{translate('requestPanel.childrenOptions.yes', 'Yes')}</Option>
+                            <Option value="no">{translate('requestPanel.childrenOptions.no', 'No')}</Option>
                           </Select>
                         </Col>
                       )}
@@ -1567,10 +1576,10 @@ out skel qt;`;
                       fontSize: isMobile ? '10px' : '12px', 
                       color: '#666', 
                       fontWeight: 500 
-                    }}>{t('requestPanel.moveInDate')}</Text>
+                    }}>{translate('requestPanel.moveInDate', 'Move-in Date')}</Text>
                         </div>
                         <DatePicker
-                          placeholder={t('placeholders.selectMoveInDate')}
+                          placeholder={translate('placeholders.selectMoveInDate', 'Select move-in date')}
                           style={{ 
                             width: '100%',
                       height: isMobile ? '40px' : '48px',
@@ -1597,10 +1606,10 @@ out skel qt;`;
                       fontSize: isMobile ? '10px' : '12px', 
                       color: '#666', 
                       fontWeight: 500 
-                    }}>{t('requestPanel.layout')}</Text>
+                    }}>{translate('requestPanel.layout', 'Layout')}</Text>
                         </div>
                         <Select
-                          placeholder={t('placeholders.selectLayout')}
+                          placeholder={translate('placeholders.selectLayout', 'Select layout')}
                           style={{ 
                             width: '100%',
                       height: isMobile ? '40px' : '48px',
@@ -1613,15 +1622,15 @@ out skel qt;`;
                           onChange={(value) => setSearchFilters({ ...searchFilters, layout: value })}
                           suffixIcon={<HomeOutlined style={{ color: '#13c2c2' }} />}
                         >
-                          <Option value="1R">{t('formOptions.layouts.1R')}</Option>
-                          <Option value="1K">{t('formOptions.layouts.1K')}</Option>
-                          <Option value="1DK">{t('formOptions.layouts.1DK')}</Option>
-                          <Option value="1LDK">{t('formOptions.layouts.1LDK')}</Option>
-                          <Option value="2K">{t('formOptions.layouts.2K')}</Option>
-                          <Option value="2DK">{t('formOptions.layouts.2DK')}</Option>
-                          <Option value="2LDK">{t('formOptions.layouts.2LDK')}</Option>
-                          <Option value="3K">{t('formOptions.layouts.3K')}</Option>
-                          <Option value="3LDK">{t('formOptions.layouts.3LDK')}</Option>
+                          <Option value="1R">{translate('formOptions.layouts.1R', '1R')}</Option>
+                          <Option value="1K">{translate('formOptions.layouts.1K', '1K')}</Option>
+                          <Option value="1DK">{translate('formOptions.layouts.1DK', '1DK')}</Option>
+                          <Option value="1LDK">{translate('formOptions.layouts.1LDK', '1LDK')}</Option>
+                          <Option value="2K">{translate('formOptions.layouts.2K', '2K')}</Option>
+                          <Option value="2DK">{translate('formOptions.layouts.2DK', '2DK')}</Option>
+                          <Option value="2LDK">{translate('formOptions.layouts.2LDK', '2LDK')}</Option>
+                          <Option value="3K">{translate('formOptions.layouts.3K', '3K')}</Option>
+                          <Option value="3LDK">{translate('formOptions.layouts.3LDK', '3LDK')}</Option>
                         </Select>
                       </Col>
                       <Col xs={24} sm={12} md={8}>
@@ -1630,10 +1639,10 @@ out skel qt;`;
                       fontSize: isMobile ? '10px' : '12px', 
                       color: '#666', 
                       fontWeight: 500 
-                    }}>{t('requestPanel.japaneseLevel')}</Text>
+                    }}>{translate('requestPanel.japaneseLevel', 'Japanese Level')}</Text>
                         </div>
                         <Select
-                          placeholder={t('placeholders.selectJapaneseLevel')}
+                          placeholder={translate('placeholders.selectJapaneseLevel', 'Select Japanese level')}
                           style={{ 
                             width: '100%',
                       height: isMobile ? '40px' : '48px',
@@ -1646,11 +1655,11 @@ out skel qt;`;
                           onChange={(value) => setSearchFilters({ ...searchFilters, japaneseLevel: value })}
                           suffixIcon={<GlobalOutlined style={{ color: '#eb2f96' }} />}
                         >
-                          <Option value="none">{t('requestPanel.japaneseLevelOptions.none')}</Option>
-                          <Option value="basic">{t('requestPanel.japaneseLevelOptions.basic')}</Option>
-                          <Option value="conversational">{t('requestPanel.japaneseLevelOptions.conversational')}</Option>
-                          <Option value="fluent">{t('requestPanel.japaneseLevelOptions.fluent')}</Option>
-                          <Option value="native">{t('requestPanel.japaneseLevelOptions.native')}</Option>
+                          <Option value="none">{translate('requestPanel.japaneseLevelOptions.none', 'None')}</Option>
+                          <Option value="basic">{translate('requestPanel.japaneseLevelOptions.basic', 'Basic')}</Option>
+                          <Option value="conversational">{translate('requestPanel.japaneseLevelOptions.conversational', 'Conversational')}</Option>
+                          <Option value="fluent">{translate('requestPanel.japaneseLevelOptions.fluent', 'Fluent')}</Option>
+                          <Option value="native">{translate('requestPanel.japaneseLevelOptions.native', 'Native')}</Option>
                         </Select>
                       </Col>
                       
@@ -1661,10 +1670,10 @@ out skel qt;`;
                       fontSize: isMobile ? '10px' : '12px', 
                       color: '#666', 
                       fontWeight: 500 
-                    }}>{t('requestPanel.visaType')}</Text>
+                    }}>{translate('requestPanel.visaType', 'Visa Type')}</Text>
                         </div>
                         <Select
-                          placeholder={t('placeholders.selectVisaType')}
+                          placeholder={translate('placeholders.selectVisaType', 'Select visa type')}
                           style={{ 
                             width: '100%',
                       height: isMobile ? '40px' : '48px',
@@ -1677,12 +1686,12 @@ out skel qt;`;
                           onChange={(value) => setSearchFilters({ ...searchFilters, visaType: value })}
                           suffixIcon={<IdcardOutlined style={{ color: '#f5222d' }} />}
                         >
-                          <Option value="student">{t('formOptions.visaTypes.student')}</Option>
-                          <Option value="work">{t('formOptions.visaTypes.work')}</Option>
-                          <Option value="tourist">{t('formOptions.visaTypes.tourist')}</Option>
-                          <Option value="spouse">{t('formOptions.visaTypes.spouse')}</Option>
-                          <Option value="permanent">{t('formOptions.visaTypes.permanent')}</Option>
-                          <Option value="japanese">{t('formOptions.visaTypes.japanese')}</Option>
+                          <Option value="student">{translate('formOptions.visaTypes.student', 'Student')}</Option>
+                          <Option value="work">{translate('formOptions.visaTypes.work', 'Work')}</Option>
+                          <Option value="tourist">{translate('formOptions.visaTypes.tourist', 'Tourist')}</Option>
+                          <Option value="spouse">{translate('formOptions.visaTypes.spouse', 'Spouse')}</Option>
+                          <Option value="permanent">{translate('formOptions.visaTypes.permanent', 'Permanent')}</Option>
+                          <Option value="japanese">{translate('formOptions.visaTypes.japanese', 'Japanese')}</Option>
                         </Select>
                       </Col>
                       <Col xs={24} sm={12} md={8}>
@@ -1691,10 +1700,10 @@ out skel qt;`;
                       fontSize: isMobile ? '10px' : '12px', 
                       color: '#666', 
                       fontWeight: 500 
-                    }}>{t('requestPanel.prefecture')}</Text>
+                    }}>{translate('requestPanel.prefecture', 'Prefecture')}</Text>
                         </div>
                         <Select
-                          placeholder={t('placeholders.selectPrefecture')}
+                          placeholder={translate('placeholders.selectPrefecture', 'Select prefecture')}
                           style={{ 
                             width: '100%',
                             height: '48px',
@@ -1734,10 +1743,10 @@ out skel qt;`;
                               fontSize: isMobile ? '10px' : '12px', 
                               color: '#666', 
                               fontWeight: 500 
-                            }}>{t('placeholders.cityWard')}</Text>
+                            }}>{translate('placeholders.cityWard', 'City / Ward')}</Text>
                           </div>
                           <Select
-                            placeholder={t('placeholders.selectCityOrWard')}
+                            placeholder={translate('placeholders.selectCityOrWard', 'Select city or ward')}
                             style={{ 
                               width: '100%',
                               height: '48px',
@@ -1846,21 +1855,22 @@ out skel qt;`;
                                   const cityDisplayName = municipalityAlt 
                                     ? (i18n.language === 'ja' ? municipalityAlt.name_kanji : municipalityAlt.name_romaji)
                                     : (currentCityForStations || searchFilters.city || '');
-                                  return t('requestPanel.nearestStationsIn', { city: cityDisplayName });
+                                  const stationsText = translate('requestPanel.nearestStationsIn', 'Nearest stations in {{city}}');
+                                  return stationsText.replace('{{city}}', cityDisplayName);
                                 })()}
                               </Text>
                             </div>
                             {stationSearchLoading ? (
                               <div style={{ textAlign: 'center', padding: '20px' }}>
                                 <Spin size="small" />
-                                <div style={{ marginTop: '8px', color: '#666' }}>{t('requestPanel.loadingStations')}</div>
+                                <div style={{ marginTop: '8px', color: '#666' }}>{translate('requestPanel.loadingStations', 'Loading stations...')}</div>
                               </div>
                             ) : stationOptions.length > 0 && currentCityForStations === searchFilters.city ? (
                               <>
                                 {/* Station Search Input */}
                                 <div style={{ marginBottom: '16px' }}>
                                   <Input.Search
-                                    placeholder={t('requestPanel.searchStations') || 'Search stations...'}
+                                    placeholder={translate('requestPanel.searchStations', 'Search stations...')}
                                     allowClear
                                     size="large"
                                     value={stationSearchQuery}
@@ -1896,7 +1906,7 @@ out skel qt;`;
                                         color: '#999',
                                         fontSize: '14px'
                                       }}>
-                                        {t('requestPanel.noStationsFoundForSearch') || `No stations found matching "${stationSearchQuery}"`}
+                                        {translate('requestPanel.noStationsFoundForSearch', `No stations found matching "${stationSearchQuery}"`)}
                                       </div>
                                     );
                                   }
@@ -2020,19 +2030,19 @@ out skel qt;`;
                                                   style={{ display: 'flex', alignItems: 'center', gap: 8 }}
                                                 >
                                                   <PlusOutlined style={{ color: '#1890ff' }} />
-                                                  <span style={{ color: '#1890ff', fontWeight: 600 }}>{t('requestPanel.otherStation')}</span>
+                                                  <span style={{ color: '#1890ff', fontWeight: 600 }}>{translate('requestPanel.otherStation', 'Other Station')}</span>
                                                 </div>
                                               ) : (
                                                 <div style={{ display: 'flex', gap: 8 }}>
                                                   <Input
-                                                    placeholder={t('placeholders.typeStationName')}
+                                                    placeholder={translate('placeholders.typeStationName', 'Type station name')}
                                                     size="small"
                                                     value={otherStationName}
                                                     onChange={(e) => setOtherStationName(e.target.value)}
                                                     onPressEnter={handleAddOtherStation}
                                                   />
-                                                  <Button type="primary" size="small" onClick={handleAddOtherStation}>{t('requestPanel.add')}</Button>
-                                                  <Button size="small" onClick={() => { setOtherStationInputVisible(false); setOtherStationName(''); }}>{t('requestPanel.cancel')}</Button>
+                                                  <Button type="primary" size="small" onClick={handleAddOtherStation}>{translate('requestPanel.add', 'Add')}</Button>
+                                                  <Button size="small" onClick={() => { setOtherStationInputVisible(false); setOtherStationName(''); }}>{translate('requestPanel.cancel', 'Cancel')}</Button>
                                                 </div>
                                               )}
                                             </div>
@@ -2190,10 +2200,10 @@ out skel qt;`;
                       {/* Additional Notes Field */}
                       <Col xs={24}>
                         <div style={{ marginBottom: '8px' }}>
-                          <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>{t('requestPanel.additionalNotes')}</Text>
+                          <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>{translate('requestPanel.additionalNotes', 'Additional Notes')}</Text>
                         </div>
                         <Input.TextArea
-                          placeholder={t('placeholders.additionalRequirements')}
+                          placeholder={translate('placeholders.additionalRequirements', 'Additional requirements or notes')}
                           style={{ 
                             width: '100%',
                             borderRadius: '12px',
@@ -2210,7 +2220,7 @@ out skel qt;`;
                       {/* Country Code Field */}
                       <Col xs={24} sm={6} md={6}>
                         <div style={{ marginBottom: '8px' }}>
-                          <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>{t('requestPanel.countryCode')}</Text>
+                          <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>{translate('requestPanel.countryCode', 'Country Code')}</Text>
                         </div>
                         <Input
                           placeholder="+81"
@@ -2250,10 +2260,10 @@ out skel qt;`;
                       {/* Phone Number Field */}
                       <Col xs={24} sm={18} md={18}>
                         <div style={{ marginBottom: '8px' }}>
-                          <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>{t('requestPanel.phoneNumber')}</Text>
+                          <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>{translate('requestPanel.phoneNumber', 'Phone Number')}</Text>
                         </div>
                         <Input
-                          placeholder={t('placeholders.enterYourPhoneNumber')}
+                          placeholder={translate('placeholders.enterYourPhoneNumber', 'Enter your phone number')}
                           style={{ 
                             width: '100%',
                             height: isMobile ? '40px' : '48px',
@@ -2286,10 +2296,10 @@ out skel qt;`;
                       {/* WhatsApp Availability Field */}
                       <Col xs={24} sm={12} md={12}>
                         <div style={{ marginBottom: '8px' }}>
-                          <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>{t('requestPanel.whatsAppAvailable')}</Text>
+                          <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>{translate('requestPanel.whatsAppAvailable', 'WhatsApp Available')}</Text>
                         </div>
                         <Select
-                          placeholder={t('placeholders.isWhatsAppAvailable')}
+                          placeholder={translate('placeholders.isWhatsAppAvailable', 'Is WhatsApp available?')}
                           style={{ 
                             width: '100%',
                             height: isMobile ? '40px' : '48px',
@@ -2302,8 +2312,8 @@ out skel qt;`;
                           onChange={(value) => setSearchFilters({ ...searchFilters, whatsappAvailable: value })}
                           suffixIcon={<MessageOutlined style={{ color: '#25d366' }} />}
                         >
-                          <Option value={true}>{t('requestPanel.whatsAppOptions.yes')}</Option>
-                          <Option value={false}>{t('requestPanel.whatsAppOptions.no')}</Option>
+                          <Option value={true}>{translate('requestPanel.whatsAppOptions.yes', 'Yes')}</Option>
+                          <Option value={false}>{translate('requestPanel.whatsAppOptions.no', 'No')}</Option>
                         </Select>
                       </Col>
 
@@ -2351,12 +2361,12 @@ out skel qt;`;
                               {isAuthenticated ? (
                                 <>
                             <SearchOutlined style={{ fontSize: isMobile ? '14px' : '16px' }} />
-                                  <span>{t('requestPanel.submitButton')}</span>
+                                  <span>{translate('requestPanel.submitButton', 'Submit Request')}</span>
                                 </>
                               ) : (
                                 <>
                             <LockOutlined style={{ fontSize: isMobile ? '14px' : '16px' }} />
-                                  <span>{t('requestPanel.loginToRequest')}</span>
+                                  <span>{translate('requestPanel.loginToRequest', 'Login to Submit Request')}</span>
                                 </>
                               )}
                             </span>
@@ -2370,7 +2380,7 @@ out skel qt;`;
                             color: '#666'
                           }}>
                             <LockOutlined style={{ marginRight: '4px' }} />
-                            Login required to submit request
+                            {translate('requestPanel.loginRequired', 'Login required to submit request')}
                           </div>
                         )}
                       </Col>
@@ -2399,7 +2409,7 @@ out skel qt;`;
               fontWeight: 'bold',
               color: '#333'
             }}>
-              {t('featuredProperties.title')}
+              {translate('featuredProperties.title', 'Featured Properties')}
             </Title>
             <Paragraph style={{ 
               textAlign: 'center', 
@@ -2407,7 +2417,7 @@ out skel qt;`;
               color: '#666',
               fontSize: isMobile ? '12px' : '16px'
             }}>
-              {t('featuredProperties.subtitle')}
+              {translate('featuredProperties.subtitle', 'Discover our handpicked selection of premium properties')}
             </Paragraph>
 
             {/* Advanced Apartment Filter */}
@@ -2420,28 +2430,28 @@ out skel qt;`;
               <Row gutter={[12, 12]} style={{ marginBottom: '20px' }}>
                 <Col xs={24} sm={12} md={6}>
                   <Input
-                    placeholder={t('placeholders.searchByKeyword')}
+                    placeholder={translate('placeholders.searchByKeyword', 'Search by keywords')}
                     prefix={<SearchOutlined style={{ color: '#999' }} />}
                     style={{ width: '100%' }}
                   />
                 </Col>
                 <Col xs={24} sm={12} md={6}>
                   <Select
-                    placeholder={t('placeholders.propertyType')}
+                    placeholder={translate('placeholders.propertyType', 'Property Type')}
                     style={{ width: '100%' }}
                     allowClear
                   >
-                    <Option value="apartment">{t('formOptions.propertyTypes.apartment')}</Option>
-                    <Option value="house">{t('formOptions.propertyTypes.house')}</Option>
-                    <Option value="condo">{t('formOptions.propertyTypes.condo')}</Option>
-                    <Option value="villa">{t('formOptions.propertyTypes.villa')}</Option>
-                    <Option value="studio">{t('formOptions.propertyTypes.studio')}</Option>
-                    <Option value="penthouse">{t('formOptions.propertyTypes.penthouse')}</Option>
+                    <Option value="apartment">{translate('formOptions.propertyTypes.apartment', 'Apartment')}</Option>
+                    <Option value="house">{translate('formOptions.propertyTypes.house', 'House')}</Option>
+                    <Option value="condo">{translate('formOptions.propertyTypes.condo', 'Condo')}</Option>
+                    <Option value="villa">{translate('formOptions.propertyTypes.villa', 'Villa')}</Option>
+                    <Option value="studio">{translate('formOptions.propertyTypes.studio', 'Studio')}</Option>
+                    <Option value="penthouse">{translate('formOptions.propertyTypes.penthouse', 'Penthouse')}</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={6}>
                   <Select
-                    placeholder={t('placeholders.prefecture')}
+                    placeholder={translate('placeholders.prefecture', 'Prefecture')}
                     style={{ width: '100%' }}
                     allowClear
                     value={featuredPrefecture}
@@ -2467,7 +2477,7 @@ out skel qt;`;
                 {featuredPrefecture && (
                 <Col xs={24} sm={12} md={6}>
                   <Select
-                      placeholder={t('placeholders.cityWard')}
+                      placeholder={translate('placeholders.cityWard', 'City / Ward')}
                     style={{ width: '100%' }}
                     allowClear
                       value={featuredCity}
@@ -2519,57 +2529,57 @@ out skel qt;`;
               <Row gutter={[12, 12]} style={{ marginBottom: '20px' }}>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder={t('placeholders.minPrice')}
+                    placeholder={translate('placeholders.minPrice', 'Min Price')}
                     style={{ width: '100%' }}
                     allowClear
                   >
-                    <Option value="0">{t('formOptions.priceRanges.0')}</Option>
-                    <Option value="50000">{t('formOptions.priceRanges.50000')}</Option>
-                    <Option value="100000">{t('formOptions.priceRanges.100000')}</Option>
-                    <Option value="150000">{t('formOptions.priceRanges.150000')}</Option>
-                    <Option value="200000">{t('formOptions.priceRanges.200000')}</Option>
-                    <Option value="300000">{t('formOptions.priceRanges.300000')}</Option>
+                    <Option value="0">{translate('formOptions.priceRanges.0', 'Any')}</Option>
+                    <Option value="50000">{translate('formOptions.priceRanges.50000', '¥50,000+')}</Option>
+                    <Option value="100000">{translate('formOptions.priceRanges.100000', '¥100,000+')}</Option>
+                    <Option value="150000">{translate('formOptions.priceRanges.150000', '¥150,000+')}</Option>
+                    <Option value="200000">{translate('formOptions.priceRanges.200000', '¥200,000+')}</Option>
+                    <Option value="300000">{translate('formOptions.priceRanges.300000', '¥300,000+')}</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder={t('placeholders.maxPrice')}
+                    placeholder={translate('placeholders.maxPrice', 'Max Price')}
                     style={{ width: '100%' }}
                     allowClear
                   >
-                    <Option value="100000">{t('formOptions.priceRanges.100000')}</Option>
-                    <Option value="200000">{t('formOptions.priceRanges.200000')}</Option>
-                    <Option value="300000">{t('formOptions.priceRanges.300000')}</Option>
-                    <Option value="500000">{t('formOptions.priceRanges.500000')}</Option>
-                    <Option value="1000000">{t('formOptions.priceRanges.1000000')}</Option>
-                    <Option value="2000000">{t('formOptions.priceRanges.2000000')}</Option>
+                    <Option value="100000">{translate('formOptions.priceRanges.100000', 'Up to ¥100,000')}</Option>
+                    <Option value="200000">{translate('formOptions.priceRanges.200000', 'Up to ¥200,000')}</Option>
+                    <Option value="300000">{translate('formOptions.priceRanges.300000', 'Up to ¥300,000')}</Option>
+                    <Option value="500000">{translate('formOptions.priceRanges.500000', 'Up to ¥500,000')}</Option>
+                    <Option value="1000000">{translate('formOptions.priceRanges.1000000', 'Up to ¥1,000,000')}</Option>
+                    <Option value="2000000">{translate('formOptions.priceRanges.2000000', 'Up to ¥2,000,000')}</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Input
-                    placeholder={t('placeholders.minArea')}
-                    suffix={t('units.sqm')}
+                    placeholder={translate('placeholders.minArea', 'Min Area')}
+                    suffix={translate('units.sqm', 'sqm')}
                     style={{ width: '100%' }}
                   />
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Input
-                    placeholder={t('placeholders.maxArea')}
-                    suffix={t('units.sqm')}
+                    placeholder={translate('placeholders.maxArea', 'Max Area')}
+                    suffix={translate('units.sqm', 'sqm')}
                     style={{ width: '100%' }}
                   />
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder={t('placeholders.bedrooms')}
+                    placeholder={translate('placeholders.bedrooms', 'Bedrooms')}
                     style={{ width: '100%' }}
                     allowClear
                   >
-                    <Option value="1">{t('formOptions.bedrooms.1')}</Option>
-                    <Option value="2">{t('formOptions.bedrooms.2')}</Option>
-                    <Option value="3">{t('formOptions.bedrooms.3')}</Option>
-                    <Option value="4">{t('formOptions.bedrooms.4')}</Option>
-                    <Option value="5">{t('formOptions.bedrooms.5')}</Option>
+                    <Option value="1">{translate('formOptions.bedrooms.1', '1 Bedroom')}</Option>
+                    <Option value="2">{translate('formOptions.bedrooms.2', '2 Bedrooms')}</Option>
+                    <Option value="3">{translate('formOptions.bedrooms.3', '3 Bedrooms')}</Option>
+                    <Option value="4">{translate('formOptions.bedrooms.4', '4 Bedrooms')}</Option>
+                    <Option value="5">{translate('formOptions.bedrooms.5', '5+ Bedrooms')}</Option>
                   </Select>
                 </Col>
               </Row>
@@ -2578,49 +2588,49 @@ out skel qt;`;
               <Row gutter={[12, 12]} style={{ marginBottom: '24px' }}>
                 <Col xs={24} sm={12} md={6}>
                   <Select
-                    placeholder={t('placeholders.floorLevel')}
+                    placeholder={translate('placeholders.floorLevel', 'Floor Level')}
                     style={{ width: '100%' }}
                     allowClear
                   >
-                    <Option value="ground">{t('formOptions.floorLevels.ground')}</Option>
-                    <Option value="low">{t('formOptions.floorLevels.low')}</Option>
-                    <Option value="mid">{t('formOptions.floorLevels.mid')}</Option>
-                    <Option value="high">{t('formOptions.floorLevels.high')}</Option>
-                    <Option value="penthouse">{t('formOptions.floorLevels.penthouse')}</Option>
+                    <Option value="ground">{translate('formOptions.floorLevels.ground', 'Ground Floor')}</Option>
+                    <Option value="low">{translate('formOptions.floorLevels.low', 'Low Floor')}</Option>
+                    <Option value="mid">{translate('formOptions.floorLevels.mid', 'Mid Floor')}</Option>
+                    <Option value="high">{translate('formOptions.floorLevels.high', 'High Floor')}</Option>
+                    <Option value="penthouse">{translate('formOptions.floorLevels.penthouse', 'Penthouse')}</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={6}>
                   <Select
-                    placeholder={t('placeholders.parking')}
+                    placeholder={translate('placeholders.parking', 'Parking')}
                     style={{ width: '100%' }}
                     allowClear
                   >
-                    <Option value="available">{t('formOptions.parking.available')}</Option>
-                    <Option value="not-available">{t('formOptions.parking.notAvailable')}</Option>
+                    <Option value="available">{translate('formOptions.parking.available', 'Available')}</Option>
+                    <Option value="not-available">{translate('formOptions.parking.notAvailable', 'Not Available')}</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={6}>
                   <Select
-                    placeholder={t('placeholders.furnishing')}
+                    placeholder={translate('placeholders.furnishing', 'Furnishing')}
                     style={{ width: '100%' }}
                     allowClear
                   >
-                    <Option value="furnished">{t('formOptions.furnishing.furnished')}</Option>
-                    <Option value="semi-furnished">{t('formOptions.furnishing.semiFurnished')}</Option>
-                    <Option value="unfurnished">{t('formOptions.furnishing.unfurnished')}</Option>
-                    <Option value="partially">{t('formOptions.furnishing.semiFurnished')}</Option>
+                    <Option value="furnished">{translate('formOptions.furnishing.furnished', 'Furnished')}</Option>
+                    <Option value="semi-furnished">{translate('formOptions.furnishing.semiFurnished', 'Semi-Furnished')}</Option>
+                    <Option value="unfurnished">{translate('formOptions.furnishing.unfurnished', 'Unfurnished')}</Option>
+                    <Option value="partially">{translate('formOptions.furnishing.semiFurnished', 'Partially Furnished')}</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={6}>
                   <Select
-                    placeholder={t('placeholders.petPolicy')}
+                    placeholder={translate('placeholders.petPolicy', 'Pet Policy')}
                     style={{ width: '100%' }}
                     allowClear
                   >
-                    <Option value="allowed">{t('formOptions.petPolicy.allowed')}</Option>
-                    <Option value="cats-only">{t('formOptions.petPolicy.catsOnly')}</Option>
-                    <Option value="dogs-only">{t('formOptions.petPolicy.dogsOnly')}</Option>
-                    <Option value="not-allowed">{t('formOptions.petPolicy.notAllowed')}</Option>
+                    <Option value="allowed">{translate('formOptions.petPolicy.allowed', 'Allowed')}</Option>
+                    <Option value="cats-only">{translate('formOptions.petPolicy.catsOnly', 'Cats Only')}</Option>
+                    <Option value="dogs-only">{translate('formOptions.petPolicy.dogsOnly', 'Dogs Only')}</Option>
+                    <Option value="not-allowed">{translate('formOptions.petPolicy.notAllowed', 'Not Allowed')}</Option>
                   </Select>
                 </Col>
               </Row>
@@ -2629,41 +2639,41 @@ out skel qt;`;
               <Row gutter={[12, 12]} style={{ marginBottom: '24px' }}>
                 <Col xs={24} sm={12} md={8}>
                   <div style={{ marginBottom: '12px' }}>
-                    <Text strong style={{ fontSize: '14px', color: '#333' }}>{t('formOptions.amenities.essential')}</Text>
+                    <Text strong style={{ fontSize: '14px', color: '#333' }}>{translate('formOptions.amenities.essential', 'Essential')}</Text>
             </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                    <Checkbox>{t('formOptions.amenities.airConditioning')}</Checkbox>
-                    <Checkbox>{t('formOptions.amenities.heating')}</Checkbox>
-                    <Checkbox>{t('formOptions.amenities.wifi')}</Checkbox>
-                    <Checkbox>{t('formOptions.amenities.balcony')}</Checkbox>
-                    <Checkbox>{t('formOptions.amenities.elevator')}</Checkbox>
-                    <Checkbox>{t('formOptions.amenities.securitySystem')}</Checkbox>
+                    <Checkbox>{translate('formOptions.amenities.airConditioning', 'Air Conditioning')}</Checkbox>
+                    <Checkbox>{translate('formOptions.amenities.heating', 'Heating')}</Checkbox>
+                    <Checkbox>{translate('formOptions.amenities.wifi', 'WiFi')}</Checkbox>
+                    <Checkbox>{translate('formOptions.amenities.balcony', 'Balcony')}</Checkbox>
+                    <Checkbox>{translate('formOptions.amenities.elevator', 'Elevator')}</Checkbox>
+                    <Checkbox>{translate('formOptions.amenities.securitySystem', 'Security System')}</Checkbox>
                   </div>
                 </Col>
                 <Col xs={24} sm={12} md={8}>
                   <div style={{ marginBottom: '12px' }}>
-                    <Text strong style={{ fontSize: '14px', color: '#333' }}>{t('formOptions.amenities.kitchenAppliances')}</Text>
+                    <Text strong style={{ fontSize: '14px', color: '#333' }}>{translate('formOptions.amenities.kitchenAppliances', 'Kitchen Appliances')}</Text>
                   </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                    <Checkbox>{t('formOptions.amenities.refrigerator')}</Checkbox>
-                    <Checkbox>{t('formOptions.amenities.microwave')}</Checkbox>
-                    <Checkbox>{t('formOptions.amenities.dishwasher')}</Checkbox>
-                    <Checkbox>{t('formOptions.amenities.oven')}</Checkbox>
-                    <Checkbox>{t('formOptions.amenities.washingMachine')}</Checkbox>
-                    <Checkbox>{t('formOptions.amenities.dryer')}</Checkbox>
+                    <Checkbox>{translate('formOptions.amenities.refrigerator', 'Refrigerator')}</Checkbox>
+                    <Checkbox>{translate('formOptions.amenities.microwave', 'Microwave')}</Checkbox>
+                    <Checkbox>{translate('formOptions.amenities.dishwasher', 'Dishwasher')}</Checkbox>
+                    <Checkbox>{translate('formOptions.amenities.oven', 'Oven')}</Checkbox>
+                    <Checkbox>{translate('formOptions.amenities.washingMachine', 'Washing Machine')}</Checkbox>
+                    <Checkbox>{translate('formOptions.amenities.dryer', 'Dryer')}</Checkbox>
                   </div>
                 </Col>
                 <Col xs={24} sm={12} md={8}>
                   <div style={{ marginBottom: '12px' }}>
-                    <Text strong style={{ fontSize: '14px', color: '#333' }}>{t('formOptions.amenities.luxuryFeatures')}</Text>
+                    <Text strong style={{ fontSize: '14px', color: '#333' }}>{translate('formOptions.amenities.luxuryFeatures', 'Luxury Features')}</Text>
                   </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                    <Checkbox>{t('formOptions.amenities.pool')}</Checkbox>
-                    <Checkbox>{t('formOptions.amenities.gym')}</Checkbox>
-                    <Checkbox>{t('formOptions.amenities.sauna')}</Checkbox>
-                    <Checkbox>{t('formOptions.amenities.garden')}</Checkbox>
-                    <Checkbox>{t('formOptions.amenities.concierge')}</Checkbox>
-                    <Checkbox>{t('formOptions.amenities.doorman')}</Checkbox>
+                    <Checkbox>{translate('formOptions.amenities.pool', 'Pool')}</Checkbox>
+                    <Checkbox>{translate('formOptions.amenities.gym', 'Gym')}</Checkbox>
+                    <Checkbox>{translate('formOptions.amenities.sauna', 'Sauna')}</Checkbox>
+                    <Checkbox>{translate('formOptions.amenities.garden', 'Garden')}</Checkbox>
+                    <Checkbox>{translate('formOptions.amenities.concierge', 'Concierge')}</Checkbox>
+                    <Checkbox>{translate('formOptions.amenities.doorman', 'Doorman')}</Checkbox>
                   </div>
                 </Col>
               </Row>
@@ -2672,55 +2682,55 @@ out skel qt;`;
               <Row gutter={[12, 12]} style={{ marginBottom: '24px' }}>
                 <Col xs={24} sm={12} md={6}>
                   <Select
-                    placeholder={t('placeholders.visaTypes')}
+                    placeholder={translate('placeholders.visaTypes', 'Visa Types')}
                     style={{ width: '100%' }}
                     allowClear
                     mode="multiple"
                   >
-                    <Option value="all">{t('formOptions.visaTypes.all')}</Option>
-                    <Option value="student">{t('formOptions.visaTypes.student')}</Option>
-                    <Option value="work">{t('formOptions.visaTypes.work')}</Option>
-                    <Option value="tourist">{t('formOptions.visaTypes.tourist')}</Option>
-                    <Option value="permanent">{t('formOptions.visaTypes.permanent')}</Option>
+                    <Option value="all">{translate('formOptions.visaTypes.all', 'All')}</Option>
+                    <Option value="student">{translate('formOptions.visaTypes.student', 'Student')}</Option>
+                    <Option value="work">{translate('formOptions.visaTypes.work', 'Work')}</Option>
+                    <Option value="tourist">{translate('formOptions.visaTypes.tourist', 'Tourist')}</Option>
+                    <Option value="permanent">{translate('formOptions.visaTypes.permanent', 'Permanent')}</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={6}>
                   <Select
-                    placeholder={t('placeholders.distanceToStation')}
+                    placeholder={translate('placeholders.distanceToStation', 'Distance to Station')}
                     style={{ width: '100%' }}
                     allowClear
                   >
-                    <Option value="0-5">{t('formOptions.distanceToStation.0to5')}</Option>
-                    <Option value="5-10">{t('formOptions.distanceToStation.5to10')}</Option>
-                    <Option value="10-15">{t('formOptions.distanceToStation.10to15')}</Option>
-                    <Option value="15-20">{t('formOptions.distanceToStation.15to20')}</Option>
-                    <Option value="20+">{t('formOptions.distanceToStation.20plus')}</Option>
+                    <Option value="0-5">{translate('formOptions.distanceToStation.0to5', '0-5 km')}</Option>
+                    <Option value="5-10">{translate('formOptions.distanceToStation.5to10', '5-10 km')}</Option>
+                    <Option value="10-15">{translate('formOptions.distanceToStation.10to15', '10-15 km')}</Option>
+                    <Option value="15-20">{translate('formOptions.distanceToStation.15to20', '15-20 km')}</Option>
+                    <Option value="20+">{translate('formOptions.distanceToStation.20plus', '20+ km')}</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={6}>
                   <Select
-                    placeholder={t('placeholders.buildingAge')}
+                    placeholder={translate('placeholders.buildingAge', 'Building Age')}
                     style={{ width: '100%' }}
                     allowClear
                   >
-                    <Option value="0-5">{t('formOptions.buildingAge.0to5')}</Option>
-                    <Option value="5-10">{t('formOptions.buildingAge.5to10')}</Option>
-                    <Option value="10-20">{t('formOptions.buildingAge.10to20')}</Option>
-                    <Option value="20-30">{t('formOptions.buildingAge.20to30')}</Option>
-                    <Option value="30+">{t('formOptions.buildingAge.30plus')}</Option>
+                    <Option value="0-5">{translate('formOptions.buildingAge.0to5', '0-5 years')}</Option>
+                    <Option value="5-10">{translate('formOptions.buildingAge.5to10', '5-10 years')}</Option>
+                    <Option value="10-20">{translate('formOptions.buildingAge.10to20', '10-20 years')}</Option>
+                    <Option value="20-30">{translate('formOptions.buildingAge.20to30', '20-30 years')}</Option>
+                    <Option value="30+">{translate('formOptions.buildingAge.30plus', '30+ years')}</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={6}>
                   <Select
-                    placeholder={t('placeholders.viewType')}
+                    placeholder={translate('placeholders.viewType', 'View Type')}
                     style={{ width: '100%' }}
                     allowClear
                   >
-                    <Option value="city">{t('formOptions.viewType.city')}</Option>
-                    <Option value="ocean">{t('formOptions.viewType.ocean')}</Option>
-                    <Option value="mountain">{t('formOptions.viewType.mountain')}</Option>
-                    <Option value="garden">{t('formOptions.viewType.garden')}</Option>
-                    <Option value="street">{t('formOptions.viewType.park')}</Option>
+                    <Option value="city">{translate('formOptions.viewType.city', 'City View')}</Option>
+                    <Option value="ocean">{translate('formOptions.viewType.ocean', 'Ocean View')}</Option>
+                    <Option value="mountain">{translate('formOptions.viewType.mountain', 'Mountain View')}</Option>
+                    <Option value="garden">{translate('formOptions.viewType.garden', 'Garden View')}</Option>
+                    <Option value="street">{translate('formOptions.viewType.park', 'Park View')}</Option>
                   </Select>
                 </Col>
               </Row>
@@ -2741,7 +2751,7 @@ out skel qt;`;
                     fontWeight: 'bold'
                   }}
                 >
-                  {t('featuredProperties.searchButton')}
+                  {translate('featuredProperties.searchButton', 'Search Properties')}
                 </Button>
               </div>
             </div>
@@ -2752,7 +2762,7 @@ out skel qt;`;
                 <Spin size={isMobile ? 'default' : 'large'} />
                 <div style={{ marginTop: isMobile ? 12 : 16 }}>
                   <Text type="secondary" style={{ fontSize: isMobile ? '14px' : '16px' }}>
-                    {t('featuredProperties.loading')}
+                    {translate('featuredProperties.loading', 'Loading properties...')}
                   </Text>
                 </div>
               </div>
@@ -2767,7 +2777,7 @@ out skel qt;`;
             ) : (
               <div style={{ textAlign: 'center', padding: isMobile ? '20px' : '40px' }}>
                 <Text type="secondary" style={{ fontSize: isMobile ? '14px' : '16px' }}>
-                  {t('featuredProperties.noProperties')}
+                  {translate('featuredProperties.noProperties', 'No properties found')}
                 </Text>
                 <div style={{ marginTop: isMobile ? 12 : 16 }}>
                   <Button 
@@ -2802,7 +2812,7 @@ out skel qt;`;
                     height: isMobile ? '40px' : '48px'
                   }}
                 >
-                  {t('featuredProperties.viewAll')}
+                  {translate('featuredProperties.viewAll', 'View All Properties')}
                 </Button>
               </div>
             )}
@@ -2827,7 +2837,7 @@ out skel qt;`;
                 fontWeight: 'bold',
                 color: '#1f2937'
               }}>
-                {t('furniture.title')}
+                {translate('furniture.title', 'Furniture')}
               </Title>
               <Paragraph style={{ 
                 textAlign: 'center', 
@@ -2836,14 +2846,14 @@ out skel qt;`;
                 maxWidth: '800px',
                 margin: '0 auto 60px auto'
               }}>
-                {t('furniture.subtitle')}
+                {translate('furniture.subtitle', 'Discover premium furniture for your home')}
               </Paragraph>
 
               {furnitureLoading ? (
                 <div style={{ textAlign: 'center', padding: '60px 0' }}>
                   <Spin size="large" />
                   <div style={{ marginTop: '16px' }}>
-                    <Text type="secondary">Loading furniture...</Text>
+                    <Text type="secondary">{translate('furniture.loading', 'Loading furniture...')}</Text>
                   </div>
                 </div>
               ) : (
@@ -2875,17 +2885,17 @@ out skel qt;`;
                               <div style={{ position: 'absolute', top: '8px', left: '8px' }}>
                                 {product.isNewProduct && (
                                   <Tag color="green" style={{ margin: '0 0 4px 0', display: 'block' }}>
-                                    {t('furniture.new')}
+                                    {translate('furniture.new', 'New')}
                                   </Tag>
                                 )}
                                 {product.isFeatured && (
                                   <Tag color="gold" style={{ margin: '0 0 4px 0', display: 'block' }}>
-                                    {t('furniture.featured')}
+                                    {translate('furniture.featured', 'Featured')}
                                   </Tag>
                                 )}
                                 {product.isBestSeller && (
                                   <Tag color="red" style={{ margin: 0, display: 'block' }}>
-                                    {t('furniture.bestSeller')}
+                                    {translate('furniture.bestSeller', 'Best Seller')}
                                   </Tag>
                                 )}
                               </div>
@@ -2952,7 +2962,7 @@ out skel qt;`;
                               border: 'none'
                             }}
                           >
-                            View Details
+                            {translate('furniture.viewDetails', 'View Details')}
                           </Button>
                         </Card>
                       </Col>
@@ -2974,7 +2984,7 @@ out skel qt;`;
                         fontWeight: 'bold'
                       }}
                     >
-                      {t('furniture.viewAll')}
+                      {translate('furniture.viewAll', 'View All Furniture')}
                     </Button>
                   </div>
                 </>
@@ -3000,7 +3010,7 @@ out skel qt;`;
               fontWeight: 'bold',
               color: '#1f2937'
             }}>
-              {t('services.title')}
+              {translate('services.title', 'Our Services')}
             </Title>
             <Paragraph style={{ 
                   textAlign: 'center', 
@@ -3009,7 +3019,7 @@ out skel qt;`;
               maxWidth: '800px',
               margin: '0 auto 60px auto'
             }}>
-              {t('services.subtitle')}
+              {translate('services.subtitle', 'Comprehensive real estate solutions for all your needs')}
             </Paragraph>
 
             <Row gutter={isMobile ? [16, 24] : [32, 32]}>
@@ -3048,7 +3058,7 @@ out skel qt;`;
                         fontSize: '14px',
                         fontWeight: 'bold'
                       }}>
-                        {t('services.buy.badge')}
+                        {translate('services.buy.badge', 'Buy')}
                       </div>
                     </div>
                   }
@@ -3066,7 +3076,7 @@ out skel qt;`;
                     fontSize: isMobile ? '1.2rem' : '1.5rem',
                     color: '#1f2937'
                   }}>
-                    {t('services.buy.title')}
+                    {translate('services.buy.title', 'Buy a Home')}
                   </Title>
                   <Paragraph style={{ 
                     color: '#6b7280',
@@ -3074,7 +3084,7 @@ out skel qt;`;
                     lineHeight: 1.6,
                     flex: 1
                   }}>
-                    {t('services.buy.description')}
+                    {translate('services.buy.description', 'Find your dream home with our expert guidance and extensive property listings.')}
                   </Paragraph>
                   <Button 
                     type="primary" 
@@ -3088,7 +3098,7 @@ out skel qt;`;
                       marginTop: 'auto'
                     }}
                   >
-                    {t('services.buy.button')}
+                    {translate('services.buy.button', 'Buy Now')}
                   </Button>
                 </Card>
               </Col>
@@ -3128,7 +3138,7 @@ out skel qt;`;
                         fontSize: '14px',
                         fontWeight: 'bold'
                       }}>
-                        {t('services.rent.badge')}
+                        {translate('services.rent.badge', 'Rent')}
                       </div>
                     </div>
                   }
@@ -3146,7 +3156,7 @@ out skel qt;`;
                     fontSize: isMobile ? '1.2rem' : '1.5rem',
                     color: '#1f2937'
                   }}>
-                    {t('services.rent.title')}
+                    {translate('services.rent.title', 'Rent a Home')}
                   </Title>
                   <Paragraph style={{ 
                     color: '#6b7280',
@@ -3154,7 +3164,7 @@ out skel qt;`;
                     lineHeight: 1.6,
                     flex: 1
                   }}>
-                    {t('services.rent.description')}
+                    {translate('services.rent.description', 'Discover rental properties that match your lifestyle and budget.')}
                   </Paragraph>
                   <Button 
                     type="primary" 
@@ -3168,7 +3178,7 @@ out skel qt;`;
                       marginTop: 'auto'
                     }}
                   >
-                    {t('services.rent.button')}
+                    {translate('services.rent.button', 'Rent Now')}
                   </Button>
                 </Card>
               </Col>
@@ -3208,7 +3218,7 @@ out skel qt;`;
                         fontSize: '14px',
                         fontWeight: 'bold'
                       }}>
-                        {t('services.buy.badge')}
+                        {translate('services.manage.badge', 'Manage')}
                       </div>
                     </div>
                   }
@@ -3226,7 +3236,7 @@ out skel qt;`;
                     fontSize: isMobile ? '1.2rem' : '1.5rem',
                     color: '#1f2937'
                   }}>
-                    {t('services.manage.title')}
+                    {translate('services.manage.title', 'Manage Property')}
                   </Title>
                   <Paragraph style={{ 
                     color: '#6b7280',
@@ -3234,7 +3244,7 @@ out skel qt;`;
                     lineHeight: 1.6,
                     flex: 1
                   }}>
-                    {t('services.manage.description')}
+                    {translate('services.manage.description', 'Professional property management services to maximize your investment.')}
                   </Paragraph>
                   <Button 
                     type="primary" 
@@ -3248,7 +3258,7 @@ out skel qt;`;
                       marginTop: 'auto'
                     }}
                   >
-                    {t('services.manage.button')}
+                    {translate('services.manage.button', 'Learn More')}
                   </Button>
                 </Card>
               </Col>
@@ -3274,7 +3284,7 @@ out skel qt;`;
               fontWeight: 'bold',
               color: 'white'
             }}>
-              {t('agents.title')}
+              {translate('agents.title', 'Meet Our Real Estate Agents')}
             </Title>
             <Paragraph style={{ 
               textAlign: 'center', 
@@ -3284,7 +3294,7 @@ out skel qt;`;
               maxWidth: '800px',
               margin: '0 auto 40px auto'
             }}>
-              {t('agents.subtitle')}
+              {translate('agents.subtitle', 'Our experienced agents are here to help you find your perfect property')}
             </Paragraph>
 
             {/* Agents Cards Container */}
@@ -3358,7 +3368,7 @@ out skel qt;`;
                             fontSize: isMobile ? '12px' : '14px'
                           }}
                         >
-                          {t('agents.viewProfile')}
+                          {translate('agents.viewProfile', 'View Profile')}
                         </Button>
                       </Link>
                     </Card>
@@ -3386,7 +3396,7 @@ out skel qt;`;
               fontWeight: 'bold',
               color: '#333'
             }}>
-              {t('blog.title')}
+              {translate('blog.title', 'Latest News & Blog')}
             </Title>
             <Paragraph style={{ 
               textAlign: 'center', 
@@ -3396,7 +3406,7 @@ out skel qt;`;
               maxWidth: '600px',
               margin: '0 auto 40px auto'
             }}>
-              {t('blog.subtitle')}
+              {translate('blog.subtitle', 'Stay updated with the latest real estate news and insights')}
             </Paragraph>
 
             {blogLoading ? (
@@ -3487,7 +3497,7 @@ out skel qt;`;
             ) : (
               <Row gutter={isMobile ? [16, 24] : [24, 24]} justify="center">
                 <Col>
-                  <Text type="secondary">{t('blog.noPosts')}</Text>
+                  <Text type="secondary">{translate('blog.noPosts', 'No blog posts available')}</Text>
                 </Col>
               </Row>
             )}
@@ -3516,7 +3526,7 @@ out skel qt;`;
                 fontWeight: 'bold',
                 color: '#333'
               }}>
-                {t('testimonials.title')}
+                {translate('testimonials.title', 'What Our Clients Say')}
               </Title>
               <Paragraph style={{ 
                 fontSize: isMobile ? '13px' : '18px', 
@@ -3525,7 +3535,7 @@ out skel qt;`;
                 margin: '0 auto',
                 lineHeight: 1.6
               }}>
-                {t('testimonials.subtitle')}
+                {translate('testimonials.subtitle', 'Read testimonials from our satisfied clients')}
               </Paragraph>
             </div>
             
@@ -3612,7 +3622,7 @@ out skel qt;`;
             ) : (
               <Row gutter={isMobile ? [16, 16] : [32, 32]} justify="center">
                 <Col>
-                  <Text type="secondary">{t('testimonials.noTestimonials')}</Text>
+                  <Text type="secondary">{translate('testimonials.noTestimonials', 'No testimonials available')}</Text>
                 </Col>
               </Row>
             )}
@@ -3637,7 +3647,7 @@ out skel qt;`;
               fontWeight: 'bold',
               color: '#1f2937'
             }}>
-              {t('apartmentLayouts.title')}
+              {translate('apartmentLayouts.title', 'Apartment Layouts')}
             </Title>
             <Paragraph style={{ 
               textAlign: 'center', 
@@ -3647,7 +3657,7 @@ out skel qt;`;
               maxWidth: 800,
               margin: '0 auto'
             }}>
-              {t('apartmentLayouts.subtitle')}
+              {translate('apartmentLayouts.subtitle', 'Understanding Japanese apartment layouts')}
             </Paragraph>
 
             <Row gutter={isMobile ? [12, 12] : [16, 16]}>
@@ -3677,10 +3687,10 @@ out skel qt;`;
                   >
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
                       <Tag color="#1890ff" style={{ fontSize: isMobile ? 12 : 14, padding: isMobile ? '2px 8px' : '4px 10px', borderRadius: 8 }}>{item.code}</Tag>
-                      <Text type="secondary" style={{ fontSize: isMobile ? 10 : 12 }}>{t('apartmentLayouts.japanStandard')}</Text>
+                      <Text type="secondary" style={{ fontSize: isMobile ? 10 : 12 }}>{translate('apartmentLayouts.japanStandard', 'Japan Standard')}</Text>
                     </div>
-                    <Title level={4} style={{ fontSize: isMobile ? '14px' : '16px', margin: '0 0 6px 0', color: '#111827' }}>{t(item.labelKey)}</Title>
-                    <Paragraph style={{ fontSize: isMobile ? '12px' : '13px', color: '#4b5563', margin: 0 }}>{t(item.descKey)}</Paragraph>
+                    <Title level={4} style={{ fontSize: isMobile ? '14px' : '16px', margin: '0 0 6px 0', color: '#111827' }}>{translate(item.labelKey, item.code)}</Title>
+                    <Paragraph style={{ fontSize: isMobile ? '12px' : '13px', color: '#4b5563', margin: 0 }}>{translate(item.descKey, `Description for ${item.code} layout`)}</Paragraph>
                   </Card>
                 </Col>
               ))}
@@ -3705,7 +3715,7 @@ out skel qt;`;
               fontWeight: 'bold',
               color: '#1f2937'
             }}>
-              {t('faq.title')}
+              {translate('faq.title', 'Frequently Asked Questions')}
             </Title>
             <Paragraph style={{ 
               textAlign: 'center', 
@@ -3714,7 +3724,7 @@ out skel qt;`;
               maxWidth: '800px',
               margin: '0 auto 60px auto'
             }}>
-              {t('faq.subtitle')}
+              {translate('faq.subtitle', 'Find answers to common questions about our services')}
                   </Paragraph>
 
                   <div style={{ 
@@ -3740,7 +3750,7 @@ out skel qt;`;
                         fontSize: isMobile ? '16px' : '18px',
                         fontWeight: 'bold'
                       }}>
-                        {t('faq.questions.search.q')}
+                        {translate('faq.questions.search.q', 'How do I search for properties?')}
                       </span>
                     ),
                     children: (
@@ -3750,7 +3760,7 @@ out skel qt;`;
                         fontSize: isMobile ? '14px' : '16px',
                         lineHeight: 1.6
                       }}>
-                        {t('faq.questions.search.a')}
+                        {translate('faq.questions.search.a', 'You can search for properties using our search bar at the top of the page. Filter by location, price, size, and other criteria to find your perfect home.')}
                   </Paragraph>
                     )
                   },
@@ -3762,7 +3772,7 @@ out skel qt;`;
                         fontSize: isMobile ? '16px' : '18px',
                         fontWeight: 'bold'
                       }}>
-                        {t('faq.questions.documents.q')}
+                        {translate('faq.questions.documents.q', 'What documents do I need to rent a property?')}
                       </span>
                     ),
                     children: (
@@ -3772,7 +3782,7 @@ out skel qt;`;
                         fontSize: isMobile ? '14px' : '16px',
                         lineHeight: 1.6
                       }}>
-                        {t('faq.questions.documents.a')}
+                        {translate('faq.questions.documents.a', 'Typically, you will need identification documents, proof of income, employment certificate, and a guarantor. Our agents will guide you through the specific requirements.')}
                   </Paragraph>
                     )
                   },
@@ -3784,7 +3794,7 @@ out skel qt;`;
                         fontSize: isMobile ? '16px' : '18px',
                         fontWeight: 'bold'
                       }}>
-                        {t('faq.questions.fees.q')}
+                        {translate('faq.questions.fees.q', 'What fees are involved in renting a property?')}
                       </span>
                     ),
                     children: (
@@ -3794,7 +3804,7 @@ out skel qt;`;
                         fontSize: isMobile ? '14px' : '16px',
                         lineHeight: 1.6
                       }}>
-                        {t('faq.questions.fees.a')}
+                        {translate('faq.questions.fees.a', 'Common fees include security deposit, key money, agent fee, and insurance. The exact amounts vary by property and landlord. Our agents will provide a detailed breakdown.')}
                       </Paragraph>
                     )
                   },
@@ -3806,7 +3816,7 @@ out skel qt;`;
                         fontSize: isMobile ? '16px' : '18px',
                         fontWeight: 'bold'
                       }}>
-                        {t('faq.questions.viewings.q')}
+                        {translate('faq.questions.viewings.q', 'Can I arrange property viewings?')}
                       </span>
                     ),
                     children: (
@@ -3816,7 +3826,7 @@ out skel qt;`;
                         fontSize: isMobile ? '14px' : '16px',
                         lineHeight: 1.6
                       }}>
-                        {t('faq.questions.viewings.a')}
+                        {translate('faq.questions.viewings.a', 'Yes! Contact our agents to schedule property viewings. We can arrange viewings at your convenience, including weekends and evenings.')}
                       </Paragraph>
                     )
                   },
@@ -3828,7 +3838,7 @@ out skel qt;`;
                         fontSize: isMobile ? '16px' : '18px',
                         fontWeight: 'bold'
                       }}>
-                        {t('faq.questions.support.q')}
+                        {translate('faq.questions.support.q', 'Do you provide support in multiple languages?')}
                       </span>
                     ),
                     children: (
@@ -3838,7 +3848,7 @@ out skel qt;`;
                         fontSize: isMobile ? '14px' : '16px',
                         lineHeight: 1.6
                       }}>
-                        {t('faq.questions.support.a')}
+                        {translate('faq.questions.support.a', 'Yes, we offer multilingual support including English and Japanese. Our international agents are fluent in multiple languages to assist you.')}
                       </Paragraph>
                     )
                   },
@@ -3868,7 +3878,7 @@ out skel qt;`;
               fontSize: isMobile ? '1.8rem' : '2.5rem',
               fontWeight: 'bold'
             }}>
-              {t('cta.title')}
+              {translate('cta.title', 'Ready to Find Your Dream Home?')}
             </Title>
             <Paragraph style={{ 
               color: 'rgba(255,255,255,0.9)', 
@@ -3878,7 +3888,7 @@ out skel qt;`;
               margin: '0 auto 32px auto',
               lineHeight: 1.6
             }}>
-              {t('cta.subtitle')}
+              {translate('cta.subtitle', 'Start your property search today or get in touch with our expert agents')}
             </Paragraph>
             <Space size="large" wrap>
               <Button 
@@ -3897,7 +3907,7 @@ out skel qt;`;
                   boxShadow: '0 4px 12px rgba(0,0,0,0.1)'
                 }}
               >
-                {t('cta.browseButton')}
+                {translate('cta.browseButton', 'Browse Properties')}
               </Button>
               <Button 
                 size="large" 
@@ -3914,7 +3924,7 @@ out skel qt;`;
                 }}
                 onClick={() => setContactModalVisible(true)}
               >
-                {t('cta.contactButton')}
+                {translate('cta.contactButton', 'Contact Us')}
               </Button>
             </Space>
           </div>
@@ -3965,11 +3975,11 @@ out skel qt;`;
           <Form.Item
             name="message"
             label={t('requestPanel.message')}
-            rules={[{ required: true, message: t('placeholders.additionalRequirements') }]}
+            rules={[{ required: true, message: translate('placeholders.additionalRequirements', 'Additional requirements or notes') }]}
           >
             <Input.TextArea 
               rows={4} 
-              placeholder={t('placeholders.additionalRequirements')}
+              placeholder={translate('placeholders.additionalRequirements', 'Additional requirements or notes')}
             />
           </Form.Item>
           

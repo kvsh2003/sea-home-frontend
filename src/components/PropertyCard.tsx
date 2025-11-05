@@ -35,6 +35,14 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
   const { t } = useTranslation();
   const [isFavorite, setIsFavorite] = useState(false);
 
+  // Helper function to handle missing translations
+  const translate = (key: string, fallback: string): string => {
+    const result = t(key);
+    // If result is null, undefined, empty, or equals the key itself, use fallback
+    if (!result || result === key) return fallback;
+    return result;
+  };
+
   useEffect(() => {
     // Check if property is in favorites on component mount
     setIsFavorite(favoritesService.isFavorite(property.id));
@@ -46,36 +54,36 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
       const success = favoritesService.removeFromFavorites(property.id);
       if (success) {
         setIsFavorite(false);
-        message.success(t('propertyCard.removedFromFavorites'));
+        message.success(translate('propertyCard.removedFromFavorites', 'Removed from favorites'));
       } else {
-        message.error(t('propertyCard.failedToRemove'));
+        message.error(translate('propertyCard.failedToRemove', 'Failed to remove from favorites'));
       }
     } else {
       // Add to favorites
       const success = favoritesService.addToFavorites(property);
       if (success) {
         setIsFavorite(true);
-        message.success(t('propertyCard.addedToFavorites'));
+        message.success(translate('propertyCard.addedToFavorites', 'Added to favorites'));
       } else {
-        message.error(t('propertyCard.failedToAdd'));
+        message.error(translate('propertyCard.failedToAdd', 'Failed to add to favorites'));
       }
     }
   };
 
   const handleShare = (type: string) => {
     const propertyUrl = `${window.location.origin}/property/${property.id}`;
-    const shareText = t('propertyCard.checkOutProperty', { 
-      title: property.title, 
-      price: property.price.toLocaleString(), 
-      location: getCleanAddress() 
-    });
+    const shareTextTemplate = translate('propertyCard.checkOutProperty', 'Check out this property: {{title}} - ¥{{price}} in {{location}}');
+    const shareText = shareTextTemplate
+      .replace('{{title}}', property.title || 'Property')
+      .replace('{{price}}', property.price.toLocaleString())
+      .replace('{{location}}', getCleanAddress());
     
     switch (type) {
       case 'copy':
         navigator.clipboard.writeText(`${shareText}\n\n${propertyUrl}`).then(() => {
-          message.success(t('propertyCard.linkCopied'));
+          message.success(translate('propertyCard.linkCopied', 'Link copied to clipboard'));
         }).catch(() => {
-          message.error(t('propertyCard.failedToCopy'));
+          message.error(translate('propertyCard.failedToCopy', 'Failed to copy link'));
         });
         break;
         
@@ -103,14 +111,14 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
             url: propertyUrl
           }).catch((error) => {
             console.log('Error sharing:', error);
-            message.info(t('propertyCard.sharingCancelled'));
+            message.info(translate('propertyCard.sharingCancelled', 'Sharing cancelled'));
           });
         } else {
           // Fallback to copy link
           navigator.clipboard.writeText(`${shareText}\n\n${propertyUrl}`).then(() => {
-            message.success(t('propertyCard.linkCopied'));
+            message.success(translate('propertyCard.linkCopied', 'Link copied to clipboard'));
           }).catch(() => {
-            message.error(t('propertyCard.failedToCopy'));
+            message.error(translate('propertyCard.failedToCopy', 'Failed to copy link'));
           });
         }
         break;
@@ -123,30 +131,32 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
   const shareMenu = (
     <Menu>
       <Menu.Item key="native" icon={<ShareAltOutlined />} onClick={() => handleShare('native')}>
-        {t('propertyCard.shareVia')}
+        {translate('propertyCard.shareVia', 'Share via...')}
       </Menu.Item>
       <Menu.Divider />
       <Menu.Item key="copy" icon={<CopyOutlined />} onClick={() => handleShare('copy')}>
-        {t('propertyCard.copyLink')}
+        {translate('propertyCard.copyLink', 'Copy Link')}
       </Menu.Item>
       <Menu.Item key="facebook" icon={<FacebookOutlined />} onClick={() => handleShare('facebook')}>
-        {t('propertyCard.shareOnFacebook')}
+        {translate('propertyCard.shareOnFacebook', 'Share on Facebook')}
       </Menu.Item>
       <Menu.Item key="twitter" icon={<TwitterOutlined />} onClick={() => handleShare('twitter')}>
-        {t('propertyCard.shareOnTwitter')}
+        {translate('propertyCard.shareOnTwitter', 'Share on Twitter')}
       </Menu.Item>
       <Menu.Item key="linkedin" icon={<LinkedinOutlined />} onClick={() => handleShare('linkedin')}>
-        {t('propertyCard.shareOnLinkedIn')}
+        {translate('propertyCard.shareOnLinkedIn', 'Share on LinkedIn')}
       </Menu.Item>
       <Menu.Item key="whatsapp" icon={<WhatsAppOutlined />} onClick={() => handleShare('whatsapp')}>
-        {t('propertyCard.shareOnWhatsApp')}
+        {translate('propertyCard.shareOnWhatsApp', 'Share on WhatsApp')}
       </Menu.Item>
     </Menu>
   );
 
   const getPropertyStatus = () => {
     // Determine if property is for rent or sale based on property type or other criteria
-    return property.propertyType === 'apartment' ? t('propertyCard.forRent') : t('propertyCard.forSale');
+    return property.propertyType === 'apartment' 
+      ? translate('propertyCard.forRent', 'For Rent') 
+      : translate('propertyCard.forSale', 'For Sale');
   };
 
   const getPropertyType = () => {
@@ -171,7 +181,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
       return city;
     }
     // Fallback
-    return t('propertyCard.locationTBD');
+    return translate('propertyCard.locationTBD', 'Location TBD');
   };
 
   return (
@@ -210,7 +220,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
             textTransform: 'uppercase',
             zIndex: 2
           }}>
-            {t('propertyCard.featured')}
+            {translate('propertyCard.featured', 'Featured')}
           </div>
 
           {/* FOR RENT/FOR SALE Tag - Below FEATURED */}
@@ -328,7 +338,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
         color: '#333',
         lineHeight: '1.3'
       }}>
-        {property.title || t('propertyCard.untitledProperty')}
+        {property.title || translate('propertyCard.untitledProperty', 'Untitled Property')}
       </Title>
 
       {/* Address/Location */}
@@ -394,14 +404,14 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
               color: '#333',
               display: 'block'
             }}>
-              {t('propertyCard.seahomeAgent')}
+              {translate('propertyCard.seahomeAgent', 'SeaHome Agent')}
             </Text>
             <Text style={{ 
               fontSize: '12px', 
               color: '#666',
               display: 'block'
             }}>
-              {t('propertyCard.professional')}
+              {translate('propertyCard.professional', 'Professional')}
             </Text>
           </div>
         </div>
@@ -421,7 +431,9 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
             color: '#666',
             display: 'block'
           }}>
-            {getPropertyStatus() === t('propertyCard.forRent') ? t('propertyCard.perMonth') : t('propertyCard.perSqft')}
+            {getPropertyStatus() === translate('propertyCard.forRent', 'For Rent') 
+              ? translate('propertyCard.perMonth', 'per month') 
+              : translate('propertyCard.perSqft', 'per sqft')}
           </Text>
                  </div>
        </div>
@@ -441,7 +453,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
                fontWeight: '500'
              }}
            >
-             {t('propertyCard.viewDetails')}
+             {translate('propertyCard.viewDetails', 'View Details')}
            </Button>
          </Link>
        </div>

@@ -34,6 +34,17 @@ const CartPanel: React.FC<CartPanelProps> = ({ visible, onClose }) => {
   const { state, removeItem, updateQuantity, clearCart, getTotalItems, getTotalPrice } = useCart();
   const navigate = useNavigate();
 
+  // Helper function to calculate price with 10% tax
+  const getPriceWithTax = (price: number) => {
+    return Math.round(price * 1.10);
+  };
+
+  // Calculate total price with tax
+  const getTotalPriceWithTax = () => {
+    const total = getTotalPrice();
+    return Math.round(total * 1.10);
+  };
+
   const handleQuantityChange = (item: CartItem, newQuantity: number) => {
     if (newQuantity <= 0) {
       removeItem(item._id);
@@ -135,8 +146,16 @@ const CartPanel: React.FC<CartPanelProps> = ({ visible, onClose }) => {
                         {item.vendor.companyName}
                       </Text>
                       <div style={{ marginTop: '4px' }}>
-                        <Text strong style={{ color: '#ff6b35', fontSize: '16px' }}>
-                          ¥{item.price.toLocaleString()}
+                        <Text type="secondary" style={{ fontSize: '11px' }}>
+                          Excl. tax: ¥{item.price.toLocaleString()}
+                        </Text>
+                        <div>
+                          <Text strong style={{ color: '#ff6b35', fontSize: '16px' }}>
+                            ¥{getPriceWithTax(item.price).toLocaleString()}
+                          </Text>
+                        </div>
+                        <Text type="secondary" style={{ fontSize: '10px' }}>
+                          (Tax included: 10%)
                         </Text>
                       </div>
                     </div>
@@ -167,7 +186,7 @@ const CartPanel: React.FC<CartPanelProps> = ({ visible, onClose }) => {
                   </Space>
                   <div style={{ marginTop: '4px' }}>
                     <Text type="secondary" style={{ fontSize: '12px' }}>
-                      {t('cartPanel.itemTotal', { total: (item.price * item.quantity).toLocaleString() })}
+                      {t('cartPanel.itemTotal', { total: (getPriceWithTax(item.price) * item.quantity).toLocaleString() })}
                     </Text>
                   </div>
                 </div>
@@ -178,23 +197,34 @@ const CartPanel: React.FC<CartPanelProps> = ({ visible, onClose }) => {
           <Divider />
 
           <div style={{ padding: '16px 0' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+              <Text type="secondary" style={{ fontSize: '12px' }}>
+                {t('cartPanel.subtotal', { count: getTotalItems() })} (excl. tax)
+              </Text>
+              <Text type="secondary" style={{ fontSize: '12px' }}>
+                ¥{getTotalPrice().toLocaleString()}
+              </Text>
+            </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
               <Text>{t('cartPanel.subtotal', { count: getTotalItems() })}</Text>
-              <Text strong>¥{getTotalPrice().toLocaleString()}</Text>
+              <Text strong>¥{getTotalPriceWithTax().toLocaleString()}</Text>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '16px' }}>
               <Text>{t('cartPanel.shipping')}</Text>
               <Text>{t('cartPanel.free')}</Text>
             </div>
             <Divider style={{ margin: '8px 0' }} />
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '16px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
               <Text strong style={{ fontSize: '16px' }}>{t('cartPanel.total')}</Text>
               <Text strong style={{ fontSize: '16px', color: '#ff6b35' }}>
-                ¥{getTotalPrice().toLocaleString()}
+                ¥{getTotalPriceWithTax().toLocaleString()}
               </Text>
             </div>
+            <Text type="secondary" style={{ fontSize: '12px', display: 'block', textAlign: 'right' }}>
+              (Tax included: 10%)
+            </Text>
 
-            <Space direction="vertical" style={{ width: '100%' }}>
+            <Space direction="vertical" style={{ width: '100%', marginTop: '16px' }}>
               <Button
                 type="primary"
                 size="large"

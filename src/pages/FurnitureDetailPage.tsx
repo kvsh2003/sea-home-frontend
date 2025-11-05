@@ -88,10 +88,12 @@ const FurnitureDetailPage: React.FC = () => {
   const handleAddToCart = () => {
     if (furniture) {
       console.log('🛒 Adding to cart:', furniture.name);
+      // Calculate price with 10% tax
+      const priceWithTax = Math.round(furniture.price * 1.10);
       addItem({
         _id: furniture._id,
         name: furniture.name,
-        price: furniture.price,
+        price: priceWithTax,
         thumbnail: furniture.thumbnail,
         vendor: {
           companyName: furniture.vendor.companyName,
@@ -280,11 +282,19 @@ const FurnitureDetailPage: React.FC = () => {
 
                 {/* Price */}
                 <div style={{ marginBottom: '24px' }}>
+                  <div style={{ marginBottom: '8px' }}>
+                    <Text type="secondary" style={{ fontSize: '14px' }}>
+                      Price (excluding tax): ¥{furniture.price.toLocaleString()}
+                    </Text>
+                  </div>
                   <Title level={3} style={{ color: '#1890ff', margin: 0 }}>
-                    ¥{furniture.price.toLocaleString()}
+                    ¥{Math.round(furniture.price * 1.10).toLocaleString()}
                   </Title>
+                  <Text type="secondary" style={{ fontSize: '14px', display: 'block', marginTop: '4px' }}>
+                    (Tax included: 10%)
+                  </Text>
                   {furniture.isOnSale && furniture.saleEndDate && (
-                    <Text type="secondary">
+                    <Text type="secondary" style={{ display: 'block', marginTop: '4px' }}>
                       Sale ends: {new Date(furniture.saleEndDate).toLocaleDateString()}
                     </Text>
                   )}

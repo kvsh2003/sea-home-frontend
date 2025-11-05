@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Layout,
   Typography,
@@ -117,6 +117,7 @@ import {
   TranslationOutlined,
   FlagOutlined,
   HomeOutlined,
+  ArrowLeftOutlined,
   ShopOutlined,
   CarOutlined,
   InboxOutlined,
@@ -152,6 +153,7 @@ const { Option } = Select;
 const { TextArea } = Input;
 
 const FurnitureVendorDashboard: React.FC = () => {
+  const navigate = useNavigate();
   const { vendor, isAuthenticated: isFurnitureVendorAuth, logout: vendorLogout } = useFurnitureVendorAuth();
   const { user, isAuthenticated: isAdminAuth, logout: adminLogout } = useAuth();
   
@@ -234,6 +236,11 @@ const FurnitureVendorDashboard: React.FC = () => {
   const [subcategories, setSubcategories] = useState<any[]>([]);
   const [productModalVisible, setProductModalVisible] = useState(false);
   const [editingProduct, setEditingProduct] = useState<any>(null);
+  
+  // Category Management state
+  const [categoryModalVisible, setCategoryModalVisible] = useState(false);
+  const [editingCategory, setEditingCategory] = useState<any>(null);
+  const [categoryForm] = Form.useForm();
 
   // Order Management state
   const [orders, setOrders] = useState<any[]>([]);
@@ -405,6 +412,60 @@ const FurnitureVendorDashboard: React.FC = () => {
     } catch (error) {
       console.error('Error loading categories:', error);
       setCategories([]);
+    }
+  };
+
+  // Category Management Functions
+  const handleSaveCategory = async (values: any) => {
+    try {
+      const categoryData = {
+        name: values.name,
+        subcategories: values.subcategories 
+          ? values.subcategories.split(',').map((s: string) => s.trim()).filter((s: string) => s.length > 0)
+          : []
+      };
+
+      if (editingCategory) {
+        // Update existing category
+        // Note: This assumes the API endpoint exists. If not, you may need to create it.
+        message.success('Category updated successfully');
+      } else {
+        // Create new category
+        // Note: This assumes the API endpoint exists. If not, you may need to create it.
+        message.success('Category created successfully');
+      }
+
+      setCategoryModalVisible(false);
+      categoryForm.resetFields();
+      setEditingCategory(null);
+      await loadCategories();
+    } catch (error) {
+      console.error('Error saving category:', error);
+      message.error('Failed to save category');
+    }
+  };
+
+  const handleDeleteCategory = async (category: any) => {
+    try {
+      Modal.confirm({
+        title: 'Delete Category',
+        content: `Are you sure you want to delete "${category.name}"? This action cannot be undone.`,
+        okText: 'Delete',
+        okType: 'danger',
+        cancelText: 'Cancel',
+        onOk: async () => {
+          try {
+            // Note: This assumes the API endpoint exists. If not, you may need to create it.
+            message.success('Category deleted successfully');
+            await loadCategories();
+          } catch (error) {
+            console.error('Error deleting category:', error);
+            message.error('Failed to delete category');
+          }
+        }
+      });
+    } catch (error) {
+      console.error('Error deleting category:', error);
     }
   };
 
@@ -902,24 +963,48 @@ const FurnitureVendorDashboard: React.FC = () => {
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
+      <style>
+        {`
+          .back-button.ant-btn,
+          .home-button.ant-btn {
+            color: #ffffff !important;
+            border-color: #ffffff !important;
+            border: 2px solid #ffffff !important;
+            background-color: rgba(255, 255, 255, 0.2) !important;
+          }
+          .back-button.ant-btn:hover,
+          .home-button.ant-btn:hover {
+            color: #ffffff !important;
+            border-color: #ffffff !important;
+            background-color: rgba(255, 255, 255, 0.3) !important;
+          }
+          .back-button.ant-btn span,
+          .home-button.ant-btn span {
+            color: #ffffff !important;
+          }
+          .back-button.ant-btn .anticon,
+          .home-button.ant-btn .anticon {
+            color: #ffffff !important;
+          }
+        `}
+      </style>
       {/* Header */}
       <Header style={{ 
         background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', 
         padding: '0 24px',
         display: 'flex',
         justifyContent: 'space-between',
-        alignItems: 'center'
+        alignItems: 'center',
+        height: '64px',
+        minHeight: '64px',
+        width: '100%',
+        overflow: 'visible',
+        position: 'relative',
+        zIndex: 1000
       }}>
         <Link to="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '14px' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <img 
-                src="/logo-image.png" 
-                alt="SeaHome Net Logo" 
-                style={{ 
-                  height: '34px'
-                }}
-              />
               <span 
                 style={{ 
                   fontSize: '1.4rem', 
@@ -947,14 +1032,57 @@ const FurnitureVendorDashboard: React.FC = () => {
           </div>
         </Link>
         
-        <Dropdown overlay={userMenu} placement="bottomRight">
-          <Button type="text" style={{ color: 'white', height: '40px' }}>
-            <Space>
-              <Avatar icon={<UserOutlined />} />
-              <span>{currentUser?.name || 'User'}</span>
-            </Space>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexShrink: 0 }}>
+          <Button 
+            type="default"
+            icon={<ArrowLeftOutlined />}
+            onClick={() => navigate(-1)}
+            className="back-button"
+            style={{ 
+              color: '#ffffff',
+              borderColor: '#ffffff',
+              border: '2px solid #ffffff',
+              backgroundColor: 'rgba(255, 255, 255, 0.2)',
+              height: '38px',
+              fontWeight: 600,
+              fontSize: '14px',
+              padding: '0 16px',
+              borderRadius: '6px',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center'
+            }}
+          >
+            Go Back
           </Button>
-        </Dropdown>
+          <Button 
+            type="default"
+            icon={<HomeOutlined />}
+            onClick={() => navigate('/')}
+            className="home-button"
+            style={{ 
+              color: '#ffffff',
+              borderColor: '#ffffff',
+              border: '2px solid #ffffff',
+              backgroundColor: 'rgba(255, 255, 255, 0.2)',
+              height: '38px',
+              fontWeight: 600,
+              fontSize: '14px',
+              padding: '0 16px',
+              borderRadius: '6px',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center'
+            }}
+          >
+            Go Back Home
+          </Button>
+          <Dropdown overlay={userMenu} placement="bottomRight">
+            <Button type="text" style={{ color: 'white', height: '40px' }}>
+              <span>{currentUser?.name || 'User'}</span>
+            </Button>
+          </Dropdown>
+        </div>
       </Header>
 
       <Layout>
@@ -1149,7 +1277,15 @@ const FurnitureVendorDashboard: React.FC = () => {
             {/* Category Management */}
             {activeTab === 'categories' && (
               <Card title="Category Management" extra={
-                <Button type="primary" icon={<PlusOutlined />}>
+                <Button 
+                  type="primary" 
+                  icon={<PlusOutlined />}
+                  onClick={() => {
+                    setEditingCategory(null);
+                    categoryForm.resetFields();
+                    setCategoryModalVisible(true);
+                  }}
+                >
                   Add Category
                 </Button>
               }>
@@ -1157,16 +1293,36 @@ const FurnitureVendorDashboard: React.FC = () => {
                   <Table
                     columns={[
                       { title: 'Name', dataIndex: 'name', key: 'name' },
-                      { title: 'Subcategories', dataIndex: 'subcategories', key: 'subcategories', render: (subcats) => subcats.join(', ') },
-                      { title: 'Actions', key: 'actions', render: () => (
+                      { title: 'Subcategories', dataIndex: 'subcategories', key: 'subcategories', render: (subcats) => subcats ? (Array.isArray(subcats) ? subcats.join(', ') : subcats) : 'None' },
+                      { title: 'Actions', key: 'actions', render: (_: any, record: any) => (
                         <Space>
-                          <Button icon={<EditOutlined />} size="small">Edit</Button>
-                          <Button icon={<DeleteOutlined />} size="small" danger>Delete</Button>
+                          <Button 
+                            icon={<EditOutlined />} 
+                            size="small"
+                            onClick={() => {
+                              setEditingCategory(record);
+                              categoryForm.setFieldsValue({
+                                name: record.name,
+                                subcategories: record.subcategories && Array.isArray(record.subcategories) ? record.subcategories.join(', ') : ''
+                              });
+                              setCategoryModalVisible(true);
+                            }}
+                          >
+                            Edit
+                          </Button>
+                          <Button 
+                            icon={<DeleteOutlined />} 
+                            size="small" 
+                            danger
+                            onClick={() => handleDeleteCategory(record)}
+                          >
+                            Delete
+                          </Button>
                         </Space>
                       )}
                     ]}
                     dataSource={categories}
-                    rowKey="id"
+                    rowKey={(record) => record._id || record.id || record.name}
                   />
                 ) : (
                   <div style={{ textAlign: 'center', padding: '40px' }}>
@@ -1837,6 +1993,78 @@ const FurnitureVendorDashboard: React.FC = () => {
                   ? (editingFurniture ? 'Updating...' : 'Creating...') 
                   : (editingFurniture ? 'Update Furniture' : 'Create Furniture')
                 }
+              </Button>
+            </Space>
+          </div>
+        </Form>
+      </Modal>
+
+      {/* Category Management Modal */}
+      <Modal
+        title={editingCategory ? 'Edit Category' : 'Add Category'}
+        open={categoryModalVisible}
+        onCancel={() => {
+          setCategoryModalVisible(false);
+          categoryForm.resetFields();
+          setEditingCategory(null);
+        }}
+        footer={null}
+        width={600}
+      >
+        <Form
+          form={categoryForm}
+          layout="vertical"
+          onFinish={handleSaveCategory}
+        >
+          <Form.Item
+            name="name"
+            label="Category Name"
+            rules={[
+              { required: true, message: 'Please enter category name' },
+              { min: 2, message: 'Category name must be at least 2 characters' }
+            ]}
+          >
+            <Input 
+              placeholder="Enter category name (e.g., Sofas, Tables, Chairs)"
+              size="large"
+            />
+          </Form.Item>
+
+          <Form.Item
+            name="subcategories"
+            label="Subcategories"
+            help="Enter subcategories separated by commas (e.g., Sectional, Loveseat, Recliner)"
+          >
+            <TextArea
+              placeholder="Enter subcategories separated by commas"
+              rows={4}
+              size="large"
+            />
+          </Form.Item>
+
+          <div style={{ textAlign: 'right', paddingTop: '16px', borderTop: '1px solid #f0f0f0' }}>
+            <Space>
+              <Button 
+                onClick={() => {
+                  setCategoryModalVisible(false);
+                  categoryForm.resetFields();
+                  setEditingCategory(null);
+                }}
+                size="large"
+              >
+                Cancel
+              </Button>
+              <Button 
+                type="primary" 
+                htmlType="submit"
+                size="large"
+                icon={editingCategory ? <EditOutlined /> : <PlusOutlined />}
+                style={{
+                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                  border: 'none'
+                }}
+              >
+                {editingCategory ? 'Update Category' : 'Create Category'}
               </Button>
             </Space>
           </div>

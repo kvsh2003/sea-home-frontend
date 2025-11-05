@@ -20,6 +20,14 @@ const { Title, Text, Paragraph } = Typography;
 const Footer: React.FC = () => {
   const { t } = useTranslation();
   
+  // Helper function to handle missing translations
+  const translate = (key: string, fallback: string): string => {
+    const result = t(key);
+    // If result is null, undefined, empty, or equals the key itself, use fallback
+    if (!result || result === key) return fallback;
+    return result;
+  };
+  
   return (
     <footer style={{ 
       background: 'linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%)', 
@@ -67,7 +75,7 @@ const Footer: React.FC = () => {
                   <HomeOutlined style={{ fontSize: '24px', color: 'white' }} />
                 </div>
                 <Title level={3} style={{ color: 'white', margin: 0, fontWeight: 'bold' }}>
-                  Seahome.com
+                  {translate('footer.companyName', 'Seahome.com')}
                 </Title>
               </div>
               <Paragraph style={{ 
@@ -76,13 +84,13 @@ const Footer: React.FC = () => {
                 lineHeight: '1.7',
                 marginBottom: '24px'
               }}>
-                {t('footer.companyDescription')}
+                {translate('footer.companyDescription', 'Your trusted partner in finding your dream home in Japan. We provide comprehensive real estate services with multilingual support.')}
               </Paragraph>
               
               {/* Social Media */}
               <div style={{ marginBottom: '24px' }}>
                 <Text style={{ color: '#ccc', fontSize: '14px', fontWeight: '500', marginBottom: '12px', display: 'block' }}>
-                  Follow us on social media
+                  {translate('footer.followUs', 'Follow us on social media')}
                 </Text>
                 <Space size="middle">
                   <Button 
@@ -198,7 +206,7 @@ const Footer: React.FC = () => {
           <Col xs={24} lg={8}>
             <div style={{ marginBottom: '32px' }}>
               <Title level={4} style={{ color: 'white', marginBottom: '24px', fontWeight: '600' }}>
-                {t('footer.quickLinks')}
+                {translate('footer.quickLinks', 'Quick Links')}
               </Title>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 <Link 
@@ -221,7 +229,7 @@ const Footer: React.FC = () => {
                   }}
                 >
                   <RightOutlined style={{ marginRight: '8px', fontSize: '12px' }} />
-                  {t('footer.properties')}
+                  {translate('footer.properties', 'Properties')}
                 </Link>
                 <Link 
                   to="/about" 
@@ -243,7 +251,7 @@ const Footer: React.FC = () => {
                   }}
                 >
                   <RightOutlined style={{ marginRight: '8px', fontSize: '12px' }} />
-                  {t('footer.home')}
+                  {translate('footer.home', 'Home')}
                 </Link>
                 <Link 
                   to="/contact" 
@@ -265,7 +273,7 @@ const Footer: React.FC = () => {
                   }}
                 >
                   <RightOutlined style={{ marginRight: '8px', fontSize: '12px' }} />
-                  {t('footer.contactUs')}
+                  {translate('footer.contactUs', 'Contact Us')}
                 </Link>
                 <Link 
                   to="/blog" 
@@ -287,7 +295,7 @@ const Footer: React.FC = () => {
                   }}
                 >
                   <RightOutlined style={{ marginRight: '8px', fontSize: '12px' }} />
-                  {t('footer.blog')}
+                  {translate('footer.blog', 'Blog')}
                 </Link>
                 <Link 
                   to="/find-agent" 
@@ -309,7 +317,7 @@ const Footer: React.FC = () => {
                   }}
                 >
                   <RightOutlined style={{ marginRight: '8px', fontSize: '12px' }} />
-                  {t('footer.findAgent')}
+                  {translate('footer.findAgent', 'Find Agent')}
                 </Link>
                 <Link 
                   to="/furniture" 
@@ -331,7 +339,7 @@ const Footer: React.FC = () => {
                   }}
                 >
                   <RightOutlined style={{ marginRight: '8px', fontSize: '12px' }} />
-                  {t('footer.furniture')}
+                  {translate('footer.furniture', 'Furniture')}
                 </Link>
               </div>
             </div>
@@ -341,7 +349,7 @@ const Footer: React.FC = () => {
           <Col xs={24} lg={8}>
             <div style={{ marginBottom: '32px' }}>
               <Title level={4} style={{ color: 'white', marginBottom: '24px', fontWeight: '600' }}>
-                {t('footer.contactInfo')}
+                {translate('footer.contactInfo', 'Contact Info')}
               </Title>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div style={{ display: 'flex', alignItems: 'center' }}>
@@ -360,7 +368,7 @@ const Footer: React.FC = () => {
                   </div>
                   <div>
                     <Text style={{ color: '#ccc', fontSize: '12px', display: 'block', marginBottom: '2px' }}>
-                      {t('footer.phoneNumber')}
+                      {translate('footer.phoneNumber', 'Phone Number')}
                     </Text>
                     <Text style={{ color: 'white', fontSize: '15px', fontWeight: '500' }}>
                       +81 46-876-6363
@@ -384,7 +392,7 @@ const Footer: React.FC = () => {
                   </div>
                   <div>
                     <Text style={{ color: '#ccc', fontSize: '12px', display: 'block', marginBottom: '2px' }}>
-                      {t('footer.emailAddress')}
+                      {translate('footer.emailAddress', 'Email Address')}
                     </Text>
                     <Text style={{ color: 'white', fontSize: '15px', fontWeight: '500' }}>
                       info@seahomenet.com
@@ -408,10 +416,10 @@ const Footer: React.FC = () => {
                   </div>
                   <div>
                     <Text style={{ color: '#ccc', fontSize: '12px', display: 'block', marginBottom: '2px' }}>
-                      {t('footer.officeAddress')}
+                      {translate('footer.officeAddress', 'Office Address')}
                     </Text>
                     <Text style={{ color: 'white', fontSize: '15px', fontWeight: '500' }}>
-                      {t('footer.officeAddressText')}
+                      {translate('footer.officeAddressText', 'Tokyo, Japan')}
                     </Text>
                   </div>
                 </div>
@@ -420,11 +428,11 @@ const Footer: React.FC = () => {
               {/* Newsletter Signup */}
               <div style={{ marginTop: '32px' }}>
                 <Title level={5} style={{ color: 'white', marginBottom: '16px', fontWeight: '500' }}>
-                  {t('footer.newsletterTitle')}
+                  {translate('footer.newsletterTitle', 'Subscribe to Our Newsletter')}
                 </Title>
                 <div style={{ display: 'flex', gap: '8px' }}>
                   <Input 
-                    placeholder={t('footer.emailPlaceholder')} 
+                    placeholder={translate('footer.emailPlaceholder', 'Enter your email')} 
                     style={{ 
                       background: '#333',
                       border: '1px solid #444',
@@ -441,7 +449,7 @@ const Footer: React.FC = () => {
                       fontWeight: '500'
                     }}
                   >
-                    {t('footer.subscribeButton')}
+                    {translate('footer.subscribeButton', 'Subscribe')}
                   </Button>
                 </div>
               </div>
@@ -454,13 +462,13 @@ const Footer: React.FC = () => {
         <Row justify="space-between" align="middle">
           <Col xs={24} sm={12}>
             <Text style={{ color: '#999', fontSize: '14px' }}>
-              {t('footer.copyright')} | {t('footer.privacyPolicy')} | {t('footer.termsOfService')}
+              {translate('footer.copyright', `© ${new Date().getFullYear()} SeaHome Net. All rights reserved.`)} | {translate('footer.privacyPolicy', 'Privacy Policy')} | {translate('footer.termsOfService', 'Terms of Service')}
             </Text>
           </Col>
           <Col xs={24} sm={12}>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '16px', alignItems: 'center' }}>
               <Text style={{ color: '#999', fontSize: '14px' }}>
-                {t('footer.madeWithLove')}
+                {translate('footer.madeWithLove', 'Made with ❤️')}
               </Text>
               <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                 <FlagOutlined style={{ color: '#667eea', fontSize: '14px' }} />
@@ -486,7 +494,7 @@ const Footer: React.FC = () => {
               border: '1px solid rgba(102, 126, 234, 0.2)'
             }}>
               <Text style={{ color: '#999', fontSize: '13px' }}>
-                Powered by
+                {translate('footer.poweredBy', 'Powered by')}
               </Text>
               <Text style={{ 
                 color: '#667eea', 
@@ -505,7 +513,7 @@ const Footer: React.FC = () => {
                 e.currentTarget.style.transform = 'scale(1)';
               }}
               >
-                Kaishi Innovations.com
+                {translate('footer.poweredByCompany', 'Kaishi Innovations.com')}
               </Text>
             </div>
           </Col>

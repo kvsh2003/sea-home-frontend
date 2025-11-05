@@ -1129,19 +1129,20 @@ const ApplicationFormPage: React.FC = () => {
           <Col span={12}>
             <Form.Item
               name="insuranceType"
-              label="Type of Insurance"
-            rules={[{ required: true, message: 'Please select your insurance type' }]}
+              label={t('applicationForm.typeOfInsurance')}
+            rules={[{ required: true, message: t('applicationForm.pleaseSelectInsuranceType') }]}
             >
               <Select 
-                placeholder="Select insurance type"
+                placeholder={t('applicationForm.selectInsuranceType')}
                 onChange={(value) => setSelectedInsuranceType(value)}
               >
-                <Option value="health">Health Insurance</Option>
-                <Option value="life">Life Insurance</Option>
-                <Option value="both">Both Health and Life Insurance</Option>
-                <Option value="national">National Insurance</Option>
-                <Option value="company">Company Insurance</Option>
-                <Option value="other">Other</Option>
+                <Option value="shakaiHoken">{t('applicationForm.insuranceTypes.shakaiHoken')}</Option>
+                <Option value="kenkoHoken">{t('applicationForm.insuranceTypes.kenkoHoken')}</Option>
+                <Option value="koseiNenkinHoken">{t('applicationForm.insuranceTypes.koseiNenkinHoken')}</Option>
+                <Option value="koyoHoken">{t('applicationForm.insuranceTypes.koyoHoken')}</Option>
+                <Option value="rosaiHoken">{t('applicationForm.insuranceTypes.rosaiHoken')}</Option>
+                <Option value="kokuminHoken">{t('applicationForm.insuranceTypes.kokuminHoken')}</Option>
+                <Option value="other">{t('applicationForm.insuranceTypes.other')}</Option>
               </Select>
             </Form.Item>
           </Col>
@@ -1149,9 +1150,9 @@ const ApplicationFormPage: React.FC = () => {
             <Col span={12}>
               <Form.Item
                 name="otherInsuranceType"
-                label="Specify Insurance Type"
+                label={t('applicationForm.specifyInsuranceType')}
               >
-                <Input placeholder="Enter your insurance type" />
+                <Input placeholder={t('applicationForm.enterInsuranceType')} />
               </Form.Item>
             </Col>
           )}

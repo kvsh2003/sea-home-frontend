@@ -996,12 +996,12 @@ const PropertyDetailPage: React.FC = () => {
         <Row justify="space-between" align="middle">
           <Col>
             <Title level={2} style={{ margin: 0 }}>
-              {apartment?.title || 'Property Title'}
+              {apartment?.title || t('propertyDetail.propertyTitle')}
             </Title>
             <Space style={{ marginTop: 8 }}>
                              <Tag icon={<EnvironmentOutlined />} color="blue">{cleanAddress(apartment?.location || '')}</Tag>
               <Tag color={apartment?.status === 'active' ? 'green' : 'red'}>
-                {apartment?.status?.toUpperCase() || 'UNKNOWN'}
+                {apartment?.status === 'active' ? t('propertyDetail.statusActive') : apartment?.status === 'rejected' ? t('propertyDetail.statusRejected') : t('propertyDetail.statusUnknown')}
               </Tag>
               {apartment?.isFeatured && <Tag color="gold">{t('propertyDetail.featured')}</Tag>}
             </Space>
@@ -1073,18 +1073,18 @@ const PropertyDetailPage: React.FC = () => {
               }}>
                 <div style={{ textAlign: 'center' }}>
                   <HomeOutlined style={{ fontSize: '48px', marginBottom: 16 }} />
-                  <div>No images available</div>
+                  <div>{t('propertyDetail.noImagesAvailable')}</div>
                 </div>
               </div>
             )}
           </Card>
 
                      {/* Pricing Information */}
-           <Card title={<><DollarOutlined /> Pricing Details</>} style={{ marginBottom: 24 }}>
+           <Card title={<><DollarOutlined /> {t('propertyDetail.pricingDetailsTitle')}</>} style={{ marginBottom: 24 }}>
              <Row gutter={[16, 16]}>
                <Col xs={24} sm={12}>
                  <div style={{ marginBottom: 16 }}>
-                   <Text strong>Property Title:</Text>
+                   <Text strong>{t('propertyDetail.propertyTitle')}:</Text>
                    <div style={{ marginTop: 4 }}>
                      <Text>{apartment.title}</Text>
                    </div>
@@ -1092,9 +1092,9 @@ const PropertyDetailPage: React.FC = () => {
                </Col>
                <Col xs={24} sm={12}>
                  <div style={{ marginBottom: 16 }}>
-                   <Text strong>Property Type:</Text>
+                   <Text strong>{t('propertyDetail.propertyType')}:</Text>
                    <div style={{ marginTop: 4 }}>
-                     <Text>{apartment.layout || 'N/A'}</Text>
+                     <Text>{apartment.layout || t('propertyDetail.notSpecified')}</Text>
                    </div>
                  </div>
                </Col>
@@ -1132,7 +1132,7 @@ const PropertyDetailPage: React.FC = () => {
                </Col>
                <Col xs={24}>
                  <div style={{ marginBottom: 16 }}>
-                   <Text strong>Rent Description:</Text>
+                   <Text strong>{t('propertyDetail.rentDescription')}:</Text>
                    <div style={{ marginTop: 4 }}>
                      <Text>
                                                {apartment.rentItems && apartment.rentItems.length > 0 
@@ -1141,7 +1141,7 @@ const PropertyDetailPage: React.FC = () => {
                                 {item.information}: ¥{item.price.toLocaleString()}
                               </div>
                             ))
-                          : 'No additional rent items'
+                          : t('propertyDetail.noAdditionalRentItems')
                         }
                      </Text>
                    </div>
@@ -1149,7 +1149,7 @@ const PropertyDetailPage: React.FC = () => {
                </Col>
                <Col xs={24}>
                  <div style={{ marginBottom: 16 }}>
-                   <Text strong>Initial Cost Description:</Text>
+                   <Text strong>{t('propertyDetail.initialCostDescription')}:</Text>
                    <div style={{ marginTop: 4 }}>
                      <Text>
                                                {apartment.initialCostItems && apartment.initialCostItems.length > 0 
@@ -1158,7 +1158,7 @@ const PropertyDetailPage: React.FC = () => {
                                 {item.information}: ¥{item.price.toLocaleString()}
                               </div>
                             ))
-                          : 'No additional initial cost items'
+                          : t('propertyDetail.noAdditionalInitialCostItems')
                         }
                      </Text>
                    </div>
@@ -1168,19 +1168,19 @@ const PropertyDetailPage: React.FC = () => {
            </Card>
 
                      {/* Property Information */}
-           <Card title={<><HomeOutlined /> Property Details</>} style={{ marginBottom: 24 }}>
+           <Card title={<><HomeOutlined /> {t('propertyDetail.propertyDetails')}</>} style={{ marginBottom: 24 }}>
              <Row gutter={[16, 16]}>
                <Col xs={24} sm={12}>
                  <div style={{ marginBottom: 16 }}>
-                   <Text strong>Property Type:</Text>
+                   <Text strong>{t('propertyDetail.propertyType')}:</Text>
                    <div style={{ marginTop: 4 }}>
-                     <Text>{apartment.type || 'N/A'}</Text>
+                     <Text>{apartment.type || t('propertyDetail.notSpecified')}</Text>
                    </div>
                  </div>
                </Col>
                <Col xs={24} sm={12}>
                  <div style={{ marginBottom: 16 }}>
-                   <Text strong>Layout:</Text>
+                   <Text strong>{t('propertyDetail.layoutLabel')}:</Text>
                    <div style={{ marginTop: 4 }}>
                      <Text>{apartment.layout}</Text>
                    </div>
@@ -1188,15 +1188,15 @@ const PropertyDetailPage: React.FC = () => {
                </Col>
                <Col xs={24} sm={12}>
                  <div style={{ marginBottom: 16 }}>
-                   <Text strong>Bedrooms:</Text>
+                   <Text strong>{t('propertyDetail.bedrooms')}:</Text>
                    <div style={{ marginTop: 4 }}>
-                     <Text>{apartment.bedrooms || 'N/A'}</Text>
+                     <Text>{apartment.bedrooms || t('propertyDetail.notSpecified')}</Text>
                    </div>
                  </div>
                </Col>
                <Col xs={24} sm={12}>
                  <div style={{ marginBottom: 16 }}>
-                   <Text strong>Area (sqm):</Text>
+                   <Text strong>{t('propertyDetail.areaSqm')}:</Text>
                    <div style={{ marginTop: 4 }}>
                      <Text>{apartment.area} sqm</Text>
                    </div>
@@ -1204,7 +1204,7 @@ const PropertyDetailPage: React.FC = () => {
                </Col>
                <Col xs={24} sm={12}>
                  <div style={{ marginBottom: 16 }}>
-                   <Text strong>Available From:</Text>
+                   <Text strong>{t('propertyDetail.availableFrom')}:</Text>
                    <div style={{ marginTop: 4 }}>
                      <Text>
                        {apartment.availableFrom 
@@ -1213,7 +1213,7 @@ const PropertyDetailPage: React.FC = () => {
                              month: 'long', 
                              day: 'numeric' 
                            })
-                         : 'N/A'
+                         : t('propertyDetail.notSpecified')
                        }
                      </Text>
                    </div>
@@ -1221,7 +1221,7 @@ const PropertyDetailPage: React.FC = () => {
                </Col>
                <Col xs={24} sm={12}>
                  <div style={{ marginBottom: 16 }}>
-                   <Text strong>Available To:</Text>
+                   <Text strong>{t('propertyDetail.availableTo')}:</Text>
                    <div style={{ marginTop: 4 }}>
                      <Text>
                        {apartment.availableTo 
@@ -1230,7 +1230,7 @@ const PropertyDetailPage: React.FC = () => {
                              month: 'long', 
                              day: 'numeric' 
                            })
-                         : 'Open-ended'
+                         : t('propertyDetail.openEnded')
                        }
                      </Text>
                    </div>
@@ -1238,10 +1238,10 @@ const PropertyDetailPage: React.FC = () => {
                </Col>
                <Col xs={24}>
                  <div style={{ marginBottom: 16 }}>
-                   <Text strong>Property Address:</Text>
+                   <Text strong>{t('propertyDetail.propertyAddressLabel')}:</Text>
                    <div style={{ marginTop: 4 }}>
                      <Text>
-                       {apartment.propertyAddress || apartment.location ? cleanAddress(apartment.propertyAddress || apartment.location) : 'Address not available'}
+                       {apartment.propertyAddress || apartment.location ? cleanAddress(apartment.propertyAddress || apartment.location) : t('propertyDetail.addressNotAvailable')}
                      </Text>
                    </div>
                  </div>
@@ -1249,7 +1249,7 @@ const PropertyDetailPage: React.FC = () => {
                {apartment.visaType && (
                  <Col xs={24}>
                    <div style={{ marginBottom: 16 }}>
-                     <Text strong>Visa Type:</Text>
+                     <Text strong>{t('propertyDetail.visaType')}:</Text>
                      <div style={{ marginTop: 4 }}>
                        <Text>{apartment.visaType}</Text>
                      </div>
@@ -1259,7 +1259,7 @@ const PropertyDetailPage: React.FC = () => {
                {apartment.roomNumbers && apartment.roomNumbers.length > 0 && (
                  <Col xs={24}>
                    <div style={{ marginBottom: 16 }}>
-                     <Text strong>Room Numbers:</Text>
+                     <Text strong>{t('propertyDetail.roomNumbers')}:</Text>
                      <div style={{ marginTop: 4 }}>
                        <Text>{apartment.roomNumbers.join(', ')}</Text>
                      </div>
@@ -1270,35 +1270,35 @@ const PropertyDetailPage: React.FC = () => {
            </Card>
 
                                 {/* Property Agent Details */}
-            <Card title={<><CheckCircleOutlined /> Property Agent Details</>} style={{ marginBottom: 24 }}>
+            <Card title={<><CheckCircleOutlined /> {t('propertyDetail.propertyAgentDetails')}</>} style={{ marginBottom: 24 }}>
               <Row gutter={[16, 16]}>
                 <Col xs={24} sm={12}>
                   <div style={{ marginBottom: 16 }}>
-                    <Text strong>Agent Name:</Text>
+                    <Text strong>{t('propertyDetail.agentName')}:</Text>
                     <div style={{ marginTop: 4 }}>
-                      <Text>{apartment.agentName || 'Not specified'}</Text>
+                      <Text>{apartment.agentName || t('propertyDetail.notSpecified')}</Text>
                     </div>
                   </div>
                 </Col>
                 <Col xs={24} sm={12}>
                   <div style={{ marginBottom: 16 }}>
-                    <Text strong>Contact Email:</Text>
+                    <Text strong>{t('propertyDetail.contactEmail')}:</Text>
                     <div style={{ marginTop: 4 }}>
-                      <Text>{apartment.contactEmail || 'Not specified'}</Text>
+                      <Text>{apartment.contactEmail || t('propertyDetail.notSpecified')}</Text>
                     </div>
                   </div>
                 </Col>
                 <Col xs={24}>
                   <div style={{ marginBottom: 16 }}>
-                    <Text strong>Google Maps URL:</Text>
+                    <Text strong>{t('propertyDetail.googleMapsUrl')}:</Text>
                     <div style={{ marginTop: 4 }}>
                       <Text>
                         {apartment.googleMapsUrl ? (
                           <a href={apartment.googleMapsUrl} target="_blank" rel="noopener noreferrer" style={{ color: '#1890ff' }}>
-                            View on Google Maps
+                            {t('propertyDetail.viewOnGoogleMaps')}
                           </a>
                         ) : (
-                          'Not provided'
+                          t('propertyDetail.notProvided')
                         )}
                       </Text>
                     </div>
@@ -1311,7 +1311,7 @@ const PropertyDetailPage: React.FC = () => {
             <Card 
               title={
                 <>
-                  <FileTextOutlined /> {t('additionalDetails') === 'additionalDetails' ? 'Additional Details' : t('additionalDetails')}
+                  <FileTextOutlined /> {t('propertyDetail.additionalDetails')}
                 </>
               } 
               style={{ marginBottom: 24 }}
@@ -1337,7 +1337,7 @@ const PropertyDetailPage: React.FC = () => {
                   </Paragraph>
                 ) : (
                   <Text type="secondary" style={{ fontSize: '14px', fontStyle: 'italic' }}>
-                    {t('noAdditionalDetails') === 'noAdditionalDetails' ? 'No additional details provided for this property.' : t('noAdditionalDetails')}
+                    {t('propertyDetail.noAdditionalDetails')}
                   </Text>
                 );
               })()}
@@ -1364,7 +1364,7 @@ const PropertyDetailPage: React.FC = () => {
                 <Card 
                   title={
                     <>
-                      <EnvironmentOutlined /> {t('nearbyStations')}
+                      <EnvironmentOutlined /> {t('propertyDetail.nearbyStations')}
                     </>
                   } 
                   style={{ marginBottom: 24 }}
@@ -1393,21 +1393,21 @@ const PropertyDetailPage: React.FC = () => {
                           </div>
                           <Space split={<Divider type="vertical" />}>
                             {station.distanceKm !== undefined && (
-                              <Tooltip title={t('distance')}>
+                              <Tooltip title={t('propertyDetail.distance')}>
                                 <Space size={4}>
                                   <EnvironmentOutlined style={{ color: '#1890ff' }} />
                                   <Text type="secondary" style={{ fontSize: '12px' }}>
-                                    {station.distanceKm.toFixed(1)} {t('kilometers')}
+                                    {station.distanceKm.toFixed(1)} {t('propertyDetail.kilometers')}
                                   </Text>
                                 </Space>
                               </Tooltip>
                             )}
                             {station.walkingMinutes !== undefined && (
-                              <Tooltip title={t('walkingTime')}>
+                              <Tooltip title={t('propertyDetail.walkingTime')}>
                                 <Space size={4}>
                                   <ClockCircleOutlined style={{ color: '#52c41a' }} />
                                   <Text type="secondary" style={{ fontSize: '12px' }}>
-                                    {station.walkingMinutes} {t('minutes')}
+                                    {station.walkingMinutes} {t('propertyDetail.minutes')}
                                   </Text>
                                 </Space>
                               </Tooltip>
@@ -1527,11 +1527,11 @@ const PropertyDetailPage: React.FC = () => {
                     <EnvironmentOutlined style={{ fontSize: '48px', marginBottom: '16px', color: '#d9d9d9' }} />
                     <div>
                       <Text type="secondary">
-                        {t('propertyDetail.mapCoordinatesNotAvailable') || 'Map coordinates not available'}
+                        {t('propertyDetail.mapCoordinatesNotAvailable')}
                       </Text>
                       <br />
                       <Text type="secondary" style={{ fontSize: '12px', marginTop: '8px', display: 'block' }}>
-                        {apartment.location || apartment.propertyAddress || t('propertyDetail.addressNotAvailable') || 'Location: Not specified'}
+                        {apartment.location || apartment.propertyAddress || t('propertyDetail.addressNotAvailable')}
                       </Text>
                       {apartment.googleMapsUrl && (
                         <div style={{ marginTop: '16px' }}>
@@ -1541,7 +1541,7 @@ const PropertyDetailPage: React.FC = () => {
                             rel="noopener noreferrer"
                             style={{ color: '#1890ff' }}
                           >
-                            View on Google Maps
+                            {t('propertyDetail.viewOnGoogleMaps')}
                           </a>
                         </div>
                       )}
@@ -1666,12 +1666,12 @@ const PropertyDetailPage: React.FC = () => {
                 <Text strong>{apartment.layout}</Text>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Text><UserOutlined /> Property Type:</Text>
-                <Text strong>{apartment.type || 'N/A'}</Text>
+                <Text><UserOutlined /> {t('propertyDetail.propertyType')}:</Text>
+                <Text strong>{apartment.type || t('propertyDetail.notSpecified')}</Text>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Text><HomeOutlined /> Bedrooms:</Text>
-                <Text strong>{apartment.bedrooms || 'N/A'}</Text>
+                <Text><HomeOutlined /> {t('propertyDetail.bedrooms')}:</Text>
+                <Text strong>{apartment.bedrooms || t('propertyDetail.notSpecified')}</Text>
               </div>
               
 
@@ -1679,7 +1679,7 @@ const PropertyDetailPage: React.FC = () => {
           </Card>
 
                      {/* Features Summary */}
-           <Card title="Key Features" style={{ marginBottom: 24 }}>
+           <Card title={t('propertyDetail.keyFeatures')} style={{ marginBottom: 24 }}>
              <Space direction="vertical" style={{ width: '100%' }}>
                {/* Amenities */}
                {apartment?.amenities && apartment.amenities.length > 0 && (
@@ -1695,7 +1695,7 @@ const PropertyDetailPage: React.FC = () => {
                      boxShadow: '0 4px 15px rgba(102, 126, 234, 0.3)'
                    }}>
                      <span style={{ fontSize: '20px', marginRight: '12px' }}>🏠</span>
-                     <Text strong style={{ color: 'white', fontSize: '16px' }}>Amenities</Text>
+                     <Text strong style={{ color: 'white', fontSize: '16px' }}>{t('propertyDetail.amenities')}</Text>
                    </div>
                    
                    <div style={{ 
@@ -1764,12 +1764,12 @@ const PropertyDetailPage: React.FC = () => {
                  <div>
                    <div style={{ display: 'flex', alignItems: 'center', marginBottom: '12px' }}>
                      <span style={{ fontSize: '16px', marginRight: '8px' }}>💰</span>
-                     <Text strong>Rent Breakdown</Text>
+                     <Text strong>{t('propertyDetail.rentBreakdown')}</Text>
                    </div>
                    
                    {apartment.rentItems && apartment.rentItems.length > 0 && (
                      <div style={{ marginBottom: '16px' }}>
-                       <Text strong style={{ color: '#1890ff' }}>Monthly Rent Items:</Text>
+                       <Text strong style={{ color: '#1890ff' }}>{t('propertyDetail.monthlyRentItems')}:</Text>
                        <div style={{ 
                          padding: '12px',
                          background: 'linear-gradient(135deg, #f6ffed 0%, #d9f7be 100%)',
@@ -1795,7 +1795,7 @@ const PropertyDetailPage: React.FC = () => {
                    
                    {apartment.initialCostItems && apartment.initialCostItems.length > 0 && (
                      <div>
-                       <Text strong style={{ color: '#fa8c16' }}>Initial Cost Items:</Text>
+                       <Text strong style={{ color: '#fa8c16' }}>{t('propertyDetail.initialCostItems')}:</Text>
                        <div style={{ 
                          padding: '12px',
                          background: 'linear-gradient(135deg, #fff7e6 0%, #ffe7ba 100%)',
@@ -1879,13 +1879,13 @@ const PropertyDetailPage: React.FC = () => {
         width={600}
       >
         <Alert
-          message="Property Information"
+          message={t('propertyDetail.propertyInformation')}
           description={
             <div>
-              <Text strong>Property:</Text> {apartment?.title || 'Property'}<br />
-              <Text strong>Rent:</Text> ¥{apartment?.rent?.toLocaleString() || '0'}/month<br />
-              <Text strong>Location:</Text> {apartment?.location?.split(',')[0] || 'Location TBD'}<br />
-              <Text strong>Size:</Text> {apartment?.area || '0'} sqm ({apartment?.layout || 'N/A'})
+              <Text strong>{t('propertyDetail.property')}:</Text> {apartment?.title || t('propertyDetail.property')}<br />
+              <Text strong>{t('propertyDetail.rent')}:</Text> ¥{apartment?.rent?.toLocaleString() || '0'}/month<br />
+              <Text strong>{t('propertyDetail.propertyAddressLabel')}:</Text> {apartment?.location?.split(',')[0] || t('propertyDetail.locationTbd')}<br />
+              <Text strong>{t('propertyDetail.size')}:</Text> {apartment?.area || '0'} sqm ({apartment?.layout || t('propertyDetail.notSpecified')})
             </div>
           }
           type="info"
@@ -1982,13 +1982,13 @@ const PropertyDetailPage: React.FC = () => {
         width={600}
       >
         <Alert
-          message="Property Information"
+          message={t('propertyDetail.propertyInformation')}
           description={
             <div>
-              <Text strong>Property:</Text> {apartment?.title || 'Property'}<br />
-              <Text strong>Rent:</Text> ¥{apartment?.rent?.toLocaleString() || '0'}/month<br />
-              <Text strong>Location:</Text> {apartment?.location?.split(',')[0] || 'Location TBD'}<br />
-              <Text strong>Size:</Text> {apartment?.area || '0'} sqm ({apartment?.layout || 'N/A'})
+              <Text strong>{t('propertyDetail.property')}:</Text> {apartment?.title || t('propertyDetail.property')}<br />
+              <Text strong>{t('propertyDetail.rent')}:</Text> ¥{apartment?.rent?.toLocaleString() || '0'}/month<br />
+              <Text strong>{t('propertyDetail.propertyAddressLabel')}:</Text> {apartment?.location?.split(',')[0] || t('propertyDetail.locationTbd')}<br />
+              <Text strong>{t('propertyDetail.size')}:</Text> {apartment?.area || '0'} sqm ({apartment?.layout || t('propertyDetail.notSpecified')})
             </div>
           }
           type="success"
@@ -2097,7 +2097,7 @@ const PropertyDetailPage: React.FC = () => {
         title={
           <Space>
             <EditOutlined />
-            <span>Edit Property Details</span>
+            <span>{t('propertyDetail.editPropertyDetails')}</span>
           </Space>
         }
         open={editModalVisible}
@@ -2116,7 +2116,7 @@ const PropertyDetailPage: React.FC = () => {
             <Col xs={24} sm={12}>
               <Form.Item
                 name="title"
-                label="Property Title"
+                label={t('propertyDetail.propertyTitle')}
                 rules={[{ required: true, message: 'Please enter property title' }]}
               >
                 <Input placeholder="Enter property title" />
@@ -2125,7 +2125,7 @@ const PropertyDetailPage: React.FC = () => {
             <Col xs={24} sm={12}>
               <Form.Item
                 name="type"
-                label="Property Type"
+                label={t('propertyDetail.propertyType')}
                 rules={[{ required: true, message: 'Please enter property type' }]}
               >
                 <Input placeholder="e.g., Apartment, House, Studio" />
@@ -2137,7 +2137,7 @@ const PropertyDetailPage: React.FC = () => {
             <Col xs={24} sm={12}>
               <Form.Item
                 name="layout"
-                label="Layout"
+                label={t('propertyDetail.layoutLabel')}
                 rules={[{ required: true, message: 'Please enter layout' }]}
               >
                 <Input placeholder="e.g., 1DK, 2LDK" />
@@ -2146,7 +2146,7 @@ const PropertyDetailPage: React.FC = () => {
             <Col xs={24} sm={12}>
               <Form.Item
                 name="bedrooms"
-                label="Bedrooms"
+                label={t('propertyDetail.bedrooms')}
                 rules={[{ required: true, message: 'Please enter number of bedrooms' }]}
               >
                 <Input type="number" placeholder="Enter number of bedrooms" />
@@ -2202,7 +2202,7 @@ const PropertyDetailPage: React.FC = () => {
             <Col xs={24} sm={12}>
               <Form.Item
                 name="area"
-                label="Area (sqm)"
+                label={t('propertyDetail.areaSqm')}
                 rules={[{ required: true, message: 'Please enter property area' }]}
               >
                 <Input type="number" placeholder="Enter property area" />
@@ -2214,7 +2214,7 @@ const PropertyDetailPage: React.FC = () => {
             <Col xs={24} sm={12}>
               <Form.Item
                 name="propertyAddress"
-                label="Property Address"
+                label={t('propertyDetail.propertyAddressLabel')}
                 rules={[{ required: true, message: 'Please enter property address' }]}
               >
                 <Input placeholder="Enter detailed property address" />
@@ -2223,7 +2223,7 @@ const PropertyDetailPage: React.FC = () => {
             <Col xs={24} sm={12}>
               <Form.Item
                 name="visaType"
-                label="Visa Type"
+                label={t('propertyDetail.visaType')}
                 tooltip="Enter visa types separated by commas (e.g., Student Visa, Working Visa)"
               >
                 <Input placeholder="e.g., Student Visa, Working Visa" />
@@ -2235,7 +2235,7 @@ const PropertyDetailPage: React.FC = () => {
             <Col xs={24} sm={12}>
               <Form.Item
                 name="agentName"
-                label="Agent Name"
+                label={t('propertyDetail.agentName')}
               >
                 <Input placeholder="Enter agent name" />
               </Form.Item>
@@ -2243,7 +2243,7 @@ const PropertyDetailPage: React.FC = () => {
             <Col xs={24} sm={12}>
               <Form.Item
                 name="contactEmail"
-                label="Contact Email"
+                label={t('propertyDetail.contactEmail')}
                 rules={[
                   { type: 'email', message: 'Please enter a valid email' }
                 ]}
@@ -2318,7 +2318,7 @@ const PropertyDetailPage: React.FC = () => {
             <Col xs={24} sm={12}>
               <Form.Item
                 name="availableFrom"
-                label="Available From"
+                label={t('propertyDetail.availableFrom')}
               >
                 <DatePicker 
                   placeholder="Select date" 
@@ -2329,7 +2329,7 @@ const PropertyDetailPage: React.FC = () => {
             <Col xs={24} sm={12}>
               <Form.Item
                 name="availableTo"
-                label="Available To (Optional)"
+                label={t('propertyDetail.availableTo')}
               >
                 <DatePicker 
                   placeholder="Select date" 
@@ -2341,7 +2341,7 @@ const PropertyDetailPage: React.FC = () => {
 
           <Form.Item
             name="googleMapsUrl"
-            label="Google Maps URL"
+            label={t('propertyDetail.googleMapsUrl')}
             rules={[
               { type: 'url', message: 'Please enter a valid URL' }
             ]}
@@ -2392,7 +2392,7 @@ const PropertyDetailPage: React.FC = () => {
 
           <Form.Item
             name="additionalDetails"
-            label={t('additionalDetails') === 'additionalDetails' ? 'Additional Details' : t('additionalDetails')}
+            label={t('propertyDetail.additionalDetails')}
           >
             <TextArea 
               rows={4} 
@@ -2726,7 +2726,7 @@ const PropertyDetailPage: React.FC = () => {
           </div>
 
           {/* Amenities Section */}
-          <Divider orientation="left">Amenities</Divider>
+          <Divider orientation="left">{t('propertyDetail.amenities')}</Divider>
           
           <div style={{ marginBottom: 16 }}>
             <Space style={{ marginBottom: 16 }}>

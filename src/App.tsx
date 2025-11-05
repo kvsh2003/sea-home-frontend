@@ -69,6 +69,7 @@ const ConditionalHeader: React.FC = () => {
     '/company-dashboard',
     '/agent-dashboard',
     '/furniture-vendor-dashboard',
+    '/furniture-vendor/dashboard',
     '/ChatSpot',
     '/settings',
     '/application-form',
