@@ -153,6 +153,7 @@ const { Option } = Select;
 const { TextArea } = Input;
 
 const FurnitureVendorDashboard: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { vendor, isAuthenticated: isFurnitureVendorAuth, logout: vendorLogout } = useFurnitureVendorAuth();
   const { user, isAuthenticated: isAdminAuth, logout: adminLogout } = useAuth();
@@ -291,7 +292,7 @@ const FurnitureVendorDashboard: React.FC = () => {
       console.log('  - userToken:', localStorage.getItem('seahome_user_token'));
       
       // Show authentication error message
-      message.error('Please log in as a furniture vendor or admin to access this dashboard.');
+      message.error(t('furnitureVendorDashboard.messages.pleaseLogin'));
       setTimeout(() => {
         window.location.href = '/login';
       }, 2000);
@@ -324,7 +325,7 @@ const FurnitureVendorDashboard: React.FC = () => {
       
       setFurniture(furnitureResponse.furniture);
     } catch (error: any) {
-      message.error('Failed to load dashboard data');
+      message.error(t('furnitureVendorDashboard.furnitureModal.failedToLoad'));
     } finally {
       setLoading(false);
     }
@@ -353,7 +354,7 @@ const FurnitureVendorDashboard: React.FC = () => {
       ]);
     } catch (error) {
       console.error('Error loading enhanced dashboard data:', error);
-      message.error('Failed to load dashboard data');
+      message.error(t('furnitureVendorDashboard.furnitureModal.failedToLoad'));
     } finally {
       setLoading(false);
     }
@@ -428,11 +429,11 @@ const FurnitureVendorDashboard: React.FC = () => {
       if (editingCategory) {
         // Update existing category
         // Note: This assumes the API endpoint exists. If not, you may need to create it.
-        message.success('Category updated successfully');
+        message.success(t('furnitureVendorDashboard.categories.categoryUpdated'));
       } else {
         // Create new category
         // Note: This assumes the API endpoint exists. If not, you may need to create it.
-        message.success('Category created successfully');
+        message.success(t('furnitureVendorDashboard.categories.categoryCreated'));
       }
 
       setCategoryModalVisible(false);
@@ -441,26 +442,26 @@ const FurnitureVendorDashboard: React.FC = () => {
       await loadCategories();
     } catch (error) {
       console.error('Error saving category:', error);
-      message.error('Failed to save category');
+      message.error(t('furnitureVendorDashboard.categories.failedToSave'));
     }
   };
 
   const handleDeleteCategory = async (category: any) => {
     try {
       Modal.confirm({
-        title: 'Delete Category',
-        content: `Are you sure you want to delete "${category.name}"? This action cannot be undone.`,
-        okText: 'Delete',
+        title: t('furnitureVendorDashboard.categories.deleteCategory'),
+        content: t('furnitureVendorDashboard.categories.deleteConfirm', { name: category.name }),
+        okText: t('furnitureVendorDashboard.categories.deleteButton'),
         okType: 'danger',
-        cancelText: 'Cancel',
+        cancelText: t('furnitureVendorDashboard.categories.cancel'),
         onOk: async () => {
           try {
             // Note: This assumes the API endpoint exists. If not, you may need to create it.
-            message.success('Category deleted successfully');
+            message.success(t('furnitureVendorDashboard.categories.categoryDeleted'));
             await loadCategories();
           } catch (error) {
             console.error('Error deleting category:', error);
-            message.error('Failed to delete category');
+            message.error(t('furnitureVendorDashboard.categories.failedToDelete'));
           }
         }
       });
@@ -630,10 +631,10 @@ const FurnitureVendorDashboard: React.FC = () => {
   const handleDeleteFurniture = async (furnitureId: string) => {
     try {
       await vendorFurnitureService.deleteFurniture(furnitureId);
-      message.success('Furniture deleted successfully');
+      message.success(t('furnitureVendorDashboard.furnitureModal.furnitureDeleted'));
       loadDashboardData();
     } catch (error: any) {
-      message.error('Failed to delete furniture');
+      message.error(t('furnitureVendorDashboard.furnitureModal.failedToDelete'));
     }
   };
 
@@ -646,7 +647,7 @@ const FurnitureVendorDashboard: React.FC = () => {
       console.log('🪑 Images value:', values.images);
       
       // Show loading message
-      loadingMessage = message.loading('Creating furniture...', 0);
+      loadingMessage = message.loading(t('furnitureVendorDashboard.messages.creatingFurniture'), 0);
       
       // Extract image URLs from uploaded files
       let images: string[] = [];
@@ -726,7 +727,7 @@ const FurnitureVendorDashboard: React.FC = () => {
       if (editingFurniture) {
         await vendorFurnitureService.updateFurniture(editingFurniture._id, formData);
         loadingMessage();
-        message.success('Furniture updated successfully');
+        message.success(t('furnitureVendorDashboard.furnitureModal.furnitureUpdated'));
       } else {
         console.log('🪑 Creating new furniture...');
         console.log('🪑 Using authentication:', isVendor ? 'vendor' : 'admin');
@@ -736,7 +737,7 @@ const FurnitureVendorDashboard: React.FC = () => {
         const response = await vendorFurnitureService.createFurniture(formData);
         console.log('🪑 Create furniture response:', response);
         loadingMessage();
-        message.success('Furniture created successfully');
+        message.success(t('furnitureVendorDashboard.furnitureModal.furnitureCreated'));
         
         // Broadcast new furniture to other pages
         const newFurniture = response.furniture || {
@@ -780,9 +781,9 @@ const FurnitureVendorDashboard: React.FC = () => {
       
       // Handle 401 Unauthorized (token expired or invalid)
       if (error.response?.status === 401) {
-        const errorMessage = error.response?.data?.message || 'Invalid or expired token';
+        const errorMessage = error.response?.data?.message || t('furnitureVendorDashboard.furnitureModal.invalidToken');
         console.error('❌ 401 Unauthorized - Token is invalid or expired');
-        message.error('Your session has expired. Please log in again.');
+        message.error(t('furnitureVendorDashboard.furnitureModal.sessionExpired'));
         
         // Clear auth data
         if (isFurnitureVendorUser) {
@@ -796,7 +797,7 @@ const FurnitureVendorDashboard: React.FC = () => {
           navigate('/login');
         }, 2000);
       } else {
-        message.error(error.response?.data?.message || 'Failed to save furniture. Please try again.');
+        message.error(error.response?.data?.message || t('furnitureVendorDashboard.furnitureModal.failedToSave'));
       }
     } finally {
       setFormSubmitting(false);
@@ -806,14 +807,14 @@ const FurnitureVendorDashboard: React.FC = () => {
   const userMenu = (
     <Menu>
       <Menu.Item key="profile" icon={<UserOutlined />}>
-        Profile Settings
+        {t('furnitureVendorDashboard.header.profileSettings')}
       </Menu.Item>
       <Menu.Item key="settings" icon={<SettingOutlined />}>
-        Account Settings
+        {t('furnitureVendorDashboard.header.accountSettings')}
       </Menu.Item>
       <Menu.Divider />
       <Menu.Item key="logout" icon={<LogoutOutlined />} onClick={handleLogout}>
-        Logout
+        {t('furnitureVendorDashboard.header.logout')}
       </Menu.Item>
     </Menu>
   );
@@ -821,20 +822,20 @@ const FurnitureVendorDashboard: React.FC = () => {
   const actionMenu = (record: Furniture) => (
     <Menu>
       <Menu.Item key="view" icon={<EyeOutlined />}>
-        View Details
+        {t('furnitureVendorDashboard.products.viewDetails')}
       </Menu.Item>
       <Menu.Item key="edit" icon={<EditOutlined />} onClick={() => handleEditFurniture(record)}>
-        Edit
+        {t('furnitureVendorDashboard.products.edit')}
       </Menu.Item>
       <Menu.Item key="delete" icon={<DeleteOutlined />} danger onClick={() => handleDeleteFurniture(record._id)}>
-        Delete
+        {t('furnitureVendorDashboard.products.delete')}
       </Menu.Item>
     </Menu>
   );
 
   const columns = [
     {
-      title: 'Product',
+      title: t('furnitureVendorDashboard.products.product'),
       dataIndex: 'name',
       key: 'name',
       render: (text: string, record: Furniture) => (
@@ -848,7 +849,7 @@ const FurnitureVendorDashboard: React.FC = () => {
       ),
     },
     {
-      title: 'Category',
+      title: t('furnitureVendorDashboard.products.category'),
       dataIndex: 'category',
       key: 'category',
       render: (category: string) => (
@@ -856,7 +857,7 @@ const FurnitureVendorDashboard: React.FC = () => {
       ),
     },
     {
-      title: 'Price',
+      title: t('furnitureVendorDashboard.products.price'),
       dataIndex: 'price',
       key: 'price',
       render: (price: number) => (
@@ -864,7 +865,7 @@ const FurnitureVendorDashboard: React.FC = () => {
       ),
     },
     {
-      title: 'Stock',
+      title: t('furnitureVendorDashboard.products.stock'),
       dataIndex: 'stock',
       key: 'stock',
       render: (stock: number) => (
@@ -877,7 +878,7 @@ const FurnitureVendorDashboard: React.FC = () => {
       ),
     },
     {
-      title: 'Status',
+      title: t('furnitureVendorDashboard.products.status'),
       dataIndex: 'status',
       key: 'status',
       render: (status: string) => {
@@ -887,11 +888,17 @@ const FurnitureVendorDashboard: React.FC = () => {
           out_of_stock: 'red',
           discontinued: 'gray'
         };
-        return <Tag color={colors[status]}>{status.replace('_', ' ').toUpperCase()}</Tag>;
+        const statusLabels: { [key: string]: string } = {
+          active: t('furnitureVendorDashboard.products.statusActive'),
+          inactive: t('furnitureVendorDashboard.products.statusInactive'),
+          out_of_stock: t('furnitureVendorDashboard.products.statusOutOfStock'),
+          discontinued: t('furnitureVendorDashboard.products.statusDiscontinued')
+        };
+        return <Tag color={colors[status]}>{statusLabels[status] || status.replace('_', ' ').toUpperCase()}</Tag>;
       },
     },
     {
-      title: 'Rating',
+      title: t('furnitureVendorDashboard.products.rating'),
       dataIndex: 'rating',
       key: 'rating',
       render: (rating: number, record: Furniture) => (
@@ -903,7 +910,7 @@ const FurnitureVendorDashboard: React.FC = () => {
       ),
     },
     {
-      title: 'Actions',
+      title: t('furnitureVendorDashboard.products.actions'),
       key: 'actions',
       render: (_: any, record: Furniture) => (
         <Dropdown overlay={actionMenu(record)} trigger={['click']}>
@@ -941,39 +948,39 @@ const FurnitureVendorDashboard: React.FC = () => {
     return (
       <Layout style={{ minHeight: '100vh', padding: '20px' }}>
         <div style={{ textAlign: 'center', maxWidth: '600px', margin: '0 auto' }}>
-          <h1 style={{ color: '#ff4d4f', marginBottom: '20px' }}>Authentication Required</h1>
+          <h1 style={{ color: '#ff4d4f', marginBottom: '20px' }}>{t('furnitureVendorDashboard.auth.required')}</h1>
           <p style={{ fontSize: '16px', marginBottom: '20px' }}>
-            You need to be logged in as a furniture vendor or admin to access this dashboard.
+            {t('furnitureVendorDashboard.auth.message')}
           </p>
           
           <div style={{ background: '#e6f7ff', padding: '20px', borderRadius: '8px', marginBottom: '20px', border: '1px solid #91d5ff' }}>
-            <h3 style={{ color: '#1890ff', marginBottom: '10px' }}>For Kimura Yasushi:</h3>
+            <h3 style={{ color: '#1890ff', marginBottom: '10px' }}>{t('furnitureVendorDashboard.auth.forUser')}</h3>
             <p style={{ marginBottom: '10px' }}>
-              Since you have the "furniture_vendor" role, you need to login through the regular login system:
+              {t('furnitureVendorDashboard.auth.instructions')}
             </p>
             <ol style={{ textAlign: 'left', marginBottom: '15px' }}>
-              <li>Go to the main login page</li>
-              <li>Login with your email: ykimura@seahome.jp</li>
-              <li>You will be automatically redirected to this dashboard</li>
+              <li>{t('furnitureVendorDashboard.auth.step1')}</li>
+              <li>{t('furnitureVendorDashboard.auth.step2')}</li>
+              <li>{t('furnitureVendorDashboard.auth.step3')}</li>
             </ol>
             <Button type="primary" onClick={() => window.location.href = '/login'}>
-              Go to Main Login
+              {t('furnitureVendorDashboard.auth.goToMainLogin')}
             </Button>
           </div>
           
           <div style={{ background: '#f5f5f5', padding: '20px', borderRadius: '8px', marginBottom: '20px' }}>
-            <h3>Available Authentication Tokens:</h3>
-            <p>Vendor Token: {localStorage.getItem('seahome_furniture_vendor_token') ? '✅ Found' : '❌ Not found'}</p>
-            <p>Admin Token: {localStorage.getItem('seahome_token') ? '✅ Found' : '❌ Not found'}</p>
-            <p>User Token: {localStorage.getItem('seahome_user_token') ? '✅ Found' : '❌ Not found'}</p>
+            <h3>{t('furnitureVendorDashboard.auth.availableTokens')}</h3>
+            <p>{t('furnitureVendorDashboard.auth.vendorToken')} {localStorage.getItem('seahome_furniture_vendor_token') ? t('furnitureVendorDashboard.auth.found') : t('furnitureVendorDashboard.auth.notFound')}</p>
+            <p>{t('furnitureVendorDashboard.auth.adminToken')} {localStorage.getItem('seahome_token') ? t('furnitureVendorDashboard.auth.found') : t('furnitureVendorDashboard.auth.notFound')}</p>
+            <p>{t('furnitureVendorDashboard.auth.userToken')} {localStorage.getItem('seahome_user_token') ? t('furnitureVendorDashboard.auth.found') : t('furnitureVendorDashboard.auth.notFound')}</p>
           </div>
           
           <div style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
             <Button type="primary" size="large" onClick={() => window.location.href = '/login'}>
-              Main Login
+              {t('furnitureVendorDashboard.auth.mainLogin')}
             </Button>
             <Button size="large" onClick={() => window.location.href = '/furniture-vendor/login'}>
-              Furniture Vendor Login
+              {t('furnitureVendorDashboard.auth.furnitureVendorLogin')}
             </Button>
           </div>
         </div>
@@ -1035,7 +1042,7 @@ const FurnitureVendorDashboard: React.FC = () => {
                   lineHeight: 1.2
                 }}
               >
-                SeaHome Net
+                {t('furnitureVendorDashboard.header.title')}
               </span>
             </div>
             <div 
@@ -1047,7 +1054,7 @@ const FurnitureVendorDashboard: React.FC = () => {
                 marginLeft: '46px'
               }}
             >
-              {isAdmin ? 'Admin - Furniture Management' : 'Furniture Vendor Dashboard'}
+              {isAdmin ? t('furnitureVendorDashboard.header.subtitleAdmin') : t('furnitureVendorDashboard.header.subtitleVendor')}
             </div>
           </div>
         </Link>
@@ -1073,7 +1080,7 @@ const FurnitureVendorDashboard: React.FC = () => {
               alignItems: 'center'
             }}
           >
-            Go Back
+            {t('furnitureVendorDashboard.header.goBack')}
           </Button>
           <Button 
             type="default"
@@ -1095,11 +1102,11 @@ const FurnitureVendorDashboard: React.FC = () => {
               alignItems: 'center'
             }}
           >
-            Go Back Home
+            {t('furnitureVendorDashboard.header.goBackHome')}
           </Button>
           <Dropdown overlay={userMenu} placement="bottomRight">
             <Button type="text" style={{ color: 'white', height: '40px' }}>
-              <span>{currentUser?.name || 'User'}</span>
+              <span>{currentUser?.name || t('furnitureVendorDashboard.header.user')}</span>
             </Button>
           </Dropdown>
         </div>
@@ -1121,7 +1128,7 @@ const FurnitureVendorDashboard: React.FC = () => {
                 marginBottom: '16px'
               }}
             >
-              Add New Furniture
+              {t('furnitureVendorDashboard.sidebar.addNewFurniture')}
             </Button>
           </div>
           
@@ -1132,37 +1139,37 @@ const FurnitureVendorDashboard: React.FC = () => {
             style={{ borderRight: 0 }}
           >
             <Menu.Item key="dashboard" icon={<BarChartOutlined />}>
-              Dashboard Overview
+              {t('furnitureVendorDashboard.sidebar.dashboardOverview')}
             </Menu.Item>
             <Menu.Item key="products" icon={<ProductOutlined />}>
-              Product Management
+              {t('furnitureVendorDashboard.sidebar.productManagement')}
             </Menu.Item>
             <Menu.Item key="categories" icon={<AppstoreOutlined />}>
-              Category Management
+              {t('furnitureVendorDashboard.sidebar.categoryManagement')}
             </Menu.Item>
             <Menu.Item key="orders" icon={<ShoppingCartOutlined />}>
-              Order Management
+              {t('furnitureVendorDashboard.sidebar.orderManagement')}
             </Menu.Item>
             <Menu.Item key="customers" icon={<TeamOutlined />}>
-              Customer Management
+              {t('furnitureVendorDashboard.sidebar.customerManagement')}
             </Menu.Item>
             <Menu.Item key="inventory" icon={<StockOutlined />}>
-              Inventory Management
+              {t('furnitureVendorDashboard.sidebar.inventoryManagement')}
             </Menu.Item>
             <Menu.Item key="payments" icon={<DollarCircleOutlined />}>
-              Payment & Finance
+              {t('furnitureVendorDashboard.sidebar.paymentFinance')}
             </Menu.Item>
             <Menu.Item key="delivery" icon={<TruckOutlined />}>
-              Delivery Management
+              {t('furnitureVendorDashboard.sidebar.deliveryManagement')}
             </Menu.Item>
             <Menu.Item key="promotions" icon={<GiftOutlined />}>
-              Promotions & Discounts
+              {t('furnitureVendorDashboard.sidebar.promotionsDiscounts')}
             </Menu.Item>
             <Menu.Item key="analytics" icon={<LineChartOutlined />}>
-              Analytics
+              {t('furnitureVendorDashboard.sidebar.analytics')}
             </Menu.Item>
             <Menu.Item key="settings" icon={<SettingOutlined />}>
-              Settings
+              {t('furnitureVendorDashboard.sidebar.settings')}
             </Menu.Item>
           </Menu>
         </Sider>
@@ -1178,7 +1185,7 @@ const FurnitureVendorDashboard: React.FC = () => {
                   <Col xs={24} sm={12} lg={6}>
                     <Card>
                       <Statistic
-                        title="Total Sales"
+                        title={t('furnitureVendorDashboard.dashboard.totalSales')}
                         value={dashboardStats.totalSales}
                         prefix={<DollarOutlined style={{ color: '#52c41a' }} />}
                         formatter={(value) => `¥${value?.toLocaleString()}`}
@@ -1188,7 +1195,7 @@ const FurnitureVendorDashboard: React.FC = () => {
                   <Col xs={24} sm={12} lg={6}>
                     <Card>
                       <Statistic
-                        title="Total Orders"
+                        title={t('furnitureVendorDashboard.dashboard.totalOrders')}
                         value={dashboardStats.totalOrders}
                         prefix={<ShoppingCartOutlined style={{ color: '#1890ff' }} />}
                       />
@@ -1197,7 +1204,7 @@ const FurnitureVendorDashboard: React.FC = () => {
                   <Col xs={24} sm={12} lg={6}>
                     <Card>
                       <Statistic
-                        title="Total Customers"
+                        title={t('furnitureVendorDashboard.dashboard.totalCustomers')}
                         value={dashboardStats.totalCustomers}
                         prefix={<TeamOutlined style={{ color: '#722ed1' }} />}
                       />
@@ -1206,7 +1213,7 @@ const FurnitureVendorDashboard: React.FC = () => {
                   <Col xs={24} sm={12} lg={6}>
                     <Card>
                       <Statistic
-                        title="Total Products"
+                        title={t('furnitureVendorDashboard.dashboard.totalProducts')}
                         value={dashboardStats.totalProducts}
                         prefix={<ProductOutlined style={{ color: '#fa8c16' }} />}
                       />
@@ -1217,9 +1224,9 @@ const FurnitureVendorDashboard: React.FC = () => {
                 {/* Monthly Revenue Chart */}
                 <Row gutter={[16, 16]} style={{ marginBottom: '24px' }}>
                   <Col span={24}>
-                    <Card title="Monthly Revenue" extra={<TrophyOutlined />}>
+                    <Card title={t('furnitureVendorDashboard.dashboard.monthlyRevenue')} extra={<TrophyOutlined />}>
                       <div style={{ height: '300px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <Text>Revenue chart will be displayed here</Text>
+                        <Text>{t('furnitureVendorDashboard.dashboard.revenueChart')}</Text>
                       </div>
                     </Card>
                   </Col>
@@ -1229,11 +1236,11 @@ const FurnitureVendorDashboard: React.FC = () => {
                 {dashboardStats.lowStockAlerts.length > 0 ? (
                   <Row gutter={[16, 16]} style={{ marginBottom: '24px' }}>
                     <Col span={24}>
-                      <Card title="Low Stock Alerts" extra={<WarningOutlined style={{ color: '#ff4d4f' }} />}>
+                      <Card title={t('furnitureVendorDashboard.dashboard.lowStockAlerts')} extra={<WarningOutlined style={{ color: '#ff4d4f' }} />}>
                         {dashboardStats.lowStockAlerts.map((alert, index) => (
                           <Alert
                             key={index}
-                            message={`${alert.product}: ${alert.currentStock} remaining (min: ${alert.minStock})`}
+                            message={t('furnitureVendorDashboard.dashboard.alert', { product: alert.product, currentStock: alert.currentStock, minStock: alert.minStock })}
                             type="warning"
                             showIcon
                             style={{ marginBottom: '8px' }}
@@ -1245,10 +1252,10 @@ const FurnitureVendorDashboard: React.FC = () => {
                 ) : (
                   <Row gutter={[16, 16]} style={{ marginBottom: '24px' }}>
                     <Col span={24}>
-                      <Card title="Low Stock Alerts" extra={<CheckCircleOutlined style={{ color: '#52c41a' }} />}>
+                      <Card title={t('furnitureVendorDashboard.dashboard.lowStockAlerts')} extra={<CheckCircleOutlined style={{ color: '#52c41a' }} />}>
                         <Alert
-                          message="No low stock alerts"
-                          description="All products have sufficient stock levels."
+                          message={t('furnitureVendorDashboard.dashboard.noLowStockAlerts')}
+                          description={t('furnitureVendorDashboard.dashboard.allProductsSufficient')}
                           type="success"
                           showIcon
                         />
@@ -1258,8 +1265,8 @@ const FurnitureVendorDashboard: React.FC = () => {
                 )}
 
                 {/* Recent Furniture Table */}
-                <Card title="Recent Furniture" extra={
-                  <Button onClick={() => setActiveTab('products')}>View All</Button>
+                <Card title={t('furnitureVendorDashboard.dashboard.recentFurniture')} extra={
+                  <Button onClick={() => setActiveTab('products')}>{t('furnitureVendorDashboard.dashboard.viewAll')}</Button>
                 }>
                   <Table
                     columns={columns}
@@ -1274,9 +1281,9 @@ const FurnitureVendorDashboard: React.FC = () => {
 
             {/* Product Management */}
             {activeTab === 'products' && (
-              <Card title="Product Management" extra={
+              <Card title={t('furnitureVendorDashboard.products.title')} extra={
                 <Button type="primary" icon={<PlusOutlined />} onClick={handleAddFurniture}>
-                  Add New Product
+                  {t('furnitureVendorDashboard.products.addNewProduct')}
                 </Button>
               }>
                 <Table
@@ -1288,7 +1295,7 @@ const FurnitureVendorDashboard: React.FC = () => {
                     pageSize: 10,
                     showSizeChanger: true,
                     showQuickJumper: true,
-                    showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} items`
+                    showTotal: (total, range) => t('furnitureVendorDashboard.products.showingItems', { range0: range[0], range1: range[1], total })
                   }}
                 />
               </Card>
@@ -1296,7 +1303,7 @@ const FurnitureVendorDashboard: React.FC = () => {
 
             {/* Category Management */}
             {activeTab === 'categories' && (
-              <Card title="Category Management" extra={
+              <Card title={t('furnitureVendorDashboard.categories.title')} extra={
                 <Button 
                   type="primary" 
                   icon={<PlusOutlined />}
@@ -1306,15 +1313,15 @@ const FurnitureVendorDashboard: React.FC = () => {
                     setCategoryModalVisible(true);
                   }}
                 >
-                  Add Category
+                  {t('furnitureVendorDashboard.categories.addCategory')}
                 </Button>
               }>
                 {categories.length > 0 ? (
                   <Table
                     columns={[
-                      { title: 'Name', dataIndex: 'name', key: 'name' },
-                      { title: 'Subcategories', dataIndex: 'subcategories', key: 'subcategories', render: (subcats) => subcats ? (Array.isArray(subcats) ? subcats.join(', ') : subcats) : 'None' },
-                      { title: 'Actions', key: 'actions', render: (_: any, record: any) => (
+                      { title: t('furnitureVendorDashboard.categories.name'), dataIndex: 'name', key: 'name' },
+                      { title: t('furnitureVendorDashboard.categories.subcategories'), dataIndex: 'subcategories', key: 'subcategories', render: (subcats) => subcats ? (Array.isArray(subcats) ? subcats.join(', ') : subcats) : t('furnitureVendorDashboard.categories.none') },
+                      { title: t('furnitureVendorDashboard.categories.actions'), key: 'actions', render: (_: any, record: any) => (
                         <Space>
                           <Button 
                             icon={<EditOutlined />} 
@@ -1328,7 +1335,7 @@ const FurnitureVendorDashboard: React.FC = () => {
                               setCategoryModalVisible(true);
                             }}
                           >
-                            Edit
+                            {t('furnitureVendorDashboard.categories.edit')}
                           </Button>
                           <Button 
                             icon={<DeleteOutlined />} 
@@ -1336,7 +1343,7 @@ const FurnitureVendorDashboard: React.FC = () => {
                             danger
                             onClick={() => handleDeleteCategory(record)}
                           >
-                            Delete
+                            {t('furnitureVendorDashboard.categories.delete')}
                           </Button>
                         </Space>
                       )}
@@ -1347,7 +1354,7 @@ const FurnitureVendorDashboard: React.FC = () => {
                 ) : (
                   <div style={{ textAlign: 'center', padding: '40px' }}>
                     <InfoCircleOutlined style={{ fontSize: '48px', color: '#d9d9d9', marginBottom: '16px' }} />
-                    <Text type="secondary">No categories found. Start by adding your first category.</Text>
+                    <Text type="secondary">{t('furnitureVendorDashboard.categories.noCategories')}</Text>
                   </div>
                 )}
               </Card>
@@ -1355,33 +1362,41 @@ const FurnitureVendorDashboard: React.FC = () => {
 
             {/* Order Management */}
             {activeTab === 'orders' && (
-              <Card title="Order Management" extra={
+              <Card title={t('furnitureVendorDashboard.orders.title')} extra={
                 <Select value={orderStatus} onChange={setOrderStatus} style={{ width: 120 }}>
-                  <Option value="all">All Orders</Option>
-                  <Option value="pending">Pending</Option>
-                  <Option value="shipped">Shipped</Option>
-                  <Option value="delivered">Delivered</Option>
-                  <Option value="cancelled">Cancelled</Option>
+                  <Option value="all">{t('furnitureVendorDashboard.orders.allOrders')}</Option>
+                  <Option value="pending">{t('furnitureVendorDashboard.orders.pending')}</Option>
+                  <Option value="shipped">{t('furnitureVendorDashboard.orders.shipped')}</Option>
+                  <Option value="delivered">{t('furnitureVendorDashboard.orders.delivered')}</Option>
+                  <Option value="cancelled">{t('furnitureVendorDashboard.orders.cancelled')}</Option>
                 </Select>
               }>
                 {orders.length > 0 ? (
                   <Table
                     columns={[
-                      { title: 'Order ID', dataIndex: 'id', key: 'id' },
-                      { title: 'Customer', dataIndex: 'customer', key: 'customer' },
-                      { title: 'Products', dataIndex: 'products', key: 'products', render: (products) => products.join(', ') },
-                      { title: 'Total', dataIndex: 'total', key: 'total', render: (total) => `¥${total}` },
-                      { title: 'Status', dataIndex: 'status', key: 'status', render: (status) => (
-                        <Tag color={status === 'pending' ? 'orange' : status === 'shipped' ? 'blue' : status === 'delivered' ? 'green' : 'red'}>
-                          {status.toUpperCase()}
-                        </Tag>
-                      )},
-                      { title: 'Date', dataIndex: 'date', key: 'date' },
-                      { title: 'Actions', key: 'actions', render: () => (
+                      { title: t('furnitureVendorDashboard.orders.orderId'), dataIndex: 'id', key: 'id' },
+                      { title: t('furnitureVendorDashboard.orders.customer'), dataIndex: 'customer', key: 'customer' },
+                      { title: t('furnitureVendorDashboard.orders.products'), dataIndex: 'products', key: 'products', render: (products) => products.join(', ') },
+                      { title: t('furnitureVendorDashboard.orders.total'), dataIndex: 'total', key: 'total', render: (total) => `¥${total}` },
+                      { title: t('furnitureVendorDashboard.orders.status'), dataIndex: 'status', key: 'status', render: (status) => {
+                        const statusLabels: { [key: string]: string } = {
+                          pending: t('furnitureVendorDashboard.orders.statusPending'),
+                          shipped: t('furnitureVendorDashboard.orders.statusShipped'),
+                          delivered: t('furnitureVendorDashboard.orders.statusDelivered'),
+                          cancelled: t('furnitureVendorDashboard.orders.statusCancelled')
+                        };
+                        return (
+                          <Tag color={status === 'pending' ? 'orange' : status === 'shipped' ? 'blue' : status === 'delivered' ? 'green' : 'red'}>
+                            {statusLabels[status] || status.toUpperCase()}
+                          </Tag>
+                        );
+                      }},
+                      { title: t('furnitureVendorDashboard.orders.date'), dataIndex: 'date', key: 'date' },
+                      { title: t('furnitureVendorDashboard.orders.actions'), key: 'actions', render: () => (
                         <Space>
-                          <Button icon={<EyeOutlined />} size="small">View</Button>
-                          <Button icon={<EditOutlined />} size="small">Update</Button>
-                          <Button icon={<PrinterOutlined />} size="small">Print</Button>
+                          <Button icon={<EyeOutlined />} size="small">{t('furnitureVendorDashboard.orders.view')}</Button>
+                          <Button icon={<EditOutlined />} size="small">{t('furnitureVendorDashboard.orders.update')}</Button>
+                          <Button icon={<PrinterOutlined />} size="small">{t('furnitureVendorDashboard.orders.print')}</Button>
                         </Space>
                       )}
                     ]}
@@ -1391,7 +1406,7 @@ const FurnitureVendorDashboard: React.FC = () => {
                 ) : (
                   <div style={{ textAlign: 'center', padding: '40px' }}>
                     <ShoppingCartOutlined style={{ fontSize: '48px', color: '#d9d9d9', marginBottom: '16px' }} />
-                    <Text type="secondary">No orders found. Orders will appear here once customers start purchasing your products.</Text>
+                    <Text type="secondary">{t('furnitureVendorDashboard.orders.noOrders')}</Text>
                   </div>
                 )}
               </Card>
@@ -1399,28 +1414,36 @@ const FurnitureVendorDashboard: React.FC = () => {
 
             {/* Customer Management */}
             {activeTab === 'customers' && (
-              <Card title="Customer Management" extra={
+              <Card title={t('furnitureVendorDashboard.customers.title')} extra={
                 <Button type="primary" icon={<MailOutlined />}>
-                  Send Newsletter
+                  {t('furnitureVendorDashboard.customers.sendNewsletter')}
                 </Button>
               }>
                 {customers.length > 0 ? (
                   <Table
                     columns={[
-                      { title: 'Name', dataIndex: 'name', key: 'name' },
-                      { title: 'Email', dataIndex: 'email', key: 'email' },
-                      { title: 'Phone', dataIndex: 'phone', key: 'phone' },
-                      { title: 'Total Orders', dataIndex: 'totalOrders', key: 'totalOrders' },
-                      { title: 'Total Spent', dataIndex: 'totalSpent', key: 'totalSpent', render: (amount) => `¥${amount}` },
-                      { title: 'Last Order', dataIndex: 'lastOrder', key: 'lastOrder' },
-                      { title: 'Status', dataIndex: 'status', key: 'status', render: (status) => (
-                        <Tag color={status === 'active' ? 'green' : 'red'}>{status.toUpperCase()}</Tag>
-                      )},
-                      { title: 'Actions', key: 'actions', render: () => (
+                      { title: t('furnitureVendorDashboard.customers.name'), dataIndex: 'name', key: 'name' },
+                      { title: t('furnitureVendorDashboard.customers.email'), dataIndex: 'email', key: 'email' },
+                      { title: t('furnitureVendorDashboard.customers.phone'), dataIndex: 'phone', key: 'phone' },
+                      { title: t('furnitureVendorDashboard.customers.totalOrders'), dataIndex: 'totalOrders', key: 'totalOrders' },
+                      { title: t('furnitureVendorDashboard.customers.totalSpent'), dataIndex: 'totalSpent', key: 'totalSpent', render: (amount) => `¥${amount}` },
+                      { title: t('furnitureVendorDashboard.customers.lastOrder'), dataIndex: 'lastOrder', key: 'lastOrder' },
+                      { title: t('furnitureVendorDashboard.customers.status'), dataIndex: 'status', key: 'status', render: (status) => {
+                        const statusLabels: { [key: string]: string } = {
+                          active: t('furnitureVendorDashboard.customers.statusActive'),
+                          inactive: t('furnitureVendorDashboard.customers.statusInactive')
+                        };
+                        return (
+                          <Tag color={status === 'active' ? 'green' : 'red'}>
+                            {statusLabels[status] || status.toUpperCase()}
+                          </Tag>
+                        );
+                      }},
+                      { title: t('furnitureVendorDashboard.customers.actions'), key: 'actions', render: () => (
                         <Space>
-                          <Button icon={<EyeOutlined />} size="small">View</Button>
-                          <Button icon={<MailOutlined />} size="small">Email</Button>
-                          <Button icon={<PhoneOutlined />} size="small">Call</Button>
+                          <Button icon={<EyeOutlined />} size="small">{t('furnitureVendorDashboard.customers.view')}</Button>
+                          <Button icon={<MailOutlined />} size="small">{t('furnitureVendorDashboard.customers.emailAction')}</Button>
+                          <Button icon={<PhoneOutlined />} size="small">{t('furnitureVendorDashboard.customers.call')}</Button>
                         </Space>
                       )}
                     ]}
@@ -1430,7 +1453,7 @@ const FurnitureVendorDashboard: React.FC = () => {
                 ) : (
                   <div style={{ textAlign: 'center', padding: '40px' }}>
                     <TeamOutlined style={{ fontSize: '48px', color: '#d9d9d9', marginBottom: '16px' }} />
-                    <Text type="secondary">No customers found. Customer data will appear here once they start purchasing your products.</Text>
+                    <Text type="secondary">{t('furnitureVendorDashboard.customers.noCustomers')}</Text>
                   </div>
                 )}
               </Card>
@@ -1438,25 +1461,25 @@ const FurnitureVendorDashboard: React.FC = () => {
 
             {/* Inventory Management */}
             {activeTab === 'inventory' && (
-              <Card title="Inventory Management" extra={
+              <Card title={t('furnitureVendorDashboard.inventory.title')} extra={
                 <Button type="primary" icon={<PlusOutlined />}>
-                  Add Supplier
+                  {t('furnitureVendorDashboard.inventory.addSupplier')}
                 </Button>
               }>
                 {inventory.length > 0 ? (
                   <Table
                     columns={[
-                      { title: 'Product', dataIndex: 'product', key: 'product' },
-                      { title: 'Current Stock', dataIndex: 'currentStock', key: 'currentStock' },
-                      { title: 'Min Stock', dataIndex: 'minStock', key: 'minStock' },
-                      { title: 'Max Stock', dataIndex: 'maxStock', key: 'maxStock' },
-                      { title: 'Supplier', dataIndex: 'supplier', key: 'supplier' },
-                      { title: 'Last Restock', dataIndex: 'lastRestock', key: 'lastRestock' },
-                      { title: 'Next Restock', dataIndex: 'nextRestock', key: 'nextRestock' },
-                      { title: 'Actions', key: 'actions', render: () => (
+                      { title: t('furnitureVendorDashboard.inventory.product'), dataIndex: 'product', key: 'product' },
+                      { title: t('furnitureVendorDashboard.inventory.currentStock'), dataIndex: 'currentStock', key: 'currentStock' },
+                      { title: t('furnitureVendorDashboard.inventory.minStock'), dataIndex: 'minStock', key: 'minStock' },
+                      { title: t('furnitureVendorDashboard.inventory.maxStock'), dataIndex: 'maxStock', key: 'maxStock' },
+                      { title: t('furnitureVendorDashboard.inventory.supplier'), dataIndex: 'supplier', key: 'supplier' },
+                      { title: t('furnitureVendorDashboard.inventory.lastRestock'), dataIndex: 'lastRestock', key: 'lastRestock' },
+                      { title: t('furnitureVendorDashboard.inventory.nextRestock'), dataIndex: 'nextRestock', key: 'nextRestock' },
+                      { title: t('furnitureVendorDashboard.inventory.actions'), key: 'actions', render: () => (
                         <Space>
-                          <Button icon={<EditOutlined />} size="small">Edit</Button>
-                          <Button icon={<StockOutlined />} size="small">Restock</Button>
+                          <Button icon={<EditOutlined />} size="small">{t('furnitureVendorDashboard.inventory.edit')}</Button>
+                          <Button icon={<StockOutlined />} size="small">{t('furnitureVendorDashboard.inventory.restock')}</Button>
                         </Space>
                       )}
                     ]}
@@ -1466,7 +1489,7 @@ const FurnitureVendorDashboard: React.FC = () => {
                 ) : (
                   <div style={{ textAlign: 'center', padding: '40px' }}>
                     <StockOutlined style={{ fontSize: '48px', color: '#d9d9d9', marginBottom: '16px' }} />
-                    <Text type="secondary">No inventory data found. Inventory tracking will be available once you add products.</Text>
+                    <Text type="secondary">{t('furnitureVendorDashboard.inventory.noInventory')}</Text>
                   </div>
                 )}
               </Card>
@@ -1474,30 +1497,37 @@ const FurnitureVendorDashboard: React.FC = () => {
 
             {/* Payment & Finance */}
             {activeTab === 'payments' && (
-              <Card title="Payment & Finance" extra={
+              <Card title={t('furnitureVendorDashboard.payments.title')} extra={
                 <Select value={reportType} onChange={setReportType} style={{ width: 120 }}>
-                  <Option value="daily">Daily</Option>
-                  <Option value="weekly">Weekly</Option>
-                  <Option value="monthly">Monthly</Option>
+                  <Option value="daily">{t('furnitureVendorDashboard.payments.daily')}</Option>
+                  <Option value="weekly">{t('furnitureVendorDashboard.payments.weekly')}</Option>
+                  <Option value="monthly">{t('furnitureVendorDashboard.payments.monthly')}</Option>
                 </Select>
               }>
                 {payments.length > 0 ? (
                   <Table
                     columns={[
-                      { title: 'Payment ID', dataIndex: 'id', key: 'id' },
-                      { title: 'Order ID', dataIndex: 'orderId', key: 'orderId' },
-                      { title: 'Amount', dataIndex: 'amount', key: 'amount', render: (amount) => `¥${amount}` },
-                      { title: 'Method', dataIndex: 'method', key: 'method' },
-                      { title: 'Status', dataIndex: 'status', key: 'status', render: (status) => (
-                        <Tag color={status === 'paid' ? 'green' : status === 'pending' ? 'orange' : 'red'}>
-                          {status.toUpperCase()}
-                        </Tag>
-                      )},
-                      { title: 'Date', dataIndex: 'date', key: 'date' },
-                      { title: 'Actions', key: 'actions', render: () => (
+                      { title: t('furnitureVendorDashboard.payments.paymentId'), dataIndex: 'id', key: 'id' },
+                      { title: t('furnitureVendorDashboard.payments.orderId'), dataIndex: 'orderId', key: 'orderId' },
+                      { title: t('furnitureVendorDashboard.payments.amount'), dataIndex: 'amount', key: 'amount', render: (amount) => `¥${amount}` },
+                      { title: t('furnitureVendorDashboard.payments.method'), dataIndex: 'method', key: 'method' },
+                      { title: t('furnitureVendorDashboard.payments.status'), dataIndex: 'status', key: 'status', render: (status) => {
+                        const statusLabels: { [key: string]: string } = {
+                          paid: t('furnitureVendorDashboard.payments.statusPaid'),
+                          pending: t('furnitureVendorDashboard.payments.statusPending'),
+                          failed: t('furnitureVendorDashboard.payments.statusFailed')
+                        };
+                        return (
+                          <Tag color={status === 'paid' ? 'green' : status === 'pending' ? 'orange' : 'red'}>
+                            {statusLabels[status] || status.toUpperCase()}
+                          </Tag>
+                        );
+                      }},
+                      { title: t('furnitureVendorDashboard.payments.date'), dataIndex: 'date', key: 'date' },
+                      { title: t('furnitureVendorDashboard.payments.actions'), key: 'actions', render: () => (
                         <Space>
-                          <Button icon={<EyeOutlined />} size="small">View</Button>
-                          <Button icon={<DownloadOutlined />} size="small">Download</Button>
+                          <Button icon={<EyeOutlined />} size="small">{t('furnitureVendorDashboard.payments.view')}</Button>
+                          <Button icon={<DownloadOutlined />} size="small">{t('furnitureVendorDashboard.payments.download')}</Button>
                         </Space>
                       )}
                     ]}
@@ -1507,7 +1537,7 @@ const FurnitureVendorDashboard: React.FC = () => {
                 ) : (
                   <div style={{ textAlign: 'center', padding: '40px' }}>
                     <DollarCircleOutlined style={{ fontSize: '48px', color: '#d9d9d9', marginBottom: '16px' }} />
-                    <Text type="secondary">No payment records found. Payment data will appear here once customers make purchases.</Text>
+                    <Text type="secondary">{t('furnitureVendorDashboard.payments.noPayments')}</Text>
                   </div>
                 )}
               </Card>
@@ -1515,29 +1545,36 @@ const FurnitureVendorDashboard: React.FC = () => {
 
             {/* Delivery Management */}
             {activeTab === 'delivery' && (
-              <Card title="Delivery Management" extra={
+              <Card title={t('furnitureVendorDashboard.delivery.title')} extra={
                 <Button type="primary" icon={<TruckOutlined />}>
-                  Track Delivery
+                  {t('furnitureVendorDashboard.delivery.trackDelivery')}
                 </Button>
               }>
                 {deliveries.length > 0 ? (
                   <Table
                     columns={[
-                      { title: 'Delivery ID', dataIndex: 'id', key: 'id' },
-                      { title: 'Order ID', dataIndex: 'orderId', key: 'orderId' },
-                      { title: 'Customer', dataIndex: 'customer', key: 'customer' },
-                      { title: 'Address', dataIndex: 'address', key: 'address' },
-                      { title: 'Status', dataIndex: 'status', key: 'status', render: (status) => (
-                        <Tag color={status === 'shipped' ? 'blue' : status === 'delivered' ? 'green' : 'orange'}>
-                          {status.toUpperCase()}
-                        </Tag>
-                      )},
-                      { title: 'Tracking', dataIndex: 'trackingNumber', key: 'trackingNumber' },
-                      { title: 'Partner', dataIndex: 'shippingPartner', key: 'shippingPartner' },
-                      { title: 'Actions', key: 'actions', render: () => (
+                      { title: t('furnitureVendorDashboard.delivery.deliveryId'), dataIndex: 'id', key: 'id' },
+                      { title: t('furnitureVendorDashboard.delivery.orderId'), dataIndex: 'orderId', key: 'orderId' },
+                      { title: t('furnitureVendorDashboard.delivery.customer'), dataIndex: 'customer', key: 'customer' },
+                      { title: t('furnitureVendorDashboard.delivery.address'), dataIndex: 'address', key: 'address' },
+                      { title: t('furnitureVendorDashboard.delivery.status'), dataIndex: 'status', key: 'status', render: (status) => {
+                        const statusLabels: { [key: string]: string } = {
+                          shipped: t('furnitureVendorDashboard.delivery.statusShipped'),
+                          delivered: t('furnitureVendorDashboard.delivery.statusDelivered'),
+                          pending: t('furnitureVendorDashboard.delivery.statusPending')
+                        };
+                        return (
+                          <Tag color={status === 'shipped' ? 'blue' : status === 'delivered' ? 'green' : 'orange'}>
+                            {statusLabels[status] || status.toUpperCase()}
+                          </Tag>
+                        );
+                      }},
+                      { title: t('furnitureVendorDashboard.delivery.tracking'), dataIndex: 'trackingNumber', key: 'trackingNumber' },
+                      { title: t('furnitureVendorDashboard.delivery.partner'), dataIndex: 'shippingPartner', key: 'shippingPartner' },
+                      { title: t('furnitureVendorDashboard.delivery.actions'), key: 'actions', render: () => (
                         <Space>
-                          <Button icon={<EyeOutlined />} size="small">Track</Button>
-                          <Button icon={<EditOutlined />} size="small">Update</Button>
+                          <Button icon={<EyeOutlined />} size="small">{t('furnitureVendorDashboard.delivery.track')}</Button>
+                          <Button icon={<EditOutlined />} size="small">{t('furnitureVendorDashboard.delivery.update')}</Button>
                         </Space>
                       )}
                     ]}
@@ -1547,7 +1584,7 @@ const FurnitureVendorDashboard: React.FC = () => {
                 ) : (
                   <div style={{ textAlign: 'center', padding: '40px' }}>
                     <TruckOutlined style={{ fontSize: '48px', color: '#d9d9d9', marginBottom: '16px' }} />
-                    <Text type="secondary">No delivery records found. Delivery tracking will be available once orders are placed.</Text>
+                    <Text type="secondary">{t('furnitureVendorDashboard.delivery.noDeliveries')}</Text>
                   </div>
                 )}
               </Card>
@@ -1555,28 +1592,36 @@ const FurnitureVendorDashboard: React.FC = () => {
 
             {/* Promotions & Discounts */}
             {activeTab === 'promotions' && (
-              <Card title="Promotions & Discounts" extra={
+              <Card title={t('furnitureVendorDashboard.promotions.title')} extra={
                 <Button type="primary" icon={<PlusOutlined />}>
-                  Create Promotion
+                  {t('furnitureVendorDashboard.promotions.createPromotion')}
                 </Button>
               }>
                 {promotions.length > 0 ? (
                   <Table
                     columns={[
-                      { title: 'Name', dataIndex: 'name', key: 'name' },
-                      { title: 'Type', dataIndex: 'type', key: 'type' },
-                      { title: 'Value', dataIndex: 'value', key: 'value', render: (value, record) => 
+                      { title: t('furnitureVendorDashboard.promotions.name'), dataIndex: 'name', key: 'name' },
+                      { title: t('furnitureVendorDashboard.promotions.type'), dataIndex: 'type', key: 'type' },
+                      { title: t('furnitureVendorDashboard.promotions.value'), dataIndex: 'value', key: 'value', render: (value, record) => 
                         record.type === 'percentage' ? `${value}%` : `¥${value}`
                       },
-                      { title: 'Start Date', dataIndex: 'startDate', key: 'startDate' },
-                      { title: 'End Date', dataIndex: 'endDate', key: 'endDate' },
-                      { title: 'Status', dataIndex: 'status', key: 'status', render: (status) => (
-                        <Tag color={status === 'active' ? 'green' : 'red'}>{status.toUpperCase()}</Tag>
-                      )},
-                      { title: 'Actions', key: 'actions', render: () => (
+                      { title: t('furnitureVendorDashboard.promotions.startDate'), dataIndex: 'startDate', key: 'startDate' },
+                      { title: t('furnitureVendorDashboard.promotions.endDate'), dataIndex: 'endDate', key: 'endDate' },
+                      { title: t('furnitureVendorDashboard.promotions.status'), dataIndex: 'status', key: 'status', render: (status) => {
+                        const statusLabels: { [key: string]: string } = {
+                          active: t('furnitureVendorDashboard.promotions.statusActive'),
+                          inactive: t('furnitureVendorDashboard.promotions.statusInactive')
+                        };
+                        return (
+                          <Tag color={status === 'active' ? 'green' : 'red'}>
+                            {statusLabels[status] || status.toUpperCase()}
+                          </Tag>
+                        );
+                      }},
+                      { title: t('furnitureVendorDashboard.promotions.actions'), key: 'actions', render: () => (
                         <Space>
-                          <Button icon={<EditOutlined />} size="small">Edit</Button>
-                          <Button icon={<DeleteOutlined />} size="small" danger>Delete</Button>
+                          <Button icon={<EditOutlined />} size="small">{t('furnitureVendorDashboard.promotions.edit')}</Button>
+                          <Button icon={<DeleteOutlined />} size="small" danger>{t('furnitureVendorDashboard.promotions.delete')}</Button>
                         </Space>
                       )}
                     ]}
@@ -1586,7 +1631,7 @@ const FurnitureVendorDashboard: React.FC = () => {
                 ) : (
                   <div style={{ textAlign: 'center', padding: '40px' }}>
                     <GiftOutlined style={{ fontSize: '48px', color: '#d9d9d9', marginBottom: '16px' }} />
-                    <Text type="secondary">No promotions found. Create your first promotion to attract more customers.</Text>
+                    <Text type="secondary">{t('furnitureVendorDashboard.promotions.noPromotions')}</Text>
                   </div>
                 )}
               </Card>
@@ -1596,7 +1641,7 @@ const FurnitureVendorDashboard: React.FC = () => {
             {activeTab === 'analytics' && (
               <Row gutter={[16, 16]}>
                 <Col span={12}>
-                  <Card title="Most Viewed Products">
+                  <Card title={t('furnitureVendorDashboard.analytics.mostViewedProducts')}>
                     <ul>
                       {analytics.mostViewed?.map((product: string, index: number) => (
                         <li key={index}>{index + 1}. {product}</li>
@@ -1605,7 +1650,7 @@ const FurnitureVendorDashboard: React.FC = () => {
                   </Card>
                 </Col>
                 <Col span={12}>
-                  <Card title="Most Sold Products">
+                  <Card title={t('furnitureVendorDashboard.analytics.mostSoldProducts')}>
                     <ul>
                       {analytics.mostSold?.map((product: string, index: number) => (
                         <li key={index}>{index + 1}. {product}</li>
@@ -1614,9 +1659,9 @@ const FurnitureVendorDashboard: React.FC = () => {
                   </Card>
                 </Col>
                 <Col span={24}>
-                  <Card title="Revenue Trends">
+                  <Card title={t('furnitureVendorDashboard.analytics.revenueTrends')}>
                     <div style={{ height: '300px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <Text>Revenue trends chart will be displayed here</Text>
+                      <Text>{t('furnitureVendorDashboard.analytics.revenueTrendsChart')}</Text>
                     </div>
                   </Card>
                 </Col>
@@ -1627,32 +1672,32 @@ const FurnitureVendorDashboard: React.FC = () => {
             {activeTab === 'settings' && (
               <Row gutter={[16, 16]}>
                 <Col span={24}>
-                  <Card title="Settings" extra={
+                  <Card title={t('furnitureVendorDashboard.settings.title')} extra={
                     <Button type="primary" icon={<SettingOutlined />}>
-                      Save Settings
+                      {t('furnitureVendorDashboard.settings.saveSettings')}
                     </Button>
                   }>
                     <Form layout="vertical">
                       <Row gutter={16}>
                         <Col span={12}>
-                          <Form.Item label="Website Theme">
+                          <Form.Item label={t('furnitureVendorDashboard.settings.websiteTheme')}>
                             <Select defaultValue="light">
-                              <Option value="light">Light</Option>
-                              <Option value="dark">Dark</Option>
+                              <Option value="light">{t('furnitureVendorDashboard.settings.light')}</Option>
+                              <Option value="dark">{t('furnitureVendorDashboard.settings.dark')}</Option>
                             </Select>
                           </Form.Item>
                         </Col>
                         <Col span={12}>
-                          <Form.Item label="Primary Color">
+                          <Form.Item label={t('furnitureVendorDashboard.settings.primaryColor')}>
                             <Input type="color" defaultValue="#1890ff" />
                           </Form.Item>
                         </Col>
                       </Row>
-                      <Form.Item label="Notifications">
+                      <Form.Item label={t('furnitureVendorDashboard.settings.notifications')}>
                         <Space direction="vertical">
-                          <label><input type="checkbox" defaultChecked /> Email notifications</label>
-                          <label><input type="checkbox" /> SMS notifications</label>
-                          <label><input type="checkbox" defaultChecked /> Push notifications</label>
+                          <label><input type="checkbox" defaultChecked /> {t('furnitureVendorDashboard.settings.emailNotifications')}</label>
+                          <label><input type="checkbox" /> {t('furnitureVendorDashboard.settings.smsNotifications')}</label>
+                          <label><input type="checkbox" defaultChecked /> {t('furnitureVendorDashboard.settings.pushNotifications')}</label>
                         </Space>
                       </Form.Item>
                     </Form>
@@ -1669,7 +1714,7 @@ const FurnitureVendorDashboard: React.FC = () => {
         title={
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <PlusOutlined style={{ color: '#1890ff' }} />
-            {editingFurniture ? 'Edit Furniture' : 'Add New Furniture'}
+            {editingFurniture ? t('furnitureVendorDashboard.furnitureModal.editFurniture') : t('furnitureVendorDashboard.furnitureModal.addNewFurniture')}
           </div>
         }
         open={modalVisible}
@@ -1694,19 +1739,19 @@ const FurnitureVendorDashboard: React.FC = () => {
             <Col span={12}>
               <Form.Item
                 name="name"
-                label="Product Name"
-                rules={[{ required: true, message: 'Please enter product name' }]}
+                label={t('furnitureVendorDashboard.furnitureModal.productName')}
+                rules={[{ required: true, message: t('furnitureVendorDashboard.furnitureModal.pleaseEnterProductName') }]}
               >
-                <Input placeholder="Enter product name" />
+                <Input placeholder={t('furnitureVendorDashboard.furnitureModal.enterProductNamePlaceholder')} />
               </Form.Item>
             </Col>
             <Col span={12}>
               <Form.Item
                 name="category"
-                label="Category"
-                rules={[{ required: true, message: 'Please select category' }]}
+                label={t('furnitureVendorDashboard.furnitureModal.category')}
+                rules={[{ required: true, message: t('furnitureVendorDashboard.furnitureModal.pleaseSelectCategory') }]}
               >
-                <Select placeholder="Select category">
+                <Select placeholder={t('furnitureVendorDashboard.furnitureModal.selectCategoryPlaceholder')}>
                   {FURNITURE_CATEGORIES.map(cat => (
                     <Option key={cat.value} value={cat.value}>
                       {cat.icon} {cat.label}
@@ -1719,18 +1764,18 @@ const FurnitureVendorDashboard: React.FC = () => {
 
           <Form.Item
             name="description"
-            label="Description"
-            rules={[{ required: true, message: 'Please enter description' }]}
+            label={t('furnitureVendorDashboard.furnitureModal.description')}
+            rules={[{ required: true, message: t('furnitureVendorDashboard.furnitureModal.pleaseEnterDescription') }]}
           >
-            <TextArea rows={3} placeholder="Enter product description" />
+            <TextArea rows={3} placeholder={t('furnitureVendorDashboard.furnitureModal.enterDescriptionPlaceholder')} />
           </Form.Item>
 
           <Row gutter={16}>
             <Col span={12}>
               <Form.Item
                 name="price"
-                label="Price (¥)"
-                rules={[{ required: true, message: 'Please enter price' }]}
+                label={t('furnitureVendorDashboard.furnitureModal.price')}
+                rules={[{ required: true, message: t('furnitureVendorDashboard.furnitureModal.pleaseEnterPrice') }]}
               >
                 <InputNumber
                   min={0}
@@ -1741,8 +1786,8 @@ const FurnitureVendorDashboard: React.FC = () => {
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item name="brand" label="Brand">
-                <Input placeholder="Enter brand name" />
+              <Form.Item name="brand" label={t('furnitureVendorDashboard.furnitureModal.brand')}>
+                <Input placeholder={t('furnitureVendorDashboard.furnitureModal.enterBrandNamePlaceholder')} />
               </Form.Item>
             </Col>
           </Row>
@@ -1751,15 +1796,15 @@ const FurnitureVendorDashboard: React.FC = () => {
             <Col span={12}>
               <Form.Item
                 name="stock"
-                label="Stock Quantity"
-                rules={[{ required: true, message: 'Please enter stock quantity' }]}
+                label={t('furnitureVendorDashboard.furnitureModal.stockQuantity')}
+                rules={[{ required: true, message: t('furnitureVendorDashboard.furnitureModal.pleaseEnterStockQuantity') }]}
               >
                 <InputNumber min={0} style={{ width: '100%' }} placeholder="0" />
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item name="sku" label="SKU">
-                <Input placeholder="Enter SKU code" />
+              <Form.Item name="sku" label={t('furnitureVendorDashboard.furnitureModal.sku')}>
+                <Input placeholder={t('furnitureVendorDashboard.furnitureModal.enterSkuCodePlaceholder')} />
               </Form.Item>
             </Col>
           </Row>
@@ -1768,10 +1813,10 @@ const FurnitureVendorDashboard: React.FC = () => {
             <Col span={12}>
               <Form.Item
                 name="materialList"
-                label="Materials"
-                rules={[{ required: true, message: 'Please select materials' }]}
+                label={t('furnitureVendorDashboard.furnitureModal.materials')}
+                rules={[{ required: true, message: t('furnitureVendorDashboard.furnitureModal.pleaseSelectMaterials') }]}
               >
-                <Select mode="multiple" placeholder="Select materials">
+                <Select mode="multiple" placeholder={t('furnitureVendorDashboard.furnitureModal.selectMaterialsPlaceholder')}>
                   {FURNITURE_MATERIALS.map(material => (
                     <Option key={material} value={material}>{material}</Option>
                   ))}
@@ -1781,10 +1826,10 @@ const FurnitureVendorDashboard: React.FC = () => {
             <Col span={12}>
               <Form.Item
                 name="colorList"
-                label="Colors"
-                rules={[{ required: true, message: 'Please select colors' }]}
+                label={t('furnitureVendorDashboard.furnitureModal.colors')}
+                rules={[{ required: true, message: t('furnitureVendorDashboard.furnitureModal.pleaseSelectColors') }]}
               >
-                <Select mode="multiple" placeholder="Select colors">
+                <Select mode="multiple" placeholder={t('furnitureVendorDashboard.furnitureModal.selectColorsPlaceholder')}>
                   {FURNITURE_COLORS.map(color => (
                     <Option key={color} value={color}>{color}</Option>
                   ))}
@@ -1798,7 +1843,7 @@ const FurnitureVendorDashboard: React.FC = () => {
              <Col span={6}>
                <Form.Item
                  name={['dimensions', 'length']}
-                 label="Length (Optional)"
+                 label={t('furnitureVendorDashboard.furnitureModal.dimensions.length')}
                >
                  <InputNumber min={0} style={{ width: '100%' }} placeholder="0" />
                </Form.Item>
@@ -1806,7 +1851,7 @@ const FurnitureVendorDashboard: React.FC = () => {
              <Col span={6}>
                <Form.Item
                  name={['dimensions', 'width']}
-                 label="Width (Optional)"
+                 label={t('furnitureVendorDashboard.furnitureModal.dimensions.width')}
                >
                  <InputNumber min={0} style={{ width: '100%' }} placeholder="0" />
                </Form.Item>
@@ -1814,7 +1859,7 @@ const FurnitureVendorDashboard: React.FC = () => {
              <Col span={6}>
                <Form.Item
                  name={['dimensions', 'height']}
-                 label="Height (Optional)"
+                 label={t('furnitureVendorDashboard.furnitureModal.dimensions.height')}
                >
                  <InputNumber min={0} style={{ width: '100%' }} placeholder="0" />
                </Form.Item>
@@ -1822,9 +1867,9 @@ const FurnitureVendorDashboard: React.FC = () => {
              <Col span={6}>
                <Form.Item
                  name={['dimensions', 'unit']}
-                 label="Unit (Optional)"
+                 label={t('furnitureVendorDashboard.furnitureModal.dimensions.unit')}
                >
-                 <Select placeholder="Unit">
+                 <Select placeholder={t('furnitureVendorDashboard.furnitureModal.dimensions.unitPlaceholder')}>
                    {DIMENSION_UNITS.map(unit => (
                      <Option key={unit.value} value={unit.value}>{unit.label}</Option>
                    ))}
@@ -1838,8 +1883,8 @@ const FurnitureVendorDashboard: React.FC = () => {
             <Col span={12}>
               <Form.Item
                 name={['warranty', 'duration']}
-                label="Warranty Duration (months)"
-                rules={[{ required: true, message: 'Required' }]}
+                label={t('furnitureVendorDashboard.furnitureModal.warranty.duration')}
+                rules={[{ required: true, message: t('furnitureVendorDashboard.furnitureModal.warranty.required') }]}
               >
                 <InputNumber min={0} style={{ width: '100%' }} placeholder="12" />
               </Form.Item>
@@ -1847,27 +1892,27 @@ const FurnitureVendorDashboard: React.FC = () => {
             <Col span={12}>
               <Form.Item
                 name={['shipping', 'deliveryTime']}
-                label="Delivery Time"
-                rules={[{ required: true, message: 'Required' }]}
+                label={t('furnitureVendorDashboard.furnitureModal.shipping.deliveryTime')}
+                rules={[{ required: true, message: t('furnitureVendorDashboard.furnitureModal.warranty.required') }]}
               >
-                <Input placeholder="3-5 business days" />
+                <Input placeholder={t('furnitureVendorDashboard.furnitureModal.shipping.defaultDeliveryTime')} />
               </Form.Item>
             </Col>
           </Row>
 
           <Form.Item
             name={['warranty', 'terms']}
-            label="Warranty Terms"
-            rules={[{ required: true, message: 'Please enter warranty terms' }]}
+            label={t('furnitureVendorDashboard.furnitureModal.warranty.terms')}
+            rules={[{ required: true, message: t('furnitureVendorDashboard.furnitureModal.warranty.pleaseEnterWarrantyTerms') }]}
           >
-            <TextArea rows={2} placeholder="Enter warranty terms" />
+            <TextArea rows={2} placeholder={t('furnitureVendorDashboard.furnitureModal.warranty.enterWarrantyTermsPlaceholder')} />
           </Form.Item>
 
                      <Row gutter={16}>
              <Col span={8}>
                <Form.Item
                  name="weight"
-                 label="Weight (kg) (Optional)"
+                 label={t('furnitureVendorDashboard.furnitureModal.weight')}
                >
                  <InputNumber min={0} style={{ width: '100%' }} placeholder="0" />
                </Form.Item>
@@ -1875,7 +1920,7 @@ const FurnitureVendorDashboard: React.FC = () => {
              <Col span={8}>
                <Form.Item
                  name={['shipping', 'weight']}
-                 label="Shipping Weight (kg) (Optional)"
+                 label={t('furnitureVendorDashboard.furnitureModal.shipping.weight')}
                >
                  <InputNumber min={0} style={{ width: '100%' }} placeholder="0" />
                </Form.Item>
@@ -1883,7 +1928,7 @@ const FurnitureVendorDashboard: React.FC = () => {
              <Col span={8}>
                <Form.Item
                  name={['shipping', 'cost']}
-                 label="Shipping Cost (¥) (Optional)"
+                 label={t('furnitureVendorDashboard.furnitureModal.shipping.cost')}
                >
                  <InputNumber min={0} style={{ width: '100%' }} placeholder="0" />
                </Form.Item>
@@ -1892,20 +1937,20 @@ const FurnitureVendorDashboard: React.FC = () => {
 
           <Row gutter={16}>
             <Col span={12}>
-              <Form.Item name="tagList" label="Tags">
-                <Select mode="tags" placeholder="Add tags" />
+              <Form.Item name="tagList" label={t('furnitureVendorDashboard.furnitureModal.tags')}>
+                <Select mode="tags" placeholder={t('furnitureVendorDashboard.furnitureModal.addTagsPlaceholder')} />
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item name="featureList" label="Features">
-                <Select mode="tags" placeholder="Add features" />
+              <Form.Item name="featureList" label={t('furnitureVendorDashboard.furnitureModal.features')}>
+                <Select mode="tags" placeholder={t('furnitureVendorDashboard.furnitureModal.addFeaturesPlaceholder')} />
               </Form.Item>
             </Col>
           </Row>
 
           <Form.Item
             name="images"
-            label="Product Images (Optional)"
+            label={t('furnitureVendorDashboard.furnitureModal.productImages')}
             valuePropName="fileList"
             getValueFromEvent={(e) => {
               if (Array.isArray(e)) {
@@ -1952,11 +1997,11 @@ const FurnitureVendorDashboard: React.FC = () => {
                   
                   if (!response.ok) {
                     if (response.status === 401) {
-                      const error = new Error('Invalid or expired token');
+                      const error = new Error(t('furnitureVendorDashboard.furnitureModal.invalidToken'));
                       (error as any).response = { status: 401 };
                       throw error;
                     }
-                    throw new Error(`Upload failed: ${response.statusText}`);
+                    throw new Error(`${t('furnitureVendorDashboard.furnitureModal.uploadErrorGeneral')}: ${response.statusText}`);
                   }
                   
                   const result = await response.json();
@@ -1968,7 +2013,7 @@ const FurnitureVendorDashboard: React.FC = () => {
                       url: `${process.env.REACT_APP_API_URL || 'http://localhost:5000'}${result.files[0].path}`
                     });
                   } else {
-                    throw new Error('Upload response invalid');
+                    throw new Error(t('furnitureVendorDashboard.furnitureModal.uploadResponseInvalid'));
                   }
                 } catch (error: any) {
                   console.error('🪑 Upload error:', error);
@@ -1976,7 +2021,7 @@ const FurnitureVendorDashboard: React.FC = () => {
                   // Handle 401 Unauthorized (token expired or invalid)
                   if (error.response?.status === 401 || (error.message && error.message.includes('expired'))) {
                     console.error('❌ 401 Unauthorized - Token is invalid or expired for image upload');
-                    message.error('Your session has expired. Please log in again.');
+                    message.error(t('furnitureVendorDashboard.furnitureModal.sessionExpired'));
                     
                     // Clear auth data
                     const userData = localStorage.getItem('seahome_user');
@@ -2007,12 +2052,12 @@ const FurnitureVendorDashboard: React.FC = () => {
               beforeUpload={(file) => {
                 const isImage = file.type.startsWith('image/');
                 if (!isImage) {
-                  message.error('You can only upload image files!');
+                  message.error(t('furnitureVendorDashboard.furnitureModal.onlyImageFiles'));
                   return false;
                 }
                 const isLt5M = file.size / 1024 / 1024 < 5;
                 if (!isLt5M) {
-                  message.error('Image must be smaller than 5MB!');
+                  message.error(t('furnitureVendorDashboard.furnitureModal.imageTooLarge'));
                   return false;
                 }
                 return true;
@@ -2020,15 +2065,15 @@ const FurnitureVendorDashboard: React.FC = () => {
               onChange={(info) => {
                 console.log('🪑 Upload onChange info:', info);
                 if (info.file.status === 'done') {
-                  message.success(`${info.file.name} uploaded successfully`);
+                  message.success(t('furnitureVendorDashboard.furnitureModal.uploadedSuccessfully', { name: info.file.name }));
                 } else if (info.file.status === 'error') {
-                  message.error(`${info.file.name} upload failed`);
+                  message.error(t('furnitureVendorDashboard.furnitureModal.uploadFailed', { name: info.file.name }));
                 }
               }}
             >
               <div>
                 <UploadOutlined />
-                <div style={{ marginTop: 8 }}>Upload</div>
+                <div style={{ marginTop: 8 }}>{t('furnitureVendorDashboard.furnitureModal.upload')}</div>
               </div>
             </Upload>
           </Form.Item>
@@ -2043,7 +2088,7 @@ const FurnitureVendorDashboard: React.FC = () => {
                 }}
                 size="large"
               >
-                Cancel
+                {t('furnitureVendorDashboard.furnitureModal.cancel')}
               </Button>
               <Button 
                 type="primary" 
@@ -2058,8 +2103,8 @@ const FurnitureVendorDashboard: React.FC = () => {
                 }}
               >
                 {formSubmitting 
-                  ? (editingFurniture ? 'Updating...' : 'Creating...') 
-                  : (editingFurniture ? 'Update Furniture' : 'Create Furniture')
+                  ? (editingFurniture ? t('furnitureVendorDashboard.furnitureModal.updating') : t('furnitureVendorDashboard.furnitureModal.creating')) 
+                  : (editingFurniture ? t('furnitureVendorDashboard.furnitureModal.updateFurniture') : t('furnitureVendorDashboard.furnitureModal.createFurniture'))
                 }
               </Button>
             </Space>
@@ -2069,7 +2114,7 @@ const FurnitureVendorDashboard: React.FC = () => {
 
       {/* Category Management Modal */}
       <Modal
-        title={editingCategory ? 'Edit Category' : 'Add Category'}
+        title={editingCategory ? t('furnitureVendorDashboard.categories.editCategory') : t('furnitureVendorDashboard.categories.addCategoryTitle')}
         open={categoryModalVisible}
         onCancel={() => {
           setCategoryModalVisible(false);
@@ -2086,25 +2131,25 @@ const FurnitureVendorDashboard: React.FC = () => {
         >
           <Form.Item
             name="name"
-            label="Category Name"
+            label={t('furnitureVendorDashboard.categories.categoryName')}
             rules={[
-              { required: true, message: 'Please enter category name' },
-              { min: 2, message: 'Category name must be at least 2 characters' }
+              { required: true, message: t('furnitureVendorDashboard.categories.enterCategoryName') },
+              { min: 2, message: t('furnitureVendorDashboard.categories.categoryNameMinLength') }
             ]}
           >
             <Input 
-              placeholder="Enter category name (e.g., Sofas, Tables, Chairs)"
+              placeholder={t('furnitureVendorDashboard.categories.enterCategoryNamePlaceholder')}
               size="large"
             />
           </Form.Item>
 
           <Form.Item
             name="subcategories"
-            label="Subcategories"
-            help="Enter subcategories separated by commas (e.g., Sectional, Loveseat, Recliner)"
+            label={t('furnitureVendorDashboard.categories.subcategories')}
+            help={t('furnitureVendorDashboard.categories.subcategoriesHelp')}
           >
             <TextArea
-              placeholder="Enter subcategories separated by commas"
+              placeholder={t('furnitureVendorDashboard.categories.subcategoriesPlaceholder')}
               rows={4}
               size="large"
             />
@@ -2120,7 +2165,7 @@ const FurnitureVendorDashboard: React.FC = () => {
                 }}
                 size="large"
               >
-                Cancel
+                {t('furnitureVendorDashboard.categories.cancel')}
               </Button>
               <Button 
                 type="primary" 
@@ -2132,7 +2177,7 @@ const FurnitureVendorDashboard: React.FC = () => {
                   border: 'none'
                 }}
               >
-                {editingCategory ? 'Update Category' : 'Create Category'}
+                {editingCategory ? t('furnitureVendorDashboard.categories.updateCategory') : t('furnitureVendorDashboard.categories.createCategory')}
               </Button>
             </Space>
           </div>
