@@ -462,7 +462,7 @@ const Footer: React.FC = () => {
         <Row justify="space-between" align="middle">
           <Col xs={24} sm={12}>
             <Text style={{ color: '#999', fontSize: '14px' }}>
-              {translate('footer.copyright', `© ${new Date().getFullYear()} SeaHome Net. All rights reserved.`)} | {translate('footer.privacyPolicy', 'Privacy Policy')} | {translate('footer.termsOfService', 'Terms of Service')}
+              {t('footer.copyright', { year: new Date().getFullYear() })} | {translate('footer.privacyPolicy', 'Privacy Policy')} | {translate('footer.termsOfService', 'Terms of Service')}
             </Text>
           </Col>
           <Col xs={24} sm={12}>

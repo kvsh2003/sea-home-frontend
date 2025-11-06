@@ -1,24 +1,57 @@
 import axios from 'axios';
 import { API_BASE_URL } from '../config/api';
+import { getAuthToken } from '../config/environment';
 
 // Create axios instance with appropriate token
 const createAxiosInstance = (useVendorToken: boolean = false) => {
   const vendorToken = localStorage.getItem('seahome_furniture_vendor_token');
+  const mainAuthToken = getAuthToken(); // Get main auth token using environment config
   const adminToken = localStorage.getItem('seahome_token');
   const userToken = localStorage.getItem('seahome_user_token');
   
+  // Check if user has furniture_vendor role from main auth
+  const userData = localStorage.getItem('seahome_user');
+  const isFurnitureVendorUser = userData ? (() => {
+    try {
+      const user = JSON.parse(userData);
+      return user?.role === 'furniture_vendor';
+    } catch {
+      return false;
+    }
+  })() : false;
+  
   let token = null;
-  if (useVendorToken && vendorToken) {
-    token = vendorToken;
-    console.log('🔑 Using vendor token for API call');
-  } else if (adminToken) {
-    token = adminToken;
-    console.log('🔑 Using admin token for API call');
-  } else if (userToken) {
-    token = userToken;
-    console.log('🔑 Using user token for API call');
+  if (useVendorToken) {
+    // For vendor operations, prefer vendor token, but fall back to main auth token if user has furniture_vendor role
+    if (vendorToken) {
+      token = vendorToken;
+      console.log('🔑 Using vendor token for API call');
+    } else if (isFurnitureVendorUser && mainAuthToken) {
+      token = mainAuthToken;
+      console.log('🔑 Using main auth token for furniture vendor (user has furniture_vendor role)');
+    } else if (adminToken) {
+      token = adminToken;
+      console.log('🔑 Using admin token as fallback for vendor API call');
+    } else if (userToken) {
+      token = userToken;
+      console.log('🔑 Using user token as fallback for vendor API call');
+    } else {
+      console.log('❌ No authentication token found for vendor operations');
+    }
   } else {
-    console.log('❌ No authentication token found');
+    // For non-vendor operations, use main auth token or fallback tokens
+    if (mainAuthToken) {
+      token = mainAuthToken;
+      console.log('🔑 Using main auth token for API call');
+    } else if (adminToken) {
+      token = adminToken;
+      console.log('🔑 Using admin token for API call');
+    } else if (userToken) {
+      token = userToken;
+      console.log('🔑 Using user token for API call');
+    } else {
+      console.log('❌ No authentication token found');
+    }
   }
 
   console.log('🔑 Token exists:', !!token);

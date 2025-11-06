@@ -589,41 +589,40 @@ const Header: React.FC = () => {
             <>
               {/* Social Media Dropdown */}
               <Dropdown
-                overlay={
-                  <Menu>
-                    <Menu.Item 
-                      key="facebook" 
-                      icon={<Facebook size={16} strokeWidth={2} />}
-                      onClick={() => window.open('https://facebook.com', '_blank')}
-                    >
-                      {translate('header.social.facebook', 'Facebook')}
-                    </Menu.Item>
-                    <Menu.Item 
-                      key="twitter" 
-                      icon={<Twitter size={16} strokeWidth={2} />}
-                      onClick={() => window.open('https://twitter.com', '_blank')}
-                    >
-                      {translate('header.social.twitter', 'Twitter')}
-                    </Menu.Item>
-                    <Menu.Item 
-                      key="instagram" 
-                      icon={<Instagram size={16} strokeWidth={2} />}
-                      onClick={() => window.open('https://instagram.com', '_blank')}
-                    >
-                      {translate('header.social.instagram', 'Instagram')}
-                    </Menu.Item>
-                    <Menu.Item 
-                      key="linkedin" 
-                      icon={<Linkedin size={16} strokeWidth={2} />}
-                      onClick={() => window.open('https://linkedin.com', '_blank')}
-                    >
-                      {translate('header.social.linkedin', 'LinkedIn')}
-                    </Menu.Item>
-                    <Menu.Divider />
-                    <Menu.Item 
-                      key="share" 
-                      icon={<Share2 size={16} strokeWidth={2} />}
-                      onClick={() => {
+                menu={{
+                  items: [
+                    {
+                      key: 'facebook',
+                      icon: <Facebook size={16} strokeWidth={2} />,
+                      label: translate('header.social.facebook', 'Facebook'),
+                      onClick: () => window.open('https://facebook.com', '_blank')
+                    },
+                    {
+                      key: 'twitter',
+                      icon: <Twitter size={16} strokeWidth={2} />,
+                      label: translate('header.social.twitter', 'Twitter'),
+                      onClick: () => window.open('https://twitter.com', '_blank')
+                    },
+                    {
+                      key: 'instagram',
+                      icon: <Instagram size={16} strokeWidth={2} />,
+                      label: translate('header.social.instagram', 'Instagram'),
+                      onClick: () => window.open('https://instagram.com', '_blank')
+                    },
+                    {
+                      key: 'linkedin',
+                      icon: <Linkedin size={16} strokeWidth={2} />,
+                      label: translate('header.social.linkedin', 'LinkedIn'),
+                      onClick: () => window.open('https://linkedin.com', '_blank')
+                    },
+                    {
+                      type: 'divider'
+                    },
+                    {
+                      key: 'share',
+                      icon: <Share2 size={16} strokeWidth={2} />,
+                      label: translate('header.social.sharePage', 'Share this page'),
+                      onClick: () => {
                         if (navigator.share) {
                           navigator.share({
                             title: translate('app.name', 'SeaHome Net'),
@@ -634,12 +633,10 @@ const Header: React.FC = () => {
                           navigator.clipboard.writeText(window.location.href);
                           message.success(translate('header.messages.linkCopied', 'Link copied to clipboard'));
                         }
-                      }}
-                    >
-                      {translate('header.social.sharePage', 'Share this page')}
-                    </Menu.Item>
-                  </Menu>
-                }
+                      }
+                    }
+                  ]
+                }}
                 placement="bottomRight"
               >
                 <Button 
@@ -892,44 +889,61 @@ const Header: React.FC = () => {
               {/* User Avatar and Menu */}
               {isAuthenticated ? (
                   <Dropdown
-                  overlay={
-                    <Menu>
-                      <Menu.Item key="profile" icon={<LayoutDashboard size={16} strokeWidth={2} />}>
-                        <Link to={
+                  menu={{
+                    items: [
+                      {
+                        key: 'profile',
+                        icon: <LayoutDashboard size={16} strokeWidth={2} />,
+                        label: <Link to={
                           user?.role === 'admin' ? '/admin' : 
                           user?.role === 'company' ? '/company-dashboard' : 
                           user?.role === 'furniture_vendor' ? '/furniture-vendor/dashboard' :
                           '/user-dashboard'
                         }>{t('header.userMenu.dashboard')}</Link>
-                      </Menu.Item>
-                      {user?.role === 'admin' && (
-                        <>
-                          <Menu.Item key="admin-users" icon={<UsersRound size={16} strokeWidth={2} />}>
-                            <Link to="/admin/users">{t('header.userMenu.userManagement') || 'User Management'}</Link>
-                          </Menu.Item>
-                          <Menu.Item key="admin-support" icon={<HeadphonesIcon size={16} strokeWidth={2} />}>
-                            <Link to="/admin/support-agent">{t('header.userMenu.supportAgent') || 'Support Agent'}</Link>
-                          </Menu.Item>
-                          <Menu.Item key="admin-analytics" icon={<TrendingUp size={16} strokeWidth={2} />}>
-                            <Link to="/admin/analytics-financial">{t('header.userMenu.analyticsFinancial') || 'Analytics & Financial'}</Link>
-                          </Menu.Item>
-                          <Menu.Item key="admin-inquiries" icon={<ClipboardList size={16} strokeWidth={2} />}>
-                            <Link to="/admin/apartments-inquiries">{t('header.userMenu.apartmentInquiries') || 'Apartment Inquiries'}</Link>
-                          </Menu.Item>
-                          <Menu.Item key="admin-agents" icon={<Users size={16} strokeWidth={2} />}>
-                            <Link to="/admin/agent-management">{t('header.userMenu.agentManagement') || 'Agent Management'}</Link>
-                          </Menu.Item>
-                        </>
-                      )}
-                      <Menu.Item key="settings" icon={<Settings size={16} strokeWidth={2} />}>
-                        <Link to="/settings">{t('header.userMenu.settings')}</Link>
-                      </Menu.Item>
-                      <Menu.Divider />
-                      <Menu.Item key="logout" icon={<LogOut size={16} strokeWidth={2} />} onClick={handleLogout}>
-                        {t('header.userMenu.logout')}
-                      </Menu.Item>
-                    </Menu>
-                  }
+                      },
+                      ...(user?.role === 'admin' ? [
+                        {
+                          key: 'admin-users',
+                          icon: <UsersRound size={16} strokeWidth={2} />,
+                          label: <Link to="/admin/users">{t('header.userMenu.userManagement') || 'User Management'}</Link>
+                        },
+                        {
+                          key: 'admin-support',
+                          icon: <HeadphonesIcon size={16} strokeWidth={2} />,
+                          label: <Link to="/admin/support-agent">{t('header.userMenu.supportAgent') || 'Support Agent'}</Link>
+                        },
+                        {
+                          key: 'admin-analytics',
+                          icon: <TrendingUp size={16} strokeWidth={2} />,
+                          label: <Link to="/admin/analytics-financial">{t('header.userMenu.analyticsFinancial') || 'Analytics & Financial'}</Link>
+                        },
+                        {
+                          key: 'admin-inquiries',
+                          icon: <ClipboardList size={16} strokeWidth={2} />,
+                          label: <Link to="/admin/apartments-inquiries">{t('header.userMenu.apartmentInquiries') || 'Apartment Inquiries'}</Link>
+                        },
+                        {
+                          key: 'admin-agents',
+                          icon: <Users size={16} strokeWidth={2} />,
+                          label: <Link to="/admin/agent-management">{t('header.userMenu.agentManagement') || 'Agent Management'}</Link>
+                        }
+                      ] : []),
+                      {
+                        key: 'settings',
+                        icon: <Settings size={16} strokeWidth={2} />,
+                        label: <Link to="/settings">{t('header.userMenu.settings')}</Link>
+                      },
+                      {
+                        type: 'divider'
+                      },
+                      {
+                        key: 'logout',
+                        icon: <LogOut size={16} strokeWidth={2} />,
+                        label: t('header.userMenu.logout'),
+                        onClick: handleLogout
+                      }
+                    ]
+                  }}
                   placement="bottomRight"
                 >
                   <div style={{ 

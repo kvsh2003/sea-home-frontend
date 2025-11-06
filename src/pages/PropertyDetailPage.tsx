@@ -106,6 +106,18 @@ const PropertyDetailPage: React.FC = () => {
   const [isFavorited, setIsFavorited] = useState<boolean>(false);
   const [imageModalVisible, setImageModalVisible] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [isMobile, setIsMobile] = useState(false);
+
+  // Mobile detection
+  useEffect(() => {
+    const checkIsMobile = () => {
+      setIsMobile(window.innerWidth <= 768);
+    };
+    
+    checkIsMobile();
+    window.addEventListener('resize', checkIsMobile);
+    return () => window.removeEventListener('resize', checkIsMobile);
+  }, []);
   const [editableRentItems, setEditableRentItems] = useState<Array<{ information: string; price: number }>>([]);
   const [editableInitialCostItems, setEditableInitialCostItems] = useState<Array<{ information: string; price: number }>>([]);
   const [editableNearbyStations, setEditableNearbyStations] = useState<Array<{ name: string; line?: string; distance?: number; walkingTime?: number }>>([]);
@@ -2105,7 +2117,7 @@ const PropertyDetailPage: React.FC = () => {
         footer={null}
         width={900}
         style={{ maxHeight: '90vh', overflowY: 'auto' }}
-        bodyStyle={{ maxHeight: '85vh', overflowY: 'auto' }}
+        styles={{ body: { maxHeight: '85vh', overflowY: 'auto' } }}
       >
         <Form
           form={editForm}
@@ -2936,28 +2948,40 @@ const PropertyDetailPage: React.FC = () => {
         open={imageModalVisible}
         onCancel={() => setImageModalVisible(false)}
         footer={null}
-        width="100vw"
+        width={isMobile ? '100vw' : '100%'}
         style={{ 
           top: 0,
           padding: 0,
           maxWidth: '100vw'
         }}
-        bodyStyle={{ 
-          padding: 0, 
-          textAlign: 'center',
-          background: 'transparent',
-          height: '100vh',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center'
-        }}
-        maskStyle={{
-          background: 'transparent'
+        styles={{ 
+          body: {
+            padding: isMobile ? '10px' : 0, 
+            textAlign: 'center',
+            background: 'rgba(0, 0, 0, 0.9)',
+            height: '100vh',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            overflow: 'hidden'
+          },
+          mask: {
+            background: 'rgba(0, 0, 0, 0.9)'
+          }
         }}
       >
         {apartment?.images && apartment.images.length > 0 && (
-          <div style={{ position: 'relative', maxHeight: '80vh' }}>
-            {/* Navigation Arrows - Outside Image */}
+          <div style={{ 
+            position: 'relative', 
+            width: '100%',
+            height: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: isMobile ? '10px' : '20px'
+          }}>
+            {/* Navigation Arrows */}
             {apartment.images.length > 1 && (
               <>
                 <Button
@@ -2967,17 +2991,20 @@ const PropertyDetailPage: React.FC = () => {
                   onClick={handlePreviousImage}
                   style={{
                     position: 'absolute',
-                    left: -60,
+                    left: isMobile ? 10 : -60,
                     top: '50%',
                     transform: 'translateY(-50%)',
                     zIndex: 10,
-                    width: 50,
-                    height: 50,
-                    fontSize: '18px',
+                    width: isMobile ? 44 : 50,
+                    height: isMobile ? 44 : 50,
+                    fontSize: isMobile ? '16px' : '18px',
                     background: 'rgba(0, 0, 0, 0.7)',
                     color: 'white',
                     border: '2px solid white',
-                    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.3)'
+                    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.3)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center'
                   }}
                 />
                 <Button
@@ -2987,32 +3014,46 @@ const PropertyDetailPage: React.FC = () => {
                   onClick={handleNextImage}
                   style={{
                     position: 'absolute',
-                    right: -60,
+                    right: isMobile ? 10 : -60,
                     top: '50%',
                     transform: 'translateY(-50%)',
                     zIndex: 10,
-                    width: 50,
-                    height: 50,
-                    fontSize: '18px',
+                    width: isMobile ? 44 : 50,
+                    height: isMobile ? 44 : 50,
+                    fontSize: isMobile ? '16px' : '18px',
                     background: 'rgba(0, 0, 0, 0.7)',
                     color: 'white',
                     border: '2px solid white',
-                    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.3)'
+                    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.3)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center'
                   }}
                 />
               </>
             )}
             
             {/* Main Image Display */}
-            <div style={{ display: 'inline-block' }}>
+            <div style={{ 
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: '100%',
+              height: isMobile ? 'calc(100vh - 120px)' : 'calc(100vh - 200px)',
+              padding: isMobile ? '10px' : '20px',
+              overflow: 'hidden'
+            }}>
               <img
                 src={apartment.images[currentImageIndex]}
                 alt={`${apartment?.title || 'Property'} - Image ${currentImageIndex + 1}`}
                 style={{
                   maxWidth: '100%',
-                  maxHeight: '80vh',
+                  maxHeight: '100%',
+                  width: 'auto',
+                  height: 'auto',
                   objectFit: 'contain',
-                  borderRadius: '8px'
+                  borderRadius: '8px',
+                  userSelect: 'none'
                 }}
                 onError={(e) => {
                   e.currentTarget.src = 'https://via.placeholder.com/800x600?text=No+Image+Available';
@@ -3023,15 +3064,16 @@ const PropertyDetailPage: React.FC = () => {
             {/* Thumbnail Navigation */}
             {apartment.images.length > 1 && (
               <div style={{ 
-                marginTop: 20, 
-                padding: '15px 20px 20px',
+                marginTop: isMobile ? 10 : 20,
+                padding: isMobile ? '10px 5px' : '15px 20px 20px',
                 display: 'flex',
                 justifyContent: 'center',
-                gap: 8,
+                gap: isMobile ? 6 : 8,
                 overflowX: 'auto',
+                width: '100%',
                 maxWidth: '100%',
                 background: 'transparent',
-                margin: '20px 10px 0'
+                WebkitOverflowScrolling: 'touch'
               }}>
                 {apartment.images.map((image, index) => (
                   <img
@@ -3039,15 +3081,17 @@ const PropertyDetailPage: React.FC = () => {
                     src={image}
                     alt={`Thumbnail ${index + 1}`}
                     style={{
-                      width: 80,
-                      height: 60,
+                      width: isMobile ? 60 : 80,
+                      height: isMobile ? 45 : 60,
+                      minWidth: isMobile ? 60 : 80,
                       objectFit: 'cover',
                       borderRadius: 8,
                       cursor: 'pointer',
                       border: index === currentImageIndex ? '3px solid #1890ff' : '2px solid rgba(255, 255, 255, 0.2)',
                       opacity: index === currentImageIndex ? 1 : 0.7,
                       transition: 'all 0.2s ease',
-                      background: 'transparent'
+                      background: 'transparent',
+                      flexShrink: 0
                     }}
                     onClick={() => setCurrentImageIndex(index)}
                     onError={(e) => {

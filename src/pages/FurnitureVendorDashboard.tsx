@@ -777,7 +777,27 @@ const FurnitureVendorDashboard: React.FC = () => {
       if (loadingMessage) {
         loadingMessage();
       }
-      message.error(error.response?.data?.message || 'Failed to save furniture. Please try again.');
+      
+      // Handle 401 Unauthorized (token expired or invalid)
+      if (error.response?.status === 401) {
+        const errorMessage = error.response?.data?.message || 'Invalid or expired token';
+        console.error('❌ 401 Unauthorized - Token is invalid or expired');
+        message.error('Your session has expired. Please log in again.');
+        
+        // Clear auth data
+        if (isFurnitureVendorUser) {
+          adminLogout();
+        } else {
+          vendorLogout();
+        }
+        
+        // Redirect to login after a short delay
+        setTimeout(() => {
+          navigate('/login');
+        }, 2000);
+      } else {
+        message.error(error.response?.data?.message || 'Failed to save furniture. Please try again.');
+      }
     } finally {
       setFormSubmitting(false);
     }
@@ -1661,7 +1681,7 @@ const FurnitureVendorDashboard: React.FC = () => {
         footer={null}
         width={900}
         style={{ top: 20 }}
-        destroyOnClose={true}
+        destroyOnHidden={true}
         maskClosable={false}
       >
         <Form
@@ -1904,8 +1924,22 @@ const FurnitureVendorDashboard: React.FC = () => {
                   const formData = new FormData();
                   formData.append('images', file as File);
                   
-                  const token = localStorage.getItem('seahome_furniture_vendor_token') || 
-                               localStorage.getItem('seahome_token') || 
+                  // Get token - prefer vendor token, but use main auth token if user has furniture_vendor role
+                  const vendorToken = localStorage.getItem('seahome_furniture_vendor_token');
+                  const mainAuthToken = localStorage.getItem('seahome_token');
+                  const userData = localStorage.getItem('seahome_user');
+                  const isFurnitureVendorUser = userData ? (() => {
+                    try {
+                      const user = JSON.parse(userData);
+                      return user?.role === 'furniture_vendor';
+                    } catch {
+                      return false;
+                    }
+                  })() : false;
+                  
+                  const token = vendorToken || 
+                               (isFurnitureVendorUser && mainAuthToken ? mainAuthToken : null) ||
+                               mainAuthToken || 
                                localStorage.getItem('seahome_user_token');
                   
                   const response = await fetch(`${process.env.REACT_APP_API_URL || 'http://localhost:5000'}/api/furniture/upload-images`, {
@@ -1917,6 +1951,11 @@ const FurnitureVendorDashboard: React.FC = () => {
                   });
                   
                   if (!response.ok) {
+                    if (response.status === 401) {
+                      const error = new Error('Invalid or expired token');
+                      (error as any).response = { status: 401 };
+                      throw error;
+                    }
                     throw new Error(`Upload failed: ${response.statusText}`);
                   }
                   
@@ -1931,8 +1970,37 @@ const FurnitureVendorDashboard: React.FC = () => {
                   } else {
                     throw new Error('Upload response invalid');
                   }
-                } catch (error) {
+                } catch (error: any) {
                   console.error('🪑 Upload error:', error);
+                  
+                  // Handle 401 Unauthorized (token expired or invalid)
+                  if (error.response?.status === 401 || (error.message && error.message.includes('expired'))) {
+                    console.error('❌ 401 Unauthorized - Token is invalid or expired for image upload');
+                    message.error('Your session has expired. Please log in again.');
+                    
+                    // Clear auth data
+                    const userData = localStorage.getItem('seahome_user');
+                    const isFurnitureVendorUser = userData ? (() => {
+                      try {
+                        const user = JSON.parse(userData);
+                        return user?.role === 'furniture_vendor';
+                      } catch {
+                        return false;
+                      }
+                    })() : false;
+                    
+                    if (isFurnitureVendorUser) {
+                      adminLogout();
+                    } else {
+                      vendorLogout();
+                    }
+                    
+                    // Redirect to login after a short delay
+                    setTimeout(() => {
+                      navigate('/login');
+                    }, 2000);
+                  }
+                  
                   onError?.(error as Error);
                 }
               }}

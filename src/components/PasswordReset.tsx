@@ -395,7 +395,7 @@ const PasswordReset: React.FC<PasswordResetProps> = ({ visible, onClose }) => {
       footer={null}
       width={500}
       centered
-      destroyOnClose
+      destroyOnHidden
     >
       <Steps
         current={currentStep}

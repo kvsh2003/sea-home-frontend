@@ -57,7 +57,7 @@ interface BlogPost {
 }
 
 const BlogPage: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [currentPage, setCurrentPage] = useState(1);
@@ -92,13 +92,13 @@ const BlogPage: React.FC = () => {
   }, []);
 
   const categories = [
-    { value: 'all', label: 'All Categories', icon: <BookOutlined /> },
-    { value: 'Rental Guide', label: 'Rental Guide', icon: <HomeOutlined /> },
-    { value: 'Student Housing', label: 'Student Housing', icon: <GlobalOutlined /> },
-    { value: 'Legal Guide', label: 'Legal Guide', icon: <DollarOutlined /> },
-    { value: 'Location Guide', label: 'Location Guide', icon: <GlobalOutlined /> },
-    { value: 'Lifestyle', label: 'Lifestyle', icon: <HomeOutlined /> },
-    { value: 'Utilities', label: 'Utilities', icon: <DollarOutlined /> }
+    { value: 'all', label: t('blog.allCategories'), icon: <BookOutlined /> },
+    { value: 'Rental Guide', label: t('blog.rentalGuide'), icon: <HomeOutlined /> },
+    { value: 'Student Housing', label: t('blog.studentHousing'), icon: <GlobalOutlined /> },
+    { value: 'Legal Guide', label: t('blog.legalGuide'), icon: <DollarOutlined /> },
+    { value: 'Location Guide', label: t('blog.locationGuide'), icon: <GlobalOutlined /> },
+    { value: 'Lifestyle', label: t('blog.lifestyle'), icon: <HomeOutlined /> },
+    { value: 'Utilities', label: t('blog.utilities'), icon: <DollarOutlined /> }
   ];
 
   const featuredPosts = blogPosts.filter(post => post.featured);
@@ -117,7 +117,8 @@ const BlogPage: React.FC = () => {
   const currentPosts = filteredPosts.slice((currentPage - 1) * postsPerPage, currentPage * postsPerPage);
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
+    const locale = i18n.language === 'ja' ? 'ja-JP' : 'en-US';
+    return new Date(dateString).toLocaleDateString(locale, {
       year: 'numeric',
       month: 'long',
       day: 'numeric'
@@ -135,16 +136,16 @@ const BlogPage: React.FC = () => {
       }}>
         <div className="page-container">
           <Title level={1} style={{ color: 'white', marginBottom: 16, fontSize: isMobile ? '1.8rem' : undefined }}>
-            SeaHome Net Blog
+            {t('blog.title')}
           </Title>
           <Paragraph style={{ fontSize: isMobile ? '1rem' : '1.2rem', color: 'rgba(255,255,255,0.9)', marginBottom: 32 }}>
-            Expert insights, guides, and tips for living in Japan
+            {t('blog.subtitle')}
           </Paragraph>
           
           {/* Search Bar */}
           <div style={{ maxWidth: isMobile ? '100%' : 600, margin: '0 auto' }}>
             <Search
-              placeholder="Search articles, topics, or keywords..."
+              placeholder={t('blog.searchPlaceholder')}
               size={isMobile ? 'middle' : 'large'}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -184,7 +185,7 @@ const BlogPage: React.FC = () => {
         {featuredPosts.length > 0 && (
           <div style={{ marginBottom: 60 }}>
             <Title level={2} style={{ marginBottom: 32, textAlign: 'center' }}>
-              Featured Articles
+              {t('blog.featuredArticles')}
             </Title>
             <Row gutter={[isMobile ? 16 : 32, isMobile ? 16 : 32]}>
               {featuredPosts.map(post => (
@@ -210,7 +211,7 @@ const BlogPage: React.FC = () => {
                     <div style={{ padding: '20px 0' }}>
                       <Space style={{ marginBottom: 12 }}>
                         <Tag color="blue">{post.category}</Tag>
-                        <Tag color="green">Featured</Tag>
+                        <Tag color="green">{t('blog.featured')}</Tag>
                       </Space>
                       
                       <Title level={3} style={{ marginBottom: 12, fontSize: isMobile ? '1.1rem' : '1.3rem' }}>
@@ -239,13 +240,13 @@ const BlogPage: React.FC = () => {
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                         <Space>
                           <EyeOutlined />
-                          <Text type="secondary">{post.views} views</Text>
+                          <Text type="secondary">{post.views} {t('blog.views')}</Text>
                           <LikeOutlined />
-                          <Text type="secondary">{post.likes} likes</Text>
+                          <Text type="secondary">{post.likes} {t('blog.likes')}</Text>
                           <MessageOutlined />
-                          <Text type="secondary">{post.comments} comments</Text>
+                          <Text type="secondary">{post.comments} {t('blog.comments')}</Text>
                         </Space>
-                        <Text type="secondary">{post.readTime} min read</Text>
+                        <Text type="secondary">{post.readTime} {t('blog.minRead')}</Text>
                       </div>
                     </div>
                   </Card>
@@ -259,23 +260,23 @@ const BlogPage: React.FC = () => {
         {!loading && featuredPosts.length === 0 && blogPosts.length > 0 && (
           <div style={{ marginBottom: 60, textAlign: 'center', padding: '40px 20px' }}>
             <BookOutlined style={{ fontSize: '48px', color: '#d9d9d9', marginBottom: '16px' }} />
-            <Title level={3} type="secondary">No Featured Articles</Title>
-            <Paragraph type="secondary">Check back later for featured content.</Paragraph>
+            <Title level={3} type="secondary">{t('blog.noFeaturedArticles')}</Title>
+            <Paragraph type="secondary">{t('blog.checkBackLater')}</Paragraph>
           </div>
         )}
 
         {/* Regular Posts */}
         <div>
           <Title level={2} style={{ marginBottom: 32, textAlign: 'center' }}>
-            Latest Articles
+            {t('blog.latestArticles')}
           </Title>
           
           {/* Loading State */}
           {loading && (
             <div style={{ textAlign: 'center', padding: '60px 20px' }}>
               <div style={{ fontSize: '48px', color: '#1890ff', marginBottom: '16px' }}>⏳</div>
-              <Title level={3} type="secondary">Loading Articles...</Title>
-              <Paragraph type="secondary">Please wait while we fetch the latest content.</Paragraph>
+              <Title level={3} type="secondary">{t('blog.loadingArticles')}</Title>
+              <Paragraph type="secondary">{t('blog.pleaseWait')}</Paragraph>
             </div>
           )}
 
@@ -283,12 +284,12 @@ const BlogPage: React.FC = () => {
           {!loading && blogPosts.length === 0 && (
             <div style={{ textAlign: 'center', padding: '60px 20px' }}>
               <BookOutlined style={{ fontSize: '64px', color: '#d9d9d9', marginBottom: '24px' }} />
-              <Title level={3} type="secondary">No Articles Yet</Title>
+              <Title level={3} type="secondary">{t('blog.noArticlesYet')}</Title>
               <Paragraph type="secondary" style={{ fontSize: '16px', marginBottom: '24px' }}>
-                We're working on creating amazing content for you. Check back soon!
+                {t('blog.workingOnContent')}
               </Paragraph>
               <Button type="primary" size="large" icon={<BookOutlined />}>
-                Subscribe for Updates
+                {t('blog.subscribeForUpdates')}
               </Button>
             </div>
           )}
@@ -336,7 +337,7 @@ const BlogPage: React.FC = () => {
                             <Avatar size="small" icon={<UserOutlined />} />
                             <Text type="secondary" style={{ fontSize: isMobile ? '0.75rem' : '0.8rem' }}>{post.author.name}</Text>
                           </Space>
-                          <Text type="secondary" style={{ fontSize: isMobile ? '0.75rem' : '0.8rem' }}>{post.readTime} min</Text>
+                          <Text type="secondary" style={{ fontSize: isMobile ? '0.75rem' : '0.8rem' }}>{post.readTime} {t('blog.min')}</Text>
                         </div>
                       </div>
                     </Card>
@@ -354,7 +355,7 @@ const BlogPage: React.FC = () => {
                     onChange={setCurrentPage}
                     showSizeChanger={false}
                     showQuickJumper
-                    showTotal={(total, range) => `${range[0]}-${range[1]} of ${total} articles`}
+                    showTotal={(total, range) => `${range[0]}-${range[1]} ${t('blog.paginationOf')} ${total} ${t('blog.paginationArticles')}`}
                   />
                 </div>
               )}

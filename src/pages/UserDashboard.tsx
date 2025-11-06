@@ -1945,7 +1945,7 @@ const UserDashboard: React.FC = () => {
               borderRadius: '12px',
               boxShadow: '0 4px 12px rgba(102, 126, 234, 0.15)'
             }}
-            bodyStyle={{ padding: '16px 20px' }}
+            styles={{ body: { padding: '16px 20px' } }}
           >
             <Row align="middle" justify="space-between">
               <Col>

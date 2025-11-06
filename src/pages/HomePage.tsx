@@ -192,7 +192,7 @@ const HomePage: React.FC = () => {
         setPrefectures(data);
       } catch (error) {
         console.error('Error fetching prefectures:', error);
-        message.error('Failed to load prefectures. Please refresh the page.');
+        message.error(t('home.failedToLoadPrefectures'));
       } finally {
         setPrefecturesLoading(false);
       }
@@ -214,7 +214,7 @@ const HomePage: React.FC = () => {
         setMunicipalities(data);
       } catch (error) {
         console.error('Error fetching municipalities:', error);
-        message.error('Failed to load cities/wards. Please refresh the page.');
+        message.error(t('home.failedToLoadCities'));
       } finally {
         setMunicipalitiesLoading(false);
       }
@@ -649,7 +649,7 @@ out skel qt;`;
           console.error('❌ This indicates hardcoded data is being returned');
           setStationOptions([]);
           setCurrentCityForStations(null);
-          message.error('Invalid station data detected. Please refresh the page.');
+          message.error(t('home.invalidStationData'));
           return;
         }
         
@@ -664,7 +664,7 @@ out skel qt;`;
     } catch (error) {
       console.error('❌ Error loading stations:', error);
       console.error('❌ Error details:', error instanceof Error ? error.message : String(error));
-      message.error('Failed to load stations. Please try again.');
+      message.error(t('home.failedToLoadStations'));
       // Ensure stations are cleared on error
       setStationOptions([]);
       setCurrentCityForStations(null);
@@ -850,12 +850,12 @@ out skel qt;`;
             
             // Clean location data to prevent undefined values
             const locationParts = apartment.location ? apartment.location.split(',').map((part: string) => part.trim()).filter((part: string) => part && part !== 'undefined') : [];
-            const cleanLocation = locationParts[0] || 'Location TBD';
+            const cleanLocation = locationParts[0] || t('home.locationTbd');
             const cleanCity = locationParts[1] || '';
             
             return {
               id: apartment._id,
-              title: apartment.title || 'Untitled Property',
+              title: apartment.title || t('home.untitledProperty'),
               description: apartment.description || 'No description available',
               price: apartment.rent || 0,
               currency: 'JPY',
@@ -897,7 +897,7 @@ out skel qt;`;
         }
       } catch (error) {
         console.error('Error loading properties:', error);
-        message.error('Failed to load properties');
+        message.error(t('home.failedToLoadProperties'));
         setProperties([]);
       } finally {
         setLoading(false);
@@ -1022,7 +1022,7 @@ out skel qt;`;
         };
         
         const missingFieldLabels = missingFields.map(field => fieldLabels[field] || field);
-        message.error(`Please fill in the required fields: ${missingFieldLabels.join(', ')}`);
+        message.error(t('home.pleaseFillRequiredFields', { fields: missingFieldLabels.join(', ') }));
         return;
       }
 
@@ -1066,7 +1066,7 @@ out skel qt;`;
       
       if (response.success) {
         console.log('✅ Request sent successfully to company dashboard');
-        message.success('Your property request has been sent to our team! We will contact you within 24 hours with matching properties.');
+        message.success(t('home.requestSent'));
         
         // Reset form
         setSearchFilters({});
@@ -1075,18 +1075,18 @@ out skel qt;`;
         navigate('/user-dashboard');
       } else {
         console.error('❌ Request failed:', response.message);
-        message.error('Request failed. Please try again or contact support.');
+        message.error(t('home.requestFailed'));
       }
     } catch (error) {
       console.error('❌ Request error:', error);
       message.destroy();
-      message.error('Request failed. Please check your connection and try again.');
+      message.error(t('home.requestFailedConnection'));
     }
   };
 
   const handleContactSubmit = (values: any) => {
     console.log('Contact form submitted:', values);
-    message.success('Your message has been sent! We will contact you soon.');
+    message.success(t('home.yourMessageSent'));
     setContactModalVisible(false);
     contactForm.resetFields();
   };
@@ -1099,7 +1099,7 @@ out skel qt;`;
     { key: 'buy', label: 'Buy' },
     { key: 'rent', label: 'Rent' },
     { key: 'members', label: 'Members' },
-    { key: 'contact', label: 'Contact' },
+    { key: 'contact', label: translate('home.contactUs', 'Contact') },
     { key: 'support', label: 'Support' }
   ];
 
@@ -1223,7 +1223,7 @@ out skel qt;`;
                   overflow: 'auto'
                 }}>
                   {heroLoadingSearch ? (
-                    <div style={{ padding: '12px', textAlign: 'center', color: '#999' }}>Searching...</div>
+                    <div style={{ padding: '12px', textAlign: 'center', color: '#999' }}>{t('home.searching')}</div>
                   ) : heroSearchOptions.length > 0 ? (
                     heroSearchOptions.map((property) => property && (
                       <div
@@ -1242,10 +1242,10 @@ out skel qt;`;
                         )}
                         <div style={{ flex: 1 }}>
                           <div style={{ fontWeight: 600, fontSize: '14px', color: '#000', marginBottom: 2 }}>
-                            {property.title || 'Untitled Property'}
+                            {property.title || t('home.untitledProperty')}
                           </div>
                           <div style={{ fontSize: '12px', color: '#666', marginBottom: 2 }}>
-                            {(property.location || 'Location TBD')} • {(property.layout || 'Layout TBD')}
+                            {(property.location || t('home.locationTbd'))} • {(property.layout || t('home.layoutTbd'))}
                           </div>
                           <div style={{ fontSize: '12px', color: '#1890ff', fontWeight: 600 }}>
                             ¥{(property.rent || 0).toLocaleString()}/month
@@ -1254,7 +1254,7 @@ out skel qt;`;
                       </div>
                     ))
                   ) : heroSearchValue.trim() ? (
-                    <div style={{ padding: '12px', textAlign: 'center', color: '#999' }}>No properties found</div>
+                    <div style={{ padding: '12px', textAlign: 'center', color: '#999' }}>{t('home.noPropertiesFound')}</div>
                   ) : null}
                 </div>
               )}
@@ -1718,9 +1718,9 @@ out skel qt;`;
                           suffixIcon={<EnvironmentOutlined style={{ color: '#52c41a' }} />}
                         >
                           {prefecturesLoading ? (
-                            <Option disabled>Loading prefectures...</Option>
+                            <Option disabled>{translate('common.loadingPrefectures', 'Loading prefectures...')}</Option>
                           ) : prefectures.length === 0 ? (
-                            <Option disabled>No prefectures available</Option>
+                            <Option disabled>{translate('common.noPrefecturesAvailable', 'No prefectures available')}</Option>
                           ) : (
                             prefectures.map((pref) => {
                               const prefKey = normalizePrefectureKey(pref.prefecture_romaji);
@@ -1771,7 +1771,7 @@ out skel qt;`;
                               // Get cities from municipalities API - NO hardcoded fallback
                               if (municipalitiesLoading || !searchFilters.prefecture) {
                                 return municipalitiesLoading ? (
-                                  <Option disabled>Loading cities...</Option>
+                                  <Option disabled>{translate('common.loadingCities', 'Loading cities...')}</Option>
                                 ) : null;
                               }
 
@@ -1781,7 +1781,7 @@ out skel qt;`;
                               );
 
                               if (!selectedPref) {
-                                return <Option disabled>No cities available</Option>;
+                                return <Option disabled>{translate('common.noCitiesAvailable', 'No cities available')}</Option>;
                               }
 
                               // Filter municipalities by matching prefecture_romaji
@@ -1790,7 +1790,7 @@ out skel qt;`;
                               );
 
                               if (prefectureMunicipalities.length === 0) {
-                                return <Option disabled>No cities found for this prefecture</Option>;
+                                return <Option disabled>{translate('common.noCitiesFoundForPrefecture', 'No cities found for this prefecture')}</Option>;
                               }
 
                               // Display municipalities for the selected prefecture
@@ -2158,7 +2158,7 @@ out skel qt;`;
                         <>
                           <Col xs={24} sm={12} md={12}>
                             <div style={{ marginBottom: '8px' }}>
-                              <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>Your Name</Text>
+                              <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>{translate('requestPanel.yourName', 'Your Name')}</Text>
                             </div>
                             <Input
                               placeholder={t('placeholders.enterYourName')}
@@ -2177,7 +2177,7 @@ out skel qt;`;
                           </Col>
                           <Col xs={24} sm={12} md={12}>
                             <div style={{ marginBottom: '8px' }}>
-                              <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>Your Email</Text>
+                              <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>{translate('requestPanel.yourEmail', 'Your Email')}</Text>
                             </div>
                             <Input
                               placeholder={t('placeholders.enterYourEmail')}
@@ -2458,9 +2458,9 @@ out skel qt;`;
                     onChange={(value) => { setFeaturedPrefecture(value); setFeaturedCity(undefined); }}
                   >
                     {prefecturesLoading ? (
-                      <Option disabled>Loading prefectures...</Option>
+                      <Option disabled>{translate('common.loadingPrefectures', 'Loading prefectures...')}</Option>
                     ) : prefectures.length === 0 ? (
-                      <Option disabled>No prefectures available</Option>
+                      <Option disabled>{translate('common.noPrefecturesAvailable', 'No prefectures available')}</Option>
                     ) : (
                       prefectures.map((pref) => {
                         const prefKey = normalizePrefectureKey(pref.prefecture_romaji);
@@ -2487,7 +2487,7 @@ out skel qt;`;
                         // Get cities from municipalities API - NO hardcoded fallback
                         if (municipalitiesLoading || !featuredPrefecture) {
                           return municipalitiesLoading ? (
-                            <Option disabled>Loading cities...</Option>
+                            <Option disabled>{translate('common.loadingCities', 'Loading cities...')}</Option>
                           ) : null;
                         }
 
@@ -2497,7 +2497,7 @@ out skel qt;`;
                         );
 
                         if (!selectedPref) {
-                          return <Option disabled>No cities available</Option>;
+                          return <Option disabled>{translate('common.noCitiesAvailable', 'No cities available')}</Option>;
                         }
 
                         // Filter municipalities by matching prefecture_romaji
@@ -2506,7 +2506,7 @@ out skel qt;`;
                         );
 
                         if (prefectureMunicipalities.length === 0) {
-                          return <Option disabled>No cities found for this prefecture</Option>;
+                          return <Option disabled>{translate('common.noCitiesFoundForPrefecture', 'No cities found for this prefecture')}</Option>;
                         }
 
                         // Display municipalities for the selected prefecture
@@ -2909,7 +2909,7 @@ out skel qt;`;
                         >
                           <div style={{ marginBottom: '8px' }}>
                             <Tag color="blue" style={{ fontSize: '10px' }}>
-                              {product.category.toUpperCase()}
+                              {translate(`furniture.categories.${product.category.toLowerCase()}`, product.category.toUpperCase())}
                             </Tag>
                           </div>
                           
@@ -3935,7 +3935,7 @@ out skel qt;`;
 
       {/* Contact Modal */}
       <Modal
-        title="Contact Us"
+        title={t('home.contactUs')}
         open={contactModalVisible}
         onCancel={() => setContactModalVisible(false)}
         footer={null}
@@ -3986,7 +3986,7 @@ out skel qt;`;
           <Form.Item>
             <Space>
               <Button onClick={() => setContactModalVisible(false)}>
-                Cancel
+                {t('home.cancel')}
               </Button>
               <Button 
                 type="primary" 
@@ -3996,7 +3996,7 @@ out skel qt;`;
                   border: 'none'
                 }}
               >
-                Send Message
+                {t('home.sendMessage')}
               </Button>
             </Space>
           </Form.Item>
