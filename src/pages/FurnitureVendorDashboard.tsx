@@ -146,6 +146,7 @@ import {
   CreateFurnitureData 
 } from '../services/furnitureService';
 import { furnitureVendorService } from '../services/furnitureVendorService';
+import { getUploadUrl, getApiUrl } from '../config/environment';
 
 const { Header, Content, Sider } = Layout;
 const { Title, Text } = Typography;
@@ -308,6 +309,26 @@ const FurnitureVendorDashboard: React.FC = () => {
     }
   }, [isVendor, isAdmin, isFurnitureVendorUser]);
 
+  // Helper function to normalize image URLs (convert localhost to production URL)
+  const normalizeImageUrl = (url: string): string => {
+    if (!url) return url;
+    // If URL is already a full URL and not localhost, return as is
+    if (url.startsWith('https://')) return url;
+    // If URL is localhost and we're in production, replace with production URL
+    if (url.startsWith('http://localhost:5000') && window.location.hostname !== 'localhost') {
+      return url.replace('http://localhost:5000', getUploadUrl());
+    }
+    // If URL is a relative path, prepend upload URL
+    if (url.startsWith('/uploads/')) {
+      return `${getUploadUrl()}${url}`;
+    }
+    // If URL is http:// (not localhost), convert to https:// in production
+    if (url.startsWith('http://') && window.location.hostname !== 'localhost') {
+      return url.replace('http://', 'https://');
+    }
+    return url;
+  };
+
   const loadDashboardData = async () => {
     try {
       setLoading(true);
@@ -323,7 +344,14 @@ const FurnitureVendorDashboard: React.FC = () => {
         ? await furnitureAdminService.getAdminFurniture()
         : await vendorFurnitureService.getVendorFurniture();
       
-      setFurniture(furnitureResponse.furniture);
+      // Normalize image URLs in furniture data
+      const normalizedFurniture = (furnitureResponse.furniture || []).map((item: Furniture) => ({
+        ...item,
+        thumbnail: normalizeImageUrl(item.thumbnail || ''),
+        images: (item.images || []).map((img: string) => normalizeImageUrl(img))
+      }));
+      
+      setFurniture(normalizedFurniture);
     } catch (error: any) {
       message.error(t('furnitureVendorDashboard.furnitureModal.failedToLoad'));
     } finally {
@@ -657,13 +685,22 @@ const FurnitureVendorDashboard: React.FC = () => {
         images = values.images.map((img: any) => {
           console.log('🪑 Processing image:', img);
           if (img.response?.files && img.response.files.length > 0) {
-            // New upload response format
-            return `${process.env.REACT_APP_API_URL || 'http://localhost:5000'}${img.response.files[0].path}`;
+            // New upload response format - use environment-aware URL
+            const path = img.response.files[0].path;
+            // If path already includes full URL, use it; otherwise prepend upload URL
+            if (path.startsWith('http://') || path.startsWith('https://')) {
+              return path;
+            }
+            return `${getUploadUrl()}${path}`;
           } else if (img.response?.url) {
             // Custom upload response format
             return img.response.url;
           } else if (img.url) {
-            // Existing URL
+            // Existing URL - ensure it's not localhost in production
+            if (img.url.startsWith('http://localhost:5000') && window.location.hostname !== 'localhost') {
+              // Replace localhost with production URL
+              return img.url.replace('http://localhost:5000', getUploadUrl());
+            }
             return img.url;
           }
           return '';
@@ -673,10 +710,21 @@ const FurnitureVendorDashboard: React.FC = () => {
         images = values.images.fileList.map((file: any) => {
           console.log('🪑 Processing file:', file);
           if (file.response?.files && file.response.files.length > 0) {
-            return `${process.env.REACT_APP_API_URL || 'http://localhost:5000'}${file.response.files[0].path}`;
+            // Use environment-aware URL
+            const path = file.response.files[0].path;
+            // If path already includes full URL, use it; otherwise prepend upload URL
+            if (path.startsWith('http://') || path.startsWith('https://')) {
+              return path;
+            }
+            return `${getUploadUrl()}${path}`;
           } else if (file.response?.url) {
             return file.response.url;
           } else if (file.url) {
+            // Existing URL - ensure it's not localhost in production
+            if (file.url.startsWith('http://localhost:5000') && window.location.hostname !== 'localhost') {
+              // Replace localhost with production URL
+              return file.url.replace('http://localhost:5000', getUploadUrl());
+            }
             return file.url;
           }
           return '';
@@ -2005,7 +2053,11 @@ const FurnitureVendorDashboard: React.FC = () => {
                                mainAuthToken || 
                                localStorage.getItem('seahome_user_token');
                   
-                  const response = await fetch(`${process.env.REACT_APP_API_URL || 'http://localhost:5000'}/api/furniture/upload-images`, {
+                  // Use environment-aware API URL
+                  const uploadUrl = `${getApiUrl()}/furniture/upload-images`;
+                  console.log('🪑 Upload URL:', uploadUrl);
+                  
+                  const response = await fetch(uploadUrl, {
                     method: 'POST',
                     headers: {
                       'Authorization': `Bearer ${token}`
@@ -2026,9 +2078,15 @@ const FurnitureVendorDashboard: React.FC = () => {
                   console.log('🪑 Upload response:', result);
                   
                   if (result.success && result.files && result.files.length > 0) {
+                    // Use environment-aware URL for the uploaded file
+                    const filePath = result.files[0].path;
+                    const fileUrl = filePath.startsWith('http://') || filePath.startsWith('https://') 
+                      ? filePath 
+                      : `${getUploadUrl()}${filePath}`;
+                    
                     onSuccess?.({
                       files: result.files,
-                      url: `${process.env.REACT_APP_API_URL || 'http://localhost:5000'}${result.files[0].path}`
+                      url: fileUrl
                     });
                   } else {
                     throw new Error(t('furnitureVendorDashboard.furnitureModal.uploadResponseInvalid'));
