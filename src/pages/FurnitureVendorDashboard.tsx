@@ -2032,83 +2032,55 @@ const FurnitureVendorDashboard: React.FC = () => {
                 try {
                   console.log('🪑 Custom upload request for file:', file);
                   
-                  const formData = new FormData();
-                  formData.append('images', file as File);
+                  // Validate file before upload
+                  const fileObj = file as File;
+                  const maxSize = 5 * 1024 * 1024; // 5MB
                   
-                  // Get token - prefer vendor token, but use main auth token if user has furniture_vendor role
-                  const vendorToken = localStorage.getItem('seahome_furniture_vendor_token');
-                  const mainAuthToken = localStorage.getItem('seahome_token');
-                  const userData = localStorage.getItem('seahome_user');
-                  const isFurnitureVendorUser = userData ? (() => {
-                    try {
-                      const user = JSON.parse(userData);
-                      return user?.role === 'furniture_vendor';
-                    } catch {
-                      return false;
-                    }
-                  })() : false;
-                  
-                  const token = vendorToken || 
-                               (isFurnitureVendorUser && mainAuthToken ? mainAuthToken : null) ||
-                               mainAuthToken || 
-                               localStorage.getItem('seahome_user_token');
-                  
-                  // Use environment-aware API URL
-                  const uploadUrl = `${getApiUrl()}/furniture/upload-images`;
-                  console.log('🪑 Upload URL:', uploadUrl);
-                  
-                  const response = await fetch(uploadUrl, {
-                    method: 'POST',
-                    headers: {
-                      'Authorization': `Bearer ${token}`
-                    },
-                    body: formData
-                  });
-                  
-                  if (!response.ok) {
-                    if (response.status === 401) {
-                      const error = new Error(t('furnitureVendorDashboard.furnitureModal.invalidToken'));
-                      (error as any).response = { status: 401 };
-                      throw error;
-                    }
-                    throw new Error(`${t('furnitureVendorDashboard.furnitureModal.uploadErrorGeneral')}: ${response.statusText}`);
+                  if (fileObj.size > maxSize) {
+                    throw new Error(t('furnitureVendorDashboard.furnitureModal.imageTooLarge'));
                   }
                   
-                  const result = await response.json();
-                  console.log('🪑 Upload response:', result);
-                  
-                  if (result.success && result.files && result.files.length > 0) {
-                    // Use environment-aware URL for the uploaded file
-                    const filePath = result.files[0].path;
-                    const fileUrl = filePath.startsWith('http://') || filePath.startsWith('https://') 
-                      ? filePath 
-                      : `${getUploadUrl()}${filePath}`;
-                    
-                    onSuccess?.({
-                      files: result.files,
-                      url: fileUrl
-                    });
-                  } else {
-                    throw new Error(t('furnitureVendorDashboard.furnitureModal.uploadResponseInvalid'));
+                  if (!fileObj.type.startsWith('image/')) {
+                    throw new Error(t('furnitureVendorDashboard.furnitureModal.onlyImageFiles'));
                   }
-                } catch (error: any) {
-                  console.error('🪑 Upload error:', error);
                   
-                  // Handle 401 Unauthorized (token expired or invalid)
-                  if (error.response?.status === 401 || (error.message && error.message.includes('expired'))) {
-                    console.error('❌ 401 Unauthorized - Token is invalid or expired for image upload');
-                    message.error(t('furnitureVendorDashboard.furnitureModal.sessionExpired'));
+                  // Use the furnitureService upload method which handles authentication properly
+                  try {
+                    const result = await vendorFurnitureService.uploadFurnitureImages([fileObj]);
+                    console.log('🪑 Upload response:', result);
                     
-                    // Clear auth data
-                    const userData = localStorage.getItem('seahome_user');
-                    const isFurnitureVendorUser = userData ? (() => {
-                      try {
-                        const user = JSON.parse(userData);
-                        return user?.role === 'furniture_vendor';
-                      } catch {
-                        return false;
-                      }
-                    })() : false;
+                    if (result.success && result.files && result.files.length > 0) {
+                      // Use environment-aware URL for the uploaded file
+                      const filePath = result.files[0].path;
+                      const fileUrl = filePath.startsWith('http://') || filePath.startsWith('https://') 
+                        ? filePath 
+                        : `${getUploadUrl()}${filePath}`;
+                      
+                      onSuccess?.({
+                        files: result.files,
+                        url: fileUrl
+                      });
+                    } else {
+                      throw new Error(t('furnitureVendorDashboard.furnitureModal.uploadResponseInvalid'));
+                    }
+                  } catch (uploadError: any) {
+                    console.error('🪑 Upload service error:', uploadError);
+                    
+                    // Handle 401 Unauthorized (token expired or invalid)
+                    if (uploadError.response?.status === 401 || uploadError.message?.includes('401') || uploadError.message?.includes('expired') || uploadError.message?.includes('token')) {
+                      console.error('❌ 401 Unauthorized - Token is invalid or expired for image upload');
+                      message.error(t('furnitureVendorDashboard.furnitureModal.sessionExpired'));
+                      
+                      // Clear auth data
+                      const userData = localStorage.getItem('seahome_user');
+                      const isFurnitureVendorUser = userData ? (() => {
+                        try {
+                          const user = JSON.parse(userData);
+                          return user?.role === 'furniture_vendor';
+                        } catch {
+                          return false;
+                        }
+                      })() : false;
                     
                     if (isFurnitureVendorUser) {
                       adminLogout();
@@ -2116,12 +2088,18 @@ const FurnitureVendorDashboard: React.FC = () => {
                       vendorLogout();
                     }
                     
-                    // Redirect to login after a short delay
-                    setTimeout(() => {
-                      navigate('/login');
-                    }, 2000);
+                      // Redirect to login after a short delay
+                      setTimeout(() => {
+                        navigate('/login');
+                      }, 2000);
+                    }
+                    
+                    // Re-throw the error to be handled by outer catch
+                    throw uploadError;
                   }
-                  
+                } catch (error: any) {
+                  console.error('🪑 Upload error:', error);
+                  message.error(error.message || t('furnitureVendorDashboard.furnitureModal.uploadErrorGeneral'));
                   onError?.(error as Error);
                 }
               }}

@@ -280,11 +280,8 @@ export const furnitureVendorService = {
     console.log('📸 FormData created with', files.length, 'files');
     console.log('📸 Using authentication for image upload');
     
-    const response = await api.post('/furniture/upload-images', formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    });
+    // Don't set Content-Type - axios will set it automatically with boundary for multipart/form-data
+    const response = await api.post('/furniture/upload-images', formData);
     console.log('📸 Image upload response:', response.data);
     return response.data;
   }
