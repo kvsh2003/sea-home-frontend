@@ -814,21 +814,49 @@ const CompanyDashboard: React.FC = () => {
                             Reply
         </Button>
                           <Dropdown
-                            overlay={
-                              <Menu onClick={async ({ key }) => {
-                                try {
-                                  await inquiryService.updateInquiryStatus(record._id, key);
-                                  message.success(`Inquiry marked as ${key}`);
-                                  loadDashboardData();
-                                } catch (error) {
-                                  message.error('Failed to update inquiry status');
+                            menu={{
+                              items: [
+                                {
+                                  key: 'pending',
+                                  label: 'Mark as Pending',
+                                  onClick: async () => {
+                                    try {
+                                      await inquiryService.updateInquiryStatus(record._id, 'pending');
+                                      message.success('Inquiry marked as pending');
+                                      loadDashboardData();
+                                    } catch (error) {
+                                      message.error('Failed to update inquiry status');
+                                    }
+                                  }
+                                },
+                                {
+                                  key: 'replied',
+                                  label: 'Mark as Replied',
+                                  onClick: async () => {
+                                    try {
+                                      await inquiryService.updateInquiryStatus(record._id, 'replied');
+                                      message.success('Inquiry marked as replied');
+                                      loadDashboardData();
+                                    } catch (error) {
+                                      message.error('Failed to update inquiry status');
+                                    }
+                                  }
+                                },
+                                {
+                                  key: 'closed',
+                                  label: 'Mark as Closed',
+                                  onClick: async () => {
+                                    try {
+                                      await inquiryService.updateInquiryStatus(record._id, 'closed');
+                                      message.success('Inquiry marked as closed');
+                                      loadDashboardData();
+                                    } catch (error) {
+                                      message.error('Failed to update inquiry status');
+                                    }
+                                  }
                                 }
-                              }}>
-                                <Menu.Item key="pending">Mark as Pending</Menu.Item>
-                                <Menu.Item key="replied">Mark as Replied</Menu.Item>
-                                <Menu.Item key="closed">Mark as Closed</Menu.Item>
-                              </Menu>
-                            }
+                              ]
+                            }}
                           >
                             <Button size="small">Status</Button>
                           </Dropdown>

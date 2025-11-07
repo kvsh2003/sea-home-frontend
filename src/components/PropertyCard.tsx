@@ -128,29 +128,49 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
     }
   };
 
-  const shareMenu = (
-    <Menu>
-      <Menu.Item key="native" icon={<ShareAltOutlined />} onClick={() => handleShare('native')}>
-        {translate('propertyCard.shareVia', 'Share via...')}
-      </Menu.Item>
-      <Menu.Divider />
-      <Menu.Item key="copy" icon={<CopyOutlined />} onClick={() => handleShare('copy')}>
-        {translate('propertyCard.copyLink', 'Copy Link')}
-      </Menu.Item>
-      <Menu.Item key="facebook" icon={<FacebookOutlined />} onClick={() => handleShare('facebook')}>
-        {translate('propertyCard.shareOnFacebook', 'Share on Facebook')}
-      </Menu.Item>
-      <Menu.Item key="twitter" icon={<TwitterOutlined />} onClick={() => handleShare('twitter')}>
-        {translate('propertyCard.shareOnTwitter', 'Share on Twitter')}
-      </Menu.Item>
-      <Menu.Item key="linkedin" icon={<LinkedinOutlined />} onClick={() => handleShare('linkedin')}>
-        {translate('propertyCard.shareOnLinkedIn', 'Share on LinkedIn')}
-      </Menu.Item>
-      <Menu.Item key="whatsapp" icon={<WhatsAppOutlined />} onClick={() => handleShare('whatsapp')}>
-        {translate('propertyCard.shareOnWhatsApp', 'Share on WhatsApp')}
-      </Menu.Item>
-    </Menu>
-  );
+  const shareMenu = {
+    items: [
+      {
+        key: 'native',
+        icon: <ShareAltOutlined />,
+        label: translate('propertyCard.shareVia', 'Share via...'),
+        onClick: () => handleShare('native')
+      },
+      {
+        type: 'divider' as const
+      },
+      {
+        key: 'copy',
+        icon: <CopyOutlined />,
+        label: translate('propertyCard.copyLink', 'Copy Link'),
+        onClick: () => handleShare('copy')
+      },
+      {
+        key: 'facebook',
+        icon: <FacebookOutlined />,
+        label: translate('propertyCard.shareOnFacebook', 'Share on Facebook'),
+        onClick: () => handleShare('facebook')
+      },
+      {
+        key: 'twitter',
+        icon: <TwitterOutlined />,
+        label: translate('propertyCard.shareOnTwitter', 'Share on Twitter'),
+        onClick: () => handleShare('twitter')
+      },
+      {
+        key: 'linkedin',
+        icon: <LinkedinOutlined />,
+        label: translate('propertyCard.shareOnLinkedIn', 'Share on LinkedIn'),
+        onClick: () => handleShare('linkedin')
+      },
+      {
+        key: 'whatsapp',
+        icon: <WhatsAppOutlined />,
+        label: translate('propertyCard.shareOnWhatsApp', 'Share on WhatsApp'),
+        onClick: () => handleShare('whatsapp')
+      }
+    ]
+  };
 
   const getPropertyStatus = () => {
     // Determine if property is for rent or sale based on property type or other criteria
@@ -283,7 +303,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
                 fontSize: '14px'
               }}
             />
-            <Dropdown overlay={shareMenu} trigger={['click']}>
+            <Dropdown menu={shareMenu} trigger={['click']}>
               <Button
                 type="text"
                 icon={<ShareAltOutlined />}

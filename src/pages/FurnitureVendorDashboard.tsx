@@ -804,34 +804,52 @@ const FurnitureVendorDashboard: React.FC = () => {
     }
   };
 
-  const userMenu = (
-    <Menu>
-      <Menu.Item key="profile" icon={<UserOutlined />}>
-        {t('furnitureVendorDashboard.header.profileSettings')}
-      </Menu.Item>
-      <Menu.Item key="settings" icon={<SettingOutlined />}>
-        {t('furnitureVendorDashboard.header.accountSettings')}
-      </Menu.Item>
-      <Menu.Divider />
-      <Menu.Item key="logout" icon={<LogoutOutlined />} onClick={handleLogout}>
-        {t('furnitureVendorDashboard.header.logout')}
-      </Menu.Item>
-    </Menu>
-  );
+  const userMenu = {
+    items: [
+      {
+        key: 'profile',
+        icon: <UserOutlined />,
+        label: t('furnitureVendorDashboard.header.profileSettings')
+      },
+      {
+        key: 'settings',
+        icon: <SettingOutlined />,
+        label: t('furnitureVendorDashboard.header.accountSettings')
+      },
+      {
+        type: 'divider' as const
+      },
+      {
+        key: 'logout',
+        icon: <LogoutOutlined />,
+        label: t('furnitureVendorDashboard.header.logout'),
+        onClick: handleLogout
+      }
+    ]
+  };
 
-  const actionMenu = (record: Furniture) => (
-    <Menu>
-      <Menu.Item key="view" icon={<EyeOutlined />}>
-        {t('furnitureVendorDashboard.products.viewDetails')}
-      </Menu.Item>
-      <Menu.Item key="edit" icon={<EditOutlined />} onClick={() => handleEditFurniture(record)}>
-        {t('furnitureVendorDashboard.products.edit')}
-      </Menu.Item>
-      <Menu.Item key="delete" icon={<DeleteOutlined />} danger onClick={() => handleDeleteFurniture(record._id)}>
-        {t('furnitureVendorDashboard.products.delete')}
-      </Menu.Item>
-    </Menu>
-  );
+  const actionMenu = (record: Furniture) => ({
+    items: [
+      {
+        key: 'view',
+        icon: <EyeOutlined />,
+        label: t('furnitureVendorDashboard.products.viewDetails')
+      },
+      {
+        key: 'edit',
+        icon: <EditOutlined />,
+        label: t('furnitureVendorDashboard.products.edit'),
+        onClick: () => handleEditFurniture(record)
+      },
+      {
+        key: 'delete',
+        icon: <DeleteOutlined />,
+        label: t('furnitureVendorDashboard.products.delete'),
+        danger: true,
+        onClick: () => handleDeleteFurniture(record._id)
+      }
+    ]
+  });
 
   const columns = [
     {
@@ -913,7 +931,7 @@ const FurnitureVendorDashboard: React.FC = () => {
       title: t('furnitureVendorDashboard.products.actions'),
       key: 'actions',
       render: (_: any, record: Furniture) => (
-        <Dropdown overlay={actionMenu(record)} trigger={['click']}>
+        <Dropdown menu={actionMenu(record)} trigger={['click']}>
           <Button icon={<MoreOutlined />} />
         </Dropdown>
       ),
@@ -1104,7 +1122,7 @@ const FurnitureVendorDashboard: React.FC = () => {
           >
             {t('furnitureVendorDashboard.header.goBackHome')}
           </Button>
-          <Dropdown overlay={userMenu} placement="bottomRight">
+          <Dropdown menu={userMenu} placement="bottomRight">
             <Button type="text" style={{ color: 'white', height: '40px' }}>
               <span>{currentUser?.name || t('furnitureVendorDashboard.header.user')}</span>
             </Button>

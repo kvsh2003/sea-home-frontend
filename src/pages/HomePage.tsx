@@ -1588,7 +1588,7 @@ out skel qt;`;
                       boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
                       fontSize: isMobile ? '12px' : '16px'
                           }}
-                          value={searchFilters.moveInDate ? dayjs(searchFilters.moveInDate) : null}
+                          value={searchFilters.moveInDate ? dayjs(searchFilters.moveInDate) : undefined}
                           onChange={(date, dateString) => {
                             const moveInDate = typeof dateString === 'string' ? dateString : undefined;
                             setSearchFilters({ 

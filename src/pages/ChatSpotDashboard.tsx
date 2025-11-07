@@ -1576,16 +1576,20 @@ const ChatSpotDashboard: React.FC = () => {
               </div>
             </div>
             <Dropdown
-              overlay={
-                <Menu>
-                  <Menu.Item key="chatspot-logout" onClick={handleLogout}>
-                    Logout from ChatSpot only
-                  </Menu.Item>
-                  <Menu.Item key="full-logout" onClick={handleFullLogout}>
-                    Logout from all services
-                  </Menu.Item>
-                </Menu>
-              }
+              menu={{
+                items: [
+                  {
+                    key: 'chatspot-logout',
+                    label: 'Logout from ChatSpot only',
+                    onClick: handleLogout
+                  },
+                  {
+                    key: 'full-logout',
+                    label: 'Logout from all services',
+                    onClick: handleFullLogout
+                  }
+                ]
+              }}
             >
               <Button type="text" icon={<LogoutOutlined />} />
             </Dropdown>

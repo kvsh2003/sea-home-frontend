@@ -241,9 +241,15 @@ const Header: React.FC = () => {
       } else {
         setNotifications([]);
       }
-    } catch (error) {
-      console.error('❌ Error loading notifications:', error);
-      setNotifications([]);
+    } catch (error: any) {
+      // Silently handle 401 errors (user may not be authenticated)
+      if (error?.message?.includes('401') || error?.response?.status === 401) {
+        // User is not authenticated, which is fine for public pages
+        setNotifications([]);
+      } else {
+        console.error('❌ Error loading notifications:', error);
+        setNotifications([]);
+      }
     } finally {
       setLoadingNotifications(false);
     }

@@ -96,3 +96,4 @@ export const canCreateProperties = (user: User | null): boolean => {
 
 
 
+

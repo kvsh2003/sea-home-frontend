@@ -710,36 +710,35 @@ const AdminAgentDashboard: React.FC = () => {
             <Button type="link" icon={<BarChartOutlined />} onClick={() => handleViewPerformance(record)} />
           </Tooltip>
           <Dropdown
-            overlay={
-              <Menu>
-                <Menu.Item 
-                  key="toggle-status" 
-                  onClick={() => handleToggleAgentStatus(record._id, record.status)}
-                >
-                  {record.status === 'active' ? 'Deactivate' : 'Activate'}
-                </Menu.Item>
-                <Menu.Item 
-                  key="verify" 
-                  onClick={() => handleVerifyAgent(record._id, !record.isVerified)}
-                >
-                  {record.isVerified ? 'Unverify' : 'Verify'}
-                </Menu.Item>
-                <Menu.Divider />
-                <Menu.Item 
-                  key="delete" 
-                  danger
-                  onClick={() => {
+            menu={{
+              items: [
+                {
+                  key: 'toggle-status',
+                  label: record.status === 'active' ? 'Deactivate' : 'Activate',
+                  onClick: () => handleToggleAgentStatus(record._id, record.status)
+                },
+                {
+                  key: 'verify',
+                  label: record.isVerified ? 'Unverify' : 'Verify',
+                  onClick: () => handleVerifyAgent(record._id, !record.isVerified)
+                },
+                {
+                  type: 'divider' as const
+                },
+                {
+                  key: 'delete',
+                  label: 'Delete',
+                  danger: true,
+                  onClick: () => {
                     Modal.confirm({
                       title: 'Delete Agent',
                       content: `Are you sure you want to delete ${record.name}?`,
                       onOk: () => handleDeleteAgent(record._id)
                     });
-                  }}
-                >
-                  Delete
-                </Menu.Item>
-              </Menu>
-            }
+                  }
+                }
+              ]
+            }}
             trigger={['click']}
           >
             <Button type="link" icon={<SettingOutlined />} />

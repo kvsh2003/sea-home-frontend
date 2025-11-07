@@ -1115,46 +1115,41 @@ const ApartmentInquiryDashboard: React.FC = () => {
                               {status ? status.replace('-', ' ').charAt(0).toUpperCase() + status.slice(1) : 'Pending'}
                             </Tag>
                             <Dropdown
-                              overlay={
-                                <Menu>
-                                  <Menu.Item 
-                                    key="pending" 
-                                    onClick={() => handleUpdateStatus(record._id, 'pending')}
-                                    disabled={status === 'pending'}
-                                  >
-                                    Pending
-                                  </Menu.Item>
-                                  <Menu.Item 
-                                    key="in-progress" 
-                                    onClick={() => handleUpdateStatus(record._id, 'in-progress')}
-                                    disabled={status === 'in-progress'}
-                                  >
-                                    In Progress
-                                  </Menu.Item>
-                                  <Menu.Item 
-                                    key="assigned" 
-                                    onClick={() => handleUpdateStatus(record._id, 'assigned')}
-                                    disabled={status === 'assigned'}
-                                  >
-                                    Assigned
-                                  </Menu.Item>
-                                  <Menu.Item 
-                                    key="completed" 
-                                    onClick={() => handleUpdateStatus(record._id, 'completed')}
-                                    disabled={status === 'completed'}
-                                  >
-                                    Completed
-                                  </Menu.Item>
-                                  <Menu.Item 
-                                    key="cancelled" 
-                                    onClick={() => handleUpdateStatus(record._id, 'cancelled')}
-                                    disabled={status === 'cancelled'}
-                                    style={{ color: '#ff4d4f' }}
-                                  >
-                                    Cancelled
-                                  </Menu.Item>
-                                </Menu>
-                              }
+                              menu={{
+                                items: [
+                                  {
+                                    key: 'pending',
+                                    label: 'Pending',
+                                    onClick: () => handleUpdateStatus(record._id, 'pending'),
+                                    disabled: status === 'pending'
+                                  },
+                                  {
+                                    key: 'in-progress',
+                                    label: 'In Progress',
+                                    onClick: () => handleUpdateStatus(record._id, 'in-progress'),
+                                    disabled: status === 'in-progress'
+                                  },
+                                  {
+                                    key: 'assigned',
+                                    label: 'Assigned',
+                                    onClick: () => handleUpdateStatus(record._id, 'assigned'),
+                                    disabled: status === 'assigned'
+                                  },
+                                  {
+                                    key: 'completed',
+                                    label: 'Completed',
+                                    onClick: () => handleUpdateStatus(record._id, 'completed'),
+                                    disabled: status === 'completed'
+                                  },
+                                  {
+                                    key: 'cancelled',
+                                    label: 'Cancelled',
+                                    onClick: () => handleUpdateStatus(record._id, 'cancelled'),
+                                    disabled: status === 'cancelled',
+                                    danger: true
+                                  }
+                                ]
+                              }}
                               trigger={['click']}
                               placement="bottomLeft"
                             >

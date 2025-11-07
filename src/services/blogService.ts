@@ -58,8 +58,11 @@ class BlogService {
       
       console.log('✅ Blog posts fetched successfully:', response.data);
       return response.data;
-    } catch (error) {
-      console.error('❌ Error fetching blog posts:', error);
+    } catch (error: any) {
+      // Silently handle 404 errors (endpoint may not exist)
+      if (error.response?.status !== 404) {
+        console.error('❌ Error fetching blog posts:', error);
+      }
       // Return empty array if API fails
       return [];
     }
@@ -193,6 +196,7 @@ class BlogService {
 }
 
 export default new BlogService();
+
 
 
 

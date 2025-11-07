@@ -1,9 +1,44 @@
 import axios from 'axios';
 import { API_BASE_URL } from '../config/api';
+import { getAuthToken, getUserData } from '../config/environment';
 
 // Create axios instance with token
 const createAxiosInstance = () => {
-  const token = localStorage.getItem('seahome_furniture_vendor_token');
+  // Check for vendor token first
+  const vendorToken = localStorage.getItem('seahome_furniture_vendor_token');
+  
+  // If no vendor token, check if user has furniture_vendor role with main auth token
+  let token = vendorToken;
+  
+  if (!token) {
+    const mainAuthToken = getAuthToken(); // Get main auth token using environment config
+    const adminToken = localStorage.getItem('seahome_token');
+    const userToken = localStorage.getItem('seahome_user_token');
+    
+    // Check if user has furniture_vendor role from main auth
+    const user = getUserData();
+    const isFurnitureVendorUser = user?.role === 'furniture_vendor';
+    
+    // Use main auth token if user has furniture_vendor role
+    if (isFurnitureVendorUser && mainAuthToken) {
+      token = mainAuthToken;
+      console.log('🔑 Using main auth token for furniture vendor (user has furniture_vendor role)');
+    } else if (adminToken) {
+      token = adminToken;
+      console.log('🔑 Using admin token as fallback for vendor API call');
+    } else if (userToken) {
+      token = userToken;
+      console.log('🔑 Using user token as fallback for vendor API call');
+    } else {
+      console.log('❌ No authentication token found for vendor operations');
+    }
+  } else {
+    console.log('🔑 Using vendor token for API call');
+  }
+  
+  console.log('🔑 Token exists:', !!token);
+  console.log('🔑 Token preview:', token ? `${token.substring(0, 20)}...` : 'null');
+  
   return axios.create({
     baseURL: API_BASE_URL,
     headers: {
