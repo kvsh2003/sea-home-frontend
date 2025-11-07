@@ -906,7 +906,7 @@ const FurnitureVendorDashboard: React.FC = () => {
       key: 'name',
       render: (text: string, record: Furniture) => (
         <Space>
-          <Avatar src={record.thumbnail} shape="square" size="large" />
+          <Avatar src={normalizeImageUrl(record.thumbnail || '')} shape="square" size="large" />
           <div>
             <div style={{ fontWeight: 'bold' }}>{text}</div>
             <Text type="secondary">{record.sku}</Text>
