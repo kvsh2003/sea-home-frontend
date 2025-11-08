@@ -672,6 +672,13 @@ const FurniturePage: React.FC = () => {
                           onMouseLeave={(e) => {
                             e.currentTarget.style.transform = 'scale(1)';
                           }}
+                          onError={(e) => {
+                            // If image fails to load, show placeholder
+                            const target = e.currentTarget;
+                            if (!target.src.includes('placeholder')) {
+                              target.src = 'https://via.placeholder.com/300x200/667eea/ffffff?text=No+Image';
+                            }
+                          }}
                         />
                         {/* Status badges */}
                         <div style={{ 

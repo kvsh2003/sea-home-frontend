@@ -333,27 +333,47 @@ const FurnitureVendorDashboard: React.FC = () => {
     try {
       setLoading(true);
       
-      // Load stats (only for vendors, not admins accessing the dashboard)
-      if (isVendor) {
-        const statsResponse = await furnitureVendorService.getStats();
-        setStats(statsResponse.stats);
+      // Load stats (for vendors or users with furniture_vendor role, not admins accessing the dashboard)
+      if (isVendor || isFurnitureVendorUser) {
+        try {
+          const statsResponse = await furnitureVendorService.getStats();
+          setStats(statsResponse.stats || {});
+        } catch (error) {
+          console.error('Error loading stats:', error);
+          // Don't show error for stats, just use empty object
+          setStats({});
+        }
       }
 
       // Load furniture
-      const furnitureResponse = isAdmin 
-        ? await furnitureAdminService.getAdminFurniture()
-        : await vendorFurnitureService.getVendorFurniture();
-      
-      // Normalize image URLs in furniture data
-      const normalizedFurniture = (furnitureResponse.furniture || []).map((item: Furniture) => ({
-        ...item,
-        thumbnail: normalizeImageUrl(item.thumbnail || ''),
-        images: (item.images || []).map((img: string) => normalizeImageUrl(img))
-      }));
-      
-      setFurniture(normalizedFurniture);
+      try {
+        const furnitureResponse = isAdmin 
+          ? await furnitureAdminService.getAdminFurniture()
+          : await vendorFurnitureService.getVendorFurniture();
+        
+        // Normalize image URLs in furniture data
+        const furnitureData = furnitureResponse.furniture || furnitureResponse.data || [];
+        const normalizedFurniture = furnitureData.map((item: Furniture) => ({
+          ...item,
+          thumbnail: normalizeImageUrl(item.thumbnail || ''),
+          images: (item.images || []).map((img: string) => normalizeImageUrl(img))
+        }));
+        
+        setFurniture(normalizedFurniture);
+      } catch (error) {
+        console.error('Error loading furniture:', error);
+        setFurniture([]);
+        // Only show error if it's a critical failure
+        if (error && typeof error === 'object' && 'response' in error && (error as any).response?.status !== 403) {
+          message.error(t('furnitureVendorDashboard.furnitureModal.failedToLoad'));
+        }
+      }
     } catch (error: any) {
-      message.error(t('furnitureVendorDashboard.furnitureModal.failedToLoad'));
+      console.error('Error in loadDashboardData:', error);
+      // Only show error for unexpected failures
+      if (error && typeof error === 'object' && 'response' in error && (error as any).response?.status !== 403) {
+        message.error(t('furnitureVendorDashboard.furnitureModal.failedToLoad'));
+      }
     } finally {
       setLoading(false);
     }
@@ -362,13 +382,17 @@ const FurnitureVendorDashboard: React.FC = () => {
   // Enhanced dashboard data loading - Real API calls only
   const loadEnhancedDashboardData = async () => {
     try {
-      setLoading(true);
+      // Only load enhanced data for vendors or users with furniture_vendor role
+      if (!isVendor && !isFurnitureVendorUser) {
+        return;
+      }
       
       // Load dashboard overview stats from real API
       await loadDashboardOverview();
       
-      // Load all management data from real APIs
-      await Promise.all([
+      // Load all management data from real APIs (don't fail all if one fails)
+      // Using Promise.allSettled so one failure doesn't stop others
+      await Promise.allSettled([
         loadProducts(),
         loadCategories(),
         loadOrders(),
@@ -382,27 +406,37 @@ const FurnitureVendorDashboard: React.FC = () => {
       ]);
     } catch (error) {
       console.error('Error loading enhanced dashboard data:', error);
-      message.error(t('furnitureVendorDashboard.furnitureModal.failedToLoad'));
-    } finally {
-      setLoading(false);
+      // Don't show error message for expected failures (403, empty responses, etc.)
+      if (error && typeof error === 'object' && 'response' in error) {
+        const status = (error as any).response?.status;
+        if (status && status !== 403 && status !== 404) {
+          message.error(t('furnitureVendorDashboard.furnitureModal.failedToLoad'));
+        }
+      }
     }
+    // Note: Not setting loading state here as it's managed by loadDashboardData
   };
 
   // Dashboard Overview Functions - Real API calls
   const loadDashboardOverview = async () => {
     try {
+      // Only load stats for vendors or users with furniture_vendor role
+      if (!isVendor && !isFurnitureVendorUser) {
+        return;
+      }
+      
       // Get real stats from vendor API
       const statsResponse = await furnitureVendorService.getStats();
-      if (statsResponse.stats) {
-        setDashboardStats({
-          totalSales: statsResponse.stats.totalSales || 0,
-          totalOrders: statsResponse.stats.totalOrders || 0,
-          totalCustomers: statsResponse.stats.totalCustomers || 0,
-          totalProducts: statsResponse.stats.totalProducts || 0,
-          monthlyRevenue: statsResponse.stats.monthlyRevenue || [],
-          lowStockAlerts: statsResponse.stats.lowStockAlerts || []
-        });
-      }
+      const stats = statsResponse.stats || {};
+      
+      setDashboardStats({
+        totalSales: stats.totalSales || 0,
+        totalOrders: stats.totalOrders || 0,
+        totalCustomers: stats.totalCustomers || 0,
+        totalProducts: stats.totalProducts || 0,
+        monthlyRevenue: stats.monthlyRevenue || [],
+        lowStockAlerts: stats.lowStockAlerts || []
+      });
     } catch (error) {
       console.error('Error loading dashboard overview:', error);
       // Set default values if API fails
@@ -434,7 +468,9 @@ const FurnitureVendorDashboard: React.FC = () => {
       // Load categories from furniture service
       const categoriesResponse = await furnitureService.getCategories();
       if (categoriesResponse.success) {
-        setCategories(categoriesResponse.categories || []);
+        // Backend returns { success: true, data: [...] }
+        const categoriesData = categoriesResponse.categories || categoriesResponse.data || [];
+        setCategories(categoriesData);
       } else {
         setCategories([]);
       }
@@ -504,7 +540,7 @@ const FurnitureVendorDashboard: React.FC = () => {
       // Load orders from vendor API
       const ordersResponse = await furnitureVendorService.getOrders();
       if (ordersResponse.success) {
-        setOrders(ordersResponse.orders || []);
+        setOrders(ordersResponse.orders || ordersResponse.data || []);
       } else {
         setOrders([]);
       }
@@ -520,7 +556,7 @@ const FurnitureVendorDashboard: React.FC = () => {
       // Load customers from vendor API
       const customersResponse = await furnitureVendorService.getCustomers();
       if (customersResponse.success) {
-        setCustomers(customersResponse.customers || []);
+        setCustomers(customersResponse.customers || customersResponse.data || []);
       } else {
         setCustomers([]);
       }
@@ -536,7 +572,8 @@ const FurnitureVendorDashboard: React.FC = () => {
       // Load inventory from vendor API
       const inventoryResponse = await furnitureVendorService.getInventory();
       if (inventoryResponse.success) {
-        setInventory(inventoryResponse.inventory || []);
+        const inventoryData = inventoryResponse.inventory || inventoryResponse.data || [];
+        setInventory(inventoryData);
         setLowStockItems(inventoryResponse.lowStockItems || []);
       } else {
         setInventory([]);
@@ -555,7 +592,7 @@ const FurnitureVendorDashboard: React.FC = () => {
       // Load payments from vendor API
       const paymentsResponse = await furnitureVendorService.getPayments();
       if (paymentsResponse.success) {
-        setPayments(paymentsResponse.payments || []);
+        setPayments(paymentsResponse.payments || paymentsResponse.data || []);
       } else {
         setPayments([]);
       }
@@ -571,7 +608,7 @@ const FurnitureVendorDashboard: React.FC = () => {
       // Load deliveries from vendor API
       const deliveriesResponse = await furnitureVendorService.getDeliveries();
       if (deliveriesResponse.success) {
-        setDeliveries(deliveriesResponse.deliveries || []);
+        setDeliveries(deliveriesResponse.deliveries || deliveriesResponse.data || []);
       } else {
         setDeliveries([]);
       }
@@ -587,7 +624,7 @@ const FurnitureVendorDashboard: React.FC = () => {
       // Load promotions from vendor API
       const promotionsResponse = await furnitureVendorService.getPromotions();
       if (promotionsResponse.success) {
-        setPromotions(promotionsResponse.promotions || []);
+        setPromotions(promotionsResponse.promotions || promotionsResponse.data || []);
       } else {
         setPromotions([]);
       }
@@ -603,7 +640,7 @@ const FurnitureVendorDashboard: React.FC = () => {
       // Load analytics from vendor API
       const analyticsResponse = await furnitureVendorService.getAnalytics();
       if (analyticsResponse.success) {
-        setAnalytics(analyticsResponse.analytics || {});
+        setAnalytics(analyticsResponse.analytics || analyticsResponse.data || {});
       } else {
         setAnalytics({});
       }
@@ -619,7 +656,7 @@ const FurnitureVendorDashboard: React.FC = () => {
       // Load settings from vendor API
       const settingsResponse = await furnitureVendorService.getSettings();
       if (settingsResponse.success) {
-        setSettings(settingsResponse.settings || {});
+        setSettings(settingsResponse.settings || settingsResponse.data || {});
       } else {
         setSettings({});
       }
@@ -684,59 +721,119 @@ const FurnitureVendorDashboard: React.FC = () => {
         console.log('🪑 Processing images as array');
         images = values.images.map((img: any) => {
           console.log('🪑 Processing image:', img);
-          if (img.response?.files && img.response.files.length > 0) {
-            // New upload response format - use environment-aware URL
-            const path = img.response.files[0].path;
-            // If path already includes full URL, use it; otherwise prepend upload URL
-            if (path.startsWith('http://') || path.startsWith('https://')) {
-              return path;
+          
+          // Check response from upload
+          if (img.response) {
+            if (img.response.files && img.response.files.length > 0) {
+              // New upload response format - use environment-aware URL
+              const fileData = img.response.files[0];
+              const path = fileData.path || fileData.url;
+              if (path) {
+                if (path.startsWith('http://') || path.startsWith('https://')) {
+                  return path;
+                }
+                const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+                return `${getUploadUrl()}${normalizedPath}`;
+              }
+            } else if (img.response.url) {
+              // Custom upload response format
+              return img.response.url;
+            } else if (img.response.path) {
+              // Path only response
+              const path = img.response.path;
+              if (path.startsWith('http://') || path.startsWith('https://')) {
+                return path;
+              }
+              const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+              return `${getUploadUrl()}${normalizedPath}`;
             }
-            return `${getUploadUrl()}${path}`;
-          } else if (img.response?.url) {
-            // Custom upload response format
-            return img.response.url;
-          } else if (img.url) {
+          }
+          
+          // Check direct url property
+          if (img.url) {
+            // Skip blob URLs and placeholder URLs that are invalid
+            if (img.url.startsWith('blob:')) {
+              return '';
+            }
+            // Skip invalid placeholder URLs
+            if (img.url.includes('ffffff?text=') && !img.url.startsWith('http')) {
+              return '';
+            }
             // Existing URL - ensure it's not localhost in production
             if (img.url.startsWith('http://localhost:5000') && window.location.hostname !== 'localhost') {
               // Replace localhost with production URL
               return img.url.replace('http://localhost:5000', getUploadUrl());
             }
-            return img.url;
+            if (img.url.startsWith('http://') || img.url.startsWith('https://')) {
+              return img.url;
+            }
           }
+          
           return '';
-        }).filter((url: string) => url);
+        }).filter((url: string) => url && url.length > 0);
       } else if (values.images && values.images.fileList) {
         console.log('🪑 Processing images as fileList object');
         images = values.images.fileList.map((file: any) => {
           console.log('🪑 Processing file:', file);
-          if (file.response?.files && file.response.files.length > 0) {
-            // Use environment-aware URL
-            const path = file.response.files[0].path;
-            // If path already includes full URL, use it; otherwise prepend upload URL
-            if (path.startsWith('http://') || path.startsWith('https://')) {
-              return path;
+          
+          // Check response from upload
+          if (file.response) {
+            if (file.response.files && file.response.files.length > 0) {
+              // New upload response format - use environment-aware URL
+              const fileData = file.response.files[0];
+              const path = fileData.path || fileData.url;
+              if (path) {
+                if (path.startsWith('http://') || path.startsWith('https://')) {
+                  return path;
+                }
+                const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+                return `${getUploadUrl()}${normalizedPath}`;
+              }
+            } else if (file.response.url) {
+              return file.response.url;
+            } else if (file.response.path) {
+              // Path only response
+              const path = file.response.path;
+              if (path.startsWith('http://') || path.startsWith('https://')) {
+                return path;
+              }
+              const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+              return `${getUploadUrl()}${normalizedPath}`;
             }
-            return `${getUploadUrl()}${path}`;
-          } else if (file.response?.url) {
-            return file.response.url;
-          } else if (file.url) {
+          }
+          
+          // Check direct url property
+          if (file.url) {
+            // Skip blob URLs and placeholder URLs that are invalid
+            if (file.url.startsWith('blob:')) {
+              return '';
+            }
+            // Skip invalid placeholder URLs
+            if (file.url.includes('ffffff?text=') && !file.url.startsWith('http')) {
+              return '';
+            }
             // Existing URL - ensure it's not localhost in production
             if (file.url.startsWith('http://localhost:5000') && window.location.hostname !== 'localhost') {
               // Replace localhost with production URL
               return file.url.replace('http://localhost:5000', getUploadUrl());
             }
-            return file.url;
+            if (file.url.startsWith('http://') || file.url.startsWith('https://')) {
+              return file.url;
+            }
           }
+          
           return '';
-        }).filter((url: string) => url);
+        }).filter((url: string) => url && url.length > 0);
       } else {
         console.log('🪑 No valid images found in values.images');
       }
       
-      // If no images uploaded, use a placeholder
+      // If no images uploaded, don't use placeholder - let backend handle it
+      // or use a valid placeholder URL
       if (images.length === 0) {
-        images = ['https://via.placeholder.com/300x200/667eea/ffffff?text=Furniture+Image'];
-        console.log('🪑 Using placeholder image');
+        console.log('⚠️ No images uploaded - furniture will be created without images');
+        // Don't add placeholder - let the backend or frontend handle missing images
+        // images = ['https://via.placeholder.com/300x200/667eea/ffffff?text=Furniture+Image'];
       }
       
       const thumbnail = images.length > 0 ? images[0] : ''; // Use first image as thumbnail
@@ -2051,15 +2148,30 @@ const FurnitureVendorDashboard: React.FC = () => {
                     
                     if (result.success && result.files && result.files.length > 0) {
                       // Use environment-aware URL for the uploaded file
-                      const filePath = result.files[0].path;
-                      const fileUrl = filePath.startsWith('http://') || filePath.startsWith('https://') 
-                        ? filePath 
-                        : `${getUploadUrl()}${filePath}`;
+                      const filePath = result.files[0].path || result.files[0].url;
+                      let fileUrl = '';
                       
+                      if (filePath) {
+                        // If path already includes full URL, use it; otherwise prepend upload URL
+                        if (filePath.startsWith('http://') || filePath.startsWith('https://')) {
+                          fileUrl = filePath;
+                        } else {
+                          // Ensure path starts with /
+                          const normalizedPath = filePath.startsWith('/') ? filePath : `/${filePath}`;
+                          fileUrl = `${getUploadUrl()}${normalizedPath}`;
+                        }
+                      } else if (result.files[0].url) {
+                        fileUrl = result.files[0].url;
+                      }
+                      
+                      console.log('🪑 Uploaded file URL:', fileUrl);
+                      
+                      // Return response in format expected by Ant Design Upload component
                       onSuccess?.({
                         files: result.files,
-                        url: fileUrl
-                      });
+                        url: fileUrl,
+                        path: filePath
+                      }, file as any);
                     } else {
                       throw new Error(t('furnitureVendorDashboard.furnitureModal.uploadResponseInvalid'));
                     }

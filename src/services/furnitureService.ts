@@ -271,7 +271,36 @@ export const furnitureVendorService = {
   // Upload furniture images (vendor only)
   uploadFurnitureImages: async (files: File[]) => {
     console.log('📸 Uploading furniture images...');
-    const api = createAxiosInstance(true); // Use vendor token
+    
+    // Get token for authentication
+    const vendorToken = localStorage.getItem('seahome_furniture_vendor_token');
+    const mainAuthToken = getAuthToken();
+    const adminToken = localStorage.getItem('seahome_token');
+    const userToken = localStorage.getItem('seahome_user_token');
+    
+    // Check if user has furniture_vendor role
+    const userData = localStorage.getItem('seahome_user');
+    const isFurnitureVendorUser = userData ? (() => {
+      try {
+        const user = JSON.parse(userData);
+        return user?.role === 'furniture_vendor';
+      } catch {
+        return false;
+      }
+    })() : false;
+    
+    // Determine which token to use
+    let token = null;
+    if (vendorToken) {
+      token = vendorToken;
+    } else if (isFurnitureVendorUser && mainAuthToken) {
+      token = mainAuthToken;
+    } else if (adminToken) {
+      token = adminToken;
+    } else if (userToken) {
+      token = userToken;
+    }
+    
     const formData = new FormData();
     files.forEach(file => {
       formData.append('images', file);
@@ -280,8 +309,17 @@ export const furnitureVendorService = {
     console.log('📸 FormData created with', files.length, 'files');
     console.log('📸 Using authentication for image upload');
     
-    // Don't set Content-Type - axios will set it automatically with boundary for multipart/form-data
-    const response = await api.post('/furniture/upload-images', formData);
+    // Create a custom axios instance for file uploads without Content-Type header
+    // The browser will automatically set Content-Type with boundary for FormData
+    const uploadApi = axios.create({
+      baseURL: API_BASE_URL,
+      headers: {
+        ...(token && { Authorization: `Bearer ${token}` })
+        // Don't set Content-Type - let browser set it with boundary
+      }
+    });
+    
+    const response = await uploadApi.post('/furniture/upload-images', formData);
     console.log('📸 Image upload response:', response.data);
     return response.data;
   }

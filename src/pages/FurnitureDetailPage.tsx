@@ -44,6 +44,7 @@ import Footer from '../components/Footer';
 import { furnitureService, Furniture } from '../services/furnitureService';
 import { useCart } from '../contexts/CartContext';
 import CartPanel from '../components/CartPanel';
+import { getUploadUrl } from '../config/environment';
 
 const { Title, Text, Paragraph } = Typography;
 
@@ -65,6 +66,26 @@ const FurnitureDetailPage: React.FC = () => {
     }
   }, [id]);
 
+  // Helper function to normalize image URLs
+  const normalizeImageUrl = (url: string): string => {
+    if (!url) return url;
+    // If URL is already a full URL and not localhost, return as is
+    if (url.startsWith('https://')) return url;
+    // If URL is localhost and we're in production, replace with production URL
+    if (url.startsWith('http://localhost:5000') && window.location.hostname !== 'localhost') {
+      return url.replace('http://localhost:5000', getUploadUrl());
+    }
+    // If URL is a relative path, prepend upload URL
+    if (url.startsWith('/uploads/')) {
+      return `${getUploadUrl()}${url}`;
+    }
+    // If URL is http:// (not localhost), convert to https:// in production
+    if (url.startsWith('http://') && window.location.hostname !== 'localhost') {
+      return url.replace('http://', 'https://');
+    }
+    return url;
+  };
+
   const loadFurniture = async () => {
     try {
       setLoading(true);
@@ -73,7 +94,13 @@ const FurnitureDetailPage: React.FC = () => {
       const response = await furnitureService.getFurnitureById(id!);
       
       if (response.success && response.furniture) {
-        setFurniture(response.furniture);
+        // Normalize image URLs
+        const furnitureData = {
+          ...response.furniture,
+          thumbnail: normalizeImageUrl(response.furniture.thumbnail || ''),
+          images: (response.furniture.images || []).map((img: string) => normalizeImageUrl(img))
+        };
+        setFurniture(furnitureData);
       } else {
         setError(response.message || 'Furniture not found');
       }
@@ -199,6 +226,13 @@ const FurnitureDetailPage: React.FC = () => {
                             width: '100%',
                             height: '400px',
                             objectFit: 'cover'
+                          }}
+                          onError={(e) => {
+                            // If image fails to load, show placeholder
+                            const target = e.currentTarget;
+                            if (!target.src.includes('placeholder')) {
+                              target.src = 'https://via.placeholder.com/800x400/667eea/ffffff?text=Image+Not+Available';
+                            }
                           }}
                         />
                       </div>
