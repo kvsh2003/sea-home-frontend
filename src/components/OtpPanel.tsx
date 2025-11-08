@@ -20,6 +20,18 @@ const OtpPanel: React.FC<OtpPanelProps> = ({ open, email, onVerified, onCancel, 
 	const [resending, setResending] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
+	// Helper function to handle translations with fallbacks
+	const translate = (key: string, fallback: string, options?: any): string => {
+		const rawResult = options ? t(key, options) : t(key);
+		// If result is null, undefined, empty, or equals the key itself, use fallback
+		if (!rawResult || rawResult === key) return fallback;
+		// Ensure result is a string
+		if (typeof rawResult !== 'string') return fallback;
+		// TypeScript now knows result is string
+		const result: string = rawResult;
+		return result;
+	};
+
 	if (!open) return null;
 
 	const handleVerify = async () => {
@@ -34,10 +46,10 @@ const OtpPanel: React.FC<OtpPanelProps> = ({ open, email, onVerified, onCancel, 
 			if (result?.success) {
 				await onVerified();
 			} else {
-				setError(result?.message || t('otpPanel.invalidOrExpired'));
+				setError(result?.message || translate('otpPanel.invalidOrExpired', 'Invalid or expired verification code'));
 			}
 		} catch (e: any) {
-			setError(e?.response?.data?.message || t('otpPanel.failedToVerify'));
+			setError(e?.response?.data?.message || translate('otpPanel.failedToVerify', 'Failed to verify code. Please try again'));
 		} finally {
 			setSubmitting(false);
 		}
@@ -49,12 +61,12 @@ const OtpPanel: React.FC<OtpPanelProps> = ({ open, email, onVerified, onCancel, 
 		try {
 			const resp = await otpService.sendOtp(email);
 			if (resp?.success) {
-				message.success(t('otpPanel.codeResent'));
+				message.success(translate('otpPanel.codeResent', 'Verification code has been resent to your email'));
 			} else {
-				setError(resp?.message || t('otpPanel.failedToResend'));
+				setError(resp?.message || translate('otpPanel.failedToResend', 'Failed to resend code. Please try again'));
 			}
 		} catch (e: any) {
-			setError(e?.response?.data?.message || t('otpPanel.failedToResendLater'));
+			setError(e?.response?.data?.message || translate('otpPanel.failedToResendLater', 'Failed to resend code. Please try again later'));
 		} finally {
 			setResending(false);
 		}
@@ -63,19 +75,26 @@ const OtpPanel: React.FC<OtpPanelProps> = ({ open, email, onVerified, onCancel, 
 	return (
 		<Card bordered style={{ marginTop: 12, ...style }}>
 			<Space direction="vertical" style={{ width: '100%' }} size="small">
-				<Text strong>{t('otpPanel.verifyEmail')}</Text>
-				<Text type="secondary">{t('otpPanel.enterCode', { email })}</Text>
+				<Text strong>{translate('otpPanel.verifyEmail', 'Verify Email')}</Text>
+				<Text type="secondary">{translate('otpPanel.enterCode', `Enter the verification code sent to ${email}`, { email })}</Text>
 				{error && <Alert type="error" showIcon message={error} />}
 				<Form form={form} layout="vertical" onFinish={handleVerify}>
-					<Form.Item name="code" label={t('otpPanel.verificationCode')} rules={[{ required: true, message: t('otpPanel.enterCodeRule') }, { len: 6, message: t('otpPanel.sixDigitsRule') }]}>
-						<Input inputMode="numeric" maxLength={6} placeholder={t('otpPanel.placeholder')} />
+					<Form.Item 
+						name="code" 
+						label={translate('otpPanel.verificationCode', 'Verification Code')} 
+						rules={[
+							{ required: true, message: translate('otpPanel.enterCodeRule', 'Please enter the verification code') }, 
+							{ len: 6, message: translate('otpPanel.sixDigitsRule', 'Code must be 6 digits') }
+						]}
+					>
+						<Input inputMode="numeric" maxLength={6} placeholder={translate('otpPanel.placeholder', 'Enter 6-digit code')} />
 					</Form.Item>
 					<Space style={{ display: 'flex', justifyContent: 'space-between' }}>
 						{onCancel && (
-							<Button onClick={onCancel} type="default">{t('otpPanel.cancel')}</Button>
+							<Button onClick={onCancel} type="default">{translate('otpPanel.cancel', 'Cancel')}</Button>
 						)}
-						<Button onClick={handleResend} loading={resending} type="default">{t('otpPanel.resendCode')}</Button>
-						<Button htmlType="submit" loading={submitting} type="primary">{t('otpPanel.verify')}</Button>
+						<Button onClick={handleResend} loading={resending} type="default">{translate('otpPanel.resendCode', 'Resend Code')}</Button>
+						<Button htmlType="submit" loading={submitting} type="primary">{translate('otpPanel.verify', 'Verify')}</Button>
 					</Space>
 				</Form>
 			</Space>

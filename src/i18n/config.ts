@@ -82,6 +82,29 @@ const enTranslations: Record<string, any> = {
       privacyPolicy: 'Privacy Policy',
       termsFooter: 'By continuing, you agree to our {terms} and {privacy}'
     },
+    verifyEmail: {
+      title: 'Verify Your Email',
+      subtitle: 'Please verify your email address to complete your registration',
+      emailLabel: 'Email Address',
+      emailPlaceholder: 'Enter your email address',
+      verified: 'Email verified successfully!'
+    },
+    otpPanel: {
+      verifyEmail: 'Verify Email',
+      enterCode: 'Enter the verification code sent to {{email}}',
+      verificationCode: 'Verification Code',
+      cancel: 'Cancel',
+      resendCode: 'Resend Code',
+      verify: 'Verify',
+      placeholder: 'Enter 6-digit code',
+      enterCodeRule: 'Please enter the verification code',
+      sixDigitsRule: 'Code must be 6 digits',
+      invalidOrExpired: 'Invalid or expired verification code',
+      failedToVerify: 'Failed to verify code. Please try again',
+      codeResent: 'Verification code has been resent to your email',
+      failedToResend: 'Failed to resend code. Please try again',
+      failedToResendLater: 'Failed to resend code. Please try again later'
+    },
     userMenu: {
       dashboard: 'Dashboard',
       settings: 'Settings',
@@ -1129,6 +1152,29 @@ const jaTranslations: Record<string, any> = {
       termsOfService: '利用規約',
       privacyPolicy: 'プライバシーポリシー',
       termsFooter: '続行することで、{terms}と{privacy}に同意したことになります'
+    },
+    verifyEmail: {
+      title: 'メールアドレスを確認',
+      subtitle: '登録を完了するには、メールアドレスを確認してください',
+      emailLabel: 'メールアドレス',
+      emailPlaceholder: 'メールアドレスを入力',
+      verified: 'メールアドレスの確認が完了しました！'
+    },
+    otpPanel: {
+      verifyEmail: 'メールアドレスを確認',
+      enterCode: '{{email}}に送信された確認コードを入力してください',
+      verificationCode: '確認コード',
+      cancel: 'キャンセル',
+      resendCode: 'コードを再送信',
+      verify: '確認',
+      placeholder: '6桁のコードを入力',
+      enterCodeRule: '確認コードを入力してください',
+      sixDigitsRule: 'コードは6桁である必要があります',
+      invalidOrExpired: '無効または期限切れの確認コードです',
+      failedToVerify: 'コードの確認に失敗しました。もう一度お試しください',
+      codeResent: '確認コードをメールに再送信しました',
+      failedToResend: 'コードの再送信に失敗しました。もう一度お試しください',
+      failedToResendLater: 'コードの再送信に失敗しました。後でもう一度お試しください'
     },
     userMenu: {
       dashboard: 'ダッシュボード',
