@@ -10,10 +10,10 @@ const enTranslations: Record<string, any> = {
     logoAlt: 'SeaHome Net Logo'
   },
   hero: {
-    title: 'Find Your',
-    titleHighlight: 'Dream Home',
-    titleEnd: 'in Japan',
-    subtitle: 'Discover beautiful properties across Japan with multilingual support and expert guidance',
+    title: 'SeaHome Net:',
+    titleHighlight: 'Your Gateway to',
+    titleEnd: 'Dream Homes in Japan',
+    subtitle: 'Experience seamless property discovery across Japan with our multilingual platform, expert guidance, and trusted real estate partners',
     searchPlaceholder: 'Search for properties, locations, or keywords...',
     forForeigners: 'For Foreigners',
     multilingual: 'Multilingual Support',
@@ -1058,10 +1058,10 @@ const jaTranslations: Record<string, any> = {
     logoAlt: 'SeaHome Netロゴ'
   },
   hero: {
-    title: 'あなたの',
-    titleHighlight: '理想の住まい',
-    titleEnd: 'を日本で見つける',
-    subtitle: '多言語サポートと専門家のガイダンスで、日本全国の美しい物件を発見',
+    title: 'SeaHome Net:',
+    titleHighlight: 'あなたの理想の住まいへの',
+    titleEnd: 'ゲートウェイ',
+    subtitle: '多言語プラットフォーム、専門家のガイダンス、信頼できる不動産パートナーと共に、日本全国でシームレスな物件発見を体験してください',
     searchPlaceholder: '物件、場所、キーワードを検索...',
     forForeigners: '外国人向け',
     multilingual: '多言語サポート',
