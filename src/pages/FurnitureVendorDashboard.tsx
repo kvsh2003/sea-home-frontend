@@ -828,15 +828,14 @@ const FurnitureVendorDashboard: React.FC = () => {
         console.log('🪑 No valid images found in values.images');
       }
       
-      // If no images uploaded, don't use placeholder - let backend handle it
-      // or use a valid placeholder URL
+      // If no images uploaded, use a placeholder
       if (images.length === 0) {
-        console.log('⚠️ No images uploaded - furniture will be created without images');
-        // Don't add placeholder - let the backend or frontend handle missing images
-        // images = ['https://via.placeholder.com/300x200/667eea/ffffff?text=Furniture+Image'];
+        console.log('⚠️ No images uploaded - using placeholder');
+        const placeholderUrl = 'https://via.placeholder.com/300x200/667eea/ffffff?text=Furniture+Image';
+        images = [placeholderUrl];
       }
       
-      const thumbnail = images.length > 0 ? images[0] : ''; // Use first image as thumbnail
+      const thumbnail = images.length > 0 ? images[0] : 'https://via.placeholder.com/300x200/667eea/ffffff?text=Furniture+Image'; // Use first image as thumbnail
       
       // Handle optional fields with default values
       const dimensions = values.dimensions?.length || values.dimensions?.width || values.dimensions?.height ? {
@@ -852,17 +851,33 @@ const FurnitureVendorDashboard: React.FC = () => {
         cost: values.shipping?.cost || 0
       };
       
+      // Generate SKU if not provided
+      const sku = values.sku || `FURN-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
+      
+      // Ensure warranty is provided (required field)
+      const warranty = values.warranty || {
+        duration: values.warranty?.duration || 12, // 12 months default
+        terms: values.warranty?.terms || 'Standard manufacturer warranty'
+      };
+      
+      // Ensure material and color arrays are not empty (required fields)
+      const material = (values.materialList && values.materialList.length > 0) ? values.materialList : ['Not specified'];
+      const color = (values.colorList && values.colorList.length > 0) ? values.colorList : ['Not specified'];
+      
       const formData: CreateFurnitureData = {
         ...values,
-        material: values.materialList || [],
-        color: values.colorList || [],
+        material: material,
+        color: color,
         tags: values.tagList || [],
         features: values.featureList || [],
         images: images,
         thumbnail: thumbnail,
         weight: values.weight || 0,
         dimensions: dimensions,
-        shipping: shipping
+        shipping: shipping,
+        sku: sku,
+        warranty: warranty,
+        stock: values.stock || 0
       };
       
       console.log('🪑 Processed form data:', formData);
@@ -919,14 +934,29 @@ const FurnitureVendorDashboard: React.FC = () => {
       loadDashboardData();
     } catch (error: any) {
       console.error('🪑 Error creating furniture:', error);
-      console.error('🪑 Error response:', error.response?.data);
+      console.error('🪑 Error response:', error.response);
+      console.error('🪑 Error response data:', error.response?.data);
+      console.error('🪑 Error message:', error.message);
+      console.error('🪑 Error stack:', error.stack);
+      
       if (loadingMessage) {
         loadingMessage();
       }
       
+      // Extract detailed error message
+      let errorMessage = error.message || t('furnitureVendorDashboard.furnitureModal.failedToSave');
+      if (error.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      } else if (error.response?.data?.error) {
+        errorMessage = error.response.data.error;
+      } else if (error.response?.data?.errors && Array.isArray(error.response.data.errors)) {
+        errorMessage = error.response.data.errors.join(', ');
+      }
+      
+      console.error('🪑 Final error message:', errorMessage);
+      
       // Handle 401 Unauthorized (token expired or invalid)
       if (error.response?.status === 401) {
-        const errorMessage = error.response?.data?.message || t('furnitureVendorDashboard.furnitureModal.invalidToken');
         console.error('❌ 401 Unauthorized - Token is invalid or expired');
         message.error(t('furnitureVendorDashboard.furnitureModal.sessionExpired'));
         
@@ -941,8 +971,14 @@ const FurnitureVendorDashboard: React.FC = () => {
         setTimeout(() => {
           navigate('/login');
         }, 2000);
+      } else if (error.response?.status === 400) {
+        // Handle validation errors
+        message.error(errorMessage || 'Validation error. Please check all required fields.');
+      } else if (error.response?.status === 500) {
+        // Handle server errors
+        message.error(errorMessage || 'Server error. Please try again later.');
       } else {
-        message.error(error.response?.data?.message || t('furnitureVendorDashboard.furnitureModal.failedToSave'));
+        message.error(errorMessage);
       }
     } finally {
       setFormSubmitting(false);
@@ -2177,9 +2213,23 @@ const FurnitureVendorDashboard: React.FC = () => {
                     }
                   } catch (uploadError: any) {
                     console.error('🪑 Upload service error:', uploadError);
+                    console.error('🪑 Upload error response:', uploadError.response);
+                    console.error('🪑 Upload error data:', uploadError.response?.data);
+                    console.error('🪑 Upload error message:', uploadError.message);
+                    console.error('🪑 Upload error stack:', uploadError.stack);
+                    
+                    // Extract detailed error message
+                    let errorMessage = uploadError.message || t('furnitureVendorDashboard.furnitureModal.uploadErrorGeneral');
+                    if (uploadError.response?.data?.message) {
+                      errorMessage = uploadError.response.data.message;
+                    } else if (uploadError.response?.data?.error) {
+                      errorMessage = uploadError.response.data.error;
+                    }
+                    
+                    console.error('🪑 Final error message:', errorMessage);
                     
                     // Handle 401 Unauthorized (token expired or invalid)
-                    if (uploadError.response?.status === 401 || uploadError.message?.includes('401') || uploadError.message?.includes('expired') || uploadError.message?.includes('token')) {
+                    if (uploadError.response?.status === 401 || errorMessage?.includes('401') || errorMessage?.includes('expired') || errorMessage?.includes('token') || errorMessage?.includes('Unauthorized')) {
                       console.error('❌ 401 Unauthorized - Token is invalid or expired for image upload');
                       message.error(t('furnitureVendorDashboard.furnitureModal.sessionExpired'));
                       
@@ -2204,14 +2254,25 @@ const FurnitureVendorDashboard: React.FC = () => {
                       setTimeout(() => {
                         navigate('/login');
                       }, 2000);
+                      return;
+                    }
+                    
+                    // Handle 400 Bad Request with detailed message
+                    if (uploadError.response?.status === 400) {
+                      console.error('❌ 400 Bad Request - Upload validation failed');
+                      message.error(errorMessage || t('furnitureVendorDashboard.furnitureModal.uploadFailed', { name: fileObj.name }));
+                    } else {
+                      message.error(errorMessage || t('furnitureVendorDashboard.furnitureModal.uploadErrorGeneral'));
                     }
                     
                     // Re-throw the error to be handled by outer catch
-                    throw uploadError;
+                    throw new Error(errorMessage);
                   }
                 } catch (error: any) {
                   console.error('🪑 Upload error:', error);
-                  message.error(error.message || t('furnitureVendorDashboard.furnitureModal.uploadErrorGeneral'));
+                  console.error('🪑 Upload error message:', error.message);
+                  const errorMsg = error.message || t('furnitureVendorDashboard.furnitureModal.uploadErrorGeneral');
+                  message.error(errorMsg);
                   onError?.(error as Error);
                 }
               }}

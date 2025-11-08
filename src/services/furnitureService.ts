@@ -319,9 +319,36 @@ export const furnitureVendorService = {
       }
     });
     
-    const response = await uploadApi.post('/furniture/upload-images', formData);
-    console.log('📸 Image upload response:', response.data);
-    return response.data;
+    try {
+      const response = await uploadApi.post('/furniture/upload-images', formData, {
+        timeout: 60000, // 60 second timeout for large files
+        onUploadProgress: (progressEvent) => {
+          if (progressEvent.total) {
+            const percentCompleted = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+            console.log(`📸 Upload progress: ${percentCompleted}%`);
+          }
+        }
+      });
+      console.log('📸 Image upload response:', response.data);
+      return response.data;
+    } catch (error: any) {
+      console.error('📸 Upload API error:', error);
+      console.error('📸 Error response:', error.response);
+      console.error('📸 Error data:', error.response?.data);
+      console.error('📸 Error status:', error.response?.status);
+      console.error('📸 Error message:', error.message);
+      
+      // Re-throw with more context
+      if (error.response?.data?.message) {
+        throw new Error(error.response.data.message);
+      } else if (error.response?.data?.error) {
+        throw new Error(error.response.data.error);
+      } else if (error.message) {
+        throw error;
+      } else {
+        throw new Error('Failed to upload image. Please check your connection and try again.');
+      }
+    }
   }
 };
 
