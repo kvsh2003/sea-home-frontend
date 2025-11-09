@@ -108,7 +108,8 @@ const enTranslations: Record<string, any> = {
     userMenu: {
       dashboard: 'Dashboard',
       settings: 'Settings',
-      logout: 'Logout'
+      logout: 'Logout',
+      listProperty: 'List Your Property'
     },
     social: {
       facebook: 'Facebook',
@@ -1179,7 +1180,8 @@ const jaTranslations: Record<string, any> = {
     userMenu: {
       dashboard: 'ダッシュボード',
       settings: '設定',
-      logout: 'ログアウト'
+      logout: 'ログアウト',
+      listProperty: '物件を掲載'
     },
     social: {
       facebook: 'Facebook',

@@ -1080,18 +1080,18 @@ const Header: React.FC = () => {
             }}>
               <div style={{ display: 'flex', alignItems: 'center' }}>
                 <Bell size={18} strokeWidth={2.5} style={{ marginRight: '8px', color: '#667eea' }} />
-                <span style={{ fontWeight: 500, color: '#1a237e' }}>{t('header.notifications.title') || 'Notifications'}</span>
+                <span style={{ fontWeight: 500, color: '#1a237e' }}>{translate('header.notifications.title', 'Notifications')}</span>
               </div>
               <Badge count={notifications.filter(n => n.status === 'unread').length} size="small" />
             </div>
             
             {loadingNotifications ? (
               <div style={{ textAlign: 'center', padding: '12px', color: '#999', fontSize: '14px' }}>
-                {t('header.notifications.loading') || 'Loading...'}
+                {translate('header.notifications.loading', 'Loading...')}
               </div>
             ) : notifications.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '12px', color: '#999', fontSize: '14px' }}>
-                {t('header.notifications.noNotifications') || 'No notifications'}
+                {translate('header.notifications.noNotifications', 'No notifications')}
               </div>
             ) : (
               <div style={{ maxHeight: '200px', overflow: 'auto' }}>
@@ -1155,7 +1155,7 @@ const Header: React.FC = () => {
                 ))}
                 {notifications.length > 5 && (
                   <div style={{ textAlign: 'center', padding: '8px', color: '#1890ff', fontSize: '12px' }}>
-                    {t('header.notifications.moreNotifications', { count: notifications.length - 5 }) || `${notifications.length - 5} more notifications`}
+                    {translate('header.notifications.moreNotifications', `${notifications.length - 5} more notifications`)}
                   </div>
                 )}
               </div>
@@ -1168,7 +1168,7 @@ const Header: React.FC = () => {
                 onClick={markAllAsRead}
                 style={{ padding: '4px 0', height: 'auto', fontSize: '12px' }}
               >
-                {t('header.notifications.markAllRead') || 'Mark all as read'}
+                {translate('header.notifications.markAllRead', 'Mark all as read')}
               </Button>
             )}
           </div>
@@ -1178,7 +1178,7 @@ const Header: React.FC = () => {
         {(!isAuthenticated || user?.role === 'company' || user?.role === 'admin') && (
           <Button type="primary" size="large" style={{ marginBottom: '12px', width: '100%' }}>
             <Link to="/list-property" style={{ color: 'inherit', textDecoration: 'none' }}>
-              {t('header.userMenu.listProperty') || 'List Your Property'}
+              {translate('header.userMenu.listProperty', 'List Your Property')}
             </Link>
           </Button>
         )}
@@ -1295,22 +1295,29 @@ const Header: React.FC = () => {
                                    user?.role === 'furniture_vendor' ? '/furniture-vendor/dashboard' :
                                    '/user-dashboard'; 
             }}>
-              {t('header.auth.myDashboard') || 'My Dashboard'}
+              {translate('header.auth.myDashboard', 'My Dashboard')}
             </Button>
             <Button type="default" size="large" style={{ width: '100%' }} onClick={() => { handleLogout(); closeMobileMenu(); }}>
-              {t('header.auth.logout') || 'Logout'}
+              {translate('header.auth.logout', 'Logout')}
             </Button>
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             <Button type="default" size="large" style={{ width: '100%' }} onClick={showAuthModal}>
-              {t('header.auth.signup') || 'Sign Up'}
+              {translate('header.auth.signup', 'Sign Up')}
             </Button>
-            <Link to="/agent-login" style={{ width: '100%' }}>
-              <Button type="text" size="large" style={{ width: '100%', color: '#1890ff' }}>
-                {t('header.auth.agentLogin') || 'Agent Login'}
-              </Button>
-            </Link>
+            <Button 
+              type="text" 
+              size="large" 
+              style={{ width: '100%', color: '#1890ff' }}
+              onClick={() => {
+                closeMobileMenu();
+                setActiveTab('login');
+                setAuthModalVisible(true);
+              }}
+            >
+              {translate('header.auth.login', 'Login')}
+            </Button>
           </div>
         )}
       </Drawer>
