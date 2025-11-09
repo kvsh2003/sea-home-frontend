@@ -43,6 +43,7 @@ import AgentDashboard from './pages/AgentDashboard';
 import AgentLoginPage from './pages/AgentLoginPage';
 import AgentSignupPage from './pages/AgentSignupPage';
 import BuyNewHousePage from './pages/BuyNewHousePage';
+import BuyHomePage from './pages/BuyHomePage';
 import SellPropertyPage from './pages/SellPropertyPage';
 import FurnitureVendorLogin from './pages/FurnitureVendorLogin';
 import FurnitureVendorRegister from './pages/FurnitureVendorRegister';
@@ -232,6 +233,7 @@ const App: React.FC = () => {
                       </AgentProtectedRoute>
                     } />
                     <Route path="/buy-new-house" element={<BuyNewHousePage />} />
+                    <Route path="/buy-home" element={<BuyHomePage />} />
                     <Route path="/sell-property" element={<SellPropertyPage />} />
                     
                     {/* Furniture Vendor Routes */}

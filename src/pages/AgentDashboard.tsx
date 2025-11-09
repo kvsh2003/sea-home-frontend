@@ -527,9 +527,6 @@ const AgentDashboard: React.FC = () => {
           <Button type="link" icon={<EyeOutlined />} size="small">
             View
           </Button>
-          <Button type="link" icon={<EditOutlined />} size="small">
-            Edit
-          </Button>
         </Space>
       )
     }

@@ -3027,6 +3027,7 @@ out skel qt;`;
               <Col xs={24} md={8}>
                 <Card 
                   hoverable
+                  onClick={() => navigate('/buy-home')}
                   style={{ 
                   borderRadius: '16px',
                     boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
@@ -3034,7 +3035,8 @@ out skel qt;`;
                     height: '100%',
                     overflow: 'hidden',
                     display: 'flex',
-                    flexDirection: 'column'
+                    flexDirection: 'column',
+                    cursor: 'pointer'
                   }}
                   cover={
                     <div style={{ 
@@ -3089,7 +3091,10 @@ out skel qt;`;
                   <Button 
                     type="primary" 
                     size="large"
-                    onClick={() => navigate('/buy-new-house')}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      navigate('/buy-home');
+                    }}
                     style={{
                       background: '#1890ff',
                       borderColor: '#1890ff',
