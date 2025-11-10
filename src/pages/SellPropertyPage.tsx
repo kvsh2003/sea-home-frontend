@@ -282,7 +282,7 @@ const SellPropertyPage: React.FC = () => {
                     <Button icon={<PhoneOutlined />} href="tel:+81468766363">
                       +81-4-6876-6363
                     </Button>
-                  </div>
+                  </div>image.png
                 </Space>
               </Card>
               <Card style={{ borderRadius: 16, border: 'none', boxShadow: '0 8px 24px rgba(0,0,0,0.08)' }}>

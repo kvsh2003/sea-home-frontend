@@ -7,6 +7,7 @@ export interface HousingRequest {
   customerId: string;
   customerName: string;
   customerEmail: string;
+  customerUserId?: string; // Customer User ID (for agent-submitted requests)
   requestDate: string;
   status: 'pending' | 'in_progress' | 'completed' | 'cancelled';
   rentBudget: string;

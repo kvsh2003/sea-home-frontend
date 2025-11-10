@@ -109,4 +109,6 @@ export interface SearchFilters {
   // User information for anonymous users
   customerName?: string;
   customerEmail?: string;
+  // Agent-specific fields
+  customerUserId?: string;
 } 

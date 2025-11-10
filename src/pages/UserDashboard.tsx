@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { io, Socket } from 'socket.io-client';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import CommunicationDashboard from '../components/CommunicationDashboard';
 import { getUserId, isUserAuthenticated } from '../utils/userUtils';
@@ -549,6 +549,7 @@ interface Activity {
 }
 
 const UserDashboard: React.FC = () => {
+  const { t } = useTranslation();
   const { user, updateUser } = useAuth();
   const navigate = useNavigate();
   
@@ -595,8 +596,8 @@ const UserDashboard: React.FC = () => {
       activities.push({
         id: `booking-${booking.id}`,
         type: 'booking',
-        title: `Booking ${booking.status === 'upcoming' ? 'Scheduled' : booking.status === 'completed' ? 'Completed' : 'Updated'}`,
-        description: `${booking.propertyName} - Check-in: ${booking.checkIn}`,
+        title: booking.status === 'upcoming' ? t('userDashboard.recentActivity.bookingScheduled') : booking.status === 'completed' ? t('userDashboard.recentActivity.bookingCompleted') : t('userDashboard.recentActivity.bookingUpdated'),
+        description: `${booking.propertyName} - ${t('userDashboard.bookings.checkIn')}: ${booking.checkIn}`,
         timestamp: booking.checkIn || new Date().toISOString(),
         status: booking.status as any,
         icon: <CalendarOutlined />,
@@ -610,7 +611,7 @@ const UserDashboard: React.FC = () => {
       activities.push({
         id: `payment-${payment.id}`,
         type: 'payment',
-        title: `Payment ${payment.status === 'paid' ? 'Completed' : payment.status === 'pending' ? 'Pending' : 'Overdue'}`,
+        title: payment.status === 'paid' ? t('userDashboard.recentActivity.paymentCompleted') : payment.status === 'pending' ? t('userDashboard.recentActivity.paymentPending') : t('userDashboard.recentActivity.paymentOverdue'),
         description: `$${payment.amount} for ${payment.propertyName} (${payment.type})`,
         timestamp: payment.dueDate,
         status: payment.status as any,
@@ -625,7 +626,7 @@ const UserDashboard: React.FC = () => {
       activities.push({
         id: `message-${message.id}`,
         type: 'message',
-        title: 'New Message',
+        title: t('userDashboard.recentActivity.newMessage'),
         description: `From ${message.sender}: ${message.content.substring(0, 50)}...`,
         timestamp: message.timestamp,
         icon: <MessageOutlined />,
@@ -639,7 +640,7 @@ const UserDashboard: React.FC = () => {
       activities.push({
         id: `maintenance-${request.id}`,
         type: 'maintenance',
-        title: `Maintenance Request ${request.status === 'completed' ? 'Completed' : request.status === 'in_progress' ? 'In Progress' : 'Submitted'}`,
+        title: request.status === 'completed' ? t('userDashboard.recentActivity.maintenanceCompleted') : request.status === 'in_progress' ? t('userDashboard.recentActivity.maintenanceInProgress') : t('userDashboard.recentActivity.maintenanceSubmitted'),
         description: `${request.title} - ${request.propertyName}`,
         timestamp: request.createdAt,
         status: request.status as any,
@@ -654,7 +655,7 @@ const UserDashboard: React.FC = () => {
       activities.push({
         id: `property-request-${request._id}`,
         type: 'property_request',
-        title: `Property Request ${request.status === 'completed' ? 'Completed' : request.status === 'in_progress' ? 'In Progress' : 'Submitted'}`,
+        title: request.status === 'completed' ? t('userDashboard.recentActivity.propertyRequestCompleted') : request.status === 'in_progress' ? t('userDashboard.recentActivity.propertyRequestInProgress') : t('userDashboard.recentActivity.propertyRequestSubmitted'),
         description: `${request.city} - ${request.layout} (${request.residents})`,
         timestamp: request.createdAt || request.requestDate,
         status: request.status as any,
@@ -669,7 +670,7 @@ const UserDashboard: React.FC = () => {
       activities.push({
         id: `appointment-${appointment._id}`,
         type: 'appointment',
-        title: `Appointment ${appointment.status === 'completed' ? 'Completed' : appointment.status === 'cancelled' ? 'Cancelled' : 'Scheduled'}`,
+        title: appointment.status === 'completed' ? t('userDashboard.recentActivity.appointmentCompleted') : appointment.status === 'cancelled' ? t('userDashboard.recentActivity.appointmentCancelled') : t('userDashboard.recentActivity.appointmentScheduled'),
         description: `${appointment.apartmentTitle} - ${appointment.preferredDate} at ${appointment.preferredTime}`,
         timestamp: appointment.createdAt,
         status: appointment.status as any,
@@ -684,7 +685,7 @@ const UserDashboard: React.FC = () => {
       activities.push({
         id: `earning-${earning.id}`,
         type: 'earnings',
-        title: `Earning ${earning.status === 'paid' ? 'Paid' : earning.status === 'pending' ? 'Pending' : 'Approved'}`,
+        title: earning.status === 'paid' ? t('userDashboard.recentActivity.earningPaid') : earning.status === 'pending' ? t('userDashboard.recentActivity.earningPending') : t('userDashboard.recentActivity.earningApproved'),
         description: `$${earning.amount} from ${earning.type} - ${earning.description}`,
         timestamp: earning.date,
         status: earning.status as any,
@@ -699,7 +700,7 @@ const UserDashboard: React.FC = () => {
       activities.push({
         id: `withdrawal-${withdrawal.id}`,
         type: 'withdrawal',
-        title: `Withdrawal ${withdrawal.status === 'completed' ? 'Completed' : withdrawal.status === 'pending' ? 'Pending' : 'Failed'}`,
+        title: withdrawal.status === 'completed' ? t('userDashboard.recentActivity.withdrawalCompleted') : withdrawal.status === 'pending' ? t('userDashboard.recentActivity.withdrawalPending') : t('userDashboard.recentActivity.withdrawalFailed'),
         description: `$${withdrawal.amount} to ${withdrawal.accountDetails}`,
         timestamp: withdrawal.date,
         status: withdrawal.status as any,
@@ -748,6 +749,7 @@ const UserDashboard: React.FC = () => {
   const [changeEmailModalVisible, setChangeEmailModalVisible] = useState(false);
   const [changeEmailForm] = Form.useForm();
   const [isMobile, setIsMobile] = useState(false);
+  const [sidebarVisible, setSidebarVisible] = useState(false);
 
   // Check if mobile
   useEffect(() => {
@@ -1723,206 +1725,217 @@ const UserDashboard: React.FC = () => {
     {
       key: 'overview',
       icon: <DashboardOutlined />,
-      label: 'Overview'
+      label: t('userDashboard.menu.overview')
     },
     {
       key: 'recent-activity',
       icon: <BellOutlined />,
-      label: 'Recent Activity'
+      label: t('userDashboard.menu.recentActivity')
     },
     {
       key: 'properties',
       icon: <HomeOutlined />,
-      label: 'My Properties'
+      label: t('userDashboard.menu.properties')
     },
     {
       key: 'favourites',
       icon: <HeartOutlined />,
-      label: 'Favourites'
+      label: t('userDashboard.menu.favourites')
     },
     {
       key: 'bookings',
       icon: <CalendarOutlined />,
-      label: 'Bookings'
+      label: t('userDashboard.menu.bookings')
     },
     {
       key: 'chatspot',
       icon: <MessageOutlined />,
-      label: 'ChatSpot'
+      label: t('userDashboard.menu.chatspot')
     },
     {
       key: 'communications',
       icon: <MessageOutlined />,
-      label: 'Communications'
+      label: t('userDashboard.menu.communications')
     },
     {
       key: 'payments',
       icon: <DollarOutlined />,
-      label: 'Payments'
+      label: t('userDashboard.menu.payments')
     },
     {
       key: 'earnings',
       icon: <GiftOutlined />,
-      label: 'Earnings'
+      label: t('userDashboard.menu.earnings')
     },
     {
       key: 'property-requests',
       icon: <FileTextOutlined />,
-      label: 'Property Requests'
+      label: t('userDashboard.menu.propertyRequests')
     },
     {
       key: 'maintenance',
       icon: <ToolOutlined />,
-      label: 'Maintenance'
+      label: t('userDashboard.menu.maintenance')
     },
     {
       key: 'documents',
       icon: <FileTextOutlined />,
-      label: 'Documents'
+      label: t('userDashboard.menu.documents')
     },
     {
       key: 'community',
       icon: <TeamOutlined />,
-      label: 'Community'
+      label: t('userDashboard.menu.community')
     },
     {
       key: 'profile',
       icon: <UserOutlined />,
-      label: 'Profile'
+      label: t('userDashboard.menu.profile')
     }
   ];
 
   return (
     <Layout style={{ minHeight: '100vh', background: '#f5f5f5' }} className="user-dashboard">
-      <Sider
-        width={isMobile ? 80 : 220}
-        style={{
-          background: '#fff',
-          boxShadow: '2px 0 8px rgba(0,0,0,0.1)',
-          position: 'fixed',
-          height: `calc(100vh - ${isMobile ? '66px' : '76px'})`,
-          left: 0,
-          top: isMobile ? '66px' : '76px',
-          zIndex: 998,
-          overflowY: 'auto',
-          borderTop: 'none'
-        }}
-        collapsed={isMobile}
-        collapsedWidth={isMobile ? 80 : 220}
+      {/* Desktop Sidebar */}
+      {!isMobile && (
+        <Sider
+          width={220}
+          style={{
+            background: '#fff',
+            boxShadow: '2px 0 8px rgba(0,0,0,0.1)',
+            position: 'fixed',
+            height: '100vh',
+            left: 0,
+            top: 0,
+            zIndex: 998,
+            overflowY: 'auto',
+            borderTop: 'none',
+            paddingTop: 0,
+            marginTop: 0
+          }}
+        >
+          <Menu
+            mode="inline"
+            selectedKeys={[selectedMenu]}
+            items={menuItems}
+            onClick={({ key }) => setSelectedMenu(key)}
+            style={{ 
+              borderRight: 0, 
+              padding: '8px 0',
+              paddingTop: 0,
+              marginTop: 0,
+              background: '#fff',
+              fontSize: '14px'
+            }}
+            theme="light"
+            className="user-dashboard-menu"
+          />
+        </Sider>
+      )}
+
+      {/* Mobile Drawer - Hamburger Menu */}
+      <Drawer
+        title={
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <MenuFoldOutlined style={{ fontSize: '20px' }} />
+            <span style={{ fontSize: '18px', fontWeight: '600' }}>{t('userDashboard.menu.title')}</span>
+          </div>
+        }
+        placement="left"
+        onClose={() => setSidebarVisible(false)}
+        open={sidebarVisible}
+        bodyStyle={{ padding: 0 }}
+        width={280}
+        zIndex={1000}
+        closable={true}
+        maskClosable={true}
       >
-        <div style={{ 
-          padding: isMobile ? '12px 8px' : '16px 20px', 
-          borderBottom: '1px solid #f0f0f0',
-          background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-          color: 'white',
-          textAlign: isMobile ? 'center' : 'left'
-        }}>
-          <Title level={4} style={{ 
-            margin: 0, 
-            color: 'white', 
-            fontSize: isMobile ? '14px' : '16px',
-            fontWeight: 'bold'
-          }}>
-            <UserOutlined style={{ marginRight: isMobile ? 4 : 8, fontSize: isMobile ? '14px' : '16px' }} />
-            {isMobile ? 'Dashboard' : 'User Dashboard'}
-          </Title>
-        </div>
         <Menu
           mode="inline"
           selectedKeys={[selectedMenu]}
           items={menuItems}
-          onClick={({ key }) => setSelectedMenu(key)}
+          onClick={({ key }) => {
+            setSelectedMenu(key);
+            setSidebarVisible(false);
+          }}
           style={{ 
             borderRight: 0, 
-            padding: isMobile ? '4px 0' : '8px 0',
+            padding: '8px 0',
+            paddingTop: 0,
+            marginTop: 0,
             background: '#fff',
-            fontSize: isMobile ? '12px' : '14px'
+            fontSize: '14px'
           }}
           theme="light"
+          className="user-dashboard-menu"
         />
-      </Sider>
+      </Drawer>
 
       <Layout style={{ 
-        marginLeft: isMobile ? 80 : 220, 
+        marginLeft: isMobile ? 0 : 220, 
         padding: 0, 
         minHeight: `calc(100vh - ${isMobile ? '66px' : '76px'})`
       }}>
         <Header
           style={{
             background: '#fff',
-            padding: '0 24px',
+            padding: isMobile ? '0 16px' : '0 24px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-            height: isMobile ? '80px' : '88px',
+            height: isMobile ? '64px' : '88px',
             position: 'sticky',
             top: 0,
             zIndex: 999
           }}
         >
-          {/* Logo and Text with Link to Home */}
-          <Link to="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: isMobile ? '10px' : '14px' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <img 
-                  src="/logo-image.png" 
-                  alt="SeaHome Net Logo" 
-                  style={{ 
-                    height: isMobile ? '28px' : '34px'
-                  }}
-                />
-                <span 
-                  style={{ 
-                    fontSize: isMobile ? '1.2rem' : '1.4rem', 
-                    fontWeight: '700',
-                    letterSpacing: isMobile ? '0.3px' : '0.5px',
-                    color: '#667eea',
-                    fontFamily: '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-                    lineHeight: 1.2,
-                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                    WebkitBackgroundClip: 'text',
-                    WebkitTextFillColor: 'transparent',
-                    backgroundClip: 'text'
-                  }}
-                >
-                  SeaHome Net
-                </span>
-              </div>
-              <div 
-                style={{
-                  fontSize: isMobile ? '10px' : '11px',
-                  color: '#8c8c8c',
-                  fontWeight: '500',
-                  letterSpacing: '0.2px',
-                  marginLeft: isMobile ? '40px' : '46px'
-                }}
-              >
-                Your Home in Japan
-              </div>
-            </div>
-          </Link>
+          {/* Mobile Menu Toggle - Hamburger Button */}
+          {isMobile && (
+            <Button
+              type="default"
+              icon={<MenuUnfoldOutlined />}
+              onClick={() => setSidebarVisible(true)}
+              aria-label="Open menu"
+              style={{
+                fontSize: '20px',
+                width: 44,
+                height: 44,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                marginRight: '12px',
+                borderRadius: '8px',
+                border: '1px solid #d9d9d9',
+                boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+                backgroundColor: '#fff',
+                flexShrink: 0
+              }}
+            />
+          )}
 
           {/* User Info and Avatar */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-              {user?.seahomeEmail && (
-                <div style={{ marginBottom: '4px' }}>
-                  <Typography.Text type="secondary" style={{ fontSize: '13px', lineHeight: '1.2', margin: 0 }}>
-                    <MailOutlined style={{ marginRight: '6px' }} />
-                    {user.seahomeEmail}
-                  </Typography.Text>
-                  {user?.seahomeId && (
-                    <Typography.Text type="secondary" style={{ fontSize: '13px', lineHeight: '1.2', margin: '0 0 0 16px' }}>
-                      <IdcardOutlined style={{ marginRight: '6px' }} />
-                      ID: {user.seahomeId}
+          <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? '8px' : '16px', flex: 1, justifyContent: 'flex-end' }}>
+            {!isMobile && (
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+                {user?.seahomeEmail && (
+                  <div style={{ marginBottom: '4px' }}>
+                    <Typography.Text type="secondary" style={{ fontSize: '13px', lineHeight: '1.2', margin: 0 }}>
+                      <MailOutlined style={{ marginRight: '6px' }} />
+                      {user.seahomeEmail}
                     </Typography.Text>
-                  )}
-                </div>
-              )}
-            </div>
+                    {user?.seahomeId && (
+                      <Typography.Text type="secondary" style={{ fontSize: '13px', lineHeight: '1.2', margin: '0 0 0 16px' }}>
+                        <IdcardOutlined style={{ marginRight: '6px' }} />
+                        ID: {user.seahomeId}
+                      </Typography.Text>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
             <Avatar
-              size="large"
+              size={isMobile ? 'default' : 'large'}
               src={user?.avatar}
               style={{ backgroundColor: '#1890ff' }}
             >
@@ -1969,8 +1982,8 @@ const UserDashboard: React.FC = () => {
                       fontWeight: '500',
                       display: 'block',
                       marginBottom: '4px'
-                    }}>
-                      Your User ID
+                    }}                    >
+                      {t('userDashboard.yourUserId')}
                     </Text>
                     <Text style={{ 
                       color: 'white', 
@@ -1979,7 +1992,7 @@ const UserDashboard: React.FC = () => {
                       fontFamily: 'monospace',
                       letterSpacing: '0.5px'
                     }}>
-                      {getUserId(user) || 'Not Available'}
+                      {getUserId(user) || t('userDashboard.notAvailable')}
                     </Text>
                   </div>
                 </div>
@@ -1997,7 +2010,7 @@ const UserDashboard: React.FC = () => {
                   }}
                 >
                   <KeyOutlined style={{ marginRight: '4px' }} />
-                  Unique Identifier
+                  {t('userDashboard.uniqueIdentifier')}
                 </Tag>
               </Col>
             </Row>
@@ -2014,10 +2027,10 @@ const UserDashboard: React.FC = () => {
                 boxShadow: '0 4px 12px rgba(102, 126, 234, 0.3)'
               }}>
                 <Title level={3} style={{ color: 'white', margin: '0 0 8px 0' }}>
-                  Welcome back, {user?.name || 'User'}! 👋
+                  {t('userDashboard.welcome', { name: user?.name || 'User' })}
                 </Title>
                 <Paragraph style={{ color: 'rgba(255,255,255,0.9)', margin: 0, fontSize: '16px' }}>
-                  Here's what's happening with your properties and requests today.
+                  {t('userDashboard.welcomeMessage')}
                 </Paragraph>
               </div>
 
@@ -2034,7 +2047,7 @@ const UserDashboard: React.FC = () => {
                     }}
                   >
                     <Statistic
-                      title={<span style={{ color: 'white', fontSize: '14px' }}>My Properties</span>}
+                      title={<span style={{ color: 'white', fontSize: '14px' }}>{t('userDashboard.overview.myProperties')}</span>}
                       value={properties.length}
                       valueStyle={{ color: 'white', fontSize: '28px' }}
                       prefix={<HomeOutlined style={{ color: 'white' }} />}
@@ -2052,7 +2065,7 @@ const UserDashboard: React.FC = () => {
                     }}
                   >
                     <Statistic
-                      title={<span style={{ color: 'white', fontSize: '14px' }}>Active Bookings</span>}
+                      title={<span style={{ color: 'white', fontSize: '14px' }}>{t('userDashboard.overview.activeBookings')}</span>}
                       value={bookings.filter(b => b.status === 'upcoming' || b.status === 'active').length}
                       valueStyle={{ color: 'white', fontSize: '28px' }}
                       prefix={<CalendarOutlined style={{ color: 'white' }} />}
@@ -2070,7 +2083,7 @@ const UserDashboard: React.FC = () => {
                     }}
                   >
                     <Statistic
-                      title={<span style={{ color: 'white', fontSize: '14px' }}>Pending Payments</span>}
+                      title={<span style={{ color: 'white', fontSize: '14px' }}>{t('userDashboard.overview.pendingPayments')}</span>}
                       value={payments.filter(p => p.status === 'pending').length}
                       valueStyle={{ color: 'white', fontSize: '28px' }}
                       prefix={<DollarOutlined style={{ color: 'white' }} />}
@@ -2088,7 +2101,7 @@ const UserDashboard: React.FC = () => {
                     }}
                   >
                     <Statistic
-                      title={<span style={{ color: 'white', fontSize: '14px' }}>Open Requests</span>}
+                      title={<span style={{ color: 'white', fontSize: '14px' }}>{t('userDashboard.overview.openRequests')}</span>}
                       value={maintenanceRequests.filter(r => r.status === 'open' || r.status === 'in_progress').length}
                       valueStyle={{ color: 'white', fontSize: '28px' }}
                       prefix={<ToolOutlined style={{ color: 'white' }} />}
@@ -2110,7 +2123,7 @@ const UserDashboard: React.FC = () => {
                     }}
                   >
                     <Statistic
-                      title={<span style={{ color: 'white', fontSize: '14px' }}>Property Requests</span>}
+                      title={<span style={{ color: 'white', fontSize: '14px' }}>{t('userDashboard.overview.propertyRequests')}</span>}
                       value={propertyRequests.filter(r => r.status === 'pending' || r.status === 'in_progress').length}
                       valueStyle={{ color: 'white', fontSize: '28px' }}
                       prefix={<FileTextOutlined style={{ color: 'white' }} />}
@@ -2126,7 +2139,7 @@ const UserDashboard: React.FC = () => {
                     title={
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         <BellOutlined style={{ color: '#1890ff' }} />
-                        <span style={{ fontSize: '16px', fontWeight: 'bold' }}>Recent Activity</span>
+                        <span style={{ fontSize: '16px', fontWeight: 'bold' }}>{t('userDashboard.overview.recentActivity')}</span>
                         {recentActivities.length > 0 && (
                           <Badge count={recentActivities.length} style={{ backgroundColor: '#1890ff' }} />
                         )}
@@ -2150,7 +2163,7 @@ const UserDashboard: React.FC = () => {
                             setRecentActivities(activities);
                           }}
                         >
-                          Refresh
+                          {t('userDashboard.overview.refresh')}
                         </Button>
                       </Space>
                     }
@@ -2410,7 +2423,7 @@ const UserDashboard: React.FC = () => {
                 <Row gutter={[16, 16]} align="middle">
                   <Col xs={24} sm={12} md={8}>
                     <Select
-                      placeholder="Filter by type"
+                      placeholder={t('userDashboard.properties.filterByType')}
                       style={{ width: '100%' }}
                       allowClear
                       onChange={(value) => {
@@ -2436,7 +2449,7 @@ const UserDashboard: React.FC = () => {
                   </Col>
                   <Col xs={24} sm={12} md={8}>
                     <Select
-                      placeholder="Filter by status"
+                      placeholder={t('userDashboard.properties.filterByStatus')}
                       style={{ width: '100%' }}
                       allowClear
                       onChange={(value) => {
@@ -2602,25 +2615,25 @@ const UserDashboard: React.FC = () => {
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder="Filter by type"
+                    placeholder={t('userDashboard.properties.filterByType')}
                     style={{ width: '100%', borderRadius: 6 }}
                   >
-                    <Option value="all">All Types</Option>
-                    <Option value="apartment">Apartment</Option>
-                    <Option value="house">House</Option>
-                    <Option value="condo">Condo</Option>
-                    <Option value="villa">Villa</Option>
+                    <Option value="all">{t('userDashboard.properties.allTypes')}</Option>
+                    <Option value="apartment">{t('userDashboard.favourites.apartment')}</Option>
+                    <Option value="house">{t('userDashboard.favourites.house')}</Option>
+                    <Option value="condo">{t('userDashboard.favourites.condo')}</Option>
+                    <Option value="villa">{t('userDashboard.favourites.villa')}</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder="Filter by status"
+                    placeholder={t('userDashboard.properties.filterByStatus')}
                     style={{ width: '100%', borderRadius: 6 }}
                   >
-                    <Option value="all">All Status</Option>
-                    <Option value="owned">Owned</Option>
-                    <Option value="rented">Rented</Option>
-                    <Option value="booked">Booked</Option>
+                    <Option value="all">{t('userDashboard.properties.allStatus')}</Option>
+                    <Option value="owned">{t('userDashboard.properties.owned')}</Option>
+                    <Option value="rented">{t('userDashboard.properties.rented')}</Option>
+                    <Option value="booked">{t('userDashboard.properties.booked')}</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={8}>
@@ -2630,13 +2643,13 @@ const UserDashboard: React.FC = () => {
                       type="primary"
                       style={{ borderRadius: 6, fontWeight: '500' }}
                     >
-                      Add Property
+                      {t('userDashboard.properties.addProperty')}
                     </Button>
                     <Button
                       icon={<ExportOutlined />}
                       style={{ borderRadius: 6, fontWeight: '500' }}
                     >
-                      Export
+                      {t('userDashboard.properties.export')}
                     </Button>
                   </Space>
                 </Col>
@@ -2644,19 +2657,20 @@ const UserDashboard: React.FC = () => {
 
               {/* Properties Table */}
               <Card
-                title="My Properties"
+                title={t('userDashboard.properties.title')}
                 style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                 extra={
                   <Space>
-                    <Text type="secondary">Total: {properties.length} properties</Text>
-                    <Text type="secondary">Value: ${properties.reduce((sum, p) => sum + p.monthlyPayment, 0).toLocaleString()}</Text>
+                    <Text type="secondary">{t('userDashboard.properties.total', { count: properties.length })}</Text>
+                    <Text type="secondary">{t('userDashboard.properties.value', { value: properties.reduce((sum, p) => sum + p.monthlyPayment, 0).toLocaleString() })}</Text>
                   </Space>
                 }
               >
                 <Table
+                  scroll={{ x: isMobile ? 'max-content' : undefined }}
                   columns={[
                     {
-                      title: 'Property',
+                      title: t('userDashboard.properties.property'),
                       dataIndex: 'name',
                       key: 'name',
                       render: (text: string, record: Property) => (
@@ -2664,18 +2678,18 @@ const UserDashboard: React.FC = () => {
                           <img
                             src={record.image}
                             alt={text}
-                            style={{ width: 60, height: 40, objectFit: 'cover', borderRadius: 4, marginRight: 12 }}
+                            style={{ width: isMobile ? 40 : 60, height: isMobile ? 30 : 40, objectFit: 'cover', borderRadius: 4, marginRight: isMobile ? 8 : 12 }}
                           />
                           <div>
-                            <Text strong>{text}</Text>
+                            <Text strong style={{ fontSize: isMobile ? '12px' : '14px' }}>{text}</Text>
                             <br />
-                            <Text type="secondary" style={{ fontSize: 12 }}>{record.address}</Text>
+                            <Text type="secondary" style={{ fontSize: isMobile ? '10px' : 12 }}>{record.address}</Text>
                           </div>
                         </div>
                       )
                     },
                     {
-                      title: 'Type',
+                      title: t('userDashboard.properties.type'),
                       dataIndex: 'type',
                       key: 'type',
                       render: (type: string) => (
@@ -2685,7 +2699,7 @@ const UserDashboard: React.FC = () => {
                       )
                     },
                     {
-                      title: 'Status',
+                      title: t('userDashboard.properties.status'),
                       dataIndex: 'status',
                       key: 'status',
                       render: (status: string) => (
@@ -2698,7 +2712,7 @@ const UserDashboard: React.FC = () => {
                       )
                     },
                     {
-                      title: 'Monthly Payment',
+                      title: t('userDashboard.properties.monthlyPayment'),
                       dataIndex: 'monthlyPayment',
                       key: 'monthlyPayment',
                       render: (amount: number) => (
@@ -2706,24 +2720,24 @@ const UserDashboard: React.FC = () => {
                       )
                     },
                     {
-                      title: 'Performance',
+                      title: t('userDashboard.properties.performance'),
                       key: 'performance',
                       render: (_, record: Property) => (
                         <div>
                           <div style={{ marginBottom: 4 }}>
-                            <Text type="secondary" style={{ fontSize: 12 }}>Views: {record.views}</Text>
+                            <Text type="secondary" style={{ fontSize: 12 }}>{t('userDashboard.properties.views', { count: record.views })}</Text>
                           </div>
                           <div style={{ marginBottom: 4 }}>
-                            <Text type="secondary" style={{ fontSize: 12 }}>Inquiries: {record.inquiries}</Text>
+                            <Text type="secondary" style={{ fontSize: 12 }}>{t('userDashboard.properties.inquiries', { count: record.inquiries })}</Text>
                           </div>
                           <div>
-                            <Text type="secondary" style={{ fontSize: 12 }}>Rating: {record.rating}/5</Text>
+                            <Text type="secondary" style={{ fontSize: 12 }}>{t('userDashboard.properties.rating', { rating: record.rating })}</Text>
                           </div>
                         </div>
                       )
                     },
                     {
-                      title: 'Actions',
+                      title: t('userDashboard.properties.actions'),
                       key: 'actions',
                       render: (_, record: Property) => (
                         <Space size="small">
@@ -2732,22 +2746,22 @@ const UserDashboard: React.FC = () => {
                             icon={<EyeOutlined />}
                             style={{ borderRadius: 4 }}
                           >
-                            View
+                            {t('userDashboard.properties.view')}
                           </Button>
                           <Button
                             size="small"
                             icon={<EditOutlined />}
                             style={{ borderRadius: 4 }}
                           >
-                            Edit
+                            {t('userDashboard.properties.edit')}
                           </Button>
                           <Dropdown
                             menu={{
                               items: [
-                                { key: 'analytics', label: 'View Analytics', icon: <BarChartOutlined /> },
-                                { key: 'maintenance', label: 'Request Maintenance', icon: <ToolOutlined /> },
-                                { key: 'documents', label: 'View Documents', icon: <FileTextOutlined /> },
-                                { key: 'delete', label: 'Delete', icon: <DeleteOutlined />, danger: true }
+                                { key: 'analytics', label: t('userDashboard.properties.viewAnalytics'), icon: <BarChartOutlined /> },
+                                { key: 'maintenance', label: t('userDashboard.properties.requestMaintenance'), icon: <ToolOutlined /> },
+                                { key: 'documents', label: t('userDashboard.properties.viewDocuments'), icon: <FileTextOutlined /> },
+                                { key: 'delete', label: t('userDashboard.properties.delete'), icon: <DeleteOutlined />, danger: true }
                               ]
                             }}
                           >
@@ -2763,7 +2777,7 @@ const UserDashboard: React.FC = () => {
                     pageSize: 10,
                     showSizeChanger: true,
                     showQuickJumper: true,
-                    showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} properties`,
+                    showTotal: (total, range) => t('userDashboard.properties.showingProperties', { range0: range[0], range1: range[1], total }),
                   }}
                 />
               </Card>
@@ -2782,14 +2796,14 @@ const UserDashboard: React.FC = () => {
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder="Filter by type"
+                    placeholder={t('userDashboard.properties.filterByType')}
                     style={{ width: '100%', borderRadius: 6 }}
                   >
-                    <Option value="all">All Types</Option>
-                    <Option value="apartment">Apartment</Option>
-                    <Option value="house">House</Option>
-                    <Option value="condo">Condo</Option>
-                    <Option value="villa">Villa</Option>
+                    <Option value="all">{t('userDashboard.properties.allTypes')}</Option>
+                    <Option value="apartment">{t('userDashboard.favourites.apartment')}</Option>
+                    <Option value="house">{t('userDashboard.favourites.house')}</Option>
+                    <Option value="condo">{t('userDashboard.favourites.condo')}</Option>
+                    <Option value="villa">{t('userDashboard.favourites.villa')}</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={4}>
@@ -3022,7 +3036,7 @@ const UserDashboard: React.FC = () => {
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder="Filter by status"
+                    placeholder={t('userDashboard.properties.filterByStatus')}
                     style={{ width: '100%', borderRadius: 6 }}
                   >
                     <Option value="all">All Status</Option>
@@ -3087,6 +3101,7 @@ const UserDashboard: React.FC = () => {
                           ),
                           children: (
                     <Table
+                      scroll={{ x: isMobile ? 'max-content' : undefined }}
                       columns={[
                         {
                           title: 'Property',
@@ -3097,12 +3112,12 @@ const UserDashboard: React.FC = () => {
                               <img
                                 src={record.propertyImage}
                                 alt={text}
-                                style={{ width: 60, height: 40, objectFit: 'cover', borderRadius: 4, marginRight: 12 }}
+                                style={{ width: isMobile ? 40 : 60, height: isMobile ? 30 : 40, objectFit: 'cover', borderRadius: 4, marginRight: isMobile ? 8 : 12 }}
                               />
                               <div>
-                                <Text strong>{text}</Text>
+                                <Text strong style={{ fontSize: isMobile ? '12px' : '14px' }}>{text}</Text>
                                 <br />
-                                <Text type="secondary" style={{ fontSize: 12 }}>Code: {record.bookingCode}</Text>
+                                <Text type="secondary" style={{ fontSize: isMobile ? '10px' : 12 }}>Code: {record.bookingCode}</Text>
                               </div>
                             </div>
                           )
@@ -3365,7 +3380,7 @@ const UserDashboard: React.FC = () => {
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder="Filter by type"
+                    placeholder={t('userDashboard.properties.filterByType')}
                     style={{ width: '100%', borderRadius: 6 }}
                   >
                     <Option value="all">All Types</Option>
@@ -3377,7 +3392,7 @@ const UserDashboard: React.FC = () => {
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder="Filter by status"
+                    placeholder={t('userDashboard.properties.filterByStatus')}
                     style={{ width: '100%', borderRadius: 6 }}
                   >
                     <Option value="all">All Messages</Option>
@@ -3626,7 +3641,7 @@ const UserDashboard: React.FC = () => {
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder="Filter by status"
+                    placeholder={t('userDashboard.properties.filterByStatus')}
                     style={{ width: '100%', borderRadius: 6 }}
                   >
                     <Option value="all">All Status</Option>
@@ -4082,7 +4097,7 @@ const UserDashboard: React.FC = () => {
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder="Filter by status"
+                    placeholder={t('userDashboard.properties.filterByStatus')}
                     style={{ width: '100%', borderRadius: 6 }}
                   >
                     <Option value="all">All Status</Option>
@@ -4556,7 +4571,7 @@ const UserDashboard: React.FC = () => {
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder="Filter by type"
+                    placeholder={t('userDashboard.properties.filterByType')}
                     style={{ width: '100%', borderRadius: 6 }}
                   >
                     <Option value="all">All Types</Option>
@@ -4568,7 +4583,7 @@ const UserDashboard: React.FC = () => {
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder="Filter by status"
+                    placeholder={t('userDashboard.properties.filterByStatus')}
                     style={{ width: '100%', borderRadius: 6 }}
                   >
                     <Option value="all">All Status</Option>
@@ -4892,7 +4907,7 @@ const UserDashboard: React.FC = () => {
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder="Filter by type"
+                    placeholder={t('userDashboard.properties.filterByType')}
                     style={{ width: '100%', borderRadius: 6 }}
                   >
                     <Option value="all">All Types</Option>
@@ -4904,7 +4919,7 @@ const UserDashboard: React.FC = () => {
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder="Filter by status"
+                    placeholder={t('userDashboard.properties.filterByStatus')}
                     style={{ width: '100%', borderRadius: 6 }}
                   >
                     <Option value="all">All Status</Option>
@@ -5166,7 +5181,7 @@ const UserDashboard: React.FC = () => {
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder="Filter by status"
+                    placeholder={t('userDashboard.properties.filterByStatus')}
                     style={{ width: '100%', borderRadius: 6 }}
                   >
                     <Option value="all">All Status</Option>
@@ -5429,7 +5444,7 @@ const UserDashboard: React.FC = () => {
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder="Filter by type"
+                    placeholder={t('userDashboard.properties.filterByType')}
                     style={{ width: '100%', borderRadius: 6 }}
                   >
                     <Option value="all">All Types</Option>
@@ -5442,7 +5457,7 @@ const UserDashboard: React.FC = () => {
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
-                    placeholder="Filter by status"
+                    placeholder={t('userDashboard.properties.filterByStatus')}
                     style={{ width: '100%', borderRadius: 6 }}
                   >
                     <Option value="all">All Status</Option>
@@ -6608,239 +6623,4 @@ const UserDashboard: React.FC = () => {
   );
 };
 
-// Process Tracking Panel Component
-const ProcessTrackingPanel: React.FC<{ request: PropertyRequest }> = ({ request }) => {
-  const processStages = [
-    {
-      key: 'request_sent',
-      title: '1. Request Sent',
-      description: 'Your apartment request has been submitted',
-      icon: <SendOutlined />,
-      color: 'blue'
-    },
-    {
-      key: 'company_searching',
-      title: '2. Company Searching',
-      description: 'SeaHome Net is finding suitable apartments',
-      icon: <SearchOutlined />,
-      color: 'orange'
-    },
-    {
-      key: 'apartments_sent',
-      title: '3. Apartments Sent',
-      description: 'Suitable apartments have been sent to you',
-      icon: <MailOutlined />,
-      color: 'cyan'
-    },
-    {
-      key: 'user_applied',
-      title: '4. User Applied',
-      description: 'You have applied for an apartment',
-      icon: <FileTextOutlined />,
-      color: 'purple'
-    },
-    {
-      key: 'management_review',
-      title: '5. Management Review',
-      description: 'Application is being reviewed by management company',
-      icon: <TeamOutlined />,
-      color: 'geekblue'
-    },
-    {
-      key: 'owner_examination',
-      title: '6. Owner Examination',
-      description: 'Owner is examining your application',
-      icon: <UserOutlined />,
-      color: 'volcano'
-    },
-    {
-      key: 'result',
-      title: '7. Result',
-      description: 'Final decision has been made',
-      icon: <CheckOutlined />,
-      color: 'green'
-    }
-  ];
-
-  const getCurrentStageIndex = () => {
-    return processStages.findIndex(stage => stage.key === request.processStage);
-  };
-
-  const currentStageIndex = getCurrentStageIndex();
-
-  return (
-    <div style={{ padding: '20px', backgroundColor: '#fafafa' }}>
-      {/* Process Timeline */}
-      <div style={{ marginBottom: '24px' }}>
-        <Text strong style={{ fontSize: '16px', marginBottom: '16px', display: 'block' }}>
-          Process Tracking
-        </Text>
-        
-        <Timeline
-          mode="left"
-          items={processStages.map((stage, index) => {
-            const isCompleted = index <= currentStageIndex;
-            const isCurrent = index === currentStageIndex;
-            
-            return {
-              color: isCompleted ? stage.color : 'gray',
-              children: (
-                <div style={{ marginBottom: '16px' }}>
-                  <div style={{ 
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    marginBottom: '8px',
-                    opacity: isCompleted ? 1 : 0.6
-                  }}>
-                    <div style={{ 
-                      marginRight: '12px',
-                      fontSize: '16px',
-                      color: isCompleted ? stage.color : '#ccc'
-                    }}>
-                      {stage.icon}
-                    </div>
-                    <Text strong style={{ 
-                      fontSize: '14px',
-                      color: isCompleted ? '#000' : '#999'
-                    }}>
-                      {stage.title}
-                    </Text>
-                    {isCurrent && (
-                      <Tag color={stage.color} style={{ marginLeft: '8px' }}>
-                        Current
-                      </Tag>
-                    )}
-                  </div>
-                  <Text type="secondary" style={{ fontSize: '12px' }}>
-                    {stage.description}
-                  </Text>
-                  {request.processHistory?.find(h => h.stage === stage.key) && (
-                    <div style={{ marginTop: '4px' }}>
-                      <Text type="secondary" style={{ fontSize: '11px' }}>
-                        {dayjs(request.processHistory.find(h => h.stage === stage.key)?.timestamp).format('MMM DD, YYYY HH:mm')}
-                      </Text>
-                    </div>
-                  )}
-                </div>
-              )
-            };
-          })}
-        />
-      </div>
-
-      {/* Applied Apartments */}
-      {request.appliedApartments && request.appliedApartments.length > 0 && (
-        <div style={{ marginBottom: '24px' }}>
-          <Text strong style={{ fontSize: '16px', marginBottom: '16px', display: 'block' }}>
-            Applied Apartments
-          </Text>
-          
-          <Row gutter={[16, 16]}>
-            {request.appliedApartments.map((apartment) => (
-              <Col xs={24} sm={12} md={8} key={apartment.id}>
-                <Card
-                  size="small"
-                  cover={
-                    <img
-                      alt={apartment.name}
-                      src={apartment.image}
-                      style={{ height: 120, objectFit: 'cover' }}
-                    />
-                  }
-                  actions={[
-                    <Tag
-                      color={
-                        apartment.status === 'approved' ? 'green' :
-                        apartment.status === 'rejected' ? 'red' :
-                        apartment.status === 'under_review' ? 'orange' :
-                        'blue'
-                      }
-                    >
-                      {apartment.status === 'under_review' ? 'Under Review' :
-                       apartment.status.charAt(0).toUpperCase() + apartment.status.slice(1)}
-                    </Tag>
-                  ]}
-                >
-                  <Card.Meta
-                    title={apartment.name}
-                    description={
-                      <div>
-                        <div style={{ marginBottom: '4px' }}>
-                          <Text type="secondary" style={{ fontSize: '12px' }}>
-                            {apartment.address}
-                          </Text>
-                        </div>
-                        <div style={{ marginBottom: '4px' }}>
-                          <Text strong style={{ fontSize: '14px' }}>
-                            ¥{apartment.rent.toLocaleString()}/month
-                          </Text>
-                        </div>
-                        <div style={{ marginBottom: '4px' }}>
-                          <Text type="secondary" style={{ fontSize: '12px' }}>
-                            {apartment.layout} • {apartment.managementCompany}
-                          </Text>
-                        </div>
-                        {apartment.ownerName && (
-                          <div>
-                            <Text type="secondary" style={{ fontSize: '12px' }}>
-                              Owner: {apartment.ownerName}
-                            </Text>
-                          </div>
-                        )}
-                        {apartment.applicationNotes && (
-                          <div style={{ marginTop: '8px' }}>
-                            <Text type="secondary" style={{ fontSize: '11px' }}>
-                              {apartment.applicationNotes}
-                            </Text>
-                          </div>
-                        )}
-                      </div>
-                    }
-                  />
-                </Card>
-              </Col>
-            ))}
-          </Row>
-        </div>
-      )}
-
-      {/* Current Stage Details */}
-      {request.currentStage && (
-        <div>
-          <Text strong style={{ fontSize: '16px', marginBottom: '16px', display: 'block' }}>
-            Current Stage Details
-          </Text>
-          
-          <Card size="small">
-            <div style={{ marginBottom: '8px' }}>
-              <Text strong style={{ fontSize: '14px' }}>
-                {request.currentStage.description}
-              </Text>
-            </div>
-            <div style={{ marginBottom: '4px' }}>
-              <Text type="secondary" style={{ fontSize: '12px' }}>
-                Status: {request.currentStage.status === 'completed' ? 'Completed' :
-                        request.currentStage.status === 'in_progress' ? 'In Progress' :
-                        request.currentStage.status === 'failed' ? 'Failed' : 'Pending'}
-              </Text>
-            </div>
-            <div>
-              <Text type="secondary" style={{ fontSize: '12px' }}>
-                Updated: {dayjs(request.currentStage.timestamp).format('MMM DD, YYYY HH:mm')}
-              </Text>
-            </div>
-            {request.currentStage.notes && (
-              <div style={{ marginTop: '8px' }}>
-                <Text type="secondary" style={{ fontSize: '11px' }}>
-                  Notes: {request.currentStage.notes}
-                </Text>
-              </div>
-            )}
-          </Card>
-        </div>
-      )}
-    </div>
-  );
-};
-
-export default UserDashboard; 
+export default UserDashboard;

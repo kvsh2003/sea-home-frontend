@@ -61,7 +61,8 @@ import {
   BankOutlined,
   TeamOutlined,
   IdcardOutlined,
-  LockOutlined
+  LockOutlined,
+  ExclamationCircleOutlined
 } from '@ant-design/icons';
 import { Link, useNavigate } from 'react-router-dom';
 import PropertyCard from '../components/PropertyCard';
@@ -72,6 +73,7 @@ import { furnitureService, Furniture } from '../services/furnitureService';
 import { useAuth } from '../contexts/AuthContext';
 import blogService from '../services/blogService';
 import testimonialsService from '../services/testimonialsService';
+import userService from '../services/userService';
 // Removed nearbyStationsService - now using Overpass API for dynamic station data
 import { getUserId } from '../utils/userUtils';
 import dayjs from 'dayjs';
@@ -206,15 +208,27 @@ const HomePage: React.FC = () => {
     const fetchMunicipalities = async () => {
       try {
         setMunicipalitiesLoading(true);
-        const response = await fetch('https://raw.githubusercontent.com/piuccio/open-data-jp-municipalities/master/municipalities.json');
+        // Create abort controller for timeout
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 second timeout
+        
+        const response = await fetch('https://raw.githubusercontent.com/piuccio/open-data-jp-municipalities/master/municipalities.json', {
+          signal: controller.signal
+        });
+        clearTimeout(timeoutId);
+        
         if (!response.ok) {
           throw new Error('Failed to fetch municipalities');
         }
         const data: MunicipalityApiData[] = await response.json();
         setMunicipalities(data);
-      } catch (error) {
-        console.error('Error fetching municipalities:', error);
-        message.error(t('home.failedToLoadCities'));
+      } catch (error: any) {
+        // Only log error, don't show intrusive message if it's a network issue
+        if (error.name !== 'AbortError' && error.message !== 'Failed to fetch') {
+          console.error('Error fetching municipalities:', error);
+        }
+        // Silently fail - the form will still work without municipalities
+        setMunicipalities([]);
       } finally {
         setMunicipalitiesLoading(false);
       }
@@ -227,6 +241,8 @@ const HomePage: React.FC = () => {
   const { isAuthenticated, user } = useAuth();
   const [searchFilters, setSearchFilters] = useState<SearchFilters>({});
   const [properties, setProperties] = useState<Property[]>([]);
+  const [customerUserIdError, setCustomerUserIdError] = useState<string>('');
+  const [validatingUserId, setValidatingUserId] = useState(false);
   
   // Prefectures from API
   const [prefectures, setPrefectures] = useState<PrefectureApiData[]>([]);
@@ -680,7 +696,6 @@ out skel qt;`;
   const [contactModalVisible, setContactModalVisible] = useState(false);
   const [contactForm] = Form.useForm();
   const [isMobile, setIsMobile] = useState(false);
-  const [loginModalVisible, setLoginModalVisible] = useState(false);
   const [featuredPrefecture, setFeaturedPrefecture] = useState<string | undefined>(undefined);
   const [featuredCity, setFeaturedCity] = useState<string | undefined>(undefined);
   
@@ -943,8 +958,11 @@ out skel qt;`;
         const response = await blogService.getAllBlogPosts(currentLanguage, 4);
         console.log('📝 Blog posts API response:', response);
         setBlogPosts(response);
-      } catch (error) {
-        console.error('Error loading blog posts:', error);
+      } catch (error: any) {
+        // Silently handle 404 or other API errors - blog posts are optional
+        if (error?.response?.status !== 404) {
+          console.error('Error loading blog posts:', error);
+        }
         // Set empty array if API fails
         setBlogPosts([]);
       } finally {
@@ -965,8 +983,11 @@ out skel qt;`;
         const response = await testimonialsService.getAllTestimonials(currentLanguage, 3);
         console.log('💬 Testimonials API response:', response);
         setTestimonials(response);
-      } catch (error) {
-        console.error('Error loading testimonials:', error);
+      } catch (error: any) {
+        // Silently handle 404 or other API errors - testimonials are optional
+        if (error?.response?.status !== 404) {
+          console.error('Error loading testimonials:', error);
+        }
         // Set empty array if API fails
         setTestimonials([]);
       } finally {
@@ -978,10 +999,15 @@ out skel qt;`;
   }, []);
 
   const handleSearch = async () => {
-    try {
-      // For anonymous users, we'll collect basic info in the form
-      // No need to force login
+    // Check if user is authenticated
+    if (!isAuthenticated) {
+      // Trigger Header's auth modal using navigation state
+      // Use replace: false to ensure state is set even if already on home page
+      navigate('/', { state: { openAuth: true, mode: 'login' }, replace: false });
+      return;
+    }
 
+    try {
       // Validate all required fields are filled
       const requiredFields = [
         'rentBudget',
@@ -990,9 +1016,15 @@ out skel qt;`;
         'moveInDate'
       ];
 
-      // Add user info fields for anonymous users
-      if (!isAuthenticated) {
-        requiredFields.push('customerName', 'customerEmail');
+      // If user is an agent, customerUserId and customerName are required
+      if (user?.role === 'agent') {
+        requiredFields.push('customerUserId', 'customerName');
+        
+        // Check if there's a validation error for customerUserId
+        if (customerUserIdError) {
+          message.error(customerUserIdError);
+          return;
+        }
       }
 
       // Add conditional required fields
@@ -1017,8 +1049,9 @@ out skel qt;`;
           'moveInDate': 'Move-in Date',
           'numberOfPersons': 'Number of Persons',
           'hasChildrenUnder10': 'Children Under 10',
-          'customerName': 'Your Name',
-          'customerEmail': 'Your Email'
+          'customerName': 'Customer Name',
+          'customerEmail': 'Your Email',
+          'customerUserId': 'Customer User ID'
         };
         
         const missingFieldLabels = missingFields.map(field => fieldLabels[field] || field);
@@ -1033,7 +1066,7 @@ out skel qt;`;
       message.loading('Sending your request to our team...', 0);
       
       // Prepare request data for company dashboard
-      const requestData = {
+      const requestData: any = {
         customerId: getUserId(user) || 'anonymous',
         customerName: user?.name || searchFilters.customerName || 'Anonymous User',
         customerEmail: user?.email || searchFilters.customerEmail || 'anonymous@seahome.net',
@@ -1055,8 +1088,24 @@ out skel qt;`;
         whatsappAvailable: searchFilters.whatsappAvailable || false,
         selectedStations: selectedStations
       };
+
+      // If user is an agent, ALWAYS include customerUserId to mark as agent-submitted request
+      if (user?.role === 'agent') {
+        if (searchFilters.customerUserId && searchFilters.customerUserId.trim() !== '') {
+          requestData.customerUserId = searchFilters.customerUserId.trim();
+          requestData.customerName = searchFilters.customerName || requestData.customerName;
+          requestData.customerEmail = searchFilters.customerEmail || requestData.customerEmail;
+          console.log('🤵 Agent submitting request for customer:', searchFilters.customerUserId);
+        } else {
+          // Even if customerUserId is not provided, mark it as agent-submitted by using agent's ID
+          // This ensures it shows in Agent Property Requests section
+          requestData.customerUserId = user._id || getUserId(user) || 'agent-submitted';
+          console.log('🤵 Agent submitting request (using agent ID as customerUserId):', requestData.customerUserId);
+        }
+      }
       
       console.log('📋 Request data for company dashboard:', requestData);
+      console.log('📋 customerUserId in requestData:', requestData.customerUserId);
       
       // Make API request to send housing request
       const response = await housingRequestService.submitHousingRequest(requestData);
@@ -1399,6 +1448,132 @@ out skel qt;`;
                 </Paragraph>
               </div>
                 
+                {/* Agent-only fields: Customer Name and Customer User ID */}
+                {isAuthenticated && user?.role === 'agent' && (
+                  <Row gutter={isMobile ? [8, 8] : [24, 24]} style={{ marginBottom: isMobile ? '16px' : '24px' }}>
+                    <Col xs={24} sm={12} md={12}>
+                      <div style={{ marginBottom: isMobile ? '4px' : '8px' }}>
+                        <Text style={{ 
+                          fontSize: isMobile ? '10px' : '12px', 
+                          color: '#666', 
+                          fontWeight: 500 
+                        }}>{translate('requestPanel.customerName', 'Customer Name')}</Text>
+                      </div>
+                      <Input
+                        placeholder={translate('placeholders.customerName', 'Enter customer name')}
+                        style={{ 
+                          width: '100%',
+                          height: isMobile ? '40px' : '48px',
+                          borderRadius: isMobile ? '6px' : '12px',
+                          border: '1px solid #e8e8e8',
+                          boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
+                          fontSize: isMobile ? '12px' : '16px'
+                        }}
+                        value={searchFilters.customerName || ''}
+                        onChange={(e) => setSearchFilters({ ...searchFilters, customerName: e.target.value })}
+                        suffix={<UserOutlined style={{ color: '#1890ff' }} />}
+                      />
+                    </Col>
+                    <Col xs={24} sm={12} md={12}>
+                      <div style={{ marginBottom: isMobile ? '4px' : '8px' }}>
+                        <Text style={{ 
+                          fontSize: isMobile ? '10px' : '12px', 
+                          color: '#666', 
+                          fontWeight: 500 
+                        }}>{translate('requestPanel.customerUserId', 'Customer User ID')}</Text>
+                      </div>
+                      <Input
+                        placeholder={translate('placeholders.customerUserId', 'Enter customer user ID')}
+                        style={{ 
+                          width: '100%',
+                          height: isMobile ? '40px' : '48px',
+                          borderRadius: isMobile ? '6px' : '12px',
+                          border: customerUserIdError ? '1px solid #ff4d4f' : '1px solid #e8e8e8',
+                          boxShadow: customerUserIdError ? '0 2px 8px rgba(255, 77, 79, 0.2)' : '0 2px 8px rgba(0,0,0,0.04)',
+                          fontSize: isMobile ? '12px' : '16px'
+                        }}
+                        value={searchFilters.customerUserId || ''}
+                        onChange={(e) => {
+                          setSearchFilters({ ...searchFilters, customerUserId: e.target.value });
+                          // Clear error when user starts typing
+                          if (customerUserIdError) {
+                            setCustomerUserIdError('');
+                          }
+                        }}
+                        onBlur={async (e) => {
+                          const userId = e.target.value.trim();
+                          if (!userId) {
+                            setCustomerUserIdError('');
+                            return;
+                          }
+
+                          // Validate user ID exists
+                          setValidatingUserId(true);
+                          setCustomerUserIdError(''); // Clear any previous error
+                          
+                          try {
+                            const result = await userService.checkUserExists(userId);
+                            console.log('🔍 Validation result:', result);
+                            console.log('🔍 Result exists:', result.exists, 'Type:', typeof result.exists);
+                            
+                            // If result.exists is null, it means we couldn't verify (permission issue)
+                            // Don't show error in this case - let the user proceed
+                            if (result.exists === null || result.exists === undefined) {
+                              console.log('⚠️ Could not verify user ID due to permissions - allowing to proceed');
+                              setCustomerUserIdError('');
+                            } else if (result.exists === true) {
+                              console.log('✅ User ID is valid, clearing error');
+                              setCustomerUserIdError('');
+                              // Optionally auto-fill customer name if user data is available
+                              if (result.user && result.user.name && !searchFilters.customerName) {
+                                console.log('✅ Auto-filling customer name:', result.user.name);
+                                setSearchFilters({ 
+                                  ...searchFilters, 
+                                  customerUserId: userId,
+                                  customerName: result.user.name 
+                                });
+                              }
+                            } else if (result.exists === false) {
+                              console.log('❌ User ID not found, showing error');
+                              setCustomerUserIdError(translate('requestPanel.userIdNotMatched', 'User ID is not matched with users'));
+                            } else {
+                              console.log('⚠️ Unexpected result.exists value:', result.exists);
+                              setCustomerUserIdError('');
+                            }
+                          } catch (error) {
+                            console.error('Error validating user ID:', error);
+                            // Don't show error on network/API errors - let user proceed
+                            setCustomerUserIdError('');
+                          } finally {
+                            setValidatingUserId(false);
+                          }
+                        }}
+                        suffix={
+                          validatingUserId ? (
+                            <Spin size="small" />
+                          ) : (
+                            <UserOutlined style={{ color: customerUserIdError ? '#ff4d4f' : '#1890ff' }} />
+                          )
+                        }
+                        status={customerUserIdError ? 'error' : ''}
+                      />
+                      {customerUserIdError && (
+                        <div style={{ 
+                          color: '#ff4d4f', 
+                          fontSize: '12px', 
+                          marginTop: '4px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '4px'
+                        }}>
+                          <ExclamationCircleOutlined />
+                          {customerUserIdError}
+                        </div>
+                      )}
+                    </Col>
+                  </Row>
+                )}
+
                 <Row gutter={isMobile ? [8, 8] : [24, 24]}>
                       {/* Row 1 */}
                       <Col xs={24} sm={12} md={8}>
@@ -2329,19 +2504,19 @@ out skel qt;`;
                             type="primary" 
                             onClick={handleSearch}
                             style={{ 
-                              width: isMobile ? '100%' : '200px',
-                        height: isMobile ? '44px' : '52px',
+                              width: isMobile ? '100%' : (!isAuthenticated ? '280px' : '200px'),
+                        height: isMobile ? '48px' : (!isAuthenticated ? '60px' : '52px'),
                               background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
                               border: 'none',
                         borderRadius: isMobile ? '8px' : '12px',
-                        fontSize: isMobile ? '13px' : '16px',
+                        fontSize: isMobile ? '14px' : (!isAuthenticated ? '18px' : '16px'),
                               fontWeight: 600,
                               boxShadow: '0 8px 24px rgba(102, 126, 234, 0.3)',
                               transition: 'all 0.3s ease',
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
-                        padding: isMobile ? '0 16px' : '0 24px',
+                        padding: isMobile ? '0 16px' : (!isAuthenticated ? '0 32px' : '0 24px'),
                               lineHeight: '1.4',
                               whiteSpace: 'nowrap',
                               overflow: 'hidden',
@@ -2480,15 +2655,17 @@ out skel qt;`;
                       placeholder={translate('placeholders.cityWard', 'City / Ward')}
                     style={{ width: '100%' }}
                     allowClear
-                      value={featuredCity}
-                      onChange={(value) => setFeaturedCity(value)}
+                      value={featuredCity || undefined}
+                      onChange={(value) => setFeaturedCity(value || undefined)}
                     >
                       {(() => {
                         // Get cities from municipalities API - NO hardcoded fallback
                         if (municipalitiesLoading || !featuredPrefecture) {
                           return municipalitiesLoading ? (
-                            <Option disabled>{translate('common.loadingCities', 'Loading cities...')}</Option>
-                          ) : null;
+                            <Option key="loading" value="loading" disabled>{translate('common.loadingCities', 'Loading cities...')}</Option>
+                          ) : (
+                            <Option key="empty" value="empty" disabled style={{ display: 'none' }}> </Option>
+                          );
                         }
 
                         // Find the selected prefecture's romaji from prefectures API
@@ -2510,15 +2687,17 @@ out skel qt;`;
                         }
 
                         // Display municipalities for the selected prefecture
-                        return prefectureMunicipalities.map((muni) => {
-                          const cityKey = normalizeMunicipalityKey(muni.name_romaji);
-                          const displayName = i18n.language === 'ja' ? muni.name_kanji : muni.name_romaji;
-                          return (
-                            <Option key={muni.code} value={cityKey}>
-                              {displayName}
-                            </Option>
-                          );
-                        });
+                        return prefectureMunicipalities
+                          .filter(muni => muni.name_romaji && muni.code) // Filter out any null/undefined values
+                          .map((muni) => {
+                            const cityKey = normalizeMunicipalityKey(muni.name_romaji);
+                            const displayName = i18n.language === 'ja' ? muni.name_kanji : muni.name_romaji;
+                            return (
+                              <Option key={muni.code} value={cityKey || ''}>
+                                {displayName || ''}
+                              </Option>
+                            );
+                          });
                       })()}
                   </Select>
                 </Col>
@@ -4008,59 +4187,6 @@ out skel qt;`;
         </Form>
       </Modal>
 
-      {/* Login Modal for Property Requests */}
-      <Modal
-        title={
-          <div style={{ textAlign: 'center' }}>
-            <h2 style={{ margin: 0, color: '#1890ff', fontSize: '1.8rem' }}>Login Required</h2>
-            <p style={{ margin: '8px 0 0 0', color: '#666' }}>Please log in to submit a property request</p>
-          </div>
-        }
-        open={loginModalVisible}
-        onCancel={() => setLoginModalVisible(false)}
-        footer={null}
-        width={400}
-        centered
-      >
-        <div style={{ textAlign: 'center', padding: '20px 0' }}>
-          <LockOutlined style={{ fontSize: '48px', color: '#1890ff', marginBottom: '16px' }} />
-          <Paragraph style={{ fontSize: '16px', marginBottom: '24px' }}>
-            To submit a property request, you need to be logged in to your account. 
-            This helps us provide you with personalized service and track your requests.
-          </Paragraph>
-          
-          <Space size="large">
-            <Button 
-              type="primary" 
-              size="large"
-              onClick={() => {
-                setLoginModalVisible(false);
-                // You can add navigation to login page here
-                message.info('Please use the login button in the header to sign in');
-              }}
-              style={{
-                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                border: 'none',
-                borderRadius: '8px',
-                padding: '12px 24px'
-              }}
-            >
-              Go to Login
-            </Button>
-            <Button 
-              size="large"
-              onClick={() => setLoginModalVisible(false)}
-              style={{
-                borderColor: '#d9d9d9',
-                borderRadius: '8px',
-                padding: '12px 24px'
-              }}
-            >
-              Cancel
-            </Button>
-          </Space>
-        </div>
-      </Modal>
 
       {/* Floating Action Button */}
       <div style={{

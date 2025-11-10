@@ -418,6 +418,100 @@ class UserService {
       throw error;
     }
   }
+
+  // Check if user exists by ID (for agent validation)
+  async checkUserExists(userId: string) {
+    try {
+      const token = getAuthToken();
+      if (!token) {
+        console.log('❌ No auth token found');
+        return { exists: false, error: 'No authentication token' };
+      }
+
+      console.log('🔍 Checking if user exists:', userId);
+      
+      // Since there's no GET /users/:id endpoint, we'll use the admin endpoint
+      // Try admin endpoint first: /admin/users/:id or use getAllUsers and filter
+      // For now, let's use getAllUsers and filter by ID
+      const response = await fetch(`${API_BASE_URL}/users`, {
+        headers: {
+          ...this.getAuthHeaders(),
+          'Content-Type': 'application/json',
+        },
+      });
+
+      console.log('📡 User check response status:', response.status);
+
+      if (!response.ok) {
+        if (response.status === 401 || response.status === 403) {
+          console.log('⚠️ Unauthorized to check users - agent may not have admin access');
+          // Don't show error if it's a permission issue - let the user proceed
+          // Return a special flag to indicate we couldn't verify
+          return { exists: null, error: 'unauthorized' };
+        }
+        const errorText = await response.text();
+        console.log('❌ User check failed with status:', response.status, 'Response:', errorText);
+        return { exists: false };
+      }
+
+      const data = await response.json();
+      console.log('📦 User check response data:', data);
+      console.log('📦 Response data type:', typeof data, 'Is array:', Array.isArray(data));
+      
+      // Handle response format: { success: true, data: users[] } or { data: users[] }
+      let users = [];
+      if (data && data.success === true && Array.isArray(data.data)) {
+        users = data.data;
+        console.log('✅ Found users array in data.data, count:', users.length);
+      } else if (data && Array.isArray(data.data)) {
+        users = data.data;
+        console.log('✅ Found users array in data.data (no success field), count:', users.length);
+      } else if (Array.isArray(data)) {
+        users = data;
+        console.log('✅ Response is direct array, count:', users.length);
+      } else {
+        console.log('⚠️ Unexpected response format:', data);
+      }
+      
+      console.log('🔍 Searching for user ID:', userId);
+      console.log('🔍 Users list length:', users.length);
+      
+      // Find user by ID (check both _id and id fields, handle string/number comparisons)
+      const foundUser = users.find((user: any) => {
+        const userIdStr = String(userId).trim();
+        const user_id = user._id ? String(user._id).trim() : null;
+        const user_id2 = user.id ? String(user.id).trim() : null;
+        
+        const match1 = user_id && user_id === userIdStr;
+        const match2 = user_id2 && user_id2 === userIdStr;
+        
+        if (match1 || match2) {
+          console.log('✅ Found matching user:', { 
+            _id: user._id, 
+            id: user.id, 
+            name: user.name,
+            match1, 
+            match2 
+          });
+          return true;
+        }
+        return false;
+      });
+      
+      if (foundUser) {
+        console.log('✅ User exists:', foundUser._id || foundUser.id, 'Name:', foundUser.name);
+        return { exists: true, user: foundUser };
+      }
+      
+      console.log('❌ User not found in users list. Searched ID:', userId);
+      console.log('📋 Sample user IDs from list:', users.slice(0, 3).map((u: any) => u._id || u.id));
+      return { exists: false };
+    } catch (error: any) {
+      console.error('❌ Error checking user:', error);
+      console.error('❌ Error details:', error.message, error.stack);
+      return { exists: false };
+    }
+  }
 }
 
 export default new UserService(); 

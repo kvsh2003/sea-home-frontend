@@ -91,6 +91,7 @@ interface PropertyRequest {
   customerId?: string;
   customerName: string;
   customerEmail: string;
+  customerUserId?: string; // Customer User ID (for agent-submitted requests)
   seahomeEmail?: string; // SeaHome Net email address
   requestDate: string;
   status: 'pending' | 'in-progress' | 'completed' | 'cancelled' | 'assigned';
@@ -194,6 +195,14 @@ const ApartmentInquiryDashboard: React.FC = () => {
       
       console.log('📊 Combined property requests response:', allPropertyRequests);
       
+      // Debug: Check how many have customerUserId
+      const agentRequests = allPropertyRequests.filter((r: any) => r?.customerUserId && r.customerUserId.trim() !== '');
+      const regularRequests = allPropertyRequests.filter((r: any) => !r?.customerUserId || r.customerUserId.trim() === '');
+      console.log('🔍 Agent requests (with customerUserId):', agentRequests.length);
+      console.log('🔍 Regular requests (without customerUserId):', regularRequests.length);
+      console.log('🔍 Sample agent request:', agentRequests[0]);
+      console.log('🔍 Sample regular request:', regularRequests[0]);
+      
       if (allPropertyRequests.length > 0) {
         setPropertyRequests(allPropertyRequests);
         console.log('✅ Property requests loaded successfully:', allPropertyRequests.length, 'requests');
@@ -295,6 +304,8 @@ const ApartmentInquiryDashboard: React.FC = () => {
   const [allVisitRows, setAllVisitRows] = useState<Array<any>>([]);
   const [loadingAppointments, setLoadingAppointments] = useState(false);
   const [activeTab, setActiveTab] = useState('property-requests');
+  const [agentSearchTerm, setAgentSearchTerm] = useState('');
+  const [agentStatusFilter, setAgentStatusFilter] = useState<string>('all');
 
   const handleSendEmail = (request: PropertyRequest) => {
     setSelectedRequestForAction(request);
@@ -864,12 +875,45 @@ const ApartmentInquiryDashboard: React.FC = () => {
     onChange: handleVisitSelectChange,
   };
 
+  // Filter agent property requests (those with customerUserId) - MUST have customerUserId
+  const agentPropertyRequests = propertyRequests.filter(request => {
+    const hasCustomerUserId = request?.customerUserId && String(request.customerUserId).trim() !== '';
+    if (hasCustomerUserId) {
+      console.log('✅ Found agent request:', { 
+        id: request._id, 
+        customerUserId: request.customerUserId,
+        customerName: request.customerName 
+      });
+    }
+    return hasCustomerUserId;
+  });
+  
+  console.log('📊 Total property requests:', propertyRequests.length);
+  console.log('📊 Agent property requests:', agentPropertyRequests.length);
+  console.log('📊 Regular property requests:', propertyRequests.length - agentPropertyRequests.length);
+
+  // Filter regular property requests - EXCLUDE any requests with customerUserId
   const filteredRequests = propertyRequests.filter(request => {
-        const matchesSearch = (request?.customerName?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
+    // Exclude agent-submitted requests (those with customerUserId)
+    const isAgentRequest = request?.customerUserId && request.customerUserId.trim() !== '';
+    if (isAgentRequest) {
+      return false; // Don't show agent requests in regular property requests
+    }
+    
+    const matchesSearch = (request?.customerName?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
       (request?.customerEmail?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
       (request?.seahomeEmail && request.seahomeEmail.toLowerCase().includes(searchTerm.toLowerCase())) ||
       (request?.city?.toLowerCase() || '').includes(searchTerm.toLowerCase());
     const matchesStatus = statusFilter === 'all' || request?.status === statusFilter;
+    return matchesSearch && matchesStatus;
+  });
+  
+  const filteredAgentRequests = agentPropertyRequests.filter(request => {
+    const matchesSearch = (request?.customerName?.toLowerCase() || '').includes(agentSearchTerm.toLowerCase()) ||
+      (request?.customerEmail?.toLowerCase() || '').includes(agentSearchTerm.toLowerCase()) ||
+      (request?.customerUserId?.toLowerCase() || '').includes(agentSearchTerm.toLowerCase()) ||
+      (request?.city?.toLowerCase() || '').includes(agentSearchTerm.toLowerCase());
+    const matchesStatus = agentStatusFilter === 'all' || request?.status === agentStatusFilter;
     return matchesSearch && matchesStatus;
   });
 
@@ -1214,6 +1258,261 @@ const ApartmentInquiryDashboard: React.FC = () => {
                       showSizeChanger: true,
                       showQuickJumper: true,
                       showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} requests`,
+                    }}
+                  />
+                </div>
+              )
+            },
+            {
+              key: 'agent-property-requests',
+              label: (
+                <span>
+                  <UserOutlined />
+                  Agent Property Requests ({filteredAgentRequests.length}) {!isAuthenticated && <Tag color="orange">Login Required</Tag>}
+                </span>
+              ),
+              children: (
+                <div>
+                  {!isAuthenticated && (
+                    <Alert
+                      message="Authentication Required"
+                      description="Please log in as an admin user to view agent property requests."
+                      type="warning"
+                      showIcon
+                      style={{ marginBottom: 16 }}
+                    />
+                  )}
+                  <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
+                    <Col span={8}>
+                      <Input
+                        placeholder="Search agent requests..."
+                        prefix={<SearchOutlined />}
+                        value={agentSearchTerm}
+                        onChange={(e) => setAgentSearchTerm(e.target.value)}
+                      />
+                    </Col>
+                    <Col span={8}>
+                      <Select
+                        placeholder="Filter by status"
+                        value={agentStatusFilter}
+                        onChange={setAgentStatusFilter}
+                        style={{ width: '100%' }}
+                      >
+                        <Option value="all">All Status</Option>
+                        <Option value="pending">Pending</Option>
+                        <Option value="in-progress">In Progress</Option>
+                        <Option value="completed">Completed</Option>
+                        <Option value="cancelled">Cancelled</Option>
+                      </Select>
+                    </Col>
+                    <Col span={8}>
+                      <Space>
+                        <Button icon={<MailOutlined />}>Send Email</Button>
+                        <Button icon={<ExportOutlined />}>Export</Button>
+                      </Space>
+                    </Col>
+                  </Row>
+
+                  <Table
+                    dataSource={filteredAgentRequests}
+                    loading={loading}
+                    columns={[
+                      {
+                        title: 'Customer',
+                        key: 'customer',
+                        render: (_, record: PropertyRequest) => (
+                          <div>
+                            <div style={{ fontWeight: 'bold' }}>{record?.customerName || 'N/A'}</div>
+                            <div style={{ fontSize: '12px', color: '#666' }}>{record?.customerEmail || 'N/A'}</div>
+                            {record?.customerUserId && (
+                              <div style={{ fontSize: '12px', color: '#1890ff', fontWeight: '500' }}>
+                                <UserOutlined style={{ marginRight: '4px' }} />
+                                Customer ID: {record.customerUserId}
+                              </div>
+                            )}
+                            {record?.seahomeEmail && (
+                              <div style={{ fontSize: '12px', color: '#52c41a', fontWeight: '500' }}>
+                                <MailOutlined style={{ marginRight: '4px' }} />
+                                {record.seahomeEmail}
+                              </div>
+                            )}
+                          </div>
+                        )
+                      },
+                      {
+                        title: 'Contact',
+                        key: 'contact',
+                        render: (_, record: PropertyRequest) => (
+                          <div>
+                            {(record?.countryCode || record?.phoneNumber) && (
+                              <div style={{ marginBottom: '4px' }}>
+                                <PhoneOutlined style={{ marginRight: '4px', color: '#1890ff' }} />
+                                <span style={{ fontSize: '12px' }}>
+                                  {record.countryCode && record.phoneNumber 
+                                    ? `${record.countryCode} ${record.phoneNumber}`
+                                    : record.countryCode || record.phoneNumber
+                                  }
+                                </span>
+                              </div>
+                            )}
+                            {record?.whatsappAvailable !== undefined && (
+                              <div>
+                                {record.whatsappAvailable ? (
+                                  <Tag color="green" style={{ fontSize: '10px' }}>
+                                    <MessageOutlined style={{ marginRight: '2px' }} />
+                                    WhatsApp Available
+                                  </Tag>
+                                ) : (
+                                  <Tag color="default" style={{ fontSize: '10px' }}>
+                                    No WhatsApp
+                                  </Tag>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        )
+                      },
+                      {
+                        title: 'Requirements',
+                        key: 'requirements',
+                        render: (_, record: PropertyRequest) => (
+                          <div>
+                            <div><DollarOutlined /> Budget: ¥{record?.rentBudget ? (typeof record.rentBudget === 'string' ? record.rentBudget : record.rentBudget.toLocaleString()) : '0'}</div>
+                            <div><EnvironmentOutlined /> {record?.city || 'N/A'}</div>
+                            <div>Layout: {record?.layout || 'N/A'}</div>
+                            <div>Residents: {record?.residents || 'N/A'}</div>
+                            {record?.numberOfPersons && (
+                              <div>Persons: {record.numberOfPersons}</div>
+                            )}
+                            {record?.hasChildrenUnder10 && (
+                              <div>Children: {record.hasChildrenUnder10 === 'yes' ? 'Yes' : 'No'}</div>
+                            )}
+                            {record?.stationName && (
+                              <div>Station: {record.stationName}</div>
+                            )}
+                            {record?.source && (
+                              <Tag color="blue" style={{ fontSize: '12px' }}>{record.source}</Tag>
+                            )}
+                          </div>
+                        )
+                      },
+                      {
+                        title: 'Move-in Date',
+                        dataIndex: 'moveInDate',
+                        key: 'moveInDate',
+                        render: (date: string) => date ? new Date(date).toLocaleDateString() : 'N/A'
+                      },
+                      {
+                        title: 'Status',
+                        dataIndex: 'status',
+                        key: 'status',
+                        render: (status: string, record: PropertyRequest) => (
+                          <Space>
+                            <Tag color={
+                              status === 'pending' ? 'blue' : 
+                              status === 'in-progress' ? 'orange' : 
+                              status === 'assigned' ? 'purple' :
+                              status === 'completed' ? 'green' : 'red'
+                            }>
+                              {status ? status.replace('-', ' ').charAt(0).toUpperCase() + status.slice(1) : 'Pending'}
+                            </Tag>
+                            <Dropdown
+                              menu={{
+                                items: [
+                                  {
+                                    key: 'pending',
+                                    label: 'Pending',
+                                    onClick: () => handleUpdateStatus(record._id, 'pending'),
+                                    disabled: status === 'pending'
+                                  },
+                                  {
+                                    key: 'in-progress',
+                                    label: 'In Progress',
+                                    onClick: () => handleUpdateStatus(record._id, 'in-progress'),
+                                    disabled: status === 'in-progress'
+                                  },
+                                  {
+                                    key: 'assigned',
+                                    label: 'Assigned',
+                                    onClick: () => handleUpdateStatus(record._id, 'assigned'),
+                                    disabled: status === 'assigned'
+                                  },
+                                  {
+                                    key: 'completed',
+                                    label: 'Completed',
+                                    onClick: () => handleUpdateStatus(record._id, 'completed'),
+                                    disabled: status === 'completed'
+                                  },
+                                  {
+                                    key: 'cancelled',
+                                    label: 'Cancelled',
+                                    onClick: () => handleUpdateStatus(record._id, 'cancelled'),
+                                    disabled: status === 'cancelled',
+                                    danger: true
+                                  }
+                                ]
+                              }}
+                              trigger={['click']}
+                              placement="bottomLeft"
+                            >
+                              <Button 
+                                type="text" 
+                                size="small" 
+                                icon={<EditOutlined />}
+                                style={{ padding: '2px 4px' }}
+                              />
+                            </Dropdown>
+                          </Space>
+                        )
+                      },
+                      {
+                        title: 'Request Date',
+                        dataIndex: 'createdAt',
+                        key: 'createdAt',
+                        render: (date: string) => date ? new Date(date).toLocaleDateString() : 'N/A'
+                      },
+                      {
+                        title: 'Actions',
+                        key: 'actions',
+                        render: (_, record: PropertyRequest) => (
+                          <Space>
+                            <Button type="link" icon={<EyeOutlined />} onClick={() => handleViewRequest(record)}>
+                              View
+                            </Button>
+                            <Button type="link" icon={<MailOutlined />} onClick={() => handleSendEmail(record)}>
+                              Email
+                            </Button>
+                            <Button 
+                              type="primary" 
+                              size="small"
+                              loading={processingRequests.has(record._id)}
+                              onClick={() => handleStartProcessing(record)}
+                              icon={<MessageOutlined />}
+                            >
+                              Go to ChatSpot
+                            </Button>
+                            <Popconfirm
+                              title="Delete this request?"
+                              description="Are you sure you want to delete this request? This action cannot be undone."
+                              onConfirm={() => handleDeleteRequest(record)}
+                              okText="Yes"
+                              cancelText="No"
+                              okType="danger"
+                            >
+                              <Button type="link" danger icon={<DeleteOutlined />}>
+                                Delete
+                              </Button>
+                            </Popconfirm>
+                          </Space>
+                        )
+                      }
+                    ]}
+                    rowKey="_id"
+                    pagination={{
+                      pageSize: 10,
+                      showSizeChanger: true,
+                      showQuickJumper: true,
+                      showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} agent requests`,
                     }}
                   />
                 </div>
