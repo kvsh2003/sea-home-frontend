@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -179,12 +179,26 @@ import {
 } from '@ant-design/icons';
 import { useAgentAuth } from '../contexts/AgentAuthContext';
 import apartmentService from '../services/apartmentService';
-import propertyRequestService from '../services/propertyRequestService';
 import agentPropertyRequestService from '../services/agentPropertyRequestService';
 import agentService from '../services/agentService';
 import agentApartmentService from '../services/agentApartmentService';
-import axios from 'axios';
-import { API_BASE_URL } from '../config/api';
+import {
+  ResponsiveContainer,
+  LineChart,
+  Line,
+  CartesianGrid,
+  XAxis,
+  YAxis,
+  Tooltip as RechartsTooltip,
+  Legend,
+  AreaChart,
+  Area,
+  PieChart,
+  Pie,
+  Cell,
+  BarChart,
+  Bar
+} from 'recharts';
 
 const { Title, Text, Paragraph } = Typography;
 const { Header, Content, Sider } = Layout;
@@ -194,6 +208,33 @@ const { Search, TextArea } = Input;
 const { TabPane } = Tabs;
 const { Panel } = Collapse;
 const { Step } = Steps;
+
+const CHART_COLORS = ['#667eea', '#764ba2', '#ff6b6b', '#ffa94d', '#4dabf7', '#38d9a9', '#fab005', '#12b886'];
+const COMMUNICATION_STATUS_COLORS: Record<string, string> = {
+  sent: '#667eea',
+  delivered: '#38d9a9',
+  read: '#ffa94d',
+  failed: '#ff6b6b'
+};
+
+const formatStatusLabel = (status: string | undefined) => {
+  if (!status) return 'Unknown';
+  return status
+    .replace(/[-_]/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+};
+
+const getMonthBuckets = (count = 6) => {
+  const buckets: Array<{ key: string; label: string }> = [];
+  const now = new Date();
+  for (let i = count - 1; i >= 0; i--) {
+    const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const key = `${date.getFullYear()}-${date.getMonth()}`;
+    const label = date.toLocaleString('default', { month: 'short' });
+    buckets.push({ key, label });
+  }
+  return buckets;
+};
 
 interface Property {
   _id: string;
@@ -257,8 +298,16 @@ interface PropertyRequest {
   whatsappAvailable?: boolean;
   status: 'pending' | 'in-progress' | 'completed' | 'cancelled';
   assignedAgent: string;
+  assignedAgentEmail?: string;
+  assignedAgentName?: string;
+  agentEmail?: string;
+  agentId?: string;
+  createdByAgent?: string;
+  createdBy?: string;
+  createdByEmail?: string;
   createdAt: string;
   updatedAt: string;
+  requestType?: 'regular' | 'homepage'; // Track the source of the request
 }
 
 interface Communication {
@@ -316,6 +365,7 @@ const AgentDashboard: React.FC = () => {
   
   // Data states
   const [properties, setProperties] = useState<Property[]>([]);
+  const [propertySearchTerm, setPropertySearchTerm] = useState('');
   const [clients, setClients] = useState<Client[]>([]);
   const [propertyRequests, setPropertyRequests] = useState<PropertyRequest[]>([]);
   const [communications, setCommunications] = useState<Communication[]>([]);
@@ -344,10 +394,125 @@ const AgentDashboard: React.FC = () => {
   const [requestDetailVisible, setRequestDetailVisible] = useState(false);
   const [loadingPropertyRequests, setLoadingPropertyRequests] = useState(false);
   
+  const monthBuckets = useMemo(() => getMonthBuckets(6), []);
+
+  const filteredProperties = useMemo(() => {
+    if (!propertySearchTerm) return properties;
+    const term = propertySearchTerm.toLowerCase();
+    return properties.filter(property => {
+      const titleMatches = property.title?.toLowerCase().includes(term);
+      const locationMatches = property.location?.toLowerCase().includes(term);
+      const layoutMatches = property.layout?.toLowerCase().includes(term);
+      const statusMatches = property.status?.toLowerCase().includes(term);
+      return titleMatches || locationMatches || layoutMatches || statusMatches;
+    });
+  }, [properties, propertySearchTerm]);
+
+  const performanceTrendData = useMemo(() => {
+    const baseMap = monthBuckets.reduce<Record<string, { name: string; properties: number; requests: number; clients: number }>>((acc, bucket) => {
+      acc[bucket.key] = { name: bucket.label, properties: 0, requests: 0, clients: 0 };
+      return acc;
+    }, {});
+
+    const getKey = (dateString?: string) => {
+      if (!dateString) return null;
+      const date = new Date(dateString);
+      if (Number.isNaN(date.getTime())) return null;
+      return `${date.getFullYear()}-${date.getMonth()}`;
+    };
+
+    properties.forEach(property => {
+      const key = getKey(property.createdAt);
+      if (key && baseMap[key]) {
+        baseMap[key].properties += 1;
+      }
+    });
+
+    propertyRequests.forEach(request => {
+      const key = getKey(request.createdAt);
+      if (key && baseMap[key]) {
+        baseMap[key].requests += 1;
+      }
+    });
+
+    clients.forEach(client => {
+      const key = getKey(client.createdAt);
+      if (key && baseMap[key]) {
+        baseMap[key].clients += 1;
+      }
+    });
+
+    return monthBuckets.map(bucket => baseMap[bucket.key]);
+  }, [properties, propertyRequests, clients, monthBuckets]);
+
+  const clientDistributionData = useMemo(() => {
+    if (!clients.length) {
+      return [{ name: 'No Clients', value: 1 }];
+    }
+    const counts: Record<string, number> = {};
+    clients.forEach(client => {
+      const label = formatStatusLabel(client.status);
+      counts[label] = (counts[label] || 0) + 1;
+    });
+    return Object.entries(counts).map(([name, value]) => ({ name, value }));
+  }, [clients]);
+
+  const propertyPerformanceData = useMemo(() => {
+    if (!properties.length) {
+      return [{ status: 'No Properties', properties: 0 }];
+    }
+    const counts: Record<string, number> = {};
+    properties.forEach(property => {
+      const label = formatStatusLabel(property.status);
+      counts[label] = (counts[label] || 0) + 1;
+    });
+    return Object.entries(counts).map(([status, count]) => ({ status, properties: count }));
+  }, [properties]);
+
+  const communicationAnalyticsData = useMemo(() => {
+    const statusKeys = ['sent', 'delivered', 'read', 'failed'];
+    const baseMap = monthBuckets.reduce<Record<string, any>>((acc, bucket) => {
+      acc[bucket.key] = { name: bucket.label };
+      statusKeys.forEach(status => {
+        acc[bucket.key][status] = 0;
+      });
+      return acc;
+    }, {});
+
+    const getKey = (dateString?: string) => {
+      if (!dateString) return null;
+      const date = new Date(dateString);
+      if (Number.isNaN(date.getTime())) return null;
+      return `${date.getFullYear()}-${date.getMonth()}`;
+    };
+
+    communications.forEach(communication => {
+      const key = getKey(communication.createdAt);
+      if (key && baseMap[key]) {
+        const status = communication.status?.toLowerCase();
+        if (statusKeys.includes(status)) {
+          baseMap[key][status] += 1;
+        }
+      }
+    });
+
+    return monthBuckets.map(bucket => baseMap[bucket.key]);
+  }, [communications, monthBuckets]);
+
   // Form states
   const [clientForm] = Form.useForm();
   const [taskForm] = Form.useForm();
   const [communicationForm] = Form.useForm();
+  const assignedTaskUsers = Form.useWatch('assignedUsers', taskForm) || [];
+
+  const handleTaskAssigneesChange = (values: string[]) => {
+    if (values.length > 20) {
+      message.warning('You can assign up to 20 users per task');
+      taskForm.setFieldsValue({ assignedUsers: values.slice(0, 20) });
+      return;
+    }
+    taskForm.setFieldsValue({ assignedUsers: values });
+  };
 
   // Handle window resize for responsive design
   useEffect(() => {
@@ -382,83 +547,25 @@ const AgentDashboard: React.FC = () => {
       const clientsData = clientsResponse.success ? (clientsResponse.data || []) : [];
       setClients(clientsData);
 
-      // Load property requests and filter by agent's clients
-      // Fetch both regular property requests and homepage property requests
-      const [requestsResponse, homepageRequestsResponse] = await Promise.allSettled([
-        agentPropertyRequestService.getAllPropertyRequests(),
-        axios.get(`${API_BASE_URL}/homepage-property-requests`, {
-          headers: {
-            'Authorization': `Bearer ${localStorage.getItem('seahome_agent_token') || localStorage.getItem('seahome_token')}`,
-            'Content-Type': 'application/json',
-          }
-        }).then(res => ({ success: true, data: res.data.data || res.data })).catch(err => ({ success: false, error: err }))
-      ]);
-      
-      let allRequests: any[] = [];
-      
-      // Add regular property requests
-      if (requestsResponse.status === 'fulfilled' && requestsResponse.value.success) {
-        const regularRequests = requestsResponse.value.data || [];
-        allRequests = [...allRequests, ...regularRequests];
-        console.log('📋 Regular property requests:', regularRequests.length);
+      // Load property requests scoped to this agent
+      const agentPropertyRequestsResponse = await agentPropertyRequestService.getAllPropertyRequests();
+
+      if (agentPropertyRequestsResponse.success) {
+        const regularRequests = (agentPropertyRequestsResponse.data?.propertyRequests || []).map((req: PropertyRequest) => ({
+          ...req,
+          requestType: 'regular' as const
+        }));
+        const homepageRequests = (agentPropertyRequestsResponse.data?.homepagePropertyRequests || []).map((req: PropertyRequest) => ({
+          ...req,
+          requestType: 'homepage' as const
+        }));
+        const combinedRequests = [...regularRequests, ...homepageRequests];
+        console.log('📋 Agent scoped property requests:', combinedRequests.length);
+        setPropertyRequests(combinedRequests);
+      } else {
+        console.warn('⚠️ Unable to load agent property requests:', agentPropertyRequestsResponse.message);
+        setPropertyRequests([]);
       }
-      
-      // Add homepage property requests
-      if (homepageRequestsResponse.status === 'fulfilled') {
-        const homepageResponse = homepageRequestsResponse.value;
-        if (homepageResponse.success && 'data' in homepageResponse) {
-          const homepageRequests = homepageResponse.data || [];
-          allRequests = [...allRequests, ...homepageRequests];
-          console.log('🏠 Homepage property requests:', homepageRequests.length);
-        }
-      }
-      
-      console.log('📋 Total property requests:', allRequests.length);
-      console.log('👥 Agent clients:', clientsData.length, clientsData.map(c => ({ id: c._id, email: c.email })));
-      
-      // Get client emails and IDs for filtering
-      const clientEmails = clientsData.map(client => client.email?.toLowerCase()).filter(Boolean);
-      const clientIds = clientsData.map(client => client._id?.toString()).filter(Boolean);
-      
-      console.log('🔍 Client emails for filtering:', clientEmails);
-      console.log('🔍 Client IDs for filtering:', clientIds);
-      
-      // Filter property requests to only show those from agent's clients
-      const filteredRequests = allRequests.filter((request: any) => {
-        const requestEmail = request.customerEmail?.toLowerCase();
-        const requestCustomerId = request.customerId?.toString();
-        const requestCustomerUserId = request.customerUserId?.toString();
-        
-        const matchesEmail = requestEmail && clientEmails.includes(requestEmail);
-        const matchesCustomerId = requestCustomerId && clientIds.includes(requestCustomerId);
-        const matchesCustomerUserId = requestCustomerUserId && clientIds.includes(requestCustomerUserId);
-        
-        const isMatch = matchesEmail || matchesCustomerId || matchesCustomerUserId;
-        
-        if (isMatch) {
-          console.log('✅ Match found:', {
-            requestEmail,
-            requestCustomerId,
-            requestCustomerUserId,
-            customerName: request.customerName
-          });
-        }
-        
-        return isMatch;
-      });
-      
-      console.log(`🔍 Filtered ${allRequests.length} property requests to ${filteredRequests.length} from agent's ${clientsData.length} clients`);
-      
-      if (filteredRequests.length === 0 && allRequests.length > 0) {
-        console.log('⚠️ No matches found. Sample request:', allRequests[0]);
-        console.log('⚠️ Sample request fields:', {
-          customerEmail: allRequests[0]?.customerEmail,
-          customerId: allRequests[0]?.customerId,
-          customerUserId: allRequests[0]?.customerUserId
-        });
-      }
-      
-      setPropertyRequests(filteredRequests);
 
       // Load agent tasks (handle 404 gracefully)
       const tasksResponse = await agentService.getAgentTasks();
@@ -572,6 +679,25 @@ const AgentDashboard: React.FC = () => {
     
     // Navigate to ChatSpot
     navigate('/ChatSpot');
+  };
+
+  // Handle removing property request
+  const handleRemovePropertyRequest = async (request: PropertyRequest) => {
+    try {
+      setLoading(true);
+      const response = await agentPropertyRequestService.deletePropertyRequest(request._id);
+      if (response.success) {
+        message.success(response.message || 'Property request removed successfully');
+        loadDashboardData();
+      } else {
+        message.error(response.message || 'Failed to remove property request');
+      }
+    } catch (error: any) {
+      console.error('Error removing property request:', error);
+      message.error(error.response?.data?.message || error.message || 'Failed to remove property request');
+    } finally {
+      setLoading(false);
+    }
   };
 
   // Property columns
@@ -712,6 +838,23 @@ const AgentDashboard: React.FC = () => {
           ) : (
             <Tag color="orange">Assigned to Another Agent</Tag>
           )}
+          <Popconfirm
+            title="Remove Property Request"
+            description="Are you sure you want to remove this property request? This action cannot be undone."
+            onConfirm={() => handleRemovePropertyRequest(record)}
+            okText="Yes, Remove"
+            cancelText="Cancel"
+            okButtonProps={{ danger: true }}
+          >
+            <Button 
+              type="link" 
+              icon={<DeleteOutlined />} 
+              size="small"
+              danger
+            >
+              Remove
+            </Button>
+          </Popconfirm>
         </Space>
       )
     }
@@ -1163,9 +1306,17 @@ const AgentDashboard: React.FC = () => {
           </Space>
         }
       >
+        <Input
+          placeholder="Search properties by name, location, layout, or status"
+          prefix={<SearchOutlined style={{ color: '#999' }} />}
+          allowClear
+          value={propertySearchTerm}
+          onChange={(e) => setPropertySearchTerm(e.target.value)}
+          style={{ maxWidth: 360, marginBottom: 16 }}
+        />
         <Table
           columns={propertyColumns}
-          dataSource={properties}
+          dataSource={filteredProperties}
           rowKey="_id"
           loading={loading}
           pagination={{ pageSize: 10 }}
@@ -1303,30 +1454,89 @@ const AgentDashboard: React.FC = () => {
     <div>
       <Row gutter={[16, 16]}>
         <Col xs={24} lg={12}>
-          <Card title="Performance Trends">
-            <div style={{ height: 300, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Text type="secondary">Chart placeholder - Performance trends over time</Text>
+          <Card title="Performance Trends" extra={<Text type="secondary">Last 6 months</Text>}>
+            <div style={{ height: 300 }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={performanceTrendData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="name" />
+                  <YAxis allowDecimals={false} />
+                  <RechartsTooltip />
+                  <Legend />
+                  <Line type="monotone" dataKey="properties" stroke="#667eea" strokeWidth={2} activeDot={{ r: 6 }} name="Properties Added" />
+                  <Line type="monotone" dataKey="requests" stroke="#ff6b6b" strokeWidth={2} name="Requests Received" />
+                  <Line type="monotone" dataKey="clients" stroke="#38d9a9" strokeWidth={2} name="Clients Added" />
+                </LineChart>
+              </ResponsiveContainer>
             </div>
           </Card>
         </Col>
         <Col xs={24} lg={12}>
           <Card title="Client Distribution">
-            <div style={{ height: 300, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Text type="secondary">Chart placeholder - Client distribution by status</Text>
+            <div style={{ height: 300 }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={clientDistributionData}
+                    dataKey="value"
+                    nameKey="name"
+                    outerRadius={110}
+                    label={({ name, value }) => `${name}: ${value}`}
+                  >
+                    {clientDistributionData.map((entry, index) => (
+                      <Cell key={`client-distribution-${entry.name}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <RechartsTooltip />
+                  <Legend />
+                </PieChart>
+              </ResponsiveContainer>
             </div>
           </Card>
         </Col>
         <Col xs={24} lg={12}>
           <Card title="Property Performance">
-            <div style={{ height: 300, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Text type="secondary">Chart placeholder - Property performance metrics</Text>
+            <div style={{ height: 300 }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={propertyPerformanceData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="status" />
+                  <YAxis allowDecimals={false} />
+                  <RechartsTooltip />
+                  <Legend />
+                  <Bar dataKey="properties" name="Properties" fill="#764ba2">
+                    {propertyPerformanceData.map((entry, index) => (
+                      <Cell key={`property-status-${entry.status}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
             </div>
           </Card>
         </Col>
         <Col xs={24} lg={12}>
-          <Card title="Communication Analytics">
-            <div style={{ height: 300, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Text type="secondary">Chart placeholder - Communication effectiveness</Text>
+          <Card title="Communication Analytics" extra={<Text type="secondary">Monthly message status</Text>}>
+            <div style={{ height: 300 }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={communicationAnalyticsData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="name" />
+                  <YAxis allowDecimals={false} />
+                  <RechartsTooltip />
+                  <Legend />
+                  {Object.keys(COMMUNICATION_STATUS_COLORS).map((status) => (
+                    <Area
+                      key={status}
+                      type="monotone"
+                      dataKey={status}
+                      stackId="1"
+                      stroke={COMMUNICATION_STATUS_COLORS[status]}
+                      fill={COMMUNICATION_STATUS_COLORS[status]}
+                      name={formatStatusLabel(status)}
+                    />
+                  ))}
+                </AreaChart>
+              </ResponsiveContainer>
             </div>
           </Card>
         </Col>
@@ -1823,7 +2033,11 @@ const AgentDashboard: React.FC = () => {
         footer={null}
         width={600}
       >
-        <Form layout="vertical">
+        <Form 
+          layout="vertical" 
+          form={taskForm}
+          initialValues={{ assignedUsers: [] }}
+        >
           <Form.Item label="Task Title" required>
             <Input />
           </Form.Item>
@@ -1852,8 +2066,46 @@ const AgentDashboard: React.FC = () => {
               </Form.Item>
             </Col>
           </Row>
-          <Form.Item label="Due Date">
-            <DatePicker style={{ width: '100%' }} />
+          <Form.Item
+            label={(
+              <Space style={{ display: 'flex', justifyContent: 'space-between', width: '100%' }}>
+                <span>Assign Users</span>
+                <Text type="secondary">{assignedTaskUsers.length}/20 selected</Text>
+              </Space>
+            )}
+            name="assignedUsers"
+            rules={[
+              {
+                required: true,
+                message: 'Please select at least one user'
+              }
+            ]}
+            extra="Select up to 20 users to assign to this task"
+          >
+            <Select
+              mode="multiple"
+              placeholder="Search and select users"
+              showSearch
+              optionFilterProp="children"
+              maxTagCount="responsive"
+              value={assignedTaskUsers}
+              onChange={handleTaskAssigneesChange}
+              filterOption={(input, option) => (option?.children as unknown as string)?.toLowerCase().includes(input.toLowerCase())}
+            >
+              {clients.map(client => (
+                <Option key={client._id} value={client._id}>
+                  {client.name} ({client.email})
+                </Option>
+              ))}
+            </Select>
+          </Form.Item>
+          <Form.Item label="Due Date & Time">
+            <DatePicker
+              style={{ width: '100%' }}
+              showTime={{ format: 'HH:mm' }}
+              format="YYYY-MM-DD HH:mm"
+              placeholder="Select date and time"
+            />
           </Form.Item>
           <Button type="primary">Add Task</Button>
         </Form>

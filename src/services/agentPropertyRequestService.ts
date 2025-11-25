@@ -12,35 +12,24 @@ class AgentPropertyRequestService {
     };
   }
 
-  // Get all property requests (for agents)
+  // Get all property requests relevant to the authenticated agent
   async getAllPropertyRequests() {
     try {
-      console.log('📡 Agent fetching property requests from:', `${API_BASE_URL}/property-requests`);
+      const url = `${API_BASE_URL}/agent/property-requests`;
+      console.log('📡 Agent fetching scoped property requests from:', url);
       const headers = this.getAuthHeaders();
-      console.log('📡 Agent request headers:', headers);
-      
-      const response = await axios.get(`${API_BASE_URL}/property-requests`, {
-        headers,
-      });
-      
-      console.log('✅ Agent property requests response:', response.data);
+      const response = await axios.get(url, { headers });
+      console.log('✅ Agent scoped property requests response:', response.data);
       return response.data;
     } catch (error: any) {
-      console.error('❌ Agent error fetching property requests:', error);
-      console.error('❌ Agent error response:', error.response?.data);
-      console.error('❌ Agent error status:', error.response?.status);
-      
-      // Check if it's an authentication error
+      console.error('❌ Agent error fetching scoped property requests:', error);
       if (error.response?.status === 401) {
-        console.log('❌ Agent authentication failed, returning error without clearing tokens');
         return {
           success: false,
           message: 'Your session has expired. Please log in again.',
           requiresReauth: true
         };
       }
-      
-      // Return a structured error response
       return {
         success: false,
         message: error.response?.data?.message || error.message || 'Failed to fetch property requests',
@@ -112,6 +101,19 @@ class AgentPropertyRequestService {
       return response.data;
     } catch (error) {
       console.error('Error assigning agent to property request:', error);
+      throw error;
+    }
+  }
+
+  // Delete property request from agent dashboard (supports regular + homepage)
+  async deletePropertyRequest(requestId: string) {
+    try {
+      const response = await axios.delete(`${API_BASE_URL}/agent/property-requests/${requestId}`, {
+        headers: this.getAuthHeaders()
+      });
+      return response.data;
+    } catch (error) {
+      console.error('Error deleting property request for agent:', error);
       throw error;
     }
   }
