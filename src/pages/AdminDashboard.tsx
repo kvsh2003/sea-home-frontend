@@ -68,6 +68,7 @@ import propertyRequestService from '../services/propertyRequestService';
 
 const { Title, Text } = Typography;
 const { Header, Content, Sider } = Layout;
+const AGENT_TASKS_STORAGE_KEY = 'seahome_agent_tasks';
 
 // Interface definitions moved outside the component
 interface DashboardMetric {
@@ -141,6 +142,7 @@ const AdminDashboard: React.FC = () => {
   const [furnitureLoading, setFurnitureLoading] = useState(false);
   const [visitRequests, setVisitRequests] = useState<VisitRequest[]>([]);
   const [visitRequestsLoading, setVisitRequestsLoading] = useState(false);
+  const [agentTasks, setAgentTasks] = useState<any[]>([]);
 
   // Real overview data state
   const [totalApartments, setTotalApartments] = useState(0);
@@ -334,6 +336,29 @@ const AdminDashboard: React.FC = () => {
     };
   }, []);
 
+  useEffect(() => {
+    const syncAgentTasks = () => {
+      setAgentTasks(loadAgentTasksFromStorage());
+    };
+
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === AGENT_TASKS_STORAGE_KEY) {
+        syncAgentTasks();
+      }
+    };
+
+    const handleCustomUpdate = () => syncAgentTasks();
+
+    syncAgentTasks();
+    window.addEventListener('storage', handleStorage);
+    window.addEventListener('agentTasksUpdated' as any, handleCustomUpdate as EventListener);
+
+    return () => {
+      window.removeEventListener('storage', handleStorage);
+      window.removeEventListener('agentTasksUpdated' as any, handleCustomUpdate as EventListener);
+    };
+  }, []);
+
   const getActivityIcon = (type: string) => {
     switch (type) {
       case 'apartment':
@@ -419,6 +444,39 @@ const AdminDashboard: React.FC = () => {
     setProperties(properties.map(p => 
       p._id === propertyId ? { ...p, status: newStatus } : p
     ));
+  };
+
+  const loadAgentTasksFromStorage = () => {
+    try {
+      const stored = localStorage.getItem(AGENT_TASKS_STORAGE_KEY);
+      if (!stored) return [];
+      const parsed = JSON.parse(stored);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (error) {
+      console.error('Failed to load agent tasks from storage:', error);
+      return [];
+    }
+  };
+
+  const getTaskPriorityColor = (priority?: string) => {
+    switch (priority) {
+      case 'urgent':
+        return 'red';
+      case 'high':
+        return 'orange';
+      case 'medium':
+        return 'blue';
+      case 'low':
+        return 'green';
+      default:
+        return 'default';
+    }
+  };
+
+  const formatTaskDueDate = (date?: string) => {
+    if (!date) return 'No due date';
+    const parsed = new Date(date);
+    return Number.isNaN(parsed.getTime()) ? 'No due date' : parsed.toLocaleString();
   };
 
 
@@ -1105,6 +1163,50 @@ const AdminDashboard: React.FC = () => {
                         </Col>
                       ))}
                     </Row>
+
+                    <Card
+                      title="Agent Tasks"
+                      extra={
+                        <Button size="small" onClick={() => setAgentTasks(loadAgentTasksFromStorage())}>
+                          Refresh
+                        </Button>
+                      }
+                      style={{ marginBottom: 32 }}
+                    >
+                      {agentTasks.length ? (
+                        <List
+                          itemLayout="horizontal"
+                          dataSource={agentTasks}
+                          renderItem={(task: any) => (
+                            <List.Item key={task._id || `${task.title}-${task.clientId}`}>
+                              <List.Item.Meta
+                                title={
+                                  <Space direction="vertical" size={0}>
+                                    <Text strong>{task.title}</Text>
+                                    <Text type="secondary">{task.clientName || 'Client'}</Text>
+                                  </Space>
+                                }
+                                description={
+                                  <Text type="secondary">
+                                    Due {formatTaskDueDate(task.dueDate)}
+                                  </Text>
+                                }
+                              />
+                              <Space>
+                                <Tag color={getTaskPriorityColor(task.priority)}>
+                                  {(task.priority || 'medium').replace('-', ' ').charAt(0).toUpperCase() + (task.priority || 'medium').slice(1)}
+                                </Tag>
+                                <Tag>
+                                  {(task.status || 'pending').replace('-', ' ').charAt(0).toUpperCase() + (task.status || 'pending').slice(1)}
+                                </Tag>
+                              </Space>
+                            </List.Item>
+                          )}
+                        />
+                      ) : (
+                        <Text type="secondary">No tasks submitted by agents yet.</Text>
+                      )}
+                    </Card>
 
                     <Row gutter={[24, 24]}>
                       {/* Recent Activity */}

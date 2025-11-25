@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import dayjs, { Dayjs } from 'dayjs';
 import {
   Layout,
   Row,
@@ -352,6 +353,8 @@ interface AgentStats {
   conversionRate: number;
 }
 
+const AGENT_TASKS_STORAGE_KEY = 'seahome_agent_tasks';
+
 const AgentDashboard: React.FC = () => {
   const navigate = useNavigate();
   const { agent } = useAgentAuth();
@@ -393,6 +396,7 @@ const AgentDashboard: React.FC = () => {
   const [selectedRequest, setSelectedRequest] = useState<PropertyRequest | null>(null);
   const [requestDetailVisible, setRequestDetailVisible] = useState(false);
   const [loadingPropertyRequests, setLoadingPropertyRequests] = useState(false);
+  const [taskSubmitting, setTaskSubmitting] = useState(false);
   
   const monthBuckets = useMemo(() => getMonthBuckets(6), []);
 
@@ -514,6 +518,27 @@ const AgentDashboard: React.FC = () => {
     taskForm.setFieldsValue({ assignedUsers: values });
   };
 
+  const loadStoredTasks = (): Task[] => {
+    try {
+      const stored = localStorage.getItem(AGENT_TASKS_STORAGE_KEY);
+      if (!stored) return [];
+      const parsed = JSON.parse(stored);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (error) {
+      console.error('Unable to parse stored agent tasks:', error);
+      return [];
+    }
+  };
+
+  const persistTasks = (nextTasks: Task[]) => {
+    try {
+      localStorage.setItem(AGENT_TASKS_STORAGE_KEY, JSON.stringify(nextTasks));
+      window.dispatchEvent(new Event('agentTasksUpdated'));
+    } catch (error) {
+      console.error('Unable to persist agent tasks:', error);
+    }
+  };
+
   // Handle window resize for responsive design
   useEffect(() => {
     const checkIsMobile = () => {
@@ -568,13 +593,18 @@ const AgentDashboard: React.FC = () => {
       }
 
       // Load agent tasks (handle 404 gracefully)
-      const tasksResponse = await agentService.getAgentTasks();
-      if (tasksResponse.success && tasksResponse.data) {
-        setTasks(tasksResponse.data || []);
-      } else {
-        // Set empty array if endpoint doesn't exist
-        console.log('Agent tasks endpoint not available');
-        setTasks([]);
+      const storedTasks = loadStoredTasks();
+      try {
+        const tasksResponse = await agentService.getAgentTasks();
+        if (tasksResponse.success && tasksResponse.data?.length) {
+          setTasks(tasksResponse.data || []);
+        } else {
+          console.log('Agent tasks endpoint not available, using local tasks');
+          setTasks(storedTasks);
+        }
+      } catch (error) {
+        console.warn('Unable to fetch agent tasks from API, using local fallback');
+        setTasks(storedTasks);
       }
 
       // Load agent communications (handle 404 gracefully)
@@ -697,6 +727,67 @@ const AgentDashboard: React.FC = () => {
       message.error(error.response?.data?.message || error.message || 'Failed to remove property request');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleAddTask = async (values: {
+    title: string;
+    description?: string;
+    type?: Task['type'];
+    priority?: Task['priority'];
+    assignedUsers: string[];
+    dueDate?: Dayjs;
+  }) => {
+    if (!values.assignedUsers?.length) {
+      message.warning('Please select at least one user to assign this task');
+      return;
+    }
+
+    try {
+      setTaskSubmitting(true);
+      const dueDateISO = values.dueDate ? values.dueDate.toISOString() : new Date().toISOString();
+
+      const createdTasks: Task[] = values.assignedUsers.map((userId) => {
+        const client = clients.find((c) => c._id === userId);
+        const generatedId =
+          typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+            ? crypto.randomUUID()
+            : `task_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
+        return {
+          _id: generatedId,
+          title: values.title,
+          description: values.description || '',
+          type: (values.type as Task['type']) || 'other',
+          priority: (values.priority as Task['priority']) || 'medium',
+          status: 'pending',
+          dueDate: dueDateISO,
+          clientId: client?._id || userId,
+          clientName: client?.name || 'Client',
+          propertyId: undefined,
+          propertyTitle: undefined,
+          assignedTo: userId,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        };
+      });
+
+      const updatedTasks = [...createdTasks, ...loadStoredTasks()];
+      persistTasks(updatedTasks);
+      setTasks(updatedTasks);
+
+      Modal.success({
+        title: 'Task Added',
+        content: 'The new task has been saved and forwarded to the admin dashboard.',
+      });
+
+      taskForm.resetFields();
+      setTaskModalVisible(false);
+    } catch (error) {
+      console.error('Error adding task:', error);
+      message.error('Failed to add task. Please try again.');
+    } finally {
+      setTaskSubmitting(false);
     }
   };
 
@@ -2029,35 +2120,44 @@ const AgentDashboard: React.FC = () => {
       <Modal
         title="Add New Task"
         open={taskModalVisible}
-        onCancel={() => setTaskModalVisible(false)}
+        onCancel={() => {
+          setTaskModalVisible(false);
+          taskForm.resetFields();
+        }}
         footer={null}
         width={600}
       >
         <Form 
           layout="vertical" 
           form={taskForm}
-          initialValues={{ assignedUsers: [] }}
+          initialValues={{ assignedUsers: [], type: 'follow-up', priority: 'medium' }}
+          onFinish={handleAddTask}
         >
-          <Form.Item label="Task Title" required>
-            <Input />
+          <Form.Item 
+            label="Task Title" 
+            name="title"
+            rules={[{ required: true, message: 'Please enter a task title' }]}
+          >
+            <Input placeholder="Enter task title" />
           </Form.Item>
-          <Form.Item label="Description">
-            <TextArea rows={3} />
+          <Form.Item label="Description" name="description">
+            <TextArea rows={3} placeholder="Add more context (optional)" />
           </Form.Item>
           <Row gutter={16}>
             <Col span={12}>
-              <Form.Item label="Type">
-                <Select>
+              <Form.Item label="Type" name="type">
+                <Select placeholder="Select type">
                   <Option value="follow-up">Follow-up</Option>
                   <Option value="meeting">Meeting</Option>
                   <Option value="property-viewing">Property Viewing</Option>
                   <Option value="documentation">Documentation</Option>
+                  <Option value="other">Other</Option>
                 </Select>
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item label="Priority">
-                <Select>
+              <Form.Item label="Priority" name="priority">
+                <Select placeholder="Select priority">
                   <Option value="low">Low</Option>
                   <Option value="medium">Medium</Option>
                   <Option value="high">High</Option>
@@ -2099,7 +2199,11 @@ const AgentDashboard: React.FC = () => {
               ))}
             </Select>
           </Form.Item>
-          <Form.Item label="Due Date & Time">
+          <Form.Item 
+            label="Due Date & Time"
+            name="dueDate"
+            rules={[{ required: true, message: 'Please select a due date and time' }]}
+          >
             <DatePicker
               style={{ width: '100%' }}
               showTime={{ format: 'HH:mm' }}
@@ -2107,7 +2211,9 @@ const AgentDashboard: React.FC = () => {
               placeholder="Select date and time"
             />
           </Form.Item>
-          <Button type="primary">Add Task</Button>
+          <Button type="primary" htmlType="submit" loading={taskSubmitting}>
+            Add Task
+          </Button>
         </Form>
       </Modal>
 
