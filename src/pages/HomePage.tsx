@@ -766,7 +766,7 @@ out skel qt;`;
   const agentsData = [
     {
       id: 1,
-      profileId: 4,
+      profileId: 2,
       name: translate('agents.kurosawaShiiho.name', 'Kurosawa Shiiho'),
       title: translate('agents.kurosawaShiiho.title', 'Senior Real Estate Agent'),
       company: translate('agents.kurosawaShiiho.company', 'SeaHome Realty'),
@@ -800,7 +800,7 @@ out skel qt;`;
     },
     {
       id: 3,
-      profileId: 2,
+      profileId: 4,
       name: translate('agents.kimuraYasushi.name', 'Kimura Yasushi'),
       title: translate('agents.kimuraYasushi.title', 'Investment Property Expert'),
       company: translate('agents.kimuraYasushi.company', 'SeaHome Realty'),
@@ -3493,6 +3493,7 @@ out skel qt;`;
                   <Col xs={24} sm={12} lg={6} key={agent.id} style={{ display: 'flex' }}>
                     <Card
                       hoverable
+                      onClick={() => navigate(`/agent/${agent.profileId}`)}
                       style={{ 
                         textAlign: 'center',
                         borderRadius: '12px',
@@ -3501,7 +3502,8 @@ out skel qt;`;
                         transition: 'all 0.3s ease',
                         height: '100%',
                         display: 'flex',
-                        flexDirection: 'column'
+                        flexDirection: 'column',
+                        cursor: 'pointer'
                       }}
                       styles={{
                         body: {

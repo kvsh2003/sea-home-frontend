@@ -100,23 +100,153 @@ interface Agent {
   };
 }
 
-// Kurosawa Shiiho Profile Data
-const kurosawaShiihoData: Agent = {
-  id: 4,
-  name: 'Kurosawa Shiiho',
+// Sahan Abeysinghe Profile Data
+const sahanAbeysingheData: Agent = {
+  id: 1,
+  name: 'Sahan Abeysinghe',
   position: 'Senior Real Estate Agent',
-  image: '/shiiho-kurosawa.jpg',
+  image: '/sahan-abeysinghe.png',
   rating: 4.9,
-  experience: '6 Years',
+  experience: '8+ years',
   specializations: [
-    'Luxury Properties',
-    'International Clients',
+    'Luxury Apartments',
+    'International Relocation',
+    'Investment Properties',
+    'Corporate Housing',
     'Student Housing',
     'Budget Options',
     'Traditional Properties',
-    'Investment Properties',
-    'Corporate Housing',
     'Relocation Services'
+  ],
+  phone: '+81-90-1234-5678',
+  email: 'sahan@seahomenet.com',
+  location: 'Tokyo, Japan',
+  isTopAgent: true,
+  isRegional: true,
+  region: 'Kanto',
+  achievements: [
+    'Top Performer 2023',
+    'Client Satisfaction Award 2020-2023',
+    '800+ Properties Sold',
+    'International Expert Certification',
+    'Luxury Property Specialist',
+    'Multilingual Service Excellence',
+    'Best Agent Kanto Region 2022-2023',
+    'Corporate Partner Recognition'
+  ],
+  bio: `Sahan Abeysinghe is a highly accomplished Senior Real Estate Agent with over 8 years of experience in the Japanese real estate market. Specializing in luxury apartments, international relocation, and investment properties, Sahan has built an exceptional reputation for delivering personalized, multilingual real estate solutions.
+
+With a deep understanding of both traditional Japanese properties and modern luxury developments, Sahan excels at matching clients with their perfect homes. His expertise spans from budget-friendly student housing to high-end luxury apartments, making him the ideal agent for clients at any stage of their property journey.
+
+Sahan's commitment to excellence is reflected in his outstanding track record: over 800 properties sold, a 99% client satisfaction rate, and numerous industry awards. He is particularly known for his ability to bridge cultural gaps, helping international clients navigate the Japanese real estate market with ease and confidence.
+
+Fluent in Japanese, English, and Sinhala, Sahan provides seamless communication for clients from around the world. His attention to detail, market knowledge, and genuine care for his clients' needs make him one of the most trusted real estate professionals in the Kanto region.`,
+  languages: ['Japanese (Fluent)', 'English (Native)', 'Sinhala (Native)'],
+  certifications: [
+    'Licensed Real Estate Agent (Japan)',
+    'International Property Specialist',
+    'Luxury Home Marketing Specialist',
+    'Certified Relocation Professional',
+    'Investment Property Advisor',
+    'Corporate Housing Specialist'
+  ],
+  stats: {
+    propertiesSold: 800,
+    happyClients: 1500,
+    yearsExperience: 8,
+    successRate: 99
+  },
+  recentProperties: [
+    {
+      id: '1',
+      title: 'Luxury Apartment in Shibuya',
+      location: 'Tokyo, Shibuya District',
+      price: '¥25,000,000',
+      image: 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800'
+    },
+    {
+      id: '2',
+      title: 'Modern Penthouse in Roppongi',
+      location: 'Tokyo, Roppongi',
+      price: '¥45,000,000',
+      image: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=800'
+    },
+    {
+      id: '3',
+      title: 'Investment Property in Shinjuku',
+      location: 'Tokyo, Shinjuku',
+      price: '¥18,500,000',
+      image: 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800'
+    },
+    {
+      id: '4',
+      title: 'Corporate Housing Complex',
+      location: 'Tokyo, Minato',
+      price: '¥32,000,000',
+      image: 'https://images.unsplash.com/photo-1556912172-45b7abe8b7e1?w=800'
+    }
+  ],
+  testimonials: [
+    {
+      id: '1',
+      clientName: 'James Wilson',
+      rating: 5,
+      comment: 'Sahan made our relocation to Tokyo absolutely seamless! His attention to detail and multilingual support was incredible. He found us the perfect luxury apartment that exceeded all our expectations.',
+      date: '2024-02-15',
+      avatar: 'https://i.pravatar.cc/150?img=12'
+    },
+    {
+      id: '2',
+      clientName: 'Maria Rodriguez',
+      rating: 5,
+      comment: 'As an international investor, I needed someone who understood both the local market and my needs. Sahan\'s expertise in investment properties is unmatched. Highly recommended!',
+      date: '2024-01-20',
+      avatar: 'https://i.pravatar.cc/150?img=47'
+    },
+    {
+      id: '3',
+      clientName: 'Robert Chen',
+      rating: 5,
+      comment: 'Sahan helped me find my dream luxury apartment in Shibuya. His knowledge of the Tokyo market and his patience throughout the process was remarkable.',
+      date: '2023-12-10',
+      avatar: 'https://i.pravatar.cc/150?img=33'
+    },
+    {
+      id: '4',
+      clientName: 'Emily Johnson',
+      rating: 5,
+      comment: 'Best real estate agent I\'ve ever worked with! Sahan\'s professionalism, market knowledge, and genuine care for his clients is outstanding. He made buying property in Tokyo easy.',
+      date: '2023-11-05',
+      avatar: 'https://i.pravatar.cc/150?img=45'
+    },
+    {
+      id: '5',
+      clientName: 'David Kim',
+      rating: 5,
+      comment: 'Sahan found the perfect corporate housing for our team. His understanding of corporate needs and budget constraints was impressive. Thank you for making the process so smooth!',
+      date: '2023-10-18',
+      avatar: 'https://i.pravatar.cc/150?img=20'
+    }
+  ]
+};
+
+// Shiiho Kurosawa Profile Data (Agent ID 2)
+const shiihoKurosawaData: Agent = {
+  id: 2,
+  name: 'Shiiho Kurosawa',
+  position: 'Real Estate Specialist',
+  image: '/shiiho-kurosawa.jpg',
+  rating: 4.8,
+  experience: '6+ years',
+  specializations: [
+    'Student Housing',
+    'Budget Options',
+    'Traditional Properties',
+    'First-time Buyers',
+    'Family Homes',
+    'Rental Properties',
+    'Affordable Housing',
+    'Local Market Expertise'
   ],
   phone: '+81-90-2345-6789',
   email: 'shiiho@seahomenet.com',
@@ -125,62 +255,191 @@ const kurosawaShiihoData: Agent = {
   isRegional: true,
   region: 'Kansai',
   achievements: [
-    'Top Performer 2023',
-    'Rising Star Award 2022',
-    'Best Customer Service 2021-2023',
-    '500+ Properties Sold',
-    'Client Satisfaction Award 2020-2023',
-    'International Expert Certification',
-    'Luxury Property Specialist',
-    'Multilingual Service Excellence'
+    'Rising Star 2023',
+    'Best Customer Service 2022-2023',
+    '400+ Properties Sold',
+    'Student Housing Specialist',
+    'Budget-Friendly Options Expert',
+    'Client Satisfaction Award 2021-2023',
+    'Community Recognition Award',
+    'First-time Buyer Support Excellence'
   ],
-  bio: `Kurosawa Shiiho is a highly accomplished Senior Real Estate Agent with over 6 years of experience in the Japanese real estate market. Specializing in luxury properties and international client services, Shiiho has built an exceptional reputation for delivering personalized, multilingual real estate solutions.
+  bio: `Shiiho Kurosawa is a dedicated Real Estate Specialist with over 6 years of experience, specializing in student housing, budget options, and traditional properties. Known for her exceptional customer service and deep understanding of the local Osaka market, Shiiho has helped hundreds of clients find their perfect homes within their budget.
 
-With a deep understanding of both traditional Japanese properties and modern luxury developments, Shiiho excels at matching clients with their perfect homes. Her expertise spans from budget-friendly student housing to high-end luxury apartments, making her the ideal agent for clients at any stage of their property journey.
+Shiiho's expertise lies in finding affordable yet quality properties, making her the go-to agent for students, young professionals, and families looking for budget-friendly options. Her knowledge of traditional Japanese properties combined with modern market insights allows her to provide unique solutions that match both cultural preferences and practical needs.
 
-Shiiho's commitment to excellence is reflected in her outstanding track record: over 500 properties sold, a 98% client satisfaction rate, and numerous industry awards. She is particularly known for her ability to bridge cultural gaps, helping international clients navigate the Japanese real estate market with ease and confidence.
+With a focus on building long-term relationships, Shiiho takes pride in guiding first-time buyers through the entire process, ensuring they feel confident and informed every step of the way. Her commitment to excellence is reflected in her 4.8-star rating and numerous client testimonials praising her patience, professionalism, and genuine care.
 
-Fluent in Japanese, English, and Mandarin, Shiiho provides seamless communication for clients from around the world. Her attention to detail, market knowledge, and genuine care for her clients' needs make her one of the most trusted real estate professionals in the Kansai region.`,
-  languages: ['Japanese (Native)', 'English (Fluent)', 'Mandarin (Conversational)'],
+Fluent in Japanese and English, Shiiho provides personalized service that bridges the gap between traditional Japanese real estate practices and modern client expectations. Her attention to detail and local market knowledge make her one of the most trusted real estate professionals in the Kansai region.`,
+  languages: ['Japanese (Native)', 'English (Fluent)'],
   certifications: [
     'Licensed Real Estate Agent (Japan)',
-    'International Property Specialist',
-    'Luxury Home Marketing Specialist',
-    'Certified Relocation Professional',
-    'Investment Property Advisor'
+    'Student Housing Specialist',
+    'First-time Buyer Advisor',
+    'Budget Property Consultant',
+    'Traditional Property Expert'
   ],
   stats: {
-    propertiesSold: 500,
-    happyClients: 1000,
+    propertiesSold: 400,
+    happyClients: 800,
     yearsExperience: 6,
-    successRate: 98
+    successRate: 96
   },
   recentProperties: [
     {
       id: '1',
-      title: 'Luxury Apartment in Namba',
+      title: 'Student Apartment in Namba',
       location: 'Osaka, Namba District',
-      price: '¥15,000,000',
+      price: '¥6,500,000',
       image: 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800'
     },
     {
       id: '2',
-      title: 'Traditional House in Kyoto',
-      location: 'Kyoto, Gion District',
-      price: '¥25,000,000',
+      title: 'Traditional House in Tennoji',
+      location: 'Osaka, Tennoji',
+      price: '¥12,000,000',
       image: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=800'
     },
     {
       id: '3',
-      title: 'Modern Studio in Umeda',
+      title: 'Budget Studio in Umeda',
       location: 'Osaka, Umeda',
-      price: '¥8,500,000',
+      price: '¥4,800,000',
       image: 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800'
     },
     {
       id: '4',
-      title: 'Student Apartment Complex',
-      location: 'Osaka, Tennoji',
+      title: 'Family Home in Sakai',
+      location: 'Osaka, Sakai',
+      price: '¥18,000,000',
+      image: 'https://images.unsplash.com/photo-1556912172-45b7abe8b7e1?w=800'
+    }
+  ],
+  testimonials: [
+    {
+      id: '1',
+      clientName: 'Tomoko Suzuki',
+      rating: 5,
+      comment: 'Shiiho helped me find the perfect student apartment within my budget! Her knowledge of the Namba area and her patience throughout the process was incredible. Highly recommend for students!',
+      date: '2024-01-20',
+      avatar: 'https://i.pravatar.cc/150?img=1'
+    },
+    {
+      id: '2',
+      clientName: 'Alex Thompson',
+      rating: 5,
+      comment: 'As a first-time buyer, I was nervous about the process. Shiiho made everything so easy and explained every step clearly. She found me a beautiful traditional house that was perfect for my family.',
+      date: '2023-12-15',
+      avatar: 'https://i.pravatar.cc/150?img=5'
+    },
+    {
+      id: '3',
+      clientName: 'Yuki Tanaka',
+      rating: 5,
+      comment: 'Shiiho\'s expertise in budget-friendly properties is unmatched! She found us an amazing apartment in Umeda that we never thought we could afford. Her customer service is outstanding!',
+      date: '2023-11-08',
+      avatar: 'https://i.pravatar.cc/150?img=9'
+    },
+    {
+      id: '4',
+      clientName: 'Michael Brown',
+      rating: 5,
+      comment: 'Best real estate agent for students! Shiiho understood my needs perfectly and found me a great place near my university. The whole process was smooth and stress-free.',
+      date: '2023-10-22',
+      avatar: 'https://i.pravatar.cc/150?img=13'
+    },
+    {
+      id: '5',
+      clientName: 'Sakura Yamamoto',
+      rating: 5,
+      comment: 'Shiiho helped our family find our dream home in Sakai. Her knowledge of traditional properties and her attention to detail made all the difference. We couldn\'t be happier!',
+      date: '2023-09-30',
+      avatar: 'https://i.pravatar.cc/150?img=17'
+    }
+  ]
+};
+
+// Yuuki Nakayama Profile Data (Agent ID 3)
+const yuukiNakayamaData: Agent = {
+  id: 3,
+  name: 'Yuuki Nakayama',
+  position: 'International Relocation Expert',
+  image: '/yuuki-nakayama.jpg',
+  rating: 4.7,
+  experience: '5+ years',
+  specializations: [
+    'International Relocation',
+    'Corporate Housing',
+    'Luxury Apartments',
+    'Expat Services',
+    'Visa Support',
+    'Cross-cultural Assistance',
+    'Temporary Housing',
+    'Long-term Rentals'
+  ],
+  phone: '+81-90-3456-7890',
+  email: 'yuuki@seahomenet.com',
+  location: 'Yokohama, Japan',
+  isTopAgent: true,
+  isRegional: true,
+  region: 'Kanto',
+  achievements: [
+    'International Expert 2023',
+    'Corporate Partner Recognition',
+    '300+ Successful Relocations',
+    'Expat Support Excellence',
+    'Multilingual Service Award',
+    'Corporate Housing Specialist',
+    'Visa Assistance Expert',
+    'Client Transition Support'
+  ],
+  bio: `Yuuki Nakayama is a specialized International Relocation Expert with over 5 years of experience helping expatriates and international clients navigate the Japanese real estate market. With a deep understanding of the unique challenges faced by those relocating from abroad, Yuuki provides comprehensive support that goes beyond just finding a property.
+
+Yuuki's expertise in corporate housing and international relocation services makes her the ideal choice for companies relocating employees and individuals moving to Japan for work or study. She understands the complexities of visa requirements, cultural adjustments, and the specific needs of international clients, providing end-to-end support throughout the entire relocation process.
+
+Her knowledge of luxury apartments and corporate housing options in the Kanto region, particularly in Yokohama and surrounding areas, is extensive. Yuuki works closely with corporate clients to provide housing solutions that meet both company requirements and employee preferences, ensuring smooth transitions for relocating families and individuals.
+
+Fluent in Japanese, English, and Mandarin, Yuuki bridges communication gaps and provides personalized service that makes international clients feel at home. Her attention to detail, cultural sensitivity, and commitment to excellence have earned her a reputation as one of the most trusted relocation specialists in the region.`,
+  languages: ['Japanese (Native)', 'English (Fluent)', 'Mandarin (Conversational)'],
+  certifications: [
+    'Licensed Real Estate Agent (Japan)',
+    'International Relocation Specialist',
+    'Corporate Housing Consultant',
+    'Expat Support Professional',
+    'Cross-cultural Communication Expert'
+  ],
+  stats: {
+    propertiesSold: 300,
+    happyClients: 600,
+    yearsExperience: 5,
+    successRate: 95
+  },
+  recentProperties: [
+    {
+      id: '1',
+      title: 'Luxury Apartment in Minato Mirai',
+      location: 'Yokohama, Minato Mirai',
+      price: '¥22,000,000',
+      image: 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800'
+    },
+    {
+      id: '2',
+      title: 'Corporate Housing in Kannai',
+      location: 'Yokohama, Kannai District',
+      price: '¥15,000,000',
+      image: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=800'
+    },
+    {
+      id: '3',
+      title: 'Expat-Friendly Apartment',
+      location: 'Yokohama, Naka Ward',
+      price: '¥18,500,000',
+      image: 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800'
+    },
+    {
+      id: '4',
+      title: 'Modern Studio in Yamate',
+      location: 'Yokohama, Yamate',
       price: '¥12,000,000',
       image: 'https://images.unsplash.com/photo-1556912172-45b7abe8b7e1?w=800'
     }
@@ -188,43 +447,173 @@ Fluent in Japanese, English, and Mandarin, Shiiho provides seamless communicatio
   testimonials: [
     {
       id: '1',
-      clientName: 'Sarah Johnson',
+      clientName: 'Robert Martinez',
       rating: 5,
-      comment: 'Shiiho made our relocation to Osaka absolutely seamless! Her attention to detail and multilingual support was incredible. She found us the perfect apartment that exceeded all our expectations.',
-      date: '2024-01-15',
-      avatar: 'https://i.pravatar.cc/150?img=47'
+      comment: 'Yuuki made our relocation from the US to Yokohama absolutely seamless! Her expertise in international relocation and her support with visa documentation was invaluable. She found us the perfect corporate housing that met all our needs.',
+      date: '2024-02-10',
+      avatar: 'https://i.pravatar.cc/150?img=15'
     },
     {
       id: '2',
-      clientName: 'Michael Chen',
+      clientName: 'Li Wei',
       rating: 5,
-      comment: 'As an international investor, I needed someone who understood both the local market and my needs. Shiiho\'s expertise in investment properties is unmatched. Highly recommended!',
-      date: '2023-12-20',
-      avatar: 'https://i.pravatar.cc/150?img=33'
+      comment: 'As a Mandarin speaker, having Yuuki as our agent was a game-changer. She understood our cultural preferences and found us a beautiful apartment in Minato Mirai. Her multilingual support throughout the process was exceptional!',
+      date: '2024-01-25',
+      avatar: 'https://i.pravatar.cc/150?img=25'
     },
     {
       id: '3',
-      clientName: 'Emma Williams',
+      clientName: 'Sarah Johnson',
       rating: 5,
-      comment: 'Shiiho helped me find my dream traditional house in Kyoto. Her knowledge of traditional Japanese architecture and her patience throughout the process was remarkable.',
-      date: '2023-11-10',
-      avatar: 'https://i.pravatar.cc/150?img=45'
+      comment: 'Yuuki helped our company relocate 15 employees to Yokohama. Her corporate housing solutions were perfect, and her attention to detail made the entire process smooth. Highly recommend for corporate relocations!',
+      date: '2023-12-18',
+      avatar: 'https://i.pravatar.cc/150?img=35'
     },
     {
       id: '4',
-      clientName: 'David Kim',
+      clientName: 'Thomas Anderson',
       rating: 5,
-      comment: 'Best real estate agent I\'ve ever worked with! Shiiho\'s professionalism, market knowledge, and genuine care for her clients is outstanding. She made buying property in Japan easy.',
-      date: '2023-10-05',
-      avatar: 'https://i.pravatar.cc/150?img=12'
+      comment: 'Moving to Japan was overwhelming, but Yuuki\'s expertise in expat services made everything so much easier. She helped us with everything from finding housing to understanding local customs. Amazing support!',
+      date: '2023-11-30',
+      avatar: 'https://i.pravatar.cc/150?img=42'
     },
     {
       id: '5',
-      clientName: 'Lisa Tanaka',
+      clientName: 'Chen Xiaoli',
       rating: 5,
-      comment: 'Shiiho found the perfect student housing for my daughter. Her understanding of student needs and budget constraints was impressive. Thank you for making the process so smooth!',
-      date: '2023-09-18',
-      avatar: 'https://i.pravatar.cc/150?img=20'
+      comment: 'Yuuki\'s knowledge of luxury apartments in Yokohama is impressive. She found us our dream home and provided excellent support throughout. Her ability to communicate in multiple languages is a huge advantage!',
+      date: '2023-10-15',
+      avatar: 'https://i.pravatar.cc/150?img=28'
+    }
+  ]
+};
+
+// Kimura Yasushi Profile Data (Agent ID 4)
+const kimuraYasushiData: Agent = {
+  id: 4,
+  name: 'Kimura Yasushi',
+  position: 'Investment Specialist',
+  image: '/kimura-yasushi.jpg',
+  rating: 4.6,
+  experience: '10+ years',
+  specializations: [
+    'Investment Properties',
+    'Luxury Apartments',
+    'Corporate Housing',
+    'Real Estate Portfolio Management',
+    'Property Investment Analysis',
+    'Commercial Real Estate',
+    'Long-term Investment Strategies',
+    'Market Analysis'
+  ],
+  phone: '+81-90-4567-8901',
+  email: 'kimura@seahomenet.com',
+  location: 'Nagoya, Japan',
+  isTopAgent: true,
+  isRegional: true,
+  region: 'Chubu',
+  achievements: [
+    'Investment Expert 2023',
+    'Long-term Partner Recognition',
+    '1000+ Investment Properties Sold',
+    'Top Investment Advisor 2020-2023',
+    'Portfolio Management Excellence',
+    'Commercial Real Estate Specialist',
+    'Market Analysis Expert',
+    'Client ROI Excellence Award'
+  ],
+  bio: `Kimura Yasushi is a highly experienced Investment Specialist with over 10 years of expertise in the Japanese real estate investment market. Specializing in investment properties, luxury apartments, and corporate housing, Kimura has built an exceptional reputation for helping clients build profitable real estate portfolios.
+
+With a deep understanding of market trends, property valuation, and investment strategies, Kimura excels at identifying high-value investment opportunities across the Chubu region, particularly in Nagoya and surrounding areas. His expertise spans from luxury residential properties to commercial real estate, making him the ideal advisor for both individual investors and corporate clients.
+
+Kimura's commitment to excellence is reflected in his outstanding track record: over 1000 investment properties sold, consistently high ROI for clients, and numerous industry awards recognizing his expertise in portfolio management and market analysis. He is particularly known for his ability to analyze market conditions, identify emerging opportunities, and provide strategic investment guidance.
+
+Fluent in Japanese and English, Kimura provides comprehensive investment consultation that combines local market knowledge with international investment best practices. His attention to detail, analytical skills, and genuine commitment to client success make him one of the most trusted investment specialists in the Chubu region.`,
+  languages: ['Japanese (Native)', 'English (Fluent)'],
+  certifications: [
+    'Licensed Real Estate Agent (Japan)',
+    'Investment Property Advisor',
+    'Commercial Real Estate Specialist',
+    'Portfolio Management Professional',
+    'Market Analysis Expert',
+    'Real Estate Investment Consultant'
+  ],
+  stats: {
+    propertiesSold: 1000,
+    happyClients: 2000,
+    yearsExperience: 10,
+    successRate: 97
+  },
+  recentProperties: [
+    {
+      id: '1',
+      title: 'Investment Apartment Complex',
+      location: 'Nagoya, Sakae District',
+      price: '¥35,000,000',
+      image: 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800'
+    },
+    {
+      id: '2',
+      title: 'Luxury Investment Property',
+      location: 'Nagoya, Meieki',
+      price: '¥48,000,000',
+      image: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=800'
+    },
+    {
+      id: '3',
+      title: 'Corporate Housing Investment',
+      location: 'Nagoya, Kanayama',
+      price: '¥28,000,000',
+      image: 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800'
+    },
+    {
+      id: '4',
+      title: 'Commercial Real Estate',
+      location: 'Nagoya, Nakamura',
+      price: '¥65,000,000',
+      image: 'https://images.unsplash.com/photo-1556912172-45b7abe8b7e1?w=800'
+    }
+  ],
+  testimonials: [
+    {
+      id: '1',
+      clientName: 'Hiroshi Tanaka',
+      rating: 5,
+      comment: 'Kimura helped me build an impressive real estate portfolio in Nagoya. His investment analysis and market insights are exceptional. I\'ve seen excellent returns on all properties he recommended.',
+      date: '2024-02-05',
+      avatar: 'https://i.pravatar.cc/150?img=32'
+    },
+    {
+      id: '2',
+      clientName: 'James Wilson',
+      rating: 5,
+      comment: 'As an international investor, I needed someone with deep market knowledge. Kimura\'s expertise in investment properties and his strategic approach helped me make informed decisions. Highly recommended!',
+      date: '2024-01-18',
+      avatar: 'https://i.pravatar.cc/150?img=18'
+    },
+    {
+      id: '3',
+      clientName: 'Yuki Sato',
+      rating: 5,
+      comment: 'Kimura\'s portfolio management skills are outstanding. He helped us diversify our real estate investments and maximize our ROI. His long-term perspective and market analysis are invaluable.',
+      date: '2023-12-12',
+      avatar: 'https://i.pravatar.cc/150?img=24'
+    },
+    {
+      id: '4',
+      clientName: 'Robert Chen',
+      rating: 5,
+      comment: 'Best investment advisor I\'ve worked with! Kimura\'s understanding of the Nagoya market and his ability to identify profitable opportunities is remarkable. He made real estate investing easy.',
+      date: '2023-11-25',
+      avatar: 'https://i.pravatar.cc/150?img=38'
+    },
+    {
+      id: '5',
+      clientName: 'Maria Rodriguez',
+      rating: 5,
+      comment: 'Kimura helped our company invest in corporate housing properties. His expertise in commercial real estate and his strategic guidance resulted in excellent returns. Thank you!',
+      date: '2023-10-08',
+      avatar: 'https://i.pravatar.cc/150?img=44'
     }
   ]
 };
@@ -249,8 +638,14 @@ const AgentProfilePage: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (agentId === '4') {
-      setAgent(kurosawaShiihoData);
+    if (agentId === '1') {
+      setAgent(sahanAbeysingheData);
+    } else if (agentId === '2') {
+      setAgent(shiihoKurosawaData);
+    } else if (agentId === '3') {
+      setAgent(yuukiNakayamaData);
+    } else if (agentId === '4') {
+      setAgent(kimuraYasushiData);
     } else {
       // For other agents, you can load from API
       setAgent(null);
@@ -455,7 +850,7 @@ const AgentProfilePage: React.FC = () => {
                       boxShadow: '0 8px 24px rgba(255,107,53,0.4)'
                     }}
                   >
-                    Contact Shiiho
+                    Contact {agent.name.split(' ')[0]}
                   </Button>
                   <Button 
                     size="large"
@@ -998,7 +1393,7 @@ const AgentProfilePage: React.FC = () => {
             label="Message"
             rules={[{ required: true, message: 'Please enter your message' }]}
           >
-            <TextArea rows={6} placeholder="Tell Shiiho about your property needs..." />
+            <TextArea rows={6} placeholder={`Tell ${agent.name.split(' ')[0]} about your property needs...`} />
           </Form.Item>
           
           <Form.Item>
