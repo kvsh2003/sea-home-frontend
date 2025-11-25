@@ -11,7 +11,7 @@ export interface Client {
   budget: number;
   preferredLocation: string;
   moveInDate: string;
-  status: 'active' | 'inactive' | 'prospect' | 'client';
+  status: 'pending' | 'in-progress' | 'done' | 'active' | 'inactive' | 'prospect' | 'client';
   lastContact: string;
   notes: string;
   assignedAgent: string;
@@ -63,7 +63,11 @@ export interface AgentStats {
 
 class AgentService {
   private getAuthHeaders() {
-    const token = localStorage.getItem('seahome_token');
+    // Agents use seahome_agent_token, fallback to seahome_token for compatibility
+    const token = localStorage.getItem('seahome_agent_token') || localStorage.getItem('seahome_token');
+    if (!token) {
+      console.warn('⚠️ No authentication token found for agent service');
+    }
     return token ? { Authorization: `Bearer ${token}` } : {};
   }
 
@@ -95,6 +99,22 @@ class AgentService {
       return {
         success: false,
         message: error.response?.data?.message || 'Failed to fetch clients'
+      };
+    }
+  }
+
+  // Create client user account
+  async createClientAccount(userData: { name: string; email: string; password: string; phone?: string; visaType?: string }): Promise<{ success: boolean; data?: any; message?: string }> {
+    try {
+      const response = await axios.post(`${API_BASE_URL}/agent/clients/create-account`, userData, {
+        headers: this.getAuthHeaders()
+      });
+      return response.data;
+    } catch (error: any) {
+      console.error('Error creating client account:', error);
+      return {
+        success: false,
+        message: error.response?.data?.message || 'Failed to create client account'
       };
     }
   }
@@ -131,18 +151,39 @@ class AgentService {
     }
   }
 
-  // Delete client
-  async deleteClient(clientId: string): Promise<{ success: boolean; message?: string }> {
+  // Remove client from agent's dashboard
+  async removeClient(clientId: string): Promise<{ success: boolean; message?: string }> {
     try {
-      const response = await axios.delete(`${API_BASE_URL}/agent/clients/${clientId}`, {
+      const response = await axios.delete(`${API_BASE_URL}/agent/clients/remove/${clientId}`, {
         headers: this.getAuthHeaders()
       });
       return response.data;
     } catch (error: any) {
-      console.error('Error deleting client:', error);
+      console.error('Error removing client:', error);
       return {
         success: false,
-        message: error.response?.data?.message || 'Failed to delete client'
+        message: error.response?.data?.message || 'Failed to remove client'
+      };
+    }
+  }
+
+  // Delete client (kept for backward compatibility)
+  async deleteClient(clientId: string): Promise<{ success: boolean; message?: string }> {
+    return this.removeClient(clientId);
+  }
+
+  // Update client status
+  async updateClientStatus(clientId: string, status: 'pending' | 'in-progress' | 'done'): Promise<{ success: boolean; message?: string }> {
+    try {
+      const response = await axios.put(`${API_BASE_URL}/agent/clients/${clientId}/status`, { status }, {
+        headers: this.getAuthHeaders()
+      });
+      return response.data;
+    } catch (error: any) {
+      console.error('Error updating client status:', error);
+      return {
+        success: false,
+        message: error.response?.data?.message || 'Failed to update client status'
       };
     }
   }

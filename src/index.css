@@ -1470,3 +1470,22 @@ code {
 .support-agent-dashboard .ant-col {
   margin-bottom: 16px !important;
 }
+
+/* Agent Dashboard Header Styles */
+.agent-dashboard .ant-layout-header {
+  padding: 12px 24px !important;
+  min-height: 64px !important;
+  height: auto !important;
+}
+
+.agent-dashboard .ant-layout-header a {
+  display: flex !important;
+  align-items: center !important;
+}
+
+.agent-dashboard .ant-layout-header img {
+  display: block !important;
+  height: 34px !important;
+  width: auto !important;
+  object-fit: contain !important;
+}

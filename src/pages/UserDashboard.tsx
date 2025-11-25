@@ -1079,7 +1079,7 @@ const UserDashboard: React.FC = () => {
 
       // Test API connectivity first
       console.log('🧪 Testing API connectivity...');
-      const testResponse = await fetch(`${API_BASE_URL}/api/health`);
+      const testResponse = await fetch(`${API_BASE_URL.replace('/api', '')}/health`);
       console.log('🏥 Health check response:', testResponse.status, testResponse.ok);
       
       // Fetch both regular property requests and homepage property requests
@@ -1111,11 +1111,28 @@ const UserDashboard: React.FC = () => {
       
       console.log('✅ Combined property requests response:', allPropertyRequests);
       
-      setPropertyRequests(allPropertyRequests);
+      // Additional frontend filtering to ensure only this user's requests are shown
+      const currentUserId = getUserId(user);
+      const currentUserEmail = user?.email;
+      
+      const filteredRequests = allPropertyRequests.filter((request: any) => {
+        // Filter by customerId, customerUserId, or customerEmail
+        const matchesUserId = request.customerId === currentUserId || 
+                             request.customerId?.toString() === currentUserId?.toString() ||
+                             request.customerUserId === currentUserId ||
+                             request.customerUserId?.toString() === currentUserId?.toString();
+        const matchesEmail = request.customerEmail?.toLowerCase() === currentUserEmail?.toLowerCase();
+        
+        return matchesUserId || matchesEmail;
+      });
+      
+      console.log(`🔍 Filtered ${allPropertyRequests.length} requests to ${filteredRequests.length} for user ${currentUserId}`);
+      
+      setPropertyRequests(filteredRequests);
       
       setLastUpdateTime(new Date());
       
-      if (allPropertyRequests.length === 0) {
+      if (filteredRequests.length === 0) {
         console.log('ℹ️ No property requests found for user');
         // Add some temporary mock data for testing
         const mockData: PropertyRequest[] = [
@@ -1484,7 +1501,7 @@ const UserDashboard: React.FC = () => {
         return;
       }
 
-      const response = await fetch(`${API_BASE_URL}/api/users/${getUserId(user)}/generate-seahome-credentials`, {
+      const response = await fetch(`${API_BASE_URL}/users/${getUserId(user)}/generate-seahome-credentials`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -1556,7 +1573,7 @@ const UserDashboard: React.FC = () => {
         return;
       }
 
-      const response = await fetch(`${API_BASE_URL}/api/users/${getUserId(user)}/change-seahome-email`, {
+      const response = await fetch(`${API_BASE_URL}/users/${getUserId(user)}/change-seahome-email`, {
         method: 'PUT',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -1890,31 +1907,117 @@ const UserDashboard: React.FC = () => {
             zIndex: 999
           }}
         >
-          {/* Mobile Menu Toggle - Hamburger Button */}
-          {isMobile && (
+          {/* Left Side: Mobile Menu Toggle, Back Button, and Home Button */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? '8px' : '12px' }}>
+            {/* Mobile Menu Toggle - Hamburger Button */}
+            {isMobile && (
+              <Button
+                type="default"
+                icon={<MenuUnfoldOutlined />}
+                onClick={() => setSidebarVisible(true)}
+                aria-label="Open menu"
+                style={{
+                  fontSize: '20px',
+                  width: 40,
+                  height: 40,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  borderRadius: '8px',
+                  border: '1px solid #d9d9d9',
+                  boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+                  backgroundColor: '#fff',
+                  flexShrink: 0,
+                  padding: 0,
+                  minWidth: 40
+                }}
+              />
+            )}
+
+            {/* Back Button */}
             <Button
               type="default"
-              icon={<MenuUnfoldOutlined />}
-              onClick={() => setSidebarVisible(true)}
-              aria-label="Open menu"
+              icon={<LeftOutlined />}
+              onClick={() => navigate(-1)}
+              aria-label="Go back"
+              className="dashboard-nav-button"
               style={{
-                fontSize: '20px',
-                width: 44,
-                height: 44,
+                fontSize: isMobile ? '18px' : '16px',
+                height: isMobile ? 40 : 42,
+                width: isMobile ? 40 : 'auto',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                marginRight: '12px',
-                borderRadius: '8px',
-                border: '1px solid #d9d9d9',
-                boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-                backgroundColor: '#fff',
-                flexShrink: 0
+                borderRadius: isMobile ? '8px' : '10px',
+                border: isMobile ? '1px solid #d9d9d9' : 'none',
+                boxShadow: isMobile ? '0 2px 4px rgba(0,0,0,0.1)' : '0 2px 8px rgba(102, 126, 234, 0.15)',
+                background: isMobile ? '#fff' : 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                color: isMobile ? '#000' : '#fff',
+                padding: isMobile ? '0' : '0 20px',
+                fontWeight: isMobile ? '400' : '500',
+                transition: 'all 0.3s ease',
+                flexShrink: 0,
+                minWidth: isMobile ? 40 : 'auto'
               }}
-            />
-          )}
+              onMouseEnter={(e) => {
+                if (!isMobile) {
+                  e.currentTarget.style.transform = 'translateY(-2px)';
+                  e.currentTarget.style.boxShadow = '0 4px 12px rgba(102, 126, 234, 0.25)';
+                }
+              }}
+              onMouseLeave={(e) => {
+                if (!isMobile) {
+                  e.currentTarget.style.transform = 'translateY(0)';
+                  e.currentTarget.style.boxShadow = '0 2px 8px rgba(102, 126, 234, 0.15)';
+                }
+              }}
+            >
+              {!isMobile && <span style={{ marginLeft: '8px', fontSize: '14px' }}>Back</span>}
+            </Button>
 
-          {/* User Info and Avatar */}
+            {/* Home Button */}
+            <Button
+              type="default"
+              icon={<HomeOutlined />}
+              onClick={() => navigate('/')}
+              aria-label="Go to home page"
+              className="dashboard-nav-button"
+              style={{
+                fontSize: isMobile ? '18px' : '16px',
+                height: isMobile ? 40 : 42,
+                width: isMobile ? 40 : 'auto',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderRadius: isMobile ? '8px' : '10px',
+                border: isMobile ? '1px solid #d9d9d9' : 'none',
+                boxShadow: isMobile ? '0 2px 4px rgba(0,0,0,0.1)' : '0 2px 8px rgba(102, 126, 234, 0.15)',
+                background: isMobile ? '#fff' : 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                color: isMobile ? '#000' : '#fff',
+                padding: isMobile ? '0' : '0 20px',
+                fontWeight: isMobile ? '400' : '500',
+                transition: 'all 0.3s ease',
+                flexShrink: 0,
+                minWidth: isMobile ? 40 : 'auto'
+              }}
+              onMouseEnter={(e) => {
+                if (!isMobile) {
+                  e.currentTarget.style.transform = 'translateY(-2px)';
+                  e.currentTarget.style.boxShadow = '0 4px 12px rgba(102, 126, 234, 0.25)';
+                }
+              }}
+              onMouseLeave={(e) => {
+                if (!isMobile) {
+                  e.currentTarget.style.transform = 'translateY(0)';
+                  e.currentTarget.style.boxShadow = '0 2px 8px rgba(102, 126, 234, 0.15)';
+                }
+              }}
+            >
+              {!isMobile && <span style={{ marginLeft: '8px', fontSize: '14px' }}>Home</span>}
+            </Button>
+          </div>
+
+          {/* Right Side: User Info and Avatar */}
           <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? '8px' : '16px', flex: 1, justifyContent: 'flex-end' }}>
             {!isMobile && (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
@@ -3849,19 +3952,19 @@ const UserDashboard: React.FC = () => {
             <div>
               {/* SeaHome Email Creation Section */}
               <Card 
-                title="SeaHome Email Address" 
+                title={t('userDashboard.communications.seahomeEmailAddress')} 
                 style={{ marginBottom: 16, borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                 extra={
                   <Space>
                     <MailOutlined style={{ color: '#1890ff' }} />
-                    <Text strong>Your Unique SeaHome Email</Text>
+                    <Text strong>{t('userDashboard.communications.yourUniqueSeahomeEmail')}</Text>
                   </Space>
                 }
               >
                 <Row gutter={[16, 16]} align="middle">
                   <Col xs={24} md={12}>
                     <div>
-                      <Text strong>Current SeaHome Email:</Text>
+                      <Text strong>{t('userDashboard.communications.currentSeahomeEmail')}</Text>
                       <div style={{ marginTop: 8 }}>
                         {user?.seahomeEmail ? (
                           <div>
@@ -3872,19 +3975,19 @@ const UserDashboard: React.FC = () => {
                             <div style={{ marginTop: 8 }}>
                               <Text type="secondary">
                                 <IdcardOutlined style={{ marginRight: 4 }} />
-                                ID: {user.seahomeId}
+                                {t('userDashboard.communications.id')} {user.seahomeId}
                               </Text>
                             </div>
                             <div style={{ marginTop: 8 }}>
                               <Tag color="green" icon={<CheckCircleOutlined />} style={{ fontSize: '12px' }}>
-                                Saved & Persistent
+                                {t('userDashboard.communications.savedAndPersistent')}
                               </Tag>
                             </div>
                           </div>
                         ) : (
                           <Alert
-                            message="No SeaHome Email Assigned"
-                            description="You don't have a SeaHome email address yet. Create one to communicate with companies, admins, and agents."
+                            message={t('userDashboard.communications.noSeahomeEmailAssigned')}
+                            description={t('userDashboard.communications.noSeahomeEmailMessage')}
                             type="warning"
                             showIcon
                             style={{ marginTop: 8 }}
@@ -3904,7 +4007,7 @@ const UserDashboard: React.FC = () => {
                           loading={creatingEmail}
                           style={{ borderRadius: 6 }}
                         >
-                          Create SeaHome Email
+                          {t('userDashboard.communications.createSeahomeEmail')}
                         </Button>
                       ) : (
                         <Space>
@@ -3913,13 +4016,13 @@ const UserDashboard: React.FC = () => {
                             icon={<MailOutlined />}
                             onClick={handleCopySeaHomeEmail}
                           >
-                            Copy Email
+                            {t('userDashboard.communications.copyEmail')}
                           </Button>
                           <Button 
                             icon={<EditOutlined />}
                             onClick={handleChangeSeaHomeEmail}
                           >
-                            Change Email
+                            {t('userDashboard.communications.changeEmail')}
                           </Button>
                         </Space>
                       )}
@@ -3931,16 +4034,16 @@ const UserDashboard: React.FC = () => {
                   <>
                     <Divider />
                     <div>
-                      <Text strong>How to use your SeaHome email:</Text>
+                      <Text strong>{t('userDashboard.communications.howToUse')}</Text>
                       <List
                         size="small"
                         style={{ marginTop: 8 }}
                         dataSource={[
-                          'Communicate with property management companies',
-                          'Send inquiries to SeaHome Net admins',
-                          'Contact agents and support teams',
-                          'Receive notifications and updates',
-                          'Access exclusive SeaHome Net features'
+                          t('userDashboard.communications.useItem1'),
+                          t('userDashboard.communications.useItem2'),
+                          t('userDashboard.communications.useItem3'),
+                          t('userDashboard.communications.useItem4'),
+                          t('userDashboard.communications.useItem5')
                         ]}
                         renderItem={(item) => (
                           <List.Item>
@@ -3961,7 +4064,7 @@ const UserDashboard: React.FC = () => {
 
               {/* Change SeaHome Email Modal */}
               <Modal
-                title="Change SeaHome Email"
+                title={t('userDashboard.communications.changeSeahomeEmail')}
                 open={changeEmailModalVisible}
                 onCancel={() => setChangeEmailModalVisible(false)}
                 footer={null}
@@ -3973,35 +4076,35 @@ const UserDashboard: React.FC = () => {
                   onFinish={handleChangeEmailSubmit}
                 >
                   <Alert
-                    message="Email Name Guidelines"
-                    description="Choose a unique name for your SeaHome email. Only letters, numbers, and dots are allowed. The name will be followed by @seahomenet.com"
+                    message={t('userDashboard.communications.emailNameGuidelines')}
+                    description={t('userDashboard.communications.emailNameGuidelinesDesc')}
                     type="info"
                     showIcon
                     style={{ marginBottom: 16 }}
                   />
                   
                   <Form.Item
-                    label="New Email Name"
+                    label={t('userDashboard.communications.newEmailName')}
                     name="emailName"
                     rules={[
-                      { required: true, message: 'Please enter the email name' },
+                      { required: true, message: t('userDashboard.communications.enterEmailName') },
                       { 
                         pattern: /^[a-zA-Z0-9.]+$/, 
-                        message: 'Only letters, numbers, and dots are allowed' 
+                        message: t('userDashboard.communications.onlyLettersNumbers')
                       },
                       { 
                         min: 3, 
-                        message: 'Email name must be at least 3 characters' 
+                        message: t('userDashboard.communications.emailNameMinLength')
                       },
                       { 
                         max: 20, 
-                        message: 'Email name must be less than 20 characters' 
+                        message: t('userDashboard.communications.emailNameMaxLength')
                       }
                     ]}
-                    extra="This will create: yourname@seahomenet.com"
+                    extra={t('userDashboard.communications.emailNameExtra')}
                   >
                     <Input 
-                      placeholder="Enter email name (e.g., john.doe)" 
+                      placeholder={t('userDashboard.communications.enterEmailNamePlaceholder')} 
                       addonAfter="@seahomenet.com"
                     />
                   </Form.Item>
@@ -4014,10 +4117,10 @@ const UserDashboard: React.FC = () => {
                         loading={changingEmail}
                         icon={<EditOutlined />}
                       >
-                        Change Email
+                        {t('userDashboard.communications.changeEmail')}
                       </Button>
                       <Button onClick={() => setChangeEmailModalVisible(false)}>
-                        Cancel
+                        {t('userDashboard.communications.cancel')}
                       </Button>
                     </Space>
                   </Form.Item>

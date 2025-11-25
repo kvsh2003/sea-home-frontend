@@ -53,7 +53,9 @@ import {
 import { ChatSpotSessionService } from '../services/chatspotSessionService';
 import apartmentService, { Apartment } from '../services/apartmentService';
 import appointmentService from '../services/appointmentService';
+import agentService from '../services/agentService';
 import { useAuth } from '../contexts/AuthContext';
+import { useAgentAuth } from '../contexts/AgentAuthContext';
 import { useLocation, useNavigate } from 'react-router-dom';
 import dayjs from 'dayjs';
 
@@ -66,10 +68,12 @@ const { Option } = Select;
 
 const ChatSpotDashboard: React.FC = () => {
   const { user: seahomeUser, isAuthenticated, logout: seahomeLogout } = useAuth();
+  const { agent, isAgentAuthenticated } = useAgentAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [currentUser, setCurrentUser] = useState<ChatSpotUser | null>(null);
   const [users, setUsers] = useState<ChatSpotUser[]>([]);
+  const [agentClients, setAgentClients] = useState<any[]>([]);
   const [messages, setMessages] = useState<ChatSpotMessage[]>([]);
   const [selectedUser, setSelectedUser] = useState<ChatSpotUser | null>(null);
   const [selectedConversation, setSelectedConversation] = useState<ChatSpotConversation | null>(null);
@@ -118,9 +122,40 @@ const ChatSpotDashboard: React.FC = () => {
     if (token) {
       fetchCurrentUser();
       fetchUsers();
-      fetchConversations();
     }
   }, [token]);
+
+  // Fetch agent clients if coming from agent dashboard
+  useEffect(() => {
+    const searchParams = new URLSearchParams(location.search);
+    const fromAgent = searchParams.get('fromAgent') === 'true';
+    
+    // Check if agent is authenticated via agent context or main auth system
+    const isAgent = isAgentAuthenticated || agent || (seahomeUser && seahomeUser.role === 'agent');
+    
+    if (fromAgent && isAgent && token) {
+      fetchAgentClients();
+    }
+  }, [location.search, isAgentAuthenticated, agent, seahomeUser, token]);
+
+  // Fetch conversations after currentUser is loaded
+  useEffect(() => {
+    if (token && currentUser) {
+      console.log('🔄 Fetching conversations...', { token: !!token, currentUser: !!currentUser });
+      fetchConversations();
+    }
+  }, [token, currentUser]);
+
+  // Periodically refresh conversations to catch new ones
+  useEffect(() => {
+    if (token && currentUser) {
+      const interval = setInterval(() => {
+        fetchConversations();
+      }, 10000); // Refresh every 10 seconds
+
+      return () => clearInterval(interval);
+    }
+  }, [token, currentUser]);
 
   // Socket.IO connection and event listeners
   useEffect(() => {
@@ -146,19 +181,32 @@ const ChatSpotDashboard: React.FC = () => {
         
         setSocketConnected(true);
         
-        // Join user room
+        // Join user room with ChatSpotUser ID (primary)
+        const chatspotUserId = String(currentUser._id);
         newSocket.emit('join', {
-          userId: currentUser._id,
+          userId: chatspotUserId,
           role: (currentUser as any).role || 'user'
         });
-        console.log('📨 Joined room for user:', currentUser._id);
+        console.log('📨 Joined room for ChatSpotUser:', chatspotUserId);
         
-        // Also join a general room for testing
-        newSocket.emit('join', {
-          userId: 'general',
-          role: 'user'
-        });
-        console.log('📨 Joined general room for testing');
+        // Also join with main User ID if available (for compatibility)
+        const mainUserId = (currentUser as any).mainUserId;
+        if (mainUserId && mainUserId !== chatspotUserId) {
+          newSocket.emit('join', {
+            userId: String(mainUserId),
+            role: (currentUser as any).role || 'user'
+          });
+          console.log('📨 Also joined room for main User:', mainUserId);
+        }
+        
+        // Also join with seahomeUser ID if available
+        if (seahomeUser?._id && String(seahomeUser._id) !== chatspotUserId) {
+          newSocket.emit('join', {
+            userId: String(seahomeUser._id),
+            role: seahomeUser.role || 'user'
+          });
+          console.log('📨 Also joined room for SeaHome User:', seahomeUser._id);
+        }
       });
 
       newSocket.on('connect_error', (error) => {
@@ -166,27 +214,70 @@ const ChatSpotDashboard: React.FC = () => {
       });
 
       newSocket.on('new_message', (data) => {
-        console.log('📨 Received new message:', data);
+        console.log('📨 ===== NEW MESSAGE RECEIVED VIA SOCKET.IO =====');
+        console.log('📨 Full Socket.IO data:', JSON.stringify(data, null, 2));
+        console.log('📨 Data type:', typeof data);
+        console.log('📨 Data keys:', Object.keys(data || {}));
+        
         const { message: newMessage, conversationId } = data;
+        
+        if (!newMessage) {
+          console.error('❌ Invalid message data received - no message field');
+          console.error('❌ Data received:', data);
+          return;
+        }
+        
+        console.log('📨 Message extracted:', newMessage);
+        console.log('📨 Message ID:', newMessage._id);
+        console.log('📨 Message senderId:', newMessage.senderId);
+        console.log('📨 Message receiverId:', newMessage.receiverId);
+        
+        // Extract sender ID from different possible formats
+        const senderId = newMessage.senderId?._id || newMessage.senderId || newMessage.senderId?.toString();
+        const receiverId = newMessage.receiverId?._id || newMessage.receiverId || newMessage.receiverId?.toString();
+        const currentUserId = currentUser?._id?.toString();
+        
+        console.log('🔍 Message details:', {
+          senderId,
+          receiverId,
+          currentUserId,
+          selectedUserId: selectedUser?._id?.toString()
+        });
+        
+        // Check if this message is for the current user
+        const isForCurrentUser = receiverId?.toString() === currentUserId?.toString();
+        
+        if (!isForCurrentUser) {
+          console.log('📨 Message is not for current user, ignoring');
+          return;
+        }
         
         // Add new message to messages list if we're currently viewing this conversation
         setMessages(prevMessages => {
           console.log('📝 Previous messages count:', prevMessages.length);
           // Check if message already exists
-          const messageExists = prevMessages.some(msg => msg._id === newMessage._id);
+          const messageExists = prevMessages.some(msg => 
+            msg._id === newMessage._id || 
+            (msg._id?.toString() === newMessage._id?.toString())
+          );
           if (messageExists) {
             console.log('⚠️ Message already exists, skipping');
             return prevMessages;
           }
           
-          // Only add message if we're viewing the conversation with the sender
+          // Check if we're viewing the conversation with the sender
           const isFromSelectedUser = selectedUser && (
-            newMessage.senderId === selectedUser._id || 
-            newMessage.senderId._id === selectedUser._id
+            senderId?.toString() === selectedUser._id?.toString() ||
+            senderId === selectedUser._id ||
+            (newMessage.senderId?._id?.toString() === selectedUser._id?.toString())
           );
           
           if (isFromSelectedUser) {
             console.log('✅ Adding new message to current conversation');
+            // Auto-scroll to bottom after adding message
+            setTimeout(() => {
+              messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+            }, 100);
             return [...prevMessages, newMessage];
           } else {
             console.log('📨 Message from different user, not adding to current view');
@@ -196,16 +287,16 @@ const ChatSpotDashboard: React.FC = () => {
 
         // Update conversations list - find or create conversation
         setConversations(prevConversations => {
-          const senderId = newMessage.senderId._id || newMessage.senderId;
-          const currentUserId = currentUser?._id;
+          // Use the senderId we already extracted above
+          const currentUserId = currentUser?._id?.toString();
           
           // Find existing conversation with this sender
           const existingConversation = prevConversations.find(conv => {
             const participants = Array.isArray(conv.participants) ? conv.participants : [];
             return participants.some((p: any) => 
-              (p._id === senderId || p === senderId) && 
+              (p._id === senderId || p === senderId || p._id?.toString() === senderId?.toString()) && 
               participants.some((p2: any) => 
-                (p2._id === currentUserId || p2 === currentUserId)
+                (p2._id === currentUserId || p2 === currentUserId || p2._id?.toString() === currentUserId?.toString())
               )
             );
           });
@@ -217,7 +308,8 @@ const ChatSpotDashboard: React.FC = () => {
                 return {
                   ...conv,
                   lastMessage: newMessage,
-                  updatedAt: new Date()
+                  updatedAt: new Date(),
+                  unreadCount: (conv.unreadCount || 0) + 1 // Increment unread count for received messages
                 };
               }
               return conv;
@@ -225,7 +317,7 @@ const ChatSpotDashboard: React.FC = () => {
           } else {
             // Create new conversation if it doesn't exist
             const newConversation: ChatSpotConversation = {
-              _id: `temp_${Date.now()}`,
+              _id: `conv_${Date.now()}`,
               participants: [
                 { 
                   _id: senderId, 
@@ -244,13 +336,65 @@ const ChatSpotDashboard: React.FC = () => {
               updatedAt: new Date(),
               unreadCount: 1
             };
+            // Add new conversation at the beginning (most recent first)
             return [newConversation, ...prevConversations];
           }
         });
+        
+        // Refetch conversations from backend to ensure they're saved
+        setTimeout(() => {
+          fetchConversations();
+        }, 500);
 
-        // Show notification with sender name
-        const senderName = newMessage.senderId.name || newMessage.senderId.email || 'Someone';
-        message.success(`New message from ${senderName}!`);
+        // Show notification with sender name (only if not viewing that conversation)
+        const senderName = newMessage.senderId?.name || newMessage.senderId?.email || 'Someone';
+        const isFromSelectedUser = selectedUser && (
+          senderId?.toString() === selectedUser._id?.toString() ||
+          senderId === selectedUser._id ||
+          (newMessage.senderId?._id?.toString() === selectedUser._id?.toString())
+        );
+        
+        if (!isFromSelectedUser) {
+          message.info(`New message from ${senderName}!`);
+        }
+      });
+
+      newSocket.on('new_message_broadcast', (data) => {
+        console.log('📨 Received broadcast message:', data);
+        // Handle broadcast messages the same way as direct messages
+        const { message: newMessage } = data;
+        if (!newMessage) return;
+        
+        const receiverId = newMessage.receiverId?._id || newMessage.receiverId || newMessage.receiverId?.toString();
+        const currentUserId = currentUser?._id?.toString();
+        
+        // Only process if message is for current user
+        if (receiverId?.toString() === currentUserId?.toString()) {
+          // Use the same handler as new_message
+          const event = { message: newMessage, conversationId: null };
+          // Manually trigger the new_message logic
+          setMessages(prevMessages => {
+            const messageExists = prevMessages.some(msg => 
+              msg._id === newMessage._id || 
+              (msg._id?.toString() === newMessage._id?.toString())
+            );
+            if (messageExists) return prevMessages;
+            
+            const senderId = newMessage.senderId?._id || newMessage.senderId || newMessage.senderId?.toString();
+            const isFromSelectedUser = selectedUser && (
+              senderId?.toString() === selectedUser._id?.toString() ||
+              senderId === selectedUser._id
+            );
+            
+            if (isFromSelectedUser) {
+              setTimeout(() => {
+                messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+              }, 100);
+              return [...prevMessages, newMessage];
+            }
+            return prevMessages;
+          });
+        }
       });
 
       newSocket.on('message_sent', (data) => {
@@ -311,7 +455,10 @@ const ChatSpotDashboard: React.FC = () => {
 
   // Handle URL parameters for auto-selecting user
   useEffect(() => {
-    if (users.length > 0 && !autoSelectUserAttempted) {
+    // Wait for users or agentClients to be loaded
+    const hasUsers = users.length > 0 || agentClients.length > 0;
+    
+    if (hasUsers && !autoSelectUserAttempted && currentUser) {
       const searchParams = new URLSearchParams(location.search);
       const customerId = searchParams.get('customerId');
       const customerEmail = searchParams.get('customerEmail');
@@ -324,16 +471,47 @@ const ChatSpotDashboard: React.FC = () => {
         // Try to find the user by customerId first, then by email
         let targetUser = null;
         
+        // First check in users list
         if (customerId) {
           targetUser = users.find(user => user._id === customerId);
         }
         
         if (!targetUser && customerEmail) {
-          targetUser = users.find(user => user.email === customerEmail);
+          targetUser = users.find(user => user.email === decodeURIComponent(customerEmail));
         }
         
         if (!targetUser && seahomeEmail) {
-          targetUser = users.find(user => user.email === seahomeEmail);
+          targetUser = users.find(user => user.email === decodeURIComponent(seahomeEmail));
+        }
+        
+        // If not found in users, check in agentClients (for agents)
+        if (!targetUser && agentClients.length > 0) {
+          let client = null;
+          if (customerId) {
+            client = agentClients.find((c: any) => c._id === customerId);
+          }
+          if (!client && customerEmail) {
+            client = agentClients.find((c: any) => c.email === decodeURIComponent(customerEmail));
+          }
+          
+          if (client) {
+            // Create a user object from the client
+            targetUser = {
+              _id: client._id,
+              name: client.name,
+              email: client.email,
+              status: 'offline' as const
+            };
+            
+            // Add to users list if not already there
+            setUsers(prevUsers => {
+              const exists = prevUsers.find((u: any) => u._id === client._id || u.email === client.email);
+              if (!exists) {
+                return [...prevUsers, targetUser!];
+              }
+              return prevUsers;
+            });
+          }
         }
         
         if (targetUser) {
@@ -346,14 +524,14 @@ const ChatSpotDashboard: React.FC = () => {
           const status = searchParams.get('status');
           
           if (customerName) {
-            message.success(`Connected to ${customerName}${city ? ` from ${city}` : ''}${status ? ` (${status})` : ''}`);
+            message.success(`Connected to ${decodeURIComponent(customerName)}${city ? ` from ${city}` : ''}${status ? ` (${status})` : ''}`);
           }
         } else {
           console.log('❌ User not found for auto-selection, attempting to create user');
           
           // Try to create the user if they don't exist
           if (customerName && (customerEmail || seahomeEmail)) {
-            createChatSpotUser(customerName, customerEmail || seahomeEmail || '');
+            createChatSpotUser(decodeURIComponent(customerName), decodeURIComponent(customerEmail || seahomeEmail || ''));
           } else {
             message.info('Customer not found in ChatSpot. You can search and select them manually.');
           }
@@ -362,7 +540,7 @@ const ChatSpotDashboard: React.FC = () => {
         setAutoSelectUserAttempted(true);
       }
     }
-  }, [users, location.search, autoSelectUserAttempted]);
+  }, [users, agentClients, location.search, autoSelectUserAttempted, currentUser]);
 
   // Handle property inquiry from localStorage
   useEffect(() => {
@@ -407,17 +585,129 @@ const ChatSpotDashboard: React.FC = () => {
   // Auto-login with SeaHome credentials if user is authenticated
   useEffect(() => {
     console.log('🔍 Auto-login useEffect triggered');
+    
+    // Check if coming from agent dashboard
+    const searchParams = new URLSearchParams(location.search);
+    const fromAgent = searchParams.get('fromAgent') === 'true';
+    const agentEmail = searchParams.get('agentEmail');
+    const agentName = searchParams.get('agentName');
+    
+    // Determine which user to use for auto-login
+    const userToLogin = fromAgent && agent ? {
+      email: agent.email || agentEmail || '',
+      name: agent.name || agentName || ''
+    } : seahomeUser;
+    
+    const isUserAuthenticated = fromAgent ? isAgentAuthenticated : isAuthenticated;
+    
     console.log('Auth state:', { 
+      fromAgent,
       isAuthenticated, 
-      seahomeUser: !!seahomeUser, 
-      seahomeUserEmail: seahomeUser?.email,
-      seahomeUserName: seahomeUser?.name,
+      isAgentAuthenticated,
+      seahomeUser: !!seahomeUser,
+      agent: !!agent,
+      userToLogin: !!userToLogin,
+      userToLoginEmail: userToLogin?.email,
+      userToLoginName: userToLogin?.name,
       token: !!token, 
       autoLoginAttempted 
     });
     
-    // First, validate existing session if token exists
-    if (token) {
+    // If coming from agent dashboard, we need to ensure we're logged in as the agent
+    if (fromAgent) {
+      // Get agent info from multiple sources: URL params, context, localStorage
+      let agentEmailToUse = (agent?.email || agentEmail || '').trim();
+      let agentNameToUse = (agent?.name || agentName || '').trim();
+      
+      // Fallback to localStorage if not in URL or context
+      if (!agentEmailToUse || !agentNameToUse) {
+        try {
+          const savedAgent = localStorage.getItem('seahome_agent');
+          if (savedAgent) {
+            const agentData = JSON.parse(savedAgent);
+            agentEmailToUse = agentEmailToUse || agentData?.email || '';
+            agentNameToUse = agentNameToUse || agentData?.name || '';
+          }
+        } catch (e) {
+          console.error('Error parsing saved agent:', e);
+        }
+      }
+      
+      // Fallback to user context if agent is logged in as user with role='agent'
+      if (!agentEmailToUse || !agentNameToUse) {
+        // Check seahomeUser from context first
+        if (seahomeUser && seahomeUser.role === 'agent') {
+          agentEmailToUse = agentEmailToUse || seahomeUser.email || '';
+          agentNameToUse = agentNameToUse || seahomeUser.name || '';
+        }
+        
+        // Then check localStorage
+        if (!agentEmailToUse || !agentNameToUse) {
+          const savedUser = localStorage.getItem('seahome_user');
+          if (savedUser) {
+            try {
+              const userData = JSON.parse(savedUser);
+              if (userData?.role === 'agent') {
+                agentEmailToUse = agentEmailToUse || userData?.email || '';
+                agentNameToUse = agentNameToUse || userData?.name || '';
+              }
+            } catch (e) {
+              console.error('Error parsing saved user:', e);
+            }
+          }
+        }
+      }
+      
+      console.log('🔍 Agent credentials resolved:', { 
+        agentEmailToUse, 
+        agentNameToUse,
+        fromContext: !!agent?.email,
+        fromURL: !!agentEmail,
+        fromLocalStorage: !!localStorage.getItem('seahome_agent'),
+        fromUserContext: seahomeUser?.role === 'agent'
+      });
+      
+      // Check if we have agent credentials - if not, show error
+      if (!agentEmailToUse || !agentNameToUse) {
+        console.error('❌ Agent credentials not found. Cannot login as agent.');
+        message.error('Agent information not found. Please ensure you are logged in as an agent.');
+        return;
+      }
+      
+      // Check if we have agent credentials
+      if (agentEmailToUse && agentNameToUse) {
+        // Check if current user is the agent
+        const isCurrentUserAgent = currentUser && (
+          currentUser.email === agentEmailToUse || 
+          (typeof currentUser === 'object' && (currentUser as any).email === agentEmailToUse)
+        );
+        
+        // If we have a token but it's not for the agent, clear it and login as agent
+        if (token && !isCurrentUserAgent) {
+          console.log('🔄 Clearing existing session to login as agent');
+          ChatSpotSessionService.clearSessionToken();
+          setToken(null);
+          setCurrentUser(null);
+          setAutoLoginAttempted(false);
+        }
+        
+        // Force login as agent if not already logged in as agent
+        if ((!token || !isCurrentUserAgent) && !autoLoginAttempted) {
+          console.log('🚀 Forcing agent login...');
+          console.log('👤 Agent data for login:', { email: agentEmailToUse, name: agentNameToUse });
+          setAutoLoginAttempted(true);
+          setTimeout(() => {
+            handleAutoLoginWithUser(agentEmailToUse, agentNameToUse);
+          }, 100);
+          return;
+        }
+      } else {
+        console.log('⚠️ Agent credentials missing from URL or context');
+      }
+    }
+    
+    // First, validate existing session if token exists (for non-agent users)
+    if (token && !fromAgent) {
       console.log('🔍 Validating existing session...');
       ChatSpotSessionService.validateSession().then(isValid => {
         if (!isValid) {
@@ -431,22 +721,22 @@ const ChatSpotDashboard: React.FC = () => {
       });
     }
     
-    // Then try auto-login if needed
-    if (isAuthenticated && seahomeUser && !token && !autoLoginAttempted) {
+    // Then try auto-login if needed (for non-agent users)
+    if (!fromAgent && isUserAuthenticated && userToLogin && !token && !autoLoginAttempted) {
       console.log('🚀 Attempting auto-login...');
-      console.log('👤 SeaHome user data:', seahomeUser);
+      console.log('👤 User data for login:', userToLogin);
       // Add a small delay to ensure all state is properly set
       setTimeout(() => {
-        handleAutoLogin();
+        handleAutoLoginWithUser(userToLogin.email, userToLogin.name);
       }, 100);
-    } else {
+    } else if (!fromAgent) {
       console.log('⏭️ Auto-login conditions not met:');
-      console.log('  - isAuthenticated:', isAuthenticated);
-      console.log('  - seahomeUser exists:', !!seahomeUser);
+      console.log('  - isUserAuthenticated:', isUserAuthenticated);
+      console.log('  - userToLogin exists:', !!userToLogin);
       console.log('  - no token:', !token);
       console.log('  - not attempted:', !autoLoginAttempted);
     }
-  }, [isAuthenticated, seahomeUser, token, autoLoginAttempted]);
+  }, [isAuthenticated, isAgentAuthenticated, seahomeUser, agent, token, autoLoginAttempted, location.search, currentUser]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -521,20 +811,92 @@ const ChatSpotDashboard: React.FC = () => {
     }
   };
 
+  const fetchAgentClients = async () => {
+    try {
+      console.log('📋 Fetching agent clients...');
+      const response = await agentService.getAgentClients();
+      if (response.success && response.data) {
+        const clientsData = response.data;
+        console.log(`✅ Found ${clientsData.length} agent clients`);
+        setAgentClients(clientsData || []);
+        
+        // Add clients to users list if they're not already there
+        // This allows agents to see and chat with their clients
+        if (clientsData && clientsData.length > 0) {
+          setUsers(prevUsers => {
+            const merged = [...prevUsers];
+            clientsData.forEach((client: any) => {
+              // Check if client already exists in users list
+              const existingUser = merged.find((u: any) => u._id === client._id || u.email === client.email);
+              if (!existingUser) {
+                // Create a ChatSpot user object for the client
+                merged.push({
+                  _id: client._id,
+                  name: client.name,
+                  email: client.email,
+                  status: 'offline' as const
+                });
+              }
+            });
+            return merged;
+          });
+        }
+      }
+    } catch (error: any) {
+      console.error('Error fetching agent clients:', error);
+    }
+  };
+
   const fetchConversations = async () => {
     try {
+      console.log('📡 Calling getConversations API...');
       const response = await chatspotConversationService.getConversations();
+      console.log('📡 Conversations API response:', response);
+      
       // Handle the response structure: { success: true, data: [...] }
-      const conversationsData = response.data.data || response.data;
+      const conversationsData = response.data?.data || response.data || [];
+      console.log('📋 Conversations data:', conversationsData);
+      
       // Ensure we're setting an array
       if (Array.isArray(conversationsData)) {
-        setConversations(conversationsData);
+        // Transform backend format to frontend format
+        // Backend returns: { _id: userId, user: {...}, lastMessage: {...}, unreadCount: number }
+        // Frontend expects: { _id: conversationId, participants: [...], lastMessage: {...}, unreadCount: number }
+        const transformedConversations = conversationsData.map((conv: any) => {
+          // Find the user in the users list to get their status
+          const userInList = users.find((u: any) => u._id === conv._id || u._id === conv.user?._id);
+          
+          return {
+            _id: `conv_${conv._id}`, // Create a conversation ID
+            participants: [
+              currentUser ? {
+                _id: currentUser._id,
+                name: currentUser.name,
+                email: currentUser.email,
+                status: (currentUser as any).status || 'offline'
+              } : null,
+              {
+                _id: conv._id || conv.user?._id,
+                name: conv.user?.name || userInList?.name || 'Unknown',
+                email: conv.user?.email || userInList?.email || '',
+                status: userInList?.status || 'offline'
+              }
+            ].filter(Boolean) as any[], // Remove null values
+            lastMessage: conv.lastMessage,
+            unreadCount: conv.unreadCount || 0,
+            updatedAt: conv.lastMessage?.createdAt || new Date()
+          };
+        });
+        
+        console.log('✅ Transformed conversations:', transformedConversations.length, transformedConversations);
+        setConversations(transformedConversations);
       } else {
-        console.error('Expected conversations to be an array, got:', conversationsData);
+        console.error('❌ Expected conversations to be an array, got:', conversationsData);
         setConversations([]);
       }
     } catch (error: any) {
-      console.error('Error fetching conversations:', error);
+      console.error('❌ Error fetching conversations:', error);
+      console.error('❌ Error details:', error.response?.data || error.message);
       // Check if it's an authentication error
       if (error.response?.status === 401) {
         console.log('Authentication error in fetchConversations, clearing token');
@@ -549,19 +911,29 @@ const ChatSpotDashboard: React.FC = () => {
   const fetchMessages = async (receiverId: string) => {
     try {
       setLoading(true);
+      console.log('📥 Fetching messages for receiver:', receiverId);
       const response = await chatspotMessageService.getMessages(receiverId);
+      console.log('📥 Messages API response:', response);
       // Handle the response structure: { success: true, data: [...] }
       const messagesData = response.data.data || response.data;
+      console.log('📥 Messages data:', messagesData, 'Type:', Array.isArray(messagesData) ? 'Array' : typeof messagesData);
       // Ensure we're setting an array
       if (Array.isArray(messagesData)) {
+        console.log(`✅ Loaded ${messagesData.length} messages`);
         setMessages(messagesData);
         // Mark messages as read when they are fetched
         markMessagesAsRead(messagesData);
+        // Scroll to bottom after messages are loaded
+        setTimeout(() => {
+          messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+        }, 100);
       } else {
         console.error('Expected messages to be an array, got:', messagesData);
         setMessages([]);
       }
-    } catch (error) {
+    } catch (error: any) {
+      console.error('❌ Error fetching messages:', error);
+      console.error('❌ Error details:', error.response?.data || error.message);
       message.error('Failed to load messages');
       setMessages([]);
     } finally {
@@ -680,32 +1052,96 @@ const ChatSpotDashboard: React.FC = () => {
       const messageData = response.data.data || response.data;
       console.log('✅ Message sent successfully:', messageData);
       
-      // Add message to local state immediately for instant feedback
-      setMessages(prev => Array.isArray(prev) ? [...prev, messageData] : [messageData]);
+      // Clear input immediately
       setNewMessage('');
       setSelectedFiles([]);
       
-      // Update conversations list
-      setConversations(prevConversations => {
-        return prevConversations.map(conv => {
-          const participants = Array.isArray(conv.participants) ? conv.participants : [];
-          const hasSelectedUser = participants.some((p: any) => 
-            p._id === selectedUser._id || p === selectedUser._id
-          );
-          const hasCurrentUser = participants.some((p: any) => 
-            p._id === currentUser?._id || p === currentUser?._id
-          );
-          
-          if (hasSelectedUser && hasCurrentUser) {
-            return {
-              ...conv,
-              lastMessage: messageData,
-              updatedAt: new Date()
-            };
-          }
-          return conv;
-        });
+      // Refetch messages to ensure they're displayed correctly
+      if (selectedUser) {
+        setTimeout(() => {
+          fetchMessages(selectedUser._id);
+        }, 300);
+      }
+      
+      // Add message to local state immediately for instant feedback (while refetching)
+      setMessages(prev => {
+        // Check if message already exists to avoid duplicates
+        const messageExists = prev.some(msg => msg._id === messageData._id);
+        if (messageExists) {
+          return prev;
+        }
+        return Array.isArray(prev) ? [...prev, messageData] : [messageData];
       });
+      
+      // Update conversations list - ensure conversation is saved
+      setConversations(prevConversations => {
+        const participants = Array.isArray(prevConversations) ? prevConversations : [];
+        
+        // Find existing conversation
+        const existingConversation = participants.find(conv => {
+          const convParticipants = Array.isArray(conv.participants) ? conv.participants : [];
+          const hasSelectedUser = convParticipants.some((p: any) => 
+            p._id === selectedUser._id || p === selectedUser._id || p === selectedUser._id?.toString()
+          );
+          const hasCurrentUser = convParticipants.some((p: any) => 
+            p._id === currentUser?._id || p === currentUser?._id || p === currentUser?._id?.toString()
+          );
+          return hasSelectedUser && hasCurrentUser;
+        });
+        
+        if (existingConversation) {
+          // Update existing conversation
+          return prevConversations.map(conv => {
+            const convParticipants = Array.isArray(conv.participants) ? conv.participants : [];
+            const hasSelectedUser = convParticipants.some((p: any) => 
+              p._id === selectedUser._id || p === selectedUser._id || p === selectedUser._id?.toString()
+            );
+            const hasCurrentUser = convParticipants.some((p: any) => 
+              p._id === currentUser?._id || p === currentUser?._id || p === currentUser?._id?.toString()
+            );
+            
+            if (hasSelectedUser && hasCurrentUser) {
+              return {
+                ...conv,
+                lastMessage: messageData,
+                updatedAt: new Date(),
+                unreadCount: 0 // Reset unread count for sent messages
+              };
+            }
+            return conv;
+          });
+        } else {
+          // Create new conversation if it doesn't exist
+          const newConversation: ChatSpotConversation = {
+            _id: `conv_${Date.now()}`,
+            participants: [
+              currentUser ? {
+                _id: currentUser._id,
+                name: currentUser.name,
+                email: currentUser.email,
+                status: (currentUser as any).status || 'offline'
+              } : null,
+              {
+                _id: selectedUser._id,
+                name: selectedUser.name,
+                email: selectedUser.email,
+                status: selectedUser.status || 'offline'
+              }
+            ].filter(Boolean) as any[],
+            lastMessage: messageData,
+            unreadCount: 0,
+            updatedAt: new Date()
+          };
+          
+          // Add new conversation at the beginning (most recent first)
+          return [newConversation, ...prevConversations];
+        }
+      });
+      
+      // Refetch conversations from backend to ensure they're saved
+      setTimeout(() => {
+        fetchConversations();
+      }, 1000); // Increased delay to ensure message is saved
       
       // Scroll to bottom
       messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -772,27 +1208,50 @@ const ChatSpotDashboard: React.FC = () => {
       
       return user;
     } catch (error: any) {
+      // If user already exists (409 Conflict), try to login instead
+      if (error.response?.status === 409) {
+        console.log('⚠️ User already exists, attempting to login instead');
+        try {
+          const loginResponse = await chatspotAuthService.loginWithMainCredentials({
+            email,
+            name
+          });
+          const { token: newToken, user: existingUser } = loginResponse.data.data || loginResponse.data;
+          ChatSpotSessionService.setSessionToken(newToken);
+          setToken(newToken);
+          setCurrentUser(existingUser);
+          setUsers(prev => {
+            const exists = prev.some(u => u._id === existingUser._id);
+            return exists ? prev : [...prev, existingUser];
+          });
+          return existingUser;
+        } catch (loginError: any) {
+          console.error('❌ Error logging in existing user:', loginError);
+          message.error('User exists but login failed. Please try again.');
+          return null;
+        }
+      }
       console.error('❌ Error creating ChatSpot user:', error);
       message.error(error.response?.data?.message || 'Failed to create ChatSpot user');
       return null;
     }
   };
 
-  const handleAutoLogin = async () => {
-    if (!seahomeUser) {
-      console.log('❌ Auto-login failed: No SeaHome user');
+  const handleAutoLoginWithUser = async (email: string, name: string) => {
+    if (!email || !name) {
+      console.log('❌ Auto-login failed: Missing email or name');
       return;
     }
     
     try {
-      console.log('🔄 Starting auto-login with SeaHome user:', seahomeUser);
+      console.log('🔄 Starting auto-login with user:', { email, name });
       setAutoLoginAttempted(true);
       
       // First try to login with main credentials
       try {
         const response = await chatspotAuthService.loginWithMainCredentials({
-          email: seahomeUser.email,
-          name: seahomeUser.name
+          email,
+          name
         });
         
         console.log('📡 Auto-login API response:', response);
@@ -814,12 +1273,12 @@ const ChatSpotDashboard: React.FC = () => {
         console.log('⚠️ Main credentials login failed, trying to create account:', loginError.response?.data);
         
         // If login fails, try to create a new ChatSpot account
-        const newUser = await createChatSpotUser(seahomeUser.name, seahomeUser.email);
+        const newUser = await createChatSpotUser(name, email);
         if (newUser) {
           // Try login again with the newly created account
           const retryResponse = await chatspotAuthService.loginWithMainCredentials({
-            email: seahomeUser.email,
-            name: seahomeUser.name
+            email,
+            name
           });
           
           const { token: newToken, user } = retryResponse.data.data || retryResponse.data;
@@ -840,6 +1299,15 @@ const ChatSpotDashboard: React.FC = () => {
       setAutoLoginAttempted(false);
       // Don't show error message for auto-login failure
     }
+  };
+
+  const handleAutoLogin = async () => {
+    if (!seahomeUser) {
+      console.log('❌ Auto-login failed: No SeaHome user');
+      return;
+    }
+    
+    await handleAutoLoginWithUser(seahomeUser.email, seahomeUser.name);
   };
 
   const handleLogout = async () => {
@@ -1246,15 +1714,43 @@ const ChatSpotDashboard: React.FC = () => {
     user.email.toLowerCase().includes(searchTerm.toLowerCase()))
   ) : [];
 
-  const filteredConversations = Array.isArray(conversations) ? conversations.filter(conversation => {
-    const otherParticipant = conversation.participants.find(
-      p => p._id !== currentUser?._id
-    );
-    return otherParticipant && (
-      otherParticipant.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      otherParticipant.email.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-  }) : [];
+  // Filter agent clients
+  const filteredAgentClients = Array.isArray(agentClients) ? agentClients.filter(client =>
+    (client.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    client.email?.toLowerCase().includes(searchTerm.toLowerCase()))
+  ) : [];
+
+  // Filter conversations - show all conversations (like WhatsApp)
+  const filteredConversations = Array.isArray(conversations) ? conversations
+    .filter(conversation => {
+      const otherParticipant = conversation.participants.find(
+        p => p._id !== currentUser?._id
+      );
+      
+      if (!otherParticipant) {
+        return false;
+      }
+      
+      // Apply search filter if search term exists
+      if (searchTerm) {
+        return (
+          otherParticipant.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          otherParticipant.email.toLowerCase().includes(searchTerm.toLowerCase())
+        );
+      }
+      
+      return true;
+    })
+    .sort((a, b) => {
+      // Sort by last message time (most recent first), or by updatedAt if no lastMessage
+      const timeA = a.lastMessage?.createdAt 
+        ? new Date(a.lastMessage.createdAt).getTime() 
+        : (a.updatedAt ? new Date(a.updatedAt).getTime() : 0);
+      const timeB = b.lastMessage?.createdAt 
+        ? new Date(b.lastMessage.createdAt).getTime() 
+        : (b.updatedAt ? new Date(b.updatedAt).getTime() : 0);
+      return timeB - timeA;
+    }) : [];
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -1525,13 +2021,38 @@ const ChatSpotDashboard: React.FC = () => {
   }
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh' }} data-testid="chatspot-dashboard">
+    <div style={{ 
+      display: 'flex', 
+      minHeight: '100vh',
+      margin: 0,
+      padding: 0,
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      width: '100%',
+      height: '100%'
+    }} data-testid="chatspot-dashboard">
       <style>
         {`
           @keyframes pulse {
             0% { opacity: 1; }
             50% { opacity: 0.5; }
             100% { opacity: 1; }
+          }
+          /* Remove all top spacing for ChatSpot */
+          body {
+            margin: 0 !important;
+            padding: 0 !important;
+          }
+          html {
+            margin: 0 !important;
+            padding: 0 !important;
+          }
+          #root {
+            margin: 0 !important;
+            padding: 0 !important;
           }
         `}
       </style>
@@ -1541,15 +2062,15 @@ const ChatSpotDashboard: React.FC = () => {
           background: '#fff', 
           borderRight: '1px solid #f0f0f0',
           position: 'fixed',
-          top: 56, /* Below the main navigation bar */
+          top: 0, /* Start from very top */
           left: 0,
-          height: 'calc(100vh - 56px)', /* Full height minus main nav */
+          height: '100vh', /* Full viewport height */
           zIndex: 10,
           overflowY: 'auto'
         }}
       >
-        <div style={{ padding: 16, borderBottom: '1px solid #f0f0f0' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+        <div style={{ padding: '8px 16px', borderBottom: '1px solid #f0f0f0' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
             <div style={{ display: 'flex', alignItems: 'center' }}>
               <Avatar 
                 style={{ backgroundColor: '#667eea', marginRight: 8 }}
@@ -1600,19 +2121,24 @@ const ChatSpotDashboard: React.FC = () => {
             prefix={<SearchOutlined />}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            style={{ marginBottom: 16 }}
+            style={{ marginBottom: 0 }}
           />
         </div>
 
-        <div style={{ padding: 16 }}>
-          <Title level={5} style={{ marginBottom: 16 }}>Recent Conversations</Title>
-          <List
-            dataSource={filteredConversations}
-            renderItem={(conversation) => {
-              const otherParticipant = conversation.participants.find(
-                p => p._id !== currentUser?._id
-              );
-              return otherParticipant ? (
+        <div style={{ padding: '4px 16px 16px 16px' }}>
+          <Title level={5} style={{ marginBottom: 12, marginTop: 0, paddingTop: 0 }}>Recent Conversations</Title>
+          {filteredConversations.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: '20px', color: '#999' }}>
+              <Text type="secondary">No conversations yet. Start chatting to see them here.</Text>
+            </div>
+          ) : (
+            <List
+              dataSource={filteredConversations}
+              renderItem={(conversation) => {
+                const otherParticipant = conversation.participants.find(
+                  p => p._id !== currentUser?._id
+                );
+                return otherParticipant ? (
                 <List.Item
                   style={{ 
                     padding: '8px 0', 
@@ -1658,7 +2184,72 @@ const ChatSpotDashboard: React.FC = () => {
                 </List.Item>
               ) : null;
             }}
-          />
+            />
+          )}
+
+          {/* My Clients Section - Only visible to agents */}
+          {(isAgentAuthenticated || agent) && agentClients.length > 0 && (
+            <>
+              <Divider />
+              <Title level={5} style={{ marginBottom: 16 }}>My Clients</Title>
+              <List
+                dataSource={filteredAgentClients}
+                renderItem={(client) => {
+                  // Find the client in users list to get their ChatSpot status
+                  const clientUser = users.find((u: any) => u.email === client.email);
+                  
+                  return (
+                    <List.Item
+                      style={{ 
+                        padding: '8px 0', 
+                        cursor: 'pointer',
+                        backgroundColor: selectedUser?._id === clientUser?._id || selectedUser?.email === client.email ? '#f5f5f5' : 'transparent',
+                        borderRadius: 8
+                      }}
+                      onClick={() => {
+                        if (clientUser) {
+                          handleUserSelect(clientUser);
+                        } else {
+                          // If client is not in ChatSpot yet, try to find by email or create
+                          const userByEmail = users.find((u: any) => u.email === client.email);
+                          if (userByEmail) {
+                            handleUserSelect(userByEmail);
+                          } else {
+                            message.info(`${client.name} is not registered in ChatSpot yet. They will be added when they first log in.`);
+                          }
+                        }
+                      }}
+                    >
+                      <List.Item.Meta
+                        avatar={
+                          <Avatar 
+                            style={{ backgroundColor: '#667eea' }}
+                            icon={<UserOutlined />}
+                          >
+                            {client.name?.charAt(0).toUpperCase()}
+                          </Avatar>
+                        }
+                        title={
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <Text strong>{client.name}</Text>
+                            {clientUser && (
+                              <Tag color={getStatusColor(clientUser.status)}>
+                                {clientUser.status}
+                              </Tag>
+                            )}
+                            {!clientUser && (
+                              <Tag color="default">Not in ChatSpot</Tag>
+                            )}
+                          </div>
+                        }
+                        description={client.email}
+                      />
+                    </List.Item>
+                  );
+                }}
+              />
+            </>
+          )}
 
           {/* All Users Section - Only visible to admins */}
           {seahomeUser?.role === 'admin' && (
@@ -1708,7 +2299,9 @@ const ChatSpotDashboard: React.FC = () => {
         flexDirection: 'column', 
         position: 'relative',
         marginLeft: 300, /* Account for fixed sidebar width */
-        width: 'calc(100vw - 300px)' /* Full width minus sidebar */
+        marginTop: 0, /* No top margin - start from top */
+        width: 'calc(100vw - 300px)', /* Full width minus sidebar */
+        height: '100vh' /* Full viewport height */
       }}>
         {selectedUser ? (
           <>
@@ -1721,11 +2314,12 @@ const ChatSpotDashboard: React.FC = () => {
               alignItems: 'center',
               justifyContent: 'space-between',
               position: 'fixed',
-              top: 56, /* Below the main navigation bar */
+              top: 0, /* Start from very top */
               left: 300, /* After the fixed sidebar */
               right: 0,
               zIndex: 10,
-              boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
+              boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+              height: '64px' /* Fixed header height */
             }}>
               <div style={{ display: 'flex', alignItems: 'center' }}>
                 <Avatar 
@@ -1903,40 +2497,28 @@ const ChatSpotDashboard: React.FC = () => {
                </div>
              )}
 
-             {/* Scrollable Messages Area */}
-                                             <div style={{
-                flex: 1,
-                padding: 16,
-                paddingTop: (isCallActive || isVideoCallActive) ? 176 : 136, /* Space for main nav (56px) + fixed header (80px) + call status (40px) */
-                paddingBottom: 80, /* Space for fixed input */
-                overflowY: 'auto',
-                background: '#fafafa',
-                marginTop: 0,
-                marginLeft: 0 /* No left margin since main container already accounts for sidebar */
-              }}>
+            {/* Scrollable Messages Area */}
+            <div style={{
+              flex: 1,
+              padding: 16,
+              paddingTop: (isCallActive || isVideoCallActive) ? 80 : 80, /* Space for fixed header (64px) + call status (16px) */
+              paddingBottom: 80, /* Space for fixed input */
+              overflowY: 'auto',
+              background: '#fafafa',
+              marginTop: 64, /* Space for fixed header */
+              marginLeft: 0 /* No left margin since main container already accounts for sidebar */
+            }}>
               {loading ? (
                 <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
                   <Spin size="large" />
                 </div>
               ) : (
                 <div>
-                                       {Array.isArray(messages) ? messages.map((msg) => {
-                       const senderId = typeof msg.senderId === 'object' ? msg.senderId._id : msg.senderId;
-                       const isOwnMessage = senderId === currentUser?._id;
-                       
-                       // Debug logging for status indicators
-                       console.log('🔍 Message status debug:', {
-                         messageId: msg._id,
-                         content: msg.content,
-                         senderId: senderId,
-                         currentUserId: currentUser?._id,
-                         isOwnMessage: isOwnMessage,
-                         status: msg.status,
-                         hasStatus: !!msg.status,
-                         statusType: typeof msg.status
-                       });
-                       
-                       return (
+                  {Array.isArray(messages) ? messages.map((msg) => {
+                    const senderId = typeof msg.senderId === 'object' ? msg.senderId._id : msg.senderId;
+                    const isOwnMessage = senderId === currentUser?._id;
+                    
+                    return (
                          <div
                            key={msg._id}
                            style={{
@@ -1959,18 +2541,10 @@ const ChatSpotDashboard: React.FC = () => {
                              onContextMenu={(e) => handleContextMenu(e, msg._id)}
                              onClick={() => closeContextMenu()}
                            >
-                                                           <div>{msg.content}</div>
+                            <div>{msg.content}</div>
                               {msg.files && msg.files.length > 0 && (
                                 <div style={{ marginTop: 8 }}>
                                   {msg.files.map((file, index) => {
-                                    console.log('📁 Rendering file:', file);
-                                    console.log('📁 File structure:', {
-                                      hasGridfsId: !!file.gridfsId,
-                                      gridfsId: file.gridfsId,
-                                      originalName: file.originalName,
-                                      fileType: file.fileType,
-                                      fileSize: file.fileSize
-                                    });
                                     return (
                                     <div key={index}>
                                       <div style={{ 
@@ -2017,15 +2591,6 @@ const ChatSpotDashboard: React.FC = () => {
                                       </div>
                                       {(() => {
                                         const isDownloaded = downloadedFiles.has(file.gridfsId);
-                                        console.log('🔍 File download check:', {
-                                          fileId: file.gridfsId,
-                                          fileName: file.originalName,
-                                          isDownloaded,
-                                          downloadedFiles: Array.from(downloadedFiles),
-                                          fileObject: file,
-                                          hasGridfsId: !!file.gridfsId,
-                                          gridfsIdType: typeof file.gridfsId
-                                        });
                                         return isDownloaded;
                                       })()}
                                     </div>
@@ -2033,7 +2598,7 @@ const ChatSpotDashboard: React.FC = () => {
                                 })}
                                 </div>
                               )}
-                                                           <div style={{ 
+                            <div style={{ 
                                 fontSize: 10, 
                                 opacity: 0.7, 
                                 marginTop: 4,
@@ -2051,18 +2616,6 @@ const ChatSpotDashboard: React.FC = () => {
                                 </span>
                                 {isOwnMessage && (
                                   <span style={{ marginLeft: 4 }}>
-                                    {/* Debug logging for status indicators */}
-                                    {(() => {
-                                      console.log('🎯 Rendering status indicator:', {
-                                        messageId: msg._id,
-                                        status: msg.status,
-                                        isOwnMessage: isOwnMessage,
-                                        willShowRead: msg.status === 'read',
-                                        willShowDelivered: msg.status === 'delivered',
-                                        willShowSent: !msg.status || msg.status === 'sent'
-                                      });
-                                      return null;
-                                    })()}
                                     {msg.status === 'read' ? (
                                       <div style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                                         <CheckOutlined style={{ color: '#52c41a' }} />
@@ -2084,15 +2637,15 @@ const ChatSpotDashboard: React.FC = () => {
                               </div>
                            </div>
                          </div>
-                       );
-                     }) : null}
+                    );
+                  }) : null}
                   <div ref={messagesEndRef} />
                 </div>
               )}
             </div>
 
-                                       {/* Fixed Message Input */}
-              <div style={{ 
+            {/* Fixed Message Input */}
+            <div style={{ 
                 padding: 4, 
                 borderTop: '1px solid #f0f0f0',
                 background: '#fff',
@@ -2375,29 +2928,57 @@ const ChatSpotDashboard: React.FC = () => {
                        boxShadow: '0 8px 24px rgba(0,0,0,0.15)',
                        padding: 16,
                        zIndex: 9999,
-                       maxHeight: 200,
+                       maxHeight: '500px',
                        overflowY: 'auto',
                        minWidth: '300px',
-                       maxWidth: '400px'
+                       maxWidth: '500px'
                      }}
                      onClick={(e) => e.stopPropagation()}
                    >
-                     <div style={{ 
-                       textAlign: 'center', 
-                       fontSize: 14, 
-                       color: '#666',
-                       marginBottom: 12,
-                       borderBottom: '1px solid #f0f0f0',
-                       paddingBottom: 8
-                     }}>
-                       Click an emoji to add it to your message
-                     </div>
+                    <div style={{ 
+                      textAlign: 'center', 
+                      fontSize: 14, 
+                      color: '#666',
+                      marginBottom: 12,
+                      borderBottom: '1px solid #f0f0f0',
+                      paddingBottom: 8
+                    }}>
+                      Click an emoji to add it to your message
+                    </div>
+                    <div style={{
+                      maxHeight: '400px',
+                      overflowY: 'auto',
+                      padding: '8px 0'
+                    }}>
                     <div style={{ 
                       display: 'grid', 
                       gridTemplateColumns: 'repeat(8, 1fr)', 
                       gap: 10
                     }}>
-                                             {['😀', '😃', '😄', '😁', '😆', '😅', '😂', '🤣', '😊', '😇', '🙂', '🙃', '😉', '😌', '😍', '🥰', '😘', '😗', '😙', '😚', '😋', '😛', '😝', '😜', '🤪', '🤨', '🧐', '🤓', '😎', '🤩', '🥳', '😏', '😒', '😞', '😔', '😟', '😕', '🙁', '☹️', '😣', '😖', '😫', '😩', '🥺', '😢', '😭', '😤', '😠', '😡', '🤬', '🤯', '😳', '🥵', '🥶', '😱', '😨', '😰', '😥', '😓', '🤗', '🤔', '🤭', '🤫', '🤥', '😶', '😐', '😑', '😯', '😦', '😧', '😮', '😲', '🥱', '😴', '🤤', '😪', '😵', '🤐', '🥴', '🤢', '🤮', '🤧', '😷', '🤒', '🤕', '🤑', '🤠', '💩', '👻', '💀', '☠️', '👽', '👾', '🤖', '😺', '😸', '😹', '😻', '😼', '😽', '🙀', '😿', '😾'].map((emoji, index) => (
+                      {[
+                        // Smileys & People
+                        '😀', '😃', '😄', '😁', '😆', '😅', '😂', '🤣', '😊', '😇', '🙂', '🙃', '😉', '😌', '😍', '🥰', '😘', '😗', '😙', '😚', '😋', '😛', '😝', '😜', '🤪', '🤨', '🧐', '🤓', '😎', '🤩', '🥳', '😏', '😒', '😞', '😔', '😟', '😕', '🙁', '☹️', '😣', '😖', '😫', '😩', '🥺', '😢', '😭', '😤', '😠', '😡', '🤬', '🤯', '😳', '🥵', '🥶', '😱', '😨', '😰', '😥', '😓', '🤗', '🤔', '🤭', '🤫', '🤥', '😶', '😐', '😑', '😯', '😦', '😧', '😮', '😲', '🥱', '😴', '🤤', '😪', '😵', '🤐', '🥴', '🤢', '🤮', '🤧', '😷', '🤒', '🤕', '🤑', '🤠', '💩', '👻', '💀', '☠️', '👽', '👾', '🤖',
+                        // Hand Gestures
+                        '👋', '🤚', '🖐️', '✋', '🖖', '👌', '🤌', '🤏', '✌️', '🤞', '🤟', '🤘', '🤙', '👈', '👉', '👆', '🖕', '👇', '☝️', '👍', '👎', '✊', '👊', '🤛', '🤜', '👏', '🙌', '👐', '🤲', '🤝', '🙏',
+                        // People & Body
+                        '👶', '🧒', '👦', '👧', '🧑', '👱', '👨', '🧔', '👨‍🦰', '👨‍🦱', '👨‍🦳', '👨‍🦲', '👩', '👩‍🦰', '👩‍🦱', '👩‍🦳', '👩‍🦲', '👱‍♀️', '👱‍♂️', '🧓', '👴', '👵', '🙍', '🙍‍♂️', '🙍‍♀️', '🙎', '🙎‍♂️', '🙎‍♀️', '🙅', '🙅‍♂️', '🙅‍♀️', '🙆', '🙆‍♂️', '🙆‍♀️', '💁', '💁‍♂️', '💁‍♀️', '🙋', '🙋‍♂️', '🙋‍♀️', '🧏', '🧏‍♂️', '🧏‍♀️', '🤦', '🤦‍♂️', '🤦‍♀️', '🤷', '🤷‍♂️', '🤷‍♀️', '👮', '👮‍♂️', '👮‍♀️', '🕵️', '🕵️‍♂️', '🕵️‍♀️', '💂', '💂‍♂️', '💂‍♀️', '🥷', '👷', '👷‍♂️', '👷‍♀️', '🤴', '👸', '👳', '👳‍♂️', '👳‍♀️', '👲', '🧕', '🤵', '🤵‍♂️', '🤵‍♀️', '👰', '👰‍♂️', '👰‍♀️', '🤰', '🤱', '👼', '🎅', '🤶', '🦸', '🦸‍♂️', '🦸‍♀️', '🦹', '🦹‍♂️', '🦹‍♀️', '🧙', '🧙‍♂️', '🧙‍♀️', '🧚', '🧚‍♂️', '🧚‍♀️', '🧛', '🧛‍♂️', '🧛‍♀️', '🧜', '🧜‍♂️', '🧜‍♀️', '🧝', '🧝‍♂️', '🧝‍♀️', '🧞', '🧞‍♂️', '🧞‍♀️', '🧟', '🧟‍♂️', '🧟‍♀️', '💆', '💆‍♂️', '💆‍♀️', '💇', '💇‍♂️', '💇‍♀️', '🚶', '🚶‍♂️', '🚶‍♀️', '🧍', '🧍‍♂️', '🧍‍♀️', '🧎', '🧎‍♂️', '🧎‍♀️', '🏃', '🏃‍♂️', '🏃‍♀️', '💃', '🕺', '🕴️', '👯', '👯‍♂️', '👯‍♀️', '🧖', '🧖‍♂️', '🧖‍♀️', '🧗', '🧗‍♂️', '🧗‍♀️', '🤺', '🏇', '⛷️', '🏂', '🏌️', '🏌️‍♂️', '🏌️‍♀️', '🏄', '🏄‍♂️', '🏄‍♀️', '🚣', '🚣‍♂️', '🚣‍♀️', '🏊', '🏊‍♂️', '🏊‍♀️', '⛹️', '⛹️‍♂️', '⛹️‍♀️', '🏋️', '🏋️‍♂️', '🏋️‍♀️', '🚴', '🚴‍♂️', '🚴‍♀️', '🚵', '🚵‍♂️', '🚵‍♀️', '🤸', '🤸‍♂️', '🤸‍♀️', '🤼', '🤼‍♂️', '🤼‍♀️', '🤽', '🤽‍♂️', '🤽‍♀️', '🤾', '🤾‍♂️', '🤾‍♀️', '🤹', '🤹‍♂️', '🤹‍♀️', '🧘', '🧘‍♂️', '🧘‍♀️',
+                        // Animals & Nature
+                        '🐶', '🐱', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼', '🐨', '🐯', '🦁', '🐮', '🐷', '🐽', '🐸', '🐵', '🙈', '🙉', '🙊', '🐒', '🐔', '🐧', '🐦', '🐤', '🐣', '🐥', '🦆', '🦅', '🦉', '🦇', '🐺', '🐗', '🐴', '🦄', '🐝', '🐛', '🦋', '🐌', '🐞', '🐜', '🦟', '🦗', '🕷️', '🕸️', '🦂', '🐢', '🐍', '🦎', '🦖', '🦕', '🐙', '🦑', '🦐', '🦞', '🦀', '🐡', '🐠', '🐟', '🐬', '🐳', '🐋', '🦈', '🐊', '🐅', '🐆', '🦓', '🦍', '🦧', '🐘', '🦛', '🦏', '🐪', '🐫', '🦒', '🦘', '🦬', '🐃', '🐂', '🐄', '🐎', '🐖', '🐏', '🐑', '🦙', '🐐', '🦌', '🐕', '🐩', '🦮', '🐕‍🦺', '🐈', '🐓', '🦃', '🦤', '🦚', '🦜', '🦢', '🦩', '🕊️', '🐇', '🦝', '🦨', '🦡', '🦫', '🦦', '🦥', '🐁', '🐀', '🐿️', '🦔', '🌲', '🌳', '🌴', '🌵', '🌶️', '🌷', '🌹', '🌺', '🌻', '🌼', '🌽', '🌾', '🌿', '☘️', '🍀', '🍁', '🍂', '🍃', '🍄', '🌰', '🌱', '🌾', '🌿', '🍃', '🍂', '🍁', '🍄', '🌰', '🌱', '🌲', '🌳', '🌴', '🌵', '🌷', '🌹', '🌺', '🌻', '🌼', '🌽', '🌾', '🌿', '☘️', '🍀', '🍁', '🍂', '🍃',
+                        // Food & Drink
+                        '🍇', '🍈', '🍉', '🍊', '🍋', '🍌', '🍍', '🥭', '🍎', '🍏', '🍐', '🍑', '🍒', '🍓', '🥝', '🍅', '🥥', '🥑', '🍆', '🥔', '🥕', '🌽', '🌶️', '🥒', '🥬', '🥦', '🧄', '🧅', '🍄', '🥜', '🌰', '🍞', '🥐', '🥖', '🫓', '🥨', '🥯', '🥞', '🧇', '🥓', '🥩', '🍗', '🍖', '🦴', '🌭', '🍔', '🍟', '🍕', '🫓', '🥪', '🥙', '🧆', '🌮', '🌯', '🫔', '🥗', '🥘', '🫕', '🥫', '🍝', '🍜', '🍲', '🍛', '🍣', '🍱', '🥟', '🦪', '🍤', '🍙', '🍚', '🍘', '🍥', '🥠', '🥮', '🍢', '🍡', '🍧', '🍨', '🍦', '🥧', '🧁', '🍰', '🎂', '🍮', '🍭', '🍬', '🍫', '🍿', '🍩', '🍪', '🌰', '🥜', '🍯', '🥛', '🍼', '🫖', '☕️', '🍵', '🧃', '🥤', '🧋', '🍶', '🍺', '🍻', '🥂', '🍷', '🥃', '🍸', '🍹', '🧉', '🍾', '🧊',
+                        // Travel & Places
+                        '🚗', '🚕', '🚙', '🚌', '🚎', '🏎️', '🚓', '🚑', '🚒', '🚐', '🛻', '🚚', '🚛', '🚜', '🏍️', '🛵', '🚲', '🛴', '🛹', '🛼', '🚁', '🛸', '✈️', '🛩️', '🛫', '🛬', '🪂', '💺', '🚢', '⛵', '🚤', '🛥️', '🛳️', '⛴️', '🚢', '⚓', '⛽', '🚧', '🚦', '🚥', '🗺️', '🗿', '🗽', '🗼', '🏰', '🏯', '🏟️', '🎡', '🎢', '🎠', '⛲', '⛱️', '🏖️', '🏝️', '🏜️', '🌋', '⛰️', '🏔️', '🗻', '🏕️', '⛺', '🏠', '🏡', '🏘️', '🏚️', '🏗️', '🏭', '🏢', '🏬', '🏣', '🏤', '🏥', '🏦', '🏨', '🏪', '🏫', '🏩', '💒', '🏛️', '⛪', '🕌', '🕍', '🛕', '🕋', '⛩️', '🛤️', '🛣️', '🗾', '🎑', '🏞️', '🌅', '🌄', '🌠', '🎇', '🎆', '🌇', '🌆', '🏙️', '🌃', '🌌', '🌉', '🌁',
+                        // Activities & Sports
+                        '⚽', '🏀', '🏈', '⚾', '🥎', '🎾', '🏐', '🏉', '🥏', '🎱', '🏓', '🏸', '🏒', '🏑', '🥍', '🏏', '🥅', '⛳', '🏹', '🎣', '🥊', '🥋', '🎽', '🛹', '🛷', '⛸️', '🥌', '🎿', '⛷️', '🏂', '🏋️', '🤼', '🤸', '🤺', '⛹️', '🤾', '🏌️', '🏇', '🧘', '🏄', '🏊', '🚣', '🧗', '🚵', '🚴', '🏇', '🤹', '🎪', '🎭', '🩰', '🎨', '🎬', '🎤', '🎧', '🎼', '🎹', '🥁', '🎷', '🎺', '🎸', '🪕', '🎻', '🎲', '♟️', '🎯', '🎳', '🎮', '🎰', '🧩',
+                        // Objects
+                        '⌚', '📱', '📲', '💻', '⌨️', '🖥️', '🖨️', '🖱️', '🖲️', '🕹️', '🗜️', '💾', '💿', '📀', '📼', '📷', '📸', '📹', '🎥', '📽️', '🎞️', '📞', '☎️', '📟', '📠', '📺', '📻', '🎙️', '🎚️', '🎛️', '⏱️', '⏲️', '⏰', '🕰️', '⌛', '⏳', '📡', '🔋', '🔌', '💡', '🔦', '🕯️', '🧯', '🛢️', '💸', '💵', '💴', '💶', '💷', '💰', '💳', '💎', '⚖️', '🧰', '🔧', '🔨', '⚒️', '🛠️', '⛏️', '🔩', '⚙️', '🧱', '⛓️', '🧲', '🔫', '💣', '🧨', '🪓', '🔪', '🗡️', '⚔️', '🛡️', '🚬', '⚰️', '⚱️', '🏺', '🔮', '📿', '🧿', '💈', '⚗️', '🔭', '🔬', '🕳️', '🩹', '🩺', '💊', '💉', '🩸', '🧬', '🦠', '🧫', '🧪', '🌡️', '🧹', '🪠', '🧺', '🧻', '🚽', '🚰', '🚿', '🛁', '🛀', '🧼', '🪒', '🧽', '🪣', '🧴', '🛎️', '🔑', '🗝️', '🚪', '🪑', '🛋️', '🛏️', '🛌', '🧸', '🪆', '🖼️', '🪞', '🪟', '🛍️', '🛒', '🎁', '🎈', '🎏', '🎀', '🪄', '🪅', '🪡', '🧵', '🪢', '👓', '🕶️', '🥽', '🥼', '🦺', '👔', '👕', '👖', '🧣', '🧤', '🧥', '🧦', '👗', '👘', '🥻', '🩱', '🩲', '🩳', '👙', '👚', '👛', '👜', '👝', '🛍️', '🎒', '👞', '👟', '🥾', '🥿', '👠', '👡', '🩰', '👢', '🪖', '⛑️', '👑', '🎩', '🎓', '🧢', '🪶', '💄', '💍', '💼', '🩴',
+                        // Symbols & Signs
+                        '❤️', '🧡', '💛', '💚', '💙', '💜', '🖤', '🤍', '🤎', '💔', '❣️', '💕', '💞', '💓', '💗', '💖', '💘', '💝', '💟', '☮️', '✝️', '☪️', '🕉️', '☸️', '✡️', '🔯', '🕎', '☯️', '☦️', '🛐', '⛎', '♈', '♉', '♊', '♋', '♌', '♍', '♎', '♏', '♐', '♑', '♒', '♓', '🆔', '⚛️', '🉑', '☢️', '☣️', '📴', '📳', '🈶', '🈚', '🈸', '🈺', '🈷️', '✴️', '🆚', '💮', '🉐', '㊙️', '㊗️', '🈴', '🈵', '🈹', '🈲', '🅰️', '🅱️', '🆎', '🆑', '🅾️', '🆘', '❌', '⭕', '🛑', '⛔', '📛', '🚫', '💯', '💢', '♨️', '🚷', '🚯', '🚳', '🚱', '🔞', '📵', '🚭', '❗', '❓', '❕', '❔', '‼️', '⁉️', '🔅', '🔆', '〽️', '⚠️', '🚸', '🔱', '⚜️', '🔰', '♻️', '✅', '🈯', '💹', '❇️', '✳️', '❎', '🌐', '💠', 'Ⓜ️', '🌀', '💤', '🏧', '🚾', '♿', '🅿️', '🈳', '🈂️', '🛂', '🛃', '🛄', '🛅', '🚹', '🚺', '🚼', '🚻', '🚮', '🎦', '📶', '🈁', '🔣', 'ℹ️', '🔤', '🔡', '🔠', '🆖', '🆗', '🆙', '🆒', '🆕', '🆓', '0️⃣', '1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟', '🔢', '#️⃣', '*️⃣', '▶️', '⏸️', '⏯️', '⏹️', '⏺️', '⏭️', '⏮️', '⏩', '⏪', '⏫', '⏬', '◀️', '🔼', '🔽', '➡️', '⬅️', '⬆️', '⬇️', '↗️', '↘️', '↙️', '↖️', '↕️', '↔️', '↪️', '↩️', '⤴️', '⤵️', '🔀', '🔁', '🔂', '🔄', '🔃', '🎵', '🎶', '➕', '➖', '➗', '✖️', '♾️', '💲', '💱', '™️', '©️', '®️', '〰️', '➰', '➿', '🔚', '🔙', '🔛', '🔜', '🔝', '✔️', '☑️', '🔘', '🔴', '🟠', '🟡', '🟢', '🔵', '🟣', '⚫', '⚪', '🟤', '🔺', '🔻', '🔸', '🔹', '🔶', '🔷', '🔳', '🔲', '▪️', '▫️', '◾', '◽', '◼️', '◻️', '🟥', '🟧', '🟨', '🟩', '🟦', '🟪', '⬛', '⬜', '🟫', '🔈', '🔇', '🔉', '🔊', '🔔', '🔕', '📣', '📢', '👁️‍🗨️', '💬', '💭', '🗯️', '♠️', '♣️', '♥️', '♦️', '🃏', '🎴', '🀄', '🕐', '🕑', '🕒', '🕓', '🕔', '🕕', '🕖', '🕗', '🕘', '🕙', '🕚', '🕛', '🕜', '🕝', '🕞', '🕟', '🕠', '🕡', '🕢', '🕣', '🕤', '🕥', '🕦', '🕧',
+                        // Flags
+                        '🏳️', '🏴', '🏁', '🚩', '🏳️‍🌈', '🏳️‍⚧️', '🇺🇳', '🇦🇫', '🇦🇽', '🇦🇱', '🇩🇿', '🇦🇸', '🇦🇩', '🇦🇴', '🇦🇮', '🇦🇶', '🇦🇬', '🇦🇷', '🇦🇲', '🇦🇼', '🇦🇺', '🇦🇹', '🇦🇿', '🇧🇸', '🇧🇭', '🇧🇩', '🇧🇧', '🇧🇾', '🇧🇪', '🇧🇿', '🇧🇯', '🇧🇲', '🇧🇹', '🇧🇴', '🇧🇦', '🇧🇼', '🇧🇷', '🇮🇴', '🇻🇬', '🇧🇳', '🇧🇬', '🇧🇫', '🇧🇮', '🇰🇭', '🇨🇲', '🇨🇦', '🇮🇨', '🇨🇻', '🇧🇶', '🇰🇾', '🇨🇫', '🇹🇩', '🇨🇱', '🇨🇳', '🇨🇽', '🇨🇨', '🇨🇴', '🇰🇲', '🇨🇬', '🇨🇩', '🇨🇰', '🇨🇷', '🇨🇮', '🇭🇷', '🇨🇺', '🇨🇼', '🇨🇾', '🇨🇿', '🇩🇰', '🇩🇯', '🇩🇲', '🇩🇴', '🇪🇨', '🇪🇬', '🇸🇻', '🇬🇶', '🇪🇷', '🇪🇪', '🇪🇹', '🇪🇺', '🇫🇰', '🇫🇴', '🇫🇯', '🇫🇮', '🇫🇷', '🇬🇫', '🇵🇫', '🇹🇫', '🇬🇦', '🇬🇲', '🇬🇪', '🇩🇪', '🇬🇭', '🇬🇮', '🇬🇷', '🇬🇱', '🇬🇩', '🇬🇵', '🇬🇺', '🇬🇹', '🇬🇬', '🇬🇳', '🇬🇼', '🇬🇾', '🇭🇹', '🇭🇳', '🇭🇰', '🇭🇺', '🇮🇸', '🇮🇳', '🇮🇩', '🇮🇷', '🇮🇶', '🇮🇪', '🇮🇲', '🇮🇱', '🇮🇹', '🇯🇲', '🇯🇵', '🎌', '🇯🇪', '🇯🇴', '🇰🇿', '🇰🇪', '🇰🇮', '🇽🇰', '🇰🇼', '🇰🇬', '🇱🇦', '🇱🇻', '🇱🇧', '🇱🇸', '🇱🇷', '🇱🇾', '🇱🇮', '🇱🇹', '🇱🇺', '🇲🇴', '🇲🇰', '🇲🇬', '🇲🇼', '🇲🇾', '🇲🇻', '🇲🇱', '🇲🇹', '🇲🇭', '🇲🇶', '🇲🇷', '🇲🇺', '🇾🇹', '🇲🇽', '🇫🇲', '🇲🇩', '🇲🇨', '🇲🇳', '🇲🇪', '🇲🇸', '🇲🇦', '🇲🇿', '🇲🇲', '🇳🇦', '🇳🇷', '🇳🇵', '🇳🇱', '🇳🇨', '🇳🇿', '🇳🇮', '🇳🇪', '🇳🇬', '🇳🇺', '🇳🇫', '🇰🇵', '🇲🇵', '🇳🇴', '🇴🇲', '🇵🇰', '🇵🇼', '🇵🇸', '🇵🇦', '🇵🇬', '🇵🇾', '🇵🇪', '🇵🇭', '🇵🇳', '🇵🇱', '🇵🇹', '🇵🇷', '🇶🇦', '🇷🇪', '🇷🇴', '🇷🇺', '🇷🇼', '🇼🇸', '🇸🇲', '🇸🇹', '🇸🇦', '🇸🇳', '🇷🇸', '🇸🇨', '🇸🇱', '🇸🇬', '🇸🇽', '🇸🇰', '🇸🇮', '🇬🇸', '🇸🇧', '🇸🇴', '🇿🇦', '🇰🇷', '🇸🇸', '🇪🇸', '🇱🇰', '🇧🇱', '🇸🇭', '🇰🇳', '🇱🇨', '🇵🇲', '🇻🇨', '🇸🇩', '🇸🇷', '🇸🇪', '🇨🇭', '🇸🇾', '🇹🇼', '🇹🇯', '🇹🇿', '🇹🇭', '🇹🇱', '🇹🇬', '🇹🇰', '🇹🇴', '🇹🇹', '🇹🇳', '🇹🇷', '🇹🇲', '🇹🇨', '🇹🇻', '🇺🇬', '🇺🇦', '🇦🇪', '🇬🇧', '🇺🇸', '🇻🇮', '🇺🇾', '🇺🇿', '🇻🇺', '🇻🇦', '🇻🇪', '🇻🇳', '🇼🇫', '🇪🇭', '🇾🇪', '🇿🇲', '🇿🇼',
+                        // Additional Popular Emojis
+                        '🔥', '💯', '⭐', '🌟', '✨', '💫', '⚡', '☄️', '💥', '💢', '💨', '💦', '💤', '💨', '🎉', '🎊', '🎈', '🎁', '🏆', '🥇', '🥈', '🥉', '🎖️', '🏅', '🎗️', '🎫', '🎟️', '🎪', '🎭', '🩰', '🎨', '🎬', '🎤', '🎧', '🎼', '🎹', '🥁', '🎷', '🎺', '🎸', '🪕', '🎻', '🎲', '♟️', '🎯', '🎳', '🎮', '🎰', '🧩', '🪀', '🪁', '🪃', '🪄', '🪅', '🪆', '🪇', '🪈', '🪐', '🌍', '🌎', '🌏', '🌐', '🗺️', '🧭', '🏔️', '⛰️', '🌋', '🗻', '🏕️', '🏖️', '🏜️', '🏝️', '🏞️', '🏟️', '🏛️', '🏗️', '🧱', '🏘️', '🏚️', '🏠', '🏡', '🏢', '🏣', '🏤', '🏥', '🏦', '🏨', '🏩', '🏪', '🏫', '🏬', '🏭', '🏯', '🏰', '💒', '🗼', '🗽', '⛪', '🕌', '🛕', '🕍', '⛩️', '🕋', '⛲', '⛺', '🌁', '🌃', '🏙️', '🌄', '🌅', '🌆', '🌇', '🌉', '♨️', '🎠', '🎡', '🎢', '💈', '🎪', '🚂', '🚃', '🚄', '🚅', '🚆', '🚇', '🚈', '🚉', '🚊', '🚝', '🚞', '🚋', '🚌', '🚍', '🚎', '🚐', '🚑', '🚒', '🚓', '🚔', '🚕', '🚖', '🚗', '🚘', '🚙', '🚚', '🚛', '🚜', '🏎️', '🏍️', '🛵', '🦽', '🦼', '🛴', '🚲', '🛺', '🚁', '🛸', '✈️', '🛫', '🛬', '🪂', '💺', '🚀', '🚁', '🛸', '✈️', '🛫', '🛬', '🪂', '💺', '🚢', '⛵', '🚤', '🛥️', '🛳️', '⛴️', '🚢', '⚓', '⛽', '🚧', '🚦', '🗺️', '🗿', '🗽', '🗼', '🏰', '🏯', '🏟️', '🎡', '🎢', '🎠', '⛲', '⛱️', '🏖️', '🏝️', '🏜️', '🌋', '⛰️', '🏔️', '🗻', '🏕️', '⛺', '🏠', '🏡', '🏘️', '🏚️', '🏗️', '🏭', '🏢', '🏬', '🏣', '🏤', '🏥', '🏦', '🏨', '🏪', '🏫', '🏩', '💒', '🏛️', '⛪', '🕌', '🕍', '🛕', '🕋', '⛩️', '🛤️', '🛣️', '🗾', '🎑', '🏞️', '🌅', '🌄', '🌠', '🎇', '🎆', '🌇', '🌆', '🏙️', '🌃', '🌌', '🌉', '🌁'
+                      ].map((emoji, index) => (
                          <Button
                            key={index}
                            type="text"
@@ -2425,6 +3006,7 @@ const ChatSpotDashboard: React.FC = () => {
                          </Button>
                        ))}
                     </div>
+                    </div>
                   </div>
                 )}
              </div>
@@ -2434,7 +3016,8 @@ const ChatSpotDashboard: React.FC = () => {
             display: 'flex', 
             justifyContent: 'center', 
             alignItems: 'center', 
-            height: '100%',
+            height: '100vh', /* Full viewport height */
+            marginTop: 0, /* No extra top margin */
             background: '#fafafa'
           }}>
             <div style={{ textAlign: 'center' }}>
@@ -2443,7 +3026,7 @@ const ChatSpotDashboard: React.FC = () => {
               <Text type="secondary">Choose a user from the sidebar to start chatting</Text>
             </div>
           </div>
-                 )}
+        )}
        </div>
 
        {/* Context Menu */}

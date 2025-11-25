@@ -107,7 +107,7 @@ const kurosawaShiihoData: Agent = {
   position: 'Senior Real Estate Agent',
   image: '/shiiho-kurosawa.jpg',
   rating: 4.9,
-  experience: '15+ Years',
+  experience: '6 Years',
   specializations: [
     'Luxury Properties',
     'International Clients',
@@ -134,7 +134,7 @@ const kurosawaShiihoData: Agent = {
     'Luxury Property Specialist',
     'Multilingual Service Excellence'
   ],
-  bio: `Kurosawa Shiiho is a highly accomplished Senior Real Estate Agent with over 15 years of experience in the Japanese real estate market. Specializing in luxury properties and international client services, Shiiho has built an exceptional reputation for delivering personalized, multilingual real estate solutions.
+  bio: `Kurosawa Shiiho is a highly accomplished Senior Real Estate Agent with over 6 years of experience in the Japanese real estate market. Specializing in luxury properties and international client services, Shiiho has built an exceptional reputation for delivering personalized, multilingual real estate solutions.
 
 With a deep understanding of both traditional Japanese properties and modern luxury developments, Shiiho excels at matching clients with their perfect homes. Her expertise spans from budget-friendly student housing to high-end luxury apartments, making her the ideal agent for clients at any stage of their property journey.
 
@@ -151,8 +151,8 @@ Fluent in Japanese, English, and Mandarin, Shiiho provides seamless communicatio
   ],
   stats: {
     propertiesSold: 500,
-    happyClients: 450,
-    yearsExperience: 15,
+    happyClients: 1000,
+    yearsExperience: 6,
     successRate: 98
   },
   recentProperties: [
@@ -411,7 +411,7 @@ const AgentProfilePage: React.FC = () => {
                   >
                     <Statistic 
                       title={<span style={{ color: 'rgba(255,255,255,0.9)' }}>Experience</span>}
-                      value={agent.stats?.yearsExperience || 15}
+                      value={agent.stats?.yearsExperience || 6}
                       suffix={<span style={{ color: 'white' }}>Years</span>}
                       valueStyle={{ color: 'white', fontSize: '2rem', fontWeight: 'bold' }}
                     />
@@ -428,45 +428,9 @@ const AgentProfilePage: React.FC = () => {
                     }}
                   >
                     <Statistic 
-                      title={<span style={{ color: 'rgba(255,255,255,0.9)' }}>Properties</span>}
-                      value={agent.stats?.propertiesSold || 500}
-                      suffix={<span style={{ color: 'white' }}>+</span>}
-                      valueStyle={{ color: 'white', fontSize: '2rem', fontWeight: 'bold' }}
-                    />
-                  </Card>
-                </Col>
-                <Col xs={12} sm={6}>
-                  <Card 
-                    style={{ 
-                      background: 'rgba(255,255,255,0.15)', 
-                      backdropFilter: 'blur(10px)',
-                      border: '1px solid rgba(255,255,255,0.2)',
-                      borderRadius: 16,
-                      textAlign: 'center'
-                    }}
-                  >
-                    <Statistic 
                       title={<span style={{ color: 'rgba(255,255,255,0.9)' }}>Clients</span>}
-                      value={agent.stats?.happyClients || 450}
+                      value={agent.stats?.happyClients || 1000}
                       suffix={<span style={{ color: 'white' }}>+</span>}
-                      valueStyle={{ color: 'white', fontSize: '2rem', fontWeight: 'bold' }}
-                    />
-                  </Card>
-                </Col>
-                <Col xs={12} sm={6}>
-                  <Card 
-                    style={{ 
-                      background: 'rgba(255,255,255,0.15)', 
-                      backdropFilter: 'blur(10px)',
-                      border: '1px solid rgba(255,255,255,0.2)',
-                      borderRadius: 16,
-                      textAlign: 'center'
-                    }}
-                  >
-                    <Statistic 
-                      title={<span style={{ color: 'rgba(255,255,255,0.9)' }}>Success Rate</span>}
-                      value={agent.stats?.successRate || 98}
-                      suffix={<span style={{ color: 'white' }}>%</span>}
                       valueStyle={{ color: 'white', fontSize: '2rem', fontWeight: 'bold' }}
                     />
                   </Card>

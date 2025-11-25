@@ -75,7 +75,7 @@ const PasswordReset: React.FC<PasswordResetProps> = ({ visible, onClose }) => {
       
     } catch (error: any) {
       console.error('❌ Error requesting password reset:', error);
-      message.error(error.message || 'Failed to request password reset');
+      message.error(error.message || t('passwordReset.failedToRequestReset'));
     } finally {
       setLoading(false);
     }
@@ -88,7 +88,7 @@ const PasswordReset: React.FC<PasswordResetProps> = ({ visible, onClose }) => {
       const enteredToken = values.token?.trim();
       
       if (!enteredToken || enteredToken.length < 10) {
-        message.error(t('passwordReset.invalidToken') || 'Please enter a valid reset token');
+        message.error(t('passwordReset.invalidToken'));
         return;
       }
 
@@ -98,7 +98,7 @@ const PasswordReset: React.FC<PasswordResetProps> = ({ visible, onClose }) => {
       
       console.log('✅ Token entered and saved for password reset');
     } catch (error: any) {
-      message.error(error.message || t('passwordReset.tokenVerificationFailed') || 'Failed to verify token');
+      message.error(error.message || t('passwordReset.failedToVerifyToken'));
     } finally {
       setLoading(false);
     }
@@ -107,7 +107,7 @@ const PasswordReset: React.FC<PasswordResetProps> = ({ visible, onClose }) => {
   const handleResetPassword = async (values: any) => {
     // Validate token exists
     if (!token || token.trim().length === 0) {
-      message.error(t('passwordReset.invalidToken') || 'Invalid token. Please enter a valid reset token.');
+      message.error(t('passwordReset.invalidToken'));
       setCurrentStep(1); // Go back to token entry step
       return;
     }
@@ -128,7 +128,7 @@ const PasswordReset: React.FC<PasswordResetProps> = ({ visible, onClose }) => {
       }, 2000);
     } catch (error: any) {
       // Check if error is due to invalid/expired token
-      const errorMessage = error.response?.data?.message || error.message || 'Failed to reset password';
+      const errorMessage = error.response?.data?.message || error.message || t('passwordReset.failedToResetPassword');
       
       console.error('❌ Password reset error:', errorMessage);
       console.error('❌ Error status:', error.response?.status);
@@ -139,7 +139,7 @@ const PasswordReset: React.FC<PasswordResetProps> = ({ visible, onClose }) => {
         errorMessage.toLowerCase().includes('expired') ||
         errorMessage.toLowerCase().includes('token')
       )) {
-        message.error(t('passwordReset.invalidOrExpiredToken') || 'Invalid or expired token. Please request a new reset token.');
+        message.error(t('passwordReset.invalidOrExpiredToken'));
         
         // Clear token and reset to step 0 (request new token) so user can request a fresh one
         setToken('');
@@ -278,7 +278,7 @@ const PasswordReset: React.FC<PasswordResetProps> = ({ visible, onClose }) => {
                         message.success(t('passwordReset.tokenSentConsole', { token: response.token }));
                       } else {
                         console.log('✅ NEW token request successful. Backend generated fresh token.');
-                        message.success(t('passwordReset.tokenSentEmail') || 'A new reset token has been sent to your email!');
+                        message.success(t('passwordReset.tokenSentEmail'));
                       }
                       
                       // Clear token field
@@ -286,7 +286,7 @@ const PasswordReset: React.FC<PasswordResetProps> = ({ visible, onClose }) => {
                       console.log('✅ Token input cleared. Ready for NEW token.');
                     } catch (error: any) {
                       console.error('❌ Error requesting new token:', error);
-                      message.error(error.message || 'Failed to request new token');
+                      message.error(error.message || t('passwordReset.failedToRequestNewToken'));
                     } finally {
                       setLoading(false);
                     }
@@ -294,7 +294,7 @@ const PasswordReset: React.FC<PasswordResetProps> = ({ visible, onClose }) => {
                   style={{ width: '100%', textAlign: 'center' }}
                   loading={loading}
                 >
-                  {t('passwordReset.requestNewToken') || 'Request a new token'}
+                  {t('passwordReset.requestNewToken')}
                 </Button>
               </Form.Item>
             </Form>

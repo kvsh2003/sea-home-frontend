@@ -161,11 +161,11 @@ const CommunicationDashboard: React.FC = () => {
         tags: values.tags?.split(',').map((tag: string) => tag.trim()) || []
       });
       
-      message.success('Communication sent successfully');
+      message.success(t('userDashboard.communications.communicationSent'));
       setComposeModalVisible(false);
       loadCommunications();
     } catch (error) {
-      message.error('Failed to send communication');
+      message.error(t('userDashboard.communications.failedToSend'));
     }
   };
 
@@ -182,10 +182,10 @@ const CommunicationDashboard: React.FC = () => {
   const handleMarkAsRead = async (communicationId: string) => {
     try {
       await communicationService.markAsRead(communicationId);
-      message.success('Marked as read');
+      message.success(t('userDashboard.communications.markedAsRead'));
       loadCommunications();
     } catch (error) {
-      message.error('Failed to mark as read');
+      message.error(t('userDashboard.communications.failedToMarkRead'));
     }
   };
 
@@ -351,17 +351,7 @@ const CommunicationDashboard: React.FC = () => {
             icon={<ReloadOutlined />}
             onClick={loadCommunications}
           >
-            {t('userDashboard.chatspot.refresh')}
-          </Button>
-          <Button 
-            type="dashed"
-            onClick={() => {
-              console.log('🔍 Manual test - Current user:', user);
-              console.log('🔍 Manual test - User ID:', user?.id);
-              loadCommunications();
-            }}
-          >
-            {t('userDashboard.communications.debugTest')}
+            {t('userDashboard.communications.refresh')}
           </Button>
         </Space>
       </Header>
@@ -373,7 +363,7 @@ const CommunicationDashboard: React.FC = () => {
             <Col span={6}>
               <Card>
                 <Statistic 
-                  title="Total Communications" 
+                  title={t('userDashboard.communications.totalCommunications')} 
                   value={stats.total} 
                   prefix={<MessageOutlined />}
                 />
@@ -382,7 +372,7 @@ const CommunicationDashboard: React.FC = () => {
             <Col span={6}>
               <Card>
                 <Statistic 
-                  title="Unread" 
+                  title={t('userDashboard.communications.unread')} 
                   value={stats.unread} 
                   prefix={<MailOutlined />}
                   valueStyle={{ color: '#1890ff' }}
@@ -392,7 +382,7 @@ const CommunicationDashboard: React.FC = () => {
             <Col span={6}>
               <Card>
                 <Statistic 
-                  title="Sent Today" 
+                  title={t('userDashboard.communications.sentToday')} 
                   value={stats.byStatus?.find((s: any) => s._id === 'sent')?.count || 0}
                   prefix={<SendOutlined />}
                   valueStyle={{ color: '#52c41a' }}
@@ -402,7 +392,7 @@ const CommunicationDashboard: React.FC = () => {
             <Col span={6}>
               <Card>
                 <Statistic 
-                  title="Failed" 
+                  title={t('userDashboard.communications.failedCount')} 
                   value={stats.byStatus?.find((s: any) => s._id === 'failed')?.count || 0}
                   prefix={<ExclamationCircleOutlined />}
                   valueStyle={{ color: '#ff4d4f' }}
@@ -475,7 +465,7 @@ const CommunicationDashboard: React.FC = () => {
               pageSize: 10,
               showSizeChanger: true,
               showQuickJumper: true,
-              showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} communications`
+              showTotal: (total, range) => t('userDashboard.communications.showingCommunications', { range0: range[0], range1: range[1], total })
             }}
           />
         </Card>
@@ -483,7 +473,7 @@ const CommunicationDashboard: React.FC = () => {
 
       {/* Compose Modal */}
       <Modal
-        title="Compose Communication"
+        title={t('userDashboard.communications.composeCommunication')}
         open={composeModalVisible}
         onCancel={() => setComposeModalVisible(false)}
         footer={null}
@@ -497,90 +487,90 @@ const CommunicationDashboard: React.FC = () => {
           <Row gutter={16}>
             <Col span={12}>
               <Form.Item
-                label="Recipient Type"
+                label={t('userDashboard.communications.recipientType')}
                 name="recipientType"
-                rules={[{ required: true, message: 'Please select recipient type' }]}
+                rules={[{ required: true, message: t('userDashboard.communications.pleaseSelectRecipientType') }]}
               >
-                <Select placeholder="Select recipient type">
-                  <Option value="user">User</Option>
-                  <Option value="admin">Admin</Option>
-                  <Option value="company">Company</Option>
+                <Select placeholder={t('userDashboard.communications.selectRecipientType')}>
+                  <Option value="user">{t('userDashboard.communications.user')}</Option>
+                  <Option value="admin">{t('userDashboard.communications.admin')}</Option>
+                  <Option value="company">{t('userDashboard.communications.company')}</Option>
                 </Select>
               </Form.Item>
             </Col>
             <Col span={12}>
               <Form.Item
-                label="Recipient ID"
+                label={t('userDashboard.communications.recipientId')}
                 name="recipientId"
-                rules={[{ required: true, message: 'Please enter recipient ID' }]}
+                rules={[{ required: true, message: t('userDashboard.communications.pleaseEnterRecipientId') }]}
               >
-                <Input placeholder="Enter recipient ID" />
+                <Input placeholder={t('userDashboard.communications.enterRecipientId')} />
               </Form.Item>
             </Col>
           </Row>
           
           <Form.Item
-            label="Subject"
+            label={t('userDashboard.communications.subject')}
             name="subject"
-            rules={[{ required: true, message: 'Please enter subject' }]}
+            rules={[{ required: true, message: t('userDashboard.communications.pleaseEnterSubject') }]}
           >
-            <Input placeholder="Enter subject" />
+            <Input placeholder={t('userDashboard.communications.enterSubject')} />
           </Form.Item>
           
           <Form.Item
-            label="Message"
+            label={t('userDashboard.communications.message')}
             name="message"
-            rules={[{ required: true, message: 'Please enter message' }]}
+            rules={[{ required: true, message: t('userDashboard.communications.pleaseEnterMessage') }]}
           >
-            <TextArea rows={6} placeholder="Enter your message" />
+            <TextArea rows={6} placeholder={t('userDashboard.communications.enterMessage')} />
           </Form.Item>
           
           <Row gutter={16}>
             <Col span={12}>
               <Form.Item
-                label="Category"
+                label={t('userDashboard.communications.category')}
                 name="category"
-                rules={[{ required: true, message: 'Please select category' }]}
+                rules={[{ required: true, message: t('userDashboard.communications.pleaseSelectCategory') }]}
               >
-                <Select placeholder="Select category">
-                  <Option value="property_request">Property Request</Option>
-                  <Option value="team_coordination">Team Coordination</Option>
-                  <Option value="company_collaboration">Company Collaboration</Option>
-                  <Option value="user_support">User Support</Option>
-                  <Option value="system_update">System Update</Option>
+                <Select placeholder={t('userDashboard.communications.selectCategory')}>
+                  <Option value="property_request">{t('userDashboard.communications.propertyRequest')}</Option>
+                  <Option value="team_coordination">{t('userDashboard.communications.teamCoordination')}</Option>
+                  <Option value="company_collaboration">{t('userDashboard.communications.companyCollaboration')}</Option>
+                  <Option value="user_support">{t('userDashboard.communications.userSupport')}</Option>
+                  <Option value="system_update">{t('userDashboard.communications.systemUpdate')}</Option>
                 </Select>
               </Form.Item>
             </Col>
             <Col span={12}>
               <Form.Item
-                label="Priority"
+                label={t('userDashboard.communications.priority')}
                 name="priority"
                 initialValue="medium"
               >
-                <Select>
-                  <Option value="low">Low</Option>
-                  <Option value="medium">Medium</Option>
-                  <Option value="high">High</Option>
-                  <Option value="urgent">Urgent</Option>
+                <Select placeholder={t('userDashboard.communications.selectPriority')}>
+                  <Option value="low">{t('userDashboard.communications.low')}</Option>
+                  <Option value="medium">{t('userDashboard.communications.medium')}</Option>
+                  <Option value="high">{t('userDashboard.communications.high')}</Option>
+                  <Option value="urgent">{t('userDashboard.communications.urgent')}</Option>
                 </Select>
               </Form.Item>
             </Col>
           </Row>
           
           <Form.Item
-            label="Tags"
+            label={t('userDashboard.communications.tags')}
             name="tags"
           >
-            <Input placeholder="Enter tags separated by commas" />
+            <Input placeholder={t('userDashboard.communications.enterTags')} />
           </Form.Item>
           
           <Form.Item>
             <Space>
               <Button type="primary" htmlType="submit" icon={<SendOutlined />}>
-                Send Communication
+                {t('userDashboard.communications.sendMessage')}
               </Button>
               <Button onClick={() => setComposeModalVisible(false)}>
-                Cancel
+                {t('userDashboard.communications.cancel')}
               </Button>
             </Space>
           </Form.Item>
@@ -589,12 +579,12 @@ const CommunicationDashboard: React.FC = () => {
 
       {/* View Communication Modal */}
       <Modal
-        title="Communication Details"
+        title={t('userDashboard.communications.communicationDetails')}
         open={viewModalVisible}
         onCancel={() => setViewModalVisible(false)}
         footer={[
           <Button key="close" onClick={() => setViewModalVisible(false)}>
-            Close
+            {t('userDashboard.communications.close')}
           </Button>
         ]}
         width={800}
@@ -603,17 +593,17 @@ const CommunicationDashboard: React.FC = () => {
           <div>
             <Row gutter={[16, 16]}>
               <Col span={12}>
-                <Text strong>From:</Text>
+                <Text strong>{t('userDashboard.communications.from')}</Text>
                 <div>{selectedCommunication.senderName} ({selectedCommunication.senderEmail})</div>
                 <div style={{ fontSize: '12px', color: '#666' }}>
-                  Type: {selectedCommunication.senderType}
+                  {t('userDashboard.communications.type')} {selectedCommunication.senderType}
                 </div>
               </Col>
               <Col span={12}>
-                <Text strong>To:</Text>
+                <Text strong>{t('userDashboard.communications.to')}</Text>
                 <div>{selectedCommunication.recipientName} ({selectedCommunication.recipientEmail})</div>
                 <div style={{ fontSize: '12px', color: '#666' }}>
-                  Type: {selectedCommunication.recipientType}
+                  {t('userDashboard.communications.type')} {selectedCommunication.recipientType}
                 </div>
               </Col>
             </Row>
@@ -621,14 +611,14 @@ const CommunicationDashboard: React.FC = () => {
             <Divider />
             
             <div style={{ marginBottom: 16 }}>
-              <Text strong>Subject:</Text>
+              <Text strong>{t('userDashboard.communications.subject')}:</Text>
               <div style={{ fontSize: '16px', marginTop: 4 }}>
                 {selectedCommunication.subject}
               </div>
             </div>
             
                          <div style={{ marginBottom: 16 }}>
-               <Text strong>Message:</Text>
+               <Text strong>{t('userDashboard.communications.message')}:</Text>
                <div style={{ 
                  marginTop: 8, 
                  padding: 12, 
@@ -642,7 +632,7 @@ const CommunicationDashboard: React.FC = () => {
              
              {selectedCommunication.attachments && selectedCommunication.attachments.length > 0 && (
                <div style={{ marginBottom: 16 }}>
-                 <Text strong>Attachments:</Text>
+                 <Text strong>{t('userDashboard.communications.attachments')}</Text>
                  <div style={{ marginTop: 8 }}>
                    {selectedCommunication.attachments.map((attachment, index) => (
                      <div key={index} style={{ 
@@ -673,7 +663,7 @@ const CommunicationDashboard: React.FC = () => {
                            link.click();
                          }}
                        >
-                         Download
+                         {t('userDashboard.communications.download')}
                        </Button>
                      </div>
                    ))}
@@ -701,7 +691,7 @@ const CommunicationDashboard: React.FC = () => {
             
             {selectedCommunication.tags && selectedCommunication.tags.length > 0 && (
               <div style={{ marginTop: 16 }}>
-                <Text strong>Tags:</Text>
+                <Text strong>{t('userDashboard.communications.tagsLabel')}</Text>
                 <div style={{ marginTop: 4 }}>
                   {selectedCommunication.tags.map((tag, index) => (
                     <Tag key={index}>{tag}</Tag>
@@ -714,18 +704,18 @@ const CommunicationDashboard: React.FC = () => {
             
             <Row gutter={[16, 16]}>
               <Col span={8}>
-                <Text type="secondary">Sent:</Text>
+                <Text type="secondary">{t('userDashboard.communications.sentLabel')}</Text>
                 <div>{new Date(selectedCommunication.sentAt).toLocaleString()}</div>
               </Col>
               {selectedCommunication.deliveredAt && (
                 <Col span={8}>
-                  <Text type="secondary">Delivered:</Text>
+                  <Text type="secondary">{t('userDashboard.communications.deliveredLabel')}</Text>
                   <div>{new Date(selectedCommunication.deliveredAt).toLocaleString()}</div>
                 </Col>
               )}
               {selectedCommunication.readAt && (
                 <Col span={8}>
-                  <Text type="secondary">Read:</Text>
+                  <Text type="secondary">{t('userDashboard.communications.readLabel')}</Text>
                   <div>{new Date(selectedCommunication.readAt).toLocaleString()}</div>
                 </Col>
               )}

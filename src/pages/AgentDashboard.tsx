@@ -183,6 +183,8 @@ import propertyRequestService from '../services/propertyRequestService';
 import agentPropertyRequestService from '../services/agentPropertyRequestService';
 import agentService from '../services/agentService';
 import agentApartmentService from '../services/agentApartmentService';
+import axios from 'axios';
+import { API_BASE_URL } from '../config/api';
 
 const { Title, Text, Paragraph } = Typography;
 const { Header, Content, Sider } = Layout;
@@ -227,7 +229,7 @@ interface Client {
   budget: number;
   preferredLocation: string;
   moveInDate: string;
-  status: 'active' | 'inactive' | 'prospect' | 'client';
+  status: 'pending' | 'in-progress' | 'done' | 'active' | 'inactive' | 'prospect' | 'client';
   lastContact: string;
   notes: string;
   assignedAgent: string;
@@ -237,6 +239,8 @@ interface Client {
 
 interface PropertyRequest {
   _id: string;
+  customerId?: string;
+  customerUserId?: string;
   customerName: string;
   customerEmail: string;
   rentBudget: string;
@@ -329,6 +333,7 @@ const AgentDashboard: React.FC = () => {
   
   // Modal states
   const [clientModalVisible, setClientModalVisible] = useState(false);
+  const [clientViewModalVisible, setClientViewModalVisible] = useState(false);
   const [propertyModalVisible, setPropertyModalVisible] = useState(false);
   const [taskModalVisible, setTaskModalVisible] = useState(false);
   const [communicationModalVisible, setCommunicationModalVisible] = useState(false);
@@ -363,28 +368,116 @@ const AgentDashboard: React.FC = () => {
   const loadDashboardData = async () => {
     setLoading(true);
     try {
-      // Load agent stats
+      // Load agent stats (handle 404 gracefully)
       const statsResponse = await agentService.getAgentStats();
       if (statsResponse.success && statsResponse.data) {
         setAgentStats(statsResponse.data);
+      } else {
+        // Set default stats if endpoint doesn't exist
+        console.log('Agent stats endpoint not available, using defaults');
       }
 
-      // Load agent clients
+      // Load agent clients first (needed for filtering property requests)
       const clientsResponse = await agentService.getAgentClients();
-      if (clientsResponse.success) {
-        setClients(clientsResponse.data || []);
-      }
+      const clientsData = clientsResponse.success ? (clientsResponse.data || []) : [];
+      setClients(clientsData);
 
-      // Load agent tasks
+      // Load property requests and filter by agent's clients
+      // Fetch both regular property requests and homepage property requests
+      const [requestsResponse, homepageRequestsResponse] = await Promise.allSettled([
+        agentPropertyRequestService.getAllPropertyRequests(),
+        axios.get(`${API_BASE_URL}/homepage-property-requests`, {
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('seahome_agent_token') || localStorage.getItem('seahome_token')}`,
+            'Content-Type': 'application/json',
+          }
+        }).then(res => ({ success: true, data: res.data.data || res.data })).catch(err => ({ success: false, error: err }))
+      ]);
+      
+      let allRequests: any[] = [];
+      
+      // Add regular property requests
+      if (requestsResponse.status === 'fulfilled' && requestsResponse.value.success) {
+        const regularRequests = requestsResponse.value.data || [];
+        allRequests = [...allRequests, ...regularRequests];
+        console.log('📋 Regular property requests:', regularRequests.length);
+      }
+      
+      // Add homepage property requests
+      if (homepageRequestsResponse.status === 'fulfilled') {
+        const homepageResponse = homepageRequestsResponse.value;
+        if (homepageResponse.success && 'data' in homepageResponse) {
+          const homepageRequests = homepageResponse.data || [];
+          allRequests = [...allRequests, ...homepageRequests];
+          console.log('🏠 Homepage property requests:', homepageRequests.length);
+        }
+      }
+      
+      console.log('📋 Total property requests:', allRequests.length);
+      console.log('👥 Agent clients:', clientsData.length, clientsData.map(c => ({ id: c._id, email: c.email })));
+      
+      // Get client emails and IDs for filtering
+      const clientEmails = clientsData.map(client => client.email?.toLowerCase()).filter(Boolean);
+      const clientIds = clientsData.map(client => client._id?.toString()).filter(Boolean);
+      
+      console.log('🔍 Client emails for filtering:', clientEmails);
+      console.log('🔍 Client IDs for filtering:', clientIds);
+      
+      // Filter property requests to only show those from agent's clients
+      const filteredRequests = allRequests.filter((request: any) => {
+        const requestEmail = request.customerEmail?.toLowerCase();
+        const requestCustomerId = request.customerId?.toString();
+        const requestCustomerUserId = request.customerUserId?.toString();
+        
+        const matchesEmail = requestEmail && clientEmails.includes(requestEmail);
+        const matchesCustomerId = requestCustomerId && clientIds.includes(requestCustomerId);
+        const matchesCustomerUserId = requestCustomerUserId && clientIds.includes(requestCustomerUserId);
+        
+        const isMatch = matchesEmail || matchesCustomerId || matchesCustomerUserId;
+        
+        if (isMatch) {
+          console.log('✅ Match found:', {
+            requestEmail,
+            requestCustomerId,
+            requestCustomerUserId,
+            customerName: request.customerName
+          });
+        }
+        
+        return isMatch;
+      });
+      
+      console.log(`🔍 Filtered ${allRequests.length} property requests to ${filteredRequests.length} from agent's ${clientsData.length} clients`);
+      
+      if (filteredRequests.length === 0 && allRequests.length > 0) {
+        console.log('⚠️ No matches found. Sample request:', allRequests[0]);
+        console.log('⚠️ Sample request fields:', {
+          customerEmail: allRequests[0]?.customerEmail,
+          customerId: allRequests[0]?.customerId,
+          customerUserId: allRequests[0]?.customerUserId
+        });
+      }
+      
+      setPropertyRequests(filteredRequests);
+
+      // Load agent tasks (handle 404 gracefully)
       const tasksResponse = await agentService.getAgentTasks();
-      if (tasksResponse.success) {
+      if (tasksResponse.success && tasksResponse.data) {
         setTasks(tasksResponse.data || []);
+      } else {
+        // Set empty array if endpoint doesn't exist
+        console.log('Agent tasks endpoint not available');
+        setTasks([]);
       }
 
-      // Load agent communications
+      // Load agent communications (handle 404 gracefully)
       const communicationsResponse = await agentService.getAgentCommunications();
-      if (communicationsResponse.success) {
+      if (communicationsResponse.success && communicationsResponse.data) {
         setCommunications(communicationsResponse.data || []);
+      } else {
+        // Set empty array if endpoint doesn't exist
+        console.log('Agent communications endpoint not available');
+        setCommunications([]);
       }
 
       // Load properties
@@ -393,14 +486,9 @@ const AgentDashboard: React.FC = () => {
         setProperties(propertiesResponse.data || []);
       }
 
-      // Load property requests
-      const requestsResponse = await agentPropertyRequestService.getAllPropertyRequests();
-      if (requestsResponse.success) {
-        setPropertyRequests(requestsResponse.data || []);
-      }
     } catch (error) {
       console.error('Error loading dashboard data:', error);
-      message.error('Failed to load dashboard data');
+      // Don't show error message for missing endpoints
     } finally {
       setLoading(false);
     }
@@ -429,11 +517,13 @@ const AgentDashboard: React.FC = () => {
   };
 
   const getStatusIcon = (status: string) => {
-    switch (status) {
-      case 'completed': return <CheckCircleOutlined />;
+    switch (status?.toLowerCase()) {
+      case 'completed':
+      case 'done': return <CheckCircleOutlined />;
       case 'in-progress': return <ClockCircleOutlined />;
       case 'pending': return <ExclamationCircleOutlined />;
       case 'cancelled': return <StopOutlined />;
+      case 'active': return <CheckCircleOutlined />;
       default: return <InfoCircleOutlined />;
     }
   };
@@ -630,50 +720,191 @@ const AgentDashboard: React.FC = () => {
   // Client columns
   const clientColumns: ColumnsType<Client> = [
     {
-      title: 'Client',
+      title: 'Name',
       dataIndex: 'name',
       key: 'name',
-      render: (text: string, record: Client) => (
-        <div>
-          <Text strong>{text}</Text>
-          <br />
-          <Text type="secondary">{record.email}</Text>
-        </div>
+      render: (text: string) => (
+        <Text strong>{text}</Text>
       )
     },
     {
-      title: 'Budget',
-      dataIndex: 'budget',
-      key: 'budget',
-      render: (budget: number) => `¥${budget.toLocaleString()}/month`
+      title: 'Email',
+      dataIndex: 'email',
+      key: 'email',
+      render: (email: string) => (
+        <Text>{email}</Text>
+      )
+    },
+    {
+      title: 'Phone',
+      dataIndex: 'phone',
+      key: 'phone',
+      render: (phone: string) => phone || <Text type="secondary">-</Text>
+    },
+    {
+      title: 'Visa Type',
+      dataIndex: 'visaType',
+      key: 'visaType',
+      render: (visaType: string) => visaType || <Text type="secondary">-</Text>
     },
     {
       title: 'Status',
       dataIndex: 'status',
       key: 'status',
-      render: (status: string) => (
-        <Tag color={getStatusColor(status)}>
-          {status.charAt(0).toUpperCase() + status.slice(1)}
-        </Tag>
-      )
-    },
-    {
-      title: 'Last Contact',
-      dataIndex: 'lastContact',
-      key: 'lastContact',
-      render: (date: string) => new Date(date).toLocaleDateString()
+      render: (status: string, record: Client) => {
+        const statusConfig: Record<string, { color: string; text: string }> = {
+          'pending': { color: 'orange', text: 'Pending' },
+          'in-progress': { color: 'blue', text: 'In Progress' },
+          'done': { color: 'green', text: 'Done' },
+          'active': { color: 'green', text: 'Active' },
+          'inactive': { color: 'default', text: 'Inactive' },
+          'prospect': { color: 'cyan', text: 'Prospect' },
+          'client': { color: 'blue', text: 'Client' }
+        };
+        
+        const config = statusConfig[status?.toLowerCase()] || { color: 'orange', text: 'Pending' };
+        
+        return (
+          <Dropdown
+            menu={{
+              items: [
+                { key: 'pending', label: 'Pending', icon: <ExclamationCircleOutlined /> },
+                { key: 'in-progress', label: 'In Progress', icon: <ClockCircleOutlined /> },
+                { key: 'done', label: 'Done', icon: <CheckCircleOutlined /> }
+              ],
+              onClick: async ({ key }) => {
+                try {
+                  setLoading(true);
+                  const result = await agentService.updateClientStatus(record._id, key as 'pending' | 'in-progress' | 'done');
+                  if (result.success) {
+                    message.success('Client status updated successfully');
+                    loadDashboardData();
+                  } else {
+                    message.error(result.message || 'Failed to update status');
+                  }
+                } catch (error: any) {
+                  console.error('Error updating client status:', error);
+                  message.error(error.message || 'Failed to update status');
+                } finally {
+                  setLoading(false);
+                }
+              }
+            }}
+            trigger={['click']}
+          >
+            <Tag 
+              color={config.color} 
+              icon={getStatusIcon(status)}
+              style={{ cursor: 'pointer' }}
+            >
+              {config.text}
+            </Tag>
+          </Dropdown>
+        );
+      }
     },
     {
       title: 'Actions',
       key: 'actions',
       render: (_: any, record: Client) => (
         <Space>
-          <Button type="link" icon={<EyeOutlined />} size="small">
+          <Button 
+            type="link" 
+            icon={<EyeOutlined />} 
+            size="small"
+            onClick={() => {
+              setSelectedClient(record);
+              setClientViewModalVisible(true);
+            }}
+          >
             View
           </Button>
-          <Button type="link" icon={<MessageOutlined />} size="small">
+          <Button 
+            type="link" 
+            icon={<MessageOutlined />} 
+            size="small"
+            onClick={() => {
+              // Get agent info from context, localStorage, or user context
+              let agentEmail = agent?.email || '';
+              let agentName = agent?.name || '';
+              
+              // Fallback to localStorage if context doesn't have it
+              if (!agentEmail || !agentName) {
+                try {
+                  const savedAgent = localStorage.getItem('seahome_agent');
+                  if (savedAgent) {
+                    const agentData = JSON.parse(savedAgent);
+                    agentEmail = agentEmail || agentData?.email || '';
+                    agentName = agentName || agentData?.name || '';
+                  }
+                } catch (e) {
+                  console.error('Error parsing saved agent:', e);
+                }
+              }
+              
+              // Fallback to user context if agent is logged in as user with role='agent'
+              if (!agentEmail || !agentName) {
+                const savedUser = localStorage.getItem('seahome_user');
+                if (savedUser) {
+                  try {
+                    const userData = JSON.parse(savedUser);
+                    if (userData?.role === 'agent') {
+                      agentEmail = agentEmail || userData?.email || '';
+                      agentName = agentName || userData?.name || '';
+                    }
+                  } catch (e) {
+                    console.error('Error parsing saved user:', e);
+                  }
+                }
+              }
+              
+              const queryParams = new URLSearchParams({
+                customerId: record._id,
+                customerEmail: record.email,
+                customerName: record.name,
+                fromAgent: 'true',
+                agentEmail: agentEmail,
+                agentName: agentName
+              }).toString();
+              navigate(`/ChatSpot?${queryParams}`);
+            }}
+          >
             Contact
           </Button>
+          <Popconfirm
+            title="Remove Client"
+            description="Are you sure you want to remove this client from your dashboard? The user account will remain, but you won't see them in your clients list."
+            onConfirm={async () => {
+              try {
+                setLoading(true);
+                const result = await agentService.removeClient(record._id);
+                if (result.success) {
+                  message.success('Client removed from dashboard successfully');
+                  // Reload clients list
+                  loadDashboardData();
+                } else {
+                  message.error(result.message || 'Failed to remove client');
+                }
+              } catch (error: any) {
+                console.error('Error removing client:', error);
+                message.error(error.message || 'Failed to remove client');
+              } finally {
+                setLoading(false);
+              }
+            }}
+            okText="Yes, Remove"
+            cancelText="Cancel"
+            okButtonProps={{ danger: true }}
+          >
+            <Button 
+              type="link" 
+              icon={<DeleteOutlined />} 
+              size="small"
+              danger
+            >
+              Remove
+            </Button>
+          </Popconfirm>
         </Space>
       )
     }
@@ -1153,17 +1384,22 @@ const AgentDashboard: React.FC = () => {
   );
 
   return (
-    <Layout style={{ minHeight: '100vh', background: '#f0f2f5' }}>
+    <Layout className="agent-dashboard" style={{ minHeight: '100vh', background: '#f0f2f5' }}>
       <Header style={{ 
         background: '#fff', 
-        padding: '0 24px', 
+        padding: '12px 24px', 
         boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
         display: 'flex',
         alignItems: 'center',
-        justifyContent: 'space-between'
+        justifyContent: 'space-between',
+        height: 'auto',
+        minHeight: '64px',
+        marginTop: 0,
+        position: 'relative',
+        zIndex: 10
       }}>
         <Link to="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '14px' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', paddingTop: '0px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
               <img 
                 src="/logo-image.png" 
@@ -1391,43 +1627,192 @@ const AgentDashboard: React.FC = () => {
         )}
       </Drawer>
 
+      {/* Client View Modal */}
+      <Modal
+        title="Client Details"
+        open={clientViewModalVisible}
+        onCancel={() => {
+          setClientViewModalVisible(false);
+          setSelectedClient(null);
+        }}
+        footer={[
+          <Button key="close" onClick={() => {
+            setClientViewModalVisible(false);
+            setSelectedClient(null);
+          }}>
+            Close
+          </Button>
+        ]}
+        width={600}
+      >
+        {selectedClient && (
+          <div>
+            <Card size="small" style={{ marginBottom: 16 }}>
+              <Title level={4}>Client Information</Title>
+              <Descriptions column={1} bordered>
+                <Descriptions.Item label="User ID">
+                  <Text code copyable style={{ fontSize: '14px' }}>
+                    {selectedClient._id}
+                  </Text>
+                </Descriptions.Item>
+                <Descriptions.Item label="Name">
+                  <Text strong>{selectedClient.name}</Text>
+                </Descriptions.Item>
+                <Descriptions.Item label="Email">
+                  <Text>{selectedClient.email}</Text>
+                </Descriptions.Item>
+                <Descriptions.Item label="Phone">
+                  <Text>{selectedClient.phone || <Text type="secondary">-</Text>}</Text>
+                </Descriptions.Item>
+                <Descriptions.Item label="Visa Type">
+                  <Text>{selectedClient.visaType || <Text type="secondary">-</Text>}</Text>
+                </Descriptions.Item>
+                <Descriptions.Item label="Status">
+                  <Tag color={
+                    selectedClient.status === 'pending' ? 'orange' :
+                    selectedClient.status === 'in-progress' ? 'blue' :
+                    selectedClient.status === 'done' ? 'green' : 'default'
+                  }>
+                    {selectedClient.status ? selectedClient.status.replace('-', ' ').charAt(0).toUpperCase() + selectedClient.status.slice(1) : 'Pending'}
+                  </Tag>
+                </Descriptions.Item>
+              </Descriptions>
+            </Card>
+          </div>
+        )}
+      </Modal>
+
       {/* Modals */}
       <Modal
-        title="Add New Client"
+        title="Create Client Account"
         open={clientModalVisible}
-        onCancel={() => setClientModalVisible(false)}
+        onCancel={() => {
+          setClientModalVisible(false);
+          clientForm.resetFields();
+        }}
         footer={null}
         width={600}
       >
-        <Form layout="vertical">
+        <Alert
+          message="Create User Account for Client"
+          description="You can create unlimited user accounts for your clients. If a user is already registered, you cannot create an account for them."
+          type="info"
+          showIcon
+          style={{ marginBottom: 24 }}
+        />
+        <Form 
+          form={clientForm}
+          layout="vertical"
+          onFinish={async (values) => {
+            setLoading(true);
+            try {
+              const result = await agentService.createClientAccount({
+                name: values.name,
+                email: values.email,
+                password: values.password,
+                phone: values.phone,
+                visaType: values.visaType
+              });
+
+              if (result.success) {
+                message.success('Client account created successfully!');
+                setClientModalVisible(false);
+                clientForm.resetFields();
+                // Reload clients list
+                loadDashboardData();
+              } else {
+                message.error(result.message || 'Failed to create client account');
+              }
+            } catch (error: any) {
+              console.error('Error creating client account:', error);
+              message.error(error.message || 'Failed to create client account');
+            } finally {
+              setLoading(false);
+            }
+          }}
+        >
           <Row gutter={16}>
             <Col span={12}>
-              <Form.Item label="Name" required>
-                <Input />
+              <Form.Item 
+                label="Name" 
+                name="name"
+                rules={[{ required: true, message: 'Please enter client name' }]}
+              >
+                <Input placeholder="Enter client name" />
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item label="Email" required>
-                <Input />
+              <Form.Item 
+                label="Email" 
+                name="email"
+                rules={[
+                  { required: true, message: 'Please enter email address' },
+                  { type: 'email', message: 'Please enter a valid email address' }
+                ]}
+              >
+                <Input placeholder="Enter email address" />
               </Form.Item>
             </Col>
           </Row>
           <Row gutter={16}>
             <Col span={12}>
-              <Form.Item label="Phone">
-                <Input />
+              <Form.Item 
+                label="Password" 
+                name="password"
+                rules={[
+                  { required: true, message: 'Please enter password' },
+                  { min: 6, message: 'Password must be at least 6 characters' }
+                ]}
+              >
+                <Input.Password placeholder="Enter password" />
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item label="Budget">
-                <Input prefix="¥" />
+              <Form.Item 
+                label="Confirm Password" 
+                name="confirmPassword"
+                dependencies={['password']}
+                rules={[
+                  { required: true, message: 'Please confirm password' },
+                  ({ getFieldValue }) => ({
+                    validator(_, value) {
+                      if (!value || getFieldValue('password') === value) {
+                        return Promise.resolve();
+                      }
+                      return Promise.reject(new Error('Passwords do not match'));
+                    },
+                  }),
+                ]}
+              >
+                <Input.Password placeholder="Confirm password" />
               </Form.Item>
             </Col>
           </Row>
-          <Form.Item label="Notes">
-            <TextArea rows={4} />
+          <Row gutter={16}>
+            <Col span={12}>
+              <Form.Item label="Phone" name="phone">
+                <Input placeholder="Enter phone number" />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item label="Visa Type" name="visaType">
+                <Input placeholder="Enter visa type (optional)" />
+              </Form.Item>
+            </Col>
+          </Row>
+          <Form.Item>
+            <Space>
+              <Button type="primary" htmlType="submit" loading={loading}>
+                Create Client Account
+              </Button>
+              <Button onClick={() => {
+                setClientModalVisible(false);
+                clientForm.resetFields();
+              }}>
+                Cancel
+              </Button>
+            </Space>
           </Form.Item>
-          <Button type="primary">Add Client</Button>
         </Form>
       </Modal>
 

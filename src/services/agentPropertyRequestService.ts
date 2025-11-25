@@ -3,10 +3,11 @@ import { API_BASE_URL } from '../config/api';
 
 class AgentPropertyRequestService {
   private getAuthHeaders() {
-    const token = localStorage.getItem('seahome_agent_token');
+    // Agents use seahome_agent_token, fallback to seahome_token for compatibility
+    const token = localStorage.getItem('seahome_agent_token') || localStorage.getItem('seahome_token');
     console.log('🔑 Agent token for property requests:', token ? 'Present' : 'Missing');
     return {
-      'Authorization': `Bearer ${token}`,
+      'Authorization': token ? `Bearer ${token}` : '',
       'Content-Type': 'application/json',
     };
   }
