@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Card, Row, Col, Input, Select, Button, Rate, Tag, Avatar, Space, Typography, Divider, Badge, Grid } from 'antd';
-import { SearchOutlined, StarOutlined, PhoneOutlined, MailOutlined, EnvironmentOutlined, TrophyOutlined, MessageOutlined } from '@ant-design/icons';
+import { SearchOutlined, StarOutlined, PhoneOutlined, MailOutlined, EnvironmentOutlined, TrophyOutlined, MessageOutlined, UserOutlined, CalendarOutlined, CheckCircleOutlined, GlobalOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import Footer from '../components/Footer';
 
@@ -45,7 +45,8 @@ const mockAgents: Agent[] = [
     isTopAgent: true,
     isRegional: true,
     region: 'Kanto',
-    achievements: ['Top Performer 2023', 'Client Satisfaction Award']
+    achievements: ['Top Performer 2023', 'Client Satisfaction Award'],
+    profileId: 1
   },
   {
     id: 2,
@@ -57,11 +58,12 @@ const mockAgents: Agent[] = [
     specializations: ['Student Housing', 'Budget Options', 'Traditional Properties'],
     phone: '+81-90-2345-6789',
     email: 'shiiho@seahomenet.com',
-    location: 'Osaka',
+    location: 'Yokosuka',
     isTopAgent: true,
     isRegional: true,
     region: 'Kansai',
-    achievements: ['Rising Star 2023', 'Best Customer Service']
+    achievements: ['Rising Star 2023', 'Best Customer Service'],
+    profileId: 2
   },
   {
     id: 3,
@@ -73,11 +75,12 @@ const mockAgents: Agent[] = [
     specializations: ['International Relocation', 'Corporate Housing', 'Luxury Apartments'],
     phone: '+81-90-3456-7890',
     email: 'yuuki@seahomenet.com',
-    location: 'Yokohama',
+    location: 'Yokosuka',
     isTopAgent: true,
     isRegional: true,
     region: 'Kanto',
-    achievements: ['International Expert', 'Corporate Partner']
+    achievements: ['International Expert', 'Corporate Partner'],
+    profileId: 3
   },
   {
     id: 4,
@@ -89,11 +92,12 @@ const mockAgents: Agent[] = [
     specializations: ['Investment Properties', 'Luxury Apartments', 'Corporate Housing'],
     phone: '+81-90-4567-8901',
     email: 'kimura@seahomenet.com',
-    location: 'Nagoya',
+    location: 'Yokosuka',
     isTopAgent: true,
     isRegional: true,
     region: 'Chubu',
-    achievements: ['Investment Expert', 'Long-term Partner']
+    achievements: ['Investment Expert', 'Long-term Partner'],
+    profileId: 4
   }
 ];
 
@@ -166,7 +170,7 @@ const FindAgentPage: React.FC = () => {
   };
 
   const handleAgentClick = (agent: Agent) => {
-    navigate(`/agent/${agent.id}`);
+    navigate(`/agent/${agent.profileId || agent.id}`);
   };
 
   const specializations = [
@@ -312,29 +316,59 @@ const FindAgentPage: React.FC = () => {
             }} />
             Top Agents
           </Title>
-          <Row gutter={isSmallMobile ? [16, 16] : isMobile ? [20, 20] : [24, 24]}>
+          <Row gutter={isSmallMobile ? [12, 12] : isMobile ? [16, 16] : [16, 16]}>
             {topAgents.map(agent => (
-              <Col xs={24} sm={24} md={12} lg={8} key={agent.id}>
+              <Col xs={24} sm={12} md={8} lg={6} key={agent.id}>
                 <Card 
                   hoverable
                   style={{ 
-                    borderRadius: isMobile ? '8px' : '12px', 
+                    borderRadius: '12px', 
                     height: '100%',
-                    boxShadow: isMobile ? '0 2px 8px rgba(0,0,0,0.1)' : '0 4px 12px rgba(0,0,0,0.15)'
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                    border: 'none',
+                    overflow: 'hidden',
+                    position: 'relative',
+                    transition: 'all 0.3s ease'
                   }}
                   onClick={() => handleAgentClick(agent)}
+                  bodyStyle={{ padding: '16px' }}
                 >
-                  <div style={{ textAlign: 'center' }}>
+                  {/* Top Agent Badge */}
+                  {agent.isTopAgent && (
+                    <div style={{
+                      position: 'absolute',
+                      top: 8,
+                      right: 8,
+                      background: '#faad14',
+                      color: 'white',
+                      padding: '2px 8px',
+                      borderRadius: '12px',
+                      fontSize: '10px',
+                      fontWeight: 'bold',
+                      zIndex: 10
+                    }}>
+                      <TrophyOutlined style={{ marginRight: 2 }} />
+                      Top
+                    </div>
+                  )}
+
+                  {/* Compact Header */}
+                  <div style={{ textAlign: 'center', marginBottom: '12px' }}>
                     <Avatar 
-                      size={isSmallMobile ? 60 : isMobile ? 70 : 80} 
-                      src={agent.image} 
-                      style={{ marginBottom: isMobile ? '12px' : '16px' }} 
+                      size={isSmallMobile ? 60 : 70} 
+                      src={agent.image}
+                      icon={<UserOutlined />}
+                      style={{ 
+                        border: '3px solid #1890ff',
+                        marginBottom: '8px'
+                      }} 
                     />
                     <Title 
-                      level={4} 
+                      level={5} 
                       style={{ 
-                        marginBottom: isMobile ? '6px' : '8px',
-                        fontSize: isSmallMobile ? '16px' : isMobile ? '18px' : '20px'
+                        margin: '0 0 4px 0',
+                        fontSize: isSmallMobile ? '14px' : '16px',
+                        fontWeight: 'bold'
                       }}
                     >
                       {agent.name}
@@ -343,67 +377,77 @@ const FindAgentPage: React.FC = () => {
                       type="secondary" 
                       style={{ 
                         display: 'block', 
-                        marginBottom: isMobile ? '6px' : '8px',
-                        fontSize: isSmallMobile ? '12px' : isMobile ? '13px' : '14px'
+                        marginBottom: '8px',
+                        fontSize: isSmallMobile ? '11px' : '12px'
                       }}
                     >
                       {agent.position}
                     </Text>
-                    <Rate 
-                      disabled 
-                      value={agent.rating} 
-                      style={{ 
-                        marginBottom: isMobile ? '8px' : '12px',
-                        fontSize: isSmallMobile ? '14px' : isMobile ? '16px' : '18px'
-                      }} 
-                    />
-                    <div style={{ marginBottom: isMobile ? '8px' : '12px' }}>
-                      <Tag color="blue" style={{ fontSize: isSmallMobile ? '11px' : '12px' }}>
-                        {agent.experience}
-                      </Tag>
-                      <Tag color="green" style={{ fontSize: isSmallMobile ? '11px' : '12px' }}>
-                        {agent.location}
-                      </Tag>
+                    
+                    {/* Rating */}
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px', marginBottom: '8px' }}>
+                      <Rate 
+                        disabled 
+                        value={agent.rating}
+                        style={{ fontSize: isSmallMobile ? '12px' : '14px' }}
+                      />
+                      <Text strong style={{ fontSize: isSmallMobile ? '12px' : '13px', color: '#1890ff' }}>
+                        {agent.rating}
+                      </Text>
                     </div>
-                    <div style={{ marginBottom: isMobile ? '8px' : '12px' }}>
+                  </div>
+
+                  <Divider style={{ margin: '8px 0' }} />
+
+                  {/* Compact Details */}
+                  <div style={{ marginBottom: '12px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', fontSize: isSmallMobile ? '11px' : '12px' }}>
+                      <Text type="secondary">
+                        <CalendarOutlined style={{ marginRight: 4 }} />
+                        {agent.experience}
+                      </Text>
+                      <Text type="secondary">
+                        <EnvironmentOutlined style={{ marginRight: 4 }} />
+                        {agent.location}
+                      </Text>
+                    </div>
+                    
+                    {/* Specializations - Show only first 2 */}
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
                       {agent.specializations.slice(0, 2).map(spec => (
                         <Tag 
-                          key={spec} 
+                          key={spec}
+                          color="blue"
                           style={{ 
-                            margin: '2px',
-                            fontSize: isSmallMobile ? '10px' : '11px'
+                            margin: 0,
+                            fontSize: isSmallMobile ? '9px' : '10px',
+                            padding: '1px 6px'
                           }}
                         >
                           {spec}
                         </Tag>
                       ))}
                     </div>
-                    <Space 
-                      direction={isMobile ? 'vertical' : 'horizontal'}
-                      size={isSmallMobile ? 'small' : 'middle'}
-                      style={{ width: isMobile ? '100%' : 'auto' }}
-                    >
-                      <Button 
-                        type="primary" 
-                        icon={<MessageOutlined />} 
-                        size={isSmallMobile ? 'small' : 'middle'}
-                        style={{ width: isMobile ? '100%' : 'auto' }}
-                      >
-                        {isSmallMobile ? 'Chat' : 'Chat with Agent'}
-                      </Button>
-                      <Button 
-                        type="link" 
-                        icon={<MailOutlined />} 
-                        size={isSmallMobile ? 'small' : 'middle'}
-                        style={{ 
-                          fontSize: isSmallMobile ? '11px' : '12px',
-                          padding: isMobile ? '0' : undefined
-                        }}
-                      >
-                        {isSmallMobile ? 'Email' : agent.email}
-                      </Button>
-                    </Space>
                   </div>
+
+                  {/* Single Action Button */}
+                  <Button 
+                    type="primary" 
+                    block
+                    size="small"
+                    style={{ 
+                      borderRadius: '6px',
+                      background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                      border: 'none',
+                      fontSize: isSmallMobile ? '12px' : '13px'
+                    }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleAgentClick(agent);
+                    }}
+                  >
+                    View Profile
+                  </Button>
                 </Card>
               </Col>
             ))}
@@ -437,151 +481,138 @@ const FindAgentPage: React.FC = () => {
             </Text>
           </Card>
         ) : (
-          <Row gutter={isSmallMobile ? [16, 16] : isMobile ? [20, 20] : [24, 24]}>
+          <Row gutter={isSmallMobile ? [12, 12] : isMobile ? [16, 16] : [16, 16]}>
             {filteredAgents.map(agent => (
-              <Col xs={24} sm={24} md={12} lg={8} key={agent.id}>
+              <Col xs={24} sm={12} md={8} lg={6} key={agent.id}>
                 <Card 
                   hoverable
                   style={{ 
-                    borderRadius: isMobile ? '8px' : '12px', 
+                    borderRadius: '12px', 
                     height: '100%',
-                    boxShadow: isMobile ? '0 2px 8px rgba(0,0,0,0.1)' : '0 4px 12px rgba(0,0,0,0.15)'
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                    border: 'none',
+                    overflow: 'hidden',
+                    position: 'relative',
+                    transition: 'all 0.3s ease'
                   }}
                   onClick={() => handleAgentClick(agent)}
+                  bodyStyle={{ padding: '16px' }}
                 >
-                  <div style={{ 
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    marginBottom: isMobile ? '10px' : '12px',
-                    flexWrap: isMobile ? 'wrap' : 'nowrap'
-                  }}>
-                    <Avatar 
-                      size={isSmallMobile ? 45 : isMobile ? 50 : 50} 
-                      src={agent.image} 
-                      style={{ marginRight: isMobile ? '10px' : '12px' }} 
-                    />
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <Title 
-                        level={5} 
-                        style={{ 
-                          margin: 0,
-                          fontSize: isSmallMobile ? '14px' : isMobile ? '15px' : '16px',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap'
-                        }}
-                      >
-                        {agent.name}
-                      </Title>
-                      <Text 
-                        type="secondary" 
-                        style={{ 
-                          fontSize: isSmallMobile ? '11px' : '12px',
-                          display: 'block',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap'
-                        }}
-                      >
-                        {agent.position}
-                      </Text>
+                  {/* Top Agent Badge */}
+                  {agent.isTopAgent && (
+                    <div style={{
+                      position: 'absolute',
+                      top: 8,
+                      right: 8,
+                      background: '#faad14',
+                      color: 'white',
+                      padding: '2px 8px',
+                      borderRadius: '12px',
+                      fontSize: '10px',
+                      fontWeight: 'bold',
+                      zIndex: 10
+                    }}>
+                      <TrophyOutlined style={{ marginRight: 2 }} />
+                      Top
                     </div>
-                    {agent.isTopAgent && (
-                      <Badge 
-                        count="Top" 
-                        style={{ 
-                          backgroundColor: '#faad14',
-                          fontSize: isSmallMobile ? '10px' : '11px'
-                        }} 
-                      />
-                    )}
-                  </div>
-                  <div style={{ marginBottom: isMobile ? '10px' : '12px' }}>
-                    <Rate 
-                      disabled 
-                      value={agent.rating}
-                      style={{ fontSize: isSmallMobile ? '12px' : isMobile ? '14px' : '16px' }}
+                  )}
+
+                  {/* Compact Header */}
+                  <div style={{ textAlign: 'center', marginBottom: '12px' }}>
+                    <Avatar 
+                      size={isSmallMobile ? 60 : 70} 
+                      src={agent.image}
+                      icon={<UserOutlined />}
+                      style={{ 
+                        border: '3px solid #1890ff',
+                        marginBottom: '8px'
+                      }} 
                     />
+                    <Title 
+                      level={5} 
+                      style={{ 
+                        margin: '0 0 4px 0',
+                        fontSize: isSmallMobile ? '14px' : '16px',
+                        fontWeight: 'bold'
+                      }}
+                    >
+                      {agent.name}
+                    </Title>
                     <Text 
                       type="secondary" 
                       style={{ 
-                        marginLeft: '8px',
+                        display: 'block', 
+                        marginBottom: '8px',
                         fontSize: isSmallMobile ? '11px' : '12px'
                       }}
                     >
-                      ({agent.rating})
+                      {agent.position}
                     </Text>
+                    
+                    {/* Rating */}
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px', marginBottom: '8px' }}>
+                      <Rate 
+                        disabled 
+                        value={agent.rating}
+                        style={{ fontSize: isSmallMobile ? '12px' : '14px' }}
+                      />
+                      <Text strong style={{ fontSize: isSmallMobile ? '12px' : '13px', color: '#1890ff' }}>
+                        {agent.rating}
+                      </Text>
+                    </div>
                   </div>
-                  <div style={{ marginBottom: isMobile ? '10px' : '12px' }}>
-                    <Tag 
-                      color="blue" 
-                      style={{ 
-                        margin: '2px',
-                        fontSize: isSmallMobile ? '10px' : '11px'
-                      }}
-                    >
-                      {agent.experience}
-                    </Tag>
-                    <Tag 
-                      color="green" 
-                      style={{ 
-                        margin: '2px',
-                        fontSize: isSmallMobile ? '10px' : '11px'
-                      }}
-                    >
-                      {agent.location}
-                    </Tag>
+
+                  <Divider style={{ margin: '8px 0' }} />
+
+                  {/* Compact Details */}
+                  <div style={{ marginBottom: '12px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', fontSize: isSmallMobile ? '11px' : '12px' }}>
+                      <Text type="secondary">
+                        <CalendarOutlined style={{ marginRight: 4 }} />
+                        {agent.experience}
+                      </Text>
+                      <Text type="secondary">
+                        <EnvironmentOutlined style={{ marginRight: 4 }} />
+                        {agent.location}
+                      </Text>
+                    </div>
+                    
+                    {/* Specializations - Show only first 2 */}
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                      {agent.specializations.slice(0, 2).map(spec => (
+                        <Tag 
+                          key={spec}
+                          color="blue"
+                          style={{ 
+                            margin: 0,
+                            fontSize: isSmallMobile ? '9px' : '10px',
+                            padding: '1px 6px'
+                          }}
+                        >
+                          {spec}
+                        </Tag>
+                      ))}
+                    </div>
                   </div>
-                  <div style={{ marginBottom: isMobile ? '10px' : '12px' }}>
-                    {agent.specializations.slice(0, 3).map(spec => (
-                      <Tag 
-                        key={spec} 
-                        style={{ 
-                          margin: '2px', 
-                          fontSize: isSmallMobile ? '9px' : '11px'
-                        }}
-                      >
-                        {spec}
-                      </Tag>
-                    ))}
-                  </div>
-                  <Space 
-                    direction={isMobile ? 'vertical' : 'horizontal'}
-                    size={isSmallMobile ? 'small' : 'middle'}
-                    style={{ width: isMobile ? '100%' : 'auto' }}
-                    wrap={isMobile}
+
+                  {/* Single Action Button */}
+                  <Button 
+                    type="primary" 
+                    block
+                    size="small"
+                    style={{ 
+                      borderRadius: '6px',
+                      background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                      border: 'none',
+                      fontSize: isSmallMobile ? '12px' : '13px'
+                    }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleAgentClick(agent);
+                    }}
                   >
-                    <Button 
-                      type="primary" 
-                      icon={<MessageOutlined />} 
-                      size={isSmallMobile ? 'small' : 'middle'}
-                      style={{ width: isMobile ? '100%' : 'auto' }}
-                    >
-                      {isSmallMobile ? 'Chat' : 'Chat with Agent'}
-                    </Button>
-                    <Button 
-                      type="link" 
-                      icon={<MailOutlined />} 
-                      size={isSmallMobile ? 'small' : 'middle'}
-                      style={{ 
-                        fontSize: isSmallMobile ? '11px' : '12px',
-                        padding: isMobile ? '0' : undefined
-                      }}
-                    >
-                      Email
-                    </Button>
-                    <Button 
-                      type="link" 
-                      icon={<EnvironmentOutlined />} 
-                      size={isSmallMobile ? 'small' : 'middle'}
-                      style={{ 
-                        fontSize: isSmallMobile ? '11px' : '12px',
-                        padding: isMobile ? '0' : undefined
-                      }}
-                    >
-                      Location
-                    </Button>
-                  </Space>
+                    View Profile
+                  </Button>
                 </Card>
               </Col>
             ))}

@@ -29,9 +29,10 @@ const { Meta } = Card;
 
 interface PropertyCardProps {
   property: Property;
+  compact?: boolean;
 }
 
-const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
+const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false }) => {
   const { t } = useTranslation();
   const [isFavorite, setIsFavorite] = useState(false);
 
@@ -219,7 +220,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
         transition: 'all 0.3s ease'
       }}
       cover={
-        <div style={{ height: 180, overflow: 'hidden', position: 'relative' }}>
+        <div style={{ height: compact ? 140 : 180, overflow: 'hidden', position: 'relative' }}>
           <img
             alt={property.title || 'Property'}
             src={property.images[0] || 'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=400'}
@@ -229,13 +230,13 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
           {/* FEATURED Tag - Top Left */}
           <div style={{
             position: 'absolute',
-            top: 8,
-            left: 8,
+            top: compact ? 6 : 8,
+            left: compact ? 6 : 8,
             background: '#52c41a',
             color: 'white',
-            padding: '3px 6px',
+            padding: compact ? '2px 5px' : '3px 6px',
             borderRadius: '4px',
-            fontSize: '10px',
+            fontSize: compact ? '9px' : '10px',
             fontWeight: 'bold',
             textTransform: 'uppercase',
             zIndex: 2
@@ -246,13 +247,13 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
           {/* FOR RENT/FOR SALE Tag - Below FEATURED */}
           <div style={{
             position: 'absolute',
-            top: 30,
-            left: 8,
+            top: compact ? 24 : 30,
+            left: compact ? 6 : 8,
             background: '#1890ff',
             color: 'white',
-            padding: '3px 6px',
+            padding: compact ? '2px 5px' : '3px 6px',
             borderRadius: '4px',
-            fontSize: '10px',
+            fontSize: compact ? '9px' : '10px',
             fontWeight: 'bold',
             textTransform: 'uppercase',
             zIndex: 2
@@ -263,13 +264,13 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
           {/* Property Type Label - Bottom Left */}
           <div style={{
             position: 'absolute',
-            bottom: 8,
-            left: 8,
+            bottom: compact ? 6 : 8,
+            left: compact ? 6 : 8,
             background: 'rgba(255,255,255,0.9)',
             color: '#333',
-            padding: '3px 6px',
+            padding: compact ? '2px 5px' : '3px 6px',
             borderRadius: '4px',
-            fontSize: '10px',
+            fontSize: compact ? '9px' : '10px',
             fontWeight: 'bold',
             textTransform: 'uppercase',
             zIndex: 2
@@ -280,10 +281,10 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
           {/* Action Icons - Top Right */}
           <div style={{
             position: 'absolute',
-            top: 8,
-            right: 8,
+            top: compact ? 6 : 8,
+            right: compact ? 6 : 8,
             display: 'flex',
-            gap: '6px',
+            gap: compact ? '4px' : '6px',
             zIndex: 2
           }}>
             <Button
@@ -294,13 +295,13 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
                 background: 'rgba(255,255,255,0.9)',
                 border: 'none',
                 borderRadius: '50%',
-                width: 28,
-                height: 28,
+                width: compact ? 24 : 28,
+                height: compact ? 24 : 28,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 color: isFavorite ? '#ff4d4f' : '#666',
-                fontSize: '12px'
+                fontSize: compact ? '11px' : '12px'
               }}
             />
             <Dropdown menu={shareMenu} trigger={['click']}>
@@ -311,13 +312,13 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
                   background: 'rgba(255,255,255,0.9)',
                   border: 'none',
                   borderRadius: '50%',
-                  width: 28,
-                  height: 28,
+                  width: compact ? 24 : 28,
+                  height: compact ? 24 : 28,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   color: '#666',
-                  fontSize: '12px'
+                  fontSize: compact ? '11px' : '12px'
                 }}
               />
             </Dropdown>
@@ -328,13 +329,13 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
                 background: 'rgba(255,255,255,0.9)',
                 border: 'none',
                 borderRadius: '50%',
-                width: 28,
-                height: 28,
+                width: compact ? 24 : 28,
+                height: compact ? 24 : 28,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 color: '#666',
-                fontSize: '12px'
+                fontSize: compact ? '11px' : '12px'
               }}
             />
           </div>
@@ -345,7 +346,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
           flex: 1, 
           display: 'flex', 
           flexDirection: 'column',
-          padding: '16px',
+          padding: compact ? '12px' : '16px',
           position: 'relative'
         }
       }}
@@ -353,7 +354,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
       {/* Property Title */}
       <Title level={4} style={{ 
         margin: '0 0 6px 0', 
-        fontSize: '1rem',
+        fontSize: compact ? '0.9rem' : '1rem',
         fontWeight: 'bold',
         color: '#333',
         lineHeight: '1.3'
@@ -364,8 +365,8 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
       {/* Address/Location */}
       <Text style={{ 
         color: '#666', 
-        fontSize: '12px',
-        marginBottom: '12px',
+        fontSize: compact ? '11px' : '12px',
+        marginBottom: compact ? '8px' : '12px',
         display: 'block'
       }}>
         {getCleanAddress()}
@@ -375,33 +376,33 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
       <div style={{ 
         display: 'flex', 
         alignItems: 'center', 
-        gap: '16px',
-        marginBottom: '12px'
+        gap: compact ? '12px' : '16px',
+        marginBottom: compact ? '8px' : '12px'
       }}>
         <Space>
-          <HomeOutlined style={{ color: '#666', fontSize: '14px' }} />
-          <Text style={{ color: '#666', fontSize: '12px', fontWeight: '500' }}>
+          <HomeOutlined style={{ color: '#666', fontSize: compact ? '12px' : '14px' }} />
+          <Text style={{ color: '#666', fontSize: compact ? '11px' : '12px', fontWeight: '500' }}>
             {property.bedrooms || 1}
           </Text>
         </Space>
         
         <Space>
-          <UserOutlined style={{ color: '#666', fontSize: '14px' }} />
-          <Text style={{ color: '#666', fontSize: '12px', fontWeight: '500' }}>
+          <UserOutlined style={{ color: '#666', fontSize: compact ? '12px' : '14px' }} />
+          <Text style={{ color: '#666', fontSize: compact ? '11px' : '12px', fontWeight: '500' }}>
             {property.bathrooms || 1}
           </Text>
         </Space>
         
         <Space>
-          <AreaChartOutlined style={{ color: '#666', fontSize: '14px' }} />
-          <Text style={{ color: '#666', fontSize: '12px', fontWeight: '500' }}>
+          <AreaChartOutlined style={{ color: '#666', fontSize: compact ? '12px' : '14px' }} />
+          <Text style={{ color: '#666', fontSize: compact ? '11px' : '12px', fontWeight: '500' }}>
             {property.size || 0} {property.sizeUnit || 'sq m'}
           </Text>
         </Space>
       </div>
 
       {/* Separator Line */}
-      <Divider style={{ margin: '12px 0' }} />
+      <Divider style={{ margin: compact ? '8px 0' : '12px 0' }} />
 
       {/* Agent and Price Section */}
       <div style={{ 
@@ -411,15 +412,15 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
         marginTop: 'auto'
       }}>
         {/* Agent Information */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: compact ? '4px' : '6px' }}>
           <Avatar 
-            size={28} 
+            size={compact ? 24 : 28} 
             icon={<AgentOutlined />}
             style={{ backgroundColor: '#1890ff' }}
           />
           <div>
             <Text style={{ 
-              fontSize: '12px', 
+              fontSize: compact ? '11px' : '12px', 
               fontWeight: '500',
               color: '#333',
               display: 'block'
@@ -427,7 +428,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
               {translate('propertyCard.seahomeAgent', 'SeaHome Agent')}
             </Text>
             <Text style={{ 
-              fontSize: '11px', 
+              fontSize: compact ? '10px' : '11px', 
               color: '#666',
               display: 'block'
             }}>
@@ -441,13 +442,13 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
           <Title level={3} style={{ 
             color: '#1890ff', 
             margin: '0',
-            fontSize: '1.1rem',
+            fontSize: compact ? '1rem' : '1.1rem',
             fontWeight: 'bold'
           }}>
             ¥{property.price.toLocaleString()}
           </Title>
           <Text style={{ 
-            fontSize: '11px', 
+            fontSize: compact ? '10px' : '11px', 
             color: '#666',
             display: 'block'
           }}>
@@ -459,7 +460,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
        </div>
 
        {/* View Details Button */}
-       <div style={{ marginTop: '12px' }}>
+       <div style={{ marginTop: compact ? '8px' : '12px' }}>
          <Link to={`/property/${property.id}`}>
            <Button 
              type="primary" 
@@ -468,8 +469,8 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
                border: 'none',
                borderRadius: '6px',
-               height: '36px',
-               fontSize: '13px',
+               height: compact ? '32px' : '36px',
+               fontSize: compact ? '12px' : '13px',
                fontWeight: '500'
              }}
            >

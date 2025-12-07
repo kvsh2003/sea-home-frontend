@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import i18n from 'i18next';
 import FooterComponent from '../components/Footer';
@@ -9,6 +9,7 @@ import {
   Card, 
   Button, 
   Input, 
+  InputNumber,
   Select, 
   Space,
   Divider, 
@@ -699,6 +700,28 @@ out skel qt;`;
   const [featuredPrefecture, setFeaturedPrefecture] = useState<string | undefined>(undefined);
   const [featuredCity, setFeaturedCity] = useState<string | undefined>(undefined);
   
+  // Featured Properties Filter State
+  const [featuredFilters, setFeaturedFilters] = useState({
+    keyword: '',
+    propertyType: undefined as string | undefined,
+    prefecture: undefined as string | undefined,
+    city: undefined as string | undefined,
+    minPrice: undefined as number | undefined,
+    maxPrice: undefined as number | undefined,
+    minArea: undefined as number | undefined,
+    maxArea: undefined as number | undefined,
+    bedrooms: undefined as number | undefined,
+    floorLevel: undefined as string | undefined,
+    parking: undefined as string | undefined,
+    furnishing: undefined as string | undefined,
+    petPolicy: undefined as string | undefined,
+    amenities: [] as string[],
+    visaTypes: [] as string[],
+    distanceToStation: undefined as string | undefined,
+    buildingAge: undefined as string | undefined,
+    viewType: undefined as string | undefined,
+  });
+  
 
 
   // Blog posts state
@@ -1170,10 +1193,135 @@ out skel qt;`;
     }
   ];
 
-  // Show featured properties or limit to 6 for homepage
-  const featuredProperties = properties
-    .filter(property => property.isAvailable) // Only show available properties
-    .slice(0, 6); // Limit to 6 properties for homepage
+  // Filter featured properties based on all filters
+  const featuredProperties = useMemo(() => {
+    let filtered = properties.filter(property => property.isAvailable);
+    
+    // Keyword search
+    if (featuredFilters.keyword) {
+      const keyword = featuredFilters.keyword.toLowerCase();
+      filtered = filtered.filter(property => 
+        property.title?.toLowerCase().includes(keyword) ||
+        property.description?.toLowerCase().includes(keyword) ||
+        property.location?.toLowerCase().includes(keyword) ||
+        property.city?.toLowerCase().includes(keyword)
+      );
+    }
+    
+    // Property Type
+    if (featuredFilters.propertyType) {
+      filtered = filtered.filter(property => property.propertyType === featuredFilters.propertyType);
+    }
+    
+    // Prefecture (check if property city matches prefecture)
+    if (featuredFilters.prefecture) {
+      // This is a simplified check - in a real app, you'd map cities to prefectures
+      filtered = filtered.filter(property => {
+        // For now, we'll use the prefecture state to filter
+        return true; // Will be enhanced with proper prefecture mapping
+      });
+    }
+    
+    // City
+    if (featuredFilters.city) {
+      filtered = filtered.filter(property => 
+        property.city?.toLowerCase().includes(featuredFilters.city!.toLowerCase())
+      );
+    }
+    
+    // Price Range
+    if (featuredFilters.minPrice !== undefined) {
+      filtered = filtered.filter(property => property.price >= featuredFilters.minPrice!);
+    }
+    if (featuredFilters.maxPrice !== undefined) {
+      filtered = filtered.filter(property => property.price <= featuredFilters.maxPrice!);
+    }
+    
+    // Area Range
+    if (featuredFilters.minArea !== undefined) {
+      filtered = filtered.filter(property => (property.size || 0) >= featuredFilters.minArea!);
+    }
+    if (featuredFilters.maxArea !== undefined) {
+      filtered = filtered.filter(property => (property.size || 0) <= featuredFilters.maxArea!);
+    }
+    
+    // Bedrooms
+    if (featuredFilters.bedrooms !== undefined) {
+      filtered = filtered.filter(property => property.bedrooms >= featuredFilters.bedrooms!);
+    }
+    
+    // Parking
+    if (featuredFilters.parking === 'available') {
+      filtered = filtered.filter(property => property.hasParking === true);
+    } else if (featuredFilters.parking === 'not-available') {
+      filtered = filtered.filter(property => property.hasParking === false);
+    }
+    
+    // Furnishing
+    if (featuredFilters.furnishing === 'furnished') {
+      filtered = filtered.filter(property => property.isFurnished === true);
+    } else if (featuredFilters.furnishing === 'unfurnished') {
+      filtered = filtered.filter(property => property.isFurnished === false);
+    }
+    
+    // Pet Policy
+    if (featuredFilters.petPolicy === 'allowed') {
+      filtered = filtered.filter(property => property.isPetFriendly === true);
+    } else if (featuredFilters.petPolicy === 'not-allowed') {
+      filtered = filtered.filter(property => property.isPetFriendly === false);
+    }
+    
+    // Amenities (check if property has selected amenities)
+    if (featuredFilters.amenities.length > 0) {
+      filtered = filtered.filter(property => {
+        const propertyAmenities = property.amenities || [];
+        return featuredFilters.amenities.some(amenity => 
+          propertyAmenities.some(prop => prop.toLowerCase().includes(amenity.toLowerCase()))
+        );
+      });
+    }
+    
+    // Visa Types
+    if (featuredFilters.visaTypes.length > 0 && !featuredFilters.visaTypes.includes('all')) {
+      filtered = filtered.filter(property => {
+        const propertyVisaTypes = property.visaTypes || [];
+        return featuredFilters.visaTypes.some(visaType => 
+          propertyVisaTypes.includes(visaType as any)
+        );
+      });
+    }
+    
+    // Distance to Station
+    if (featuredFilters.distanceToStation) {
+      const range = featuredFilters.distanceToStation;
+      let minDist = 0;
+      let maxDist = Infinity;
+      
+      if (range.includes('-')) {
+        const [min, max] = range.split('-');
+        minDist = min ? parseFloat(min) : 0;
+        maxDist = max ? parseFloat(max) : Infinity;
+      } else if (range.includes('+')) {
+        minDist = parseFloat(range.replace('+', ''));
+        maxDist = Infinity;
+      }
+      
+      filtered = filtered.filter(property => {
+        const distance = property.distanceToStation;
+        if (distance === undefined) return false;
+        return distance >= minDist && distance <= maxDist;
+      });
+    }
+    
+    // Sort by createdAt date: newest first (descending order)
+    const sorted = filtered.sort((a, b) => {
+      const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+      const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+      return dateB - dateA; // Descending order (newest first)
+    });
+    
+    return sorted.slice(0, 8); // Show up to 8 filtered properties
+  }, [properties, featuredFilters]);
 
   const filteredProperties = properties.filter(property => {
     if (searchFilters.city && !property.city.toLowerCase().includes(searchFilters.city.toLowerCase())) {
@@ -2608,6 +2756,8 @@ out skel qt;`;
                     placeholder={translate('placeholders.searchByKeyword', 'Search by keywords')}
                     prefix={<SearchOutlined style={{ color: '#999' }} />}
                     style={{ width: '100%' }}
+                    value={featuredFilters.keyword}
+                    onChange={(e) => setFeaturedFilters({ ...featuredFilters, keyword: e.target.value })}
                   />
                 </Col>
                 <Col xs={24} sm={12} md={6}>
@@ -2615,6 +2765,8 @@ out skel qt;`;
                     placeholder={translate('placeholders.propertyType', 'Property Type')}
                     style={{ width: '100%' }}
                     allowClear
+                    value={featuredFilters.propertyType}
+                    onChange={(value) => setFeaturedFilters({ ...featuredFilters, propertyType: value || undefined })}
                   >
                     <Option value="apartment">{translate('formOptions.propertyTypes.apartment', 'Apartment')}</Option>
                     <Option value="house">{translate('formOptions.propertyTypes.house', 'House')}</Option>
@@ -2629,8 +2781,12 @@ out skel qt;`;
                     placeholder={translate('placeholders.prefecture', 'Prefecture')}
                     style={{ width: '100%' }}
                     allowClear
-                    value={featuredPrefecture}
-                    onChange={(value) => { setFeaturedPrefecture(value); setFeaturedCity(undefined); }}
+                    value={featuredFilters.prefecture || featuredPrefecture}
+                    onChange={(value) => { 
+                      setFeaturedFilters({ ...featuredFilters, prefecture: value || undefined, city: undefined });
+                      setFeaturedPrefecture(value);
+                      setFeaturedCity(undefined);
+                    }}
                   >
                     {prefecturesLoading ? (
                       <Option disabled>{translate('common.loadingPrefectures', 'Loading prefectures...')}</Option>
@@ -2649,14 +2805,17 @@ out skel qt;`;
                     )}
                   </Select>
                 </Col>
-                {featuredPrefecture && (
+                {(featuredPrefecture || featuredFilters.prefecture) && (
                 <Col xs={24} sm={12} md={6}>
                   <Select
                       placeholder={translate('placeholders.cityWard', 'City / Ward')}
                     style={{ width: '100%' }}
                     allowClear
-                      value={featuredCity || undefined}
-                      onChange={(value) => setFeaturedCity(value || undefined)}
+                      value={featuredFilters.city || featuredCity || undefined}
+                      onChange={(value) => {
+                        setFeaturedFilters({ ...featuredFilters, city: value || undefined });
+                        setFeaturedCity(value || undefined);
+                      }}
                     >
                       {(() => {
                         // Get cities from municipalities API - NO hardcoded fallback
@@ -2711,6 +2870,8 @@ out skel qt;`;
                     placeholder={translate('placeholders.minPrice', 'Min Price')}
                     style={{ width: '100%' }}
                     allowClear
+                    value={featuredFilters.minPrice?.toString()}
+                    onChange={(value) => setFeaturedFilters({ ...featuredFilters, minPrice: value ? Number(value) : undefined })}
                   >
                     <Option value="0">{translate('formOptions.priceRanges.0', 'Any')}</Option>
                     <Option value="50000">{translate('formOptions.priceRanges.50000', '¥50,000+')}</Option>
@@ -2725,6 +2886,8 @@ out skel qt;`;
                     placeholder={translate('placeholders.maxPrice', 'Max Price')}
                     style={{ width: '100%' }}
                     allowClear
+                    value={featuredFilters.maxPrice?.toString()}
+                    onChange={(value) => setFeaturedFilters({ ...featuredFilters, maxPrice: value ? Number(value) : undefined })}
                   >
                     <Option value="100000">{translate('formOptions.priceRanges.100000', 'Up to ¥100,000')}</Option>
                     <Option value="200000">{translate('formOptions.priceRanges.200000', 'Up to ¥200,000')}</Option>
@@ -2735,17 +2898,23 @@ out skel qt;`;
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={4}>
-                  <Input
+                  <InputNumber
                     placeholder={translate('placeholders.minArea', 'Min Area')}
-                    suffix={translate('units.sqm', 'sqm')}
+                    addonAfter={translate('units.sqm', 'sqm')}
                     style={{ width: '100%' }}
+                    min={0}
+                    value={featuredFilters.minArea}
+                    onChange={(value) => setFeaturedFilters({ ...featuredFilters, minArea: value || undefined })}
                   />
                 </Col>
                 <Col xs={24} sm={12} md={4}>
-                  <Input
+                  <InputNumber
                     placeholder={translate('placeholders.maxArea', 'Max Area')}
-                    suffix={translate('units.sqm', 'sqm')}
+                    addonAfter={translate('units.sqm', 'sqm')}
                     style={{ width: '100%' }}
+                    min={0}
+                    value={featuredFilters.maxArea}
+                    onChange={(value) => setFeaturedFilters({ ...featuredFilters, maxArea: value || undefined })}
                   />
                 </Col>
                 <Col xs={24} sm={12} md={4}>
@@ -2753,6 +2922,8 @@ out skel qt;`;
                     placeholder={translate('placeholders.bedrooms', 'Bedrooms')}
                     style={{ width: '100%' }}
                     allowClear
+                    value={featuredFilters.bedrooms}
+                    onChange={(value) => setFeaturedFilters({ ...featuredFilters, bedrooms: value ? Number(value) : undefined })}
                   >
                     <Option value="1">{translate('formOptions.bedrooms.1', '1 Bedroom')}</Option>
                     <Option value="2">{translate('formOptions.bedrooms.2', '2 Bedrooms')}</Option>
@@ -2770,6 +2941,8 @@ out skel qt;`;
                     placeholder={translate('placeholders.floorLevel', 'Floor Level')}
                     style={{ width: '100%' }}
                     allowClear
+                    value={featuredFilters.floorLevel}
+                    onChange={(value) => setFeaturedFilters({ ...featuredFilters, floorLevel: value || undefined })}
                   >
                     <Option value="ground">{translate('formOptions.floorLevels.ground', 'Ground Floor')}</Option>
                     <Option value="low">{translate('formOptions.floorLevels.low', 'Low Floor')}</Option>
@@ -2783,6 +2956,8 @@ out skel qt;`;
                     placeholder={translate('placeholders.parking', 'Parking')}
                     style={{ width: '100%' }}
                     allowClear
+                    value={featuredFilters.parking}
+                    onChange={(value) => setFeaturedFilters({ ...featuredFilters, parking: value || undefined })}
                   >
                     <Option value="available">{translate('formOptions.parking.available', 'Available')}</Option>
                     <Option value="not-available">{translate('formOptions.parking.notAvailable', 'Not Available')}</Option>
@@ -2793,6 +2968,8 @@ out skel qt;`;
                     placeholder={translate('placeholders.furnishing', 'Furnishing')}
                     style={{ width: '100%' }}
                     allowClear
+                    value={featuredFilters.furnishing}
+                    onChange={(value) => setFeaturedFilters({ ...featuredFilters, furnishing: value || undefined })}
                   >
                     <Option value="furnished">{translate('formOptions.furnishing.furnished', 'Furnished')}</Option>
                     <Option value="semi-furnished">{translate('formOptions.furnishing.semiFurnished', 'Semi-Furnished')}</Option>
@@ -2805,6 +2982,8 @@ out skel qt;`;
                     placeholder={translate('placeholders.petPolicy', 'Pet Policy')}
                     style={{ width: '100%' }}
                     allowClear
+                    value={featuredFilters.petPolicy}
+                    onChange={(value) => setFeaturedFilters({ ...featuredFilters, petPolicy: value || undefined })}
                   >
                     <Option value="allowed">{translate('formOptions.petPolicy.allowed', 'Allowed')}</Option>
                     <Option value="cats-only">{translate('formOptions.petPolicy.catsOnly', 'Cats Only')}</Option>
@@ -2821,12 +3000,60 @@ out skel qt;`;
                     <Text strong style={{ fontSize: '14px', color: '#333' }}>{translate('formOptions.amenities.essential', 'Essential')}</Text>
             </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                    <Checkbox>{translate('formOptions.amenities.airConditioning', 'Air Conditioning')}</Checkbox>
-                    <Checkbox>{translate('formOptions.amenities.heating', 'Heating')}</Checkbox>
-                    <Checkbox>{translate('formOptions.amenities.wifi', 'WiFi')}</Checkbox>
-                    <Checkbox>{translate('formOptions.amenities.balcony', 'Balcony')}</Checkbox>
-                    <Checkbox>{translate('formOptions.amenities.elevator', 'Elevator')}</Checkbox>
-                    <Checkbox>{translate('formOptions.amenities.securitySystem', 'Security System')}</Checkbox>
+                    <Checkbox 
+                      checked={featuredFilters.amenities.includes('airConditioning')}
+                      onChange={(e) => {
+                        const amenities = e.target.checked 
+                          ? [...featuredFilters.amenities, 'airConditioning']
+                          : featuredFilters.amenities.filter(a => a !== 'airConditioning');
+                        setFeaturedFilters({ ...featuredFilters, amenities });
+                      }}
+                    >{translate('formOptions.amenities.airConditioning', 'Air Conditioning')}</Checkbox>
+                    <Checkbox 
+                      checked={featuredFilters.amenities.includes('heating')}
+                      onChange={(e) => {
+                        const amenities = e.target.checked 
+                          ? [...featuredFilters.amenities, 'heating']
+                          : featuredFilters.amenities.filter(a => a !== 'heating');
+                        setFeaturedFilters({ ...featuredFilters, amenities });
+                      }}
+                    >{translate('formOptions.amenities.heating', 'Heating')}</Checkbox>
+                    <Checkbox 
+                      checked={featuredFilters.amenities.includes('wifi')}
+                      onChange={(e) => {
+                        const amenities = e.target.checked 
+                          ? [...featuredFilters.amenities, 'wifi']
+                          : featuredFilters.amenities.filter(a => a !== 'wifi');
+                        setFeaturedFilters({ ...featuredFilters, amenities });
+                      }}
+                    >{translate('formOptions.amenities.wifi', 'WiFi')}</Checkbox>
+                    <Checkbox 
+                      checked={featuredFilters.amenities.includes('balcony')}
+                      onChange={(e) => {
+                        const amenities = e.target.checked 
+                          ? [...featuredFilters.amenities, 'balcony']
+                          : featuredFilters.amenities.filter(a => a !== 'balcony');
+                        setFeaturedFilters({ ...featuredFilters, amenities });
+                      }}
+                    >{translate('formOptions.amenities.balcony', 'Balcony')}</Checkbox>
+                    <Checkbox 
+                      checked={featuredFilters.amenities.includes('elevator')}
+                      onChange={(e) => {
+                        const amenities = e.target.checked 
+                          ? [...featuredFilters.amenities, 'elevator']
+                          : featuredFilters.amenities.filter(a => a !== 'elevator');
+                        setFeaturedFilters({ ...featuredFilters, amenities });
+                      }}
+                    >{translate('formOptions.amenities.elevator', 'Elevator')}</Checkbox>
+                    <Checkbox 
+                      checked={featuredFilters.amenities.includes('securitySystem')}
+                      onChange={(e) => {
+                        const amenities = e.target.checked 
+                          ? [...featuredFilters.amenities, 'securitySystem']
+                          : featuredFilters.amenities.filter(a => a !== 'securitySystem');
+                        setFeaturedFilters({ ...featuredFilters, amenities });
+                      }}
+                    >{translate('formOptions.amenities.securitySystem', 'Security System')}</Checkbox>
                   </div>
                 </Col>
                 <Col xs={24} sm={12} md={8}>
@@ -2834,12 +3061,60 @@ out skel qt;`;
                     <Text strong style={{ fontSize: '14px', color: '#333' }}>{translate('formOptions.amenities.kitchenAppliances', 'Kitchen Appliances')}</Text>
                   </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                    <Checkbox>{translate('formOptions.amenities.refrigerator', 'Refrigerator')}</Checkbox>
-                    <Checkbox>{translate('formOptions.amenities.microwave', 'Microwave')}</Checkbox>
-                    <Checkbox>{translate('formOptions.amenities.dishwasher', 'Dishwasher')}</Checkbox>
-                    <Checkbox>{translate('formOptions.amenities.oven', 'Oven')}</Checkbox>
-                    <Checkbox>{translate('formOptions.amenities.washingMachine', 'Washing Machine')}</Checkbox>
-                    <Checkbox>{translate('formOptions.amenities.dryer', 'Dryer')}</Checkbox>
+                    <Checkbox 
+                      checked={featuredFilters.amenities.includes('refrigerator')}
+                      onChange={(e) => {
+                        const amenities = e.target.checked 
+                          ? [...featuredFilters.amenities, 'refrigerator']
+                          : featuredFilters.amenities.filter(a => a !== 'refrigerator');
+                        setFeaturedFilters({ ...featuredFilters, amenities });
+                      }}
+                    >{translate('formOptions.amenities.refrigerator', 'Refrigerator')}</Checkbox>
+                    <Checkbox 
+                      checked={featuredFilters.amenities.includes('microwave')}
+                      onChange={(e) => {
+                        const amenities = e.target.checked 
+                          ? [...featuredFilters.amenities, 'microwave']
+                          : featuredFilters.amenities.filter(a => a !== 'microwave');
+                        setFeaturedFilters({ ...featuredFilters, amenities });
+                      }}
+                    >{translate('formOptions.amenities.microwave', 'Microwave')}</Checkbox>
+                    <Checkbox 
+                      checked={featuredFilters.amenities.includes('dishwasher')}
+                      onChange={(e) => {
+                        const amenities = e.target.checked 
+                          ? [...featuredFilters.amenities, 'dishwasher']
+                          : featuredFilters.amenities.filter(a => a !== 'dishwasher');
+                        setFeaturedFilters({ ...featuredFilters, amenities });
+                      }}
+                    >{translate('formOptions.amenities.dishwasher', 'Dishwasher')}</Checkbox>
+                    <Checkbox 
+                      checked={featuredFilters.amenities.includes('oven')}
+                      onChange={(e) => {
+                        const amenities = e.target.checked 
+                          ? [...featuredFilters.amenities, 'oven']
+                          : featuredFilters.amenities.filter(a => a !== 'oven');
+                        setFeaturedFilters({ ...featuredFilters, amenities });
+                      }}
+                    >{translate('formOptions.amenities.oven', 'Oven')}</Checkbox>
+                    <Checkbox 
+                      checked={featuredFilters.amenities.includes('washingMachine')}
+                      onChange={(e) => {
+                        const amenities = e.target.checked 
+                          ? [...featuredFilters.amenities, 'washingMachine']
+                          : featuredFilters.amenities.filter(a => a !== 'washingMachine');
+                        setFeaturedFilters({ ...featuredFilters, amenities });
+                      }}
+                    >{translate('formOptions.amenities.washingMachine', 'Washing Machine')}</Checkbox>
+                    <Checkbox 
+                      checked={featuredFilters.amenities.includes('dryer')}
+                      onChange={(e) => {
+                        const amenities = e.target.checked 
+                          ? [...featuredFilters.amenities, 'dryer']
+                          : featuredFilters.amenities.filter(a => a !== 'dryer');
+                        setFeaturedFilters({ ...featuredFilters, amenities });
+                      }}
+                    >{translate('formOptions.amenities.dryer', 'Dryer')}</Checkbox>
                   </div>
                 </Col>
                 <Col xs={24} sm={12} md={8}>
@@ -2847,12 +3122,60 @@ out skel qt;`;
                     <Text strong style={{ fontSize: '14px', color: '#333' }}>{translate('formOptions.amenities.luxuryFeatures', 'Luxury Features')}</Text>
                   </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                    <Checkbox>{translate('formOptions.amenities.pool', 'Pool')}</Checkbox>
-                    <Checkbox>{translate('formOptions.amenities.gym', 'Gym')}</Checkbox>
-                    <Checkbox>{translate('formOptions.amenities.sauna', 'Sauna')}</Checkbox>
-                    <Checkbox>{translate('formOptions.amenities.garden', 'Garden')}</Checkbox>
-                    <Checkbox>{translate('formOptions.amenities.concierge', 'Concierge')}</Checkbox>
-                    <Checkbox>{translate('formOptions.amenities.doorman', 'Doorman')}</Checkbox>
+                    <Checkbox 
+                      checked={featuredFilters.amenities.includes('pool')}
+                      onChange={(e) => {
+                        const amenities = e.target.checked 
+                          ? [...featuredFilters.amenities, 'pool']
+                          : featuredFilters.amenities.filter(a => a !== 'pool');
+                        setFeaturedFilters({ ...featuredFilters, amenities });
+                      }}
+                    >{translate('formOptions.amenities.pool', 'Pool')}</Checkbox>
+                    <Checkbox 
+                      checked={featuredFilters.amenities.includes('gym')}
+                      onChange={(e) => {
+                        const amenities = e.target.checked 
+                          ? [...featuredFilters.amenities, 'gym']
+                          : featuredFilters.amenities.filter(a => a !== 'gym');
+                        setFeaturedFilters({ ...featuredFilters, amenities });
+                      }}
+                    >{translate('formOptions.amenities.gym', 'Gym')}</Checkbox>
+                    <Checkbox 
+                      checked={featuredFilters.amenities.includes('sauna')}
+                      onChange={(e) => {
+                        const amenities = e.target.checked 
+                          ? [...featuredFilters.amenities, 'sauna']
+                          : featuredFilters.amenities.filter(a => a !== 'sauna');
+                        setFeaturedFilters({ ...featuredFilters, amenities });
+                      }}
+                    >{translate('formOptions.amenities.sauna', 'Sauna')}</Checkbox>
+                    <Checkbox 
+                      checked={featuredFilters.amenities.includes('garden')}
+                      onChange={(e) => {
+                        const amenities = e.target.checked 
+                          ? [...featuredFilters.amenities, 'garden']
+                          : featuredFilters.amenities.filter(a => a !== 'garden');
+                        setFeaturedFilters({ ...featuredFilters, amenities });
+                      }}
+                    >{translate('formOptions.amenities.garden', 'Garden')}</Checkbox>
+                    <Checkbox 
+                      checked={featuredFilters.amenities.includes('concierge')}
+                      onChange={(e) => {
+                        const amenities = e.target.checked 
+                          ? [...featuredFilters.amenities, 'concierge']
+                          : featuredFilters.amenities.filter(a => a !== 'concierge');
+                        setFeaturedFilters({ ...featuredFilters, amenities });
+                      }}
+                    >{translate('formOptions.amenities.concierge', 'Concierge')}</Checkbox>
+                    <Checkbox 
+                      checked={featuredFilters.amenities.includes('doorman')}
+                      onChange={(e) => {
+                        const amenities = e.target.checked 
+                          ? [...featuredFilters.amenities, 'doorman']
+                          : featuredFilters.amenities.filter(a => a !== 'doorman');
+                        setFeaturedFilters({ ...featuredFilters, amenities });
+                      }}
+                    >{translate('formOptions.amenities.doorman', 'Doorman')}</Checkbox>
                   </div>
                 </Col>
               </Row>
@@ -2865,6 +3188,8 @@ out skel qt;`;
                     style={{ width: '100%' }}
                     allowClear
                     mode="multiple"
+                    value={featuredFilters.visaTypes}
+                    onChange={(value) => setFeaturedFilters({ ...featuredFilters, visaTypes: value || [] })}
                   >
                     <Option value="all">{translate('formOptions.visaTypes.all', 'All')}</Option>
                     <Option value="student">{translate('formOptions.visaTypes.student', 'Student')}</Option>
@@ -2878,12 +3203,14 @@ out skel qt;`;
                     placeholder={translate('placeholders.distanceToStation', 'Distance to Station')}
                     style={{ width: '100%' }}
                     allowClear
+                    value={featuredFilters.distanceToStation}
+                    onChange={(value) => setFeaturedFilters({ ...featuredFilters, distanceToStation: value || undefined })}
                   >
-                    <Option value="0-5">{translate('formOptions.distanceToStation.0to5', '0-5 km')}</Option>
-                    <Option value="5-10">{translate('formOptions.distanceToStation.5to10', '5-10 km')}</Option>
-                    <Option value="10-15">{translate('formOptions.distanceToStation.10to15', '10-15 km')}</Option>
-                    <Option value="15-20">{translate('formOptions.distanceToStation.15to20', '15-20 km')}</Option>
-                    <Option value="20+">{translate('formOptions.distanceToStation.20plus', '20+ km')}</Option>
+                    <Option value="0-5">{translate('formOptions.distanceToStation.0to5', '0-5 minutes')}</Option>
+                    <Option value="5-10">{translate('formOptions.distanceToStation.5to10', '5-10 minutes')}</Option>
+                    <Option value="10-15">{translate('formOptions.distanceToStation.10to15', '10-15 minutes')}</Option>
+                    <Option value="15-20">{translate('formOptions.distanceToStation.15to20', '15-20 minutes')}</Option>
+                    <Option value="20+">{translate('formOptions.distanceToStation.20plus', '20+ minutes')}</Option>
                   </Select>
                 </Col>
                 <Col xs={24} sm={12} md={6}>
@@ -2891,6 +3218,8 @@ out skel qt;`;
                     placeholder={translate('placeholders.buildingAge', 'Building Age')}
                     style={{ width: '100%' }}
                     allowClear
+                    value={featuredFilters.buildingAge}
+                    onChange={(value) => setFeaturedFilters({ ...featuredFilters, buildingAge: value || undefined })}
                   >
                     <Option value="0-5">{translate('formOptions.buildingAge.0to5', '0-5 years')}</Option>
                     <Option value="5-10">{translate('formOptions.buildingAge.5to10', '5-10 years')}</Option>
@@ -2904,6 +3233,8 @@ out skel qt;`;
                     placeholder={translate('placeholders.viewType', 'View Type')}
                     style={{ width: '100%' }}
                     allowClear
+                    value={featuredFilters.viewType}
+                    onChange={(value) => setFeaturedFilters({ ...featuredFilters, viewType: value || undefined })}
                   >
                     <Option value="city">{translate('formOptions.viewType.city', 'City View')}</Option>
                     <Option value="ocean">{translate('formOptions.viewType.ocean', 'Ocean View')}</Option>
@@ -2946,10 +3277,10 @@ out skel qt;`;
                 </div>
               </div>
             ) : featuredProperties.length > 0 ? (
-              <Row gutter={isMobile ? [12, 12] : [24, 24]}>
+              <Row gutter={isMobile ? [12, 12] : [16, 16]}>
                 {featuredProperties.map(property => (
-                  <Col xs={24} sm={12} md={8} lg={8} xl={8} key={property.id}>
-                    <PropertyCard property={property} />
+                  <Col xs={24} sm={12} md={6} lg={6} xl={6} key={property.id}>
+                    <PropertyCard property={property} compact />
                   </Col>
                 ))}
               </Row>
