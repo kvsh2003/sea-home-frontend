@@ -3368,20 +3368,20 @@ out skel qt;`;
                 </div>
               ) : (
                 <>
-                  <Row gutter={isMobile ? [16, 24] : [24, 24]}>
-                    {furniture.slice(0, 6).map((product) => (
-                      <Col xs={24} sm={12} md={8} key={product._id}>
+                  <Row gutter={isMobile ? [12, 16] : [16, 16]}>
+                    {furniture.slice(0, 8).map((product) => (
+                      <Col xs={24} sm={12} md={6} lg={6} xl={6} key={product._id}>
                         <Card
                           hoverable
                           style={{ 
                             borderRadius: '12px',
                             overflow: 'hidden',
                             height: '100%',
-                            boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+                            boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
                             border: 'none'
                           }}
                           cover={
-                            <div style={{ position: 'relative', height: '200px', overflow: 'hidden' }}>
+                            <div style={{ position: 'relative', height: '150px', overflow: 'hidden' }}>
                               <img
                                 alt={product.name}
                                 src={product.thumbnail}
@@ -3392,19 +3392,19 @@ out skel qt;`;
                                 }}
                               />
                               {/* Status badges */}
-                              <div style={{ position: 'absolute', top: '8px', left: '8px' }}>
+                              <div style={{ position: 'absolute', top: '6px', left: '6px' }}>
                                 {product.isNewProduct && (
-                                  <Tag color="green" style={{ margin: '0 0 4px 0', display: 'block' }}>
+                                  <Tag color="green" style={{ margin: '0 0 3px 0', display: 'block', fontSize: '10px', padding: '2px 6px' }}>
                                     {translate('furniture.new', 'New')}
                                   </Tag>
                                 )}
                                 {product.isFeatured && (
-                                  <Tag color="gold" style={{ margin: '0 0 4px 0', display: 'block' }}>
+                                  <Tag color="gold" style={{ margin: '0 0 3px 0', display: 'block', fontSize: '10px', padding: '2px 6px' }}>
                                     {translate('furniture.featured', 'Featured')}
                                   </Tag>
                                 )}
                                 {product.isBestSeller && (
-                                  <Tag color="red" style={{ margin: 0, display: 'block' }}>
+                                  <Tag color="red" style={{ margin: 0, display: 'block', fontSize: '10px', padding: '2px 6px' }}>
                                     {translate('furniture.bestSeller', 'Best Seller')}
                                   </Tag>
                                 )}
@@ -3413,49 +3413,48 @@ out skel qt;`;
                           }
                           styles={{
                             body: {
-                              padding: '16px'
+                              padding: '12px'
                             }
                           }}
                         >
-                          <div style={{ marginBottom: '8px' }}>
-                            <Tag color="blue" style={{ fontSize: '10px' }}>
+                          <div style={{ marginBottom: '6px' }}>
+                            <Tag color="blue" style={{ fontSize: '9px', padding: '1px 6px' }}>
                               {translate(`furniture.categories.${product.category.toLowerCase()}`, product.category.toUpperCase())}
                             </Tag>
                           </div>
                           
                           <Title level={5} style={{ 
-                            margin: '0 0 8px 0', 
-                            fontSize: '16px',
-                            height: '44px',
+                            margin: '0 0 6px 0', 
+                            fontSize: isMobile ? '13px' : '14px',
+                            height: '36px',
                             overflow: 'hidden',
                             display: '-webkit-box',
                             WebkitLineClamp: 2,
-                            WebkitBoxOrient: 'vertical'
+                            WebkitBoxOrient: 'vertical',
+                            lineHeight: '1.3'
                           }}>
                             {product.name}
                           </Title>
                           
-                          <div style={{ marginBottom: '12px' }}>
+                          <div style={{ marginBottom: '8px' }}>
                             <Space align="center">
-                              <Rate disabled value={product.rating} style={{ fontSize: '14px' }} />
-                              <Text type="secondary" style={{ fontSize: '12px' }}>
+                              <Rate disabled value={product.rating} style={{ fontSize: isMobile ? '11px' : '12px' }} />
+                              <Text type="secondary" style={{ fontSize: isMobile ? '10px' : '11px' }}>
                                 ({product.reviewCount})
                               </Text>
                             </Space>
                           </div>
                           
-                          <div style={{ marginBottom: '12px' }}>
-                            <Space align="baseline">
-                              <Text strong style={{ fontSize: '18px', color: '#ff6b35' }}>
-                                ¥{product.price.toLocaleString()}
-                              </Text>
-                            </Space>
+                          <div style={{ marginBottom: '8px' }}>
+                            <Text strong style={{ fontSize: isMobile ? '15px' : '16px', color: '#ff6b35' }}>
+                              ¥{product.price.toLocaleString()}
+                            </Text>
                           </div>
 
-                          <div style={{ marginBottom: '12px' }}>
+                          <div style={{ marginBottom: '10px' }}>
                             <Space>
-                              <Avatar size="small" icon={<UserOutlined />} />
-                              <Text type="secondary" style={{ fontSize: '12px' }}>
+                              <Avatar size="small" icon={<UserOutlined />} style={{ width: '20px', height: '20px', fontSize: '10px' }} />
+                              <Text type="secondary" style={{ fontSize: isMobile ? '10px' : '11px' }}>
                                 {product.vendor?.companyName}
                               </Text>
                             </Space>
@@ -3469,7 +3468,9 @@ out skel qt;`;
                             style={{ 
                               borderRadius: '6px',
                               background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                              border: 'none'
+                              border: 'none',
+                              height: isMobile ? '32px' : '34px',
+                              fontSize: isMobile ? '12px' : '13px'
                             }}
                           >
                             {translate('furniture.viewDetails', 'View Details')}
