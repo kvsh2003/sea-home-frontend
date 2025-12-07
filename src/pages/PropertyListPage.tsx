@@ -30,6 +30,7 @@ const PropertyListPage: React.FC = () => {
   const [allProperties, setAllProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [sortOrder, setSortOrder] = useState<string>('newest');
 
   // Helper function to handle missing translations
   // This function is recreated when 't' changes (when language changes)
@@ -48,6 +49,19 @@ const PropertyListPage: React.FC = () => {
     const cleanLocation = locationParts[0] || translate('propertyList.locationTBD', 'Location TBD');
     const cleanCity = locationParts[1] || '';
     
+    // Extract station information from nearbyStations
+    let stationName: string | undefined = undefined;
+    let distanceToStation: number | undefined = undefined;
+    
+    if (apiApartment.nearbyStations && apiApartment.nearbyStations.length > 0) {
+      // Get the nearest station (lowest walking minutes)
+      const nearestStation = apiApartment.nearbyStations.reduce((prev, current) => 
+        (prev.walkingMinutes < current.walkingMinutes) ? prev : current
+      );
+      stationName = nearestStation.name;
+      distanceToStation = nearestStation.walkingMinutes;
+    }
+    
     const convertedProperty = {
       id: apiApartment._id,
       title: apiApartment.title,
@@ -58,8 +72,8 @@ const PropertyListPage: React.FC = () => {
       city: cleanCity,
       propertyType: 'apartment' as PropertyType,
       apartmentType: apiApartment.layout as ApartmentType,
-      distanceToStation: undefined, // Will be calculated from nearby stations
-      stationName: undefined, // Will be set from nearby stations data
+      distanceToStation: distanceToStation,
+      stationName: stationName,
       visaTypes: apiApartment.visaFriendly ? ['work', 'student'] as VisaType[] : ['work'] as VisaType[],
       bedrooms: parseInt(apiApartment.layout.match(/\d+/)?.[0] || '1'),
       bathrooms: 0, // No bathroom information in apartment data
@@ -284,7 +298,7 @@ const PropertyListPage: React.FC = () => {
   }, []); // Remove fetchApartments from dependencies to prevent infinite loops
 
   const filteredProperties = useMemo(() => {
-    return allProperties.filter(property => {
+    const filtered = allProperties.filter(property => {
       // Property type filter
       if (filters.propertyType && filters.propertyType.length > 0) {
         if (!filters.propertyType.includes(property.propertyType)) {
@@ -315,8 +329,10 @@ const PropertyListPage: React.FC = () => {
       // Bathrooms filter removed - no bathroom data available
 
       // City filter
-      if (filters.city && !property.city.toLowerCase().includes(filters.city.toLowerCase())) {
-        return false;
+      if (filters.city) {
+        if (!property.city || !property.city.toLowerCase().includes(filters.city.toLowerCase())) {
+          return false;
+        }
       }
 
       // Distance to station filter
@@ -327,8 +343,8 @@ const PropertyListPage: React.FC = () => {
       }
 
       // Station name filter
-      if (filters.stationName && property.stationName) {
-        if (!property.stationName.toLowerCase().includes(filters.stationName.toLowerCase())) {
+      if (filters.stationName) {
+        if (!property.stationName || !property.stationName.toLowerCase().includes(filters.stationName.toLowerCase())) {
           return false;
         }
       }
@@ -358,7 +374,38 @@ const PropertyListPage: React.FC = () => {
 
       return true;
     });
-  }, [filters, allProperties]);
+
+    // Sort based on selected sort order
+    return filtered.sort((a, b) => {
+      switch (sortOrder) {
+        case 'newest':
+          // Sort by createdAt date: newest first (descending order)
+          const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+          const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+          return dateB - dateA; // Descending order (newest first)
+        
+        case 'oldest':
+          // Sort by createdAt date: oldest first (ascending order)
+          const dateAOld = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+          const dateBOld = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+          return dateAOld - dateBOld; // Ascending order (oldest first)
+        
+        case 'price-low':
+          // Sort by price: low to high (ascending order)
+          return a.price - b.price;
+        
+        case 'price-high':
+          // Sort by price: high to low (descending order)
+          return b.price - a.price;
+        
+        default:
+          // Default to newest first
+          const dateADef = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+          const dateBDef = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+          return dateBDef - dateADef;
+      }
+    });
+  }, [filters, allProperties, sortOrder]);
 
   const handleFilterChange = (key: keyof SearchFilters, value: any) => {
     setFilters(prev => ({
@@ -371,7 +418,15 @@ const PropertyListPage: React.FC = () => {
     setFilters({});
   };
 
-  const cities = Array.from(new Set(allProperties.map(p => p.city)));
+  const cities = Array.from(new Set(allProperties.map(p => p.city).filter(Boolean)));
+  
+  // Get unique station names from all properties
+  const stationNames = useMemo(() => {
+    const stations = allProperties
+      .map(p => p.stationName)
+      .filter((name): name is string => Boolean(name));
+    return Array.from(new Set(stations)).sort();
+  }, [allProperties]);
 
   return (
     <div className="properties-page" style={{ padding: '40px 0' }}>
@@ -422,8 +477,9 @@ const PropertyListPage: React.FC = () => {
                     mode="multiple"
                     placeholder={translate('propertyList.filters.selectPropertyTypes', 'Select property types')}
                     style={{ width: '100%', marginTop: 8 }}
-                    value={filters.propertyType}
-                    onChange={(value) => handleFilterChange('propertyType', value)}
+                    value={filters.propertyType || []}
+                    onChange={(value) => handleFilterChange('propertyType', value.length > 0 ? value : undefined)}
+                    allowClear
                   >
                     <Option value="apartment">{translate('propertyList.filters.apartment', 'Apartment')}</Option>
                     <Option value="house">{translate('propertyList.filters.house', 'House')}</Option>
@@ -441,8 +497,9 @@ const PropertyListPage: React.FC = () => {
                     mode="multiple"
                     placeholder={translate('propertyList.filters.selectApartmentTypes', 'Select apartment types')}
                     style={{ width: '100%', marginTop: 8 }}
-                    value={filters.apartmentType}
-                    onChange={(value) => handleFilterChange('apartmentType', value)}
+                    value={filters.apartmentType || []}
+                    onChange={(value) => handleFilterChange('apartmentType', value.length > 0 ? value : undefined)}
+                    allowClear
                   >
                     <Option value="1R">1R</Option>
                     <Option value="1K">1K</Option>
@@ -468,8 +525,12 @@ const PropertyListPage: React.FC = () => {
                     placeholder={translate('propertyList.filters.selectCity', 'Select city')}
                     style={{ width: '100%', marginTop: 8 }}
                     value={filters.city}
-                    onChange={(value) => handleFilterChange('city', value)}
+                    onChange={(value) => handleFilterChange('city', value || undefined)}
                     allowClear
+                    showSearch
+                    filterOption={(input, option) =>
+                      (option?.children as unknown as string)?.toLowerCase().includes(input.toLowerCase())
+                    }
                   >
                     {cities.map(city => (
                       <Option key={city} value={city}>{city}</Option>
@@ -484,14 +545,16 @@ const PropertyListPage: React.FC = () => {
                     placeholder={translate('propertyList.filters.selectStation', 'Select station')}
                     style={{ width: '100%', marginTop: 8 }}
                     value={filters.stationName}
-                    onChange={(value) => handleFilterChange('stationName', value)}
+                    onChange={(value) => handleFilterChange('stationName', value || undefined)}
                     allowClear
                     showSearch
                     filterOption={(input, option) =>
                       (option?.children as unknown as string)?.toLowerCase().includes(input.toLowerCase())
                     }
                   >
-                    {/* Station options will be loaded dynamically from API */}
+                    {stationNames.map(station => (
+                      <Option key={station} value={station}>{station}</Option>
+                    ))}
                   </Select>
                 </div>
 
@@ -502,8 +565,8 @@ const PropertyListPage: React.FC = () => {
                     mode="multiple"
                     placeholder={translate('propertyList.filters.selectVisaTypes', 'Select visa types')}
                     style={{ width: '100%', marginTop: 8 }}
-                    value={filters.visaTypes}
-                    onChange={(value) => handleFilterChange('visaTypes', value)}
+                    value={filters.visaTypes || []}
+                    onChange={(value) => handleFilterChange('visaTypes', value.length > 0 ? value : undefined)}
                     allowClear
                   >
                     <Option value="tourist">{translate('propertyList.filters.touristVisa', 'Tourist Visa')}</Option>
@@ -527,13 +590,25 @@ const PropertyListPage: React.FC = () => {
                       placeholder={translate('propertyList.filters.minPrice', 'Min price')}
                       style={{ width: '100%', marginBottom: 8 }}
                       value={filters.minPrice}
-                      onChange={(value) => handleFilterChange('minPrice', value)}
+                      onChange={(value) => handleFilterChange('minPrice', value || undefined)}
+                      min={0}
+                      formatter={(value) => value ? `¥ ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',') : ''}
+                      parser={(value) => {
+                        const parsed = value ? value.replace(/¥\s?|(,*)/g, '') : '';
+                        return parsed ? Number(parsed) : 0;
+                      }}
                     />
                     <InputNumber
                       placeholder={translate('propertyList.filters.maxPrice', 'Max price')}
                       style={{ width: '100%' }}
                       value={filters.maxPrice}
-                      onChange={(value) => handleFilterChange('maxPrice', value)}
+                      onChange={(value) => handleFilterChange('maxPrice', value || undefined)}
+                      min={0}
+                      formatter={(value) => value ? `¥ ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',') : ''}
+                      parser={(value) => {
+                        const parsed = value ? value.replace(/¥\s?|(,*)/g, '') : '';
+                        return parsed ? Number(parsed) : 0;
+                      }}
                     />
                   </div>
                 </div>
@@ -545,7 +620,7 @@ const PropertyListPage: React.FC = () => {
                     placeholder={translate('propertyList.filters.selectBedrooms', 'Select bedrooms')}
                     style={{ width: '100%', marginTop: 8 }}
                     value={filters.bedrooms}
-                    onChange={(value) => handleFilterChange('bedrooms', value)}
+                    onChange={(value) => handleFilterChange('bedrooms', value || undefined)}
                     allowClear
                   >
                     <Option value={1}>{translate('propertyList.filters.oneBedroom', '1 Bedroom')}</Option>
@@ -563,7 +638,7 @@ const PropertyListPage: React.FC = () => {
                     placeholder={translate('propertyList.filters.selectMaxWalkingTime', 'Select maximum walking time')}
                     style={{ width: '100%', marginTop: 8 }}
                     value={filters.distanceToStation}
-                    onChange={(value) => handleFilterChange('distanceToStation', value)}
+                    onChange={(value) => handleFilterChange('distanceToStation', value || undefined)}
                     allowClear
                   >
                     <Option value={5}>{translate('propertyList.filters.fiveMinutes', '5 minutes')}</Option>
@@ -582,32 +657,32 @@ const PropertyListPage: React.FC = () => {
                   <Text strong>{translate('propertyList.filters.amenitiesAndFeatures', 'Amenities & Features')}</Text>
                   <div style={{ marginTop: 8 }}>
                     <Checkbox
-                      checked={filters.isFurnished}
-                      onChange={(e) => handleFilterChange('isFurnished', e.target.checked)}
+                      checked={filters.isFurnished === true}
+                      onChange={(e) => handleFilterChange('isFurnished', e.target.checked ? true : undefined)}
                     >
                       {translate('propertyList.filters.furnished', 'Furnished')}
                     </Checkbox>
                   </div>
                   <div style={{ marginTop: 8 }}>
                     <Checkbox
-                      checked={filters.hasParking}
-                      onChange={(e) => handleFilterChange('hasParking', e.target.checked)}
+                      checked={filters.hasParking === true}
+                      onChange={(e) => handleFilterChange('hasParking', e.target.checked ? true : undefined)}
                     >
                       {translate('propertyList.filters.parkingAvailable', 'Parking Available')}
                     </Checkbox>
                   </div>
                   <div style={{ marginTop: 8 }}>
                     <Checkbox
-                      checked={filters.isPetFriendly}
-                      onChange={(e) => handleFilterChange('isPetFriendly', e.target.checked)}
+                      checked={filters.isPetFriendly === true}
+                      onChange={(e) => handleFilterChange('isPetFriendly', e.target.checked ? true : undefined)}
                     >
                       {translate('propertyList.filters.petFriendly', 'Pet Friendly')}
                     </Checkbox>
                   </div>
                   <div style={{ marginTop: 8 }}>
                     <Checkbox
-                      checked={filters.isStudentFriendly}
-                      onChange={(e) => handleFilterChange('isStudentFriendly', e.target.checked)}
+                      checked={filters.isStudentFriendly === true}
+                      onChange={(e) => handleFilterChange('isStudentFriendly', e.target.checked ? true : undefined)}
                     >
                       {translate('propertyList.filters.studentFriendly', 'Student Friendly')}
                     </Checkbox>
@@ -637,8 +712,9 @@ const PropertyListPage: React.FC = () => {
                 <Col>
                   <Space>
                     <Select
-                      defaultValue="newest"
-                      style={{ width: 120 }}
+                      value={sortOrder}
+                      onChange={(value) => setSortOrder(value)}
+                      style={{ width: 180 }}
                       placeholder={translate('propertyList.sortBy', 'Sort by')}
                     >
                       <Option value="newest">{translate('propertyList.sort.newestFirst', 'Newest First')}</Option>
@@ -659,9 +735,9 @@ const PropertyListPage: React.FC = () => {
                 </div>
               </div>
             ) : filteredProperties.length > 0 ? (
-              <Row gutter={[24, 24]}>
+              <Row gutter={[16, 16]}>
                 {filteredProperties.map(property => (
-                  <Col xs={24} sm={12} lg={12} key={`${property.id}-${i18n.language}`}>
+                  <Col xs={24} sm={12} md={8} lg={8} xl={8} key={`${property.id}-${i18n.language}`}>
                     <PropertyCard property={property} />
                   </Col>
                 ))}
