@@ -23,6 +23,7 @@ import {
 } from '@ant-design/icons';
 import { Property } from '../types/Property';
 import favoritesService from '../services/favoritesService';
+import { useCurrency } from '../contexts/CurrencyContext';
 
 const { Title, Text } = Typography;
 const { Meta } = Card;
@@ -34,6 +35,7 @@ interface PropertyCardProps {
 
 const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false }) => {
   const { t } = useTranslation();
+  const { formatPrice } = useCurrency();
   const [isFavorite, setIsFavorite] = useState(false);
 
   // Helper function to handle missing translations
@@ -445,7 +447,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false }
             fontSize: compact ? '1rem' : '1.1rem',
             fontWeight: 'bold'
           }}>
-            ¥{property.price.toLocaleString()}
+            {formatPrice(property.price)}
           </Title>
           <Text style={{ 
             fontSize: compact ? '10px' : '11px', 

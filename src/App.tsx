@@ -5,6 +5,7 @@ import { AuthProvider } from './contexts/AuthContext';
 import { AgentAuthProvider } from './contexts/AgentAuthContext';
 import { FurnitureVendorAuthProvider } from './contexts/FurnitureVendorAuthContext';
 import { CartProvider } from './contexts/CartContext';
+import { CurrencyProvider } from './contexts/CurrencyContext';
 import './i18n/config';
 import Header from './components/Header';
 import GoToTop from './components/GoToTop';
@@ -103,7 +104,8 @@ const App: React.FC = () => {
         <AgentAuthProvider>
           <FurnitureVendorAuthProvider>
             <CartProvider>
-              <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+              <CurrencyProvider>
+                <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
               <RoleBasedRedirect>
                 <div className="App">
                   <ConditionalHeader />
@@ -275,6 +277,7 @@ const App: React.FC = () => {
                 </div>
               </RoleBasedRedirect>
             </Router>
+              </CurrencyProvider>
             </CartProvider>
           </FurnitureVendorAuthProvider>
         </AgentAuthProvider>

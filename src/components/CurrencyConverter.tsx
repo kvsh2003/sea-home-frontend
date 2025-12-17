@@ -1,0 +1,306 @@
+import React, { useState, useEffect } from 'react';
+import { Popover, Select, Button, Typography, Divider, message } from 'antd';
+import { DollarSign, ArrowRightLeft, Globe } from 'lucide-react';
+import currencyService from '../services/currencyService';
+import { useCurrency } from '../contexts/CurrencyContext';
+
+const { Text } = Typography;
+const { Option } = Select;
+
+// Country to Currency mapping (A to Z)
+const countryCurrencyMap: { [key: string]: { code: string; name: string; symbol: string } } = {
+  'Australia': { code: 'AUD', name: 'Australian Dollar', symbol: 'A$' },
+  'Austria': { code: 'EUR', name: 'Euro', symbol: '€' },
+  'Belgium': { code: 'EUR', name: 'Euro', symbol: '€' },
+  'Brazil': { code: 'BRL', name: 'Brazilian Real', symbol: 'R$' },
+  'Canada': { code: 'CAD', name: 'Canadian Dollar', symbol: 'C$' },
+  'China': { code: 'CNY', name: 'Chinese Yuan', symbol: '¥' },
+  'Denmark': { code: 'DKK', name: 'Danish Krone', symbol: 'kr' },
+  'Finland': { code: 'EUR', name: 'Euro', symbol: '€' },
+  'France': { code: 'EUR', name: 'Euro', symbol: '€' },
+  'Germany': { code: 'EUR', name: 'Euro', symbol: '€' },
+  'Greece': { code: 'EUR', name: 'Euro', symbol: '€' },
+  'Hong Kong': { code: 'HKD', name: 'Hong Kong Dollar', symbol: 'HK$' },
+  'India': { code: 'INR', name: 'Indian Rupee', symbol: '₹' },
+  'Indonesia': { code: 'IDR', name: 'Indonesian Rupiah', symbol: 'Rp' },
+  'Ireland': { code: 'EUR', name: 'Euro', symbol: '€' },
+  'Italy': { code: 'EUR', name: 'Euro', symbol: '€' },
+  'Japan': { code: 'JPY', name: 'Japanese Yen', symbol: '¥' },
+  'Malaysia': { code: 'MYR', name: 'Malaysian Ringgit', symbol: 'RM' },
+  'Mexico': { code: 'MXN', name: 'Mexican Peso', symbol: '$' },
+  'Netherlands': { code: 'EUR', name: 'Euro', symbol: '€' },
+  'New Zealand': { code: 'NZD', name: 'New Zealand Dollar', symbol: 'NZ$' },
+  'Philippines': { code: 'PHP', name: 'Philippine Peso', symbol: '₱' },
+  'Poland': { code: 'PLN', name: 'Polish Zloty', symbol: 'zł' },
+  'Portugal': { code: 'EUR', name: 'Euro', symbol: '€' },
+  'Russia': { code: 'RUB', name: 'Russian Ruble', symbol: '₽' },
+  'Saudi Arabia': { code: 'SAR', name: 'Saudi Riyal', symbol: '﷼' },
+  'Singapore': { code: 'SGD', name: 'Singapore Dollar', symbol: 'S$' },
+  'South Africa': { code: 'ZAR', name: 'South African Rand', symbol: 'R' },
+  'South Korea': { code: 'KRW', name: 'South Korean Won', symbol: '₩' },
+  'Sri Lanka': { code: 'LKR', name: 'Sri Lankan Rupee', symbol: 'Rs' },
+  'Spain': { code: 'EUR', name: 'Euro', symbol: '€' },
+  'Sweden': { code: 'SEK', name: 'Swedish Krona', symbol: 'kr' },
+  'Switzerland': { code: 'CHF', name: 'Swiss Franc', symbol: 'CHF' },
+  'Thailand': { code: 'THB', name: 'Thai Baht', symbol: '฿' },
+  'Turkey': { code: 'TRY', name: 'Turkish Lira', symbol: '₺' },
+  'United Arab Emirates': { code: 'AED', name: 'UAE Dirham', symbol: 'د.إ' },
+  'United Kingdom': { code: 'GBP', name: 'British Pound', symbol: '£' },
+  'United States': { code: 'USD', name: 'US Dollar', symbol: '$' },
+  'Vietnam': { code: 'VND', name: 'Vietnamese Dong', symbol: '₫' },
+};
+
+// Sort countries alphabetically
+const sortedCountries = Object.keys(countryCurrencyMap).sort();
+
+interface CurrencyConverterProps {
+  style?: React.CSSProperties;
+}
+
+const CurrencyConverter: React.FC<CurrencyConverterProps> = ({ style }) => {
+  const { currency, setCurrency } = useCurrency();
+  const [visible, setVisible] = useState(false);
+  const [fromCountry, setFromCountry] = useState<string>('Japan');
+  const [toCountry, setToCountry] = useState<string>('United States');
+  const [loading, setLoading] = useState(false);
+  const [applying, setApplying] = useState(false);
+  const [rates, setRates] = useState<{ [key: string]: number }>({});
+
+  const fromCurrency = countryCurrencyMap[fromCountry]?.code || 'JPY';
+  const toCurrency = countryCurrencyMap[toCountry]?.code || 'USD';
+
+  // Load exchange rates when component mounts or currencies change
+  useEffect(() => {
+    if (visible && fromCurrency) {
+      loadExchangeRates();
+    }
+  }, [visible, fromCurrency, fromCountry, toCountry]);
+
+  const loadExchangeRates = async () => {
+    try {
+      setLoading(true);
+      const exchangeRates = await currencyService.getExchangeRates(fromCurrency);
+      setRates(exchangeRates);
+    } catch (error) {
+      console.error('Error loading exchange rates:', error);
+      message.error('Failed to load exchange rates');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSwap = () => {
+    const tempCountry = fromCountry;
+    setFromCountry(toCountry);
+    setToCountry(tempCountry);
+  };
+
+  const handleApplyToWeb = async () => {
+    try {
+      setApplying(true);
+      
+      // Ensure we have the latest exchange rate
+      if (!rates[toCurrency] || rates[toCurrency] <= 0) {
+        // Reload rates if not available
+        await loadExchangeRates();
+      }
+      
+      const displayedRate = rates[toCurrency];
+      console.log(`🔄 Applying currency ${toCurrency} with rate: ${displayedRate}`);
+      
+      if (!displayedRate || displayedRate <= 0) {
+        throw new Error(`Exchange rate not available for ${toCurrency}. Please try again.`);
+      }
+      
+      // Set the currency - this will fetch the rate again to ensure consistency
+      await setCurrency(toCurrency);
+      
+      // Verify it was saved
+      const savedCurrency = localStorage.getItem('seahome_selected_currency');
+      if (savedCurrency === toCurrency) {
+        message.success(`Currency changed to ${countryCurrencyMap[toCountry]?.name || toCurrency}`);
+        setVisible(false);
+        
+        // Small delay to ensure state is updated, then reload
+        setTimeout(() => {
+          window.location.reload();
+        }, 500);
+      } else {
+        throw new Error('Currency was not saved correctly');
+      }
+    } catch (error) {
+      console.error('Error applying currency:', error);
+      message.error(error instanceof Error ? error.message : 'Failed to apply currency to website. Please try again.');
+      setApplying(false);
+    }
+  };
+
+
+  const content = (
+    <div style={{ width: 320, padding: '8px 0' }}>
+      <div style={{ marginBottom: 16 }}>
+        <Text strong style={{ fontSize: 16 }}>Currency Converter</Text>
+      </div>
+
+      <div style={{ marginBottom: 16 }}>
+        <Text type="secondary" style={{ fontSize: 12, display: 'block', marginBottom: 8 }}>
+          From Country
+        </Text>
+        <Select
+          style={{ width: '100%' }}
+          value={fromCountry}
+          onChange={setFromCountry}
+          showSearch
+          filterOption={(input, option) => {
+            const searchText = input.toLowerCase();
+            const country = option?.value as string;
+            const countryCode = countryCurrencyMap[country]?.code || '';
+            return country.toLowerCase().includes(searchText) || 
+                   countryCode.toLowerCase().includes(searchText);
+          }}
+          size="large"
+        >
+          {sortedCountries.map((country) => (
+            <Option key={country} value={country}>
+              {country} ({countryCurrencyMap[country].code})
+            </Option>
+          ))}
+        </Select>
+      </div>
+
+      <div style={{ textAlign: 'center', marginBottom: 16 }}>
+        <Button
+          type="text"
+          icon={<ArrowRightLeft size={16} />}
+          onClick={handleSwap}
+          style={{ color: '#1890ff' }}
+        >
+          Swap
+        </Button>
+      </div>
+
+      <div style={{ marginBottom: 16 }}>
+        <Text type="secondary" style={{ fontSize: 12, display: 'block', marginBottom: 8 }}>
+          To Country
+        </Text>
+        <Select
+          style={{ width: '100%' }}
+          value={toCountry}
+          onChange={setToCountry}
+          showSearch
+          filterOption={(input, option) => {
+            const searchText = input.toLowerCase();
+            const country = option?.value as string;
+            const countryCode = countryCurrencyMap[country]?.code || '';
+            return country.toLowerCase().includes(searchText) || 
+                   countryCode.toLowerCase().includes(searchText);
+          }}
+          size="large"
+        >
+          {sortedCountries.map((country) => (
+            <Option key={country} value={country}>
+              {country} ({countryCurrencyMap[country].code})
+            </Option>
+          ))}
+        </Select>
+      </div>
+
+      <Divider style={{ margin: '16px 0' }} />
+
+      <div style={{
+        padding: '16px',
+        backgroundColor: '#f5f5f5',
+        borderRadius: '8px',
+        textAlign: 'center'
+      }}>
+        <Text type="secondary" style={{ fontSize: 12, display: 'block', marginBottom: 8 }}>
+          Exchange Rate
+        </Text>
+        {loading ? (
+          <Text strong style={{ fontSize: 20, color: '#1890ff' }}>Loading...</Text>
+        ) : fromCurrency === toCurrency ? (
+          <Text strong style={{ fontSize: 20, color: '#1890ff' }}>
+            1 {fromCurrency} = 1 {toCurrency}
+          </Text>
+        ) : (
+          <Text strong style={{ fontSize: 20, color: '#1890ff' }}>
+            1 {fromCurrency} = {rates[toCurrency] ? rates[toCurrency].toFixed(4) : '...'} {toCurrency}
+          </Text>
+        )}
+        {rates[toCurrency] && (
+          <Text type="secondary" style={{ fontSize: 10, display: 'block', marginTop: 4 }}>
+            This rate will be applied to all prices
+          </Text>
+        )}
+      </div>
+
+      <Divider style={{ margin: '16px 0' }} />
+
+      <Button
+        type="primary"
+        icon={<Globe size={16} />}
+        onClick={handleApplyToWeb}
+        loading={applying}
+        block
+        size="large"
+        style={{
+          borderRadius: '8px',
+          height: '40px',
+          fontWeight: '600'
+        }}
+      >
+        Apply to Web
+      </Button>
+
+      <Text type="secondary" style={{ fontSize: 11, display: 'block', marginTop: 8, textAlign: 'center' }}>
+        {currency === toCurrency 
+          ? `Website currency: ${currency}` 
+          : `Current: ${currency} → Will change to: ${toCurrency}`}
+      </Text>
+    </div>
+  );
+
+  return (
+    <Popover
+      content={content}
+      title={null}
+      trigger="click"
+      placement="bottomRight"
+      open={visible}
+      onOpenChange={setVisible}
+      overlayStyle={{ zIndex: 1001 }}
+    >
+      <Button
+        type="text"
+        icon={<DollarSign size={16} strokeWidth={2.5} color="#667eea" />}
+        size="small"
+        style={{
+          borderRadius: '10px',
+          width: '36px',
+          height: '36px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          background: 'rgba(102, 126, 234, 0.1)',
+          backdropFilter: 'blur(10px)',
+          border: '1px solid rgba(102, 126, 234, 0.2)',
+          boxShadow: '0 4px 12px rgba(102, 126, 234, 0.15)',
+          transition: 'all 0.3s ease',
+          ...style
+        }}
+        onMouseEnter={(e) => {
+          e.currentTarget.style.background = 'rgba(102, 126, 234, 0.2)';
+          e.currentTarget.style.transform = 'translateY(-2px) scale(1.05)';
+        }}
+        onMouseLeave={(e) => {
+          e.currentTarget.style.background = 'rgba(102, 126, 234, 0.1)';
+          e.currentTarget.style.transform = 'translateY(0) scale(1)';
+        }}
+        aria-label="Currency Converter"
+      />
+    </Popover>
+  );
+};
+
+export default CurrencyConverter;
+

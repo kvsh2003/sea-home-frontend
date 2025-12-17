@@ -40,6 +40,7 @@ import PasswordReset from './PasswordReset';
 import AgentOtpModal from './AgentOtpModal';
 import OtpPanel from './OtpPanel';
 import LanguageSwitcher from './LanguageSwitcher';
+import CurrencyConverter from './CurrencyConverter';
 import otpService from '../services/otpService';
 import notificationService from '../services/notificationService';
 import apartmentService from '../services/apartmentService';
@@ -490,7 +491,7 @@ const Header: React.FC = () => {
         borderBottom: scrolled 
           ? '1px solid rgba(0, 0, 0, 0.08)' 
           : '1px solid rgba(0, 0, 0, 0.05)',
-        padding: isMobile ? '10px 16px' : isTablet ? '12px 24px' : '16px 32px',
+        padding: isMobile ? '8px 14px' : isTablet ? '10px 20px' : '12px 28px',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
@@ -508,19 +509,19 @@ const Header: React.FC = () => {
       }}>
         {/* Left - Logo and Text with Unique Design */}
         <div style={{ display: 'flex', alignItems: 'center' }}>
-          <Link to="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: isMobile ? '10px' : '14px' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <Link to="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: isMobile ? '8px' : '10px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <img 
                   src="/logo-image.png" 
                   alt={translate('app.logoAlt', 'SeaHome Net Logo')} 
                   style={{ 
-                    height: isMobile ? '28px' : isTablet ? '32px' : '34px'
+                    height: isMobile ? '22px' : isTablet ? '26px' : '28px'
                   }}
                 />
                 <span 
                   style={{ 
-                    fontSize: isMobile ? '1.2rem' : isTablet ? '1.3rem' : '1.4rem', 
+                    fontSize: isMobile ? '1rem' : isTablet ? '1.1rem' : '1.2rem', 
                     fontWeight: '700',
                     letterSpacing: isMobile ? '0.3px' : '0.5px',
                     color: '#667eea',
@@ -538,7 +539,7 @@ const Header: React.FC = () => {
               <div 
                 style={{ 
                   color: '#667eea',
-                  fontSize: isMobile ? '0.65rem' : isTablet ? '0.7rem' : '0.75rem',
+                  fontSize: isMobile ? '0.55rem' : isTablet ? '0.6rem' : '0.65rem',
                   fontWeight: '600',
                   letterSpacing: isMobile ? '2px' : '3px',
                   textTransform: 'uppercase',
@@ -567,15 +568,15 @@ const Header: React.FC = () => {
             <>
               <Button
                 type="text"
-                icon={<MenuIcon size={22} strokeWidth={2.5} color="#1a237e" />}
+                icon={<MenuIcon size={20} strokeWidth={2.5} color="#1a237e" />}
                 onClick={showMobileMenu}
                 style={{ 
-                  fontSize: '20px',
+                  fontSize: '18px',
                   color: '#1a237e',
                   background: 'rgba(102, 126, 234, 0.1)',
                   backdropFilter: 'blur(10px)',
                   borderRadius: '10px',
-                  padding: '8px 12px',
+                  padding: '6px 10px',
                   border: '1px solid rgba(102, 126, 234, 0.2)',
                   boxShadow: '0 4px 12px rgba(102, 126, 234, 0.15)',
                   transition: 'all 0.3s ease'
@@ -647,12 +648,12 @@ const Header: React.FC = () => {
               >
                 <Button 
                   type="text" 
-                  icon={<Share2 size={18} strokeWidth={2.5} color="#667eea" />} 
-                  size="middle"
+                  icon={<Share2 size={16} strokeWidth={2.5} color="#667eea" />} 
+                  size="small"
                   style={{ 
-                    borderRadius: '12px', 
-                    width: '42px', 
-                    height: '42px', 
+                    borderRadius: '10px', 
+                    width: '36px', 
+                    height: '36px', 
                     display: 'flex', 
                     alignItems: 'center', 
                     justifyContent: 'center', 
@@ -679,10 +680,10 @@ const Header: React.FC = () => {
                   .modern-nav-menu .ant-menu-item {
                     color: #1a237e !important;
                     font-weight: 600;
-                    font-size: 14px;
-                    margin: 0 6px;
-                    padding: 8px 16px;
-                    border-radius: 12px !important;
+                    font-size: 12px;
+                    margin: 0 4px;
+                    padding: 6px 12px;
+                    border-radius: 10px !important;
                     background: rgba(102, 126, 234, 0.08) !important;
                     backdrop-filter: blur(10px);
                     border: 1px solid rgba(102, 126, 234, 0.15) !important;
@@ -731,7 +732,7 @@ const Header: React.FC = () => {
                 style={{ 
                   border: 'none', 
                   background: 'transparent', 
-                  fontSize: isTablet ? '13px' : '14px', 
+                  fontSize: isTablet ? '11px' : '12px', 
                   display: 'flex', 
                   alignItems: 'center',
                   lineHeight: 'normal'
@@ -741,6 +742,9 @@ const Header: React.FC = () => {
 
               {/* Language Switcher */}
               <LanguageSwitcher style={{ marginLeft: 8 }} />
+
+              {/* Currency Converter */}
+              <CurrencyConverter style={{ marginLeft: 8 }} />
 
               {/* Notification Button - Only show for authenticated users */}
               {isAuthenticated && (
@@ -862,12 +866,12 @@ const Header: React.FC = () => {
                   >
                     <Button 
                       type="text" 
-                      icon={<Bell size={20} strokeWidth={2.5} color="#667eea" />} 
-                      size="middle"
+                      icon={<Bell size={18} strokeWidth={2.5} color="#667eea" />} 
+                      size="small"
                       style={{ 
-                        borderRadius: '12px', 
-                        width: '42px', 
-                        height: '42px', 
+                        borderRadius: '10px', 
+                        width: '36px', 
+                        height: '36px', 
                         display: 'flex', 
                         alignItems: 'center', 
                         justifyContent: 'center', 
@@ -956,8 +960,8 @@ const Header: React.FC = () => {
                     display: 'flex', 
                     alignItems: 'center', 
                     cursor: 'pointer', 
-                    padding: '6px 12px', 
-                    borderRadius: '12px',
+                    padding: '5px 10px', 
+                    borderRadius: '10px',
                     marginLeft: 8,
                     background: 'rgba(102, 126, 234, 0.1)',
                     backdropFilter: 'blur(10px)',
@@ -975,11 +979,11 @@ const Header: React.FC = () => {
                   }}
                   >
                     <Avatar 
-                      size={32}
+                      size={28}
                       style={{ 
                         backgroundColor: user?.role === 'admin' ? '#ff6b6b' : 
                                        user?.role === 'company' ? '#51cf66' : '#667eea', 
-                        marginRight: 10,
+                        marginRight: 8,
                         boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
                         border: '2px solid rgba(255, 255, 255, 0.8)',
                         fontWeight: '700',
@@ -989,11 +993,11 @@ const Header: React.FC = () => {
                       {user?.name?.charAt(0)?.toUpperCase() || 'U'}
                     </Avatar>
                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
-                      <Text style={{ fontSize: '13px', color: '#1a237e', lineHeight: '1.2', fontWeight: '700' }}>
+                      <Text style={{ fontSize: '12px', color: '#1a237e', lineHeight: '1.2', fontWeight: '700' }}>
                         {getFirstName(user?.name || '')}
                       </Text>
                       <Text style={{ 
-                        fontSize: '10px', 
+                        fontSize: '9px', 
                         color: '#667eea',
                         fontWeight: 'bold',
                         textTransform: 'uppercase',
@@ -1010,10 +1014,10 @@ const Header: React.FC = () => {
                   size="small"
                   onClick={showAuthModal}
                   style={{ 
-                    borderRadius: '12px', 
-                    fontSize: '13px', 
-                    height: '38px', 
-                    padding: '0 20px',
+                    borderRadius: '10px', 
+                    fontSize: '12px', 
+                    height: '32px', 
+                    padding: '0 16px',
                     background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
                     border: 'none',
                     color: '#ffffff',
@@ -1067,6 +1071,11 @@ const Header: React.FC = () => {
         {/* Mobile Language Switcher */}
         <div style={{ marginBottom: '16px', display: 'flex', justifyContent: 'center' }}>
           <LanguageSwitcher />
+        </div>
+
+        {/* Mobile Currency Converter */}
+        <div style={{ marginBottom: '16px', display: 'flex', justifyContent: 'center' }}>
+          <CurrencyConverter />
         </div>
         
         {/* Mobile Notifications - Only show for authenticated users */}
@@ -1640,7 +1649,7 @@ const Header: React.FC = () => {
       
       {/* Spacer to push content below fixed header */}
       <div style={{ 
-        height: isMobile ? '66px' : '76px', // Match the new header height
+        height: isMobile ? '60px' : '68px', // Match the new header height
         width: '100%'
       }} />
     </>

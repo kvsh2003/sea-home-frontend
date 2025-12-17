@@ -22,12 +22,12 @@ const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ style }) => {
       style={{
         display: 'flex',
         alignItems: 'center',
-        gap: '10px',
-        padding: '8px 14px',
+        gap: '8px',
+        padding: '6px 10px',
         background: 'rgba(102, 126, 234, 0.1)',
         backdropFilter: 'blur(10px)',
         border: '1px solid rgba(102, 126, 234, 0.2)',
-        borderRadius: '12px',
+        borderRadius: '10px',
         boxShadow: '0 4px 12px rgba(102, 126, 234, 0.15)',
         transition: 'all 0.3s ease',
         ...style
@@ -41,9 +41,9 @@ const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ style }) => {
         e.currentTarget.style.transform = 'translateY(0)';
       }}
     >
-      <Globe size={16} strokeWidth={2.5} color="#667eea" />
+      <Globe size={14} strokeWidth={2.5} color="#667eea" />
       <span style={{ 
-        fontSize: '13px', 
+        fontSize: '11px', 
         color: isJapanese ? 'rgba(26, 35, 126, 0.5)' : '#1a237e',
         fontWeight: isJapanese ? '600' : '700',
         transition: 'all 0.3s ease',
@@ -61,7 +61,7 @@ const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ style }) => {
         }}
       />
       <span style={{ 
-        fontSize: '13px', 
+        fontSize: '11px', 
         color: isJapanese ? '#1a237e' : 'rgba(26, 35, 126, 0.5)',
         fontWeight: isJapanese ? '700' : '600',
         transition: 'all 0.3s ease',
