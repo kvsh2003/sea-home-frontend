@@ -903,7 +903,7 @@ out skel qt;`;
               apartmentType: apartment.layout as any,
               bedrooms: bedrooms,
               bathrooms: 0, // Backend doesn't have bathrooms field
-              size: apartment.size || 0,
+              size: apartment.area || 0,
               sizeUnit: 'sqm',
               images: apartment.images || [],
               amenities: [], // Backend doesn't have amenities array
