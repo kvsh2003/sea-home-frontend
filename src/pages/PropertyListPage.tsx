@@ -449,7 +449,7 @@ const PropertyListPage: React.FC = () => {
   }, [allProperties]);
 
   return (
-    <div className="properties-page" style={{ padding: '40px 0' }}>
+    <div className="properties-page" style={{ padding: '40px 0 0 0' }}>
       <div style={{ maxWidth: '1400px', margin: '0 auto', padding: '0 20px' }}>
         <Row justify="space-between" align="middle" style={{ marginBottom: 24 }}>
           <Col>
@@ -796,7 +796,9 @@ const PropertyListPage: React.FC = () => {
         </Row>
       </div>
 
-      <Footer />
+      <div style={{ marginTop: '60px' }}>
+        <Footer />
+      </div>
     </div>
   );
 };

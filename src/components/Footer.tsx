@@ -42,7 +42,7 @@ const Footer: React.FC = () => {
     <footer style={{ 
       background: 'linear-gradient(135deg, #0d1b0d 0%, #1a0d0d 50%, #0d0d1b 100%)', 
       color: 'white',
-      padding: '80px 0 120px',
+      padding: '80px 0 0',
       marginTop: 'auto',
       position: 'relative',
       overflow: 'hidden',

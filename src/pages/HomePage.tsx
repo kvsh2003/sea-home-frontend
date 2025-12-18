@@ -4112,16 +4112,18 @@ out skel qt;`;
                             marginTop: '8px'
                           }}>
                             <Button
-                              type="primary"
+                              type="default"
                               size="small"
                               onClick={() => navigate(`/furniture/${product._id}`)}
                               style={{ 
                                 flex: 1,
                                 borderRadius: '6px',
-                                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                                border: 'none',
+                                background: '#ffffff',
+                                color: '#000000',
+                                border: '1px solid #dc2626',
                                 height: isMobile ? '32px' : '34px',
-                                fontSize: isMobile ? '12px' : '13px'
+                                fontSize: isMobile ? '12px' : '13px',
+                                boxShadow: '0 0 10px rgba(220, 38, 38, 0.5), 0 0 20px rgba(220, 38, 38, 0.3)'
                               }}
                             >
                               {translate('furniture.viewDetails', 'View Details')}
