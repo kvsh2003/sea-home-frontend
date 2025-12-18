@@ -1,0 +1,68 @@
+/**
+ * Path Constants
+ * Centralized route paths for the application
+ */
+
+export const paths = {
+  home: '/',
+  properties: '/properties',
+  propertyDetail: (id: string) => `/property/${id}`,
+  agents: '/agents',
+  findAgent: '/find-agent',
+  agentProfile: (id: string) => `/agent/${id}`,
+  furniture: '/furniture',
+  furnitureDetail: (id: string) => `/furniture/${id}`,
+  blog: '/blog',
+  blogArticle: (id: string) => `/blog/${id}`,
+  about: '/about',
+  contact: '/contact',
+  checkout: '/checkout',
+  terms: '/terms',
+  privacy: '/privacy',
+  
+  // Auth
+  login: '/login',
+  signup: '/signup',
+  verifyEmail: '/verify-email',
+  
+  // Agent
+  agentLogin: '/agent-login',
+  agentSignup: '/agent-signup',
+  agentDashboard: '/agent-dashboard',
+  
+  // Furniture Vendor
+  furnitureVendorLogin: '/furniture-vendor/login',
+  furnitureVendorRegister: '/furniture-vendor/register',
+  furnitureVendorDashboard: '/furniture-vendor/dashboard',
+  
+  // User
+  userDashboard: '/user-dashboard',
+  listProperty: '/list-property',
+  
+  // Company
+  companyDashboard: '/company-dashboard',
+  
+  // Admin
+  admin: '/admin',
+  adminUsers: '/admin/users',
+  adminFurniture: '/admin/furniture',
+  adminSupportAgent: '/admin/support-agent',
+  adminAnalytics: '/admin/analytics-financial',
+  adminInquiries: '/admin/apartments-inquiries',
+  adminPropertyRequests: '/admin/homepage-property-requests',
+  adminAgentManagement: '/admin/agent-management',
+  adminNewsBlog: '/admin/news-blog',
+  adminAppliedApartments: '/admin/applied-apartments',
+  adminSettings: '/settings',
+  
+  // Other
+  chatSpot: '/ChatSpot',
+  applicationForm: '/application-form',
+  companyApplication: (id: string) => `/company-application/${id}`,
+  buyNewHouse: '/buy-new-house',
+  buyHome: '/buy-home',
+  sellProperty: '/sell-property',
+};
+
+export default paths;
+

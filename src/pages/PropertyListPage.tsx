@@ -13,9 +13,10 @@ import {
   Divider,
   Empty,
   message,
-  Spin
+  Spin,
+  Input
 } from 'antd';
-import { FilterOutlined, ReloadOutlined } from '@ant-design/icons';
+import { FilterOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons';
 import PropertyCard from '../components/PropertyCard';
 import Footer from '../components/Footer';
 import { SearchFilters, ApartmentType, Property, PropertyType, VisaType } from '../types/Property';
@@ -31,6 +32,7 @@ const PropertyListPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [sortOrder, setSortOrder] = useState<string>('newest');
+  const [searchKeyword, setSearchKeyword] = useState<string>('');
 
   // Helper function to handle missing translations
   // This function is recreated when 't' changes (when language changes)
@@ -299,6 +301,24 @@ const PropertyListPage: React.FC = () => {
 
   const filteredProperties = useMemo(() => {
     const filtered = allProperties.filter(property => {
+      // Search keyword filter
+      if (searchKeyword && searchKeyword.trim()) {
+        const keyword = searchKeyword.toLowerCase().trim();
+        const searchableText = [
+          property.title,
+          property.description,
+          property.location,
+          property.city,
+          property.stationName,
+          property.propertyType,
+          property.apartmentType
+        ].filter(Boolean).join(' ').toLowerCase();
+        
+        if (!searchableText.includes(keyword)) {
+          return false;
+        }
+      }
+
       // Property type filter
       if (filters.propertyType && filters.propertyType.length > 0) {
         if (!filters.propertyType.includes(property.propertyType)) {
@@ -405,7 +425,7 @@ const PropertyListPage: React.FC = () => {
           return dateBDef - dateADef;
       }
     });
-  }, [filters, allProperties, sortOrder]);
+  }, [filters, allProperties, sortOrder, searchKeyword]);
 
   const handleFilterChange = (key: keyof SearchFilters, value: any) => {
     setFilters(prev => ({
@@ -436,20 +456,37 @@ const PropertyListPage: React.FC = () => {
             <Title level={2} className="section-title" style={{ margin: 0 }}>
               {translate('propertyList.title', 'Properties')}
             </Title>
-            <Text className="section-subtitle">
+            <Text className="section-subtitle" style={{ display: 'block', marginTop: '12px' }}>
               {translate('propertyList.subtitle', 'Find your perfect home in Japan')}
             </Text>
           </Col>
           <Col>
-            <Button 
-              type="primary" 
-              icon={<ReloadOutlined />} 
-              onClick={handleRefresh}
-              loading={refreshing}
-              size="large"
-            >
-              {translate('propertyList.refresh', 'Refresh')}
-            </Button>
+            <Space size="middle">
+              {/* Search Bar - Smaller in right corner */}
+              <Input
+                size="small"
+                placeholder={translate('propertyList.searchPlaceholder', 'Search properties...')}
+                prefix={<SearchOutlined style={{ color: '#999', fontSize: '14px' }} />}
+                value={searchKeyword}
+                onChange={(e) => setSearchKeyword(e.target.value)}
+                allowClear
+                style={{
+                  borderRadius: '6px',
+                  fontSize: '13px',
+                  height: '32px',
+                  width: '250px'
+                }}
+              />
+              <Button 
+                type="primary" 
+                icon={<ReloadOutlined />} 
+                onClick={handleRefresh}
+                loading={refreshing}
+                size="small"
+              >
+                {translate('propertyList.refresh', 'Refresh')}
+              </Button>
+            </Space>
           </Col>
         </Row>
 

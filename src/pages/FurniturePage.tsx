@@ -245,7 +245,11 @@ const FurniturePage: React.FC = () => {
       >
              {/* Hero Section */}
        <div style={{
-         background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+         background: `linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), url('/living-room-6479849_1280.jpg')`,
+         backgroundSize: 'cover',
+         backgroundPosition: 'center',
+         backgroundRepeat: 'no-repeat',
+         backgroundAttachment: 'fixed',
          padding: isSmallMobile ? '50px 0 30px 0' 
            : isMobile ? '60px 0 40px 0' 
            : isTabletLarge ? '70px 0 50px 0' 

@@ -41,7 +41,7 @@ const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ style }) => {
         e.currentTarget.style.transform = 'translateY(0)';
       }}
     >
-      <Globe size={14} strokeWidth={2.5} color="#667eea" />
+      <Globe size={14} strokeWidth={2.5} color="#dc2626" />
       <span style={{ 
         fontSize: '11px', 
         color: isJapanese ? 'rgba(26, 35, 126, 0.5)' : '#1a237e',
@@ -56,7 +56,7 @@ const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ style }) => {
         onChange={handleLanguageChange}
         size="small"
         style={{
-          backgroundColor: isJapanese ? '#667eea' : 'rgba(102, 126, 234, 0.3)',
+          backgroundColor: isJapanese ? '#dc2626' : 'rgba(220, 38, 38, 0.3)',
           border: '1px solid rgba(102, 126, 234, 0.3)'
         }}
       />

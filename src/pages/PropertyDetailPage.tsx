@@ -178,8 +178,8 @@ const PropertyDetailPage: React.FC = () => {
     if (amenityLower.includes('wifi') || amenityLower.includes('internet') || amenityLower.includes('wi-fi')) {
       return {
         icon: '📶',
-        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-        borderColor: '#667eea',
+        background: 'linear-gradient(135deg, #dc2626 0%, #ef4444 100%)',
+        borderColor: '#dc2626',
         textColor: 'white'
       };
     } else if (amenityLower.includes('air') || amenityLower.includes('ac') || amenityLower.includes('conditioning')) {
@@ -1306,7 +1306,7 @@ const PropertyDetailPage: React.FC = () => {
                     <div style={{ marginTop: 4 }}>
                       <Text>
                         {apartment.googleMapsUrl ? (
-                          <a href={apartment.googleMapsUrl} target="_blank" rel="noopener noreferrer" style={{ color: '#1890ff' }}>
+                          <a href={apartment.googleMapsUrl} target="_blank" rel="noopener noreferrer" style={{ color: '#dc2626' }}>
                             {t('propertyDetail.viewOnGoogleMaps')}
                           </a>
                         ) : (
@@ -1407,7 +1407,7 @@ const PropertyDetailPage: React.FC = () => {
                             {station.distanceKm !== undefined && (
                               <Tooltip title={t('propertyDetail.distance')}>
                                 <Space size={4}>
-                                  <EnvironmentOutlined style={{ color: '#1890ff' }} />
+                                  <EnvironmentOutlined style={{ color: '#dc2626' }} />
                                   <Text type="secondary" style={{ fontSize: '12px' }}>
                                     {station.distanceKm.toFixed(1)} {t('propertyDetail.kilometers')}
                                   </Text>
@@ -1518,7 +1518,7 @@ const PropertyDetailPage: React.FC = () => {
                             href={`https://www.openstreetmap.org/?mlat=${validLat}&mlon=${validLon}#map=15/${validLat}/${validLon}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            style={{ color: '#1890ff' }}
+                            style={{ color: '#dc2626' }}
                           >
                             {t('propertyDetail.viewLargerMap') || 'View larger map on OpenStreetMap'}
                           </a>
@@ -1551,7 +1551,7 @@ const PropertyDetailPage: React.FC = () => {
                             href={apartment.googleMapsUrl} 
                             target="_blank" 
                             rel="noopener noreferrer"
-                            style={{ color: '#1890ff' }}
+                            style={{ color: '#dc2626' }}
                           >
                             {t('propertyDetail.viewOnGoogleMaps')}
                           </a>
@@ -1607,7 +1607,7 @@ const PropertyDetailPage: React.FC = () => {
                 style={{ 
                   height: '50px', 
                   fontSize: '16px',
-                  background: 'linear-gradient(135deg, #1890ff 0%, #722ed1 100%)',
+                  background: 'linear-gradient(135deg, #dc2626 0%, #ef4444 100%)',
                   border: 'none'
                 }}
               >
@@ -1667,7 +1667,7 @@ const PropertyDetailPage: React.FC = () => {
             <Space direction="vertical" style={{ width: '100%' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <Text><DollarOutlined /> {t('propertyDetail.monthlyRent')}:</Text>
-                <Text strong style={{ color: '#1890ff', fontSize: '18px' }}>¥{apartment.rent.toLocaleString()}</Text>
+                <Text strong style={{ color: '#dc2626', fontSize: '18px' }}>¥{apartment.rent.toLocaleString()}</Text>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <Text><HomeOutlined /> {t('propertyDetail.size')}:</Text>

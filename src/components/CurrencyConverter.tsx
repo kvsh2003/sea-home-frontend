@@ -173,7 +173,7 @@ const CurrencyConverter: React.FC<CurrencyConverterProps> = ({ style }) => {
           type="text"
           icon={<ArrowRightLeft size={16} />}
           onClick={handleSwap}
-          style={{ color: '#1890ff' }}
+          style={{ color: '#dc2626' }}
         >
           Swap
         </Button>
@@ -217,13 +217,13 @@ const CurrencyConverter: React.FC<CurrencyConverterProps> = ({ style }) => {
           Exchange Rate
         </Text>
         {loading ? (
-          <Text strong style={{ fontSize: 20, color: '#1890ff' }}>Loading...</Text>
+          <Text strong style={{ fontSize: 20, color: '#dc2626' }}>Loading...</Text>
         ) : fromCurrency === toCurrency ? (
-          <Text strong style={{ fontSize: 20, color: '#1890ff' }}>
+          <Text strong style={{ fontSize: 20, color: '#dc2626' }}>
             1 {fromCurrency} = 1 {toCurrency}
           </Text>
         ) : (
-          <Text strong style={{ fontSize: 20, color: '#1890ff' }}>
+          <Text strong style={{ fontSize: 20, color: '#dc2626' }}>
             1 {fromCurrency} = {rates[toCurrency] ? rates[toCurrency].toFixed(4) : '...'} {toCurrency}
           </Text>
         )}
@@ -272,7 +272,7 @@ const CurrencyConverter: React.FC<CurrencyConverterProps> = ({ style }) => {
     >
       <Button
         type="text"
-        icon={<DollarSign size={16} strokeWidth={2.5} color="#667eea" />}
+        icon={<DollarSign size={16} strokeWidth={2.5} color="#dc2626" />}
         size="small"
         style={{
           borderRadius: '10px',

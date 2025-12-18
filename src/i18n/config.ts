@@ -301,7 +301,15 @@ const enTranslations: Record<string, any> = {
     failedToLoadStations: 'Failed to load stations. Please try again.',
     invalidStationData: 'Invalid station data detected. Please refresh the page.',
     pleaseFillRequiredFields: 'Please fill in the required fields: {{fields}}',
-    requestFailedConnection: 'Request failed. Please check your connection and try again.'
+    requestFailedConnection: 'Request failed. Please check your connection and try again.',
+    agentService: {
+      title: 'Find Your Perfect Apartment in Japan',
+      description: 'For an agent to find your apartment in Japan anywhere you need, or by using the below property request section you can request directly to our companies to find you valuable living space in Japan. Our experienced real estate agents are here to help you navigate the Japanese rental market with ease.',
+      contactAgents: 'Contact with Agents',
+      imageAlt: 'Real Estate Agent Service',
+      imageCaption: 'Professional Real Estate Services Across Japan',
+      scrollDown: 'Scroll down to submit your property request'
+    }
   },
   requestPanel: {
     title: 'Submit Your Property Request',
@@ -311,6 +319,9 @@ const enTranslations: Record<string, any> = {
     customerName: 'Customer Name',
     customerUserId: 'Customer User ID',
     userIdNotMatched: 'User ID is not matched with users',
+    applicationLocation: 'From Where You Apply',
+    livesInJapan: 'Lives in Japan',
+    livesInForeignCountry: 'Still Lives in Foreign Country',
     rentBudget: 'Rent Budget',
     initialCost: 'Initial Cost',
     residents: 'Residents',
@@ -1972,7 +1983,15 @@ const jaTranslations: Record<string, any> = {
     failedToLoadStations: '駅の読み込みに失敗しました。もう一度お試しください。',
     invalidStationData: '無効な駅データが検出されました。ページを更新してください。',
     pleaseFillRequiredFields: '必須項目を入力してください: {{fields}}',
-    requestFailedConnection: 'リクエストに失敗しました。接続を確認してもう一度お試しください。'
+    requestFailedConnection: 'リクエストに失敗しました。接続を確認してもう一度お試しください。',
+    agentService: {
+      title: '日本で理想のアパートを見つける',
+      description: 'エージェントが日本中どこでも必要なアパートを見つけるか、以下の物件リクエストセクションを使用して、当社の会社に直接リクエストして、日本で価値のある住空間を見つけることができます。経験豊富な不動産エージェントが、日本の賃貸市場を簡単にナビゲートできるようサポートします。',
+      contactAgents: 'エージェントに連絡',
+      imageAlt: '不動産エージェントサービス',
+      imageCaption: '日本全国のプロフェッショナルな不動産サービス',
+      scrollDown: '下にスクロールして物件リクエストを送信'
+    }
   },
   requestPanel: {
     title: '物件リクエストを送信',
@@ -1982,6 +2001,9 @@ const jaTranslations: Record<string, any> = {
     customerName: '顧客名',
     customerUserId: '顧客ユーザーID',
     userIdNotMatched: 'ユーザーIDがユーザーと一致しません',
+    applicationLocation: '申請場所',
+    livesInJapan: '日本在住',
+    livesInForeignCountry: '海外在住',
     rentBudget: '家賃予算',
     initialCost: '初期費用',
     residents: '居住者',

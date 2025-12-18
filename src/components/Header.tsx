@@ -20,7 +20,6 @@ import {
   Twitter, 
   Instagram, 
   Linkedin, 
-  Share2, 
   Users,
   Building2,
   Sofa,
@@ -516,21 +515,22 @@ const Header: React.FC = () => {
                   src="/logo-image.png" 
                   alt={translate('app.logoAlt', 'SeaHome Net Logo')} 
                   style={{ 
-                    height: isMobile ? '22px' : isTablet ? '26px' : '28px'
+                    height: isMobile ? '28px' : isTablet ? '32px' : '34px'
                   }}
                 />
                 <span 
                   style={{ 
-                    fontSize: isMobile ? '1rem' : isTablet ? '1.1rem' : '1.2rem', 
-                    fontWeight: '700',
-                    letterSpacing: isMobile ? '0.3px' : '0.5px',
-                    color: '#667eea',
-                    fontFamily: '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+                    fontSize: isMobile ? '1.2rem' : isTablet ? '1.3rem' : '1.4rem', 
+                    fontWeight: '800',
+                    letterSpacing: isMobile ? '0.5px' : '0.8px',
+                    color: '#006994',
+                    fontFamily: '"Poppins", "Montserrat", "Raleway", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
                     lineHeight: 1.2,
-                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                    background: 'linear-gradient(135deg, #006994 0%, #00a8cc 50%, #006994 100%)',
                     WebkitBackgroundClip: 'text',
                     WebkitTextFillColor: 'transparent',
-                    backgroundClip: 'text'
+                    backgroundClip: 'text',
+                    textTransform: 'uppercase'
                   }}
                 >
                   {translate('app.name', 'SeaHome Net')}
@@ -538,8 +538,8 @@ const Header: React.FC = () => {
               </div>
               <div 
                 style={{ 
-                  color: '#667eea',
-                  fontSize: isMobile ? '0.55rem' : isTablet ? '0.6rem' : '0.65rem',
+                        color: '#dc2626',
+                  fontSize: isMobile ? '0.65rem' : isTablet ? '0.7rem' : '0.75rem',
                   fontWeight: '600',
                   letterSpacing: isMobile ? '2px' : '3px',
                   textTransform: 'uppercase',
@@ -594,86 +594,6 @@ const Header: React.FC = () => {
             </>
           ) : (
             <>
-              {/* Social Media Dropdown */}
-              <Dropdown
-                menu={{
-                  items: [
-                    {
-                      key: 'facebook',
-                      icon: <Facebook size={16} strokeWidth={2} />,
-                      label: translate('header.social.facebook', 'Facebook'),
-                      onClick: () => window.open('https://facebook.com', '_blank')
-                    },
-                    {
-                      key: 'twitter',
-                      icon: <Twitter size={16} strokeWidth={2} />,
-                      label: translate('header.social.twitter', 'Twitter'),
-                      onClick: () => window.open('https://twitter.com', '_blank')
-                    },
-                    {
-                      key: 'instagram',
-                      icon: <Instagram size={16} strokeWidth={2} />,
-                      label: translate('header.social.instagram', 'Instagram'),
-                      onClick: () => window.open('https://instagram.com', '_blank')
-                    },
-                    {
-                      key: 'linkedin',
-                      icon: <Linkedin size={16} strokeWidth={2} />,
-                      label: translate('header.social.linkedin', 'LinkedIn'),
-                      onClick: () => window.open('https://linkedin.com', '_blank')
-                    },
-                    {
-                      type: 'divider'
-                    },
-                    {
-                      key: 'share',
-                      icon: <Share2 size={16} strokeWidth={2} />,
-                      label: translate('header.social.sharePage', 'Share this page'),
-                      onClick: () => {
-                        if (navigator.share) {
-                          navigator.share({
-                            title: translate('app.name', 'SeaHome Net'),
-                            text: translate('header.social.shareText', 'Check out SeaHome Net'),
-                            url: window.location.href
-                          });
-                        } else {
-                          navigator.clipboard.writeText(window.location.href);
-                          message.success(translate('header.messages.linkCopied', 'Link copied to clipboard'));
-                        }
-                      }
-                    }
-                  ]
-                }}
-                placement="bottomRight"
-              >
-                <Button 
-                  type="text" 
-                  icon={<Share2 size={16} strokeWidth={2.5} color="#667eea" />} 
-                  size="small"
-                  style={{ 
-                    borderRadius: '10px', 
-                    width: '36px', 
-                    height: '36px', 
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    justifyContent: 'center', 
-                    background: 'rgba(102, 126, 234, 0.1)',
-                    backdropFilter: 'blur(10px)',
-                    border: '1px solid rgba(102, 126, 234, 0.2)',
-                    boxShadow: '0 4px 12px rgba(102, 126, 234, 0.15)',
-                    transition: 'all 0.3s ease'
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.background = 'rgba(102, 126, 234, 0.2)';
-                    e.currentTarget.style.transform = 'translateY(-2px) scale(1.05)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.background = 'rgba(102, 126, 234, 0.1)';
-                    e.currentTarget.style.transform = 'translateY(0) scale(1)';
-                  }}
-                />
-              </Dropdown>
-
               {/* Navigation Menu with Modern Glass Styling */}
               <style>
                 {`
@@ -699,7 +619,7 @@ const Header: React.FC = () => {
                   }
                   .modern-nav-menu .ant-menu-item-selected {
                     background: linear-gradient(135deg, rgba(102, 126, 234, 0.2), rgba(118, 75, 162, 0.2)) !important;
-                    color: #667eea !important;
+                    color: #dc2626 !important;
                     box-shadow: 0 4px 15px rgba(102, 126, 234, 0.25);
                     border-color: rgba(102, 126, 234, 0.3) !important;
                   }
@@ -709,15 +629,15 @@ const Header: React.FC = () => {
                     align-items: center !important;
                   }
                   .modern-nav-menu .ant-menu-item-selected a {
-                    color: #667eea !important;
+                    color: #dc2626 !important;
                   }
                   .modern-nav-menu .ant-menu-item svg {
                     color: #1a237e !important;
                     stroke: #1a237e !important;
                   }
                   .modern-nav-menu .ant-menu-item-selected svg {
-                    color: #667eea !important;
-                    stroke: #667eea !important;
+                    color: #dc2626 !important;
+                    stroke: #dc2626 !important;
                   }
                   .modern-nav-menu::before,
                   .modern-nav-menu::after {
@@ -764,7 +684,7 @@ const Header: React.FC = () => {
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, paddingBottom: 8, borderBottom: '1px solid #f0f0f0' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                             <Text strong>{t('header.notifications.title') || 'Notifications'}</Text>
-                            <Badge count={notifications.length} size="small" style={{ backgroundColor: '#1890ff' }} />
+                            <Badge count={notifications.length} size="small" style={{ backgroundColor: '#dc2626' }} />
                           </div>
                           <div style={{ display: 'flex', gap: 4 }}>
                             <Button type="link" size="small" onClick={loadNotifications} style={{ padding: 0, height: 'auto', fontSize: '11px' }} loading={loadingNotifications}>
@@ -831,7 +751,7 @@ const Header: React.FC = () => {
                                           </Text>
                                           <div style={{ display: 'flex', gap: 4 }}>
                                             {notification.type === 'communication' && (
-                                              <Button type="link" size="small" style={{ padding: 0, height: 'auto', fontSize: '11px', color: '#1890ff' }}>
+                                              <Button type="link" size="small" style={{ padding: 0, height: 'auto', fontSize: '11px', color: '#dc2626' }}>
                                                 {t('header.notifications.viewMessage') || 'View Message'}
                                               </Button>
                                             )}
@@ -866,7 +786,7 @@ const Header: React.FC = () => {
                   >
                     <Button 
                       type="text" 
-                      icon={<Bell size={18} strokeWidth={2.5} color="#667eea" />} 
+                      icon={<Bell size={18} strokeWidth={2.5} color="#dc2626" />} 
                       size="small"
                       style={{ 
                         borderRadius: '10px', 
@@ -982,7 +902,7 @@ const Header: React.FC = () => {
                       size={28}
                       style={{ 
                         backgroundColor: user?.role === 'admin' ? '#ff6b6b' : 
-                                       user?.role === 'company' ? '#51cf66' : '#667eea', 
+                                       user?.role === 'company' ? '#51cf66' : '#dc2626', 
                         marginRight: 8,
                         boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
                         border: '2px solid rgba(255, 255, 255, 0.8)',
@@ -998,7 +918,7 @@ const Header: React.FC = () => {
                       </Text>
                       <Text style={{ 
                         fontSize: '9px', 
-                        color: '#667eea',
+                        color: '#dc2626',
                         fontWeight: 'bold',
                         textTransform: 'uppercase',
                         letterSpacing: '0.5px'
@@ -1018,7 +938,7 @@ const Header: React.FC = () => {
                     fontSize: '12px', 
                     height: '32px', 
                     padding: '0 16px',
-                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                    background: 'linear-gradient(135deg, #dc2626 0%, #ef4444 100%)',
                     border: 'none',
                     color: '#ffffff',
                     fontWeight: '700',
@@ -1031,7 +951,7 @@ const Header: React.FC = () => {
                     e.currentTarget.style.boxShadow = '0 6px 20px rgba(102, 126, 234, 0.4)';
                   }}
                   onMouseLeave={(e) => {
-                    e.currentTarget.style.background = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+                    e.currentTarget.style.background = 'linear-gradient(135deg, #dc2626 0%, #ef4444 100%)';
                     e.currentTarget.style.transform = 'translateY(0)';
                     e.currentTarget.style.boxShadow = '0 4px 15px rgba(102, 126, 234, 0.3)';
                   }}
@@ -1088,7 +1008,7 @@ const Header: React.FC = () => {
               marginBottom: '8px' 
             }}>
               <div style={{ display: 'flex', alignItems: 'center' }}>
-                <Bell size={18} strokeWidth={2.5} style={{ marginRight: '8px', color: '#667eea' }} />
+                <Bell size={18} strokeWidth={2.5} style={{ marginRight: '8px', color: '#dc2626' }} />
                 <span style={{ fontWeight: 500, color: '#1a237e' }}>{translate('header.notifications.title', 'Notifications')}</span>
               </div>
               <Badge count={notifications.filter(n => n.status === 'unread').length} size="small" />
@@ -1163,7 +1083,7 @@ const Header: React.FC = () => {
                   </div>
                 ))}
                 {notifications.length > 5 && (
-                  <div style={{ textAlign: 'center', padding: '8px', color: '#1890ff', fontSize: '12px' }}>
+                  <div style={{ textAlign: 'center', padding: '8px', color: '#dc2626', fontSize: '12px' }}>
                     {translate('header.notifications.moreNotifications', `${notifications.length - 5} more notifications`)}
                   </div>
                 )}
@@ -1206,7 +1126,7 @@ const Header: React.FC = () => {
                 alignItems: 'center', 
                 marginBottom: '8px' 
               }}>
-                <Settings size={18} strokeWidth={2.5} style={{ marginRight: '8px', color: '#1890ff' }} />
+                <Settings size={18} strokeWidth={2.5} style={{ marginRight: '8px', color: '#dc2626' }} />
                 <span style={{ fontWeight: 500, color: '#1890ff' }}>{t('header.userMenu.adminPanel') || 'Admin Panel'}</span>
               </div>
               <div style={{ fontSize: '12px', color: '#666' }}>

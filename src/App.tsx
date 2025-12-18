@@ -9,6 +9,7 @@ import { CurrencyProvider } from './contexts/CurrencyContext';
 import './i18n/config';
 import Header from './components/Header';
 import GoToTop from './components/GoToTop';
+import ScrollToTop from './components/ScrollToTop';
 import CartWrapper from './components/CartWrapper'; 
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminRoute from './components/AdminRoute';
@@ -95,7 +96,7 @@ const App: React.FC = () => {
     <ConfigProvider
       theme={{
         token: {
-          colorPrimary: '#1890ff',
+          colorPrimary: '#dc2626',
           borderRadius: 6,
         },
       }}
@@ -106,6 +107,7 @@ const App: React.FC = () => {
             <CartProvider>
               <CurrencyProvider>
                 <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+              <ScrollToTop />
               <RoleBasedRedirect>
                 <div className="App">
                   <ConditionalHeader />

@@ -63,7 +63,9 @@ import {
   TeamOutlined,
   IdcardOutlined,
   LockOutlined,
-  ExclamationCircleOutlined
+  ExclamationCircleOutlined,
+  ArrowDownOutlined,
+  CustomerServiceOutlined
 } from '@ant-design/icons';
 import { Link, useNavigate } from 'react-router-dom';
 import PropertyCard from '../components/PropertyCard';
@@ -75,6 +77,9 @@ import { useAuth } from '../contexts/AuthContext';
 import blogService from '../services/blogService';
 import testimonialsService from '../services/testimonialsService';
 import userService from '../services/userService';
+import theme from '../constants/theme';
+import paths from '../constants/paths';
+import images from '../constants/images';
 // Removed nearbyStationsService - now using Overpass API for dynamic station data
 import { getUserId } from '../utils/userUtils';
 import dayjs from 'dayjs';
@@ -141,6 +146,21 @@ const HomePage: React.FC = () => {
     if (!result || result === key) return fallback;
     return result;
   };
+
+  // Generate snowflakes
+  const [snowflakes, setSnowflakes] = useState<Array<{ id: number; left: number; animationDuration: number; size: number; delay: number }>>([]);
+
+  useEffect(() => {
+    // Generate 50 snowflakes
+    const flakes = Array.from({ length: 50 }, (_, i) => ({
+      id: i,
+      left: Math.random() * 100,
+      animationDuration: Math.random() * 3 + 2, // 2-5 seconds
+      size: Math.random() * 10 + 5, // 5-15px
+      delay: Math.random() * 5 // 0-5 seconds delay
+    }));
+    setSnowflakes(flakes);
+  }, []);
   
   // Add custom CSS for FAQ collapse
   React.useEffect(() => {
@@ -174,6 +194,27 @@ const HomePage: React.FC = () => {
         .faq-collapse .ant-collapse-content-box {
           padding: 0 20px 16px !important;
         }
+      }
+      @keyframes snowfall {
+        0% {
+          transform: translateY(-100vh) rotate(0deg);
+          opacity: 1;
+        }
+        100% {
+          transform: translateY(100vh) rotate(360deg);
+          opacity: 0;
+        }
+      }
+      .snowflake {
+        position: fixed;
+        top: -10px;
+        color: white;
+        font-size: 1em;
+        font-family: Arial, sans-serif;
+        text-shadow: 0 0 5px rgba(255, 255, 255, 0.8);
+        pointer-events: none;
+        z-index: 9998;
+        animation: snowfall linear infinite;
       }
     `;
     document.head.appendChild(style);
@@ -746,6 +787,14 @@ out skel qt;`;
   const [heroSearchOptions, setHeroSearchOptions] = useState<HeroSearchResult[]>([]);
   const [heroLoadingSearch, setHeroLoadingSearch] = useState(false);
   const [heroSearchVisible, setHeroSearchVisible] = useState(false);
+  
+  // Christmas countdown state
+  const [christmasCountdown, setChristmasCountdown] = useState({
+    days: 0,
+    hours: 0,
+    minutes: 0,
+    seconds: 0
+  });
 
   const handleHeroSearch = async (value: string) => {
     setHeroSearchValue(value);
@@ -754,15 +803,33 @@ out skel qt;`;
       setHeroSearchVisible(false);
       return;
     }
+    
     try {
       setHeroLoadingSearch(true);
       setHeroSearchVisible(true);
-      const response = await apartmentService.searchApartments({ search: value, limit: 10 });
-      if ((response as any).success && (response as any).data) {
-        setHeroSearchOptions((response as any).data as HeroSearchResult[]);
-      } else {
-        setHeroSearchOptions([]);
-      }
+      
+      // Filter from existing properties array
+      const searchTerm = value.toLowerCase().trim();
+      const filtered = properties.filter((property) => {
+        const titleMatch = property.title?.toLowerCase().includes(searchTerm);
+        const locationMatch = property.location?.toLowerCase().includes(searchTerm) || 
+                             property.city?.toLowerCase().includes(searchTerm);
+        const descriptionMatch = property.description?.toLowerCase().includes(searchTerm);
+        
+        return titleMatch || locationMatch || descriptionMatch;
+      }).slice(0, 10); // Limit to 10 results
+      
+      // Map to HeroSearchResult format
+      const mappedResults: HeroSearchResult[] = filtered.map((property) => ({
+        _id: property.id,
+        title: property.title || '',
+        location: property.location || '',
+        rent: property.price || 0,
+        layout: property.apartmentType || '',
+        images: property.images || []
+      }));
+      
+      setHeroSearchOptions(mappedResults);
     } catch (error) {
       console.error('Error searching properties from hero search:', error);
       setHeroSearchOptions([]);
@@ -781,6 +848,41 @@ out skel qt;`;
   const handleHeroSearchBlur = () => {
     setTimeout(() => setHeroSearchVisible(false), 200);
   };
+
+  // Christmas countdown effect
+  useEffect(() => {
+    const calculateCountdown = () => {
+      const now = new Date();
+      const currentYear = now.getFullYear();
+      let christmas = new Date(currentYear, 11, 25); // December 25th (month is 0-indexed)
+      
+      // If Christmas has passed this year, set it to next year
+      if (now > christmas) {
+        christmas = new Date(currentYear + 1, 11, 25);
+      }
+      
+      const diff = christmas.getTime() - now.getTime();
+      
+      if (diff > 0) {
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+        const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+        const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+        
+        setChristmasCountdown({ days, hours, minutes, seconds });
+      } else {
+        setChristmasCountdown({ days: 0, hours: 0, minutes: 0, seconds: 0 });
+      }
+    };
+    
+    // Calculate immediately
+    calculateCountdown();
+    
+    // Update every second
+    const interval = setInterval(calculateCountdown, 1000);
+    
+    return () => clearInterval(interval);
+  }, []);
 
   // (Removed) Home search bar state
 
@@ -1095,6 +1197,7 @@ out skel qt;`;
         customerEmail: user?.email || searchFilters.customerEmail || 'anonymous@seahome.net',
         requestDate: new Date().toISOString(),
         status: 'pending' as const,
+        applicationLocation: searchFilters.applicationLocation || '',
         rentBudget: searchFilters.rentBudget || '',
         initialCost: searchFilters.initialCost || '',
         residents: searchFilters.residents || '',
@@ -1323,27 +1426,29 @@ out skel qt;`;
     return sorted.slice(0, 8); // Show up to 8 filtered properties
   }, [properties, featuredFilters]);
 
-  const filteredProperties = properties.filter(property => {
-    if (searchFilters.city && !property.city.toLowerCase().includes(searchFilters.city.toLowerCase())) {
-      return false;
-    }
-    if (searchFilters.minPrice && property.price < searchFilters.minPrice) {
-      return false;
-    }
-    if (searchFilters.maxPrice && property.price > searchFilters.maxPrice) {
-      return false;
-    }
-    if (searchFilters.propertyType && !searchFilters.propertyType.includes(property.propertyType)) {
-      return false;
-    }
-    return true;
-  });
-
   // Debug furniture section
   
 
   return (
-    <Layout className="home-page">
+    <Layout className="home-page" style={{ position: 'relative', overflow: 'hidden' }}>
+      {/* Snow Effect */}
+      <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', pointerEvents: 'none', zIndex: 9998 }}>
+        {snowflakes.map((flake) => (
+          <div
+            key={flake.id}
+            className="snowflake"
+            style={{
+              left: `${flake.left}%`,
+              fontSize: `${flake.size}px`,
+              animationDuration: `${flake.animationDuration}s`,
+              animationDelay: `${flake.delay}s`
+            }}
+          >
+            ❄
+          </div>
+        ))}
+      </div>
+
       {/* Header */}
       <Header style={{ 
         background: '#fff', 
@@ -1363,7 +1468,7 @@ out skel qt;`;
 
         {/* Hero Section */}
         <div className="hero-section" style={{
-          background: `linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url('https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=1200')`,
+          background: `linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url('/road-7704729_1280.jpg')`,
           backgroundSize: 'cover',
           backgroundPosition: 'center',
           backgroundRepeat: 'no-repeat',
@@ -1444,7 +1549,7 @@ out skel qt;`;
                           <div style={{ fontSize: '12px', color: '#666', marginBottom: 2 }}>
                             {(property.location || t('home.locationTbd'))} • {(property.layout || t('home.layoutTbd'))}
                           </div>
-                          <div style={{ fontSize: '12px', color: '#1890ff', fontWeight: 600 }}>
+                          <div style={{ fontSize: '12px', color: '#dc2626', fontWeight: 600 }}>
                             ¥{(property.rent || 0).toLocaleString()}/month
                           </div>
                         </div>
@@ -1480,7 +1585,7 @@ out skel qt;`;
                     padding: isMobile ? '0 8px' : '0'
                   }}>
                     {translate('hero.title', 'Find Your')}{' '}
-                    <span style={{ color: '#ffd700' }}>{translate('hero.titleHighlight', 'Dream Home')}</span>{' '}
+                    <span style={{ color: '#ffffff', textShadow: '2px 2px 4px rgba(220, 38, 38, 0.8)' }}>{translate('hero.titleHighlight', 'Dream Home')}</span>{' '}
                     {translate('hero.titleEnd', 'in Japan')}
                   </Title>
                   <Paragraph style={{ 
@@ -1495,6 +1600,146 @@ out skel qt;`;
                     {translate('hero.subtitle', 'Discover beautiful properties across Japan with multilingual support and expert guidance')}
                   </Paragraph>
                   
+                  {/* Christmas Countdown */}
+                  <div style={{
+                    marginBottom: isMobile ? 20 : 32,
+                    padding: isMobile ? '16px 12px' : '24px 20px',
+                    background: 'rgba(255, 255, 255, 0.15)',
+                    backdropFilter: 'blur(10px)',
+                    borderRadius: '16px',
+                    border: '2px solid rgba(255, 255, 255, 0.3)',
+                    boxShadow: '0 4px 20px rgba(220, 38, 38, 0.3)',
+                    display: 'inline-block'
+                  }}>
+                    <Text style={{
+                      color: 'white',
+                      fontSize: isMobile ? '12px' : '16px',
+                      fontWeight: 600,
+                      display: 'block',
+                      marginBottom: isMobile ? '12px' : '16px',
+                      textShadow: '1px 1px 2px rgba(0,0,0,0.5)',
+                      textTransform: 'uppercase',
+                      letterSpacing: '1px'
+                    }}>
+                      🎄 {translate('hero.christmasCountdown', 'Christmas Countdown')} 🎄
+                    </Text>
+                    <div style={{
+                      display: 'flex',
+                      gap: isMobile ? '8px' : '12px',
+                      justifyContent: 'center',
+                      flexWrap: 'wrap'
+                    }}>
+                      <div style={{
+                        background: 'rgba(255, 255, 255, 0.2)',
+                        padding: isMobile ? '8px 12px' : '12px 16px',
+                        borderRadius: '12px',
+                        minWidth: isMobile ? '60px' : '80px',
+                        textAlign: 'center',
+                        border: '1px solid rgba(255, 255, 255, 0.3)'
+                      }}>
+                        <div style={{
+                          color: '#ffffff',
+                          fontSize: isMobile ? '24px' : '32px',
+                          fontWeight: 'bold',
+                          textShadow: '2px 2px 4px rgba(220, 38, 38, 0.8)',
+                          lineHeight: 1.2
+                        }}>
+                          {christmasCountdown.days}
+                        </div>
+                        <div style={{
+                          color: 'rgba(255, 255, 255, 0.9)',
+                          fontSize: isMobile ? '10px' : '12px',
+                          marginTop: '4px',
+                          textTransform: 'uppercase',
+                          letterSpacing: '0.5px'
+                        }}>
+                          {translate('hero.days', 'Days')}
+                        </div>
+                      </div>
+                      <div style={{
+                        background: 'rgba(255, 255, 255, 0.2)',
+                        padding: isMobile ? '8px 12px' : '12px 16px',
+                        borderRadius: '12px',
+                        minWidth: isMobile ? '60px' : '80px',
+                        textAlign: 'center',
+                        border: '1px solid rgba(255, 255, 255, 0.3)'
+                      }}>
+                        <div style={{
+                          color: '#ffffff',
+                          fontSize: isMobile ? '24px' : '32px',
+                          fontWeight: 'bold',
+                          textShadow: '2px 2px 4px rgba(220, 38, 38, 0.8)',
+                          lineHeight: 1.2
+                        }}>
+                          {christmasCountdown.hours}
+                        </div>
+                        <div style={{
+                          color: 'rgba(255, 255, 255, 0.9)',
+                          fontSize: isMobile ? '10px' : '12px',
+                          marginTop: '4px',
+                          textTransform: 'uppercase',
+                          letterSpacing: '0.5px'
+                        }}>
+                          {translate('hero.hours', 'Hours')}
+                        </div>
+                      </div>
+                      <div style={{
+                        background: 'rgba(255, 255, 255, 0.2)',
+                        padding: isMobile ? '8px 12px' : '12px 16px',
+                        borderRadius: '12px',
+                        minWidth: isMobile ? '60px' : '80px',
+                        textAlign: 'center',
+                        border: '1px solid rgba(255, 255, 255, 0.3)'
+                      }}>
+                        <div style={{
+                          color: '#ffffff',
+                          fontSize: isMobile ? '24px' : '32px',
+                          fontWeight: 'bold',
+                          textShadow: '2px 2px 4px rgba(220, 38, 38, 0.8)',
+                          lineHeight: 1.2
+                        }}>
+                          {christmasCountdown.minutes}
+                        </div>
+                        <div style={{
+                          color: 'rgba(255, 255, 255, 0.9)',
+                          fontSize: isMobile ? '10px' : '12px',
+                          marginTop: '4px',
+                          textTransform: 'uppercase',
+                          letterSpacing: '0.5px'
+                        }}>
+                          {translate('hero.minutes', 'Minutes')}
+                        </div>
+                      </div>
+                      <div style={{
+                        background: 'rgba(255, 255, 255, 0.2)',
+                        padding: isMobile ? '8px 12px' : '12px 16px',
+                        borderRadius: '12px',
+                        minWidth: isMobile ? '60px' : '80px',
+                        textAlign: 'center',
+                        border: '1px solid rgba(255, 255, 255, 0.3)'
+                      }}>
+                        <div style={{
+                          color: '#ffffff',
+                          fontSize: isMobile ? '24px' : '32px',
+                          fontWeight: 'bold',
+                          textShadow: '2px 2px 4px rgba(220, 38, 38, 0.8)',
+                          lineHeight: 1.2
+                        }}>
+                          {christmasCountdown.seconds}
+                        </div>
+                        <div style={{
+                          color: 'rgba(255, 255, 255, 0.9)',
+                          fontSize: isMobile ? '10px' : '12px',
+                          marginTop: '4px',
+                          textTransform: 'uppercase',
+                          letterSpacing: '0.5px'
+                        }}>
+                          {translate('hero.seconds', 'Seconds')}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  
                   {/* Feature Tags */}
                   <Space wrap style={{ 
                     marginBottom: isMobile ? 20 : 32,
@@ -1502,29 +1747,29 @@ out skel qt;`;
                     gap: isMobile ? '8px' : '12px'
                   }}>
                     <Tag 
-                      color="white" 
+                      color="red" 
                       style={{ 
-                        color: '#667eea', 
+                        color: '#ffffff', 
                         fontSize: isMobile ? '11px' : '14px',
                         padding: isMobile ? '4px 8px' : '8px 16px',
                         borderRadius: '20px',
                         border: 'none',
-                        backgroundColor: 'rgba(255,255,255,0.9)',
-                        boxShadow: '0 2px 8px rgba(0,0,0,0.2)'
+                        backgroundColor: '#dc2626',
+                        boxShadow: '0 2px 8px rgba(220, 38, 38, 0.3)'
                       }}
                     >
                       <GlobalOutlined /> {translate('hero.forForeigners', 'For Foreigners')}
                     </Tag>
                     <Tag 
-                      color="white" 
+                      color="red" 
                       style={{ 
-                        color: '#667eea', 
+                        color: '#ffffff', 
                         fontSize: isMobile ? '11px' : '14px',
                         padding: isMobile ? '4px 8px' : '8px 16px',
                         borderRadius: '20px',
                         border: 'none',
-                        backgroundColor: 'rgba(255,255,255,0.9)',
-                        boxShadow: '0 2px 8px rgba(0,0,0,0.2)'
+                        backgroundColor: '#dc2626',
+                        boxShadow: '0 2px 8px rgba(220, 38, 38, 0.3)'
                       }}
                     >
                       <MessageOutlined /> {translate('hero.multilingual', 'Multilingual Support')}
@@ -1532,15 +1777,15 @@ out skel qt;`;
                     
 
                     <Tag 
-                      color="white" 
+                      color="red" 
                       style={{ 
-                        color: '#667eea', 
+                        color: '#ffffff', 
                         fontSize: isMobile ? '11px' : '14px',
                         padding: isMobile ? '4px 8px' : '8px 16px',
                         borderRadius: '20px',
                         border: 'none',
-                        backgroundColor: 'rgba(255,255,255,0.9)',
-                        boxShadow: '0 2px 8px rgba(0,0,0,0.2)'
+                        backgroundColor: '#dc2626',
+                        boxShadow: '0 2px 8px rgba(220, 38, 38, 0.3)'
                       }}
                     >
                       <BuildOutlined /> {translate('hero.topPartners', 'Top Partners')}
@@ -1556,6 +1801,136 @@ out skel qt;`;
           </div>
         </div>
 
+        {/* Agent Service Section */}
+        <div style={{
+          background: 'linear-gradient(135deg, #ffffff 0%, #fee2e2 100%)',
+          padding: isMobile ? '40px 16px' : '80px 32px',
+          position: 'relative'
+        }}>
+          <div style={{
+            maxWidth: '1200px',
+            margin: '0 auto'
+          }}>
+            <Row gutter={isMobile ? [24, 24] : [48, 48]} align="middle">
+              {/* Left Side - Description */}
+              <Col xs={24} md={12}>
+                <div style={{
+                  padding: isMobile ? '0' : '20px'
+                }}>
+                  <Title level={isMobile ? 3 : 2} style={{
+                    color: '#dc2626',
+                    marginBottom: isMobile ? '16px' : '24px',
+                    fontSize: isMobile ? '1.5rem' : '2.5rem',
+                    fontWeight: 'bold'
+                  }}>
+                    {translate('home.agentService.title', 'Find Your Perfect Apartment in Japan')}
+                  </Title>
+                  <Paragraph style={{
+                    fontSize: isMobile ? '14px' : '18px',
+                    color: '#333',
+                    lineHeight: 1.8,
+                    marginBottom: isMobile ? '20px' : '32px'
+                  }}>
+                    {translate('home.agentService.description', 'For an agent to find your apartment in Japan anywhere you need, or by using the below property request section you can request directly to our companies to find you valuable living space in Japan. Our experienced real estate agents are here to help you navigate the Japanese rental market with ease.')}
+                  </Paragraph>
+                  <div style={{
+                    marginTop: isMobile ? '20px' : '32px'
+                  }}>
+                    <Link to="/find-agent">
+                      <Button
+                        type="default"
+                        size="large"
+                        icon={<CustomerServiceOutlined />}
+                        style={{
+                          height: isMobile ? '44px' : '52px',
+                          fontSize: isMobile ? '14px' : '16px',
+                          fontWeight: 600,
+                          borderRadius: '8px',
+                          padding: isMobile ? '0 24px' : '0 32px',
+                          background: '#ffffff',
+                          color: '#000000',
+                          border: '1px solid #dc2626',
+                          boxShadow: '0 0 10px rgba(220, 38, 38, 0.5), 0 0 20px rgba(220, 38, 38, 0.3)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '8px'
+                        }}
+                      >
+                        {translate('home.agentService.contactAgents', 'Contact with Agents')}
+                      </Button>
+                    </Link>
+                  </div>
+                </div>
+              </Col>
+              
+              {/* Right Side - Image */}
+              <Col xs={24} md={12}>
+                <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                  <img
+                    src="/imgi_77_woman-pointing-temp-adju.png"
+                    alt={translate('home.agentService.imageAlt', 'Real Estate Agent Service')}
+                    style={{
+                      width: isMobile ? '70%' : '60%',
+                      height: 'auto',
+                      display: 'block',
+                      maxWidth: '400px'
+                    }}
+                    onError={(e) => {
+                      // Fallback to placeholder if image doesn't exist
+                      (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=800&h=600&fit=crop';
+                    }}
+                  />
+                </div>
+              </Col>
+            </Row>
+            
+            {/* Arrow pointing to Submit Request Section */}
+            <div style={{
+              textAlign: 'center',
+              marginTop: isMobile ? '32px' : '48px',
+              animation: 'bounce 2s infinite'
+            }}>
+              <Text style={{
+                fontSize: isMobile ? '14px' : '16px',
+                color: '#dc2626',
+                fontWeight: 500,
+                display: 'block',
+                marginBottom: '12px'
+              }}>
+                {translate('home.agentService.scrollDown', 'Scroll down to submit your property request')}
+              </Text>
+              <ArrowDownOutlined style={{
+                fontSize: isMobile ? '32px' : '48px',
+                color: '#dc2626',
+                cursor: 'pointer',
+                animation: 'bounce 2s infinite'
+              }} 
+              onClick={() => {
+                const submitPanel = document.querySelector('.submit-request-panel');
+                if (submitPanel) {
+                  submitPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+              }}
+              />
+            </div>
+          </div>
+          
+          {/* Add CSS animation for bounce */}
+          <style>{`
+            @keyframes bounce {
+              0%, 20%, 50%, 80%, 100% {
+                transform: translateY(0);
+              }
+              40% {
+                transform: translateY(-10px);
+              }
+              60% {
+                transform: translateY(-5px);
+              }
+            }
+          `}</style>
+        </div>
+
         {/* Submit Request Panel */}
         <div className="submit-request-panel" style={{ 
           marginTop: isMobile ? '-20px' : '-40px',
@@ -1568,10 +1943,15 @@ out skel qt;`;
             padding: isMobile ? '0 12px' : '0 32px'
           }}>
             <div style={{ 
-              background: 'white',
+              background: `linear-gradient(rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.95)), url('${images.propertyRequestBackground}')`,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+              backgroundRepeat: 'no-repeat',
               borderRadius: isMobile ? '8px' : '12px',
               boxShadow: '0 2px 12px rgba(0,0,0,0.06)',
-              padding: isMobile ? '12px 8px' : '24px 20px'
+              padding: isMobile ? '12px 8px' : '24px 20px',
+              position: 'relative',
+              overflow: 'hidden'
             }}>
               {/* Topic Heading */}
               <div style={{ 
@@ -1579,7 +1959,7 @@ out skel qt;`;
                 marginBottom: isMobile ? '16px' : '32px'
               }}>
                 <Title level={isMobile ? 4 : 2} style={{ 
-                  color: '#1890ff',
+                  color: '#dc2626',
                   margin: 0,
                   fontSize: isMobile ? '1.2rem' : '2.2rem',
                   fontWeight: 'bold'
@@ -1619,7 +1999,7 @@ out skel qt;`;
                         }}
                         value={searchFilters.customerName || ''}
                         onChange={(e) => setSearchFilters({ ...searchFilters, customerName: e.target.value })}
-                        suffix={<UserOutlined style={{ color: '#1890ff' }} />}
+                        suffix={<UserOutlined style={{ color: '#dc2626' }} />}
                       />
                     </Col>
                     <Col xs={24} sm={12} md={12}>
@@ -1700,7 +2080,7 @@ out skel qt;`;
                           validatingUserId ? (
                             <Spin size="small" />
                           ) : (
-                            <UserOutlined style={{ color: customerUserIdError ? '#ff4d4f' : '#1890ff' }} />
+                            <UserOutlined style={{ color: customerUserIdError ? '#ff4d4f' : '#dc2626' }} />
                           )
                         }
                         status={customerUserIdError ? 'error' : ''}
@@ -1723,7 +2103,34 @@ out skel qt;`;
                 )}
 
                 <Row gutter={isMobile ? [8, 8] : [24, 24]}>
-                      {/* Row 1 */}
+                      {/* Row 1 - Application Location */}
+                      <Col xs={24} sm={12} md={8}>
+                        <div style={{ marginBottom: isMobile ? '4px' : '8px' }}>
+                          <Text style={{ 
+                            fontSize: isMobile ? '10px' : '12px', 
+                            color: '#666', 
+                            fontWeight: 500 
+                          }}>{translate('requestPanel.applicationLocation', 'From Where You Apply')}</Text>
+                        </div>
+                        <Select
+                          placeholder={translate('requestPanel.applicationLocation', 'Select location')}
+                          style={{ 
+                            width: '100%',
+                            height: isMobile ? '40px' : '48px',
+                            borderRadius: isMobile ? '6px' : '12px',
+                            border: '1px solid #e8e8e8',
+                            boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
+                            fontSize: isMobile ? '12px' : '16px'
+                          }}
+                          value={searchFilters.applicationLocation}
+                          onChange={(value) => setSearchFilters({ ...searchFilters, applicationLocation: value })}
+                          suffixIcon={<GlobalOutlined style={{ color: '#dc2626' }} />}
+                        >
+                          <Option value="lives_in_japan">{translate('requestPanel.livesInJapan', 'Lives in Japan')}</Option>
+                          <Option value="lives_in_foreign_country">{translate('requestPanel.livesInForeignCountry', 'Still Lives in Foreign Country')}</Option>
+                        </Select>
+                      </Col>
+                      {/* Row 1 - Rent Budget */}
                       <Col xs={24} sm={12} md={8}>
                   <div style={{ marginBottom: isMobile ? '4px' : '8px' }}>
                           <Text style={{ 
@@ -1744,7 +2151,7 @@ out skel qt;`;
                           }}
                           value={searchFilters.rentBudget}
                           onChange={(value) => setSearchFilters({ ...searchFilters, rentBudget: value })}
-                          suffixIcon={<DollarOutlined style={{ color: '#1890ff' }} />}
+                          suffixIcon={<DollarOutlined style={{ color: '#dc2626' }} />}
                         >
                           <Option value="0-30000">{translate('formOptions.rentBudget.below30000', 'Below ¥30,000')}</Option>
                           <Option value="30000-40000">{translate('formOptions.rentBudget.30000to40000', '¥30,000 - ¥40,000')}</Option>
@@ -2245,11 +2652,11 @@ out skel qt;`;
                                           onClick={() => toggleStationSelection(station.name)}
                                           style={{
                                             padding: '8px 12px',
-                                        background: isSelected ? '#e6f7ff' : 'white',
+                                        background: isSelected ? '#fee2e2' : 'white',
                                         borderRadius: '8px',
-                                        border: isSelected ? '2px solid #1890ff' : '1px solid #e8e8e8',
+                                        border: isSelected ? '2px solid #dc2626' : '1px solid #e8e8e8',
                                         fontSize: '12px',
-                                        boxShadow: isSelected ? '0 2px 8px rgba(24, 144, 255, 0.2)' : '0 1px 3px rgba(0,0,0,0.1)',
+                                        boxShadow: isSelected ? '0 2px 8px rgba(220, 38, 38, 0.2)' : '0 1px 3px rgba(0,0,0,0.1)',
                                         cursor: 'pointer',
                                         transition: 'all 0.2s ease',
                                         position: 'relative'
@@ -2275,7 +2682,7 @@ out skel qt;`;
                                       }}>
                                         <div style={{ 
                                           fontWeight: 'bold', 
-                                          color: isSelected ? '#1890ff' : '#333',
+                                          color: isSelected ? '#dc2626' : '#333',
                                           flex: 1
                                         }}>
                                           {(() => {
@@ -2301,7 +2708,7 @@ out skel qt;`;
                                         </div>
                                         {isSelected && (
                                           <div style={{
-                                            color: '#1890ff',
+                                            color: '#dc2626',
                                             fontSize: '14px',
                                             fontWeight: 'bold'
                                           }}>
@@ -2311,7 +2718,7 @@ out skel qt;`;
                                       </div>
                                       {station.line && (
                                         <div style={{ 
-                                          color: isSelected ? '#1890ff' : '#666', 
+                                          color: isSelected ? '#dc2626' : '#666', 
                                           fontSize: '11px',
                                           marginBottom: '2px'
                                         }}>
@@ -2320,7 +2727,7 @@ out skel qt;`;
                                       )}
                                       {station.distanceKm && (
                                         <div style={{ 
-                                          color: isSelected ? '#1890ff' : '#1890ff', 
+                                          color: isSelected ? '#dc2626' : '#dc2626', 
                                           fontSize: '10px',
                                           fontWeight: 500
                                         }}>
@@ -2352,8 +2759,8 @@ out skel qt;`;
                                                   onClick={() => setOtherStationInputVisible(true)}
                                                   style={{ display: 'flex', alignItems: 'center', gap: 8 }}
                                                 >
-                                                  <PlusOutlined style={{ color: '#1890ff' }} />
-                                                  <span style={{ color: '#1890ff', fontWeight: 600 }}>{translate('requestPanel.otherStation', 'Other Station')}</span>
+                                                  <PlusOutlined style={{ color: '#dc2626' }} />
+                                                  <span style={{ color: '#dc2626', fontWeight: 600 }}>{translate('requestPanel.otherStation', 'Other Station')}</span>
                                                 </div>
                                               ) : (
                                                 <div style={{ display: 'flex', gap: 8 }}>
@@ -2364,7 +2771,19 @@ out skel qt;`;
                                                     onChange={(e) => setOtherStationName(e.target.value)}
                                                     onPressEnter={handleAddOtherStation}
                                                   />
-                                                  <Button type="primary" size="small" onClick={handleAddOtherStation}>{translate('requestPanel.add', 'Add')}</Button>
+                                                  <Button 
+                                                    type="default" 
+                                                    size="small" 
+                                                    onClick={handleAddOtherStation}
+                                                    style={{
+                                                      background: '#ffffff',
+                                                      color: '#000000',
+                                                      border: '1px solid #dc2626',
+                                                      boxShadow: '0 0 10px rgba(220, 38, 38, 0.5), 0 0 20px rgba(220, 38, 38, 0.3)'
+                                                    }}
+                                                  >
+                                                    {translate('requestPanel.add', 'Add')}
+                                                  </Button>
                                                   <Button size="small" onClick={() => { setOtherStationInputVisible(false); setOtherStationName(''); }}>{translate('requestPanel.cancel', 'Cancel')}</Button>
                                                 </div>
                                               )}
@@ -2394,7 +2813,7 @@ out skel qt;`;
                                   <Text style={{
                                     fontSize: '13px',
                                     fontWeight: 600,
-                                    color: '#1890ff'
+                                    color: '#dc2626'
                                   }}>
                                     {t('requestPanel.selectedStations', { count: selectedStations.length })}
                                   </Text>
@@ -2406,7 +2825,7 @@ out skel qt;`;
                                       padding: '0',
                                       height: 'auto',
                                       fontSize: '11px',
-                                      color: '#1890ff'
+                                      color: '#dc2626'
                                     }}
                                   >
                                     {t('common.clearAll')}
@@ -2448,7 +2867,7 @@ out skel qt;`;
                                       key={index}
                                       style={{
                                         padding: '2px 8px',
-                                        background: '#1890ff',
+                                        background: '#dc2626',
                                         color: 'white',
                                         borderRadius: '12px',
                                         fontSize: '11px',
@@ -2495,7 +2914,7 @@ out skel qt;`;
                               }}
                               value={searchFilters.customerName}
                               onChange={(e) => setSearchFilters({ ...searchFilters, customerName: e.target.value })}
-                              suffix={<UserOutlined style={{ color: '#1890ff' }} />}
+                              suffix={<UserOutlined style={{ color: '#dc2626' }} />}
                             />
                           </Col>
                           <Col xs={24} sm={12} md={12}>
@@ -2514,7 +2933,7 @@ out skel qt;`;
                               }}
                               value={searchFilters.customerEmail}
                               onChange={(e) => setSearchFilters({ ...searchFilters, customerEmail: e.target.value })}
-                              suffix={<MailOutlined style={{ color: '#1890ff' }} />}
+                              suffix={<MailOutlined style={{ color: '#dc2626' }} />}
                             />
                           </Col>
                         </>
@@ -2576,7 +2995,7 @@ out skel qt;`;
                               e.preventDefault();
                             }
                           }}
-                          prefix={<GlobalOutlined style={{ color: '#1890ff' }} />}
+                          prefix={<GlobalOutlined style={{ color: '#dc2626' }} />}
                         />
                       </Col>
 
@@ -2649,17 +3068,18 @@ out skel qt;`;
                           justifyContent: 'center'
                         }}>
                           <Button 
-                            type="primary" 
+                            type="default" 
                             onClick={handleSearch}
                             style={{ 
                               width: isMobile ? '100%' : (!isAuthenticated ? '280px' : '200px'),
                         height: isMobile ? '48px' : (!isAuthenticated ? '60px' : '52px'),
-                              background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                              border: 'none',
+                              background: '#ffffff',
+                              color: '#000000',
+                              border: '1px solid #dc2626',
                         borderRadius: isMobile ? '8px' : '12px',
                         fontSize: isMobile ? '14px' : (!isAuthenticated ? '18px' : '16px'),
                               fontWeight: 600,
-                              boxShadow: '0 8px 24px rgba(102, 126, 234, 0.3)',
+                              boxShadow: '0 0 10px rgba(220, 38, 38, 0.5), 0 0 20px rgba(220, 38, 38, 0.3)',
                               transition: 'all 0.3s ease',
                               display: 'flex',
                               alignItems: 'center',
@@ -2673,11 +3093,11 @@ out skel qt;`;
                             }}
                             onMouseEnter={(e) => {
                               e.currentTarget.style.transform = 'translateY(-2px)';
-                              e.currentTarget.style.boxShadow = '0 12px 32px rgba(102, 126, 234, 0.4)';
+                              e.currentTarget.style.boxShadow = '0 0 15px rgba(220, 38, 38, 0.7), 0 0 30px rgba(220, 38, 38, 0.5)';
                             }}
                             onMouseLeave={(e) => {
                               e.currentTarget.style.transform = 'translateY(0)';
-                              e.currentTarget.style.boxShadow = '0 8px 24px rgba(102, 126, 234, 0.3)';
+                              e.currentTarget.style.boxShadow = '0 0 10px rgba(220, 38, 38, 0.5), 0 0 20px rgba(220, 38, 38, 0.3)';
                             }}
                           >
                       <span style={{ display: 'flex', alignItems: 'center', gap: isMobile ? '6px' : '8px' }}>
@@ -2716,37 +3136,148 @@ out skel qt;`;
 
         {/* Featured Properties */}
         <div className="featured-properties-advanced" style={{ 
-          padding: isMobile ? '24px 0' : '60px 0', 
-          background: '#f8f9fa' 
+          padding: isMobile ? '40px 0' : '100px 0', 
+          background: 'linear-gradient(135deg, #ffffff 0%, #fef2f2 50%, #ffffff 100%)',
+          position: 'relative',
+          overflow: 'hidden'
         }}>
+          {/* Decorative Background Elements */}
+          <div style={{
+            position: 'absolute',
+            top: '-100px',
+            right: '-100px',
+            width: '400px',
+            height: '400px',
+            background: 'radial-gradient(circle, rgba(220, 38, 38, 0.08) 0%, transparent 70%)',
+            borderRadius: '50%',
+            zIndex: 0
+          }} />
+          <div style={{
+            position: 'absolute',
+            bottom: '-150px',
+            left: '-150px',
+            width: '500px',
+            height: '500px',
+            background: 'radial-gradient(circle, rgba(220, 38, 38, 0.06) 0%, transparent 70%)',
+            borderRadius: '50%',
+            zIndex: 0
+          }} />
+          
           <div className="container" style={{ 
             maxWidth: '1200px', 
             margin: '0 auto', 
-            padding: isMobile ? '0 8px' : '0 16px' 
+            padding: isMobile ? '0 16px' : '0 24px',
+            position: 'relative',
+            zIndex: 1
           }}>
-            <Title level={isMobile ? 4 : 2} style={{ 
+            {/* Creative Header Section */}
+            <div style={{
               textAlign: 'center', 
-              marginBottom: '6px',
-              fontSize: isMobile ? '1.2rem' : '2rem',
-              padding: isMobile ? '0 4px' : '0',
-              fontWeight: 'bold',
-              color: '#333'
+              marginBottom: isMobile ? 32 : 60,
+              position: 'relative'
+            }}>
+              {/* Main Title with Gradient */}
+              <Title level={isMobile ? 3 : 1} style={{ 
+                marginBottom: isMobile ? 8 : 16,
+                fontSize: isMobile ? '1.8rem' : '3rem',
+                fontWeight: 800,
+                background: 'linear-gradient(135deg, #dc2626 0%, #ef4444 50%, #dc2626 100%)',
+                WebkitBackgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+                backgroundClip: 'text',
+                lineHeight: 1.2,
+                letterSpacing: '-0.5px',
+                position: 'relative',
+                display: 'inline-block'
             }}>
               {translate('featuredProperties.title', 'Featured Properties')}
+                {/* Decorative Underline */}
+                <div style={{
+                  position: 'absolute',
+                  bottom: '-8px',
+                  left: '50%',
+                  transform: 'translateX(-50%)',
+                  width: '80px',
+                  height: '4px',
+                  background: 'linear-gradient(90deg, transparent 0%, #dc2626 50%, transparent 100%)',
+                  borderRadius: '2px'
+                }} />
             </Title>
+              
+              {/* Subtitle with Icon */}
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '12px',
+                marginTop: isMobile ? 16 : 24
+              }}>
+                <div style={{
+                  width: '2px',
+                  height: '40px',
+                  background: 'linear-gradient(180deg, transparent 0%, #dc2626 50%, transparent 100%)'
+                }} />
             <Paragraph style={{ 
-              textAlign: 'center', 
-              marginBottom: isMobile ? 16 : 40,
+                  margin: 0,
               color: '#666',
-              fontSize: isMobile ? '12px' : '16px'
+                  fontSize: isMobile ? '14px' : '18px',
+                  fontWeight: 400,
+                  maxWidth: '600px',
+                  lineHeight: 1.6
             }}>
               {translate('featuredProperties.subtitle', 'Discover our handpicked selection of premium properties')}
             </Paragraph>
+                <div style={{
+                  width: '2px',
+                  height: '40px',
+                  background: 'linear-gradient(180deg, transparent 0%, #dc2626 50%, transparent 100%)'
+                }} />
+              </div>
+            </div>
 
-            {/* Advanced Apartment Filter */}
+            {/* Advanced Apartment Filter - Creative Card Design */}
             <div style={{ 
-              marginBottom: isMobile ? 24 : 32
+              marginBottom: isMobile ? 32 : 48,
+              background: 'rgba(255, 255, 255, 0.9)',
+              borderRadius: isMobile ? '16px' : '24px',
+              padding: isMobile ? '20px' : '32px',
+              boxShadow: '0 8px 32px rgba(0, 0, 0, 0.08), 0 2px 8px rgba(220, 38, 38, 0.1)',
+              border: '1px solid rgba(220, 38, 38, 0.1)',
+              backdropFilter: 'blur(10px)',
+              position: 'relative',
+              overflow: 'hidden'
             }}>
+              {/* Filter Header */}
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                marginBottom: isMobile ? 16 : 24,
+                paddingBottom: isMobile ? 12 : 16,
+                borderBottom: '2px solid rgba(220, 38, 38, 0.1)'
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <div style={{
+                    width: '4px',
+                    height: '24px',
+                    background: 'linear-gradient(180deg, #dc2626 0%, #ef4444 100%)',
+                    borderRadius: '2px'
+                  }} />
+                  <Text style={{
+                    fontSize: isMobile ? '16px' : '20px',
+                    fontWeight: 700,
+                    color: '#1f2937',
+                    letterSpacing: '-0.3px'
+                  }}>
+                    {translate('featuredProperties.filterTitle', 'Refine Your Search')}
+                  </Text>
+                </div>
+                <SearchOutlined style={{
+                  fontSize: isMobile ? '18px' : '22px',
+                  color: '#dc2626',
+                  opacity: 0.7
+                }} />
+              </div>
 
 
               {/* First Row - Basic Filters */}
@@ -3245,20 +3776,38 @@ out skel qt;`;
                 </Col>
               </Row>
 
-              {/* Search Button */}
-              <div style={{ textAlign: 'center' }}>
+              {/* Search Button - Creative Design */}
+              <div style={{ 
+                textAlign: 'center',
+                marginTop: isMobile ? 20 : 28,
+                paddingTop: isMobile ? 20 : 28,
+                borderTop: '2px solid rgba(220, 38, 38, 0.1)'
+              }}>
                 <Button
-                  type="primary"
+                  type="default"
                   icon={<SearchOutlined />}
                   size="large"
                   style={{ 
-                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                    border: 'none',
-                    borderRadius: '8px',
-                    padding: '0 32px',
-                    height: '48px',
-                    fontSize: '16px',
-                    fontWeight: 'bold'
+                    background: 'linear-gradient(135deg, #ffffff 0%, #fef2f2 100%)',
+                    color: '#000000',
+                    border: '2px solid #dc2626',
+                    borderRadius: isMobile ? '12px' : '16px',
+                    padding: isMobile ? '0 24px' : '0 40px',
+                    height: isMobile ? '44px' : '52px',
+                    fontSize: isMobile ? '15px' : '17px',
+                    fontWeight: 700,
+                    boxShadow: '0 4px 16px rgba(220, 38, 38, 0.3), 0 2px 8px rgba(220, 38, 38, 0.2)',
+                    transition: 'all 0.3s ease',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.5px'
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.transform = 'translateY(-2px)';
+                    e.currentTarget.style.boxShadow = '0 6px 20px rgba(220, 38, 38, 0.4), 0 4px 12px rgba(220, 38, 38, 0.3)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.transform = 'translateY(0)';
+                    e.currentTarget.style.boxShadow = '0 4px 16px rgba(220, 38, 38, 0.3), 0 2px 8px rgba(220, 38, 38, 0.2)';
                   }}
                 >
                   {translate('featuredProperties.searchButton', 'Search Properties')}
@@ -3280,7 +3829,7 @@ out skel qt;`;
               <Row gutter={isMobile ? [12, 12] : [16, 16]}>
                 {featuredProperties.map(property => (
                   <Col xs={24} sm={12} md={6} lg={6} xl={6} key={property.id}>
-                    <PropertyCard property={property} compact />
+                    <PropertyCard property={property} compact featured={true} />
                   </Col>
                 ))}
               </Row>
@@ -3291,14 +3840,16 @@ out skel qt;`;
                 </Text>
                 <div style={{ marginTop: isMobile ? 12 : 16 }}>
                   <Button 
-                    type="primary" 
+                    type="default" 
                     onClick={() => navigate('/properties')}
                     style={{
-                      background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                      border: 'none',
+                      background: '#ffffff',
+                      color: '#000000',
+                      border: '1px solid #dc2626',
                       borderRadius: isMobile ? '6px' : '8px',
                       fontSize: isMobile ? '14px' : '16px',
-                      height: isMobile ? '36px' : '40px'
+                      height: isMobile ? '36px' : '40px',
+                      boxShadow: '0 0 10px rgba(220, 38, 38, 0.5), 0 0 20px rgba(220, 38, 38, 0.3)'
                     }}
                   >
                     {t('featuredProperties.browseAll')}
@@ -3310,16 +3861,18 @@ out skel qt;`;
             {featuredProperties.length > 0 && (
               <div style={{ textAlign: 'center', marginTop: isMobile ? 20 : 40 }}>
                 <Button 
-                  type="primary" 
+                  type="default" 
                   size={isMobile ? 'middle' : 'large'} 
                   onClick={() => navigate('/properties')}
                   style={{
-                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                    border: 'none',
+                    background: '#ffffff',
+                    color: '#000000',
+                    border: '1px solid #dc2626',
                     borderRadius: isMobile ? '8px' : '8px',
                     padding: isMobile ? '8px 20px' : '12px 32px',
                     fontSize: isMobile ? '14px' : '16px',
-                    height: isMobile ? '40px' : '48px'
+                    height: isMobile ? '40px' : '48px',
+                    boxShadow: '0 0 10px rgba(220, 38, 38, 0.5), 0 0 20px rgba(220, 38, 38, 0.3)'
                   }}
                 >
                   {translate('featuredProperties.viewAll', 'View All Properties')}
@@ -3333,31 +3886,107 @@ out skel qt;`;
         {furniture.length > 0 && (
           <div className="featured-furniture-section" style={{ 
             padding: isMobile ? '60px 0' : '100px 0', 
-            background: '#ffffff' 
+            background: `linear-gradient(rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.85)), url('/home-2486092_1280.jpg')`,
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+            backgroundRepeat: 'no-repeat',
+            backgroundAttachment: 'fixed',
+            position: 'relative',
+            overflow: 'hidden'
           }}>
+            {/* Decorative Background Elements */}
+            <div style={{
+              position: 'absolute',
+              top: '-80px',
+              left: '-80px',
+              width: '300px',
+              height: '300px',
+              background: 'radial-gradient(circle, rgba(220, 38, 38, 0.08) 0%, transparent 70%)',
+              borderRadius: '50%',
+              zIndex: 0
+            }} />
+            <div style={{
+              position: 'absolute',
+              bottom: '-120px',
+              right: '-120px',
+              width: '400px',
+              height: '400px',
+              background: 'radial-gradient(circle, rgba(220, 38, 38, 0.06) 0%, transparent 70%)',
+              borderRadius: '50%',
+              zIndex: 0
+            }} />
+
             <div className="container" style={{ 
               maxWidth: '1200px', 
               margin: '0 auto', 
-              padding: isMobile ? '0 12px' : '0 16px' 
+              padding: isMobile ? '0 16px' : '0 24px',
+              position: 'relative',
+              zIndex: 1
             }}>
-              <Title level={2} style={{ 
-                textAlign: 'center', 
-                marginBottom: '8px',
-                fontSize: isMobile ? '1.8rem' : '2.5rem',
-                fontWeight: 'bold',
-                color: '#1f2937'
+              {/* Creative Header Section */}
+              <div style={{
+                textAlign: 'center',
+                marginBottom: isMobile ? 32 : 60,
+                position: 'relative'
               }}>
-                {translate('furniture.title', 'Furniture')}
-              </Title>
-              <Paragraph style={{ 
-                textAlign: 'center', 
-                color: '#6b7280',
-                fontSize: isMobile ? '16px' : '18px',
-                maxWidth: '800px',
-                margin: '0 auto 60px auto'
-              }}>
-                {translate('furniture.subtitle', 'Discover premium furniture for your home')}
-              </Paragraph>
+                {/* Main Title with Gradient */}
+                <Title level={isMobile ? 3 : 1} style={{ 
+                  marginBottom: isMobile ? 8 : 16,
+                  fontSize: isMobile ? '1.8rem' : '3rem',
+                  fontWeight: 800,
+                  background: 'linear-gradient(135deg, #dc2626 0%, #ef4444 50%, #dc2626 100%)',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                  backgroundClip: 'text',
+                  lineHeight: 1.2,
+                  letterSpacing: '-0.5px',
+                  position: 'relative',
+                  display: 'inline-block'
+                }}>
+                  {translate('furniture.title', 'Furniture')}
+                  {/* Decorative Underline */}
+                  <div style={{
+                    position: 'absolute',
+                    bottom: '-8px',
+                    left: '50%',
+                    transform: 'translateX(-50%)',
+                    width: '80px',
+                    height: '4px',
+                    background: 'linear-gradient(90deg, transparent 0%, #dc2626 50%, transparent 100%)',
+                    borderRadius: '2px'
+                  }} />
+                </Title>
+                
+                {/* Subtitle with Icon */}
+                <div style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '12px',
+                  marginTop: isMobile ? 16 : 24
+                }}>
+                  <div style={{
+                    width: '2px',
+                    height: '40px',
+                    background: 'linear-gradient(180deg, transparent 0%, #dc2626 50%, transparent 100%)'
+                  }} />
+                  <Paragraph style={{ 
+                    margin: 0,
+                    color: '#666',
+                    fontSize: isMobile ? '14px' : '18px',
+                    fontWeight: 400,
+                    maxWidth: '600px',
+                    lineHeight: 1.6
+                  }}>
+                    {translate('furniture.subtitle', 'Discover premium furniture for your home')}
+                  </Paragraph>
+                  <div style={{
+                    width: '2px',
+                    height: '40px',
+                    background: 'linear-gradient(180deg, transparent 0%, #dc2626 50%, transparent 100%)'
+                  }} />
+                </div>
+              </div>
 
               {furnitureLoading ? (
                 <div style={{ textAlign: 'center', padding: '60px 0' }}>
@@ -3368,10 +3997,27 @@ out skel qt;`;
                 </div>
               ) : (
                 <>
-                  <Row gutter={isMobile ? [12, 16] : [16, 16]}>
-                    {furniture.slice(0, 8).map((product) => (
-                      <Col xs={24} sm={12} md={6} lg={6} xl={6} key={product._id}>
-                        <Card
+                  <div style={{
+                    position: 'relative',
+                    marginTop: isMobile ? 24 : 40
+                  }}>
+                    <Row gutter={isMobile ? [16, 20] : [20, 28]}>
+                      {furniture.slice(0, 8).map((product, index) => (
+                        <Col xs={24} sm={12} md={6} lg={6} xl={6} key={product._id}>
+                          <div style={{
+                            position: 'relative',
+                            height: '100%',
+                            transition: 'transform 0.3s ease',
+                            transform: `translateY(${index % 2 === 0 ? '0' : '10px'})`
+                          }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.transform = 'translateY(-8px)';
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.transform = `translateY(${index % 2 === 0 ? '0' : '10px'})`;
+                          }}
+                          >
+                          <Card
                           hoverable
                           style={{ 
                             borderRadius: '12px',
@@ -3447,8 +4093,8 @@ out skel qt;`;
                           
                           <div style={{ marginBottom: '8px' }}>
                             <Text strong style={{ fontSize: isMobile ? '15px' : '16px', color: '#ff6b35' }}>
-                              ¥{product.price.toLocaleString()}
-                            </Text>
+                                ¥{product.price.toLocaleString()}
+                              </Text>
                           </div>
 
                           <div style={{ marginBottom: '10px' }}>
@@ -3460,39 +4106,80 @@ out skel qt;`;
                             </Space>
                           </div>
                           
-                          <Button
-                            type="primary"
-                            size="small"
-                            block
-                            onClick={() => navigate('/furniture')}
-                            style={{ 
-                              borderRadius: '6px',
-                              background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                              border: 'none',
-                              height: isMobile ? '32px' : '34px',
-                              fontSize: isMobile ? '12px' : '13px'
-                            }}
-                          >
-                            {translate('furniture.viewDetails', 'View Details')}
-                          </Button>
+                          <div style={{ 
+                            display: 'flex', 
+                            gap: '8px',
+                            marginTop: '8px'
+                          }}>
+                            <Button
+                              type="primary"
+                              size="small"
+                              onClick={() => navigate(`/furniture/${product._id}`)}
+                              style={{ 
+                                flex: 1,
+                                borderRadius: '6px',
+                                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                                border: 'none',
+                                height: isMobile ? '32px' : '34px',
+                                fontSize: isMobile ? '12px' : '13px'
+                              }}
+                            >
+                              {translate('furniture.viewDetails', 'View Details')}
+                            </Button>
+                            <Button
+                              type="default"
+                              size="small"
+                              onClick={() => navigate(`/furniture/${product._id}`)}
+                              style={{ 
+                                flex: 1,
+                                borderRadius: '6px',
+                                background: 'linear-gradient(135deg, #dc2626 0%, #ef4444 100%)',
+                                color: '#ffffff',
+                                border: 'none',
+                                height: isMobile ? '32px' : '34px',
+                                fontSize: isMobile ? '12px' : '13px',
+                                fontWeight: 600
+                              }}
+                            >
+                              {translate('furniture.button', 'Buy Now')}
+                            </Button>
+                          </div>
                         </Card>
+                        </div>
                       </Col>
                     ))}
                   </Row>
+                  </div>
 
-                  <div style={{ textAlign: 'center', marginTop: '40px' }}>
+                  <div style={{ 
+                    textAlign: 'center', 
+                    marginTop: isMobile ? 32 : 60,
+                    position: 'relative'
+                  }}>
+                    {/* Decorative Line */}
+                    <div style={{
+                      position: 'absolute',
+                      top: '50%',
+                      left: 0,
+                      right: 0,
+                      height: '1px',
+                      background: 'linear-gradient(90deg, transparent 0%, rgba(220, 38, 38, 0.2) 20%, rgba(220, 38, 38, 0.2) 80%, transparent 100%)',
+                      zIndex: 0
+                    }} />
                     <Button
-                      type="primary"
-                      size="large"
+                      type="default"
+                      size={isMobile ? 'middle' : 'large'}
                       onClick={() => navigate('/furniture')}
                       style={{
-                        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                        border: 'none',
+                        background: '#ffffff',
+                        color: '#000000',
+                        border: '1px solid #dc2626',
                         borderRadius: '8px',
                         padding: '0 32px',
                         height: '48px',
                         fontSize: '16px',
-                        fontWeight: 'bold'
+                        fontWeight: 'bold',
+                        boxShadow: '0 0 10px rgba(220, 38, 38, 0.5), 0 0 20px rgba(220, 38, 38, 0.3)'
                       }}
                     >
                       {translate('furniture.viewAll', 'View All Furniture')}
@@ -3607,11 +4294,13 @@ out skel qt;`;
                       navigate('/buy-home');
                     }}
                     style={{
-                      background: '#1890ff',
-                      borderColor: '#1890ff',
+                      background: 'linear-gradient(135deg, #1890ff 0%, #0050b3 100%)',
+                      color: '#ffffff',
+                      border: 'none',
                       borderRadius: '8px',
                       fontWeight: 600,
-                      marginTop: 'auto'
+                      marginTop: 'auto',
+                      boxShadow: '0 4px 12px rgba(24, 144, 255, 0.3)'
                     }}
                   >
                     {translate('services.buy.button', 'Buy Now')}
@@ -3687,11 +4376,13 @@ out skel qt;`;
                     size="large"
                     onClick={() => navigate('/properties?type=rent')}
                     style={{
-                      background: '#10b981',
-                      borderColor: '#10b981',
+                      background: 'linear-gradient(135deg, #52c41a 0%, #389e0d 100%)',
+                      color: '#ffffff',
+                      border: 'none',
                       borderRadius: '8px',
                       fontWeight: 600,
-                      marginTop: 'auto'
+                      marginTop: 'auto',
+                      boxShadow: '0 4px 12px rgba(82, 196, 26, 0.3)'
                     }}
                   >
                     {translate('services.rent.button', 'Rent Now')}
@@ -3767,11 +4458,13 @@ out skel qt;`;
                     size="large"
                     onClick={() => navigate('/contact')}
                     style={{
-                      background: '#f59e0b',
-                      borderColor: '#f59e0b',
+                      background: 'linear-gradient(135deg, #faad14 0%, #d48806 100%)',
+                      color: '#ffffff',
+                      border: 'none',
                       borderRadius: '8px',
                       fontWeight: 600,
-                      marginTop: 'auto'
+                      marginTop: 'auto',
+                      boxShadow: '0 4px 12px rgba(250, 173, 20, 0.3)'
                     }}
                   >
                     {translate('services.manage.button', 'Learn More')}
@@ -3881,7 +4574,7 @@ out skel qt;`;
                         <Button 
                           type="link" 
                           style={{ 
-                            color: '#1890ff', 
+                            color: '#dc2626', 
                             padding: 0,
                             fontSize: isMobile ? '12px' : '14px'
                           }}
@@ -3988,7 +4681,7 @@ out skel qt;`;
                         <Button 
                           type="link" 
                           style={{ 
-                            color: '#1890ff', 
+                            color: '#dc2626', 
                             padding: 0,
                             fontSize: isMobile ? '12px' : '14px',
                             marginBottom: '12px'
@@ -4066,7 +4759,7 @@ out skel qt;`;
             ) : testimonials.length > 0 ? (
               <Row gutter={isMobile ? [16, 16] : [32, 32]}>
                 {testimonials.map((testimonial, index) => {
-                  const colors = ['#1890ff', '#52c41a', '#722ed1'];
+                  const colors = ['#dc2626', '#52c41a', '#ef4444'];
                   const color = colors[index % colors.length];
                   
                   return (
@@ -4151,7 +4844,12 @@ out skel qt;`;
         {/* Apartment Layouts Section */}
         <div className="apartment-layouts-section" style={{ 
           padding: isMobile ? '60px 0' : '100px 0', 
-          background: 'white'
+          background: `linear-gradient(rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.92)), url('/apartment-buildings-1029150_1280.jpg')`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          backgroundRepeat: 'no-repeat',
+          backgroundAttachment: 'fixed',
+          position: 'relative'
         }}>
           <div className="container" style={{ 
             maxWidth: '1200px', 
@@ -4169,11 +4867,12 @@ out skel qt;`;
             </Title>
             <Paragraph style={{ 
               textAlign: 'center', 
-              marginBottom: isMobile ? 32 : 48,
+              marginBottom: isMobile ? 48 : 64,
               color: '#6b7280',
               fontSize: isMobile ? '13px' : '16px',
               maxWidth: 800,
-              margin: '0 auto'
+              margin: '0 auto',
+              marginTop: isMobile ? '16px' : '24px'
             }}>
               {translate('apartmentLayouts.subtitle', 'Understanding Japanese apartment layouts')}
             </Paragraph>
@@ -4204,7 +4903,7 @@ out skel qt;`;
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                      <Tag color="#1890ff" style={{ fontSize: isMobile ? 12 : 14, padding: isMobile ? '2px 8px' : '4px 10px', borderRadius: 8 }}>{item.code}</Tag>
+                      <Tag color="#dc2626" style={{ fontSize: isMobile ? 12 : 14, padding: isMobile ? '2px 8px' : '4px 10px', borderRadius: 8 }}>{item.code}</Tag>
                       <Text type="secondary" style={{ fontSize: isMobile ? 10 : 12 }}>{translate('apartmentLayouts.japanStandard', 'Japan Standard')}</Text>
                     </div>
                     <Title level={4} style={{ fontSize: isMobile ? '14px' : '16px', margin: '0 0 6px 0', color: '#111827' }}>{translate(item.labelKey, item.code)}</Title>
@@ -4264,7 +4963,7 @@ out skel qt;`;
                     key: '1',
                     label: (
                       <span style={{ 
-                        color: '#1890ff', 
+                        color: '#dc2626', 
                         fontSize: isMobile ? '16px' : '18px',
                         fontWeight: 'bold'
                       }}>
@@ -4286,7 +4985,7 @@ out skel qt;`;
                     key: '2',
                     label: (
                       <span style={{ 
-                        color: '#1890ff', 
+                        color: '#dc2626', 
                         fontSize: isMobile ? '16px' : '18px',
                         fontWeight: 'bold'
                       }}>
@@ -4308,7 +5007,7 @@ out skel qt;`;
                     key: '3',
                     label: (
                       <span style={{ 
-                        color: '#1890ff', 
+                        color: '#dc2626', 
                         fontSize: isMobile ? '16px' : '18px',
                         fontWeight: 'bold'
                       }}>
@@ -4330,7 +5029,7 @@ out skel qt;`;
                     key: '4',
                     label: (
                       <span style={{ 
-                        color: '#1890ff', 
+                        color: '#dc2626', 
                         fontSize: isMobile ? '16px' : '18px',
                         fontWeight: 'bold'
                       }}>
@@ -4352,7 +5051,7 @@ out skel qt;`;
                     key: '5',
                     label: (
                       <span style={{ 
-                        color: '#1890ff', 
+                        color: '#dc2626', 
                         fontSize: isMobile ? '16px' : '18px',
                         fontWeight: 'bold'
                       }}>
@@ -4380,10 +5079,15 @@ out skel qt;`;
 
         {/* CTA Section */}
         <div className="cta-section" style={{
-          background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+          background: `linear-gradient(rgba(102, 126, 234, 0.7), rgba(118, 75, 162, 0.7)), url('/maple-6656343_1280.jpg')`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          backgroundRepeat: 'no-repeat',
+          backgroundAttachment: 'fixed',
           color: 'white',
           padding: isMobile ? '60px 0' : '80px 0',
-          textAlign: 'center'
+          textAlign: 'center',
+          position: 'relative'
         }}>
           <div className="container" style={{ 
             maxWidth: '1200px', 
@@ -4410,35 +5114,36 @@ out skel qt;`;
             </Paragraph>
             <Space size="large" wrap>
               <Button 
-                type="primary" 
+                type="default" 
                 size="large" 
                 onClick={() => navigate('/properties')}
                 style={{
-                  background: 'white',
-                  color: '#667eea',
-                  border: 'none',
+                  background: '#ffffff',
+                  color: '#000000',
+                  border: '1px solid #dc2626',
                   borderRadius: '8px',
                   padding: isMobile ? '12px 24px' : '12px 32px',
                   fontWeight: '600',
                   fontSize: '16px',
                   height: '48px',
-                  boxShadow: '0 4px 12px rgba(0,0,0,0.1)'
+                  boxShadow: '0 0 10px rgba(220, 38, 38, 0.5), 0 0 20px rgba(220, 38, 38, 0.3)'
                 }}
               >
                 {translate('cta.browseButton', 'Browse Properties')}
               </Button>
               <Button 
+                type="default"
                 size="large" 
                 style={{ 
-                  color: 'white', 
-                  borderColor: 'rgba(255,255,255,0.8)',
+                  background: '#ffffff',
+                  color: '#000000',
+                  border: '1px solid #dc2626',
                   borderRadius: '8px',
                   padding: isMobile ? '12px 24px' : '12px 32px',
                   fontWeight: '600',
                   fontSize: '16px',
                   height: '48px',
-                  background: 'rgba(255,255,255,0.1)',
-                  backdropFilter: 'blur(10px)'
+                  boxShadow: '0 0 10px rgba(220, 38, 38, 0.5), 0 0 20px rgba(220, 38, 38, 0.3)'
                 }}
                 onClick={() => setContactModalVisible(true)}
               >
@@ -4507,11 +5212,13 @@ out skel qt;`;
                 {t('home.cancel')}
               </Button>
               <Button 
-                type="primary" 
+                type="default" 
                 htmlType="submit"
                 style={{
-                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                  border: 'none'
+                  background: '#ffffff',
+                  color: '#000000',
+                  border: '1px solid #dc2626',
+                  boxShadow: '0 0 10px rgba(220, 38, 38, 0.5), 0 0 20px rgba(220, 38, 38, 0.3)'
                 }}
               >
                 {t('home.sendMessage')}

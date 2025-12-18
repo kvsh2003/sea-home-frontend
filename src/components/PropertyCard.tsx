@@ -31,9 +31,10 @@ const { Meta } = Card;
 interface PropertyCardProps {
   property: Property;
   compact?: boolean;
+  featured?: boolean; // For Featured Properties section
 }
 
-const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false }) => {
+const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, featured = false }) => {
   const { t } = useTranslation();
   const { formatPrice } = useCurrency();
   const [isFavorite, setIsFavorite] = useState(false);
@@ -251,7 +252,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false }
             position: 'absolute',
             top: compact ? 24 : 30,
             left: compact ? 6 : 8,
-            background: '#1890ff',
+            background: '#dc2626',
             color: 'white',
             padding: compact ? '2px 5px' : '3px 6px',
             borderRadius: '4px',
@@ -418,7 +419,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false }
           <Avatar 
             size={compact ? 24 : 28} 
             icon={<AgentOutlined />}
-            style={{ backgroundColor: '#1890ff' }}
+            style={{ backgroundColor: '#dc2626' }}
           />
           <div>
             <Text style={{ 
@@ -442,7 +443,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false }
         {/* Price */}
         <div style={{ textAlign: 'right' }}>
           <Title level={3} style={{ 
-            color: '#1890ff', 
+            color: '#dc2626', 
             margin: '0',
             fontSize: compact ? '1rem' : '1.1rem',
             fontWeight: 'bold'
@@ -461,22 +462,50 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false }
                  </div>
        </div>
 
-       {/* View Details Button */}
-       <div style={{ marginTop: compact ? '8px' : '12px' }}>
+       {/* Action Buttons */}
+       <div style={{ 
+         marginTop: compact ? '8px' : '12px',
+         display: 'flex',
+         gap: compact ? '8px' : '10px',
+         justifyContent: 'center',
+         flexWrap: 'wrap'
+       }}>
          <Link to={`/property/${property.id}`}>
            <Button 
-             type="primary" 
+             type={featured ? "default" : "primary"}
              style={{ 
-               width: '100%',
-               background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-               border: 'none',
+               width: featured ? 'auto' : '100%',
+               background: featured ? '#ffffff' : 'linear-gradient(135deg, #dc2626 0%, #ef4444 100%)',
+               color: featured ? '#000000' : '#ffffff',
+               border: featured ? '1px solid #dc2626' : 'none',
                borderRadius: '6px',
-               height: compact ? '32px' : '36px',
+               height: featured ? (compact ? '28px' : '30px') : (compact ? '32px' : '36px'),
                fontSize: compact ? '12px' : '13px',
-               fontWeight: '500'
+               fontWeight: '500',
+               padding: featured ? '0 16px' : undefined,
+               boxShadow: featured ? '0 0 10px rgba(220, 38, 38, 0.5), 0 0 20px rgba(220, 38, 38, 0.3)' : 'none'
              }}
            >
              {translate('propertyCard.viewDetails', 'View Details')}
+           </Button>
+         </Link>
+         <Link to={`/application-form?propertyId=${property.id}`}>
+           <Button 
+             type={featured ? "default" : "primary"}
+             style={{ 
+               width: featured ? 'auto' : '100%',
+               background: featured ? 'linear-gradient(135deg, #dc2626 0%, #ef4444 100%)' : 'linear-gradient(135deg, #dc2626 0%, #ef4444 100%)',
+               color: '#ffffff',
+               border: featured ? 'none' : 'none',
+               borderRadius: '6px',
+               height: featured ? (compact ? '28px' : '30px') : (compact ? '32px' : '36px'),
+               fontSize: compact ? '12px' : '13px',
+               fontWeight: '500',
+               padding: featured ? '0 16px' : undefined,
+               boxShadow: featured ? '0 0 10px rgba(220, 38, 38, 0.5), 0 0 20px rgba(220, 38, 38, 0.3)' : 'none'
+             }}
+           >
+             {translate('propertyCard.applyNow', 'Apply Now')}
            </Button>
          </Link>
        </div>

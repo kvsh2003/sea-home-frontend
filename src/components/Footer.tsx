@@ -28,25 +28,57 @@ const Footer: React.FC = () => {
     return result;
   };
   
+  // Generate stars for animation
+  const stars = Array.from({ length: 20 }, (_, i) => ({
+    id: i,
+    left: Math.random() * 100,
+    top: Math.random() * 100,
+    size: Math.random() * 4 + 2,
+    delay: Math.random() * 3,
+    duration: Math.random() * 2 + 2
+  }));
+
   return (
     <footer style={{ 
-      background: 'linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%)', 
+      background: 'linear-gradient(135deg, #0d1b0d 0%, #1a0d0d 50%, #0d0d1b 100%)', 
       color: 'white',
-      padding: '80px 0 30px',
+      padding: '80px 0 120px',
       marginTop: 'auto',
       position: 'relative',
-      overflow: 'hidden'
+      overflow: 'hidden',
+      borderTop: '3px solid #dc2626'
     }}>
-      {/* Background Pattern */}
+      {/* Christmas Background Pattern */}
       <div style={{
         position: 'absolute',
         top: 0,
         left: 0,
         right: 0,
         bottom: 0,
-        background: 'radial-gradient(circle at 20% 80%, rgba(102, 126, 234, 0.1) 0%, transparent 50%), radial-gradient(circle at 80% 20%, rgba(118, 75, 162, 0.1) 0%, transparent 50%)',
+        background: 'radial-gradient(circle at 20% 80%, rgba(220, 38, 38, 0.15) 0%, transparent 50%), radial-gradient(circle at 80% 20%, rgba(34, 197, 94, 0.15) 0%, transparent 50%)',
         pointerEvents: 'none'
       }} />
+      
+      {/* Animated Stars */}
+      {stars.map((star) => (
+        <div
+          key={star.id}
+          style={{
+            position: 'absolute',
+            left: `${star.left}%`,
+            top: `${star.top}%`,
+            width: `${star.size}px`,
+            height: `${star.size}px`,
+            background: '#ffd700',
+            borderRadius: '50%',
+            boxShadow: `0 0 ${star.size * 2}px #ffd700, 0 0 ${star.size * 3}px rgba(255, 215, 0, 0.5)`,
+            animation: `starTwinkle ${star.duration}s ease-in-out infinite`,
+            animationDelay: `${star.delay}s`,
+            pointerEvents: 'none',
+            zIndex: 1
+          }}
+        />
+      ))}
       
       <div className="container" style={{ 
         maxWidth: '1200px', 
@@ -64,13 +96,14 @@ const Footer: React.FC = () => {
                 <div style={{
                   width: '50px',
                   height: '50px',
-                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                  background: 'linear-gradient(135deg, #dc2626 0%, #ef4444 100%)',
                   borderRadius: '12px',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   marginRight: '16px',
-                  boxShadow: '0 4px 15px rgba(102, 126, 234, 0.3)'
+                  boxShadow: '0 4px 15px rgba(220, 38, 38, 0.5)',
+                  border: '2px solid rgba(255, 255, 255, 0.2)'
                 }}>
                   <HomeOutlined style={{ fontSize: '24px', color: 'white' }} />
                 </div>
@@ -220,7 +253,7 @@ const Footer: React.FC = () => {
                     padding: '8px 0'
                   }}
                   onMouseEnter={(e) => {
-                    e.currentTarget.style.color = '#667eea';
+                    e.currentTarget.style.color = '#dc2626';
                     e.currentTarget.style.transform = 'translateX(8px)';
                   }}
                   onMouseLeave={(e) => {
@@ -242,7 +275,7 @@ const Footer: React.FC = () => {
                     padding: '8px 0'
                   }}
                   onMouseEnter={(e) => {
-                    e.currentTarget.style.color = '#667eea';
+                    e.currentTarget.style.color = '#dc2626';
                     e.currentTarget.style.transform = 'translateX(8px)';
                   }}
                   onMouseLeave={(e) => {
@@ -264,7 +297,7 @@ const Footer: React.FC = () => {
                     padding: '8px 0'
                   }}
                   onMouseEnter={(e) => {
-                    e.currentTarget.style.color = '#667eea';
+                    e.currentTarget.style.color = '#dc2626';
                     e.currentTarget.style.transform = 'translateX(8px)';
                   }}
                   onMouseLeave={(e) => {
@@ -286,7 +319,7 @@ const Footer: React.FC = () => {
                     padding: '8px 0'
                   }}
                   onMouseEnter={(e) => {
-                    e.currentTarget.style.color = '#667eea';
+                    e.currentTarget.style.color = '#dc2626';
                     e.currentTarget.style.transform = 'translateX(8px)';
                   }}
                   onMouseLeave={(e) => {
@@ -308,7 +341,7 @@ const Footer: React.FC = () => {
                     padding: '8px 0'
                   }}
                   onMouseEnter={(e) => {
-                    e.currentTarget.style.color = '#667eea';
+                    e.currentTarget.style.color = '#dc2626';
                     e.currentTarget.style.transform = 'translateX(8px)';
                   }}
                   onMouseLeave={(e) => {
@@ -330,7 +363,7 @@ const Footer: React.FC = () => {
                     padding: '8px 0'
                   }}
                   onMouseEnter={(e) => {
-                    e.currentTarget.style.color = '#667eea';
+                    e.currentTarget.style.color = '#dc2626';
                     e.currentTarget.style.transform = 'translateX(8px)';
                   }}
                   onMouseLeave={(e) => {
@@ -356,13 +389,14 @@ const Footer: React.FC = () => {
                   <div style={{
                     width: '40px',
                     height: '40px',
-                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                    background: 'linear-gradient(135deg, #dc2626 0%, #ef4444 100%)',
                     borderRadius: '50%',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     marginRight: '12px',
-                    boxShadow: '0 2px 8px rgba(102, 126, 234, 0.3)'
+                    boxShadow: '0 2px 8px rgba(220, 38, 38, 0.5)',
+                    border: '1px solid rgba(255, 255, 255, 0.2)'
                   }}>
                     <PhoneOutlined style={{ color: 'white', fontSize: '16px' }} />
                   </div>
@@ -380,13 +414,14 @@ const Footer: React.FC = () => {
                   <div style={{
                     width: '40px',
                     height: '40px',
-                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                    background: 'linear-gradient(135deg, #dc2626 0%, #ef4444 100%)',
                     borderRadius: '50%',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     marginRight: '12px',
-                    boxShadow: '0 2px 8px rgba(102, 126, 234, 0.3)'
+                    boxShadow: '0 2px 8px rgba(220, 38, 38, 0.5)',
+                    border: '1px solid rgba(255, 255, 255, 0.2)'
                   }}>
                     <MailOutlined style={{ color: 'white', fontSize: '16px' }} />
                   </div>
@@ -404,13 +439,14 @@ const Footer: React.FC = () => {
                   <div style={{
                     width: '40px',
                     height: '40px',
-                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                    background: 'linear-gradient(135deg, #dc2626 0%, #ef4444 100%)',
                     borderRadius: '50%',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     marginRight: '12px',
-                    boxShadow: '0 2px 8px rgba(102, 126, 234, 0.3)'
+                    boxShadow: '0 2px 8px rgba(220, 38, 38, 0.5)',
+                    border: '1px solid rgba(255, 255, 255, 0.2)'
                   }}>
                     <EnvironmentOutlined style={{ color: 'white', fontSize: '16px' }} />
                   </div>
@@ -443,7 +479,7 @@ const Footer: React.FC = () => {
                   <Button 
                     type="primary"
                     style={{
-                      background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                      background: 'linear-gradient(135deg, #dc2626 0%, #ef4444 100%)',
                       border: 'none',
                       borderRadius: '8px',
                       fontWeight: '500'
@@ -458,7 +494,7 @@ const Footer: React.FC = () => {
         </Row>
 
         {/* Bottom Section */}
-        <Divider style={{ borderColor: '#333', margin: '40px 0 20px' }} />
+        <Divider style={{ borderColor: 'rgba(220, 38, 38, 0.3)', margin: '40px 0 20px', borderWidth: '2px' }} />
         <Row justify="space-between" align="middle">
           <Col xs={24} sm={12}>
             <Text style={{ color: '#999', fontSize: '14px' }}>
@@ -489,9 +525,10 @@ const Footer: React.FC = () => {
               justifyContent: 'center',
               gap: '8px',
               padding: '12px 24px',
-              background: 'rgba(102, 126, 234, 0.1)',
+              background: 'rgba(220, 38, 38, 0.15)',
               borderRadius: '20px',
-              border: '1px solid rgba(102, 126, 234, 0.2)'
+              border: '2px solid rgba(220, 38, 38, 0.3)',
+              boxShadow: '0 4px 12px rgba(220, 38, 38, 0.2)'
             }}>
               <Text style={{ color: '#999', fontSize: '13px' }}>
                 {translate('footer.poweredBy', 'Powered by')}
@@ -519,6 +556,93 @@ const Footer: React.FC = () => {
           </Col>
         </Row>
       </div>
+      
+      {/* Santa Animation */}
+      <div style={{
+        position: 'absolute',
+        bottom: '0',
+        left: '0',
+        right: '0',
+        height: '150px',
+        overflow: 'hidden',
+        pointerEvents: 'none',
+        zIndex: 2
+      }}>
+        <img
+          src="/christmas-9977299_1280-removebg-preview.png"
+          alt="Santa riding scooter"
+          style={{
+            position: 'absolute',
+            bottom: '0',
+            height: '150px',
+            width: 'auto',
+            objectFit: 'contain',
+            filter: 'drop-shadow(0 4px 8px rgba(0, 0, 0, 0.5))',
+            animation: 'santaRide 20s linear infinite'
+          }}
+        />
+      </div>
+      
+      {/* Snowflakes */}
+      {Array.from({ length: 15 }, (_, i) => (
+        <div
+          key={`snowflake-${i}`}
+          style={{
+            position: 'absolute',
+            left: `${(i * 7) % 100}%`,
+            top: '-20px',
+            color: '#ffffff',
+            fontSize: `${Math.random() * 10 + 10}px`,
+            animation: `snowfall ${Math.random() * 3 + 5}s linear infinite`,
+            animationDelay: `${Math.random() * 2}s`,
+            pointerEvents: 'none',
+            zIndex: 1
+          }}
+        >
+          ❄
+        </div>
+      ))}
+      
+      <style>{`
+        @keyframes santaRide {
+          0% {
+            right: -300px;
+            opacity: 1;
+          }
+          2% {
+            opacity: 1;
+          }
+          98% {
+            opacity: 1;
+          }
+          100% {
+            right: calc(100% + 300px);
+            opacity: 0;
+          }
+        }
+        
+        @keyframes starTwinkle {
+          0%, 100% {
+            opacity: 0.3;
+            transform: scale(1);
+          }
+          50% {
+            opacity: 1;
+            transform: scale(1.2);
+          }
+        }
+        
+        @keyframes snowfall {
+          0% {
+            transform: translateY(0) rotate(0deg);
+            opacity: 1;
+          }
+          100% {
+            transform: translateY(calc(100vh + 100px)) rotate(360deg);
+            opacity: 0;
+          }
+        }
+      `}</style>
     </footer>
   );
 };

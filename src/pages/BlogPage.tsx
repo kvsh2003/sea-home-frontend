@@ -129,7 +129,7 @@ const BlogPage: React.FC = () => {
     <div style={{ background: '#f5f5f5' }}>
       {/* Hero Section */}
       <div style={{ 
-        background: 'linear-gradient(135deg, #1890ff 0%, #722ed1 100%)',
+        background: 'linear-gradient(135deg, #dc2626 0%, #ef4444 100%)',
         color: 'white',
         padding: isMobile ? '40px 0' : '60px 0',
         textAlign: 'center'
@@ -170,7 +170,7 @@ const BlogPage: React.FC = () => {
                     height: isMobile ? 36 : 40,
                     padding: isMobile ? '0 12px' : '0 20px',
                     background: selectedCategory === category.value ? 
-                      'linear-gradient(135deg, #1890ff 0%, #722ed1 100%)' : 'white',
+                      'linear-gradient(135deg, #dc2626 0%, #ef4444 100%)' : 'white',
                     border: selectedCategory === category.value ? 'none' : '1px solid #d9d9d9'
                   }}
                 >
@@ -274,7 +274,7 @@ const BlogPage: React.FC = () => {
           {/* Loading State */}
           {loading && (
             <div style={{ textAlign: 'center', padding: '60px 20px' }}>
-              <div style={{ fontSize: '48px', color: '#1890ff', marginBottom: '16px' }}>⏳</div>
+              <div style={{ fontSize: '48px', color: '#dc2626', marginBottom: '16px' }}>⏳</div>
               <Title level={3} type="secondary">{t('blog.loadingArticles')}</Title>
               <Paragraph type="secondary">{t('blog.pleaseWait')}</Paragraph>
             </div>

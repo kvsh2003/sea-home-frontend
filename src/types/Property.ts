@@ -91,6 +91,7 @@ export interface SearchFilters {
   isPetFriendly?: boolean;
   isStudentFriendly?: boolean;
   // New fields for enhanced search
+  applicationLocation?: string; // "lives_in_japan" or "lives_in_foreign_country"
   rentBudget?: string;
   initialCost?: string;
   residents?: string;

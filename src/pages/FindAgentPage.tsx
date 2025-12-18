@@ -212,7 +212,7 @@ const FindAgentPage: React.FC = () => {
         <Title 
           level={1} 
           style={{ 
-            color: '#1890ff', 
+            color: '#dc2626', 
             marginBottom: isSmallMobile ? '8px' : isMobile ? '12px' : '16px',
             fontSize: isSmallMobile ? '24px' 
               : isMobile ? '28px' 
@@ -359,7 +359,7 @@ const FindAgentPage: React.FC = () => {
                       src={agent.image}
                       icon={<UserOutlined />}
                       style={{ 
-                        border: '3px solid #1890ff',
+                        border: '3px solid #dc2626',
                         marginBottom: '8px'
                       }} 
                     />
@@ -391,7 +391,7 @@ const FindAgentPage: React.FC = () => {
                         value={agent.rating}
                         style={{ fontSize: isSmallMobile ? '12px' : '14px' }}
                       />
-                      <Text strong style={{ fontSize: isSmallMobile ? '12px' : '13px', color: '#1890ff' }}>
+                      <Text strong style={{ fontSize: isSmallMobile ? '12px' : '13px', color: '#dc2626' }}>
                         {agent.rating}
                       </Text>
                     </div>
@@ -437,7 +437,7 @@ const FindAgentPage: React.FC = () => {
                     size="small"
                     style={{ 
                       borderRadius: '6px',
-                      background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                      background: 'linear-gradient(135deg, #dc2626 0%, #ef4444 100%)',
                       border: 'none',
                       fontSize: isSmallMobile ? '12px' : '13px'
                     }}
@@ -524,7 +524,7 @@ const FindAgentPage: React.FC = () => {
                       src={agent.image}
                       icon={<UserOutlined />}
                       style={{ 
-                        border: '3px solid #1890ff',
+                        border: '3px solid #dc2626',
                         marginBottom: '8px'
                       }} 
                     />
@@ -556,7 +556,7 @@ const FindAgentPage: React.FC = () => {
                         value={agent.rating}
                         style={{ fontSize: isSmallMobile ? '12px' : '14px' }}
                       />
-                      <Text strong style={{ fontSize: isSmallMobile ? '12px' : '13px', color: '#1890ff' }}>
+                      <Text strong style={{ fontSize: isSmallMobile ? '12px' : '13px', color: '#dc2626' }}>
                         {agent.rating}
                       </Text>
                     </div>
@@ -602,7 +602,7 @@ const FindAgentPage: React.FC = () => {
                     size="small"
                     style={{ 
                       borderRadius: '6px',
-                      background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                      background: 'linear-gradient(135deg, #dc2626 0%, #ef4444 100%)',
                       border: 'none',
                       fontSize: isSmallMobile ? '12px' : '13px'
                     }}
