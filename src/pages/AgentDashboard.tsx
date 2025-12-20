@@ -595,10 +595,10 @@ const AgentDashboard: React.FC = () => {
       // Load agent tasks (handle 404 gracefully)
       const storedTasks = loadStoredTasks();
       try {
-        const tasksResponse = await agentService.getAgentTasks();
+      const tasksResponse = await agentService.getAgentTasks();
         if (tasksResponse.success && tasksResponse.data?.length) {
-          setTasks(tasksResponse.data || []);
-        } else {
+        setTasks(tasksResponse.data || []);
+      } else {
           console.log('Agent tasks endpoint not available, using local tasks');
           setTasks(storedTasks);
         }

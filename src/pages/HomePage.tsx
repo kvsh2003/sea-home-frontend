@@ -3852,7 +3852,7 @@ out skel qt;`;
                       boxShadow: '0 0 10px rgba(220, 38, 38, 0.5), 0 0 20px rgba(220, 38, 38, 0.3)'
                     }}
                   >
-                    {t('featuredProperties.browseAll')}
+                    {translate('featuredProperties.browseAll', 'Browse All Properties')}
                   </Button>
                 </div>
               </div>

@@ -108,8 +108,15 @@ const enTranslations: Record<string, any> = {
     userMenu: {
       dashboard: 'Dashboard',
       settings: 'Settings',
+      share: 'Share Website',
       logout: 'Logout',
       listProperty: 'List Your Property'
+    },
+    share: {
+      text: 'Check out SeaHome Net - Your Dream Home in Japan',
+      success: 'Website shared successfully!',
+      copied: 'Website URL copied to clipboard!',
+      error: 'Failed to share website'
     },
     social: {
       facebook: 'Facebook',
@@ -375,7 +382,8 @@ const enTranslations: Record<string, any> = {
     subtitle: 'Discover our handpicked selection of premium properties',
     searchButton: 'Search Properties',
     loading: 'Loading properties...',
-    noProperties: 'No properties found'
+    noProperties: 'No properties found',
+    browseAll: 'Browse All Properties'
   },
   formOptions: {
     rentBudget: {
@@ -1790,8 +1798,15 @@ const jaTranslations: Record<string, any> = {
     userMenu: {
       dashboard: 'ダッシュボード',
       settings: '設定',
+      share: 'ウェブサイトを共有',
       logout: 'ログアウト',
       listProperty: '物件を掲載'
+    },
+    share: {
+      text: 'SeaHome Netをチェックしてください - 日本での理想の住まい',
+      success: 'ウェブサイトが正常に共有されました！',
+      copied: 'ウェブサイトのURLがクリップボードにコピーされました！',
+      error: 'ウェブサイトの共有に失敗しました'
     },
     social: {
       facebook: 'Facebook',
@@ -2057,7 +2072,8 @@ const jaTranslations: Record<string, any> = {
     subtitle: '厳選されたプレミアム物件のコレクションをご紹介',
     searchButton: '物件を検索',
     loading: '物件を読み込み中...',
-    noProperties: '物件が見つかりません'
+    noProperties: '物件が見つかりません',
+    browseAll: 'すべての物件を見る'
   },
   formOptions: {
     rentBudget: {

@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Popover, Select, Button, Typography, Divider, message } from 'antd';
+import { Popover, Select, Button, Typography, Divider, message, Grid, Modal } from 'antd';
 import { DollarSign, ArrowRightLeft, Globe } from 'lucide-react';
 import currencyService from '../services/currencyService';
 import { useCurrency } from '../contexts/CurrencyContext';
 
 const { Text } = Typography;
 const { Option } = Select;
+const { useBreakpoint } = Grid;
 
 // Country to Currency mapping (A to Z)
 const countryCurrencyMap: { [key: string]: { code: string; name: string; symbol: string } } = {
@@ -59,6 +60,8 @@ interface CurrencyConverterProps {
 
 const CurrencyConverter: React.FC<CurrencyConverterProps> = ({ style }) => {
   const { currency, setCurrency } = useCurrency();
+  const screens = useBreakpoint();
+  const isMobile = !screens.md; // < 768px
   const [visible, setVisible] = useState(false);
   const [fromCountry, setFromCountry] = useState<string>('Japan');
   const [toCountry, setToCountry] = useState<string>('United States');
@@ -137,13 +140,16 @@ const CurrencyConverter: React.FC<CurrencyConverterProps> = ({ style }) => {
 
 
   const content = (
-    <div style={{ width: 320, padding: '8px 0' }}>
-      <div style={{ marginBottom: 16 }}>
-        <Text strong style={{ fontSize: 16 }}>Currency Converter</Text>
+    <div style={{ 
+      width: '100%',
+      padding: isMobile ? '0' : '8px 0' 
+    }}>
+      <div style={{ marginBottom: isMobile ? 16 : 16 }}>
+        <Text strong style={{ fontSize: isMobile ? 18 : 16 }}>Currency Converter</Text>
       </div>
 
-      <div style={{ marginBottom: 16 }}>
-        <Text type="secondary" style={{ fontSize: 12, display: 'block', marginBottom: 8 }}>
+      <div style={{ marginBottom: isMobile ? 16 : 16 }}>
+        <Text type="secondary" style={{ fontSize: isMobile ? 13 : 12, display: 'block', marginBottom: 8 }}>
           From Country
         </Text>
         <Select
@@ -158,7 +164,7 @@ const CurrencyConverter: React.FC<CurrencyConverterProps> = ({ style }) => {
             return country.toLowerCase().includes(searchText) || 
                    countryCode.toLowerCase().includes(searchText);
           }}
-          size="large"
+          size={isMobile ? "large" : "large"}
         >
           {sortedCountries.map((country) => (
             <Option key={country} value={country}>
@@ -168,19 +174,20 @@ const CurrencyConverter: React.FC<CurrencyConverterProps> = ({ style }) => {
         </Select>
       </div>
 
-      <div style={{ textAlign: 'center', marginBottom: 16 }}>
+      <div style={{ textAlign: 'center', marginBottom: isMobile ? 16 : 16 }}>
         <Button
           type="text"
-          icon={<ArrowRightLeft size={16} />}
+          icon={<ArrowRightLeft size={isMobile ? 16 : 16} />}
           onClick={handleSwap}
-          style={{ color: '#dc2626' }}
+          style={{ color: '#dc2626', fontSize: isMobile ? 14 : 14 }}
+          size={isMobile ? "middle" : "middle"}
         >
           Swap
         </Button>
       </div>
 
-      <div style={{ marginBottom: 16 }}>
-        <Text type="secondary" style={{ fontSize: 12, display: 'block', marginBottom: 8 }}>
+      <div style={{ marginBottom: isMobile ? 16 : 16 }}>
+        <Text type="secondary" style={{ fontSize: isMobile ? 13 : 12, display: 'block', marginBottom: 8 }}>
           To Country
         </Text>
         <Select
@@ -195,7 +202,7 @@ const CurrencyConverter: React.FC<CurrencyConverterProps> = ({ style }) => {
             return country.toLowerCase().includes(searchText) || 
                    countryCode.toLowerCase().includes(searchText);
           }}
-          size="large"
+          size={isMobile ? "large" : "large"}
         >
           {sortedCountries.map((country) => (
             <Option key={country} value={country}>
@@ -205,60 +212,117 @@ const CurrencyConverter: React.FC<CurrencyConverterProps> = ({ style }) => {
         </Select>
       </div>
 
-      <Divider style={{ margin: '16px 0' }} />
+      <Divider style={{ margin: isMobile ? '16px 0' : '16px 0' }} />
 
       <div style={{
-        padding: '16px',
+        padding: isMobile ? '16px' : '16px',
         backgroundColor: '#f5f5f5',
         borderRadius: '8px',
         textAlign: 'center'
       }}>
-        <Text type="secondary" style={{ fontSize: 12, display: 'block', marginBottom: 8 }}>
+        <Text type="secondary" style={{ fontSize: isMobile ? 12 : 12, display: 'block', marginBottom: 8 }}>
           Exchange Rate
         </Text>
         {loading ? (
-          <Text strong style={{ fontSize: 20, color: '#dc2626' }}>Loading...</Text>
+          <Text strong style={{ fontSize: isMobile ? 18 : 20, color: '#dc2626' }}>Loading...</Text>
         ) : fromCurrency === toCurrency ? (
-          <Text strong style={{ fontSize: 20, color: '#dc2626' }}>
+          <Text strong style={{ fontSize: isMobile ? 18 : 20, color: '#dc2626' }}>
             1 {fromCurrency} = 1 {toCurrency}
           </Text>
         ) : (
-          <Text strong style={{ fontSize: 20, color: '#dc2626' }}>
+          <Text strong style={{ fontSize: isMobile ? 18 : 20, color: '#dc2626' }}>
             1 {fromCurrency} = {rates[toCurrency] ? rates[toCurrency].toFixed(4) : '...'} {toCurrency}
           </Text>
         )}
         {rates[toCurrency] && (
-          <Text type="secondary" style={{ fontSize: 10, display: 'block', marginTop: 4 }}>
+          <Text type="secondary" style={{ fontSize: isMobile ? 11 : 10, display: 'block', marginTop: 6 }}>
             This rate will be applied to all prices
           </Text>
         )}
       </div>
 
-      <Divider style={{ margin: '16px 0' }} />
+      <Divider style={{ margin: isMobile ? '16px 0' : '16px 0' }} />
 
       <Button
         type="primary"
-        icon={<Globe size={16} />}
+        icon={<Globe size={isMobile ? 16 : 16} />}
         onClick={handleApplyToWeb}
         loading={applying}
         block
-        size="large"
+        size={isMobile ? "large" : "large"}
         style={{
           borderRadius: '8px',
-          height: '40px',
-          fontWeight: '600'
+          height: isMobile ? '44px' : '40px',
+          fontWeight: '600',
+          fontSize: isMobile ? 15 : 14
         }}
       >
         Apply to Web
       </Button>
 
-      <Text type="secondary" style={{ fontSize: 11, display: 'block', marginTop: 8, textAlign: 'center' }}>
+      <Text type="secondary" style={{ fontSize: isMobile ? 12 : 11, display: 'block', marginTop: 12, textAlign: 'center' }}>
         {currency === toCurrency 
           ? `Website currency: ${currency}` 
           : `Current: ${currency} → Will change to: ${toCurrency}`}
       </Text>
     </div>
   );
+
+  const triggerButton = (
+    <Button
+      type="text"
+      icon={<DollarSign size={isMobile ? 14 : 16} strokeWidth={2.5} color="#dc2626" />}
+      size="small"
+      onClick={() => setVisible(true)}
+      style={{
+        borderRadius: '10px',
+        width: isMobile ? '32px' : '36px',
+        height: isMobile ? '32px' : '36px',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        background: 'rgba(102, 126, 234, 0.1)',
+        backdropFilter: 'blur(10px)',
+        border: '1px solid rgba(102, 126, 234, 0.2)',
+        boxShadow: '0 4px 12px rgba(102, 126, 234, 0.15)',
+        transition: 'all 0.3s ease',
+        ...style
+      }}
+      onMouseEnter={(e) => {
+        e.currentTarget.style.background = 'rgba(102, 126, 234, 0.2)';
+        e.currentTarget.style.transform = 'translateY(-2px) scale(1.05)';
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.background = 'rgba(102, 126, 234, 0.1)';
+        e.currentTarget.style.transform = 'translateY(0) scale(1)';
+      }}
+      aria-label="Currency Converter"
+    />
+  );
+
+  // Use Modal for mobile, Popover for desktop
+  if (isMobile) {
+    return (
+      <>
+        {triggerButton}
+        <Modal
+          title="Currency Converter"
+          open={visible}
+          onCancel={() => setVisible(false)}
+          footer={null}
+          width="90%"
+          style={{ top: 20 }}
+          styles={{
+            body: {
+              padding: '20px'
+            }
+          }}
+        >
+          {content}
+        </Modal>
+      </>
+    );
+  }
 
   return (
     <Popover
@@ -269,35 +333,11 @@ const CurrencyConverter: React.FC<CurrencyConverterProps> = ({ style }) => {
       open={visible}
       onOpenChange={setVisible}
       overlayStyle={{ zIndex: 1001 }}
+      overlayInnerStyle={{ 
+        width: 320
+      }}
     >
-      <Button
-        type="text"
-        icon={<DollarSign size={16} strokeWidth={2.5} color="#dc2626" />}
-        size="small"
-        style={{
-          borderRadius: '10px',
-          width: '36px',
-          height: '36px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          background: 'rgba(102, 126, 234, 0.1)',
-          backdropFilter: 'blur(10px)',
-          border: '1px solid rgba(102, 126, 234, 0.2)',
-          boxShadow: '0 4px 12px rgba(102, 126, 234, 0.15)',
-          transition: 'all 0.3s ease',
-          ...style
-        }}
-        onMouseEnter={(e) => {
-          e.currentTarget.style.background = 'rgba(102, 126, 234, 0.2)';
-          e.currentTarget.style.transform = 'translateY(-2px) scale(1.05)';
-        }}
-        onMouseLeave={(e) => {
-          e.currentTarget.style.background = 'rgba(102, 126, 234, 0.1)';
-          e.currentTarget.style.transform = 'translateY(0) scale(1)';
-        }}
-        aria-label="Currency Converter"
-      />
+      {triggerButton}
     </Popover>
   );
 };

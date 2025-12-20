@@ -430,24 +430,46 @@ const FindAgentPage: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Single Action Button */}
-                  <Button 
-                    type="primary" 
-                    block
-                    size="small"
-                    style={{ 
-                      borderRadius: '6px',
-                      background: 'linear-gradient(135deg, #dc2626 0%, #ef4444 100%)',
-                      border: 'none',
-                      fontSize: isSmallMobile ? '12px' : '13px'
-                    }}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleAgentClick(agent);
-                    }}
-                  >
-                    View Profile
-                  </Button>
+                  {/* Action Buttons */}
+                  <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+                    <Button 
+                      type="primary" 
+                      size="small"
+                      style={{ 
+                        flex: 1,
+                        borderRadius: '6px',
+                        background: 'linear-gradient(135deg, #dc2626 0%, #ef4444 100%)',
+                        border: 'none',
+                        fontSize: isSmallMobile ? '12px' : '13px'
+                      }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleAgentClick(agent);
+                      }}
+                    >
+                      View Profile
+                    </Button>
+                    <Button 
+                      type="default" 
+                      size="small"
+                      icon={<MessageOutlined />}
+                      style={{ 
+                        flex: 1,
+                        borderRadius: '6px',
+                        background: '#ffffff',
+                        color: '#000000',
+                        border: '1px solid #dc2626',
+                        fontSize: isSmallMobile ? '12px' : '13px',
+                        boxShadow: '0 0 10px rgba(220, 38, 38, 0.5), 0 0 20px rgba(220, 38, 38, 0.3)'
+                      }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigate(`/ChatSpot?agentId=${agent.id}&agentName=${encodeURIComponent(agent.name)}`);
+                      }}
+                    >
+                      Message Agent
+                    </Button>
+                  </div>
                 </Card>
               </Col>
             ))}
@@ -595,24 +617,46 @@ const FindAgentPage: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Single Action Button */}
-                  <Button 
-                    type="primary" 
-                    block
-                    size="small"
-                    style={{ 
-                      borderRadius: '6px',
-                      background: 'linear-gradient(135deg, #dc2626 0%, #ef4444 100%)',
-                      border: 'none',
-                      fontSize: isSmallMobile ? '12px' : '13px'
-                    }}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleAgentClick(agent);
-                    }}
-                  >
-                    View Profile
-                  </Button>
+                  {/* Action Buttons */}
+                  <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+                    <Button 
+                      type="primary" 
+                      size="small"
+                      style={{ 
+                        flex: 1,
+                        borderRadius: '6px',
+                        background: 'linear-gradient(135deg, #dc2626 0%, #ef4444 100%)',
+                        border: 'none',
+                        fontSize: isSmallMobile ? '12px' : '13px'
+                      }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleAgentClick(agent);
+                      }}
+                    >
+                      View Profile
+                    </Button>
+                    <Button 
+                      type="default" 
+                      size="small"
+                      icon={<MessageOutlined />}
+                      style={{ 
+                        flex: 1,
+                        borderRadius: '6px',
+                        background: '#ffffff',
+                        color: '#000000',
+                        border: '1px solid #dc2626',
+                        fontSize: isSmallMobile ? '12px' : '13px',
+                        boxShadow: '0 0 10px rgba(220, 38, 38, 0.5), 0 0 20px rgba(220, 38, 38, 0.3)'
+                      }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigate(`/ChatSpot?agentId=${agent.id}&agentName=${encodeURIComponent(agent.name)}`);
+                      }}
+                    >
+                      Message Agent
+                    </Button>
+                  </div>
                 </Card>
               </Col>
             ))}

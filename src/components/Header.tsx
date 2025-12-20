@@ -32,7 +32,8 @@ import {
   ClipboardList,
   UsersRound,
   Megaphone,
-  PenTool
+  PenTool,
+  Share2
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import PasswordReset from './PasswordReset';
@@ -477,6 +478,39 @@ const Header: React.FC = () => {
     // Add LinkedIn OAuth integration here
   };
 
+  const handleShare = async () => {
+    const url = window.location.origin;
+    const title = translate('app.name', 'SeaHome Net');
+    const text = translate('header.share.text', 'Check out SeaHome Net - Your Dream Home in Japan');
+
+    try {
+      // Check if Web Share API is available (mobile devices)
+      if (navigator.share) {
+        await navigator.share({
+          title: title,
+          text: text,
+          url: url
+        });
+        message.success(translate('header.share.success', 'Website shared successfully!'));
+      } else {
+        // Fallback: Copy URL to clipboard
+        await navigator.clipboard.writeText(url);
+        message.success(translate('header.share.copied', 'Website URL copied to clipboard!'));
+      }
+    } catch (error: any) {
+      // User cancelled the share or error occurred
+      if (error.name !== 'AbortError') {
+        // Fallback: Copy URL to clipboard if share fails
+        try {
+          await navigator.clipboard.writeText(url);
+          message.success(translate('header.share.copied', 'Website URL copied to clipboard!'));
+        } catch (clipboardError) {
+          message.error(translate('header.share.error', 'Failed to share website'));
+        }
+      }
+    }
+  };
+
   return (
     <>
       
@@ -862,6 +896,12 @@ const Header: React.FC = () => {
                         key: 'settings',
                         icon: <Settings size={16} strokeWidth={2} />,
                         label: <Link to="/settings">{t('header.userMenu.settings')}</Link>
+                      },
+                      {
+                        key: 'share',
+                        icon: <Share2 size={16} strokeWidth={2} />,
+                        label: translate('header.userMenu.share', 'Share Website'),
+                        onClick: handleShare
                       },
                       {
                         type: 'divider'
