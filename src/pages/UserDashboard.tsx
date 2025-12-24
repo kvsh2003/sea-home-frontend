@@ -6,9 +6,41 @@ import { useAuth } from '../contexts/AuthContext';
 import CommunicationDashboard from '../components/CommunicationDashboard';
 import { getUserId, isUserAuthenticated } from '../utils/userUtils';
 import favoritesService, { FavoriteProperty, MinimalProperty } from '../services/favoritesService';
+import { 
+  Home, 
+  BookOpen, 
+  Settings, 
+  HelpCircle, 
+  LogOut, 
+  ChevronDown,
+  Search as SearchIconLucide,
+  Bell,
+  Play,
+  Plus,
+  FileText,
+  Award,
+  TrendingUp,
+  TrendingDown,
+  GraduationCap,
+  Building2,
+  Calendar as CalendarIcon,
+  Star,
+  FileCheck,
+  Heart,
+  AlertTriangle,
+  Droplet,
+  Gauge,
+  ArrowUp,
+  ArrowDown,
+  MapPin,
+  DollarSign,
+  BarChart3,
+  Activity
+} from 'lucide-react';
 
 import appointmentService, { Appointment } from '../services/appointmentService';
 import visitRequestService, { VisitRequest } from '../services/visitRequestService';
+import notificationService from '../services/notificationService';
 import {
   Layout,
   Menu,
@@ -102,6 +134,9 @@ import {
   MehOutlined,
   LikeOutlined,
   DislikeOutlined,
+  WarningOutlined,
+  BarChartOutlined,
+  DashboardOutlined,
   CommentOutlined,
   PictureOutlined,
   VideoCameraOutlined,
@@ -112,7 +147,6 @@ import {
   FolderOutlined,
   CloudOutlined,
   DatabaseOutlined,
-  BarChartOutlined,
   PieChartOutlined,
   LineChartOutlined,
   AreaChartOutlined,
@@ -128,7 +162,6 @@ import {
   ExclamationCircleOutlined,
   CheckCircleOutlined,
   CloseCircleOutlined,
-  WarningOutlined,
   StopOutlined,
   PlayCircleOutlined,
   PauseCircleOutlined,
@@ -185,7 +218,6 @@ import {
   BulbOutlined as BulbIcon,
   ContainerOutlined,
   ControlOutlined,
-  DashboardOutlined,
   DatabaseOutlined as DatabaseIcon,
   DeleteOutlined as DeleteIcon,
   DiffOutlined,
@@ -376,7 +408,7 @@ const { Header, Sider, Content } = Layout;
 const { Title, Text, Paragraph } = Typography;
 const { TabPane } = Tabs;
 const { Option } = Select;
-const { Search } = Input;
+const { Search: InputSearch } = Input;
 
 // Interfaces
 interface Property {
@@ -550,8 +582,13 @@ interface Activity {
 
 const UserDashboard: React.FC = () => {
   const { t } = useTranslation();
-  const { user, updateUser } = useAuth();
+  const { user, updateUser, logout } = useAuth();
   const navigate = useNavigate();
+  
+  const handleLogout = () => {
+    logout();
+    navigate('/');
+  };
   
   // State management
   const [selectedMenu, setSelectedMenu] = useState('overview');
@@ -586,6 +623,50 @@ const UserDashboard: React.FC = () => {
   // Recent activity state
   const [recentActivities, setRecentActivities] = useState<Activity[]>([]);
   const [activityLoading, setActivityLoading] = useState(false);
+
+  // Notification states
+  interface Notification {
+    _id: string;
+    userId: string;
+    title: string;
+    message: string;
+    type: 'email' | 'system' | 'property_request' | 'communication';
+    category: string;
+    priority: 'low' | 'medium' | 'high';
+    status: 'unread' | 'read' | 'archived';
+    relatedRequestId?: string;
+    relatedCommunicationId?: string;
+    metadata?: any;
+    readAt?: string;
+    createdAt: string;
+    updatedAt: string;
+  }
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [notificationsVisible, setNotificationsVisible] = useState(false);
+  const [loadingNotifications, setLoadingNotifications] = useState(false);
+
+  // Seamail states
+  interface SeamailEmail {
+    id: string;
+    from: string;
+    to: string;
+    subject: string;
+    body: string;
+    timestamp: Date;
+    isRead: boolean;
+    isStarred: boolean;
+    isSnoozed: boolean;
+    folder: 'inbox' | 'sent' | 'drafts' | 'spam' | 'trash';
+  }
+  const [seamailAddress, setSeamailAddress] = useState<string>('');
+  const [seamailEmails, setSeamailEmails] = useState<SeamailEmail[]>([]);
+  const [currentEmailFolder, setCurrentEmailFolder] = useState<'compose' | 'inbox' | 'starred' | 'snoozed' | 'sent' | 'drafts' | 'all' | 'spam' | 'trash'>('inbox');
+  const [composeModalVisible, setComposeModalVisible] = useState(false);
+  const [composeForm] = Form.useForm();
+  const [selectedEmail, setSelectedEmail] = useState<SeamailEmail | null>(null);
+  const [companyEmails, setCompanyEmails] = useState<string[]>(['support@seamail.com', 'info@seamail.com', 'admin@seamail.com']);
+  const [createSeamailModalVisible, setCreateSeamailModalVisible] = useState(false);
+  const [createSeamailForm] = Form.useForm();
   
   // Function to generate recent activities from all data sources
   const generateRecentActivities = () => {
@@ -715,6 +796,185 @@ const UserDashboard: React.FC = () => {
       .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
       .slice(0, 20);
   };
+
+  // Helper function to get first name only
+  const getFirstName = (fullName: string | undefined) => {
+    if (!fullName) return '';
+    return fullName.split(' ')[0];
+  };
+
+  // Helper function to format user role for display
+  const formatUserRole = (role: string | undefined) => {
+    if (!role) return 'User';
+    const roleMap: Record<string, string> = {
+      'admin': 'Admin',
+      'company': 'Company',
+      'agent': 'Agent',
+      'furniture_vendor': 'Furniture Vendor',
+      'user': 'User'
+    };
+    return roleMap[role] || role.charAt(0).toUpperCase() + role.slice(1).replace(/_/g, ' ');
+  };
+
+  // Load notifications function
+  const loadNotifications = async () => {
+    if (!user) return;
+    
+    try {
+      setLoadingNotifications(true);
+      const response = await notificationService.getNotifications(undefined, undefined, 1, 1000);
+      
+      if (response.success && response.data) {
+        const sortedNotifications = response.data.sort((a: Notification, b: Notification) => 
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        );
+        setNotifications(sortedNotifications);
+      }
+    } catch (error) {
+      console.error('Error loading notifications:', error);
+    } finally {
+      setLoadingNotifications(false);
+    }
+  };
+
+  // Handle notification click
+  const handleNotificationClick = (notification: Notification) => {
+    if (notification.status === 'unread') {
+      notificationService.markAsRead(notification._id).catch(console.error);
+      setNotifications(prev =>
+        prev.map(n => n._id === notification._id ? { ...n, status: 'read' } : n)
+      );
+    }
+
+    if (notification.type === 'communication') {
+      window.location.href = '/ChatSpot';
+    } else if (notification.type === 'property_request') {
+      window.location.href = '/user-dashboard';
+    }
+  };
+
+  // Mark all notifications as read
+  const markAllAsRead = async () => {
+    try {
+      await notificationService.markAllAsRead();
+      setNotifications(prev =>
+        prev.map(n => ({ ...n, status: 'read' }))
+      );
+      message.success('All notifications marked as read');
+    } catch (error) {
+      console.error('Error marking all notifications as read:', error);
+      message.error('Error marking notifications as read');
+    }
+  };
+
+  // Seamail functions
+  const loadSeamailAddress = () => {
+    const stored = localStorage.getItem(`seamail_${getUserId(user)}`);
+    if (stored) {
+      setSeamailAddress(stored);
+    }
+  };
+
+  const createSeamailAddress = (username: string) => {
+    const email = `${username}@seamail.com`;
+    localStorage.setItem(`seamail_${getUserId(user)}`, email);
+    setSeamailAddress(email);
+    message.success(`Seamail address created: ${email}`);
+  };
+
+  const loadSeamailEmails = () => {
+    const stored = localStorage.getItem(`seamail_emails_${getUserId(user)}`);
+    if (stored) {
+      try {
+        const emails = JSON.parse(stored);
+        setSeamailEmails(emails.map((e: any) => ({
+          ...e,
+          timestamp: new Date(e.timestamp)
+        })));
+      } catch (error) {
+        console.error('Error loading emails:', error);
+        setSeamailEmails([]);
+      }
+    }
+  };
+
+  const saveSeamailEmails = (emails: SeamailEmail[]) => {
+    localStorage.setItem(`seamail_emails_${getUserId(user)}`, JSON.stringify(emails));
+    setSeamailEmails(emails);
+  };
+
+  const sendEmail = (values: any) => {
+    if (!seamailAddress) {
+      message.error('Please create a Seamail address first');
+      return;
+    }
+
+    const newEmail: SeamailEmail = {
+      id: Date.now().toString(),
+      from: seamailAddress,
+      to: values.to,
+      subject: values.subject,
+      body: values.body,
+      timestamp: new Date(),
+      isRead: false,
+      isStarred: false,
+      isSnoozed: false,
+      folder: 'sent'
+    };
+
+    // Add to sent folder
+    const updatedEmails = [...seamailEmails, newEmail];
+    saveSeamailEmails(updatedEmails);
+    
+    // Also add to recipient's inbox (if it's a seamail address)
+    if (values.to.endsWith('@seamail.com')) {
+      const recipientEmail: SeamailEmail = {
+        ...newEmail,
+        folder: 'inbox',
+        id: (Date.now() + 1).toString()
+      };
+      // In a real app, this would be sent to the server
+    }
+
+    composeForm.resetFields();
+    setCurrentEmailFolder('sent');
+    message.success('Email sent successfully');
+  };
+
+  const getFilteredEmails = () => {
+    let filtered = seamailEmails;
+    
+    switch (currentEmailFolder) {
+      case 'inbox':
+        filtered = seamailEmails.filter(e => e.folder === 'inbox');
+        break;
+      case 'starred':
+        filtered = seamailEmails.filter(e => e.isStarred);
+        break;
+      case 'snoozed':
+        filtered = seamailEmails.filter(e => e.isSnoozed);
+        break;
+      case 'sent':
+        filtered = seamailEmails.filter(e => e.folder === 'sent');
+        break;
+      case 'drafts':
+        filtered = seamailEmails.filter(e => e.folder === 'drafts');
+        break;
+      case 'spam':
+        filtered = seamailEmails.filter(e => e.folder === 'spam');
+        break;
+      case 'trash':
+        filtered = seamailEmails.filter(e => e.folder === 'trash');
+        break;
+      case 'all':
+        filtered = seamailEmails;
+        break;
+      default:
+        filtered = seamailEmails.filter(e => e.folder === 'inbox');
+    }
+    
+    return filtered.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
+  };
   
   // Update recent activities when data changes
   useEffect(() => {
@@ -736,6 +996,58 @@ const UserDashboard: React.FC = () => {
     setRecentActivities(activities);
   }, [bookings, payments, messages, maintenanceRequests, propertyRequests, appointments, earnings, withdrawals]);
   
+  // Load notifications when user is available
+  useEffect(() => {
+    if (user) {
+      loadNotifications();
+    }
+  }, [user]);
+
+  // Refresh favorites when favourites menu is selected
+  useEffect(() => {
+    if (selectedMenu === 'favourites') {
+      loadFavorites();
+    }
+  }, [selectedMenu]);
+
+  // Load seamail data when seamail menu is selected
+  useEffect(() => {
+    if (selectedMenu === 'seamail') {
+      loadSeamailAddress();
+      loadSeamailEmails();
+    }
+  }, [selectedMenu, user]);
+
+  // Load property requests when property request menu is selected
+  useEffect(() => {
+    if (selectedMenu === 'property-request') {
+      loadPropertyRequests();
+    }
+  }, [selectedMenu, user]);
+
+  // Load bookings/appointments when booking menu is selected
+  useEffect(() => {
+    if (selectedMenu === 'booking') {
+      const loadBookings = async () => {
+        try {
+          setLoadingAppointments(true);
+          const response = await visitRequestService.getMyVisitRequests();
+          if (response.success && response.data) {
+            setAppointments(response.data);
+          } else {
+            setAppointments([]);
+          }
+        } catch (error) {
+          console.error('Error loading bookings:', error);
+          setAppointments([]);
+        } finally {
+          setLoadingAppointments(false);
+        }
+      };
+      loadBookings();
+    }
+  }, [selectedMenu, user]);
+
   // Real-time socket states
   const [socket, setSocket] = useState<Socket | null>(null);
   const [socketConnected, setSocketConnected] = useState(false);
@@ -1812,4917 +2124,1929 @@ const UserDashboard: React.FC = () => {
   ];
 
   return (
-    <Layout style={{ minHeight: '100vh', background: '#f5f5f5' }} className="user-dashboard">
-      {/* Desktop Sidebar */}
-      {!isMobile && (
-        <Sider
-          width={220}
-          style={{
-            background: '#fff',
-            boxShadow: '2px 0 8px rgba(0,0,0,0.1)',
-            position: 'fixed',
-            height: '100vh',
-            left: 0,
-            top: 0,
-            zIndex: 998,
-            overflowY: 'auto',
-            borderTop: 'none',
-            paddingTop: 0,
-            marginTop: 0
-          }}
-        >
+    <div>
+      <Drawer
+        title={null}
+        placement="left"
+        onClose={() => setSidebarVisible(false)}
+        open={sidebarVisible}
+        closable={true}
+        maskClosable={true}
+        style={{ zIndex: 1000 }}
+        width={280}
+        bodyStyle={{ padding: 0, background: '#ffffff' }}
+      >
+        <div style={{ 
+          height: '100%', 
+          display: 'flex', 
+          flexDirection: 'column',
+          background: '#ffffff',
+          overflowY: 'auto',
+          scrollbarWidth: 'none',
+          msOverflowStyle: 'none'
+        } as React.CSSProperties}
+        className="hide-scrollbar">
+          {/* User Info Section */}
+          <div style={{ 
+            padding: '24px 20px', 
+            borderBottom: '1px solid #e8e8e8',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'flex-start',
+            gap: '8px'
+          }}>
+            <Typography.Text strong style={{ color: '#1a1a1a', fontSize: '14px', fontWeight: '600' }}>
+              User ID
+            </Typography.Text>
+            <Typography.Text style={{ color: '#666', fontSize: '13px', wordBreak: 'break-all' }}>
+              {getUserId(user) || 'N/A'}
+            </Typography.Text>
+            <Typography.Text strong style={{ color: '#1a1a1a', fontSize: '14px', fontWeight: '600', marginTop: '8px' }}>
+              Email
+            </Typography.Text>
+            <Typography.Text style={{ color: '#666', fontSize: '13px', wordBreak: 'break-all' }}>
+              {user?.email || 'N/A'}
+            </Typography.Text>
+          </div>
+
+          {/* Main Menu */}
           <Menu
             mode="inline"
             selectedKeys={[selectedMenu]}
-            items={menuItems}
-            onClick={({ key }) => setSelectedMenu(key)}
+            items={[
+              {
+                key: 'overview',
+                icon: <DashboardOutlined />,
+                label: 'Dashboard'
+              },
+              {
+                key: 'favourites',
+                icon: <HeartOutlined />,
+                label: 'Favourites'
+              },
+              {
+                key: 'seamail',
+                icon: <MailOutlined />,
+                label: 'Seamail'
+              },
+              {
+                key: 'property-request',
+                icon: <FileTextOutlined />,
+                label: 'Property Request'
+              },
+              {
+                key: 'booking',
+                icon: <CalendarOutlined />,
+                label: 'Booking'
+              },
+              {
+                key: 'my-properties',
+                icon: <HomeOutlined />,
+                label: 'My Properties'
+              },
+              {
+                key: 'documents',
+                icon: <FileTextOutlined />,
+                label: 'Documents'
+              },
+              {
+                key: 'payments',
+                icon: <CreditCardOutlined />,
+                label: 'Payments'
+              },
+              {
+                key: 'earnings',
+                icon: <DollarOutlined />,
+                label: 'Earnings'
+              },
+              {
+                key: 'message',
+                icon: <MessageOutlined />,
+                label: 'Message',
+                onClick: () => {
+                  navigate('/ChatSpot');
+                  setSidebarVisible(false);
+                }
+              }
+            ]}
+            onClick={({ key }) => {
+              if (key === 'message') {
+                navigate('/ChatSpot');
+                setSidebarVisible(false);
+              } else {
+                setSelectedMenu(key);
+                setSidebarVisible(false);
+              }
+            }}
             style={{ 
               borderRight: 0, 
               padding: '8px 0',
-              paddingTop: 0,
-              marginTop: 0,
-              background: '#fff',
-              fontSize: '14px'
+              background: 'transparent',
+              fontSize: '14px',
+              flex: 1
             }}
             theme="light"
             className="user-dashboard-menu"
           />
-        </Sider>
-      )}
 
-      {/* Mobile Drawer - Hamburger Menu */}
-      <Drawer
-        title={
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <MenuFoldOutlined style={{ fontSize: '20px' }} />
-            <span style={{ fontSize: '18px', fontWeight: '600' }}>{t('userDashboard.menu.title')}</span>
-          </div>
-        }
-        placement="left"
-        onClose={() => setSidebarVisible(false)}
-        open={sidebarVisible}
-        bodyStyle={{ padding: 0 }}
-        width={280}
-        zIndex={1000}
-        closable={true}
-        maskClosable={true}
-      >
-        <Menu
-          mode="inline"
-          selectedKeys={[selectedMenu]}
-          items={menuItems}
-          onClick={({ key }) => {
-            setSelectedMenu(key);
-            setSidebarVisible(false);
-          }}
-          style={{ 
-            borderRight: 0, 
-            padding: '8px 0',
-            paddingTop: 0,
-            marginTop: 0,
-            background: '#fff',
-            fontSize: '14px'
-          }}
-          theme="light"
-          className="user-dashboard-menu"
-        />
-      </Drawer>
-
-      <Layout style={{ 
-        marginLeft: isMobile ? 0 : 220, 
-        padding: 0, 
-        minHeight: `calc(100vh - ${isMobile ? '66px' : '76px'})`
-      }}>
-        <Header
-          style={{
-            background: '#fff',
-            padding: isMobile ? '0 16px' : '0 24px',
+          {/* Settings and Legal Links */}
+          <div style={{ 
+            padding: '16px 20px',
+            borderTop: '1px solid #e8e8e8',
+            marginTop: 'auto',
             display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-            height: isMobile ? '64px' : '88px',
-            position: 'sticky',
-            top: 0,
-            zIndex: 999
-          }}
-        >
-          {/* Left Side: Mobile Menu Toggle, Back Button, and Home Button */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? '8px' : '12px' }}>
-            {/* Mobile Menu Toggle - Hamburger Button */}
-            {isMobile && (
-              <Button
-                type="default"
-                icon={<MenuUnfoldOutlined />}
-                onClick={() => setSidebarVisible(true)}
-                aria-label="Open menu"
-                style={{
-                  fontSize: '20px',
-                  width: 40,
-                  height: 40,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  borderRadius: '8px',
-                  border: '1px solid #d9d9d9',
-                  boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-                  backgroundColor: '#fff',
-                  flexShrink: 0,
-                  padding: 0,
-                  minWidth: 40
-                }}
-              />
-            )}
-
-            {/* Back Button */}
+            flexDirection: 'column',
+            gap: '8px'
+          }}>
             <Button
-              type="default"
-              icon={<LeftOutlined />}
-              onClick={() => navigate(-1)}
-              aria-label="Go back"
-              className="dashboard-nav-button"
-              style={{
-                fontSize: isMobile ? '18px' : '16px',
-                height: isMobile ? 40 : 42,
-                width: isMobile ? 40 : 'auto',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderRadius: isMobile ? '8px' : '10px',
-                border: isMobile ? '1px solid #d9d9d9' : 'none',
-                boxShadow: isMobile ? '0 2px 4px rgba(0,0,0,0.1)' : '0 2px 8px rgba(102, 126, 234, 0.15)',
-                background: isMobile ? '#fff' : 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                color: isMobile ? '#000' : '#fff',
-                padding: isMobile ? '0' : '0 20px',
-                fontWeight: isMobile ? '400' : '500',
-                transition: 'all 0.3s ease',
-                flexShrink: 0,
-                minWidth: isMobile ? 40 : 'auto'
-              }}
-              onMouseEnter={(e) => {
-                if (!isMobile) {
-                  e.currentTarget.style.transform = 'translateY(-2px)';
-                  e.currentTarget.style.boxShadow = '0 4px 12px rgba(102, 126, 234, 0.25)';
-                }
-              }}
-              onMouseLeave={(e) => {
-                if (!isMobile) {
-                  e.currentTarget.style.transform = 'translateY(0)';
-                  e.currentTarget.style.boxShadow = '0 2px 8px rgba(102, 126, 234, 0.15)';
-                }
+              type="text"
+              icon={<SettingOutlined />}
+              onClick={() => setSelectedMenu('settings')}
+              style={{ 
+                width: '100%',
+                textAlign: 'left',
+                justifyContent: 'flex-start',
+                height: '40px',
+                padding: '0 12px'
               }}
             >
-              {!isMobile && <span style={{ marginLeft: '8px', fontSize: '14px' }}>Back</span>}
+              Settings
             </Button>
-
-            {/* Home Button */}
             <Button
-              type="default"
-              icon={<HomeOutlined />}
-              onClick={() => navigate('/')}
-              aria-label="Go to home page"
-              className="dashboard-nav-button"
-              style={{
-                fontSize: isMobile ? '18px' : '16px',
-                height: isMobile ? 40 : 42,
-                width: isMobile ? 40 : 'auto',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderRadius: isMobile ? '8px' : '10px',
-                border: isMobile ? '1px solid #d9d9d9' : 'none',
-                boxShadow: isMobile ? '0 2px 4px rgba(0,0,0,0.1)' : '0 2px 8px rgba(102, 126, 234, 0.15)',
-                background: isMobile ? '#fff' : 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                color: isMobile ? '#000' : '#fff',
-                padding: isMobile ? '0' : '0 20px',
-                fontWeight: isMobile ? '400' : '500',
-                transition: 'all 0.3s ease',
-                flexShrink: 0,
-                minWidth: isMobile ? 40 : 'auto'
-              }}
-              onMouseEnter={(e) => {
-                if (!isMobile) {
-                  e.currentTarget.style.transform = 'translateY(-2px)';
-                  e.currentTarget.style.boxShadow = '0 4px 12px rgba(102, 126, 234, 0.25)';
-                }
-              }}
-              onMouseLeave={(e) => {
-                if (!isMobile) {
-                  e.currentTarget.style.transform = 'translateY(0)';
-                  e.currentTarget.style.boxShadow = '0 2px 8px rgba(102, 126, 234, 0.15)';
-                }
+              type="text"
+              onClick={() => window.open('/privacy-policy', '_blank')}
+              style={{ 
+                width: '100%',
+                textAlign: 'left',
+                justifyContent: 'flex-start',
+                height: '40px',
+                padding: '0 12px',
+                fontSize: '13px'
               }}
             >
-              {!isMobile && <span style={{ marginLeft: '8px', fontSize: '14px' }}>Home</span>}
+              Privacy Policy
+            </Button>
+            <Button
+              type="text"
+              onClick={() => window.open('/terms-and-conditions', '_blank')}
+              style={{ 
+                width: '100%',
+                textAlign: 'left',
+                justifyContent: 'flex-start',
+                height: '40px',
+                padding: '0 12px',
+                fontSize: '13px'
+              }}
+            >
+              Terms and Conditions
             </Button>
           </div>
 
-          {/* Right Side: User Info and Avatar */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? '8px' : '16px', flex: 1, justifyContent: 'flex-end' }}>
-            {!isMobile && (
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-                {user?.seahomeEmail && (
-                  <div style={{ marginBottom: '4px' }}>
-                    <Typography.Text type="secondary" style={{ fontSize: '13px', lineHeight: '1.2', margin: 0 }}>
-                      <MailOutlined style={{ marginRight: '6px' }} />
-                      {user.seahomeEmail}
-                    </Typography.Text>
-                    {user?.seahomeId && (
-                      <Typography.Text type="secondary" style={{ fontSize: '13px', lineHeight: '1.2', margin: '0 0 0 16px' }}>
-                        <IdcardOutlined style={{ marginRight: '6px' }} />
-                        ID: {user.seahomeId}
-                      </Typography.Text>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-            <Avatar
-              size={isMobile ? 'default' : 'large'}
-              src={user?.avatar}
-              style={{ backgroundColor: '#1890ff' }}
+          {/* Logout Button */}
+          <div style={{ 
+            padding: '16px 20px',
+            borderTop: '1px solid #e8e8e8'
+          }}>
+            <Button
+              type="text"
+              icon={<LogOut size={18} color="#ff4d4f" />}
+              onClick={handleLogout}
+              style={{ 
+                width: '100%',
+                textAlign: 'left',
+                color: '#ff4d4f',
+                height: '40px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '12px'
+              }}
             >
-              {user?.name?.charAt(0)?.toUpperCase() || 'U'}
-            </Avatar>
+              Logout
+            </Button>
           </div>
-        </Header>
-
-        <Content style={{ 
-          padding: isMobile ? '8px 16px 16px 16px' : '8px 24px 24px 24px', 
-          background: '#f5f5f5', 
-          minHeight: isMobile ? 'calc(100vh - 80px)' : 'calc(100vh - 88px)' 
-        }}>
-          {/* User ID Display */}
-          <Card 
-            style={{ 
-              marginBottom: '16px',
-              background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-              border: 'none',
-              borderRadius: '12px',
-              boxShadow: '0 4px 12px rgba(102, 126, 234, 0.15)'
-            }}
-            styles={{ body: { padding: '16px 20px' } }}
+        </div>
+      </Drawer>
+      
+      <Layout style={{ minHeight: '100vh' }}>
+        {/* Left Sidebar - Desktop */}
+        {!isMobile && (
+          <Sider
+            width={280}
+            style={{
+              background: '#ffffff',
+              boxShadow: '2px 0 8px rgba(0,0,0,0.1)',
+              position: 'fixed',
+              left: 0,
+              top: 0,
+              bottom: 0,
+              overflowY: 'auto',
+              overflowX: 'hidden',
+              scrollbarWidth: 'none',
+              msOverflowStyle: 'none'
+            } as React.CSSProperties}
+            className="hide-scrollbar"
+            theme="light"
           >
-            <Row align="middle" justify="space-between">
-              <Col>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <div style={{
-                    width: '40px',
-                    height: '40px',
-                    borderRadius: '50%',
-                    background: 'rgba(255, 255, 255, 0.2)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '18px'
-                  }}>
-                    <IdcardOutlined style={{ color: 'white' }} />
-                  </div>
-                  <div>
-                    <Text style={{ 
-                      color: 'white', 
-                      fontSize: '14px', 
-                      fontWeight: '500',
-                      display: 'block',
-                      marginBottom: '4px'
-                    }}                    >
-                      {t('userDashboard.yourUserId')}
-                    </Text>
-                    <Text style={{ 
-                      color: 'white', 
-                      fontSize: '16px', 
-                      fontWeight: 'bold',
-                      fontFamily: 'monospace',
-                      letterSpacing: '0.5px'
-                    }}>
-                      {getUserId(user) || t('userDashboard.notAvailable')}
-                    </Text>
-                  </div>
-                </div>
-              </Col>
-              <Col>
-                <Tag 
-                  color="rgba(255, 255, 255, 0.2)" 
-                  style={{ 
-                    color: 'white', 
-                    border: '1px solid rgba(255, 255, 255, 0.3)',
-                    borderRadius: '20px',
-                    padding: '4px 12px',
-                    fontSize: '12px',
-                    fontWeight: '500'
-                  }}
-                >
-                  <KeyOutlined style={{ marginRight: '4px' }} />
-                  {t('userDashboard.uniqueIdentifier')}
-                </Tag>
-              </Col>
-            </Row>
-          </Card>
-          {selectedMenu === 'overview' && (
-            <div>
-              {/* Welcome Section */}
+            <div style={{ 
+              height: '100%', 
+              display: 'flex', 
+              flexDirection: 'column',
+              background: '#ffffff'
+            }}>
+              {/* User Info Section */}
               <div style={{ 
-                marginBottom: isMobile ? 16 : 24,
-                padding: isMobile ? '16px' : '24px',
-                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                borderRadius: 12,
-                color: 'white',
-                boxShadow: '0 4px 12px rgba(102, 126, 234, 0.3)'
+                padding: '24px 20px', 
+                borderBottom: '1px solid #e8e8e8',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'flex-start',
+                gap: '8px'
               }}>
-                <Title level={3} style={{ color: 'white', margin: '0 0 8px 0' }}>
-                  {t('userDashboard.welcome', { name: user?.name || 'User' })}
-                </Title>
-                <Paragraph style={{ color: 'rgba(255,255,255,0.9)', margin: 0, fontSize: '16px' }}>
-                  {t('userDashboard.welcomeMessage')}
-                </Paragraph>
+                <Typography.Text strong style={{ color: '#1a1a1a', fontSize: '14px', fontWeight: '600' }}>
+                  User ID
+                </Typography.Text>
+                <Typography.Text style={{ color: '#666', fontSize: '13px', wordBreak: 'break-all' }}>
+                  {getUserId(user) || 'N/A'}
+                </Typography.Text>
+                <Typography.Text strong style={{ color: '#1a1a1a', fontSize: '14px', fontWeight: '600', marginTop: '8px' }}>
+                  Email
+                </Typography.Text>
+                <Typography.Text style={{ color: '#666', fontSize: '13px', wordBreak: 'break-all' }}>
+                  {user?.email || 'N/A'}
+                </Typography.Text>
               </div>
 
-              {/* Overview Statistics */}
-              <Row gutter={isMobile ? [12, 12] : [16, 16]} style={{ marginBottom: isMobile ? 16 : 24 }}>
-                <Col xs={24} sm={12} md={6}>
-                  <Card 
-                    style={{ 
-                      borderRadius: 12, 
-                      boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-                      border: 'none',
-                      background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                      color: 'white'
-                    }}
-                  >
-                    <Statistic
-                      title={<span style={{ color: 'white', fontSize: '14px' }}>{t('userDashboard.overview.myProperties')}</span>}
-                      value={properties.length}
-                      valueStyle={{ color: 'white', fontSize: '28px' }}
-                      prefix={<HomeOutlined style={{ color: 'white' }} />}
-                    />
-                  </Card>
-                </Col>
-                <Col xs={24} sm={12} md={6}>
-                  <Card 
-                    style={{ 
-                      borderRadius: 12, 
-                      boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-                      border: 'none',
-                      background: 'linear-gradient(135deg, #52c41a 0%, #73d13d 100%)',
-                      color: 'white'
-                    }}
-                  >
-                    <Statistic
-                      title={<span style={{ color: 'white', fontSize: '14px' }}>{t('userDashboard.overview.activeBookings')}</span>}
-                      value={bookings.filter(b => b.status === 'upcoming' || b.status === 'active').length}
-                      valueStyle={{ color: 'white', fontSize: '28px' }}
-                      prefix={<CalendarOutlined style={{ color: 'white' }} />}
-                    />
-                  </Card>
-                </Col>
-                <Col xs={24} sm={12} md={6}>
-                  <Card 
-                    style={{ 
-                      borderRadius: 12, 
-                      boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-                      border: 'none',
-                      background: 'linear-gradient(135deg, #faad14 0%, #ffc53d 100%)',
-                      color: 'white'
-                    }}
-                  >
-                    <Statistic
-                      title={<span style={{ color: 'white', fontSize: '14px' }}>{t('userDashboard.overview.pendingPayments')}</span>}
-                      value={payments.filter(p => p.status === 'pending').length}
-                      valueStyle={{ color: 'white', fontSize: '28px' }}
-                      prefix={<DollarOutlined style={{ color: 'white' }} />}
-                    />
-                  </Card>
-                </Col>
-                <Col xs={24} sm={12} md={6}>
-                  <Card 
-                    style={{ 
-                      borderRadius: 12, 
-                      boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-                      border: 'none',
-                      background: 'linear-gradient(135deg, #ff4d4f 0%, #ff7875 100%)',
-                      color: 'white'
-                    }}
-                  >
-                    <Statistic
-                      title={<span style={{ color: 'white', fontSize: '14px' }}>{t('userDashboard.overview.openRequests')}</span>}
-                      value={maintenanceRequests.filter(r => r.status === 'open' || r.status === 'in_progress').length}
-                      valueStyle={{ color: 'white', fontSize: '28px' }}
-                      prefix={<ToolOutlined style={{ color: 'white' }} />}
-                    />
-                  </Card>
-                </Col>
-              </Row>
-
-              {/* Property Requests Card */}
-              <Row gutter={isMobile ? [12, 12] : [16, 16]} style={{ marginBottom: isMobile ? 16 : 24 }}>
-                <Col xs={24} sm={12} md={6}>
-                  <Card 
-                    style={{ 
-                      borderRadius: 12, 
-                      boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-                      border: 'none',
-                      background: 'linear-gradient(135deg, #722ed1 0%, #9254de 100%)',
-                      color: 'white'
-                    }}
-                  >
-                    <Statistic
-                      title={<span style={{ color: 'white', fontSize: '14px' }}>{t('userDashboard.overview.propertyRequests')}</span>}
-                      value={propertyRequests.filter(r => r.status === 'pending' || r.status === 'in_progress').length}
-                      valueStyle={{ color: 'white', fontSize: '28px' }}
-                      prefix={<FileTextOutlined style={{ color: 'white' }} />}
-                    />
-                  </Card>
-                </Col>
-              </Row>
-
-              {/* Quick Actions */}
-              <Row gutter={isMobile ? [12, 12] : [16, 16]} style={{ marginBottom: isMobile ? 16 : 24 }}>
-                <Col xs={24} lg={16}>
-                  <Card
-                    title={
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <BellOutlined style={{ color: '#1890ff' }} />
-                        <span style={{ fontSize: '16px', fontWeight: 'bold' }}>{t('userDashboard.overview.recentActivity')}</span>
-                        {recentActivities.length > 0 && (
-                          <Badge count={recentActivities.length} style={{ backgroundColor: '#1890ff' }} />
-                        )}
-                      </div>
-                    }
-                    style={{ 
-                      borderRadius: 12, 
-                      boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-                      border: 'none'
-                    }}
-                    extra={
-                      <Space>
-                        <Button 
-                          type="link" 
-                          icon={<ReloadOutlined />}
-                          style={{ color: '#1890ff' }}
-                          onClick={() => {
-                            console.log('🔄 Manual refresh triggered');
-                            const activities = generateRecentActivities();
-                            console.log('📊 Generated activities:', activities.length);
-                            setRecentActivities(activities);
-                          }}
-                        >
-                          {t('userDashboard.overview.refresh')}
-                        </Button>
-                      </Space>
-                    }
-                  >
-                    {recentActivities.length > 0 ? (
-                      <Timeline
-                        items={recentActivities.map((activity, index) => ({
-                          key: activity.id,
-                          dot: (
-                            <div style={{
-                              width: '32px',
-                              height: '32px',
-                              borderRadius: '50%',
-                              background: activity.color,
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              color: 'white',
-                              fontSize: '14px',
-                              fontWeight: 'bold'
-                            }}>
-                              {activity.icon}
-                            </div>
-                          ),
-                          children: (
-                            <div style={{ marginLeft: '8px' }}>
-                              <div style={{ 
-                                display: 'flex', 
-                                justifyContent: 'space-between', 
-                                alignItems: 'flex-start',
-                                marginBottom: '4px'
-                              }}>
-                                <div style={{ fontWeight: 'bold', color: '#333', fontSize: '14px' }}>
-                                  {activity.title}
-                                </div>
-                                <div style={{ 
-                                  fontSize: '12px', 
-                                  color: '#999',
-                                  whiteSpace: 'nowrap',
-                                  marginLeft: '8px'
-                                }}>
-                                  {new Date(activity.timestamp).toLocaleDateString()} {new Date(activity.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
-                                </div>
-                              </div>
-                              <div style={{ 
-                                color: '#666', 
-                                fontSize: '13px',
-                                marginBottom: '4px'
-                              }}>
-                                {activity.description}
-                              </div>
-                              {activity.status && (
-                                <Tag 
-                                  color={
-                                    activity.status === 'completed' ? 'green' :
-                                    activity.status === 'pending' ? 'orange' :
-                                    activity.status === 'cancelled' || activity.status === 'failed' ? 'red' :
-                                    'blue'
-                                  }
-                                  style={{ fontSize: '11px' }}
-                                >
-                                  {activity.status.charAt(0).toUpperCase() + activity.status.slice(1)}
-                                </Tag>
-                              )}
-                            </div>
-                          )
-                        }))}
-                      />
-                    ) : (
-                      <div style={{ textAlign: 'center', padding: '20px', color: '#999' }}>
-                        <BellOutlined style={{ fontSize: 24, marginBottom: 8 }} />
-                        <div>No recent activity</div>
-                      </div>
-                    )}
-                  </Card>
-                </Col>
-                <Col xs={24} lg={8}>
-                  <Space direction="vertical" style={{ width: '100%' }} size="middle">
-                    <Card
-                      title="Quick Actions"
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    >
-                      <Space direction="vertical" style={{ width: '100%' }} size="middle">
-                        <Button
-                          icon={<PlusOutlined />}
-                          type="primary"
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
-                        >
-                          New Booking
-                        </Button>
-                        <Button
-                          icon={<ToolOutlined />}
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
-                        >
-                          Request Maintenance
-                        </Button>
-                        <Button
-                          icon={<DollarOutlined />}
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
-                        >
-                          Make Payment
-                        </Button>
-                        <Button
-                          icon={<MessageOutlined />}
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
-                        >
-                          Contact Support
-                        </Button>
-                        <Button
-                          icon={<GiftOutlined />}
-                          type="primary"
-                          ghost
-                          onClick={handleIntroduceClick}
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500', borderColor: '#d4af37', color: '#d4af37' }}
-                        >
-                          Introduce & Earn
-                        </Button>
-                        <Button
-                          icon={<TeamOutlined />}
-                          type="primary"
-                          ghost
-                          onClick={handleWorkWithUsClick}
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500', borderColor: '#722ed1', color: '#722ed1' }}
-                        >
-                          Work with Us as Company
-                        </Button>
-                        <Button
-                          icon={<FileTextOutlined />}
-                          type="primary"
-                          ghost
-                          onClick={() => window.location.href = '/'}
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500', borderColor: '#1890ff', color: '#1890ff' }}
-                        >
-                          Submit Property Request
-                        </Button>
-                      </Space>
-                    </Card>
-
-                    <Card
-                      title="Upcoming Payments"
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    >
-                      <List
-                        size="small"
-                        dataSource={payments.filter(p => p.status === 'pending').slice(0, 3)}
-                        renderItem={(payment) => (
-                          <List.Item>
-                            <List.Item.Meta
-                              title={<Text strong style={{ fontSize: 12 }}>{payment.propertyName}</Text>}
-                              description={
-                                <div>
-                                  <Text type="secondary" style={{ fontSize: 11 }}>
-                                    ${payment.amount} - Due {dayjs(payment.dueDate).format('MMM DD')}
-                                  </Text>
-                                </div>
-                              }
-                            />
-                            <Button size="small" type="primary" style={{ borderRadius: 6 }}>
-                              Pay
-                            </Button>
-                          </List.Item>
-                        )}
-                      />
-                    </Card>
-                  </Space>
-                </Col>
-              </Row>
-
-              {/* Property Overview */}
-              <Row gutter={[24, 24]}>
-                <Col xs={24}>
-                  <Card
-                    title="My Properties Overview"
-                    style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    extra={
-                      <Button type="link" icon={<EyeOutlined />}>
-                        View All
-                      </Button>
-                    }
-                  >
-                    <Row gutter={[16, 16]}>
-                      {properties.map((property) => (
-                        <Col xs={24} sm={12} md={8} key={property.id}>
-                          <Card
-                            hoverable
-                            style={{ borderRadius: 8 }}
-                            cover={
-                              <div style={{ position: 'relative' }}>
-                                <img
-                                  alt={property.name}
-                                  src={property.image}
-                                  style={{ height: 200, width: '100%', objectFit: 'cover' }}
-                                />
-                                <Tag
-                                  color={property.status === 'owned' ? 'green' : 'blue'}
-                                  style={{
-                                    position: 'absolute',
-                                    top: 8,
-                                    right: 8,
-                                    borderRadius: 4
-                                  }}
-                                >
-                                  {property.status?.charAt(0).toUpperCase() + property.status?.slice(1) || 'Pending'}
-                                </Tag>
-                              </div>
-                            }
-                          >
-                            <Card.Meta
-                              title={property.name}
-                              description={
-                                <div>
-                                  <Text type="secondary">{property.address}</Text>
-                                  <br />
-                                  <Space size="small">
-                                    <Text type="secondary">{property.bedrooms} beds</Text>
-                                    <Text type="secondary">•</Text>
-                                    <Text type="secondary">{property.bathrooms} baths</Text>
-                                    <Text type="secondary">•</Text>
-                                    <Text type="secondary">{property.area} sq m</Text>
-                                  </Space>
-                                  <br />
-                                  <Text strong>${property.monthlyPayment}/month</Text>
-                                </div>
-                              }
-                            />
-                          </Card>
-                        </Col>
-                      ))}
-                    </Row>
-                  </Card>
-                </Col>
-              </Row>
-            </div>
-          )}
-
-          {selectedMenu === 'recent-activity' && (
-            <div>
-              {/* Recent Activity Header */}
-              <div style={{ 
-                marginBottom: isMobile ? 16 : 24,
-                padding: isMobile ? '16px' : '24px',
-                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                borderRadius: 12,
-                color: 'white',
-                boxShadow: '0 4px 12px rgba(102, 126, 234, 0.3)'
-              }}>
-                <Title level={3} style={{ color: 'white', margin: '0 0 8px 0' }}>
-                  Recent Activity 📊
-                </Title>
-                <Paragraph style={{ color: 'rgba(255,255,255,0.9)', margin: 0, fontSize: '16px' }}>
-                  Track all your recent activities and stay updated with your account.
-                </Paragraph>
-              </div>
-
-              {/* Activity Filters */}
-              <Card style={{ marginBottom: 16, borderRadius: 12, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
-                <Row gutter={[16, 16]} align="middle">
-                  <Col xs={24} sm={12} md={8}>
-                    <Select
-                      placeholder={t('userDashboard.properties.filterByType')}
-                      style={{ width: '100%' }}
-                      allowClear
-                      onChange={(value) => {
-                        // Filter activities by type
-                        if (value) {
-                          const filtered = generateRecentActivities().filter(activity => activity.type === value);
-                          setRecentActivities(filtered);
-                        } else {
-                          const activities = generateRecentActivities();
-                          setRecentActivities(activities);
-                        }
-                      }}
-                    >
-                      <Option value="booking">Bookings</Option>
-                      <Option value="payment">Payments</Option>
-                      <Option value="message">Messages</Option>
-                      <Option value="maintenance">Maintenance</Option>
-                      <Option value="property_request">Property Requests</Option>
-                      <Option value="appointment">Appointments</Option>
-                      <Option value="earnings">Earnings</Option>
-                      <Option value="withdrawal">Withdrawals</Option>
-                    </Select>
-                  </Col>
-                  <Col xs={24} sm={12} md={8}>
-                    <Select
-                      placeholder={t('userDashboard.properties.filterByStatus')}
-                      style={{ width: '100%' }}
-                      allowClear
-                      onChange={(value) => {
-                        // Filter activities by status
-                        if (value) {
-                          const filtered = generateRecentActivities().filter(activity => activity.status === value);
-                          setRecentActivities(filtered);
-                        } else {
-                          const activities = generateRecentActivities();
-                          setRecentActivities(activities);
-                        }
-                      }}
-                    >
-                      <Option value="pending">Pending</Option>
-                      <Option value="completed">Completed</Option>
-                      <Option value="cancelled">Cancelled</Option>
-                      <Option value="in_progress">In Progress</Option>
-                    </Select>
-                  </Col>
-                  <Col xs={24} sm={12} md={8}>
-                    <Button
-                      type="primary"
-                      icon={<ReloadOutlined />}
-                      onClick={() => {
-                        const activities = generateRecentActivities();
-                        setRecentActivities(activities);
-                      }}
-                      style={{ width: '100%' }}
-                    >
-                      Refresh All
-                    </Button>
-                  </Col>
-                </Row>
-              </Card>
-
-              {/* Activity Timeline */}
-              <Card
-                title={
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <BellOutlined style={{ color: '#1890ff' }} />
-                    <span style={{ fontSize: '18px', fontWeight: 'bold' }}>All Activities</span>
-                    <Badge count={recentActivities.length} style={{ backgroundColor: '#1890ff' }} />
-                  </div>
-                }
-                style={{ 
-                  borderRadius: 12, 
-                  boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-                  border: 'none'
-                }}
-              >
-                {recentActivities.length > 0 ? (
-                  <Timeline
-                    items={recentActivities.map((activity, index) => ({
-                      key: activity.id,
-                      dot: (
-                        <div style={{
-                          width: '36px',
-                          height: '36px',
-                          borderRadius: '50%',
-                          background: activity.color,
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          color: 'white',
-                          fontSize: '16px',
-                          fontWeight: 'bold',
-                          boxShadow: '0 2px 8px rgba(0,0,0,0.2)'
-                        }}>
-                          {activity.icon}
-                        </div>
-                      ),
-                      children: (
-                        <Card
-                          size="small"
-                          style={{
-                            marginLeft: '12px',
-                            borderRadius: '8px',
-                            border: '1px solid #f0f0f0',
-                            boxShadow: '0 1px 4px rgba(0,0,0,0.1)'
-                          }}
-                        >
-                          <div style={{ 
-                            display: 'flex', 
-                            justifyContent: 'space-between', 
-                            alignItems: 'flex-start',
-                            marginBottom: '8px'
-                          }}>
-                            <div style={{ fontWeight: 'bold', color: '#333', fontSize: '16px' }}>
-                              {activity.title}
-                            </div>
-                            <div style={{ 
-                              fontSize: '12px', 
-                              color: '#999',
-                              whiteSpace: 'nowrap',
-                              marginLeft: '8px'
-                            }}>
-                              {new Date(activity.timestamp).toLocaleDateString()} {new Date(activity.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
-                            </div>
-                          </div>
-                          <div style={{ 
-                            color: '#666', 
-                            fontSize: '14px',
-                            marginBottom: '8px'
-                          }}>
-                            {activity.description}
-                          </div>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            {activity.status && (
-                              <Tag 
-                                color={
-                                  activity.status === 'completed' ? 'green' :
-                                  activity.status === 'pending' ? 'orange' :
-                                  activity.status === 'cancelled' || activity.status === 'failed' ? 'red' :
-                                  'blue'
-                                }
-                                style={{ fontSize: '12px' }}
-                              >
-                                {activity.status.charAt(0).toUpperCase() + activity.status.slice(1)}
-                              </Tag>
-                            )}
-                            {activity.actionUrl && (
-                              <Button
-                                type="link"
-                                size="small"
-                                onClick={() => {
-                                  // Navigate to the relevant section
-                                  const url = new URL(activity.actionUrl!, window.location.origin);
-                                  const menu = url.searchParams.get('menu');
-                                  if (menu) {
-                                    setSelectedMenu(menu);
-                                  }
-                                }}
-                                style={{ padding: 0, height: 'auto' }}
-                              >
-                                View Details →
-                              </Button>
-                            )}
-                          </div>
-                        </Card>
-                      )
-                    }))}
-                  />
-                ) : (
-                  <div style={{ textAlign: 'center', padding: '40px', color: '#999' }}>
-                    <BellOutlined style={{ fontSize: 48, marginBottom: 16, color: '#d9d9d9' }} />
-                    <div style={{ fontSize: '16px', marginBottom: '8px' }}>No recent activity</div>
-                    <div style={{ fontSize: '14px' }}>Your activities will appear here as you use the platform</div>
-                  </div>
-                )}
-              </Card>
-            </div>
-          )}
-
-          {selectedMenu === 'properties' && (
-            <div>
-              {/* Properties Header */}
-              <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
-                <Col xs={24} sm={12} md={8}>
-                  <Search
-                    placeholder="Search properties..."
-                    style={{ borderRadius: 6 }}
-                  />
-                </Col>
-                <Col xs={24} sm={12} md={4}>
-                  <Select
-                    placeholder={t('userDashboard.properties.filterByType')}
-                    style={{ width: '100%', borderRadius: 6 }}
-                  >
-                    <Option value="all">{t('userDashboard.properties.allTypes')}</Option>
-                    <Option value="apartment">{t('userDashboard.favourites.apartment')}</Option>
-                    <Option value="house">{t('userDashboard.favourites.house')}</Option>
-                    <Option value="condo">{t('userDashboard.favourites.condo')}</Option>
-                    <Option value="villa">{t('userDashboard.favourites.villa')}</Option>
-                  </Select>
-                </Col>
-                <Col xs={24} sm={12} md={4}>
-                  <Select
-                    placeholder={t('userDashboard.properties.filterByStatus')}
-                    style={{ width: '100%', borderRadius: 6 }}
-                  >
-                    <Option value="all">{t('userDashboard.properties.allStatus')}</Option>
-                    <Option value="owned">{t('userDashboard.properties.owned')}</Option>
-                    <Option value="rented">{t('userDashboard.properties.rented')}</Option>
-                    <Option value="booked">{t('userDashboard.properties.booked')}</Option>
-                  </Select>
-                </Col>
-                <Col xs={24} sm={12} md={8}>
-                  <Space size="middle">
-                    <Button
-                      icon={<PlusOutlined />}
-                      type="primary"
-                      style={{ borderRadius: 6, fontWeight: '500' }}
-                    >
-                      {t('userDashboard.properties.addProperty')}
-                    </Button>
-                    <Button
-                      icon={<ExportOutlined />}
-                      style={{ borderRadius: 6, fontWeight: '500' }}
-                    >
-                      {t('userDashboard.properties.export')}
-                    </Button>
-                  </Space>
-                </Col>
-              </Row>
-
-              {/* Properties Table */}
-              <Card
-                title={t('userDashboard.properties.title')}
-                style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                extra={
-                  <Space>
-                    <Text type="secondary">{t('userDashboard.properties.total', { count: properties.length })}</Text>
-                    <Text type="secondary">{t('userDashboard.properties.value', { value: properties.reduce((sum, p) => sum + p.monthlyPayment, 0).toLocaleString() })}</Text>
-                  </Space>
-                }
-              >
-                <Table
-                  scroll={{ x: isMobile ? 'max-content' : undefined }}
-                  columns={[
-                    {
-                      title: t('userDashboard.properties.property'),
-                      dataIndex: 'name',
-                      key: 'name',
-                      render: (text: string, record: Property) => (
-                        <div style={{ display: 'flex', alignItems: 'center' }}>
-                          <img
-                            src={record.image}
-                            alt={text}
-                            style={{ width: isMobile ? 40 : 60, height: isMobile ? 30 : 40, objectFit: 'cover', borderRadius: 4, marginRight: isMobile ? 8 : 12 }}
-                          />
-                          <div>
-                            <Text strong style={{ fontSize: isMobile ? '12px' : '14px' }}>{text}</Text>
-                            <br />
-                            <Text type="secondary" style={{ fontSize: isMobile ? '10px' : 12 }}>{record.address}</Text>
-                          </div>
-                        </div>
-                      )
-                    },
-                    {
-                      title: t('userDashboard.properties.type'),
-                      dataIndex: 'type',
-                      key: 'type',
-                      render: (type: string) => (
-                        <Tag color="blue" style={{ borderRadius: 4 }}>
-                          {type.charAt(0).toUpperCase() + type.slice(1)}
-                        </Tag>
-                      )
-                    },
-                    {
-                      title: t('userDashboard.properties.status'),
-                      dataIndex: 'status',
-                      key: 'status',
-                      render: (status: string) => (
-                        <Tag
-                          color={status === 'owned' ? 'green' : status === 'rented' ? 'blue' : 'orange'}
-                          style={{ borderRadius: 4 }}
-                        >
-                          {status.charAt(0).toUpperCase() + status.slice(1)}
-                        </Tag>
-                      )
-                    },
-                    {
-                      title: t('userDashboard.properties.monthlyPayment'),
-                      dataIndex: 'monthlyPayment',
-                      key: 'monthlyPayment',
-                      render: (amount: number) => (
-                        <Text strong>${amount.toLocaleString()}</Text>
-                      )
-                    },
-                    {
-                      title: t('userDashboard.properties.performance'),
-                      key: 'performance',
-                      render: (_, record: Property) => (
-                        <div>
-                          <div style={{ marginBottom: 4 }}>
-                            <Text type="secondary" style={{ fontSize: 12 }}>{t('userDashboard.properties.views', { count: record.views })}</Text>
-                          </div>
-                          <div style={{ marginBottom: 4 }}>
-                            <Text type="secondary" style={{ fontSize: 12 }}>{t('userDashboard.properties.inquiries', { count: record.inquiries })}</Text>
-                          </div>
-                          <div>
-                            <Text type="secondary" style={{ fontSize: 12 }}>{t('userDashboard.properties.rating', { rating: record.rating })}</Text>
-                          </div>
-                        </div>
-                      )
-                    },
-                    {
-                      title: t('userDashboard.properties.actions'),
-                      key: 'actions',
-                      render: (_, record: Property) => (
-                        <Space size="small">
-                          <Button
-                            size="small"
-                            icon={<EyeOutlined />}
-                            style={{ borderRadius: 4 }}
-                          >
-                            {t('userDashboard.properties.view')}
-                          </Button>
-                          <Button
-                            size="small"
-                            icon={<EditOutlined />}
-                            style={{ borderRadius: 4 }}
-                          >
-                            {t('userDashboard.properties.edit')}
-                          </Button>
-                          <Dropdown
-                            menu={{
-                              items: [
-                                { key: 'analytics', label: t('userDashboard.properties.viewAnalytics'), icon: <BarChartOutlined /> },
-                                { key: 'maintenance', label: t('userDashboard.properties.requestMaintenance'), icon: <ToolOutlined /> },
-                                { key: 'documents', label: t('userDashboard.properties.viewDocuments'), icon: <FileTextOutlined /> },
-                                { key: 'delete', label: t('userDashboard.properties.delete'), icon: <DeleteOutlined />, danger: true }
-                              ]
-                            }}
-                          >
-                            <Button size="small" icon={<MoreOutlined />} style={{ borderRadius: 4 }} />
-                          </Dropdown>
-                        </Space>
-                      )
-                    }
-                  ]}
-                  dataSource={properties}
-                  rowKey="id"
-                  pagination={{
-                    pageSize: 10,
-                    showSizeChanger: true,
-                    showQuickJumper: true,
-                    showTotal: (total, range) => t('userDashboard.properties.showingProperties', { range0: range[0], range1: range[1], total }),
-                  }}
-                />
-              </Card>
-            </div>
-          )}
-
-          {selectedMenu === 'favourites' && (
-            <div>
-              {/* Favourites Header */}
-              <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
-                <Col xs={24} sm={12} md={8}>
-                  <Search
-                    placeholder="Search favourites..."
-                    style={{ borderRadius: 6 }}
-                  />
-                </Col>
-                <Col xs={24} sm={12} md={4}>
-                  <Select
-                    placeholder={t('userDashboard.properties.filterByType')}
-                    style={{ width: '100%', borderRadius: 6 }}
-                  >
-                    <Option value="all">{t('userDashboard.properties.allTypes')}</Option>
-                    <Option value="apartment">{t('userDashboard.favourites.apartment')}</Option>
-                    <Option value="house">{t('userDashboard.favourites.house')}</Option>
-                    <Option value="condo">{t('userDashboard.favourites.condo')}</Option>
-                    <Option value="villa">{t('userDashboard.favourites.villa')}</Option>
-                  </Select>
-                </Col>
-                <Col xs={24} sm={12} md={4}>
-                  <Select
-                    placeholder="Sort by"
-                    style={{ width: '100%', borderRadius: 6 }}
-                  >
-                    <Option value="recent">Recently Added</Option>
-                    <Option value="price">Price</Option>
-                    <Option value="rating">Rating</Option>
-                    <Option value="name">Name</Option>
-                  </Select>
-                </Col>
-                <Col xs={24} sm={12} md={8}>
-                  <Space size="middle">
-                    <Button
-                      icon={<ReloadOutlined />}
-                      onClick={loadFavorites}
-                      loading={loading}
-                      style={{ borderRadius: 6, fontWeight: '500' }}
-                    >
-                      Refresh
-                    </Button>
-                    <Button
-                      icon={<HeartOutlined />}
-                      type="primary"
-                      style={{ borderRadius: 6, fontWeight: '500' }}
-                    >
-                      Add to Favourites
-                    </Button>
-                    <Button
-                      icon={<ShareAltOutlined />}
-                      style={{ borderRadius: 6, fontWeight: '500' }}
-                    >
-                      Share List
-                    </Button>
-                  </Space>
-                </Col>
-              </Row>
-
-              {/* Favourites Statistics */}
-              <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
-                <Col xs={24} sm={12} md={6}>
-                  <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
-                    <Statistic
-                      title="Total Favourites"
-                      value={favourites.length}
-                      valueStyle={{ color: '#ff4d4f' }}
-                      prefix={<HeartOutlined />}
-                    />
-                  </Card>
-                </Col>
-                <Col xs={24} sm={12} md={6}>
-                  <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
-                    <Statistic
-                      title="Average Price"
-                      value={favourites.length > 0 ? Math.round(favourites.reduce((sum, f) => sum + f.property.price, 0) / favourites.length) : 0}
-                      valueStyle={{ color: '#52c41a' }}
-                      prefix="¥"
-                    />
-                  </Card>
-                </Col>
-                <Col xs={24} sm={12} md={6}>
-                  <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
-                    <Statistic
-                      title="Properties"
-                      value={favourites.length}
-                      valueStyle={{ color: '#faad14' }}
-                      prefix={<HomeOutlined />}
-                    />
-                  </Card>
-                </Col>
-                <Col xs={24} sm={12} md={6}>
-                  <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
-                    <Statistic
-                      title="Total Value"
-                      value={favourites.reduce((sum, f) => sum + f.property.price, 0).toLocaleString()}
-                      valueStyle={{ color: '#1890ff' }}
-                      prefix="¥"
-                    />
-                  </Card>
-                </Col>
-              </Row>
-
-              {/* Favourites Grid */}
-              <Row gutter={[16, 16]}>
-                {favourites.map((favourite) => (
-                  <Col xs={24} sm={12} lg={8} xl={6} key={favourite.id}>
-                    <Card
-                      hoverable
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                      cover={
-                        <div style={{ position: 'relative' }}>
-                          <img
-                            alt={favourite.property?.title || 'Property'}
-                            src={favourite.property?.image || 'https://via.placeholder.com/300x200?text=No+Image'}
-                            style={{ height: 200, width: '100%', objectFit: 'cover', borderRadius: '8px 8px 0 0' }}
-                          />
-                          <div style={{ position: 'absolute', top: 8, right: 8 }}>
-                            <Button
-                              type="primary"
-                              shape="circle"
-                              size="small"
-                              icon={<HeartOutlined />}
-                              style={{ backgroundColor: '#ff4d4f', borderColor: '#ff4d4f' }}
-                            />
-                          </div>
-                          <div style={{ position: 'absolute', bottom: 8, left: 8 }}>
-                            <Tag color="blue" style={{ borderRadius: 4 }}>
-                              {favourite.property?.propertyType ? favourite.property.propertyType.charAt(0).toUpperCase() + favourite.property.propertyType.slice(1) : 'Property'}
-                            </Tag>
-                          </div>
-                        </div>
-                      }
-                      actions={[
-                        <Button
-                          key="view"
-                          type="link"
-                          icon={<EyeOutlined />}
-                          style={{ color: '#1890ff' }}
-                          onClick={() => {
-                            const propertyId = favourite.property?.id;
-                            if (propertyId) {
-                              navigate(`/property/${propertyId}`);
-                            } else {
-                              console.error('No property ID found for favorite:', favourite);
-                              message.error('Property ID not found');
-                            }
-                          }}
-                        >
-                          View Details
-                        </Button>,
-                        <Button
-                          key="remove"
-                          type="link"
-                          icon={<DeleteOutlined />}
-                          style={{ color: '#ff4d4f' }}
-                          onClick={() => {
-                            Modal.confirm({
-                              title: 'Remove from Favourites',
-                              content: `Are you sure you want to remove "${favourite.property?.title || 'Property'}" from your favourites?`,
-                              okText: 'Remove',
-                              okType: 'danger',
-                              cancelText: 'Cancel',
-                              onOk: () => {
-                                favoritesService.removeFromFavorites(favourite.property?.id || '');
-                                setFavourites(favourites.filter(f => f.id !== favourite.id));
-                                message.success('Removed from favourites');
-                              }
-                            });
-                          }}
-                        >
-                          Remove
-                        </Button>
-                      ]}
-                    >
-                      <Card.Meta
-                        title={
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                            <Text strong style={{ fontSize: 16, marginBottom: 4 }}>
-                              {favourite.property?.title || 'Untitled Property'}
-                            </Text>
-                          </div>
-                        }
-                        description={
-                          <div>
-                            <div style={{ marginBottom: 8 }}>
-                              <Text type="secondary" style={{ fontSize: 12 }}>
-                                {favourite.property?.location || 'Location TBD'}, {favourite.property?.city || 'City TBD'}
-                              </Text>
-                            </div>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                              <Space size="small">
-                                <Text type="secondary" style={{ fontSize: 12 }}>
-                                  {favourite.property?.bedrooms || 0} beds
-                                </Text>
-                                <Text type="secondary" style={{ fontSize: 12 }}>
-                                  {favourite.property?.size || 0} {favourite.property?.sizeUnit || 'sqm'}
-                                </Text>
-                              </Space>
-                              <Text strong style={{ color: '#52c41a', fontSize: 16 }}>
-                                ¥{(favourite.property?.price || 0).toLocaleString()}/mo
-                              </Text>
-                            </div>
-                            <div style={{ marginTop: 8 }}>
-                              <Text type="secondary" style={{ fontSize: 11 }}>
-                                Added on {new Date(favourite.addedAt).toLocaleDateString()}
-                              </Text>
-                            </div>
-                          </div>
-                        }
-                      />
-                    </Card>
-                  </Col>
-                ))}
-              </Row>
-
-              {/* Empty State */}
-              {favourites.length === 0 && (
-                <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)', textAlign: 'center', padding: 48 }}>
-                  <HeartOutlined style={{ fontSize: 64, color: '#d9d9d9', marginBottom: 16 }} />
-                  <Title level={4} style={{ color: '#8c8c8c', marginBottom: 8 }}>
-                    No Favourites Yet
-                  </Title>
-                  <Text type="secondary" style={{ marginBottom: 24 }}>
-                    Start building your dream property list by adding properties to your favourites.
-                  </Text>
-                  <Button
-                    type="primary"
-                    icon={<PlusOutlined />}
-                    size="large"
-                    style={{ borderRadius: 6, fontWeight: '500' }}
-                  >
-                    Browse Properties
-                  </Button>
-                </Card>
-              )}
-            </div>
-          )}
-
-          {selectedMenu === 'bookings' && (
-            <div>
-              {/* Bookings Header */}
-              <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
-                <Col xs={24} sm={12} md={8}>
-                  <Search
-                    placeholder="Search bookings..."
-                    style={{ borderRadius: 6 }}
-                  />
-                </Col>
-                <Col xs={24} sm={12} md={4}>
-                  <Select
-                    placeholder={t('userDashboard.properties.filterByStatus')}
-                    style={{ width: '100%', borderRadius: 6 }}
-                  >
-                    <Option value="all">All Status</Option>
-                    <Option value="upcoming">Upcoming</Option>
-                    <Option value="active">Active</Option>
-                    <Option value="completed">Completed</Option>
-                    <Option value="cancelled">Cancelled</Option>
-                  </Select>
-                </Col>
-                <Col xs={24} sm={12} md={4}>
-                  <Select
-                    placeholder="Sort by"
-                    style={{ width: '100%', borderRadius: 6 }}
-                  >
-                    <Option value="date">Date</Option>
-                    <Option value="amount">Amount</Option>
-                    <Option value="status">Status</Option>
-                  </Select>
-                </Col>
-                <Col xs={24} sm={12} md={8}>
-                  <Space size="middle">
-                    <Button
-                      icon={<PlusOutlined />}
-                      type="primary"
-                      style={{ borderRadius: 6, fontWeight: '500' }}
-                    >
-                      New Booking
-                    </Button>
-                    <Button
-                      icon={<CalendarOutlined />}
-                      style={{ borderRadius: 6, fontWeight: '500' }}
-                    >
-                      View Calendar
-                    </Button>
-                  </Space>
-                </Col>
-              </Row>
-
-              {/* Bookings Content with Tabs */}
-              <Row gutter={[16, 16]}>
-                <Col xs={24} lg={16}>
-                  <Card
-                    title="My Bookings & Visit Requests"
-                    style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    extra={
-                      <Space>
-                        <Text type="secondary">Total: {bookings.length + appointments.length}</Text>
-                        <Text type="secondary">Value: ${bookings.reduce((sum, b) => sum + b.totalAmount, 0).toLocaleString()}</Text>
-                      </Space>
-                    }
-                  >
-                    <Tabs
-                      defaultActiveKey="bookings"
-                      items={[
-                        {
-                          key: 'bookings',
-                          label: (
-                            <span>
-                              <CalendarOutlined />
-                              Regular Bookings ({bookings.length})
-                            </span>
-                          ),
-                          children: (
-                    <Table
-                      scroll={{ x: isMobile ? 'max-content' : undefined }}
-                      columns={[
-                        {
-                          title: 'Property',
-                          dataIndex: 'propertyName',
-                          key: 'propertyName',
-                          render: (text: string, record: Booking) => (
-                            <div style={{ display: 'flex', alignItems: 'center' }}>
-                              <img
-                                src={record.propertyImage}
-                                alt={text}
-                                style={{ width: isMobile ? 40 : 60, height: isMobile ? 30 : 40, objectFit: 'cover', borderRadius: 4, marginRight: isMobile ? 8 : 12 }}
-                              />
-                              <div>
-                                <Text strong style={{ fontSize: isMobile ? '12px' : '14px' }}>{text}</Text>
-                                <br />
-                                <Text type="secondary" style={{ fontSize: isMobile ? '10px' : 12 }}>Code: {record.bookingCode}</Text>
-                              </div>
-                            </div>
-                          )
-                        },
-                        {
-                          title: 'Dates',
-                          key: 'dates',
-                          render: (_, record: Booking) => (
-                            <div>
-                              <div style={{ marginBottom: 4 }}>
-                                <Text type="secondary" style={{ fontSize: 12 }}>Check-in: {dayjs(record.checkIn).format('MMM DD')}</Text>
-                              </div>
-                              <div>
-                                <Text type="secondary" style={{ fontSize: 12 }}>Check-out: {dayjs(record.checkOut).format('MMM DD')}</Text>
-                              </div>
-                            </div>
-                          )
-                        },
-                        {
-                          title: 'Status',
-                          dataIndex: 'status',
-                          key: 'status',
-                          render: (status: string) => (
-                            <Tag
-                              color={
-                                status === 'upcoming' ? 'blue' :
-                                status === 'active' ? 'green' :
-                                status === 'completed' ? 'default' :
-                                'red'
-                              }
-                              style={{ borderRadius: 4 }}
-                            >
-                              {status.charAt(0).toUpperCase() + status.slice(1)}
-                            </Tag>
-                          )
-                        },
-                        {
-                          title: 'Amount',
-                          key: 'amount',
-                          render: (_, record: Booking) => (
-                            <div>
-                              <Text strong>${record.totalAmount}</Text>
-                              <br />
-                              <Text type="secondary" style={{ fontSize: 12 }}>
-                                Paid: ${record.paidAmount}
-                              </Text>
-                            </div>
-                          )
-                        },
-                        {
-                          title: 'Actions',
-                          key: 'actions',
-                          render: (_, record: Booking) => (
-                            <Space size="small">
-                              <Button
-                                size="small"
-                                icon={<EyeOutlined />}
-                                style={{ borderRadius: 4 }}
-                              >
-                                View
-                              </Button>
-                              {record.status === 'upcoming' && (
-                                <Button
-                                  size="small"
-                                  icon={<EditOutlined />}
-                                  style={{ borderRadius: 4 }}
-                                >
-                                  Modify
-                                </Button>
-                              )}
-                              <Dropdown
-                                menu={{
-                                  items: [
-                                    { key: 'details', label: 'View Details', icon: <EyeOutlined /> },
-                                    { key: 'cancel', label: 'Cancel Booking', icon: <CloseOutlined />, danger: true },
-                                    { key: 'review', label: 'Write Review', icon: <StarOutlined /> },
-                                    { key: 'receipt', label: 'Download Receipt', icon: <DownloadOutlined /> }
-                                  ]
-                                }}
-                              >
-                                <Button size="small" icon={<MoreOutlined />} style={{ borderRadius: 4 }} />
-                              </Dropdown>
-                            </Space>
-                          )
-                        }
-                      ]}
-                      dataSource={bookings}
-                      rowKey="id"
-                      pagination={{
-                        pageSize: 10,
-                        showSizeChanger: true,
-                        showQuickJumper: true,
-                        showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} bookings`,
-                      }}
-                    />
-                          ),
-                        },
-                        {
-                          key: 'visit-requests',
-                          label: (
-                            <span>
-                              <CalendarOutlined />
-                              Visit Requests ({appointments.length})
-                            </span>
-                          ),
-                          children: (
-                            <Table
-                              columns={[
-                                {
-                                  title: 'Apartment',
-                                  key: 'apartment',
-                                  render: (_, record: VisitRequest) => (
-                                    <div>
-                                      <div style={{ fontWeight: 'bold' }}>
-                                        {record.apartmentTitle || 'Unknown Apartment'}
-                                      </div>
-                                      <div style={{ fontSize: '12px', color: '#666' }}>
-                                        {record.apartmentLocation || 'Unknown Location'}
-                                      </div>
-                                    </div>
-                                  )
-                                },
-                                {
-                                  title: 'Visit Date & Time',
-                                  key: 'visitDateTime',
-                                  render: (_, record: VisitRequest) => (
-                                    <div>
-                                      <div style={{ fontWeight: 'bold' }}>
-                                        {new Date(record.preferredDate).toLocaleDateString()}
-                                      </div>
-                                      <div style={{ fontSize: '12px', color: '#666' }}>
-                                        {record.preferredTime}
-                                      </div>
-                                    </div>
-                                  )
-                                },
-                                {
-                                  title: 'Status',
-                                  dataIndex: 'status',
-                                  key: 'status',
-                                  render: (status: string) => (
-                                    <Tag color={
-                                      status === 'pending' ? 'blue' : 
-                                      status === 'confirmed' ? 'green' : 'red'
-                                    }>
-                                      {status.charAt(0).toUpperCase() + status.slice(1)}
-                                    </Tag>
-                                  )
-                                },
-                                {
-                                  title: 'Created Date',
-                                  dataIndex: 'createdAt',
-                                  key: 'createdAt',
-                                  render: (date: string) => new Date(date).toLocaleDateString()
-                                },
-                                {
-                                  title: 'Actions',
-                                  key: 'actions',
-                                  render: (_, record: VisitRequest) => (
-                                    <Space>
-                                      <Button type="link" icon={<EyeOutlined />}>
-                                        View
-                                      </Button>
-                                      {record.status === 'pending' && (
-                                        <Button
-                                          size="small"
-                                          icon={<EditOutlined />}
-                                          style={{ borderRadius: 4 }}
-                                        >
-                                          Modify
-                                        </Button>
-                                      )}
-                                      <Dropdown
-                                        menu={{
-                                          items: [
-                                            { key: 'details', label: 'View Details', icon: <EyeOutlined /> },
-                                            { key: 'cancel', label: 'Cancel Request', icon: <CloseOutlined />, danger: true },
-                                            { key: 'review', label: 'Write Review', icon: <StarOutlined /> }
-                                          ]
-                                        }}
-                                      >
-                                        <Button size="small" icon={<MoreOutlined />} style={{ borderRadius: 4 }} />
-                                      </Dropdown>
-                                    </Space>
-                                  )
-                                }
-                              ]}
-                              dataSource={appointments}
-                              loading={loadingAppointments}
-                              rowKey="_id"
-                              pagination={{
-                                pageSize: 10,
-                                showSizeChanger: true,
-                                showQuickJumper: true,
-                                showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} visit requests`,
-                              }}
-                            />
-                          )
-                        }
-                      ]}
-                    />
-                  </Card>
-                </Col>
-
-                <Col xs={24} lg={8}>
-                  <Space direction="vertical" style={{ width: '100%' }} size="middle">
-                    <Card
-                      title="Booking Calendar"
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    >
-                      <Calendar
-                        fullscreen={false}
-                        style={{ borderRadius: 8 }}
-                      />
-                    </Card>
-
-                    <Card
-                      title="Quick Stats"
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    >
-                      <Space direction="vertical" style={{ width: '100%' }} size="middle">
-                        <Statistic
-                          title="Upcoming Bookings"
-                          value={bookings.filter(b => b.status === 'upcoming').length}
-                          valueStyle={{ color: '#1890ff' }}
-                        />
-                        <Statistic
-                          title="Active Bookings"
-                          value={bookings.filter(b => b.status === 'active').length}
-                          valueStyle={{ color: '#52c41a' }}
-                        />
-                        <Statistic
-                          title="Pending Visit Requests"
-                          value={appointments.filter(a => a.status === 'pending').length}
-                          valueStyle={{ color: '#faad14' }}
-                        />
-                        <Statistic
-                          title="Total Spent"
-                          value={bookings.reduce((sum, b) => sum + b.paidAmount, 0)}
-                          prefix="$"
-                          valueStyle={{ color: '#722ed1' }}
-                        />
-                      </Space>
-                    </Card>
-                  </Space>
-                </Col>
-              </Row>
-            </div>
-          )}
-
-          {selectedMenu === 'messages' && (
-            <div>
-              {/* Messages Header */}
-              <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
-                <Col xs={24} sm={12} md={8}>
-                  <Search
-                    placeholder="Search messages..."
-                    style={{ borderRadius: 6 }}
-                  />
-                </Col>
-                <Col xs={24} sm={12} md={4}>
-                  <Select
-                    placeholder={t('userDashboard.properties.filterByType')}
-                    style={{ width: '100%', borderRadius: 6 }}
-                  >
-                    <Option value="all">All Types</Option>
-                    <Option value="agent">Agent</Option>
-                    <Option value="manager">Manager</Option>
-                    <Option value="support">Support</Option>
-                    <Option value="system">System</Option>
-                  </Select>
-                </Col>
-                <Col xs={24} sm={12} md={4}>
-                  <Select
-                    placeholder={t('userDashboard.properties.filterByStatus')}
-                    style={{ width: '100%', borderRadius: 6 }}
-                  >
-                    <Option value="all">All Messages</Option>
-                    <Option value="unread">Unread</Option>
-                    <Option value="read">Read</Option>
-                  </Select>
-                </Col>
-                <Col xs={24} sm={12} md={8}>
-                  <Space size="middle">
-                    <Button
-                      icon={<PlusOutlined />}
-                      type="primary"
-                      style={{ borderRadius: 6, fontWeight: '500' }}
-                    >
-                      New Message
-                    </Button>
-                    <Button
-                      icon={<ReloadOutlined />}
-                      style={{ borderRadius: 6, fontWeight: '500' }}
-                    >
-                      Refresh
-                    </Button>
-                  </Space>
-                </Col>
-              </Row>
-
-              {/* Messages Content */}
-              <Row gutter={[16, 16]}>
-                <Col xs={24} lg={16}>
-                  <Card
-                    title="Messages"
-                    style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    extra={
-                      <Space>
-                        <Text type="secondary">Total: {messages.length} messages</Text>
-                        <Text type="secondary">Unread: {messages.filter(m => !m.isRead).length}</Text>
-                      </Space>
-                    }
-                  >
-                    <List
-                      dataSource={messages}
-                      renderItem={(message) => (
-                        <List.Item
-                          style={{
-                            padding: '16px',
-                            border: message.isRead ? 'none' : '1px solid #e6f7ff',
-                            backgroundColor: message.isRead ? 'transparent' : '#f6ffed',
-                            borderRadius: 8,
-                            marginBottom: 8
-                          }}
-                        >
-                          <List.Item.Meta
-                            avatar={
-                              <Badge dot={!message.isRead}>
-                                <Avatar
-                                  src={message.senderAvatar}
-                                  size="large"
-                                />
-                              </Badge>
-                            }
-                            title={
-                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                <Text strong={!message.isRead}>{message.sender}</Text>
-                                <Space size="small">
-                                  <Tag
-                                    color={
-                                      message.type === 'agent' ? 'blue' :
-                                      message.type === 'manager' ? 'green' :
-                                      message.type === 'support' ? 'orange' :
-                                      'default'
-                                    }
-                                    style={{ borderRadius: 4 }}
-                                  >
-                                    {message.type.charAt(0).toUpperCase() + message.type.slice(1)}
-                                  </Tag>
-                                  <Text type="secondary" style={{ fontSize: 12 }}>
-                                    {dayjs(message.timestamp).format('MMM DD, HH:mm')}
-                                  </Text>
-                                </Space>
-                              </div>
-                            }
-                            description={
-                              <div>
-                                <Text strong style={{ fontSize: 14, marginBottom: 8, display: 'block' }}>
-                                  {message.subject}
-                                </Text>
-                                <Text type="secondary" style={{ fontSize: 13 }}>
-                                  {message.content}
-                                </Text>
-                              </div>
-                            }
-                          />
-                          <Space size="small">
-                            <Button
-                              size="small"
-                              icon={<EyeOutlined />}
-                              style={{ borderRadius: 4 }}
-                            >
-                              View
-                            </Button>
-                            <Button
-                              size="small"
-                              icon={<SendOutlined />}
-                              style={{ borderRadius: 4 }}
-                            >
-                              Reply
-                            </Button>
-                            <Dropdown
-                              menu={{
-                                items: [
-                                  { key: 'mark_read', label: 'Mark as Read', icon: <CheckOutlined /> },
-                                  { key: 'forward', label: 'Forward', icon: <SendOutlined /> },
-                                  { key: 'archive', label: 'Archive', icon: <FolderOutlined /> },
-                                  { key: 'delete', label: 'Delete', icon: <DeleteOutlined />, danger: true }
-                                ]
-                              }}
-                            >
-                              <Button size="small" icon={<MoreOutlined />} style={{ borderRadius: 4 }} />
-                            </Dropdown>
-                          </Space>
-                        </List.Item>
-                      )}
-                    />
-                  </Card>
-                </Col>
-
-                <Col xs={24} lg={8}>
-                  <Space direction="vertical" style={{ width: '100%' }} size="middle">
-                    <Card
-                      title="Quick Actions"
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    >
-                      <Space direction="vertical" style={{ width: '100%' }} size="middle">
-                        <Button
-                          icon={<MessageOutlined />}
-                          type="primary"
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
-                        >
-                          Contact Agent
-                        </Button>
-                        <Button
-                          icon={<WechatOutlined />}
-                          type="primary"
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
-                          onClick={() => window.location.href = '/ChatInChat'}
-                        >
-                          Open ChatInChat
-                        </Button>
-                        <Button
-                          icon={<MessageOutlined />}
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
-                        >
-                          Contact Agent
-                        </Button>
-                        <Button
-                          icon={<ToolOutlined />}
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
-                        >
-                          Support Chat
-                        </Button>
-                        <Button
-                          icon={<PhoneOutlined />}
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
-                        >
-                          Call Support
-                        </Button>
-                      </Space>
-                    </Card>
-
-                    <Card
-                      title="Message Statistics"
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    >
-                      <Space direction="vertical" style={{ width: '100%' }} size="middle">
-                        <Statistic
-                          title="Total Messages"
-                          value={messages.length}
-                          valueStyle={{ color: '#1890ff' }}
-                        />
-                        <Statistic
-                          title="Unread Messages"
-                          value={messages.filter(m => !m.isRead).length}
-                          valueStyle={{ color: '#ff4d4f' }}
-                        />
-                        <Statistic
-                          title="This Month"
-                          value={messages.filter(m => dayjs(m.timestamp).isAfter(dayjs().subtract(30, 'day'))).length}
-                          valueStyle={{ color: '#52c41a' }}
-                        />
-                      </Space>
-                    </Card>
-
-                    <Card
-                      title="Recent Contacts"
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    >
-                      <List
-                        size="small"
-                        dataSource={Array.from(new Set(messages.map(m => m.sender))).slice(0, 5)}
-                        renderItem={(sender) => (
-                          <List.Item>
-                            <List.Item.Meta
-                              avatar={<Avatar size="small" />}
-                              title={<Text strong style={{ fontSize: 12 }}>{sender}</Text>}
-                              description={
-                                <Text type="secondary" style={{ fontSize: 11 }}>
-                                  {messages.filter(m => m.sender === sender).length} messages
-                                </Text>
-                              }
-                            />
-                            <Button size="small" style={{ borderRadius: 4 }}>
-                              Message
-                            </Button>
-                          </List.Item>
-                        )}
-                      />
-                    </Card>
-                  </Space>
-                </Col>
-              </Row>
-            </div>
-          )}
-
-
-
-          {selectedMenu === 'chatspot' && (
-            <div>
-              {/* ChatSpot Header */}
-              <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
-                <Col xs={24} sm={12} md={8}>
-                  <Search
-                    placeholder="Search ChatSpot conversations..."
-                    style={{ borderRadius: 6 }}
-                  />
-                </Col>
-                <Col xs={24} sm={12} md={4}>
-                  <Select
-                    placeholder="Filter by role"
-                    style={{ width: '100%', borderRadius: 6 }}
-                  >
-                    <Option value="all">All Roles</Option>
-                    <Option value="admin">Admin</Option>
-                    <Option value="company">Company</Option>
-                    <Option value="user">User</Option>
-                  </Select>
-                </Col>
-                <Col xs={24} sm={12} md={4}>
-                  <Select
-                    placeholder={t('userDashboard.properties.filterByStatus')}
-                    style={{ width: '100%', borderRadius: 6 }}
-                  >
-                    <Option value="all">All Status</Option>
-                    <Option value="online">Online</Option>
-                    <Option value="offline">Offline</Option>
-                    <Option value="away">Away</Option>
-                  </Select>
-                </Col>
-                <Col xs={24} sm={12} md={8}>
-                  <Space size="middle">
-                    <Button
-                      icon={<MessageOutlined />}
-                      type="primary"
-                      style={{ borderRadius: 6, fontWeight: '500' }}
-                      onClick={() => window.location.href = '/ChatSpot'}
-                    >
-                      Open ChatSpot
-                    </Button>
-                    <Button
-                      icon={<ReloadOutlined />}
-                      style={{ borderRadius: 6, fontWeight: '500' }}
-                    >
-                      Refresh
-                    </Button>
-                  </Space>
-                </Col>
-              </Row>
-
-              {/* ChatSpot Content */}
-              <Row gutter={[16, 16]}>
-                <Col xs={24} lg={16}>
-                  <Card
-                    title="ChatSpot Conversations"
-                    style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    extra={
-                      <Space>
-                        <Text type="secondary">Real-time messaging with SeaHome team</Text>
-                        <Badge count={3} style={{ backgroundColor: '#52c41a' }} />
-                      </Space>
-                    }
-                  >
-                    <div style={{ textAlign: 'center', padding: '40px 20px' }}>
-                      <MessageOutlined style={{ fontSize: '64px', color: '#d9d9d9', marginBottom: '16px' }} />
-                      <Title level={3} style={{ color: '#666', marginBottom: '8px' }}>
-                        Welcome to ChatSpot
-                      </Title>
-                      <Text type="secondary" style={{ fontSize: '16px', marginBottom: '24px', display: 'block' }}>
-                        Connect with SeaHome admins, companies, and other users in real-time
-                      </Text>
-                      <Space size="middle">
-                        <Button
-                          type="primary"
-                          size="large"
-                          icon={<MessageOutlined />}
-                          onClick={() => window.location.href = '/ChatSpot'}
-                          style={{ borderRadius: 6, height: '48px', padding: '0 24px' }}
-                        >
-                          Launch ChatSpot
-                        </Button>
-                        <Button
-                          size="large"
-                          icon={<UserOutlined />}
-                          onClick={() => window.location.href = '/ChatSpot'}
-                          style={{ borderRadius: 6, height: '48px', padding: '0 24px' }}
-                        >
-                          View Profile
-                        </Button>
-                      </Space>
-                    </div>
-                  </Card>
-                </Col>
-
-                <Col xs={24} lg={8}>
-                  <Space direction="vertical" style={{ width: '100%' }} size="middle">
-                    <Card
-                      title="ChatSpot Features"
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    >
-                      <Space direction="vertical" style={{ width: '100%' }} size="middle">
-                        <div style={{ display: 'flex', alignItems: 'center', padding: '8px 0' }}>
-                          <CheckOutlined style={{ color: '#52c41a', marginRight: '8px' }} />
-                          <Text>Real-time messaging</Text>
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', padding: '8px 0' }}>
-                          <CheckOutlined style={{ color: '#52c41a', marginRight: '8px' }} />
-                          <Text>Direct chat with admins</Text>
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', padding: '8px 0' }}>
-                          <CheckOutlined style={{ color: '#52c41a', marginRight: '8px' }} />
-                          <Text>Connect with companies</Text>
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', padding: '8px 0' }}>
-                          <CheckOutlined style={{ color: '#52c41a', marginRight: '8px' }} />
-                          <Text>File sharing support</Text>
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', padding: '8px 0' }}>
-                          <CheckOutlined style={{ color: '#52c41a', marginRight: '8px' }} />
-                          <Text>Message status tracking</Text>
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', padding: '8px 0' }}>
-                          <CheckOutlined style={{ color: '#52c41a', marginRight: '8px' }} />
-                          <Text>User role indicators</Text>
-                        </div>
-                      </Space>
-                    </Card>
-
-                    <Card
-                      title="Quick Actions"
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    >
-                      <Space direction="vertical" style={{ width: '100%' }} size="middle">
-                        <Button
-                          icon={<MessageOutlined />}
-                          type="primary"
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
-                          onClick={() => window.location.href = '/ChatSpot'}
-                        >
-                          Start New Chat
-                        </Button>
-                        <Button
-                          icon={<UserOutlined />}
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
-                          onClick={() => window.location.href = '/ChatSpot'}
-                        >
-                          View Contacts
-                        </Button>
-                        <Button
-                          icon={<MessageOutlined />}
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
-                        >
-                          Contact Admin
-                        </Button>
-                        <Button
-                          icon={<BankOutlined />}
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
-                        >
-                          Contact Company
-                        </Button>
-                        <Button
-                          icon={<ToolOutlined />}
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
-                        >
-                          Support Chat
-                        </Button>
-                        <Button
-                          icon={<SettingOutlined />}
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
-                          onClick={() => window.location.href = '/ChatSpot'}
-                        >
-                          ChatSpot Settings
-                        </Button>
-                      </Space>
-                    </Card>
-
-                    <Card
-                      title="Recent Activity"
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    >
-                      <List
-                        size="small"
-                        dataSource={[
-                          { name: 'SeaHome Admin', role: 'admin', status: 'online', time: '2 min ago' },
-                          { name: 'Property Company', role: 'company', status: 'away', time: '15 min ago' },
-                          { name: 'Support Agent', role: 'user', status: 'offline', time: '1 hour ago' }
-                        ]}
-                        renderItem={(contact) => (
-                          <List.Item>
-                            <List.Item.Meta
-                              avatar={
-                                <Badge
-                                  dot={contact.status === 'online'}
-                                  color={contact.status === 'online' ? '#52c41a' : contact.status === 'away' ? '#faad14' : '#d9d9d9'}
-                                >
-                                  <Avatar size="small" />
-                                </Badge>
-                              }
-                              title={
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                  <Text strong style={{ fontSize: 12 }}>{contact.name}</Text>
-                                  <Tag color={contact.role === 'admin' ? '#ff4d4f' : contact.role === 'company' ? '#1890ff' : '#52c41a'}>
-                                    {contact.role?.toUpperCase() || 'USER'}
-                                  </Tag>
-                                </div>
-                              }
-                              description={
-                                <Text type="secondary" style={{ fontSize: 11 }}>
-                                  {contact.status} • {contact.time}
-                                </Text>
-                              }
-                            />
-                            <Button size="small" style={{ borderRadius: 4 }}>
-                              Chat
-                            </Button>
-                          </List.Item>
-                        )}
-                      />
-                    </Card>
-                  </Space>
-                </Col>
-              </Row>
-            </div>
-          )}
-
-          {selectedMenu === 'communications' && (
-            <div>
-              {/* SeaHome Email Creation Section */}
-              <Card 
-                title={t('userDashboard.communications.seahomeEmailAddress')} 
-                style={{ marginBottom: 16, borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                extra={
-                  <Space>
-                    <MailOutlined style={{ color: '#1890ff' }} />
-                    <Text strong>{t('userDashboard.communications.yourUniqueSeahomeEmail')}</Text>
-                  </Space>
-                }
-              >
-                <Row gutter={[16, 16]} align="middle">
-                  <Col xs={24} md={12}>
-                    <div>
-                      <Text strong>{t('userDashboard.communications.currentSeahomeEmail')}</Text>
-                      <div style={{ marginTop: 8 }}>
-                        {user?.seahomeEmail ? (
-                          <div>
-                            <Tag color="blue" style={{ fontSize: '14px', padding: '8px 12px' }}>
-                              <MailOutlined style={{ marginRight: 8 }} />
-                              {user.seahomeEmail}
-                            </Tag>
-                            <div style={{ marginTop: 8 }}>
-                              <Text type="secondary">
-                                <IdcardOutlined style={{ marginRight: 4 }} />
-                                {t('userDashboard.communications.id')} {user.seahomeId}
-                              </Text>
-                            </div>
-                            <div style={{ marginTop: 8 }}>
-                              <Tag color="green" icon={<CheckCircleOutlined />} style={{ fontSize: '12px' }}>
-                                {t('userDashboard.communications.savedAndPersistent')}
-                              </Tag>
-                            </div>
-                          </div>
-                        ) : (
-                          <Alert
-                            message={t('userDashboard.communications.noSeahomeEmailAssigned')}
-                            description={t('userDashboard.communications.noSeahomeEmailMessage')}
-                            type="warning"
-                            showIcon
-                            style={{ marginTop: 8 }}
-                          />
-                        )}
-                      </div>
-                    </div>
-                  </Col>
-                  <Col xs={24} md={12}>
-                    <div style={{ textAlign: 'right' }}>
-                      {!user?.seahomeEmail ? (
-                        <Button 
-                          type="primary" 
-                          size="large"
-                          icon={<PlusOutlined />}
-                          onClick={handleCreateSeaHomeEmail}
-                          loading={creatingEmail}
-                          style={{ borderRadius: 6 }}
-                        >
-                          {t('userDashboard.communications.createSeahomeEmail')}
-                        </Button>
-                      ) : (
-                        <Space>
-                          <Button 
-                            type="primary"
-                            icon={<MailOutlined />}
-                            onClick={handleCopySeaHomeEmail}
-                          >
-                            {t('userDashboard.communications.copyEmail')}
-                          </Button>
-                          <Button 
-                            icon={<EditOutlined />}
-                            onClick={handleChangeSeaHomeEmail}
-                          >
-                            {t('userDashboard.communications.changeEmail')}
-                          </Button>
-                        </Space>
-                      )}
-                    </div>
-                  </Col>
-                </Row>
-                
-                {user?.seahomeEmail && (
-                  <>
-                    <Divider />
-                    <div>
-                      <Text strong>{t('userDashboard.communications.howToUse')}</Text>
-                      <List
-                        size="small"
-                        style={{ marginTop: 8 }}
-                        dataSource={[
-                          t('userDashboard.communications.useItem1'),
-                          t('userDashboard.communications.useItem2'),
-                          t('userDashboard.communications.useItem3'),
-                          t('userDashboard.communications.useItem4'),
-                          t('userDashboard.communications.useItem5')
-                        ]}
-                        renderItem={(item) => (
-                          <List.Item>
-                            <List.Item.Meta
-                              avatar={<CheckOutlined style={{ color: '#52c41a' }} />}
-                              title={<Text>{item}</Text>}
-                            />
-                          </List.Item>
-                        )}
-                      />
-                    </div>
-                  </>
-                )}
-              </Card>
-
-              {/* Communication Dashboard */}
-              <CommunicationDashboard />
-
-              {/* Change SeaHome Email Modal */}
-              <Modal
-                title={t('userDashboard.communications.changeSeahomeEmail')}
-                open={changeEmailModalVisible}
-                onCancel={() => setChangeEmailModalVisible(false)}
-                footer={null}
-                width={500}
-              >
-                <Form
-                  form={changeEmailForm}
-                  layout="vertical"
-                  onFinish={handleChangeEmailSubmit}
-                >
-                  <Alert
-                    message={t('userDashboard.communications.emailNameGuidelines')}
-                    description={t('userDashboard.communications.emailNameGuidelinesDesc')}
-                    type="info"
-                    showIcon
-                    style={{ marginBottom: 16 }}
-                  />
-                  
-                  <Form.Item
-                    label={t('userDashboard.communications.newEmailName')}
-                    name="emailName"
-                    rules={[
-                      { required: true, message: t('userDashboard.communications.enterEmailName') },
-                      { 
-                        pattern: /^[a-zA-Z0-9.]+$/, 
-                        message: t('userDashboard.communications.onlyLettersNumbers')
-                      },
-                      { 
-                        min: 3, 
-                        message: t('userDashboard.communications.emailNameMinLength')
-                      },
-                      { 
-                        max: 20, 
-                        message: t('userDashboard.communications.emailNameMaxLength')
-                      }
-                    ]}
-                    extra={t('userDashboard.communications.emailNameExtra')}
-                  >
-                    <Input 
-                      placeholder={t('userDashboard.communications.enterEmailNamePlaceholder')} 
-                      addonAfter="@seahomenet.com"
-                    />
-                  </Form.Item>
-
-                  <Form.Item>
-                    <Space>
-                      <Button 
-                        type="primary" 
-                        htmlType="submit" 
-                        loading={changingEmail}
-                        icon={<EditOutlined />}
-                      >
-                        {t('userDashboard.communications.changeEmail')}
-                      </Button>
-                      <Button onClick={() => setChangeEmailModalVisible(false)}>
-                        {t('userDashboard.communications.cancel')}
-                      </Button>
-                    </Space>
-                  </Form.Item>
-                </Form>
-              </Modal>
-            </div>
-          )}
-
-          {selectedMenu === 'property-requests' && (
-            <div>
-              {/* Real-time Status Indicator */}
-              <Row style={{ marginBottom: 16 }}>
-                <Col span={24}>
-                  <Alert
-                    message={
-                      <Space>
-                        <Tag color={socketConnected ? 'green' : 'red'}>
-                          {socketConnected ? '🟢 Real-time Connected' : '🔴 Real-time Disconnected'}
-                        </Tag>
-                        <span>Property requests are updating in real-time</span>
-                        {autoRefresh && (
-                          <Tag color="blue">Auto-refresh: {refreshInterval / 1000}s</Tag>
-                        )}
-                      </Space>
-                    }
-                    type={socketConnected ? 'success' : 'warning'}
-                    showIcon
-                    closable={false}
-                    style={{ borderRadius: 6 }}
-                  />
-                </Col>
-              </Row>
-
-              {/* Debug Information */}
-              <Row style={{ marginBottom: 16 }}>
-                <Col span={24}>
-                  <Collapse size="small" style={{ borderRadius: 6 }}>
-                    <Collapse.Panel header="🔧 Debug Information" key="debug">
-                      <Row gutter={[16, 8]}>
-                        <Col span={12}>
-                          <Text strong>User Email:</Text> {user?.email || 'Not available'}
-                        </Col>
-                        <Col span={12}>
-                          <Text strong>User ID:</Text> {getUserId(user) || 'Not available'}
-                        </Col>
-                        <Col span={12}>
-                          <Text strong>Token Status:</Text> 
-                          <Tag color={localStorage.getItem('seahome_token') ? 'green' : 'red'}>
-                            {localStorage.getItem('seahome_token') ? 'Present' : 'Missing'}
-                          </Tag>
-                        </Col>
-                        <Col span={12}>
-                          <Text strong>Data Count:</Text> {propertyRequests.length} requests
-                        </Col>
-                        <Col span={12}>
-                          <Text strong>Last Update:</Text> {lastUpdateTime.toLocaleString()}
-                        </Col>
-                        <Col span={12}>
-                          <Text strong>Auto-refresh:</Text> 
-                          <Tag color={autoRefresh ? 'green' : 'red'}>
-                            {autoRefresh ? 'Enabled' : 'Disabled'}
-                          </Tag>
-                        </Col>
-                      </Row>
-                    </Collapse.Panel>
-                  </Collapse>
-                </Col>
-              </Row>
-              
-              {/* Property Requests Header */}
-              <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
-                <Col xs={24} sm={12} md={8}>
-                  <Search
-                    placeholder="Search property requests..."
-                    style={{ borderRadius: 6 }}
-                  />
-                </Col>
-                <Col xs={24} sm={12} md={4}>
-                  <Select
-                    placeholder={t('userDashboard.properties.filterByStatus')}
-                    style={{ width: '100%', borderRadius: 6 }}
-                  >
-                    <Option value="all">All Status</Option>
-                    <Option value="pending">Pending</Option>
-                    <Option value="in_progress">In Progress</Option>
-                    <Option value="completed">Completed</Option>
-                    <Option value="cancelled">Cancelled</Option>
-                  </Select>
-                </Col>
-                <Col xs={24} sm={12} md={4}>
-                  <Select
-                    placeholder="Sort by"
-                    style={{ width: '100%', borderRadius: 6 }}
-                  >
-                    <Option value="date">Date</Option>
-                    <Option value="status">Status</Option>
-                    <Option value="city">City</Option>
-                  </Select>
-                </Col>
-                <Col xs={24} sm={12} md={8}>
-                  <Space size="middle">
-                    <Button
-                      icon={<PlusOutlined />}
-                      type="primary"
-                      style={{ borderRadius: 6, fontWeight: '500' }}
-                      onClick={() => window.location.href = '/'}
-                    >
-                      New Request
-                    </Button>
-                    <Button
-                      icon={<ReloadOutlined />}
-                      style={{ borderRadius: 6, fontWeight: '500' }}
-                      onClick={handleRefreshPropertyRequests}
-                    >
-                      Refresh
-                    </Button>
-                    <Tooltip title="Toggle auto-refresh">
-                      <Button
-                        icon={autoRefresh ? <CheckOutlined /> : <CloseOutlined />}
-                        type={autoRefresh ? 'primary' : 'default'}
-                        style={{ borderRadius: 6, fontWeight: '500' }}
-                        onClick={() => setAutoRefresh(!autoRefresh)}
-                      >
-                        Auto
-                      </Button>
-                    </Tooltip>
-                    {propertyRequests.length > 0 && (
-                      <Tooltip title="Clear all property requests">
-                        <Button
-                          icon={<DeleteOutlined />}
-                          danger
-                          style={{ borderRadius: 6, fontWeight: '500' }}
-                          onClick={handleClearAllPropertyRequests}
-                        >
-                          Clear All
-                        </Button>
-                      </Tooltip>
-                    )}
-                    <Tooltip title="Force reload from server">
-                      <Button
-                        icon={<ReloadOutlined />}
-                        type="dashed"
-                        style={{ borderRadius: 6, fontWeight: '500' }}
-                        onClick={handleForceReload}
-                      >
-                        Force Reload
-                      </Button>
-                    </Tooltip>
-                  </Space>
-                </Col>
-              </Row>
-
-              {/* Property Requests Statistics */}
-              <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
-                <Col xs={24} sm={12} md={6}>
-                  <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
-                    <Statistic
-                      title="Total Requests"
-                      value={propertyRequests.length}
-                      valueStyle={{ color: '#1890ff' }}
-                      prefix={<FileTextOutlined />}
-                    />
-                  </Card>
-                </Col>
-                <Col xs={24} sm={12} md={6}>
-                  <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
-                    <Statistic
-                      title="Pending Requests"
-                      value={propertyRequests.filter(r => r.status === 'pending').length}
-                      valueStyle={{ color: '#faad14' }}
-                      prefix={<ClockCircleOutlined />}
-                    />
-                  </Card>
-                </Col>
-                <Col xs={24} sm={12} md={6}>
-                  <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
-                    <Statistic
-                      title="In Progress"
-                      value={propertyRequests.filter(r => r.status === 'in_progress').length}
-                      valueStyle={{ color: '#1890ff' }}
-                      prefix={<ToolOutlined />}
-                    />
-                  </Card>
-                </Col>
-                <Col xs={24} sm={12} md={6}>
-                  <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
-                    <Statistic
-                      title="Completed"
-                      value={propertyRequests.filter(r => r.status === 'completed').length}
-                      valueStyle={{ color: '#52c41a' }}
-                      prefix={<CheckCircleOutlined />}
-                    />
-                  </Card>
-                </Col>
-              </Row>
-
-              {/* Property Requests Content */}
-              <Row gutter={[16, 16]}>
-                <Col xs={24}>
-                  <Card
-                    title={
-                      <Space>
-                        <span>My Property Requests</span>
-                        {socketConnected && (
-                          <Tag color="green" style={{ fontSize: '10px' }}>
-                            Live
-                          </Tag>
-                        )}
-                      </Space>
-                    }
-                    style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    extra={
-                      <Space>
-                        <Button 
-                          type="primary" 
-                          size="small"
-                          icon={<ReloadOutlined />}
-                          onClick={loadPropertyRequests}
-                          loading={loading}
-                        >
-                          Refresh
-                        </Button>
-                        <Text type="secondary">Total: {propertyRequests.length} requests</Text>
-                        <Text type="secondary">Active: {propertyRequests.filter(r => r.status === 'pending' || r.status === 'in_progress').length}</Text>
-                        {socketConnected && (
-                          <Tag color="blue" style={{ fontSize: '10px' }}>
-                            Last updated: {lastUpdateTime.toLocaleTimeString()}
-                          </Tag>
-                        )}
-                        <Tag color={propertyRequests.length > 0 ? 'green' : 'orange'} style={{ fontSize: '10px' }}>
-                          {propertyRequests.length > 0 ? 'Real Data' : 'No Data'}
-                        </Tag>
-                      </Space>
-                    }
-                  >
-                    {propertyRequests.length === 0 ? (
-                      <div style={{ 
-                        textAlign: 'center', 
-                        padding: '40px 20px',
-                        background: '#fafafa',
-                        borderRadius: '8px',
-                        border: '2px dashed #d9d9d9'
-                      }}>
-                        <FileTextOutlined style={{ 
-                          fontSize: '48px', 
-                          color: '#d9d9d9', 
-                          marginBottom: '16px' 
-                        }} />
-                        <div style={{ 
-                          fontSize: '18px', 
-                          fontWeight: 'bold', 
-                          color: '#666',
-                          marginBottom: '8px'
-                        }}>
-                          No Property Requests Found
-                        </div>
-                        <div style={{ 
-                          fontSize: '14px', 
-                          color: '#999',
-                          marginBottom: '20px'
-                        }}>
-                          {!isUserAuthenticated(user) ? 
-                            'Please log in to view your property requests, or submit a new request from the homepage.' :
-                            'You haven\'t submitted any property requests yet. Submit your first request from the homepage!'
-                          }
-                        </div>
-                        <Space>
-                          <Button 
-                            type="primary" 
-                            icon={<PlusOutlined />}
-                            onClick={() => window.location.href = '/'}
-                          >
-                            Submit New Request
-                          </Button>
-                          {!isUserAuthenticated(user) && (
-                            <Button 
-                              icon={<UserOutlined />}
-                              onClick={() => window.location.href = '/login'}
-                            >
-                              Log In
-                            </Button>
-                          )}
-                        </Space>
-                      </div>
-                    ) : (
-                    <Table
-                      columns={[
-                        {
-                          title: 'Request Details',
-                          key: 'details',
-                          render: (_, record: PropertyRequest) => (
-                            <div>
-                              <div style={{ marginBottom: 8 }}>
-                                <Text strong style={{ fontSize: 14 }}>
-                                  {record.city} • {record.layout} • {record.residents}
-                                </Text>
-                              </div>
-                              <div style={{ marginBottom: 4 }}>
-                                <Text type="secondary" style={{ fontSize: 12 }}>
-                                  Budget: {typeof record.rentBudget === 'string' ? record.rentBudget : `¥${record.rentBudget?.toLocaleString()}`}
-                                </Text>
-                              </div>
-                              <div style={{ marginBottom: 4 }}>
-                                <Text type="secondary" style={{ fontSize: 12 }}>
-                                  Initial Cost: {typeof record.initialCost === 'string' ? record.initialCost : `¥${record.initialCost?.toLocaleString()}`}
-                                </Text>
-                              </div>
-                              <div>
-                                <Text type="secondary" style={{ fontSize: 12 }}>
-                                  Move-in: {dayjs(record.moveInDate).format('MMM DD, YYYY')}
-                                </Text>
-                              </div>
-                            </div>
-                          )
-                        },
-                        {
-                          title: 'Location',
-                          key: 'location',
-                          render: (_, record: PropertyRequest) => (
-                            <div>
-                              <div style={{ marginBottom: 4 }}>
-                                <Text strong style={{ fontSize: 12 }}>{record.city}</Text>
-                              </div>
-                              {record.stationName && (
-                                <div>
-                                  <Text type="secondary" style={{ fontSize: 11 }}>
-                                    Near: {record.stationName}
-                                  </Text>
-                                </div>
-                              )}
-                            </div>
-                          )
-                        },
-                        {
-                          title: 'Requirements',
-                          key: 'requirements',
-                          render: (_, record: PropertyRequest) => (
-                            <div>
-                              <div style={{ marginBottom: 4 }}>
-                                <Text type="secondary" style={{ fontSize: 12 }}>
-                                  Japanese: {record.japaneseLevel}
-                                </Text>
-                              </div>
-                              <div style={{ marginBottom: 4 }}>
-                                <Text type="secondary" style={{ fontSize: 12 }}>
-                                  Visa: {record.visaType}
-                                </Text>
-                              </div>
-                              {record.numberOfPersons && (
-                                <div style={{ marginBottom: 4 }}>
-                                  <Text type="secondary" style={{ fontSize: 12 }}>
-                                    Persons: {record.numberOfPersons}
-                                  </Text>
-                                </div>
-                              )}
-                              {record.hasChildrenUnder10 && (
-                                <div style={{ marginBottom: 4 }}>
-                                  <Text type="secondary" style={{ fontSize: 12 }}>
-                                    Children: {record.hasChildrenUnder10 === 'yes' ? 'Yes' : 'No'}
-                                  </Text>
-                                </div>
-                              )}
-                              {record.source && (
-                                <div>
-                                  <Tag color="blue" style={{ fontSize: '12px' }}>{record.source}</Tag>
-                                </div>
-                              )}
-                            </div>
-                          )
-                        },
-                        {
-                          title: 'Process Stage',
-                          key: 'processStage',
-                          render: (_, record: PropertyRequest) => (
-                            <div>
-                              <Tag
-                                color={
-                                  record.processStage === 'request_sent' ? 'blue' :
-                                  record.processStage === 'company_searching' ? 'orange' :
-                                  record.processStage === 'apartments_sent' ? 'cyan' :
-                                  record.processStage === 'user_applied' ? 'purple' :
-                                  record.processStage === 'management_review' ? 'geekblue' :
-                                  record.processStage === 'owner_examination' ? 'volcano' :
-                                  'green'
-                                }
-                                style={{ borderRadius: 4 }}
-                              >
-                                {record.processStage === 'request_sent' ? 'Request Sent' :
-                                 record.processStage === 'company_searching' ? 'Company Searching' :
-                                 record.processStage === 'apartments_sent' ? 'Apartments Sent' :
-                                 record.processStage === 'user_applied' ? 'User Applied' :
-                                 record.processStage === 'management_review' ? 'Management Review' :
-                                 record.processStage === 'owner_examination' ? 'Owner Examination' :
-                                 'Result'}
-                              </Tag>
-                            </div>
-                          )
-                        },
-                        {
-                          title: 'Status',
-                          dataIndex: 'status',
-                          key: 'status',
-                          render: (status: string) => (
-                            <Tag
-                              color={
-                                status === 'pending' ? 'orange' :
-                                status === 'in_progress' ? 'blue' :
-                                status === 'assigned' ? 'purple' :
-                                status === 'completed' ? 'green' :
-                                'red'
-                              }
-                              style={{ borderRadius: 4 }}
-                            >
-                              {status === 'in_progress' ? 'In Progress' : status.charAt(0).toUpperCase() + status.slice(1)}
-                            </Tag>
-                          )
-                        },
-                        {
-                          title: 'Agent',
-                          key: 'agent',
-                          render: (_, record: PropertyRequest) => (
-                            <div>
-                              {record.assignedAgent ? (
-                                <div>
-                                  <Text strong style={{ fontSize: 12 }}>{record.assignedAgent}</Text>
-                                  <br />
-                                  <Text type="secondary" style={{ fontSize: 11 }}>
-                                    Assigned
-                                  </Text>
-                                </div>
-                              ) : (
-                                <Text type="secondary" style={{ fontSize: 12 }}>
-                                  Not assigned yet
-                                </Text>
-                              )}
-                            </div>
-                          )
-                        },
-                        {
-                          title: 'Response',
-                          key: 'response',
-                          render: (_, record: PropertyRequest) => (
-                            <div>
-                              {record.responseMessage ? (
-                                <div>
-                                  <Text type="secondary" style={{ fontSize: 11 }}>
-                                    {record.responseMessage.length > 50 
-                                      ? record.responseMessage.substring(0, 50) + '...'
-                                      : record.responseMessage
-                                    }
-                                  </Text>
-                                </div>
-                              ) : (
-                                <Text type="secondary" style={{ fontSize: 12 }}>
-                                  No response yet
-                                </Text>
-                              )}
-                            </div>
-                          )
-                        },
-                        {
-                          title: 'Actions',
-                          key: 'actions',
-                          render: (_, record: PropertyRequest) => (
-                            <Space size="small">
-                              <Button
-                                size="small"
-                                icon={<EyeOutlined />}
-                                style={{ borderRadius: 4 }}
-                              >
-                                View
-                              </Button>
-                              {record.status === 'pending' && (
-                                <Button
-                                  size="small"
-                                  icon={<EditOutlined />}
-                                  style={{ borderRadius: 4 }}
-                                >
-                                  Edit
-                                </Button>
-                              )}
-                              <Dropdown
-                                menu={{
-                                  items: [
-                                    { key: 'details', label: 'View Details', icon: <EyeOutlined /> },
-                                    { key: 'contact', label: 'Contact Agent', icon: <MessageOutlined /> },
-                                    { key: 'cancel', label: 'Cancel Request', icon: <CloseOutlined />, danger: true },
-                                    { 
-                                      key: 'delete', 
-                                      label: 'Delete Request', 
-                                      icon: <DeleteOutlined />, 
-                                      danger: true,
-                                      onClick: () => handleDeletePropertyRequest(record)
-                                    }
-                                  ]
-                                }}
-                              >
-                                <Button size="small" icon={<MoreOutlined />} style={{ borderRadius: 4 }} />
-                              </Dropdown>
-                            </Space>
-                          )
-                        }
-                      ]}
-                      dataSource={propertyRequests}
-                      rowKey="_id"
-                      pagination={{
-                        pageSize: 10,
-                        showSizeChanger: true,
-                        showQuickJumper: true,
-                        showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} requests`,
-                      }}
-                    />
-                    )}
-                  </Card>
-                </Col>
-              </Row>
-
-              {/* Empty State */}
-              {propertyRequests.length === 0 && (
-                <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)', textAlign: 'center', padding: 48 }}>
-                  <FileTextOutlined style={{ fontSize: 64, color: '#d9d9d9', marginBottom: 16 }} />
-                  <Title level={4} style={{ color: '#8c8c8c', marginBottom: 8 }}>
-                    No Property Requests Yet
-                  </Title>
-                  <Text type="secondary" style={{ marginBottom: 24 }}>
-                    Start your property search by submitting a request from the homepage.
-                  </Text>
-                  <Button
-                    type="primary"
-                    icon={<PlusOutlined />}
-                    size="large"
-                    style={{ borderRadius: 6, fontWeight: '500' }}
-                    onClick={() => window.location.href = '/'}
-                  >
-                    Submit New Request
-                  </Button>
-                </Card>
-              )}
-            </div>
-          )}
-
-          {selectedMenu === 'earnings' && (
-            <div>
-              {/* Earnings Header */}
-              <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
-                <Col xs={24} sm={12} md={8}>
-                  <Search
-                    placeholder="Search earnings..."
-                    style={{ borderRadius: 6 }}
-                  />
-                </Col>
-                <Col xs={24} sm={12} md={4}>
-                  <Select
-                    placeholder={t('userDashboard.properties.filterByType')}
-                    style={{ width: '100%', borderRadius: 6 }}
-                  >
-                    <Option value="all">All Types</Option>
-                    <Option value="introduction">Introduction</Option>
-                    <Option value="referral">Referral</Option>
-                    <Option value="bonus">Bonus</Option>
-                    <Option value="commission">Commission</Option>
-                  </Select>
-                </Col>
-                <Col xs={24} sm={12} md={4}>
-                  <Select
-                    placeholder={t('userDashboard.properties.filterByStatus')}
-                    style={{ width: '100%', borderRadius: 6 }}
-                  >
-                    <Option value="all">All Status</Option>
-                    <Option value="pending">Pending</Option>
-                    <Option value="approved">Approved</Option>
-                    <Option value="paid">Paid</Option>
-                  </Select>
-                </Col>
-                <Col xs={24} sm={12} md={8}>
-                  <Space size="middle">
-                    <Button
-                      icon={<GiftOutlined />}
-                      type="primary"
-                      onClick={() => setWithdrawalModalVisible(true)}
-                      disabled={availableBalance <= 0}
-                      style={{ borderRadius: 6, fontWeight: '500', backgroundColor: '#d4af37', borderColor: '#d4af37' }}
-                    >
-                      Withdraw Earnings
-                    </Button>
-                    <Button
-                      icon={<DownloadOutlined />}
-                      style={{ borderRadius: 6, fontWeight: '500' }}
-                    >
-                      Export History
-                    </Button>
-                  </Space>
-                </Col>
-              </Row>
-
-              {/* Earnings Statistics */}
-              <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
-                <Col xs={24} sm={12} md={6}>
-                  <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
-                    <Statistic
-                      title="Total Earnings"
-                      value={totalEarnings}
-                      valueStyle={{ color: '#52c41a' }}
-                      prefix={<GiftOutlined />}
-                    />
-                  </Card>
-                </Col>
-                <Col xs={24} sm={12} md={6}>
-                  <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
-                    <Statistic
-                      title="Available Balance"
-                      value={availableBalance}
-                      valueStyle={{ color: '#1890ff' }}
-                      prefix={<WalletOutlined />}
-                    />
-                  </Card>
-                </Col>
-                <Col xs={24} sm={12} md={6}>
-                  <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
-                    <Statistic
-                      title="Pending Earnings"
-                      value={totalPending}
-                      valueStyle={{ color: '#faad14' }}
-                      prefix={<ClockCircleOutlined />}
-                    />
-                  </Card>
-                </Col>
-                <Col xs={24} sm={12} md={6}>
-                  <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
-                    <Statistic
-                      title="Total Withdrawn"
-                      value={totalWithdrawn}
-                      valueStyle={{ color: '#722ed1' }}
-                      prefix={<BankOutlined />}
-                    />
-                  </Card>
-                </Col>
-              </Row>
-
-              {/* Earnings Content */}
-              <Row gutter={[16, 16]}>
-                <Col xs={24} lg={16}>
-                  <Card
-                    title="Earnings History"
-                    style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    extra={
-                      <Space>
-                        <Text type="secondary">Total: {earnings.length} earnings</Text>
-                        <Text type="secondary">Value: ¥{totalEarnings.toLocaleString()}</Text>
-                      </Space>
-                    }
-                  >
-                    <Table
-                      columns={[
-                        {
-                          title: 'Type',
-                          dataIndex: 'type',
-                          key: 'type',
-                          render: (type: string) => (
-                            <Tag
-                              color={
-                                type === 'introduction' ? 'blue' :
-                                type === 'referral' ? 'green' :
-                                type === 'bonus' ? 'orange' :
-                                'purple'
-                              }
-                              style={{ borderRadius: 4 }}
-                            >
-                              {type.charAt(0).toUpperCase() + type.slice(1)}
-                            </Tag>
-                          )
-                        },
-                        {
-                          title: 'Amount',
-                          dataIndex: 'amount',
-                          key: 'amount',
-                          render: (amount: number) => (
-                            <Text strong style={{ fontSize: 16, color: '#52c41a' }}>¥{amount.toLocaleString()}</Text>
-                          )
-                        },
-                        {
-                          title: 'Description',
-                          dataIndex: 'description',
-                          key: 'description',
-                          render: (text: string, record: Earnings) => (
-                            <div>
-                              <Text strong>{text}</Text>
-                              {record.friendName && (
-                                <div>
-                                  <Text type="secondary" style={{ fontSize: 12 }}>
-                                    Friend: {record.friendName}
-                                  </Text>
-                                </div>
-                              )}
-                              {record.propertyName && (
-                                <div>
-                                  <Text type="secondary" style={{ fontSize: 12 }}>
-                                    Property: {record.propertyName}
-                                  </Text>
-                                </div>
-                              )}
-                            </div>
-                          )
-                        },
-                        {
-                          title: 'Status',
-                          dataIndex: 'status',
-                          key: 'status',
-                          render: (status: string) => (
-                            <Tag
-                              color={
-                                status === 'paid' ? 'green' :
-                                status === 'approved' ? 'blue' :
-                                'orange'
-                              }
-                              style={{ borderRadius: 4 }}
-                            >
-                              {status.charAt(0).toUpperCase() + status.slice(1)}
-                            </Tag>
-                          )
-                        },
-                        {
-                          title: 'Date',
-                          dataIndex: 'date',
-                          key: 'date',
-                          render: (date: string) => (
-                            <Text>{dayjs(date).format('MMM DD, YYYY')}</Text>
-                          )
-                        },
-                        {
-                          title: 'Actions',
-                          key: 'actions',
-                          render: (_, record: Earnings) => (
-                            <Space size="small">
-                              <Button
-                                size="small"
-                                icon={<EyeOutlined />}
-                                style={{ borderRadius: 4 }}
-                              >
-                                View
-                              </Button>
-                              {record.status === 'paid' && (
-                                <Button
-                                  size="small"
-                                  type="primary"
-                                  style={{ borderRadius: 4 }}
-                                  onClick={() => setWithdrawalModalVisible(true)}
-                                >
-                                  Withdraw
-                                </Button>
-                              )}
-                            </Space>
-                          )
-                        }
-                      ]}
-                      dataSource={earnings}
-                      rowKey="id"
-                      pagination={{
-                        pageSize: 10,
-                        showSizeChanger: true,
-                        showQuickJumper: true,
-                        showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} earnings`,
-                      }}
-                    />
-                  </Card>
-                </Col>
-
-                <Col xs={24} lg={8}>
-                  <Space direction="vertical" style={{ width: '100%' }} size="middle">
-                    <Card
-                      title="Withdrawal History"
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    >
-                      <List
-                        size="small"
-                        dataSource={withdrawals.slice(0, 5)}
-                        renderItem={(withdrawal) => (
-                          <List.Item>
-                            <List.Item.Meta
-                              title={
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                  <Text strong style={{ fontSize: 12 }}>¥{withdrawal.amount.toLocaleString()}</Text>
-                                  <Tag
-                                    color={
-                                      withdrawal.status === 'completed' ? 'green' :
-                                      withdrawal.status === 'processing' ? 'blue' :
-                                      withdrawal.status === 'pending' ? 'orange' :
-                                      'red'
-                                    }
-                                    style={{ borderRadius: 4, fontSize: 10 }}
-                                  >
-                                    {withdrawal.status.charAt(0).toUpperCase() + withdrawal.status.slice(1)}
-                                  </Tag>
-                                </div>
-                              }
-                              description={
-                                <div>
-                                  <Text type="secondary" style={{ fontSize: 11 }}>
-                                    {withdrawal.method.toUpperCase()} • {dayjs(withdrawal.date).format('MMM DD')}
-                                  </Text>
-                                  <br />
-                                  <Text type="secondary" style={{ fontSize: 11 }}>
-                                    {withdrawal.accountDetails}
-                                  </Text>
-                                </div>
-                              }
-                            />
-                          </List.Item>
-                        )}
-                      />
-                    </Card>
-
-                    <Card
-                      title="Quick Actions"
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    >
-                      <Space direction="vertical" style={{ width: '100%' }} size="middle">
-                        <Button
-                          icon={<GiftOutlined />}
-                          type="primary"
-                          onClick={() => setWithdrawalModalVisible(true)}
-                          disabled={availableBalance <= 0}
-                          style={{ 
-                            width: '100%', 
-                            borderRadius: 6, 
-                            fontWeight: '500',
-                            backgroundColor: '#d4af37',
-                            borderColor: '#d4af37'
-                          }}
-                        >
-                          Withdraw Earnings
-                        </Button>
-                        <Button
-                          icon={<UserAddOutlined />}
-                          onClick={() => setIntroduceModalVisible(true)}
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
-                        >
-                          Introduce Friends
-                        </Button>
-                        <Button
-                          icon={<TrophyOutlined />}
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
-                        >
-                          View Rewards
-                        </Button>
-                      </Space>
-                    </Card>
-
-                    <Card
-                      title="Earnings Tips"
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    >
-                      <Space direction="vertical" style={{ width: '100%' }} size="small">
-                        <div style={{ display: 'flex', alignItems: 'center' }}>
-                          <CheckCircleOutlined style={{ color: '#52c41a', marginRight: 8 }} />
-                          <Text style={{ fontSize: 12 }}>Introduce friends to earn ¥10,000 per successful rental</Text>
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center' }}>
-                          <CheckCircleOutlined style={{ color: '#52c41a', marginRight: 8 }} />
-                          <Text style={{ fontSize: 12 }}>Get ¥5,000 bonus for 3+ introductions in a month</Text>
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center' }}>
-                          <CheckCircleOutlined style={{ color: '#52c41a', marginRight: 8 }} />
-                          <Text style={{ fontSize: 12 }}>Withdraw anytime with multiple payment options</Text>
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center' }}>
-                          <CheckCircleOutlined style={{ color: '#52c41a', marginRight: 8 }} />
-                          <Text style={{ fontSize: 12 }}>Earnings are processed within 24-48 hours</Text>
-                        </div>
-                      </Space>
-                    </Card>
-                  </Space>
-                </Col>
-              </Row>
-            </div>
-          )}
-
-          {selectedMenu === 'payments' && (
-            <div>
-              {/* Payments Header */}
-              <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
-                <Col xs={24} sm={12} md={8}>
-                  <Search
-                    placeholder="Search payments..."
-                    style={{ borderRadius: 6 }}
-                  />
-                </Col>
-                <Col xs={24} sm={12} md={4}>
-                  <Select
-                    placeholder={t('userDashboard.properties.filterByType')}
-                    style={{ width: '100%', borderRadius: 6 }}
-                  >
-                    <Option value="all">All Types</Option>
-                    <Option value="rent">Rent</Option>
-                    <Option value="utilities">Utilities</Option>
-                    <Option value="maintenance">Maintenance</Option>
-                    <Option value="deposit">Deposit</Option>
-                  </Select>
-                </Col>
-                <Col xs={24} sm={12} md={4}>
-                  <Select
-                    placeholder={t('userDashboard.properties.filterByStatus')}
-                    style={{ width: '100%', borderRadius: 6 }}
-                  >
-                    <Option value="all">All Status</Option>
-                    <Option value="paid">Paid</Option>
-                    <Option value="pending">Pending</Option>
-                    <Option value="overdue">Overdue</Option>
-                  </Select>
-                </Col>
-                <Col xs={24} sm={12} md={8}>
-                  <Space size="middle">
-                    <Button
-                      icon={<PlusOutlined />}
-                      type="primary"
-                      style={{ borderRadius: 6, fontWeight: '500' }}
-                    >
-                      Make Payment
-                    </Button>
-                    <Button
-                      icon={<DownloadOutlined />}
-                      style={{ borderRadius: 6, fontWeight: '500' }}
-                    >
-                      Export History
-                    </Button>
-                  </Space>
-                </Col>
-              </Row>
-
-              {/* Payments Content */}
-              <Row gutter={[16, 16]}>
-                <Col xs={24} lg={16}>
-                  <Card
-                    title="Payment History"
-                    style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    extra={
-                      <Space>
-                        <Text type="secondary">Total: {payments.length} payments</Text>
-                        <Text type="secondary">Pending: ${payments.filter(p => p.status === 'pending').reduce((sum, p) => sum + p.amount, 0).toLocaleString()}</Text>
-                      </Space>
-                    }
-                  >
-                    <Table
-                      columns={[
-                        {
-                          title: 'Property',
-                          dataIndex: 'propertyName',
-                          key: 'propertyName',
-                          render: (text: string) => (
-                            <Text strong>{text}</Text>
-                          )
-                        },
-                        {
-                          title: 'Type',
-                          dataIndex: 'type',
-                          key: 'type',
-                          render: (type: string) => (
-                            <Tag
-                              color={
-                                type === 'rent' ? 'blue' :
-                                type === 'utilities' ? 'green' :
-                                type === 'maintenance' ? 'orange' :
-                                'purple'
-                              }
-                              style={{ borderRadius: 4 }}
-                            >
-                              {type.charAt(0).toUpperCase() + type.slice(1)}
-                            </Tag>
-                          )
-                        },
-                        {
-                          title: 'Amount',
-                          dataIndex: 'amount',
-                          key: 'amount',
-                          render: (amount: number) => (
-                            <Text strong style={{ fontSize: 16 }}>${amount.toLocaleString()}</Text>
-                          )
-                        },
-                        {
-                          title: 'Due Date',
-                          dataIndex: 'dueDate',
-                          key: 'dueDate',
-                          render: (date: string) => (
-                            <Text>{dayjs(date).format('MMM DD, YYYY')}</Text>
-                          )
-                        },
-                        {
-                          title: 'Status',
-                          dataIndex: 'status',
-                          key: 'status',
-                          render: (status: string) => (
-                            <Tag
-                              color={
-                                status === 'paid' ? 'green' :
-                                status === 'pending' ? 'orange' :
-                                'red'
-                              }
-                              style={{ borderRadius: 4 }}
-                            >
-                              {status.charAt(0).toUpperCase() + status.slice(1)}
-                            </Tag>
-                          )
-                        },
-                        {
-                          title: 'Actions',
-                          key: 'actions',
-                          render: (_, record: Payment) => (
-                            <Space size="small">
-                              {record.status === 'pending' && (
-                                <Button
-                                  size="small"
-                                  type="primary"
-                                  style={{ borderRadius: 4 }}
-                                >
-                                  Pay Now
-                                </Button>
-                              )}
-                              <Button
-                                size="small"
-                                icon={<EyeOutlined />}
-                                style={{ borderRadius: 4 }}
-                              >
-                                View
-                              </Button>
-                              <Dropdown
-                                menu={{
-                                  items: [
-                                    { key: 'receipt', label: 'Download Receipt', icon: <DownloadOutlined /> },
-                                    { key: 'invoice', label: 'View Invoice', icon: <FileTextOutlined /> },
-                                    { key: 'history', label: 'Payment History', icon: <HistoryOutlined /> },
-                                    { key: 'dispute', label: 'Dispute Payment', icon: <ExclamationCircleOutlined />, danger: true }
-                                  ]
-                                }}
-                              >
-                                <Button size="small" icon={<MoreOutlined />} style={{ borderRadius: 4 }} />
-                              </Dropdown>
-                            </Space>
-                          )
-                        }
-                      ]}
-                      dataSource={payments}
-                      rowKey="id"
-                      pagination={{
-                        pageSize: 10,
-                        showSizeChanger: true,
-                        showQuickJumper: true,
-                        showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} payments`,
-                      }}
-                    />
-                  </Card>
-                </Col>
-
-                <Col xs={24} lg={8}>
-                  <Space direction="vertical" style={{ width: '100%' }} size="middle">
-                    <Card
-                      title="Payment Overview"
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    >
-                      <Space direction="vertical" style={{ width: '100%' }} size="middle">
-                        <Statistic
-                          title="Total Paid This Month"
-                          value={payments.filter(p => p.status === 'paid' && dayjs(p.dueDate).isAfter(dayjs().startOf('month'))).reduce((sum, p) => sum + p.amount, 0)}
-                          prefix="$"
-                          valueStyle={{ color: '#52c41a' }}
-                        />
-                        <Statistic
-                          title="Pending Payments"
-                          value={payments.filter(p => p.status === 'pending').reduce((sum, p) => sum + p.amount, 0)}
-                          prefix="$"
-                          valueStyle={{ color: '#faad14' }}
-                        />
-                        <Statistic
-                          title="Overdue Amount"
-                          value={payments.filter(p => p.status === 'overdue').reduce((sum, p) => sum + p.amount, 0)}
-                          prefix="$"
-                          valueStyle={{ color: '#ff4d4f' }}
-                        />
-                      </Space>
-                    </Card>
-
-                    <Card
-                      title="Quick Actions"
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    >
-                      <Space direction="vertical" style={{ width: '100%' }} size="middle">
-                        <Button
-                          icon={<CreditCardOutlined />}
-                          type="primary"
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
-                        >
-                          Pay All Pending
-                        </Button>
-                        <Button
-                          icon={<BankOutlined />}
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
-                        >
-                          Setup Auto-Pay
-                        </Button>
-                        <Button
-                          icon={<WalletOutlined />}
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
-                        >
-                          Payment Methods
-                        </Button>
-                      </Space>
-                    </Card>
-
-                    <Card
-                      title="Upcoming Payments"
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    >
-                      <List
-                        size="small"
-                        dataSource={payments.filter(p => p.status === 'pending').slice(0, 3)}
-                        renderItem={(payment) => (
-                          <List.Item>
-                            <List.Item.Meta
-                              title={<Text strong style={{ fontSize: 12 }}>{payment.propertyName}</Text>}
-                              description={
-                                <div>
-                                  <Text type="secondary" style={{ fontSize: 11 }}>
-                                    ${payment.amount} - Due {dayjs(payment.dueDate).format('MMM DD')}
-                                  </Text>
-                                </div>
-                              }
-                            />
-                            <Button size="small" type="primary" style={{ borderRadius: 4 }}>
-                              Pay
-                            </Button>
-                          </List.Item>
-                        )}
-                      />
-                    </Card>
-                  </Space>
-                </Col>
-              </Row>
-            </div>
-          )}
-
-          {selectedMenu === 'maintenance' && (
-            <div>
-              {/* Maintenance Header */}
-              <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
-                <Col xs={24} sm={12} md={8}>
-                  <Search
-                    placeholder="Search maintenance requests..."
-                    style={{ borderRadius: 6 }}
-                  />
-                </Col>
-                <Col xs={24} sm={12} md={4}>
-                  <Select
-                    placeholder="Filter by priority"
-                    style={{ width: '100%', borderRadius: 6 }}
-                  >
-                    <Option value="all">All Priorities</Option>
-                    <Option value="urgent">Urgent</Option>
-                    <Option value="high">High</Option>
-                    <Option value="medium">Medium</Option>
-                    <Option value="low">Low</Option>
-                  </Select>
-                </Col>
-                <Col xs={24} sm={12} md={4}>
-                  <Select
-                    placeholder={t('userDashboard.properties.filterByStatus')}
-                    style={{ width: '100%', borderRadius: 6 }}
-                  >
-                    <Option value="all">All Status</Option>
-                    <Option value="open">Open</Option>
-                    <Option value="in_progress">In Progress</Option>
-                    <Option value="completed">Completed</Option>
-                    <Option value="cancelled">Cancelled</Option>
-                  </Select>
-                </Col>
-                <Col xs={24} sm={12} md={8}>
-                  <Space size="middle">
-                    <Button
-                      icon={<PlusOutlined />}
-                      type="primary"
-                      style={{ borderRadius: 6, fontWeight: '500' }}
-                    >
-                      New Request
-                    </Button>
-                    <Button
-                      icon={<ReloadOutlined />}
-                      style={{ borderRadius: 6, fontWeight: '500' }}
-                    >
-                      Refresh
-                    </Button>
-                  </Space>
-                </Col>
-              </Row>
-
-              {/* Maintenance Content */}
-              <Row gutter={[16, 16]}>
-                <Col xs={24} lg={16}>
-                  <Card
-                    title="Maintenance Requests"
-                    style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    extra={
-                      <Space>
-                        <Text type="secondary">Total: {maintenanceRequests.length} requests</Text>
-                        <Text type="secondary">Open: {maintenanceRequests.filter(r => r.status === 'open' || r.status === 'in_progress').length}</Text>
-                      </Space>
-                    }
-                  >
-                    <Table
-                      columns={[
-                        {
-                          title: 'Property',
-                          dataIndex: 'propertyName',
-                          key: 'propertyName',
-                          render: (text: string) => (
-                            <Text strong>{text}</Text>
-                          )
-                        },
-                        {
-                          title: 'Request',
-                          dataIndex: 'title',
-                          key: 'title',
-                          render: (text: string, record: MaintenanceRequest) => (
-                            <div>
-                              <Text strong>{text}</Text>
-                              <br />
-                              <Text type="secondary" style={{ fontSize: 12 }}>
-                                {record.description.length > 50 ? record.description.substring(0, 50) + '...' : record.description}
-                              </Text>
-                            </div>
-                          )
-                        },
-                        {
-                          title: 'Priority',
-                          dataIndex: 'priority',
-                          key: 'priority',
-                          render: (priority: string) => (
-                            <Tag
-                              color={
-                                priority === 'urgent' ? 'red' :
-                                priority === 'high' ? 'orange' :
-                                priority === 'medium' ? 'blue' :
-                                'green'
-                              }
-                              style={{ borderRadius: 4 }}
-                            >
-                              {priority.charAt(0).toUpperCase() + priority.slice(1)}
-                            </Tag>
-                          )
-                        },
-                        {
-                          title: 'Status',
-                          dataIndex: 'status',
-                          key: 'status',
-                          render: (status: string) => (
-                            <Tag
-                              color={
-                                status === 'open' ? 'orange' :
-                                status === 'in_progress' ? 'blue' :
-                                status === 'completed' ? 'green' :
-                                'red'
-                              }
-                              style={{ borderRadius: 4 }}
-                            >
-                              {status.replace('_', ' ').split(' ').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')}
-                            </Tag>
-                          )
-                        },
-                        {
-                          title: 'Assigned To',
-                          dataIndex: 'assignedTo',
-                          key: 'assignedTo',
-                          render: (text: string) => (
-                            <Text>{text}</Text>
-                          )
-                        },
-                        {
-                          title: 'Actions',
-                          key: 'actions',
-                          render: (_, record: MaintenanceRequest) => (
-                            <Space size="small">
-                              <Button
-                                size="small"
-                                icon={<EyeOutlined />}
-                                style={{ borderRadius: 4 }}
-                              >
-                                View
-                              </Button>
-                              {record.status === 'open' && (
-                                <Button
-                                  size="small"
-                                  icon={<EditOutlined />}
-                                  style={{ borderRadius: 4 }}
-                                >
-                                  Edit
-                                </Button>
-                              )}
-                              <Dropdown
-                                menu={{
-                                  items: [
-                                    { key: 'details', label: 'View Details', icon: <EyeOutlined /> },
-                                    { key: 'update', label: 'Update Status', icon: <EditOutlined /> },
-                                    { key: 'cancel', label: 'Cancel Request', icon: <CloseOutlined />, danger: true }
-                                  ]
-                                }}
-                              >
-                                <Button size="small" icon={<MoreOutlined />} style={{ borderRadius: 4 }} />
-                              </Dropdown>
-                            </Space>
-                          )
-                        }
-                      ]}
-                      dataSource={maintenanceRequests}
-                      rowKey="id"
-                      pagination={{
-                        pageSize: 10,
-                        showSizeChanger: true,
-                        showQuickJumper: true,
-                        showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} requests`,
-                      }}
-                    />
-                  </Card>
-                </Col>
-
-                <Col xs={24} lg={8}>
-                  <Space direction="vertical" style={{ width: '100%' }} size="middle">
-                    <Card
-                      title="Maintenance Overview"
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    >
-                      <Space direction="vertical" style={{ width: '100%' }} size="middle">
-                        <Statistic
-                          title="Open Requests"
-                          value={maintenanceRequests.filter(r => r.status === 'open').length}
-                          valueStyle={{ color: '#faad14' }}
-                        />
-                        <Statistic
-                          title="In Progress"
-                          value={maintenanceRequests.filter(r => r.status === 'in_progress').length}
-                          valueStyle={{ color: '#1890ff' }}
-                        />
-                        <Statistic
-                          title="Completed This Month"
-                          value={maintenanceRequests.filter(r => r.status === 'completed' && dayjs(r.createdAt).isAfter(dayjs().startOf('month'))).length}
-                          valueStyle={{ color: '#52c41a' }}
-                        />
-                      </Space>
-                    </Card>
-
-                    <Card
-                      title="Quick Actions"
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    >
-                      <Space direction="vertical" style={{ width: '100%' }} size="middle">
-                        <Button
-                          icon={<ToolOutlined />}
-                          type="primary"
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
-                        >
-                          Request Maintenance
-                        </Button>
-                        <Button
-                          icon={<PhoneOutlined />}
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
-                        >
-                          Emergency Contact
-                        </Button>
-                        <Button
-                          icon={<ScheduleOutlined />}
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
-                        >
-                          Schedule Inspection
-                        </Button>
-                      </Space>
-                    </Card>
-
-                    <Card
-                      title="Recent Requests"
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    >
-                      <List
-                        size="small"
-                        dataSource={maintenanceRequests.slice(0, 3)}
-                        renderItem={(request) => (
-                          <List.Item>
-                            <List.Item.Meta
-                              title={<Text strong style={{ fontSize: 12 }}>{request.title}</Text>}
-                              description={
-                                <div>
-                                  <Text type="secondary" style={{ fontSize: 11 }}>
-                                    {request.propertyName}
-                                  </Text>
-                                  <br />
-                                  <Tag
-                                    color={
-                                      request.priority === 'urgent' ? 'red' :
-                                      request.priority === 'high' ? 'orange' :
-                                      request.priority === 'medium' ? 'blue' :
-                                      'green'
-                                    }
-                                    style={{ borderRadius: 2 }}
-                                  >
-                                    {request.priority}
-                                  </Tag>
-                                </div>
-                              }
-                            />
-                          </List.Item>
-                        )}
-                      />
-                    </Card>
-                  </Space>
-                </Col>
-              </Row>
-            </div>
-          )}
-
-          {selectedMenu === 'documents' && (
-            <div>
-              {/* Documents Header */}
-              <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
-                <Col xs={24} sm={12} md={8}>
-                  <Search
-                    placeholder="Search documents..."
-                    style={{ borderRadius: 6 }}
-                  />
-                </Col>
-                <Col xs={24} sm={12} md={4}>
-                  <Select
-                    placeholder={t('userDashboard.properties.filterByType')}
-                    style={{ width: '100%', borderRadius: 6 }}
-                  >
-                    <Option value="all">All Types</Option>
-                    <Option value="lease">Lease</Option>
-                    <Option value="receipt">Receipt</Option>
-                    <Option value="invoice">Invoice</Option>
-                    <Option value="contract">Contract</Option>
-                    <Option value="other">Other</Option>
-                  </Select>
-                </Col>
-                <Col xs={24} sm={12} md={4}>
-                  <Select
-                    placeholder={t('userDashboard.properties.filterByStatus')}
-                    style={{ width: '100%', borderRadius: 6 }}
-                  >
-                    <Option value="all">All Status</Option>
-                    <Option value="active">Active</Option>
-                    <Option value="expired">Expired</Option>
-                    <Option value="pending">Pending</Option>
-                  </Select>
-                </Col>
-                <Col xs={24} sm={12} md={8}>
-                  <Space size="middle">
-                    <Button
-                      icon={<UploadOutlined />}
-                      type="primary"
-                      style={{ borderRadius: 6, fontWeight: '500' }}
-                    >
-                      Upload Document
-                    </Button>
-                    <Button
-                      icon={<DownloadOutlined />}
-                      style={{ borderRadius: 6, fontWeight: '500' }}
-                    >
-                      Download All
-                    </Button>
-                  </Space>
-                </Col>
-              </Row>
-
-              {/* Documents Content */}
-              <Row gutter={[16, 16]}>
-                <Col xs={24} lg={16}>
-                  <Card
-                    title="My Documents"
-                    style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    extra={
-                      <Space>
-                        <Text type="secondary">Total: {documents.length} documents</Text>
-                        <Text type="secondary">Active: {documents.filter(d => d.status === 'active').length}</Text>
-                      </Space>
-                    }
-                  >
-                    <Table
-                      columns={[
-                        {
-                          title: 'Document',
-                          dataIndex: 'name',
-                          key: 'name',
-                          render: (text: string, record: Document) => (
-                            <div style={{ display: 'flex', alignItems: 'center' }}>
-                              <FileTextOutlined
-                                style={{
-                                  fontSize: 24,
-                                  marginRight: 12,
-                                  color: '#1890ff'
-                                }}
-                              />
-                              <div>
-                                <Text strong>{text}</Text>
-                                <br />
-                                <Text type="secondary" style={{ fontSize: 12 }}>
-                                  Size: {record.size}
-                                </Text>
-                              </div>
-                            </div>
-                          )
-                        },
-                        {
-                          title: 'Type',
-                          dataIndex: 'type',
-                          key: 'type',
-                          render: (type: string) => (
-                            <Tag
-                              color={
-                                type === 'lease' ? 'blue' :
-                                type === 'receipt' ? 'green' :
-                                type === 'invoice' ? 'orange' :
-                                type === 'contract' ? 'purple' :
-                                'default'
-                              }
-                              style={{ borderRadius: 4 }}
-                            >
-                              {type.charAt(0).toUpperCase() + type.slice(1)}
-                            </Tag>
-                          )
-                        },
-                        {
-                          title: 'Status',
-                          dataIndex: 'status',
-                          key: 'status',
-                          render: (status: string) => (
-                            <Tag
-                              color={
-                                status === 'active' ? 'green' :
-                                status === 'expired' ? 'red' :
-                                'orange'
-                              }
-                              style={{ borderRadius: 4 }}
-                            >
-                              {status.charAt(0).toUpperCase() + status.slice(1)}
-                            </Tag>
-                          )
-                        },
-                        {
-                          title: 'Uploaded',
-                          dataIndex: 'uploadedAt',
-                          key: 'uploadedAt',
-                          render: (date: string) => (
-                            <Text>{dayjs(date).format('MMM DD, YYYY')}</Text>
-                          )
-                        },
-                        {
-                          title: 'Actions',
-                          key: 'actions',
-                          render: (_, record: Document) => (
-                            <Space size="small">
-                              <Button
-                                size="small"
-                                icon={<EyeOutlined />}
-                                style={{ borderRadius: 4 }}
-                              >
-                                View
-                              </Button>
-                              <Button
-                                size="small"
-                                icon={<DownloadOutlined />}
-                                style={{ borderRadius: 4 }}
-                              >
-                                Download
-                              </Button>
-                              <Dropdown
-                                menu={{
-                                  items: [
-                                    { key: 'preview', label: 'Preview', icon: <EyeOutlined /> },
-                                    { key: 'share', label: 'Share', icon: <ShareAltOutlined /> },
-                                    { key: 'edit', label: 'Edit', icon: <EditOutlined /> },
-                                    { key: 'delete', label: 'Delete', icon: <DeleteOutlined />, danger: true }
-                                  ]
-                                }}
-                              >
-                                <Button size="small" icon={<MoreOutlined />} style={{ borderRadius: 4 }} />
-                              </Dropdown>
-                            </Space>
-                          )
-                        }
-                      ]}
-                      dataSource={documents}
-                      rowKey="id"
-                      pagination={{
-                        pageSize: 10,
-                        showSizeChanger: true,
-                        showQuickJumper: true,
-                        showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} documents`,
-                      }}
-                    />
-                  </Card>
-                </Col>
-
-                <Col xs={24} lg={8}>
-                  <Space direction="vertical" style={{ width: '100%' }} size="middle">
-                    <Card
-                      title="Document Overview"
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    >
-                      <Space direction="vertical" style={{ width: '100%' }} size="middle">
-                        <Statistic
-                          title="Total Documents"
-                          value={documents.length}
-                          valueStyle={{ color: '#1890ff' }}
-                        />
-                        <Statistic
-                          title="Active Documents"
-                          value={documents.filter(d => d.status === 'active').length}
-                          valueStyle={{ color: '#52c41a' }}
-                        />
-                        <Statistic
-                          title="Expired Documents"
-                          value={documents.filter(d => d.status === 'expired').length}
-                          valueStyle={{ color: '#ff4d4f' }}
-                        />
-                      </Space>
-                    </Card>
-
-                    <Card
-                      title="Quick Actions"
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    >
-                      <Space direction="vertical" style={{ width: '100%' }} size="middle">
-                        <Button
-                          icon={<UploadOutlined />}
-                          type="primary"
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
-                        >
-                          Upload New
-                        </Button>
-                        <Button
-                          icon={<FolderOutlined />}
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
-                        >
-                          Create Folder
-                        </Button>
-                        <Button
-                          icon={<CloudOutlined />}
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
-                        >
-                          Cloud Backup
-                        </Button>
-                      </Space>
-                    </Card>
-
-                    <Card
-                      title="Recent Uploads"
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    >
-                      <List
-                        size="small"
-                        dataSource={documents.slice(0, 3)}
-                        renderItem={(document) => (
-                          <List.Item>
-                            <List.Item.Meta
-                              avatar={<FileTextOutlined style={{ color: '#1890ff' }} />}
-                              title={<Text strong style={{ fontSize: 12 }}>{document.name}</Text>}
-                              description={
-                                <Text type="secondary" style={{ fontSize: 11 }}>
-                                  {dayjs(document.uploadedAt).format('MMM DD')} • {document.size}
-                                </Text>
-                              }
-                            />
-                            <Button size="small" icon={<DownloadOutlined />} style={{ borderRadius: 4 }}>
-                              Download
-                            </Button>
-                          </List.Item>
-                        )}
-                      />
-                    </Card>
-                  </Space>
-                </Col>
-              </Row>
-            </div>
-          )}
-
-          {selectedMenu === 'community' && (
-            <div>
-              {/* Community Header */}
-              <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
-                <Col xs={24} sm={12} md={8}>
-                  <Search
-                    placeholder="Search community posts..."
-                    style={{ borderRadius: 6 }}
-                  />
-                </Col>
-                <Col xs={24} sm={12} md={4}>
-                  <Select
-                    placeholder="Filter by category"
-                    style={{ width: '100%', borderRadius: 6 }}
-                  >
-                    <Option value="all">All Categories</Option>
-                    <Option value="events">Events</Option>
-                    <Option value="announcements">Announcements</Option>
-                    <Option value="discussions">Discussions</Option>
-                    <Option value="help">Help & Support</Option>
-                  </Select>
-                </Col>
-                <Col xs={24} sm={12} md={4}>
-                  <Select
-                    placeholder="Sort by"
-                    style={{ width: '100%', borderRadius: 6 }}
-                  >
-                    <Option value="recent">Most Recent</Option>
-                    <Option value="popular">Most Popular</Option>
-                    <Option value="trending">Trending</Option>
-                  </Select>
-                </Col>
-                <Col xs={24} sm={12} md={8}>
-                  <Space size="middle">
-                    <Button
-                      icon={<PlusOutlined />}
-                      type="primary"
-                      style={{ borderRadius: 6, fontWeight: '500' }}
-                    >
-                      New Post
-                    </Button>
-                    <Button
-                      icon={<TeamOutlined />}
-                      style={{ borderRadius: 6, fontWeight: '500' }}
-                    >
-                      Join Groups
-                    </Button>
-                  </Space>
-                </Col>
-              </Row>
-
-              {/* Community Content */}
-              <Row gutter={[16, 16]}>
-                <Col xs={24} lg={16}>
-                  <Card
-                    title="Community Feed"
-                    style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    extra={
-                      <Space>
-                        <Text type="secondary">Community Feed</Text>
-                      </Space>
-                    }
-                  >
-                    <List
-                      dataSource={[]}
-                      locale={{
-                        emptyText: (
-                          <div style={{ padding: '40px 20px', textAlign: 'center' }}>
-                            <TeamOutlined style={{ fontSize: '48px', color: '#d9d9d9', marginBottom: '16px' }} />
-                            <div style={{ fontSize: '16px', color: '#8c8c8c', marginBottom: '8px' }}>No Community Posts</div>
-                            <div style={{ fontSize: '14px', color: '#bfbfbf' }}>Community posts will appear here when the API is implemented</div>
-                          </div>
-                        )
-                      }}
-                    />
-                  </Card>
-                </Col>
-
-                <Col xs={24} lg={8}>
-                  <Space direction="vertical" style={{ width: '100%' }} size="middle">
-                    <Card
-                      title="Community Stats"
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    >
-                      <div style={{ textAlign: 'center', padding: '20px' }}>
-                        <TeamOutlined style={{ fontSize: '32px', color: '#d9d9d9', marginBottom: '12px' }} />
-                        <div style={{ fontSize: '14px', color: '#8c8c8c', marginBottom: '8px' }}>Community Stats</div>
-                        <div style={{ fontSize: '12px', color: '#bfbfbf' }}>Stats will be available when the API is implemented</div>
-                      </div>
-                    </Card>
-
-                    <Card
-                      title="Upcoming Events"
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    >
-                      <List
-                        size="small"
-                        dataSource={[]}
-                        locale={{
-                          emptyText: (
-                            <div style={{ padding: '20px', textAlign: 'center' }}>
-                              <CalendarOutlined style={{ fontSize: '24px', color: '#d9d9d9', marginBottom: '8px' }} />
-                              <div style={{ fontSize: '12px', color: '#8c8c8c' }}>No upcoming events</div>
-                            </div>
-                          )
-                        }}
-                      />
-                    </Card>
-
-                    <Card
-                      title="Quick Actions"
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    >
-                      <Space direction="vertical" style={{ width: '100%' }} size="middle">
-                        <Button
-                          icon={<PlusOutlined />}
-                          type="primary"
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
-                        >
-                          Create Post
-                        </Button>
-                        <Button
-                          icon={<CalendarOutlined />}
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
-                        >
-                          View Events
-                        </Button>
-                        <Button
-                          icon={<TeamOutlined />}
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
-                        >
-                          Find Neighbors
-                        </Button>
-                      </Space>
-                    </Card>
-                  </Space>
-                </Col>
-              </Row>
-            </div>
-          )}
-
-          {selectedMenu === 'profile' && (
-            <div>
-              {/* Profile Header */}
-              <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
-                <Col xs={24}>
-                  <Card
-                    style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                  >
-                    <Row gutter={[16, 16]} align="middle">
-                      <Col xs={24} sm={8}>
-                        <div style={{ textAlign: 'center' }}>
-                          <div style={{ position: 'relative', display: 'inline-block' }}>
-                            <Avatar
-                              size={120}
-                              src={user?.avatar}
-                              style={{ 
-                                marginBottom: 16, 
-                                backgroundColor: '#1890ff',
-                                cursor: 'pointer',
-                                transition: 'all 0.3s ease'
-                              }}
-                              onClick={handleProfileImageClick}
-                            >
-                              {user?.name?.charAt(0)?.toUpperCase() || 'U'}
-                            </Avatar>
-                            <div
-                              style={{
-                                position: 'absolute',
-                                bottom: 20,
-                                right: 0,
-                                backgroundColor: '#1890ff',
-                                borderRadius: '50%',
-                                width: 32,
-                                height: 32,
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                cursor: 'pointer',
-                                boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
-                                transition: 'all 0.3s ease'
-                              }}
-                              onClick={handleProfileImageClick}
-                              onMouseEnter={(e) => {
-                                e.currentTarget.style.backgroundColor = '#40a9ff';
-                                e.currentTarget.style.transform = 'scale(1.1)';
-                              }}
-                              onMouseLeave={(e) => {
-                                e.currentTarget.style.backgroundColor = '#1890ff';
-                                e.currentTarget.style.transform = 'scale(1)';
-                              }}
-                            >
-                              <CameraOutlined style={{ color: 'white', fontSize: '14px' }} />
-                            </div>
-                          </div>
-                          <Title level={4} style={{ margin: 0 }}>{user?.name || 'User'}</Title>
-                          <Text type="secondary">{user?.role ? user.role.charAt(0).toUpperCase() + user.role.slice(1) : 'Member'}</Text>
-                          <div style={{ marginTop: 8 }}>
-                            <Button 
-                              type="link" 
-                              size="small" 
-                              onClick={handleProfileImageClick}
-                              style={{ padding: 0, height: 'auto' }}
-                            >
-                              Change Profile Picture
-                            </Button>
-                          </div>
-                        </div>
-                      </Col>
-                      <Col xs={24} sm={16}>
-                        <Row gutter={[16, 16]}>
-                          <Col xs={24} sm={12}>
-                            <Statistic
-                              title="Properties"
-                              value={properties.length}
-                              valueStyle={{ color: '#1890ff' }}
-                            />
-                          </Col>
-                          <Col xs={24} sm={12}>
-                            <Statistic
-                              title="Bookings"
-                              value={bookings.length}
-                              valueStyle={{ color: '#52c41a' }}
-                            />
-                          </Col>
-                          <Col xs={24} sm={12}>
-                            <Statistic
-                              title="User ID"
-                              value={getUserId(user) || 'N/A'}
-                              valueStyle={{ color: '#722ed1', fontSize: '14px' }}
-                            />
-                          </Col>
-                          <Col xs={24} sm={12}>
-                            <Statistic
-                              title="Favorites"
-                              value={favourites.length}
-                              valueStyle={{ color: '#faad14' }}
-                            />
-                          </Col>
-                        </Row>
-                      </Col>
-                    </Row>
-                  </Card>
-                </Col>
-              </Row>
-
-              {/* Profile Content */}
-              <Row gutter={[16, 16]}>
-                <Col xs={24} lg={16}>
-                  <Card
-                    title="Personal Information"
-                    style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    extra={
-                      <Button
-                        icon={<EditOutlined />}
-                        style={{ borderRadius: 6, fontWeight: '500' }}
-                      >
-                        Edit Profile
-                      </Button>
-                    }
-                  >
-                    <Row gutter={[16, 16]}>
-                      <Col xs={24} sm={12}>
-                        <div style={{ marginBottom: 16 }}>
-                          <Text strong>Full Name</Text>
-                          <br />
-                          <Text>{user?.name || 'Not provided'}</Text>
-                        </div>
-                        <div style={{ marginBottom: 16 }}>
-                          <Text strong>Email</Text>
-                          <br />
-                          <Text>{user?.email || 'Not provided'}</Text>
-                        </div>
-                        <div style={{ marginBottom: 16 }}>
-                          <Text strong>Phone</Text>
-                          <br />
-                          <Text>{user?.phone || 'Not provided'}</Text>
-                        </div>
-                        <div style={{ marginBottom: 16 }}>
-                          <Text strong>User ID</Text>
-                          <br />
-                          <Text code>{getUserId(user) || 'Not available'}</Text>
-                        </div>
-                      </Col>
-                      <Col xs={24} sm={12}>
-                        <div style={{ marginBottom: 16 }}>
-                          <Text strong>Role</Text>
-                          <br />
-                          <Tag color="blue">{user?.role ? user.role.charAt(0).toUpperCase() + user.role.slice(1) : 'User'}</Tag>
-                        </div>
-                        <div style={{ marginBottom: 16 }}>
-                          <Text strong>SeaHome Email</Text>
-                          <br />
-                          <Text>{user?.seahomeEmail || 'Not created'}</Text>
-                        </div>
-                        <div style={{ marginBottom: 16 }}>
-                          <Text strong>SeaHome ID</Text>
-                          <br />
-                          <Text code>{user?.seahomeId || 'Not available'}</Text>
-                        </div>
-                        <div style={{ marginBottom: 16 }}>
-                          <Text strong>Verification Status</Text>
-                          <br />
-                          <Tag color={user?.isVerified ? 'green' : 'orange'}>
-                            {user?.isVerified ? 'Verified' : 'Not Verified'}
-                          </Tag>
-                        </div>
-                      </Col>
-                    </Row>
-                  </Card>
-                </Col>
-
-                <Col xs={24} lg={8}>
-                  <Space direction="vertical" style={{ width: '100%' }} size="middle">
-                    <Card
-                      title="Account Settings"
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    >
-                      <Space direction="vertical" style={{ width: '100%' }} size="middle">
-                        <Button
-                          icon={<LockOutlined />}
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
-                        >
-                          Change Password
-                        </Button>
-                        <Button
-                          icon={<SafetyOutlined />}
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
-                        >
-                          Two-Factor Auth
-                        </Button>
-                        <Button
-                          icon={<BellOutlined />}
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
-                        >
-                          Notification Settings
-                        </Button>
-                        <Button
-                          icon={<GlobalOutlined />}
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
-                        >
-                          Privacy Settings
-                        </Button>
-                      </Space>
-                    </Card>
-
-                    <Card
-                      title="Account Activity"
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    >
-                      <List
-                        size="small"
-                        dataSource={[]}
-                        locale={{
-                          emptyText: (
-                            <div style={{ padding: '20px', textAlign: 'center' }}>
-                              <BellOutlined style={{ fontSize: '24px', color: '#d9d9d9', marginBottom: '8px' }} />
-                              <div style={{ fontSize: '12px', color: '#8c8c8c' }}>No recent activity</div>
-                            </div>
-                          )
-                        }}
-                      />
-                    </Card>
-
-                    <Card
-                      title="Support"
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    >
-                      <Space direction="vertical" style={{ width: '100%' }} size="middle">
-                        <Button
-                          icon={<QuestionOutlined />}
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
-                        >
-                          Help Center
-                        </Button>
-                        <Button
-                          icon={<MessageOutlined />}
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
-                        >
-                          Contact Support
-                        </Button>
-                        <Button
-                          icon={<FileTextOutlined />}
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
-                        >
-                          Terms of Service
-                        </Button>
-                      </Space>
-                    </Card>
-                  </Space>
-                </Col>
-              </Row>
-            </div>
-          )}
-
-          {/* Profile Image Upload Modal */}
-          <Modal
-            title="Change Profile Picture"
-            open={profileImageModalVisible}
-            onCancel={handleImageUploadCancel}
-            footer={[
-              <Button key="cancel" onClick={handleImageUploadCancel}>
-                Cancel
-              </Button>,
-              <Button 
-                key="upload" 
-                type="primary" 
-                loading={uploadingImage}
-                onClick={handleImageUploadSubmit}
-                disabled={!profileImageFile}
-              >
-                Upload Image
-              </Button>
-            ]}
-            width={500}
-          >
-            <div style={{ textAlign: 'center', padding: '20px 0' }}>
-              <div style={{ marginBottom: 20 }}>
-                <Upload
-                  name="avatar"
-                  listType="picture-card"
-                  showUploadList={false}
-                  beforeUpload={(file) => {
-                    console.log('📤 Before upload check:', file);
-                    return false; // Prevent auto upload
-                  }}
-                  onChange={handleImageUpload}
-                  accept="image/*"
-                  maxCount={1}
-                >
-                  <div style={{ cursor: 'pointer' }}>
-                    <PlusOutlined style={{ fontSize: '24px', color: '#1890ff' }} />
-                    <div style={{ marginTop: 8, color: '#666' }}>Upload Image</div>
-                    <div style={{ fontSize: '12px', color: '#999', marginTop: 4 }}>
-                      Click to select
-                    </div>
-                  </div>
-                </Upload>
-              </div>
-              
-              {profileImagePreview && (
-                <div style={{ marginBottom: 20 }}>
-                  <Text strong>Preview:</Text>
-                  <div style={{ marginTop: 8 }}>
-                    <Avatar
-                      size={100}
-                      src={profileImagePreview}
-                      style={{ border: '2px solid #d9d9d9' }}
-                    />
-                  </div>
-                </div>
-              )}
-              
-              <Alert
-                message="Image Guidelines"
-                description="Please upload a clear photo of yourself. Supported formats: JPG, PNG, GIF. Maximum size: 5MB."
-                type="info"
-                showIcon
-                style={{ textAlign: 'left' }}
-              />
-            </div>
-          </Modal>
-
-          {/* Introduce and Earn Modal */}
-          <Modal
-            title={
-              <div style={{ display: 'flex', alignItems: 'center' }}>
-                <GiftOutlined style={{ color: '#d4af37', marginRight: 8, fontSize: 20 }} />
-                <span>Introduce & Earn</span>
-              </div>
-            }
-            open={introduceModalVisible}
-            onCancel={() => {
-              setIntroduceModalVisible(false);
-              introduceForm.resetFields();
-            }}
-            footer={null}
-            width={600}
-            style={{ borderRadius: 8 }}
-          >
-            <div style={{ marginBottom: 24 }}>
-              <Alert
-                message="Earn Rewards by Introducing Friends!"
-                description="Introduce your friends to SeaHome Net and earn rewards when they rent properties. You'll receive a gift once your friend successfully rents an apartment."
-                type="info"
-                showIcon
-                style={{ marginBottom: 16 }}
-              />
-              
-              <Card style={{ backgroundColor: '#f6ffed', borderColor: '#b7eb8f' }}>
-                <div style={{ display: 'flex', alignItems: 'center', marginBottom: 8 }}>
-                  <TrophyOutlined style={{ color: '#52c41a', marginRight: 8 }} />
-                  <Text strong style={{ color: '#52c41a' }}>Rewards Program</Text>
-                </div>
-                <ul style={{ margin: 0, paddingLeft: 20 }}>
-                  <li>¥10,000 gift card for each successful introduction</li>
-                  <li>Additional ¥5,000 bonus for 3+ introductions in a month</li>
-                  <li>Exclusive member benefits and discounts</li>
-                  <li>Priority support for introducers</li>
-                </ul>
-              </Card>
-            </div>
-
-            <Form
-              form={introduceForm}
-              layout="vertical"
-              onFinish={handleIntroduceSubmit}
-            >
-              <Row gutter={16}>
-                <Col span={12}>
-                  <Form.Item
-                    label="Friend's Name"
-                    name="friendName"
-                    rules={[{ required: true, message: 'Please enter your friend\'s name' }]}
-                  >
-                    <Input placeholder="Enter friend's full name" />
-                  </Form.Item>
-                </Col>
-                <Col span={12}>
-                  <Form.Item
-                    label="Friend's Email"
-                    name="friendEmail"
-                    rules={[
-                      { required: true, message: 'Please enter your friend\'s email' },
-                      { type: 'email', message: 'Please enter a valid email' }
-                    ]}
-                  >
-                    <Input placeholder="Enter friend's email address" />
-                  </Form.Item>
-                </Col>
-              </Row>
-
-              <Row gutter={16}>
-                <Col span={12}>
-                  <Form.Item
-                    label="Friend's Phone"
-                    name="friendPhone"
-                    rules={[{ required: true, message: 'Please enter your friend\'s phone number' }]}
-                  >
-                    <Input placeholder="Enter friend's phone number" />
-                  </Form.Item>
-                </Col>
-                <Col span={12}>
-                  <Form.Item
-                    label="Relationship"
-                    name="relationship"
-                    rules={[{ required: true, message: 'Please select your relationship' }]}
-                  >
-                    <Select placeholder="Select relationship">
-                      <Option value="family">Family</Option>
-                      <Option value="friend">Friend</Option>
-                      <Option value="colleague">Colleague</Option>
-                      <Option value="neighbor">Neighbor</Option>
-                      <Option value="other">Other</Option>
-                    </Select>
-                  </Form.Item>
-                </Col>
-              </Row>
-
-              <Form.Item
-                label="Message to Friend"
-                name="message"
-                rules={[{ required: true, message: 'Please enter a message for your friend' }]}
-              >
-                <Input.TextArea 
-                  rows={4} 
-                  placeholder="Write a personal message to your friend about SeaHome Net..."
-                />
-              </Form.Item>
-
-              <Form.Item
-                label="Additional Notes"
-                name="notes"
-              >
-                <Input.TextArea 
-                  rows={2} 
-                  placeholder="Any additional information about your friend's preferences..."
-                />
-              </Form.Item>
-
-              <div style={{ textAlign: 'center', marginTop: 24 }}>
-                <Space size="middle">
-                  <Button
-                    onClick={() => {
-                      setIntroduceModalVisible(false);
-                      introduceForm.resetFields();
-                    }}
-                    style={{ borderRadius: 6 }}
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="primary"
-                    htmlType="submit"
-                    icon={<SendOutlined />}
-                    style={{ 
-                      borderRadius: 6, 
-                      backgroundColor: '#d4af37', 
-                      borderColor: '#d4af37',
-                      fontWeight: '500'
-                    }}
-                  >
-                    Send Introduction
-                  </Button>
-                </Space>
-              </div>
-            </Form>
-          </Modal>
-
-          {/* Withdrawal Modal */}
-          <Modal
-            title={
-              <div style={{ display: 'flex', alignItems: 'center' }}>
-                <BankOutlined style={{ color: '#1890ff', marginRight: 8, fontSize: 20 }} />
-                <span>Withdraw Earnings</span>
-              </div>
-            }
-            open={withdrawalModalVisible}
-            onCancel={() => {
-              setWithdrawalModalVisible(false);
-              withdrawalForm.resetFields();
-            }}
-            footer={null}
-            width={500}
-            style={{ borderRadius: 8 }}
-          >
-            <div style={{ marginBottom: 24 }}>
-              <Alert
-                message="Available Balance"
-                description={`You have ¥${availableBalance.toLocaleString()} available for withdrawal.`}
-                type="info"
-                showIcon
-                style={{ marginBottom: 16 }}
-              />
-              
-              <Card style={{ backgroundColor: '#f6ffed', borderColor: '#b7eb8f' }}>
-                <div style={{ display: 'flex', alignItems: 'center', marginBottom: 8 }}>
-                  <InfoCircleOutlined style={{ color: '#52c41a', marginRight: 8 }} />
-                  <Text strong style={{ color: '#52c41a' }}>Withdrawal Information</Text>
-                </div>
-                <ul style={{ margin: 0, paddingLeft: 20 }}>
-                  <li>Minimum withdrawal: ¥5,000</li>
-                  <li>Processing time: 3-5 business days</li>
-                  <li>No withdrawal fees</li>
-                  <li>Multiple payment methods available</li>
-                </ul>
-              </Card>
-            </div>
-
-            <Form
-              form={withdrawalForm}
-              layout="vertical"
-              onFinish={handleWithdrawalSubmit}
-            >
-              <Form.Item
-                label="Withdrawal Amount"
-                name="amount"
-                rules={[
-                  { required: true, message: 'Please enter withdrawal amount' },
-                  { 
-                    validator: (_, value) => {
-                      if (value && value < 5000) {
-                        return Promise.reject('Minimum withdrawal amount is ¥5,000');
-                      }
-                      if (value && value > availableBalance) {
-                        return Promise.reject('Amount exceeds available balance');
-                      }
-                      return Promise.resolve();
+              {/* Main Menu */}
+              <Menu
+                mode="inline"
+                selectedKeys={[selectedMenu]}
+                items={[
+                  {
+                    key: 'overview',
+                    icon: <DashboardOutlined />,
+                    label: 'Dashboard'
+                  },
+                  {
+                    key: 'favourites',
+                    icon: <HeartOutlined />,
+                    label: 'Favourites'
+                  },
+                  {
+                    key: 'seamail',
+                    icon: <MailOutlined />,
+                    label: 'Seamail'
+                  },
+                  {
+                    key: 'property-request',
+                    icon: <FileTextOutlined />,
+                    label: 'Property Request'
+                  },
+                  {
+                    key: 'booking',
+                    icon: <CalendarOutlined />,
+                    label: 'Booking'
+                  },
+                  {
+                    key: 'my-properties',
+                    icon: <HomeOutlined />,
+                    label: 'My Properties'
+                  },
+                  {
+                    key: 'documents',
+                    icon: <FileTextOutlined />,
+                    label: 'Documents'
+                  },
+                  {
+                    key: 'payments',
+                    icon: <CreditCardOutlined />,
+                    label: 'Payments'
+                  },
+                  {
+                    key: 'earnings',
+                    icon: <DollarOutlined />,
+                    label: 'Earnings'
+                  },
+                  {
+                    key: 'message',
+                    icon: <MessageOutlined />,
+                    label: 'Message',
+                    onClick: () => {
+                      navigate('/ChatSpot');
                     }
                   }
                 ]}
-              >
-                <Input 
-                  placeholder="Enter amount (minimum ¥5,000)"
-                  prefix="¥"
-                  type="number"
-                  max={availableBalance}
-                />
-              </Form.Item>
-
-              <Form.Item
-                label="Payment Method"
-                name="method"
-                rules={[{ required: true, message: 'Please select payment method' }]}
-              >
-                <Select placeholder="Select payment method">
-                  <Option value="bank">Bank Transfer</Option>
-                  <Option value="paypal">PayPal</Option>
-                  <Option value="stripe">Stripe</Option>
-                  <Option value="crypto">Cryptocurrency</Option>
-                </Select>
-              </Form.Item>
-
-              <Form.Item
-                label="Account Details"
-                name="accountDetails"
-                rules={[{ required: true, message: 'Please enter account details' }]}
-              >
-                <Input.TextArea 
-                  rows={3} 
-                  placeholder="Enter your account details (bank account, PayPal email, crypto address, etc.)"
-                />
-              </Form.Item>
-
-              <div style={{ textAlign: 'center', marginTop: 24 }}>
-                <Space size="middle">
-                  <Button
-                    onClick={() => {
-                      setWithdrawalModalVisible(false);
-                      withdrawalForm.resetFields();
-                    }}
-                    style={{ borderRadius: 6 }}
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="primary"
-                    htmlType="submit"
-                    icon={<BankOutlined />}
-                    style={{ 
-                      borderRadius: 6, 
-                      backgroundColor: '#1890ff', 
-                      borderColor: '#1890ff',
-                      fontWeight: '500'
-                    }}
-                  >
-                    Submit Withdrawal
-                  </Button>
-                </Space>
-              </div>
-            </Form>
-          </Modal>
-
-          {/* Work with Us as Company Modal */}
-          <Modal
-            title={
-              <div style={{ textAlign: 'center' }}>
-                <TeamOutlined style={{ fontSize: 24, color: '#722ed1', marginRight: 8 }} />
-                <span style={{ fontSize: 18, fontWeight: '600', color: '#722ed1' }}>
-                  Work with Us as Company
-                </span>
-              </div>
-            }
-            open={workWithUsModalVisible}
-            onCancel={() => setWorkWithUsModalVisible(false)}
-            footer={null}
-            width={600}
-            centered
-            style={{ borderRadius: 12 }}
-          >
-            <div style={{ marginBottom: 24 }}>
-              <Alert
-                message="Company Partnership Application"
-                description="Join SeaHome Net as a property management company and start listing your properties. Our admin team will review your application and contact you within 3-5 business days."
-                type="info"
-                showIcon
-                style={{ borderRadius: 8, marginBottom: 16 }}
+                onClick={({ key }) => {
+                  if (key === 'message') {
+                    navigate('/ChatSpot');
+                  } else {
+                    setSelectedMenu(key);
+                  }
+                }}
+                style={{ 
+                  borderRight: 0, 
+                  padding: '8px 0',
+                  background: 'transparent',
+                  fontSize: '14px',
+                  flex: 1
+                }}
+                theme="light"
+                className="user-dashboard-menu"
               />
-              
-              <Card style={{ borderRadius: 8, backgroundColor: '#f8f9fa' }}>
-                <Title level={5} style={{ color: '#722ed1', marginBottom: 16 }}>
-                  <TrophyOutlined style={{ marginRight: 8 }} />
-                  Benefits of Working with Us
-                </Title>
-                <ul style={{ margin: 0, paddingLeft: 20 }}>
-                  <li>List unlimited properties on our platform</li>
-                  <li>Access to thousands of potential tenants</li>
-                  <li>Professional property management tools</li>
-                  <li>Dedicated support team</li>
-                  <li>Competitive commission rates</li>
-                  <li>Marketing and promotional support</li>
-                </ul>
-              </Card>
-            </div>
 
-            <Form
-              form={workWithUsForm}
-              layout="vertical"
-              onFinish={handleWorkWithUsSubmit}
-            >
-              <Row gutter={16}>
-                <Col span={12}>
-                  <Form.Item
-                    label="Company Name"
-                    name="companyName"
-                    rules={[{ required: true, message: 'Please enter company name' }]}
-                  >
-                    <Input placeholder="Enter your company name" />
-                  </Form.Item>
-                </Col>
-                <Col span={12}>
-                  <Form.Item
-                    label="Business Type"
-                    name="businessType"
-                    rules={[{ required: true, message: 'Please select business type' }]}
-                  >
-                    <Select placeholder="Select business type">
-                      <Option value="real_estate">Real Estate Agency</Option>
-                      <Option value="property_management">Property Management</Option>
-                      <Option value="construction">Construction Company</Option>
-                      <Option value="investment">Investment Company</Option>
-                      <Option value="other">Other</Option>
-                    </Select>
-                  </Form.Item>
-                </Col>
-              </Row>
-
-              <Row gutter={16}>
-                <Col span={12}>
-                  <Form.Item
-                    label="Contact Person"
-                    name="contactPerson"
-                    rules={[{ required: true, message: 'Please enter contact person name' }]}
-                  >
-                    <Input placeholder="Enter contact person name" />
-                  </Form.Item>
-                </Col>
-                <Col span={12}>
-                  <Form.Item
-                    label="Phone Number"
-                    name="phoneNumber"
-                    rules={[{ required: true, message: 'Please enter phone number' }]}
-                  >
-                    <Input placeholder="Enter phone number" />
-                  </Form.Item>
-                </Col>
-              </Row>
-
-              <Form.Item
-                label="Email Address"
-                name="email"
-                rules={[
-                  { required: true, message: 'Please enter email address' },
-                  { type: 'email', message: 'Please enter a valid email address' }
-                ]}
-              >
-                <Input placeholder="Enter email address" />
-              </Form.Item>
-
-              <Form.Item
-                label="Company Address"
-                name="address"
-                rules={[{ required: true, message: 'Please enter company address' }]}
-              >
-                <Input.TextArea 
-                  rows={3} 
-                  placeholder="Enter your company's full address"
-                />
-              </Form.Item>
-
-              <Row gutter={16}>
-                <Col span={12}>
-                  <Form.Item
-                    label="Years in Business"
-                    name="yearsInBusiness"
-                    rules={[{ required: true, message: 'Please enter years in business' }]}
-                  >
-                    <Input placeholder="e.g., 5" type="number" min={1} />
-                  </Form.Item>
-                </Col>
-                <Col span={12}>
-                  <Form.Item
-                    label="Number of Properties"
-                    name="numberOfProperties"
-                    rules={[{ required: true, message: 'Please enter number of properties' }]}
-                  >
-                    <Input placeholder="e.g., 50" type="number" min={1} />
-                  </Form.Item>
-                </Col>
-              </Row>
-
-              <Form.Item
-                label="Why do you want to work with SeaHome Net?"
-                name="motivation"
-                rules={[{ required: true, message: 'Please tell us why you want to work with us' }]}
-              >
-                <Input.TextArea 
-                  rows={4} 
-                  placeholder="Tell us about your motivation and goals for partnering with SeaHome Net..."
-                />
-              </Form.Item>
-
-              <Form.Item
-                label="Additional Information"
-                name="additionalInfo"
-              >
-                <Input.TextArea 
-                  rows={3} 
-                  placeholder="Any additional information about your company, experience, or special requirements..."
-                />
-              </Form.Item>
-
-              <div style={{ textAlign: 'center', marginTop: 24 }}>
-                <Space size="middle">
-                  <Button
-                    onClick={() => {
-                      setWorkWithUsModalVisible(false);
-                      workWithUsForm.resetFields();
-                    }}
-                    style={{ borderRadius: 6 }}
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="primary"
-                    htmlType="submit"
-                    icon={<TeamOutlined />}
-                    style={{ 
-                      borderRadius: 6, 
-                      backgroundColor: '#722ed1', 
-                      borderColor: '#722ed1',
-                      fontWeight: '500'
-                    }}
-                  >
-                    Submit Application
-                  </Button>
-                </Space>
+              {/* Settings and Legal Links */}
+              <div style={{ 
+                padding: '16px 20px',
+                borderTop: '1px solid #e8e8e8',
+                marginTop: 'auto',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '8px'
+              }}>
+                <Button
+                  type="text"
+                  icon={<SettingOutlined />}
+                  onClick={() => setSelectedMenu('settings')}
+                  style={{ 
+                    width: '100%',
+                    textAlign: 'left',
+                    justifyContent: 'flex-start',
+                    height: '40px',
+                    padding: '0 12px'
+                  }}
+                >
+                  Settings
+                </Button>
+                <Button
+                  type="text"
+                  onClick={() => window.open('/privacy-policy', '_blank')}
+                  style={{ 
+                    width: '100%',
+                    textAlign: 'left',
+                    justifyContent: 'flex-start',
+                    height: '40px',
+                    padding: '0 12px',
+                    fontSize: '13px'
+                  }}
+                >
+                  Privacy Policy
+                </Button>
+                <Button
+                  type="text"
+                  onClick={() => window.open('/terms-and-conditions', '_blank')}
+                  style={{ 
+                    width: '100%',
+                    textAlign: 'left',
+                    justifyContent: 'flex-start',
+                    height: '40px',
+                    padding: '0 12px',
+                    fontSize: '13px'
+                  }}
+                >
+                  Terms and Conditions
+                </Button>
               </div>
-            </Form>
-          </Modal>
-        </Content>
+
+              {/* Logout Button */}
+              <div style={{ 
+                padding: '16px 20px',
+                borderTop: '1px solid #e8e8e8'
+              }}>
+                <Button
+                  type="text"
+                  icon={<LogOut size={18} color="#ff4d4f" />}
+                  onClick={handleLogout}
+                  style={{ 
+                    width: '100%',
+                    textAlign: 'left',
+                    color: '#ff4d4f',
+                    height: '40px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '12px'
+                  }}
+                >
+                  Logout
+                </Button>
+              </div>
+            </div>
+          </Sider>
+        )}
+
+        <Layout style={{ marginLeft: isMobile ? 0 : 280 }}>
+          <Content style={{ 
+            padding: isMobile ? '16px' : '32px', 
+            background: '#f8f9fa', 
+            minHeight: '100vh',
+            position: 'relative'
+          }}>
+            {/* Mobile Hamburger Button */}
+            {isMobile && (
+              <Button
+                type="primary"
+                icon={<MenuUnfoldOutlined />}
+                onClick={() => setSidebarVisible(true)}
+                style={{
+                  position: 'fixed',
+                  top: '16px',
+                  left: '16px',
+                  zIndex: 1000,
+                  width: 48,
+                  height: 48,
+                  borderRadius: '12px',
+                  boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}
+              />
+            )}
+
+            {/* Top Right Header - Avatar and Notification */}
+            <div style={{
+              position: 'fixed',
+              top: isMobile ? '16px' : '24px',
+              right: isMobile ? '16px' : '32px',
+              zIndex: 1000,
+              display: 'flex',
+              alignItems: 'center',
+              gap: '12px'
+            }}>
+              {/* Notification Button */}
+              <Badge count={notifications.filter(n => n.status === 'unread').length} size="small">
+                <Popover
+                  content={
+                    <div style={{ width: 320, maxHeight: 400, overflowY: 'auto' }}>
+                      <div style={{ 
+                        display: 'flex', 
+                        justifyContent: 'space-between', 
+                        alignItems: 'center',
+                        marginBottom: '12px',
+                        paddingBottom: '12px',
+                        borderBottom: '1px solid #f0f0f0'
+                      }}>
+                        <Typography.Text strong style={{ fontSize: '16px' }}>
+                          Notifications
+                        </Typography.Text>
+                        <div style={{ display: 'flex', gap: '8px' }}>
+                          <Button 
+                            type="link" 
+                            size="small" 
+                            onClick={loadNotifications} 
+                            style={{ padding: 0, height: 'auto', fontSize: '11px' }} 
+                            loading={loadingNotifications}
+                          >
+                            Refresh
+                          </Button>
+                          {notifications.filter(n => n.status === 'unread').length > 0 && (
+                            <Button 
+                              type="link" 
+                              size="small" 
+                              onClick={markAllAsRead} 
+                              style={{ padding: 0, height: 'auto', fontSize: '11px' }}
+                            >
+                              Mark all as read
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                      {loadingNotifications ? (
+                        <div style={{ textAlign: 'center', padding: '20px' }}>
+                          <Typography.Text type="secondary">Loading notifications...</Typography.Text>
+                        </div>
+                      ) : notifications.length === 0 ? (
+                        <div style={{ textAlign: 'center', padding: '20px' }}>
+                          <Typography.Text type="secondary">No notifications</Typography.Text>
+                        </div>
+                      ) : (
+                        <List
+                          dataSource={notifications.slice(0, 10)}
+                          renderItem={(notification: Notification) => (
+                            <List.Item
+                              style={{
+                                cursor: 'pointer',
+                                backgroundColor: notification.status === 'unread' ? '#f0f7ff' : 'transparent',
+                                padding: '12px',
+                                borderRadius: '8px',
+                                marginBottom: '8px',
+                                border: notification.status === 'unread' ? '1px solid #1890ff' : '1px solid transparent'
+                              }}
+                              onClick={() => handleNotificationClick(notification)}
+                            >
+                              <List.Item.Meta
+                                title={
+                                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                                    <Typography.Text strong style={{ fontSize: '13px' }}>
+                                      {notification.title}
+                                    </Typography.Text>
+                                    {notification.status === 'unread' && (
+                                      <div style={{
+                                        width: '8px',
+                                        height: '8px',
+                                        borderRadius: '50%',
+                                        backgroundColor: '#1890ff',
+                                        marginLeft: '8px'
+                                      }} />
+                                    )}
+                                  </div>
+                                }
+                                description={
+                                  <Typography.Text 
+                                    type="secondary" 
+                                    style={{ 
+                                      fontSize: '12px',
+                                      marginTop: '4px',
+                                      display: 'block',
+                                      overflow: 'hidden',
+                                      textOverflow: 'ellipsis',
+                                      whiteSpace: 'nowrap',
+                                      maxWidth: '280px'
+                                    }}
+                                  >
+                                    {notification.message}
+                                  </Typography.Text>
+                                }
+                              />
+                              <Typography.Text 
+                                type="secondary" 
+                                style={{ fontSize: '10px', marginTop: '4px', display: 'block' }}
+                              >
+                                {new Date(notification.createdAt).toLocaleDateString()}
+                              </Typography.Text>
+                            </List.Item>
+                          )}
+                        />
+                      )}
+                      {notifications.length > 10 && (
+                        <div style={{ textAlign: 'center', padding: '12px', borderTop: '1px solid #f0f0f0', marginTop: '8px' }}>
+                          <Typography.Text type="secondary" style={{ fontSize: '12px' }}>
+                            Showing {notifications.length} notifications
+                          </Typography.Text>
+                        </div>
+                      )}
+                    </div>
+                  }
+                  placement="bottomRight"
+                  trigger="click"
+                  open={notificationsVisible}
+                  onOpenChange={setNotificationsVisible}
+                >
+                  <Button 
+                    type="text" 
+                    icon={<Bell size={18} strokeWidth={2.5} color="#dc2626" />} 
+                    size="small"
+                    style={{ 
+                      borderRadius: '10px', 
+                      width: '36px', 
+                      height: '36px', 
+                      display: 'flex', 
+                      alignItems: 'center', 
+                      justifyContent: 'center', 
+                      background: 'rgba(102, 126, 234, 0.1)',
+                      backdropFilter: 'blur(10px)',
+                      border: '1px solid rgba(102, 126, 234, 0.2)',
+                      boxShadow: '0 4px 12px rgba(102, 126, 234, 0.15)',
+                      transition: 'all 0.3s ease'
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.background = 'rgba(102, 126, 234, 0.2)';
+                      e.currentTarget.style.transform = 'translateY(-2px) scale(1.05) rotate(-10deg)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.background = 'rgba(102, 126, 234, 0.1)';
+                      e.currentTarget.style.transform = 'translateY(0) scale(1) rotate(0deg)';
+                    }}
+                  />
+                </Popover>
+              </Badge>
+
+              {/* User Avatar and Menu */}
+              <Dropdown
+                menu={{
+                  items: [
+                    {
+                      key: 'profile',
+                      icon: <UserOutlined />,
+                      label: 'Profile'
+                    },
+                    {
+                      key: 'settings',
+                      icon: <SettingOutlined />,
+                      label: 'Settings'
+                    },
+                    {
+                      type: 'divider'
+                    },
+                    {
+                      key: 'logout',
+                      icon: <LogOut size={16} strokeWidth={2} />,
+                      label: 'Logout',
+                      onClick: handleLogout
+                    }
+                  ]
+                }}
+                placement="bottomRight"
+              >
+                <div style={{ 
+                  display: 'flex', 
+                  alignItems: 'center', 
+                  cursor: 'pointer', 
+                  padding: '5px 10px', 
+                  borderRadius: '10px',
+                  background: 'rgba(102, 126, 234, 0.1)',
+                  backdropFilter: 'blur(10px)',
+                  border: '1px solid rgba(102, 126, 234, 0.2)',
+                  boxShadow: '0 4px 12px rgba(102, 126, 234, 0.15)',
+                  transition: 'all 0.3s ease'
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.background = 'rgba(102, 126, 234, 0.2)';
+                  e.currentTarget.style.transform = 'translateY(-2px)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.background = 'rgba(102, 126, 234, 0.1)';
+                  e.currentTarget.style.transform = 'translateY(0)';
+                }}
+                >
+                  <Avatar 
+                    size={28}
+                    style={{ 
+                      backgroundColor: user?.role === 'admin' ? '#ff6b6b' : 
+                                     user?.role === 'company' ? '#51cf66' : '#dc2626', 
+                      marginRight: 8,
+                      boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
+                      border: '2px solid rgba(255, 255, 255, 0.8)',
+                      fontWeight: '700',
+                      color: '#ffffff'
+                    }}
+                  >
+                    {user?.name?.charAt(0)?.toUpperCase() || 'U'}
+                  </Avatar>
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
+                    <Typography.Text style={{ fontSize: '12px', color: '#1a237e', lineHeight: '1.2', fontWeight: '700' }}>
+                      {getFirstName(user?.name || '')}
+                    </Typography.Text>
+                    <Typography.Text style={{ 
+                      fontSize: '9px', 
+                      color: '#dc2626',
+                      fontWeight: 'bold',
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.5px'
+                    }}>
+                      {formatUserRole(user?.role)}
+                    </Typography.Text>
+                  </div>
+                </div>
+              </Dropdown>
+            </div>
+            
+            {selectedMenu === 'overview' && (
+              <div style={{ paddingTop: isMobile ? '80px' : '20px' }}>
+                {/* Date Display */}
+                <div style={{
+                  display: 'flex',
+                  justifyContent: 'flex-end',
+                  alignItems: 'center',
+                  gap: '12px',
+                  marginBottom: '40px',
+                  marginTop: '20px',
+                  padding: '12px 16px',
+                  background: '#f0f7ff',
+                  borderRadius: '8px'
+                }}>
+                  <CalendarOutlined style={{ color: '#1890ff', fontSize: '16px' }} />
+                  <Typography.Text style={{ color: '#1890ff', fontSize: '14px', fontWeight: '500' }}>
+                    {new Date().toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })}
+                  </Typography.Text>
+                </div>
+
+                {/* Main Content Layout */}
+                <Row gutter={[24, 24]}>
+                  {/* Left Column - Main Content */}
+                  <Col xs={24} lg={16}>
+                    {/* Welcome Message */}
+                    <div style={{ marginBottom: '32px' }}>
+                      <Typography.Title level={2} style={{ margin: 0, marginBottom: '8px', fontSize: '28px', fontWeight: '600' }}>
+                        Good Morning, <span style={{ color: '#1890ff' }}>{user?.name?.split(' ')[0] || 'User'}!</span>
+                      </Typography.Title>
+                      <Typography.Text type="secondary" style={{ fontSize: '14px' }}>
+                        It's a great day to stay ahead of your property management goals.
+                      </Typography.Text>
+                    </div>
+
+                    {/* Property Summary Section */}
+                    {properties.length > 0 && (
+                      <div style={{ marginBottom: '32px' }}>
+                        <Typography.Title level={4} style={{ marginBottom: '16px', fontSize: '18px', fontWeight: '600', color: '#1a1a1a' }}>
+                          Property Summary
+                        </Typography.Title>
+                        <Row gutter={[16, 16]}>
+                          <Col xs={24} sm={8}>
+                            <Card style={{ 
+                              borderRadius: '12px', 
+                              boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                              height: '100%',
+                              display: 'flex',
+                              flexDirection: 'column'
+                            }}>
+                              <div style={{ 
+                                display: 'flex', 
+                                justifyContent: 'space-between', 
+                                alignItems: 'flex-start', 
+                                marginBottom: '12px',
+                                flex: 1
+                              }}>
+                                <div style={{ flex: 1 }}>
+                                  <Typography.Text type="secondary" style={{ fontSize: '12px' }}>Total Properties</Typography.Text>
+                                  <Typography.Title level={2} style={{ margin: '8px 0', fontSize: '32px', fontWeight: '700' }}>
+                                    {properties.length}
+                                  </Typography.Title>
+                                </div>
+                                <BarChart3 size={24} color="#1890ff" style={{ flexShrink: 0 }} />
+                              </div>
+                            </Card>
+                          </Col>
+                        </Row>
+                      </div>
+                    )}
+
+                    {/* Your Apartment Section */}
+                    {properties.length > 0 && properties[0] && (
+                      <div style={{ marginBottom: '32px' }}>
+                        <Typography.Title level={4} style={{ marginBottom: '16px', fontSize: '18px', fontWeight: '600', color: '#1a1a1a' }}>
+                          Your Apartment
+                        </Typography.Title>
+                        <Card style={{ borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
+                          {properties[0].image && (
+                            <div style={{ marginBottom: '20px' }}>
+                              <img
+                                src={properties[0].image}
+                                alt={properties[0].name || 'Property'}
+                                style={{
+                                  width: '100%',
+                                  height: '300px',
+                                  objectFit: 'cover',
+                                  borderRadius: '8px'
+                                }}
+                                onError={(e) => {
+                                  (e.target as HTMLImageElement).src = 'https://via.placeholder.com/800x300?text=Property+Image';
+                                }}
+                              />
+                            </div>
+                          )}
+                          <Row gutter={[16, 16]}>
+                            {properties[0].name && (
+                              <Col xs={24} sm={12}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                  <Home size={20} color="#1890ff" />
+                                  <div>
+                                    <Typography.Text type="secondary" style={{ fontSize: '12px', display: 'block' }}>Property Name</Typography.Text>
+                                    <Typography.Text strong style={{ fontSize: '14px' }}>{properties[0].name}</Typography.Text>
+                                  </div>
+                                </div>
+                              </Col>
+                            )}
+                            {properties[0].nextPayment && (
+                              <Col xs={24} sm={12}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                  <CalendarIcon size={20} color="#1890ff" />
+                                  <div>
+                                    <Typography.Text type="secondary" style={{ fontSize: '12px', display: 'block' }}>Next Payment</Typography.Text>
+                                    <Typography.Text strong style={{ fontSize: '14px' }}>
+                                      {new Date(properties[0].nextPayment).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })}
+                                    </Typography.Text>
+                                  </div>
+                                </div>
+                              </Col>
+                            )}
+                            {properties[0].address && (
+                              <Col xs={24} sm={12}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                  <MapPin size={20} color="#1890ff" />
+                                  <div>
+                                    <Typography.Text type="secondary" style={{ fontSize: '12px', display: 'block' }}>Address</Typography.Text>
+                                    <Typography.Text strong style={{ fontSize: '14px' }}>
+                                      {properties[0].address}
+                                    </Typography.Text>
+                                  </div>
+                                </div>
+                              </Col>
+                            )}
+                            {properties[0].monthlyPayment && (
+                              <Col xs={24} sm={12}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                  <DollarSign size={20} color="#1890ff" />
+                                  <div>
+                                    <Typography.Text type="secondary" style={{ fontSize: '12px', display: 'block' }}>Monthly Payment</Typography.Text>
+                                    <Typography.Text strong style={{ fontSize: '14px' }}>${properties[0].monthlyPayment.toLocaleString()}</Typography.Text>
+                                  </div>
+                                </div>
+                              </Col>
+                            )}
+                          </Row>
+                        </Card>
+                      </div>
+                    )}
+
+                  </Col>
+
+                  {/* Right Column - Sidebar */}
+                  <Col xs={24} lg={8}>
+                    {/* Property Details */}
+                    {(payments.length > 0 || properties.length > 0) && (
+                      <Card style={{
+                        background: 'linear-gradient(135deg, #1890ff 0%, #096dd9 100%)',
+                        borderRadius: '12px',
+                        boxShadow: '0 4px 12px rgba(24, 144, 255, 0.3)',
+                        marginBottom: '24px'
+                      }}>
+                        <Typography.Title level={4} style={{ color: '#fff', marginBottom: '24px', fontSize: '18px', fontWeight: '600' }}>
+                          Property Details
+                        </Typography.Title>
+                        {payments.length > 0 && payments[0] && (
+                          <>
+                            {payments[0].amount && (
+                              <div style={{ marginBottom: '20px' }}>
+                                <Typography.Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: '13px', display: 'block', marginBottom: '4px' }}>
+                                  Monthly Rent
+                                </Typography.Text>
+                                <Typography.Text style={{ color: '#fff', fontSize: '28px', fontWeight: '700' }}>
+                                  ${payments[0].amount.toLocaleString()}
+                                </Typography.Text>
+                              </div>
+                            )}
+                            {payments[0].dueDate && (
+                              <div style={{ marginBottom: '20px' }}>
+                                <Typography.Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: '13px', display: 'block', marginBottom: '4px' }}>
+                                  Next Payment Date
+                                </Typography.Text>
+                                <Typography.Text style={{ color: '#fff', fontSize: '20px', fontWeight: '600' }}>
+                                  {new Date(payments[0].dueDate).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+                                </Typography.Text>
+                              </div>
+                            )}
+                          </>
+                        )}
+                      </Card>
+                    )}
+
+                    {/* Recent Activities */}
+                    {recentActivities.length > 0 && (
+                      <div>
+                        <Typography.Title level={4} style={{ marginBottom: '16px', fontSize: '18px', fontWeight: '600', color: '#1a1a1a' }}>
+                          Recent Activities
+                        </Typography.Title>
+                        <List
+                          dataSource={recentActivities.slice(0, 5)}
+                          renderItem={(activity) => {
+                            const timeAgo = (() => {
+                              const now = new Date();
+                              const timestamp = new Date(activity.timestamp);
+                              const diffMs = now.getTime() - timestamp.getTime();
+                              const diffMins = Math.floor(diffMs / 60000);
+                              const diffHours = Math.floor(diffMs / 3600000);
+                              const diffDays = Math.floor(diffMs / 86400000);
+                              
+                              if (diffMins < 60) return `${diffMins} minutes ago`;
+                              if (diffHours < 24) return `${diffHours} hours ago`;
+                              return `${diffDays} days ago`;
+                            })();
+
+                            return (
+                              <List.Item style={{ padding: '12px 0', borderBottom: '1px solid #f0f0f0' }}>
+                                <List.Item.Meta
+                                  avatar={
+                                    activity.icon ? (
+                                      <div style={{
+                                        width: '48px',
+                                        height: '48px',
+                                        borderRadius: '6px',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        background: '#f0f7ff'
+                                      }}>
+                                        {activity.icon}
+                                      </div>
+                                    ) : (
+                                      <div style={{
+                                        width: '48px',
+                                        height: '48px',
+                                        borderRadius: '6px',
+                                        background: '#f0f0f0',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center'
+                                      }}>
+                                        <Activity size={20} color="#1890ff" />
+                                      </div>
+                                    )
+                                  }
+                                  title={
+                                    <Typography.Text strong style={{ fontSize: '13px', color: '#1a1a1a' }}>
+                                      {activity.title}
+                                    </Typography.Text>
+                                  }
+                                  description={
+                                    <div>
+                                      <Typography.Text type="secondary" style={{ fontSize: '12px', display: 'block' }}>
+                                        {activity.description}
+                                      </Typography.Text>
+                                      <Typography.Text type="secondary" style={{ fontSize: '11px', color: '#999' }}>
+                                        {timeAgo}
+                                      </Typography.Text>
+                                    </div>
+                                  }
+                                />
+                              </List.Item>
+                            );
+                          }}
+                        />
+                      </div>
+                    )}
+                  </Col>
+                </Row>
+              </div>
+            )}
+            {selectedMenu === 'favourites' && (
+              <div style={{ paddingTop: isMobile ? '80px' : '20px' }}>
+                <Typography.Title level={2} style={{ marginBottom: '24px', fontSize: '24px', fontWeight: '600' }}>
+                  My Favourite Properties
+                </Typography.Title>
+                
+                {favourites.length === 0 ? (
+                  <Card style={{ textAlign: 'center', padding: '60px 20px', borderRadius: '12px' }}>
+                    <HeartOutlined style={{ fontSize: '48px', color: '#d9d9d9', marginBottom: '16px' }} />
+                    <Typography.Title level={4} type="secondary" style={{ marginBottom: '8px' }}>
+                      No Favourite Properties Yet
+                    </Typography.Title>
+                    <Typography.Text type="secondary" style={{ fontSize: '14px', marginBottom: '24px', display: 'block' }}>
+                      Start exploring properties and add them to your favourites!
+                    </Typography.Text>
+                    <Button 
+                      type="primary" 
+                      onClick={() => navigate('/properties')}
+                      style={{
+                        background: '#1890ff',
+                        border: 'none',
+                        borderRadius: '8px',
+                        height: '40px',
+                        padding: '0 24px'
+                      }}
+                    >
+                      Browse Properties
+                    </Button>
+                  </Card>
+                ) : (
+                  <Row gutter={[24, 24]}>
+                    {favourites.map((favorite) => (
+                      <Col xs={24} sm={12} lg={6} xl={6} key={favorite.id || favorite.propertyId}>
+                        <Card
+                          hoverable
+                          style={{
+                            borderRadius: '12px',
+                            boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                            overflow: 'hidden'
+                          }}
+                          cover={
+                            <img
+                              alt={favorite.property?.title || 'Property'}
+                              src={favorite.property?.image || '/apartment-buildings-1029150_1280.jpg'}
+                              style={{
+                                height: '200px',
+                                objectFit: 'cover',
+                                width: '100%'
+                              }}
+                              onError={(e) => {
+                                (e.target as HTMLImageElement).src = 'https://via.placeholder.com/400x200?text=Property+Image';
+                              }}
+                            />
+                          }
+                          actions={[
+                            <Button
+                              type="link"
+                              icon={<Heart size={18} color="#ff4d4f" fill="#ff4d4f" />}
+                              onClick={() => {
+                                try {
+                                  const success = favoritesService.removeFromFavorites(favorite.propertyId);
+                                  if (success) {
+                                    loadFavorites();
+                                    message.success('Removed from favourites');
+                                  } else {
+                                    message.error('Failed to remove from favourites');
+                                  }
+                                } catch (error) {
+                                  message.error('Failed to remove from favourites');
+                                }
+                              }}
+                              style={{ color: '#ff4d4f' }}
+                            >
+                              Remove
+                            </Button>,
+                            <Button
+                              type="link"
+                              icon={<EyeOutlined />}
+                              onClick={() => {
+                                if (favorite.propertyId) {
+                                  navigate(`/property/${favorite.propertyId}`);
+                                }
+                              }}
+                            >
+                              View
+                            </Button>
+                          ]}
+                        >
+                          <Card.Meta
+                            title={
+                              <Typography.Text strong style={{ fontSize: '16px' }}>
+                                {favorite.property?.title || 'Property'}
+                              </Typography.Text>
+                            }
+                            description={
+                              <div>
+                                {(favorite.property?.location || favorite.property?.city) && (
+                                  <div style={{ marginTop: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                    <MapPin size={14} color="#666" />
+                                    <Typography.Text type="secondary" style={{ fontSize: '13px' }}>
+                                      {favorite.property.location || favorite.property.city}
+                                    </Typography.Text>
+                                  </div>
+                                )}
+                                {favorite.property?.price && (
+                                  <div style={{ marginTop: '8px' }}>
+                                    <Typography.Text strong style={{ fontSize: '18px', color: '#1890ff' }}>
+                                      {favorite.property.currency || '$'}{favorite.property.price.toLocaleString()}
+                                    </Typography.Text>
+                                  </div>
+                                )}
+                                {favorite.property?.bedrooms && (
+                                  <div style={{ marginTop: '8px', display: 'flex', gap: '16px' }}>
+                                    <Typography.Text type="secondary" style={{ fontSize: '13px' }}>
+                                      <Home size={14} style={{ marginRight: '4px', verticalAlign: 'middle' }} />
+                                      {favorite.property.bedrooms} Beds
+                                    </Typography.Text>
+                                    {favorite.property.size && (
+                                      <Typography.Text type="secondary" style={{ fontSize: '13px' }}>
+                                        <Building2 size={14} style={{ marginRight: '4px', verticalAlign: 'middle' }} />
+                                        {favorite.property.size} {favorite.property.sizeUnit || 'sqft'}
+                                      </Typography.Text>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            }
+                          />
+                        </Card>
+                      </Col>
+                    ))}
+                  </Row>
+                )}
+              </div>
+            )}
+            {selectedMenu === 'seamail' && (
+              <div style={{ paddingTop: isMobile ? '80px' : '20px' }}>
+                {/* Seamail Header */}
+                <div style={{ marginBottom: '24px' }}>
+                  <Typography.Title level={2} style={{ margin: 0, marginBottom: '24px', fontSize: '24px', fontWeight: '600' }}>
+                    Seamail
+                  </Typography.Title>
+                  
+                  {!seamailAddress ? (
+                    <Card style={{ borderRadius: '12px', textAlign: 'center', padding: '40px 20px' }}>
+                      <MailOutlined style={{ fontSize: '48px', color: '#1890ff', marginBottom: '16px' }} />
+                      <Typography.Title level={4} style={{ marginBottom: '8px' }}>
+                        Create Your Seamail Address
+                      </Typography.Title>
+                      <Typography.Text type="secondary" style={{ marginBottom: '24px', display: 'block' }}>
+                        Get your own @seamail.com email address to send and receive emails
+                      </Typography.Text>
+                      <Button
+                        type="primary"
+                        size="large"
+                        onClick={() => setCreateSeamailModalVisible(true)}
+                      >
+                        Create Seamail Address
+                      </Button>
+                    </Card>
+                  ) : (
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
+                      <div>
+                        <Typography.Text type="secondary" style={{ fontSize: '14px', display: 'block', marginBottom: '4px' }}>
+                          Your Seamail Address
+                        </Typography.Text>
+                        <Typography.Text strong style={{ color: '#1890ff', fontSize: '18px' }}>
+                          {seamailAddress}
+                        </Typography.Text>
+                      </div>
+                      <Button
+                        type="primary"
+                        icon={<PlusOutlined />}
+                        onClick={() => {
+                          setCurrentEmailFolder('compose');
+                        }}
+                      >
+                        Compose
+                      </Button>
+                    </div>
+                  )}
+                </div>
+
+                {seamailAddress && (
+                  <Row gutter={[24, 24]}>
+                    {/* Left Sidebar - Folders */}
+                    <Col xs={24} sm={6}>
+                      <Card style={{ borderRadius: '12px' }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                          <Button
+                            type={currentEmailFolder === 'compose' ? 'primary' : 'text'}
+                            icon={<PlusOutlined />}
+                            onClick={() => {
+                              setCurrentEmailFolder('compose');
+                            }}
+                            style={{ textAlign: 'left', justifyContent: 'flex-start' }}
+                            block
+                          >
+                            Compose
+                          </Button>
+                          <Button
+                            type={currentEmailFolder === 'inbox' ? 'primary' : 'text'}
+                            icon={<MailOutlined />}
+                            onClick={() => setCurrentEmailFolder('inbox')}
+                            style={{ textAlign: 'left', justifyContent: 'flex-start' }}
+                            block
+                          >
+                            Inbox ({seamailEmails.filter(e => e.folder === 'inbox').length})
+                          </Button>
+                          <Button
+                            type={currentEmailFolder === 'starred' ? 'primary' : 'text'}
+                            icon={<StarOutlined />}
+                            onClick={() => setCurrentEmailFolder('starred')}
+                            style={{ textAlign: 'left', justifyContent: 'flex-start' }}
+                            block
+                          >
+                            Starred ({seamailEmails.filter(e => e.isStarred).length})
+                          </Button>
+                          <Button
+                            type={currentEmailFolder === 'snoozed' ? 'primary' : 'text'}
+                            icon={<ClockCircleOutlined />}
+                            onClick={() => setCurrentEmailFolder('snoozed')}
+                            style={{ textAlign: 'left', justifyContent: 'flex-start' }}
+                            block
+                          >
+                            Snoozed ({seamailEmails.filter(e => e.isSnoozed).length})
+                          </Button>
+                          <Button
+                            type={currentEmailFolder === 'sent' ? 'primary' : 'text'}
+                            icon={<SendOutlined />}
+                            onClick={() => setCurrentEmailFolder('sent')}
+                            style={{ textAlign: 'left', justifyContent: 'flex-start' }}
+                            block
+                          >
+                            Sent ({seamailEmails.filter(e => e.folder === 'sent').length})
+                          </Button>
+                          <Button
+                            type={currentEmailFolder === 'drafts' ? 'primary' : 'text'}
+                            icon={<FileTextOutlined />}
+                            onClick={() => setCurrentEmailFolder('drafts')}
+                            style={{ textAlign: 'left', justifyContent: 'flex-start' }}
+                            block
+                          >
+                            Drafts ({seamailEmails.filter(e => e.folder === 'drafts').length})
+                          </Button>
+                          <Button
+                            type={currentEmailFolder === 'all' ? 'primary' : 'text'}
+                            icon={<MailOutlined />}
+                            onClick={() => setCurrentEmailFolder('all')}
+                            style={{ textAlign: 'left', justifyContent: 'flex-start' }}
+                            block
+                          >
+                            All Mail ({seamailEmails.length})
+                          </Button>
+                          <Button
+                            type={currentEmailFolder === 'spam' ? 'primary' : 'text'}
+                            icon={<WarningOutlined />}
+                            onClick={() => setCurrentEmailFolder('spam')}
+                            style={{ textAlign: 'left', justifyContent: 'flex-start' }}
+                            block
+                          >
+                            Spam ({seamailEmails.filter(e => e.folder === 'spam').length})
+                          </Button>
+                          <Button
+                            type={currentEmailFolder === 'trash' ? 'primary' : 'text'}
+                            icon={<DeleteOutlined />}
+                            onClick={() => setCurrentEmailFolder('trash')}
+                            style={{ textAlign: 'left', justifyContent: 'flex-start' }}
+                            block
+                          >
+                            Trash ({seamailEmails.filter(e => e.folder === 'trash').length})
+                          </Button>
+                        </div>
+                      </Card>
+
+                      {/* Company Support Emails */}
+                      <Card 
+                        title="Support Emails" 
+                        style={{ marginTop: '16px', borderRadius: '12px' }}
+                        size="small"
+                      >
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                          {companyEmails.map((email, index) => (
+                            <Button
+                              key={index}
+                              type="link"
+                              size="small"
+                              onClick={() => {
+                                composeForm.setFieldsValue({ to: email });
+                                setCurrentEmailFolder('compose');
+                              }}
+                              style={{ padding: 0, textAlign: 'left', height: 'auto' }}
+                            >
+                              {email}
+                            </Button>
+                          ))}
+                        </div>
+                      </Card>
+                    </Col>
+
+                    {/* Right Content - Email List */}
+                    <Col xs={24} sm={18}>
+                      {currentEmailFolder === 'compose' ? (
+                        <Card style={{ borderRadius: '12px' }}>
+                          <Typography.Title level={4}>Compose Email</Typography.Title>
+                          <Form
+                            form={composeForm}
+                            onFinish={sendEmail}
+                            layout="vertical"
+                          >
+                            <Form.Item
+                              name="to"
+                              label="To"
+                              rules={[{ required: true, message: 'Please enter recipient email' }]}
+                            >
+                              <Input placeholder="recipient@seamail.com or recipient@example.com" />
+                            </Form.Item>
+                            <Form.Item
+                              name="subject"
+                              label="Subject"
+                              rules={[{ required: true, message: 'Please enter subject' }]}
+                            >
+                              <Input placeholder="Email subject" />
+                            </Form.Item>
+                            <Form.Item
+                              name="body"
+                              label="Message"
+                              rules={[{ required: true, message: 'Please enter message' }]}
+                            >
+                              <Input.TextArea rows={10} placeholder="Type your message here..." />
+                            </Form.Item>
+                            <Form.Item>
+                              <Space>
+                                <Button type="primary" htmlType="submit">
+                                  Send
+                                </Button>
+                                <Button onClick={() => {
+                                  composeForm.resetFields();
+                                  setCurrentEmailFolder('inbox');
+                                }}>
+                                  Cancel
+                                </Button>
+                              </Space>
+                            </Form.Item>
+                          </Form>
+                        </Card>
+                      ) : (
+                        <Card style={{ borderRadius: '12px' }}>
+                          <List
+                            dataSource={getFilteredEmails()}
+                            locale={{ emptyText: 'No emails in this folder' }}
+                            renderItem={(email) => (
+                              <List.Item
+                                style={{
+                                  cursor: 'pointer',
+                                  backgroundColor: email.isRead ? '#fff' : '#f0f7ff',
+                                  padding: '16px',
+                                  borderBottom: '1px solid #f0f0f0'
+                                }}
+                                onClick={() => {
+                                  setSelectedEmail(email);
+                                  // Mark as read
+                                  const updated = seamailEmails.map(e =>
+                                    e.id === email.id ? { ...e, isRead: true } : e
+                                  );
+                                  saveSeamailEmails(updated);
+                                }}
+                              >
+                                <List.Item.Meta
+                                  avatar={
+                                    <Avatar style={{ backgroundColor: '#1890ff' }}>
+                                      {email.from.charAt(0).toUpperCase()}
+                                    </Avatar>
+                                  }
+                                  title={
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                      <Typography.Text strong={!email.isRead} style={{ fontSize: '14px' }}>
+                                        {email.from}
+                                      </Typography.Text>
+                                      <Space>
+                                        {email.isStarred && <StarOutlined style={{ color: '#faad14' }} />}
+                                        <Typography.Text type="secondary" style={{ fontSize: '12px' }}>
+                                          {email.timestamp.toLocaleDateString()}
+                                        </Typography.Text>
+                                      </Space>
+                                    </div>
+                                  }
+                                  description={
+                                    <div>
+                                      <Typography.Text strong={!email.isRead} style={{ fontSize: '13px', display: 'block', marginBottom: '4px' }}>
+                                        {email.subject}
+                                      </Typography.Text>
+                                      <Typography.Text type="secondary" style={{ fontSize: '12px' }} ellipsis>
+                                        {email.body.substring(0, 100)}...
+                                      </Typography.Text>
+                                    </div>
+                                  }
+                                />
+                              </List.Item>
+                            )}
+                          />
+                        </Card>
+                      )}
+                    </Col>
+                  </Row>
+                )}
+
+                {/* Create Seamail Modal */}
+                <Modal
+                  title="Create Your Seamail Address"
+                  open={createSeamailModalVisible}
+                  onCancel={() => {
+                    setCreateSeamailModalVisible(false);
+                    createSeamailForm.resetFields();
+                  }}
+                  footer={null}
+                >
+                  <Form
+                    form={createSeamailForm}
+                    onFinish={(values) => {
+                      createSeamailAddress(values.username);
+                      setCreateSeamailModalVisible(false);
+                      createSeamailForm.resetFields();
+                    }}
+                    layout="vertical"
+                  >
+                    <Form.Item
+                      name="username"
+                      label="Choose a username"
+                      rules={[{ required: true, message: 'Please enter a username' }]}
+                    >
+                      <Input placeholder="username" addonAfter="@seamail.com" />
+                    </Form.Item>
+                    <Form.Item>
+                      <Button type="primary" htmlType="submit" block>
+                        Create Seamail Address
+                      </Button>
+                    </Form.Item>
+                  </Form>
+                </Modal>
+
+              </div>
+            )}
+            {selectedMenu === 'property-request' && (
+              <div style={{ paddingTop: isMobile ? '80px' : '20px' }}>
+                <Typography.Title level={2} style={{ marginBottom: '24px', fontSize: '24px', fontWeight: '600' }}>
+                  My Property Requests
+                </Typography.Title>
+                
+                {propertyRequests.length === 0 ? (
+                  <Card style={{ textAlign: 'center', padding: '60px 20px', borderRadius: '12px' }}>
+                    <FileTextOutlined style={{ fontSize: '48px', color: '#d9d9d9', marginBottom: '16px' }} />
+                    <Typography.Title level={4} type="secondary" style={{ marginBottom: '8px' }}>
+                      No Property Requests Yet
+                    </Typography.Title>
+                    <Typography.Text type="secondary" style={{ fontSize: '14px', marginBottom: '24px', display: 'block' }}>
+                      Submit a property request from the home page to see it here.
+                    </Typography.Text>
+                    <Button 
+                      type="primary" 
+                      onClick={() => navigate('/')}
+                      style={{
+                        background: '#1890ff',
+                        border: 'none',
+                        borderRadius: '8px',
+                        height: '40px',
+                        padding: '0 24px'
+                      }}
+                    >
+                      Go to Home Page
+                    </Button>
+                  </Card>
+                ) : (
+                  <Row gutter={[24, 24]}>
+                    {propertyRequests.map((request: any) => (
+                      <Col xs={24} sm={12} lg={8} key={request._id || request.id}>
+                        <Card
+                          style={{
+                            borderRadius: '12px',
+                            boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                            height: '100%'
+                          }}
+                        >
+                          <div style={{ marginBottom: '16px' }}>
+                            <Typography.Text type="secondary" style={{ fontSize: '12px', display: 'block', marginBottom: '4px' }}>
+                              Request Date
+                            </Typography.Text>
+                            <Typography.Text strong style={{ fontSize: '14px' }}>
+                              {new Date(request.requestDate || request.createdAt).toLocaleDateString()}
+                            </Typography.Text>
+                          </div>
+                          
+                          {request.city && (
+                            <div style={{ marginBottom: '16px' }}>
+                              <Typography.Text type="secondary" style={{ fontSize: '12px', display: 'block', marginBottom: '4px' }}>
+                                City
+                              </Typography.Text>
+                              <Typography.Text style={{ fontSize: '14px' }}>
+                                {request.city}
+                              </Typography.Text>
+                            </div>
+                          )}
+                          
+                          {request.stationName && (
+                            <div style={{ marginBottom: '16px' }}>
+                              <Typography.Text type="secondary" style={{ fontSize: '12px', display: 'block', marginBottom: '4px' }}>
+                                Station
+                              </Typography.Text>
+                              <Typography.Text style={{ fontSize: '14px' }}>
+                                {request.stationName}
+                              </Typography.Text>
+                            </div>
+                          )}
+                          
+                          {request.rentBudget && (
+                            <div style={{ marginBottom: '16px' }}>
+                              <Typography.Text type="secondary" style={{ fontSize: '12px', display: 'block', marginBottom: '4px' }}>
+                                Rent Budget
+                              </Typography.Text>
+                              <Typography.Text strong style={{ fontSize: '16px', color: '#1890ff' }}>
+                                ¥{request.rentBudget.toLocaleString()}
+                              </Typography.Text>
+                            </div>
+                          )}
+                          
+                          {request.numberOfPersons && (
+                            <div style={{ marginBottom: '16px' }}>
+                              <Typography.Text type="secondary" style={{ fontSize: '12px', display: 'block', marginBottom: '4px' }}>
+                                Number of Persons
+                              </Typography.Text>
+                              <Typography.Text style={{ fontSize: '14px' }}>
+                                {request.numberOfPersons}
+                              </Typography.Text>
+                            </div>
+                          )}
+                          
+                          {request.moveInDate && (
+                            <div style={{ marginBottom: '16px' }}>
+                              <Typography.Text type="secondary" style={{ fontSize: '12px', display: 'block', marginBottom: '4px' }}>
+                                Move-in Date
+                              </Typography.Text>
+                              <Typography.Text style={{ fontSize: '14px' }}>
+                                {new Date(request.moveInDate).toLocaleDateString()}
+                              </Typography.Text>
+                            </div>
+                          )}
+                          
+                          {request.additionalNotes && (
+                            <div>
+                              <Typography.Text type="secondary" style={{ fontSize: '12px', display: 'block', marginBottom: '4px' }}>
+                                Notes
+                              </Typography.Text>
+                              <Typography.Text style={{ fontSize: '13px' }}>
+                                {request.additionalNotes}
+                              </Typography.Text>
+                            </div>
+                          )}
+                        </Card>
+                      </Col>
+                    ))}
+                  </Row>
+                )}
+              </div>
+            )}
+
+            {selectedMenu === 'booking' && (
+              <div style={{ paddingTop: isMobile ? '80px' : '20px' }}>
+                <Typography.Title level={2} style={{ marginBottom: '24px', fontSize: '24px', fontWeight: '600' }}>
+                  My Bookings
+                </Typography.Title>
+                
+                {loadingAppointments ? (
+                  <div style={{ textAlign: 'center', padding: '40px' }}>
+                    <Typography.Text type="secondary">Loading bookings...</Typography.Text>
+                  </div>
+                ) : appointments.length === 0 ? (
+                  <Card style={{ textAlign: 'center', padding: '60px 20px', borderRadius: '12px' }}>
+                    <CalendarOutlined style={{ fontSize: '48px', color: '#d9d9d9', marginBottom: '16px' }} />
+                    <Typography.Title level={4} type="secondary" style={{ marginBottom: '8px' }}>
+                      No Bookings Yet
+                    </Typography.Title>
+                    <Typography.Text type="secondary" style={{ fontSize: '14px', marginBottom: '24px', display: 'block' }}>
+                      You haven't made any visit requests or apartment applications yet.
+                    </Typography.Text>
+                    <Button 
+                      type="primary" 
+                      onClick={() => navigate('/properties')}
+                      style={{
+                        background: '#1890ff',
+                        border: 'none',
+                        borderRadius: '8px',
+                        height: '40px',
+                        padding: '0 24px'
+                      }}
+                    >
+                      Browse Properties
+                    </Button>
+                  </Card>
+                ) : (
+                  <Row gutter={[24, 24]}>
+                    {appointments.map((booking: VisitRequest) => (
+                      <Col xs={24} sm={12} lg={8} key={booking._id}>
+                        <Card
+                          style={{
+                            borderRadius: '12px',
+                            boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                            height: '100%'
+                          }}
+                        >
+                          <div style={{ marginBottom: '16px' }}>
+                            <Typography.Text strong style={{ fontSize: '16px', color: '#1890ff' }}>
+                              {booking.apartmentTitle || 'Property Visit Request'}
+                            </Typography.Text>
+                          </div>
+                          
+                          {booking.apartmentLocation && (
+                            <div style={{ marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                              <MapPin size={16} color="#666" />
+                              <Typography.Text type="secondary" style={{ fontSize: '13px' }}>
+                                {booking.apartmentLocation}
+                              </Typography.Text>
+                            </div>
+                          )}
+                          
+                          {booking.preferredDate && (
+                            <div style={{ marginBottom: '16px' }}>
+                              <Typography.Text type="secondary" style={{ fontSize: '12px', display: 'block', marginBottom: '4px' }}>
+                                Preferred Date
+                              </Typography.Text>
+                              <Typography.Text style={{ fontSize: '14px' }}>
+                                {new Date(booking.preferredDate).toLocaleDateString()}
+                              </Typography.Text>
+                            </div>
+                          )}
+                          
+                          {booking.preferredTime && (
+                            <div style={{ marginBottom: '16px' }}>
+                              <Typography.Text type="secondary" style={{ fontSize: '12px', display: 'block', marginBottom: '4px' }}>
+                                Preferred Time
+                              </Typography.Text>
+                              <Typography.Text style={{ fontSize: '14px' }}>
+                                {booking.preferredTime}
+                              </Typography.Text>
+                            </div>
+                          )}
+                          
+                          {booking.status && (
+                            <div style={{ marginBottom: '16px' }}>
+                              <Tag color={
+                                booking.status === 'confirmed' ? 'green' :
+                                booking.status === 'completed' ? 'blue' :
+                                booking.status === 'pending' ? 'orange' :
+                                booking.status === 'cancelled' ? 'red' : 'default'
+                              }>
+                                {booking.status.charAt(0).toUpperCase() + booking.status.slice(1)}
+                              </Tag>
+                            </div>
+                          )}
+                          
+                          {booking.additionalNotes && (
+                            <div>
+                              <Typography.Text type="secondary" style={{ fontSize: '12px', display: 'block', marginBottom: '4px' }}>
+                                Notes
+                              </Typography.Text>
+                              <Typography.Text style={{ fontSize: '13px' }}>
+                                {booking.additionalNotes}
+                              </Typography.Text>
+                            </div>
+                          )}
+                          
+                          {booking.createdAt && (
+                            <div style={{ marginTop: '16px', paddingTop: '16px', borderTop: '1px solid #f0f0f0' }}>
+                              <Typography.Text type="secondary" style={{ fontSize: '11px' }}>
+                                Requested: {new Date(booking.createdAt).toLocaleDateString()}
+                              </Typography.Text>
+                            </div>
+                          )}
+                        </Card>
+                      </Col>
+                    ))}
+                  </Row>
+                )}
+              </div>
+            )}
+
+            {selectedMenu === 'my-properties' && (
+              <div style={{ paddingTop: isMobile ? '80px' : '20px' }}>
+                <Typography.Title level={2} style={{ marginBottom: '24px', fontSize: '24px', fontWeight: '600' }}>
+                  My Properties
+                </Typography.Title>
+                
+                {properties.length === 0 ? (
+                  <Card style={{ textAlign: 'center', padding: '60px 20px', borderRadius: '12px' }}>
+                    <HomeOutlined style={{ fontSize: '48px', color: '#d9d9d9', marginBottom: '16px' }} />
+                    <Typography.Title level={4} type="secondary" style={{ marginBottom: '8px' }}>
+                      No Properties Yet
+                    </Typography.Title>
+                    <Typography.Text type="secondary" style={{ fontSize: '14px', marginBottom: '24px', display: 'block' }}>
+                      You don't have any properties assigned to you yet.
+                    </Typography.Text>
+                  </Card>
+                ) : (
+                  <Row gutter={[24, 24]}>
+                    {properties.map((property: any) => (
+                      <Col xs={24} sm={12} lg={8} key={property._id || property.id}>
+                        <Card
+                          hoverable
+                          style={{
+                            borderRadius: '12px',
+                            boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                            height: '100%'
+                          }}
+                          cover={
+                            property.image ? (
+                              <img
+                                alt={property.title || property.name}
+                                src={property.image}
+                                style={{
+                                  height: '200px',
+                                  objectFit: 'cover',
+                                  width: '100%'
+                                }}
+                                onError={(e) => {
+                                  (e.target as HTMLImageElement).src = 'https://via.placeholder.com/400x200?text=Property+Image';
+                                }}
+                              />
+                            ) : null
+                          }
+                        >
+                          <Card.Meta
+                            title={
+                              <Typography.Text strong style={{ fontSize: '16px' }}>
+                                {property.title || property.name || 'Property'}
+                              </Typography.Text>
+                            }
+                            description={
+                              <div>
+                                {property.location && (
+                                  <div style={{ marginTop: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                    <MapPin size={14} color="#666" />
+                                    <Typography.Text type="secondary" style={{ fontSize: '13px' }}>
+                                      {property.location}
+                                    </Typography.Text>
+                                  </div>
+                                )}
+                                {property.price && (
+                                  <div style={{ marginTop: '8px' }}>
+                                    <Typography.Text strong style={{ fontSize: '18px', color: '#1890ff' }}>
+                                      ${property.price.toLocaleString()}
+                                    </Typography.Text>
+                                  </div>
+                                )}
+                              </div>
+                            }
+                          />
+                        </Card>
+                      </Col>
+                    ))}
+                  </Row>
+                )}
+              </div>
+            )}
+
+            {selectedMenu === 'documents' && (
+              <div style={{ paddingTop: isMobile ? '80px' : '20px' }}>
+                <Typography.Title level={2} style={{ marginBottom: '24px', fontSize: '24px', fontWeight: '600' }}>
+                  Documents
+                </Typography.Title>
+                
+                {documents.length === 0 ? (
+                  <Card style={{ textAlign: 'center', padding: '60px 20px', borderRadius: '12px' }}>
+                    <FileTextOutlined style={{ fontSize: '48px', color: '#d9d9d9', marginBottom: '16px' }} />
+                    <Typography.Title level={4} type="secondary" style={{ marginBottom: '8px' }}>
+                      No Documents Yet
+                    </Typography.Title>
+                    <Typography.Text type="secondary" style={{ fontSize: '14px', marginBottom: '24px', display: 'block' }}>
+                      You don't have any documents uploaded yet.
+                    </Typography.Text>
+                  </Card>
+                ) : (
+                  <Row gutter={[24, 24]}>
+                    {documents.map((doc: any) => (
+                      <Col xs={24} sm={12} lg={8} key={doc._id || doc.id}>
+                        <Card
+                          style={{
+                            borderRadius: '12px',
+                            boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                            height: '100%'
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
+                            <FileTextOutlined style={{ fontSize: '32px', color: '#1890ff' }} />
+                            <div style={{ flex: 1 }}>
+                              <Typography.Text strong style={{ fontSize: '16px', display: 'block' }}>
+                                {doc.name || doc.title || 'Document'}
+                              </Typography.Text>
+                              {doc.type && (
+                                <Typography.Text type="secondary" style={{ fontSize: '12px' }}>
+                                  {doc.type}
+                                </Typography.Text>
+                              )}
+                            </div>
+                          </div>
+                          {doc.uploadDate && (
+                            <Typography.Text type="secondary" style={{ fontSize: '12px' }}>
+                              Uploaded: {new Date(doc.uploadDate).toLocaleDateString()}
+                            </Typography.Text>
+                          )}
+                        </Card>
+                      </Col>
+                    ))}
+                  </Row>
+                )}
+              </div>
+            )}
+
+            {selectedMenu === 'payments' && (
+              <div style={{ paddingTop: isMobile ? '80px' : '20px' }}>
+                <Typography.Title level={2} style={{ marginBottom: '24px', fontSize: '24px', fontWeight: '600' }}>
+                  Payments
+                </Typography.Title>
+                
+                {payments.length === 0 ? (
+                  <Card style={{ textAlign: 'center', padding: '60px 20px', borderRadius: '12px' }}>
+                    <CreditCardOutlined style={{ fontSize: '48px', color: '#d9d9d9', marginBottom: '16px' }} />
+                    <Typography.Title level={4} type="secondary" style={{ marginBottom: '8px' }}>
+                      No Payments Yet
+                    </Typography.Title>
+                    <Typography.Text type="secondary" style={{ fontSize: '14px', marginBottom: '24px', display: 'block' }}>
+                      You don't have any payment records yet.
+                    </Typography.Text>
+                  </Card>
+                ) : (
+                  <Row gutter={[24, 24]}>
+                    {payments.map((payment: any) => (
+                      <Col xs={24} sm={12} lg={8} key={payment._id || payment.id}>
+                        <Card
+                          style={{
+                            borderRadius: '12px',
+                            boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                            height: '100%'
+                          }}
+                        >
+                          <div style={{ marginBottom: '16px' }}>
+                            <Typography.Text type="secondary" style={{ fontSize: '12px', display: 'block', marginBottom: '4px' }}>
+                              Property
+                            </Typography.Text>
+                            <Typography.Text strong style={{ fontSize: '16px' }}>
+                              {payment.propertyName || 'N/A'}
+                            </Typography.Text>
+                          </div>
+                          
+                          <div style={{ marginBottom: '16px' }}>
+                            <Typography.Text type="secondary" style={{ fontSize: '12px', display: 'block', marginBottom: '4px' }}>
+                              Amount
+                            </Typography.Text>
+                            <Typography.Text strong style={{ fontSize: '20px', color: '#1890ff' }}>
+                              ${payment.amount?.toLocaleString() || '0'}
+                            </Typography.Text>
+                          </div>
+                          
+                          {payment.type && (
+                            <div style={{ marginBottom: '16px' }}>
+                              <Typography.Text type="secondary" style={{ fontSize: '12px', display: 'block', marginBottom: '4px' }}>
+                                Type
+                              </Typography.Text>
+                              <Typography.Text style={{ fontSize: '14px' }}>
+                                {payment.type}
+                              </Typography.Text>
+                            </div>
+                          )}
+                          
+                          {payment.status && (
+                            <div style={{ marginBottom: '16px' }}>
+                              <Tag color={
+                                payment.status === 'paid' ? 'green' :
+                                payment.status === 'pending' ? 'orange' :
+                                payment.status === 'overdue' ? 'red' : 'default'
+                              }>
+                                {payment.status.charAt(0).toUpperCase() + payment.status.slice(1)}
+                              </Tag>
+                            </div>
+                          )}
+                          
+                          {payment.dueDate && (
+                            <div>
+                              <Typography.Text type="secondary" style={{ fontSize: '11px' }}>
+                                Due: {new Date(payment.dueDate).toLocaleDateString()}
+                              </Typography.Text>
+                            </div>
+                          )}
+                        </Card>
+                      </Col>
+                    ))}
+                  </Row>
+                )}
+              </div>
+            )}
+
+            {selectedMenu === 'earnings' && (
+              <div style={{ paddingTop: isMobile ? '80px' : '20px' }}>
+                <Typography.Title level={2} style={{ marginBottom: '24px', fontSize: '24px', fontWeight: '600' }}>
+                  Earnings
+                </Typography.Title>
+                
+                {earnings.length === 0 ? (
+                  <Card style={{ textAlign: 'center', padding: '60px 20px', borderRadius: '12px' }}>
+                    <DollarOutlined style={{ fontSize: '48px', color: '#d9d9d9', marginBottom: '16px' }} />
+                    <Typography.Title level={4} type="secondary" style={{ marginBottom: '8px' }}>
+                      No Earnings Yet
+                    </Typography.Title>
+                    <Typography.Text type="secondary" style={{ fontSize: '14px', marginBottom: '24px', display: 'block' }}>
+                      You don't have any earnings records yet.
+                    </Typography.Text>
+                  </Card>
+                ) : (
+                  <Row gutter={[24, 24]}>
+                    {earnings.map((earning: any) => (
+                      <Col xs={24} sm={12} lg={8} key={earning._id || earning.id}>
+                        <Card
+                          style={{
+                            borderRadius: '12px',
+                            boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                            height: '100%'
+                          }}
+                        >
+                          <div style={{ marginBottom: '16px' }}>
+                            <Typography.Text type="secondary" style={{ fontSize: '12px', display: 'block', marginBottom: '4px' }}>
+                              Source
+                            </Typography.Text>
+                            <Typography.Text strong style={{ fontSize: '16px' }}>
+                              {earning.source || earning.propertyName || 'N/A'}
+                            </Typography.Text>
+                          </div>
+                          
+                          <div style={{ marginBottom: '16px' }}>
+                            <Typography.Text type="secondary" style={{ fontSize: '12px', display: 'block', marginBottom: '4px' }}>
+                              Amount
+                            </Typography.Text>
+                            <Typography.Text strong style={{ fontSize: '20px', color: '#52c41a' }}>
+                              ${earning.amount?.toLocaleString() || '0'}
+                            </Typography.Text>
+                          </div>
+                          
+                          {earning.date && (
+                            <div style={{ marginBottom: '16px' }}>
+                              <Typography.Text type="secondary" style={{ fontSize: '12px', display: 'block', marginBottom: '4px' }}>
+                                Date
+                              </Typography.Text>
+                              <Typography.Text style={{ fontSize: '14px' }}>
+                                {new Date(earning.date).toLocaleDateString()}
+                              </Typography.Text>
+                            </div>
+                          )}
+                          
+                          {earning.status && (
+                            <div>
+                              <Tag color={
+                                earning.status === 'paid' ? 'green' :
+                                earning.status === 'pending' ? 'orange' : 'default'
+                              }>
+                                {earning.status.charAt(0).toUpperCase() + earning.status.slice(1)}
+                              </Tag>
+                            </div>
+                          )}
+                        </Card>
+                      </Col>
+                    ))}
+                  </Row>
+                )}
+              </div>
+            )}
+
+            {selectedMenu !== 'overview' && selectedMenu !== 'favourites' && selectedMenu !== 'seamail' && selectedMenu !== 'property-request' && selectedMenu !== 'booking' && selectedMenu !== 'my-properties' && selectedMenu !== 'documents' && selectedMenu !== 'payments' && selectedMenu !== 'earnings' && (
+              <div></div>
+            )}
+          </Content>
+        </Layout>
       </Layout>
-    </Layout>
+    </div>
   );
 };
 

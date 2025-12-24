@@ -1033,9 +1033,64 @@ const Header: React.FC = () => {
           <LanguageSwitcher />
         </div>
 
-        {/* Mobile Currency Converter */}
-        <div style={{ marginBottom: '16px', display: 'flex', justifyContent: 'center' }}>
+        {/* Mobile Currency Converter with Settings and Share buttons */}
+        <div style={{ marginBottom: '16px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+          {/* Settings Button - Left side of Currency Converter */}
+          {isAuthenticated && (
+            <Button
+              type="text"
+              icon={<Settings size={18} strokeWidth={2.5} color="#1a237e" />}
+              onClick={() => {
+                navigate('/settings');
+                closeMobileMenu();
+              }}
+              style={{ 
+                borderRadius: '10px', 
+                width: '40px', 
+                height: '40px', 
+                display: 'flex', 
+                alignItems: 'center', 
+                justifyContent: 'center', 
+                background: 'rgba(102, 126, 234, 0.1)',
+                backdropFilter: 'blur(10px)',
+                border: '1px solid rgba(102, 126, 234, 0.2)',
+                boxShadow: '0 4px 12px rgba(102, 126, 234, 0.15)',
+                transition: 'all 0.3s ease',
+                padding: 0
+              }}
+              aria-label={t('header.userMenu.settings') || 'Settings'}
+            />
+          )}
+          
+          {/* Currency Converter - Center */}
           <CurrencyConverter />
+          
+          {/* Share Website Button - Right side of Currency Converter */}
+          {isAuthenticated && (
+            <Button
+              type="text"
+              icon={<Share2 size={18} strokeWidth={2.5} color="#dc2626" />}
+              onClick={() => {
+                handleShare();
+                closeMobileMenu();
+              }}
+              style={{ 
+                borderRadius: '10px', 
+                width: '40px', 
+                height: '40px', 
+                display: 'flex', 
+                alignItems: 'center', 
+                justifyContent: 'center', 
+                background: 'rgba(102, 126, 234, 0.1)',
+                backdropFilter: 'blur(10px)',
+                border: '1px solid rgba(102, 126, 234, 0.2)',
+                boxShadow: '0 4px 12px rgba(102, 126, 234, 0.15)',
+                transition: 'all 0.3s ease',
+                padding: 0
+              }}
+              aria-label={translate('header.userMenu.share', 'Share Website')}
+            />
+          )}
         </div>
         
         {/* Mobile Notifications - Only show for authenticated users */}

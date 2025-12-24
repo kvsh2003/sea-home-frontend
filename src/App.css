@@ -456,4 +456,14 @@
   .analytics-financial-dashboard .ant-sider {
     display: none;
   }
+}
+
+/* Hide scrollbar for user dashboard sidebar */
+.hide-scrollbar {
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE and Edge */
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none; /* Chrome, Safari, Opera */
 } 
