@@ -1156,212 +1156,6 @@ const UserDashboard: React.FC = () => {
 
   // No mock data - use real API data only
 
-  // No mock data - use real API data only
-
-  const mockPropertyRequests: PropertyRequest[] = [
-    {
-      _id: '1',
-      customerId: 'user1',
-      customerName: 'John Doe',
-      customerEmail: 'john@example.com',
-      requestDate: '2024-01-15',
-      status: 'pending',
-      rentBudget: '¥80,000 - ¥120,000',
-      initialCost: '¥200,000 - ¥300,000',
-      residents: '2 people',
-      moveInDate: '2024-03-01',
-      layout: '2LDK',
-      japaneseLevel: 'Beginner',
-      visaType: 'Student Visa',
-      city: 'Tokyo',
-      stationName: 'Tokyo Station',
-      additionalNotes: 'Looking for a place near Shibuya station with good access to universities.',
-      assignedAgent: undefined,
-      responseMessage: undefined,
-      createdAt: '2024-01-15T00:00:00.000Z',
-      updatedAt: '2024-01-15T00:00:00.000Z',
-      processStage: 'request_sent',
-      processHistory: [
-        {
-          stage: 'request_sent',
-          status: 'completed',
-          timestamp: '2024-01-15T10:30:00Z',
-          description: 'Property request submitted successfully'
-        }
-      ],
-      appliedApartments: [],
-      currentStage: {
-        stage: 'request_sent',
-        status: 'completed',
-        timestamp: '2024-01-15T10:30:00Z',
-        description: 'Property request submitted successfully'
-      }
-    },
-    {
-      _id: '2',
-      customerId: 'user1',
-      customerName: 'John Doe',
-      customerEmail: 'john@example.com',
-      requestDate: '2024-01-10',
-      status: 'in_progress',
-      rentBudget: '¥60,000 - ¥90,000',
-      initialCost: '¥150,000 - ¥250,000',
-      residents: '1 person',
-      moveInDate: '2024-02-15',
-      layout: '1K',
-      japaneseLevel: 'Intermediate',
-      visaType: 'Working Visa',
-      city: 'Osaka',
-      stationName: 'Umeda Station',
-      additionalNotes: 'Prefer furnished apartment with balcony.',
-      assignedAgent: 'Yuki Tanaka',
-      responseMessage: 'We found 3 properties matching your criteria. Will contact you within 24 hours.',
-      createdAt: '2024-01-10T00:00:00.000Z',
-      updatedAt: '2024-01-12T00:00:00.000Z',
-      processStage: 'apartments_sent',
-      processHistory: [
-        {
-          stage: 'request_sent',
-          status: 'completed',
-          timestamp: '2024-01-10T14:20:00Z',
-          description: 'Property request submitted successfully'
-        },
-        {
-          stage: 'company_searching',
-          status: 'completed',
-          timestamp: '2024-01-11T09:00:00Z',
-          description: 'SeaHome Net started searching for apartments'
-        },
-        {
-          stage: 'apartments_sent',
-          status: 'completed',
-          timestamp: '2024-01-12T09:15:00Z',
-          description: '3 suitable apartments found and sent to user'
-        }
-      ],
-      appliedApartments: [
-        {
-          id: 'apt1',
-          name: 'Sunshine Heights 1K',
-          address: '2-3-4 Umeda, Osaka',
-          rent: 75000,
-          layout: '1K',
-          image: 'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=300',
-          status: 'applied',
-          appliedDate: '2024-01-12T15:30:00Z',
-          managementCompany: 'Osaka Property Management',
-          applicationNotes: 'Pet-friendly apartment with balcony'
-        },
-        {
-          id: 'apt2',
-          name: 'Green Garden Studio',
-          address: '5-6-7 Umeda, Osaka',
-          rent: 68000,
-          layout: '1K',
-          image: 'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=300',
-          status: 'applied',
-          appliedDate: '2024-01-12T16:00:00Z',
-          managementCompany: 'Green Real Estate',
-          applicationNotes: 'Newly renovated studio near station'
-        }
-      ],
-      currentStage: {
-        stage: 'apartments_sent',
-        status: 'completed',
-        timestamp: '2024-01-12T09:15:00Z',
-        description: '3 suitable apartments found and sent to user'
-      }
-    },
-    {
-      _id: '3',
-      customerId: 'user1',
-      customerName: 'John Doe',
-      customerEmail: 'john@example.com',
-      requestDate: '2024-01-05',
-      status: 'completed',
-      rentBudget: '¥100,000 - ¥150,000',
-      initialCost: '¥300,000 - ¥400,000',
-      residents: '3 people',
-      moveInDate: '2024-01-20',
-      layout: '3LDK',
-      japaneseLevel: 'Advanced',
-      visaType: 'Permanent Resident',
-      city: 'Yokohama',
-      stationName: 'Yokohama Station',
-      additionalNotes: 'Family with children, need good schools nearby.',
-      assignedAgent: 'Sachintha Abeysinghe',
-      responseMessage: 'Successfully found and secured your apartment. Welcome to your new home!',
-      createdAt: '2024-01-05T00:00:00.000Z',
-      updatedAt: '2024-01-18T00:00:00.000Z',
-      processStage: 'result',
-      processHistory: [
-        {
-          stage: 'request_sent',
-          status: 'completed',
-          timestamp: '2024-01-05T16:45:00Z',
-          description: 'Property request submitted successfully'
-        },
-        {
-          stage: 'company_searching',
-          status: 'completed',
-          timestamp: '2024-01-06T10:00:00Z',
-          description: 'SeaHome Net started searching for apartments'
-        },
-        {
-          stage: 'apartments_sent',
-          status: 'completed',
-          timestamp: '2024-01-07T14:30:00Z',
-          description: '2 suitable apartments found and sent to user'
-        },
-        {
-          stage: 'user_applied',
-          status: 'completed',
-          timestamp: '2024-01-08T11:20:00Z',
-          description: 'User applied for Yokohama Family Apartment'
-        },
-        {
-          stage: 'management_review',
-          status: 'completed',
-          timestamp: '2024-01-10T09:15:00Z',
-          description: 'Application reviewed by Yokohama Property Management'
-        },
-        {
-          stage: 'owner_examination',
-          status: 'completed',
-          timestamp: '2024-01-15T16:45:00Z',
-          description: 'Owner approved the application'
-        },
-        {
-          stage: 'result',
-          status: 'completed',
-          timestamp: '2024-01-18T11:30:00Z',
-          description: 'Application approved! Welcome to your new home!'
-        }
-      ],
-      appliedApartments: [
-        {
-          id: 'apt3',
-          name: 'Yokohama Family Apartment',
-          address: '1-2-3 Yokohama Station, Yokohama',
-          rent: 120000,
-          layout: '3LDK',
-          image: 'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=300',
-          status: 'approved',
-          appliedDate: '2024-01-08T11:20:00Z',
-          managementCompany: 'Yokohama Property Management',
-          ownerName: 'Mr. Tanaka',
-          applicationNotes: 'Perfect family apartment with 3 bedrooms and parking'
-        }
-      ],
-      currentStage: {
-        stage: 'result',
-        status: 'completed',
-        timestamp: '2024-01-18T11:30:00Z',
-        description: 'Application approved! Welcome to your new home!'
-      }
-    }
-  ];
-
   // Load favorites function
   const loadFavorites = () => {
     try {
@@ -1446,33 +1240,8 @@ const UserDashboard: React.FC = () => {
       
       if (filteredRequests.length === 0) {
         console.log('ℹ️ No property requests found for user');
-        // Add some temporary mock data for testing
-        const mockData: PropertyRequest[] = [
-          {
-            _id: 'temp-1',
-            customerId: getUserId(user) || undefined,
-            customerName: user?.name || 'Test User',
-            customerEmail: user?.email || 'test@example.com',
-            requestDate: new Date().toISOString(),
-            status: 'pending' as const,
-            rentBudget: '100000',
-            initialCost: '200000',
-            residents: '2',
-            moveInDate: '2024-02-01',
-            layout: '2LDK',
-            japaneseLevel: 'Beginner',
-            visaType: 'Student',
-            city: 'Tokyo',
-            stationName: 'Shibuya',
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString()
-          }
-        ];
-        console.log('🧪 Adding temporary mock data for testing');
-        setPropertyRequests(mockData);
-        message.info('No real property requests found. Showing test data. Submit a new request to get started!');
       } else {
-        console.log(`✅ Loaded ${allPropertyRequests.length} property requests`);
+        console.log(`✅ Loaded ${filteredRequests.length} property requests`);
       }
     } catch (error) {
       console.error('❌ Error loading property requests:', error);
@@ -3550,15 +3319,39 @@ const UserDashboard: React.FC = () => {
                             height: '100%'
                           }}
                         >
+                          {request.status && (
+                            <div style={{ marginBottom: '16px' }}>
+                              <Tag color={
+                                request.status === 'completed' ? 'green' :
+                                request.status === 'in_progress' ? 'blue' :
+                                request.status === 'assigned' ? 'cyan' :
+                                request.status === 'cancelled' ? 'red' : 'orange'
+                              }>
+                                {request.status.charAt(0).toUpperCase() + request.status.slice(1).replace('_', ' ')}
+                              </Tag>
+                            </div>
+                          )}
+
                           <div style={{ marginBottom: '16px' }}>
                             <Typography.Text type="secondary" style={{ fontSize: '12px', display: 'block', marginBottom: '4px' }}>
                               Request Date
                             </Typography.Text>
                             <Typography.Text strong style={{ fontSize: '14px' }}>
-                              {new Date(request.requestDate || request.createdAt).toLocaleDateString()}
+                              {request.requestDate ? new Date(request.requestDate).toLocaleDateString() : request.createdAt ? new Date(request.createdAt).toLocaleDateString() : 'N/A'}
                             </Typography.Text>
                           </div>
                           
+                          {request.customerName && (
+                            <div style={{ marginBottom: '16px' }}>
+                              <Typography.Text type="secondary" style={{ fontSize: '12px', display: 'block', marginBottom: '4px' }}>
+                                Customer Name
+                              </Typography.Text>
+                              <Typography.Text style={{ fontSize: '14px' }}>
+                                {request.customerName}
+                              </Typography.Text>
+                            </div>
+                          )}
+
                           {request.city && (
                             <div style={{ marginBottom: '16px' }}>
                               <Typography.Text type="secondary" style={{ fontSize: '12px', display: 'block', marginBottom: '4px' }}>
@@ -3587,11 +3380,33 @@ const UserDashboard: React.FC = () => {
                                 Rent Budget
                               </Typography.Text>
                               <Typography.Text strong style={{ fontSize: '16px', color: '#1890ff' }}>
-                                ¥{request.rentBudget.toLocaleString()}
+                                ¥{typeof request.rentBudget === 'number' ? request.rentBudget.toLocaleString() : request.rentBudget}
                               </Typography.Text>
                             </div>
                           )}
-                          
+
+                          {request.initialCost && (
+                            <div style={{ marginBottom: '16px' }}>
+                              <Typography.Text type="secondary" style={{ fontSize: '12px', display: 'block', marginBottom: '4px' }}>
+                                Initial Cost
+                              </Typography.Text>
+                              <Typography.Text strong style={{ fontSize: '16px', color: '#1890ff' }}>
+                                ¥{typeof request.initialCost === 'number' ? request.initialCost.toLocaleString() : request.initialCost}
+                              </Typography.Text>
+                            </div>
+                          )}
+
+                          {request.layout && (
+                            <div style={{ marginBottom: '16px' }}>
+                              <Typography.Text type="secondary" style={{ fontSize: '12px', display: 'block', marginBottom: '4px' }}>
+                                Layout
+                              </Typography.Text>
+                              <Typography.Text style={{ fontSize: '14px' }}>
+                                {request.layout}
+                              </Typography.Text>
+                            </div>
+                          )}
+
                           {request.numberOfPersons && (
                             <div style={{ marginBottom: '16px' }}>
                               <Typography.Text type="secondary" style={{ fontSize: '12px', display: 'block', marginBottom: '4px' }}>
@@ -3599,6 +3414,17 @@ const UserDashboard: React.FC = () => {
                               </Typography.Text>
                               <Typography.Text style={{ fontSize: '14px' }}>
                                 {request.numberOfPersons}
+                              </Typography.Text>
+                            </div>
+                          )}
+
+                          {request.residents && (
+                            <div style={{ marginBottom: '16px' }}>
+                              <Typography.Text type="secondary" style={{ fontSize: '12px', display: 'block', marginBottom: '4px' }}>
+                                Residents
+                              </Typography.Text>
+                              <Typography.Text style={{ fontSize: '14px' }}>
+                                {request.residents}
                               </Typography.Text>
                             </div>
                           )}
@@ -3613,14 +3439,69 @@ const UserDashboard: React.FC = () => {
                               </Typography.Text>
                             </div>
                           )}
+
+                          {request.visaType && (
+                            <div style={{ marginBottom: '16px' }}>
+                              <Typography.Text type="secondary" style={{ fontSize: '12px', display: 'block', marginBottom: '4px' }}>
+                                Visa Type
+                              </Typography.Text>
+                              <Typography.Text style={{ fontSize: '14px' }}>
+                                {request.visaType}
+                              </Typography.Text>
+                            </div>
+                          )}
+
+                          {request.japaneseLevel && (
+                            <div style={{ marginBottom: '16px' }}>
+                              <Typography.Text type="secondary" style={{ fontSize: '12px', display: 'block', marginBottom: '4px' }}>
+                                Japanese Level
+                              </Typography.Text>
+                              <Typography.Text style={{ fontSize: '14px' }}>
+                                {request.japaneseLevel}
+                              </Typography.Text>
+                            </div>
+                          )}
+
+                          {request.hasChildrenUnder10 && (
+                            <div style={{ marginBottom: '16px' }}>
+                              <Typography.Text type="secondary" style={{ fontSize: '12px', display: 'block', marginBottom: '4px' }}>
+                                Children Under 10
+                              </Typography.Text>
+                              <Typography.Text style={{ fontSize: '14px' }}>
+                                {request.hasChildrenUnder10 === 'yes' || request.hasChildrenUnder10 === true ? 'Yes' : 'No'}
+                              </Typography.Text>
+                            </div>
+                          )}
+
+                          {request.phoneNumber && (
+                            <div style={{ marginBottom: '16px' }}>
+                              <Typography.Text type="secondary" style={{ fontSize: '12px', display: 'block', marginBottom: '4px' }}>
+                                Phone Number
+                              </Typography.Text>
+                              <Typography.Text style={{ fontSize: '14px' }}>
+                                {request.countryCode ? `+${request.countryCode} ` : ''}{request.phoneNumber}
+                              </Typography.Text>
+                            </div>
+                          )}
                           
                           {request.additionalNotes && (
-                            <div>
+                            <div style={{ marginBottom: '16px' }}>
+                              <Typography.Text type="secondary" style={{ fontSize: '12px', display: 'block', marginBottom: '4px' }}>
+                                Additional Notes
+                              </Typography.Text>
+                              <Typography.Text style={{ fontSize: '13px' }}>
+                                {request.additionalNotes}
+                              </Typography.Text>
+                            </div>
+                          )}
+
+                          {request.notes && (
+                            <div style={{ marginBottom: '16px' }}>
                               <Typography.Text type="secondary" style={{ fontSize: '12px', display: 'block', marginBottom: '4px' }}>
                                 Notes
                               </Typography.Text>
                               <Typography.Text style={{ fontSize: '13px' }}>
-                                {request.additionalNotes}
+                                {request.notes}
                               </Typography.Text>
                             </div>
                           )}
