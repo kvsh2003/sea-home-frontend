@@ -105,6 +105,20 @@ class AgentPropertyRequestService {
     }
   }
 
+  // Create property request for a customer (agent-submitted)
+  async createPropertyRequest(requestData: any) {
+    try {
+      // Use homepage-property-requests endpoint which accepts agent-submitted requests via customerUserId
+      const response = await axios.post(`${API_BASE_URL}/homepage-property-requests`, requestData, {
+        headers: this.getAuthHeaders()
+      });
+      return response.data;
+    } catch (error: any) {
+      console.error('Error creating property request for agent:', error);
+      throw error;
+    }
+  }
+
   // Delete property request from agent dashboard (supports regular + homepage)
   async deletePropertyRequest(requestId: string) {
     try {

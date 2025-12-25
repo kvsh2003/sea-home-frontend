@@ -1702,7 +1702,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
                 <Text strong>City:</Text> {selectedRequest.city}
               </Col>
               <Col span={12}>
-                <Text strong>Station:</Text> {selectedRequest.station || 'Not specified'}
+                <Text strong>Station:</Text> {selectedRequest.stationName || selectedRequest.station || 'Not specified'}
               </Col>
               <Col span={24}>
                 <Text strong>Move-in Date:</Text> {new Date(selectedRequest.moveInDate).toLocaleDateString()}

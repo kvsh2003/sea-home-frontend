@@ -184,7 +184,6 @@ import apartmentService from '../services/apartmentService';
 import agentPropertyRequestService from '../services/agentPropertyRequestService';
 import agentService from '../services/agentService';
 import agentApartmentService from '../services/agentApartmentService';
-import housingRequestService from '../services/housingRequestService';
 import { API_BASE_URL } from '../config/api';
 import {
   ResponsiveContainer,
@@ -766,34 +765,68 @@ const AgentDashboard: React.FC = () => {
         return;
       }
 
-      // Prepare request data
-      const requestData = {
+      // Map residents value to backend format
+      let residentsValue = values.residents || '';
+      if (residentsValue === 'with family') {
+        residentsValue = 'family';
+      } else if (residentsValue === 'with friends') {
+        residentsValue = 'friends';
+      }
+
+      // Map japaneseLevel to backend format
+      const japaneseLevelMap: { [key: string]: string } = {
+        'None': 'none',
+        'Beginner': 'basic',
+        'Intermediate': 'conversational',
+        'Advanced': 'fluent',
+        'Native': 'native'
+      };
+      const japaneseLevelValue = values.japaneseLevel ? (japaneseLevelMap[values.japaneseLevel] || values.japaneseLevel.toLowerCase()) : '';
+
+      // Map numberOfPersons to backend enum format
+      let numberOfPersonsValue = '';
+      if (values.numberOfPersons) {
+        const num = Number(values.numberOfPersons);
+        if (num >= 6) {
+          numberOfPersonsValue = '6+';
+        } else if (num >= 2 && num <= 5) {
+          numberOfPersonsValue = String(num);
+        } else {
+          numberOfPersonsValue = '2'; // default
+        }
+      }
+
+      // Prepare request data matching backend expectations
+      const requestData: any = {
         customerId: selectedClient._id,
         customerName: selectedClient.name,
         customerEmail: selectedClient.email,
-        customerUserId: selectedClient._id,
-        requestDate: new Date().toISOString(),
-        status: 'pending' as const,
+        customerUserId: selectedClient._id, // This identifies it as agent-submitted
         city: values.city || '',
         stationName: values.stationName || '',
         rentBudget: values.rentBudget ? String(values.rentBudget) : '',
         initialCost: values.initialCost ? String(values.initialCost) : '',
-        residents: values.residents || '',
-        numberOfPersons: values.numberOfPersons ? String(values.numberOfPersons) : '',
+        residents: residentsValue,
         moveInDate: values.moveInDate ? dayjs(values.moveInDate).format('YYYY-MM-DD') : '',
         layout: values.layout || '',
-        nationality: values.nationality || '',
-        japaneseLevel: values.japaneseLevel || '',
-        yearsInJapan: values.yearsInJapan ? String(values.yearsInJapan) : '',
+        japaneseLevel: japaneseLevelValue,
         visaType: values.visaType || '',
-        additionalNotes: values.additionalNotes || '',
-        assignedAgent: agent?.id || '',
-        assignedAgentName: agent?.name || ''
+        additionalNotes: values.additionalNotes || ''
       };
+
+      // Add numberOfPersons if residents is family or friends
+      if ((residentsValue === 'family' || residentsValue === 'friends') && numberOfPersonsValue) {
+        requestData.numberOfPersons = numberOfPersonsValue;
+      }
+
+      // Add hasChildrenUnder10 if residents is family (required by backend)
+      if (residentsValue === 'family') {
+        requestData.hasChildrenUnder10 = 'no'; // Default to 'no', can be updated later
+      }
 
       console.log('📋 Creating property request for customer:', requestData);
 
-      const response = await housingRequestService.submitHousingRequest(requestData);
+      const response = await agentPropertyRequestService.createPropertyRequest(requestData);
 
       if (response.success) {
         message.success('Property request created successfully');
