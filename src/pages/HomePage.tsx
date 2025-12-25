@@ -2777,7 +2777,96 @@ out skel qt;`;
                 </div>
                   </div>
                   
+        {/* Our Partner Companies Section */}
+        <div style={{ 
+          padding: isMobile ? '60px 0' : '80px 0', 
+          background: 'linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%)',
+          position: 'relative'
+        }}>
+          <div style={{ 
+            maxWidth: '1200px', 
+            margin: '0 auto', 
+            padding: isMobile ? '0 16px' : '0 32px'
+          }}>
+            {/* Section Header */}
+            <div style={{ 
+              textAlign: 'center', 
+              marginBottom: isMobile ? '32px' : '48px'
+            }}>
+              <Title level={isMobile ? 3 : 2} style={{ 
+                color: '#dc2626',
+                margin: 0,
+                fontSize: isMobile ? '1.5rem' : '2.5rem',
+                fontWeight: 'bold',
+                marginBottom: '12px'
+              }}>
+                {translate('home.partnerCompanies.title', 'Our Partner Companies')}
+              </Title>
+              <Text style={{ 
+                color: '#666',
+                fontSize: isMobile ? '14px' : '18px',
+                display: 'block'
+              }}>
+                {translate('home.partnerCompanies.subtitle', 'Working With Us')}
+              </Text>
+            </div>
 
+            {/* Partner Companies Grid */}
+            <Row gutter={[isMobile ? 16 : 24, isMobile ? 16 : 24]} justify="center">
+              {['VillageHouse', 'Leopalace', 'Athome', 'Seahome', 'United Homes', 'SUUMO'].map((company, index) => (
+                <Col 
+                  xs={12} 
+                  sm={8} 
+                  md={8} 
+                  lg={4} 
+                  key={index}
+                  style={{ 
+                    display: 'flex', 
+                    justifyContent: 'center',
+                    alignItems: 'center'
+                  }}
+                >
+                  <div style={{
+                    width: '100%',
+                    maxWidth: '180px',
+                    height: isMobile ? '80px' : '100px',
+                    background: '#ffffff',
+                    borderRadius: '12px',
+                    boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    padding: isMobile ? '12px' : '16px',
+                    transition: 'all 0.3s ease',
+                    border: '1px solid #f0f0f0',
+                    cursor: 'pointer'
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.transform = 'translateY(-4px)';
+                    e.currentTarget.style.boxShadow = '0 8px 20px rgba(220, 38, 38, 0.15)';
+                    e.currentTarget.style.borderColor = '#dc2626';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.transform = 'translateY(0)';
+                    e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.08)';
+                    e.currentTarget.style.borderColor = '#f0f0f0';
+                  }}
+                  >
+                    <Text style={{
+                      fontSize: isMobile ? '14px' : '16px',
+                      fontWeight: 600,
+                      color: '#1a1a1a',
+                      textAlign: 'center',
+                      lineHeight: '1.4'
+                    }}>
+                      {company}
+                    </Text>
+                  </div>
+                </Col>
+              ))}
+            </Row>
+          </div>
+        </div>
 
         {/* Featured Properties */}
         <div className="featured-properties-advanced" style={{ 
