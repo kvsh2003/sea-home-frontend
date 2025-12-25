@@ -1209,13 +1209,14 @@ out skel qt;`;
         japaneseLevel: searchFilters.japaneseLevel || '',
         visaType: searchFilters.visaType || '',
         city: searchFilters.city || '',
+        stationName: searchFilters.stationName || '',
         numberOfPersons: searchFilters.numberOfPersons || '',
         hasChildrenUnder10: searchFilters.hasChildrenUnder10 || '',
         additionalNotes: searchFilters.additionalNotes || '',
         countryCode: searchFilters.countryCode || '',
         phoneNumber: searchFilters.phoneNumber || '',
         whatsappAvailable: searchFilters.whatsappAvailable || false,
-        selectedStations: selectedStations
+        availableSocialMedia: searchFilters.availableSocialMedia || []
       };
 
       // If user is an agent, ALWAYS include customerUserId to mark as agent-submitted request
@@ -2428,15 +2429,15 @@ out skel qt;`;
                         </Select>
                       </Col>
                       <Col xs={24} sm={12} md={8}>
-                  <div style={{ marginBottom: isMobile ? '4px' : '8px' }}>
-                    <Text style={{ 
-                      fontSize: isMobile ? '10px' : '12px', 
-                      color: '#666', 
-                      fontWeight: 500 
-                    }}>{translate('requestPanel.prefecture', 'Prefecture')}</Text>
+                        <div style={{ marginBottom: isMobile ? '4px' : '8px' }}>
+                          <Text style={{ 
+                            fontSize: isMobile ? '10px' : '12px', 
+                            color: '#666', 
+                            fontWeight: 500 
+                          }}>{translate('requestPanel.prefecture', 'Prefecture')}</Text>
                         </div>
-                        <Select
-                          placeholder={translate('placeholders.selectPrefecture', 'Select prefecture')}
+                        <Input
+                          placeholder={translate('placeholders.enterPrefecture', 'Enter prefecture')}
                           style={{ 
                             width: '100%',
                             height: '48px',
@@ -2444,459 +2445,96 @@ out skel qt;`;
                             border: '1px solid #e8e8e8',
                             boxShadow: '0 2px 8px rgba(0,0,0,0.04)'
                           }}
-                          value={searchFilters.prefecture}
-                          onChange={(value) => {
-                            setSearchFilters({ ...searchFilters, prefecture: value, city: undefined });
+                          value={searchFilters.prefecture || ''}
+                          onChange={(e) => {
+                            setSearchFilters({ ...searchFilters, prefecture: e.target.value, city: undefined });
                           }}
-                          suffixIcon={<EnvironmentOutlined style={{ color: '#52c41a' }} />}
-                        >
-                          {prefecturesLoading ? (
-                            <Option disabled>{translate('common.loadingPrefectures', 'Loading prefectures...')}</Option>
-                          ) : prefectures.length === 0 ? (
-                            <Option disabled>{translate('common.noPrefecturesAvailable', 'No prefectures available')}</Option>
-                          ) : (
-                            prefectures.map((pref) => {
-                              const prefKey = normalizePrefectureKey(pref.prefecture_romaji);
-                              const displayName = i18n.language === 'ja' ? pref.prefecture_kanji : pref.prefecture_romaji;
-                              return (
-                                <Option key={pref.iso} value={prefKey}>
-                                  {displayName}
-                                </Option>
-                              );
-                            })
-                          )}
-                        </Select>
+                          suffix={<EnvironmentOutlined style={{ color: '#52c41a' }} />}
+                        />
                       </Col>
 
-                      {/* City / Ward - depends on prefecture */}
-                      {searchFilters.prefecture && (
-                        <Col xs={24} sm={12} md={8}>
-                          <div style={{ marginBottom: isMobile ? '4px' : '8px' }}>
-                            <Text style={{ 
-                              fontSize: isMobile ? '10px' : '12px', 
-                              color: '#666', 
-                              fontWeight: 500 
-                            }}>{translate('placeholders.cityWard', 'City / Ward')}</Text>
-                          </div>
-                          <Select
-                            placeholder={translate('placeholders.selectCityOrWard', 'Select city or ward')}
-                            style={{ 
-                              width: '100%',
-                              height: '48px',
-                              borderRadius: '12px',
-                              border: '1px solid #e8e8e8',
-                              boxShadow: '0 2px 8px rgba(0,0,0,0.04)'
-                            }}
-                            value={searchFilters.city}
-                            onChange={(value) => {
+                      {/* City / Ward */}
+                      <Col xs={24} sm={12} md={8}>
+                        <div style={{ marginBottom: isMobile ? '4px' : '8px' }}>
+                          <Text style={{ 
+                            fontSize: isMobile ? '10px' : '12px', 
+                            color: '#666', 
+                            fontWeight: 500 
+                          }}>{translate('placeholders.cityWard', 'City / Ward')}</Text>
+                        </div>
+                        <Input
+                          placeholder={translate('placeholders.enterCityOrWard', 'Enter city or ward')}
+                          style={{ 
+                            width: '100%',
+                            height: '48px',
+                            borderRadius: '12px',
+                            border: '1px solid #e8e8e8',
+                            boxShadow: '0 2px 8px rgba(0,0,0,0.04)'
+                          }}
+                          value={searchFilters.city || ''}
+                          onChange={(e) => {
+                            setSearchFilters({ 
+                              ...searchFilters, 
+                              city: e.target.value
+                            });
+                          }}
+                          suffix={<EnvironmentOutlined style={{ color: '#13c2c2' }} />}
+                        />
+                      </Col>
+
+                      {/* Nearest Stations */}
+                      <Col xs={24} sm={12} md={8}>
+                        <div style={{ marginBottom: isMobile ? '4px' : '8px' }}>
+                          <Text style={{ 
+                            fontSize: isMobile ? '10px' : '12px', 
+                            color: '#666', 
+                            fontWeight: 500 
+                          }}>{translate('requestPanel.nearestStations', 'Nearest Stations')}</Text>
+                        </div>
+                        <Input.TextArea
+                          placeholder={translate('placeholders.enterNearestStations', 'Enter nearest stations (comma or line separated, max 10)')}
+                          style={{ 
+                            width: '100%',
+                            minHeight: '80px',
+                            borderRadius: '12px',
+                            border: '1px solid #e8e8e8',
+                            boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
+                            resize: 'vertical'
+                          }}
+                          value={searchFilters.stationName || ''}
+                          onChange={(e) => {
+                            const value = e.target.value;
+                            // Count stations (separated by commas or newlines)
+                            const stations = value.split(/[,\n]/).filter(s => s.trim().length > 0);
+                            
+                            // Only allow if 10 or fewer stations
+                            if (stations.length <= 10) {
                               setSearchFilters({ 
                                 ...searchFilters, 
-                                city: value
+                                stationName: value
                               });
-                              // Load stations when city is selected
-                              if (value) {
-                                loadStationsForCity(value);
-                              }
-                            }}
-                            suffixIcon={<EnvironmentOutlined style={{ color: '#13c2c2' }} />}
-                          >
+                            }
+                          }}
+                          rows={3}
+                          maxLength={500}
+                        />
+                        <div style={{ 
+                          marginTop: '4px', 
+                          fontSize: '11px', 
+                          color: '#999',
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center'
+                        }}>
+                          <span>
                             {(() => {
-                              // Get cities from municipalities API - NO hardcoded fallback
-                              if (municipalitiesLoading || !searchFilters.prefecture) {
-                                return municipalitiesLoading ? (
-                                  <Option disabled>{translate('common.loadingCities', 'Loading cities...')}</Option>
-                                ) : null;
-                              }
-
-                              // Find the selected prefecture's romaji from prefectures API
-                              const selectedPref = prefectures.find(pref => 
-                                normalizePrefectureKey(pref.prefecture_romaji) === searchFilters.prefecture
-                              );
-
-                              if (!selectedPref) {
-                                return <Option disabled>{translate('common.noCitiesAvailable', 'No cities available')}</Option>;
-                              }
-
-                              // Filter municipalities by matching prefecture_romaji
-                              const prefectureMunicipalities = municipalities.filter(muni =>
-                                normalizePrefectureKey(muni.prefecture_romaji) === normalizePrefectureKey(selectedPref.prefecture_romaji)
-                              );
-
-                              if (prefectureMunicipalities.length === 0) {
-                                return <Option disabled>{translate('common.noCitiesFoundForPrefecture', 'No cities found for this prefecture')}</Option>;
-                              }
-
-                              // Display municipalities for the selected prefecture
-                              return prefectureMunicipalities.map((muni) => {
-                                const cityKey = normalizeMunicipalityKey(muni.name_romaji);
-                                const displayName = i18n.language === 'ja' ? muni.name_kanji : muni.name_romaji;
-                                return (
-                                  <Option key={muni.code} value={cityKey}>
-                                    {displayName}
-                                  </Option>
-                                );
-                              });
+                              const stations = (searchFilters.stationName || '').split(/[,\n]/).filter(s => s.trim().length > 0);
+                              return `${stations.length}/10 stations`;
                             })()}
-                          </Select>
-                        </Col>
-                      )}
-
-                      {/* Nearest Stations Display */}
-                      {searchFilters.city && (
-                        <Col xs={24}>
-                          <div style={{ 
-                            marginTop: '16px',
-                            padding: '16px',
-                            background: '#f8f9fa',
-                            borderRadius: '12px',
-                            border: '1px solid #e8e8e8'
-                          }}>
-                            <div style={{ 
-                              display: 'flex', 
-                              alignItems: 'center', 
-                              marginBottom: '12px' 
-                            }}>
-                              <EnvironmentOutlined style={{ 
-                                color: '#13c2c2', 
-                                marginRight: '8px',
-                                fontSize: '16px'
-                              }} />
-                              <Text style={{ 
-                                fontSize: '14px', 
-                                fontWeight: 600, 
-                                color: '#333' 
-                              }}>
-                                {(() => {
-                                  // Get city display name from municipalities data - use the city for which stations are currently loaded
-                                  const cityKey = currentCityForStations || searchFilters.city;
-                                  const municipality = municipalities.find(muni => {
-                                    const romajiKey = normalizeMunicipalityKey(muni.name_romaji);
-                                    const kanjiKey = normalizeMunicipalityKey(muni.name_kanji);
-                                    return romajiKey === cityKey || kanjiKey === cityKey || 
-                                           muni.name_romaji.toLowerCase().includes(cityKey.toLowerCase()) ||
-                                           muni.name_kanji === cityKey;
-                                  });
-                                  
-                                  // If not found, try searching without normalization
-                                  const municipalityAlt = municipality || municipalities.find(muni => 
-                                    muni.name_romaji.toLowerCase() === cityKey.toLowerCase() ||
-                                    muni.name_romaji.toLowerCase().includes(cityKey.toLowerCase()) ||
-                                    muni.name_kanji === cityKey ||
-                                    normalizeMunicipalityKey(muni.name_romaji).toLowerCase() === cityKey.toLowerCase()
-                                  );
-                                  
-                                  const cityDisplayName = municipalityAlt 
-                                    ? (i18n.language === 'ja' ? municipalityAlt.name_kanji : municipalityAlt.name_romaji)
-                                    : (currentCityForStations || searchFilters.city || '');
-                                  const stationsText = translate('requestPanel.nearestStationsIn', 'Nearest stations in {{city}}');
-                                  return stationsText.replace('{{city}}', cityDisplayName);
-                                })()}
-                              </Text>
-                            </div>
-                            {stationSearchLoading ? (
-                              <div style={{ textAlign: 'center', padding: '20px' }}>
-                                <Spin size="small" />
-                                <div style={{ marginTop: '8px', color: '#666' }}>{translate('requestPanel.loadingStations', 'Loading stations...')}</div>
-                              </div>
-                            ) : stationOptions.length > 0 && currentCityForStations === searchFilters.city ? (
-                              <>
-                                {/* Station Search Input */}
-                                <div style={{ marginBottom: '16px' }}>
-                                  <Input.Search
-                                    placeholder={translate('requestPanel.searchStations', 'Search stations...')}
-                                    allowClear
-                                    size="large"
-                                    value={stationSearchQuery}
-                                    onChange={(e) => setStationSearchQuery(e.target.value)}
-                                    style={{
-                                      borderRadius: '12px',
-                                      boxShadow: '0 2px 8px rgba(0,0,0,0.08)'
-                                    }}
-                                  />
-                                </div>
-                                
-                                {/* Filter stations based on search query */}
-                                {(() => {
-                                  const filteredStations = stationOptions.filter(station => {
-                                    if (!stationSearchQuery.trim()) return true;
-                                    
-                                    const query = stationSearchQuery.toLowerCase().trim();
-                                    
-                                    // Search in all name variants (English, Japanese, default)
-                                    const nameMatch = station.name?.toLowerCase().includes(query);
-                                    const nameEnMatch = station.name_en?.toLowerCase().includes(query);
-                                    const nameJaMatch = station.name_ja?.toLowerCase().includes(query);
-                                    const lineMatch = station.line?.toLowerCase().includes(query);
-                                    
-                                    return nameMatch || nameEnMatch || nameJaMatch || lineMatch;
-                                  });
-                                  
-                                  if (filteredStations.length === 0) {
-                                    return (
-                                      <div style={{ 
-                                        textAlign: 'center', 
-                                        padding: '40px 20px',
-                                        color: '#999',
-                                        fontSize: '14px'
-                                      }}>
-                                        {translate('requestPanel.noStationsFoundForSearch', `No stations found matching "${stationSearchQuery}"`)}
-                                      </div>
-                                    );
-                                  }
-                                  
-                                  return (
-                                    <>
-                                      <Row gutter={[8, 8]}>
-                                        {filteredStations.map((station, index) => {
-                                          const isSelected = selectedStations.includes(station.name);
-                                          return (
-                                            <Col xs={24} sm={12} md={8} lg={6} key={index}>
-                                        <div 
-                                          onClick={() => toggleStationSelection(station.name)}
-                                          style={{
-                                            padding: '8px 12px',
-                                        background: isSelected ? '#fee2e2' : 'white',
-                                        borderRadius: '8px',
-                                        border: isSelected ? '2px solid #dc2626' : '1px solid #e8e8e8',
-                                        fontSize: '12px',
-                                        boxShadow: isSelected ? '0 2px 8px rgba(220, 38, 38, 0.2)' : '0 1px 3px rgba(0,0,0,0.1)',
-                                        cursor: 'pointer',
-                                        transition: 'all 0.2s ease',
-                                        position: 'relative'
-                                      }}
-                                      onMouseEnter={(e) => {
-                                        if (!isSelected) {
-                                          e.currentTarget.style.background = '#f5f5f5';
-                                          e.currentTarget.style.borderColor = '#d9d9d9';
-                                        }
-                                      }}
-                                      onMouseLeave={(e) => {
-                                        if (!isSelected) {
-                                          e.currentTarget.style.background = 'white';
-                                          e.currentTarget.style.borderColor = '#e8e8e8';
-                                        }
-                                      }}
-                                    >
-                                      <div style={{ 
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'space-between',
-                                        marginBottom: '4px'
-                                      }}>
-                                        <div style={{ 
-                                          fontWeight: 'bold', 
-                                          color: isSelected ? '#dc2626' : '#333',
-                                          flex: 1
-                                        }}>
-                                          {(() => {
-                                            // Helper to check if string has Japanese characters
-                                            const hasJapChars = (str: string) => /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FAF]/.test(str);
-                                            
-                                            if (i18n.language === 'ja') {
-                                              // Japanese mode: prefer Japanese name
-                                              return station.name_ja || station.name;
-                                            } else {
-                                              // English mode: prefer non-Japanese names
-                                              if (station.name_en && !hasJapChars(station.name_en)) {
-                                                return station.name_en;
-                                              }
-                                              // If name_en contains Japanese, try name itself if not Japanese
-                                              if (station.name && !hasJapChars(station.name)) {
-                                                return station.name;
-                                              }
-                                              // Last resort: use name_en even if Japanese (data limitation)
-                                              return station.name_en || station.name;
-                                            }
-                                          })()}
-                                        </div>
-                                        {isSelected && (
-                                          <div style={{
-                                            color: '#dc2626',
-                                            fontSize: '14px',
-                                            fontWeight: 'bold'
-                                          }}>
-                                            ✓
-                                          </div>
-                                        )}
-                                      </div>
-                                      {station.line && (
-                                        <div style={{ 
-                                          color: isSelected ? '#dc2626' : '#666', 
-                                          fontSize: '11px',
-                                          marginBottom: '2px'
-                                        }}>
-                                          {station.line}
-                                        </div>
-                                      )}
-                                      {station.distanceKm && (
-                                        <div style={{ 
-                                          color: isSelected ? '#dc2626' : '#dc2626', 
-                                          fontSize: '10px',
-                                          fontWeight: 500
-                                        }}>
-                                          {station.distanceKm}km
-                                        </div>
-                                      )}
-                                    </div>
-                                            </Col>
-                                          );
-                                        })}
-                                      </Row>
-                                      
-                                      {/* Other station tile - always visible */}
-                                      <div style={{ marginTop: '8px' }}>
-                                        <Row gutter={[8, 8]}>
-                                          <Col xs={24} sm={12} md={8} lg={6}>
-                                            <div
-                                              style={{
-                                                padding: '8px 12px',
-                                                background: 'white',
-                                                borderRadius: '8px',
-                                                border: '1px dashed #d9d9d9',
-                                                fontSize: '12px',
-                                                cursor: 'pointer'
-                                              }}
-                                            >
-                                              {!otherStationInputVisible ? (
-                                                <div
-                                                  onClick={() => setOtherStationInputVisible(true)}
-                                                  style={{ display: 'flex', alignItems: 'center', gap: 8 }}
-                                                >
-                                                  <PlusOutlined style={{ color: '#dc2626' }} />
-                                                  <span style={{ color: '#dc2626', fontWeight: 600 }}>{translate('requestPanel.otherStation', 'Other Station')}</span>
-                                                </div>
-                                              ) : (
-                                                <div style={{ display: 'flex', gap: 8 }}>
-                                                  <Input
-                                                    placeholder={translate('placeholders.typeStationName', 'Type station name')}
-                                                    size="small"
-                                                    value={otherStationName}
-                                                    onChange={(e) => setOtherStationName(e.target.value)}
-                                                    onPressEnter={handleAddOtherStation}
-                                                  />
-                                                  <Button 
-                                                    type="default" 
-                                                    size="small" 
-                                                    onClick={handleAddOtherStation}
-                                                    style={{
-                                                      background: '#ffffff',
-                                                      color: '#000000',
-                                                      border: '1px solid #dc2626',
-                                                      boxShadow: '0 0 10px rgba(220, 38, 38, 0.5), 0 0 20px rgba(220, 38, 38, 0.3)'
-                                                    }}
-                                                  >
-                                                    {translate('requestPanel.add', 'Add')}
-                                                  </Button>
-                                                  <Button size="small" onClick={() => { setOtherStationInputVisible(false); setOtherStationName(''); }}>{translate('requestPanel.cancel', 'Cancel')}</Button>
-                                                </div>
-                                              )}
-                                            </div>
-                                          </Col>
-                                        </Row>
-                                      </div>
-                                    </>
-                                  );
-                                })()}
-                                
-                                {/* Selected Stations Summary */}
-                            {selectedStations.length > 0 && (
-                              <div style={{
-                                marginTop: '16px',
-                                padding: '12px',
-                                background: '#f0f9ff',
-                                borderRadius: '8px',
-                                border: '1px solid #bae7ff'
-                              }}>
-                                <div style={{
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'space-between',
-                                  marginBottom: '8px'
-                                }}>
-                                  <Text style={{
-                                    fontSize: '13px',
-                                    fontWeight: 600,
-                                    color: '#dc2626'
-                                  }}>
-                                    {t('requestPanel.selectedStations', { count: selectedStations.length })}
-                                  </Text>
-                                  <Button
-                                    size="small"
-                                    type="link"
-                                    onClick={() => setSelectedStations([])}
-                                    style={{
-                                      padding: '0',
-                                      height: 'auto',
-                                      fontSize: '11px',
-                                      color: '#dc2626'
-                                    }}
-                                  >
-                                    {t('common.clearAll')}
-                                  </Button>
-                                </div>
-                                <div style={{
-                                  display: 'flex',
-                                  flexWrap: 'wrap',
-                                  gap: '4px'
-                                }}>
-                                  {selectedStations.map((stationName, index) => {
-                                    // Find the station object to get language-appropriate name
-                                    const station = stationOptions.find(s => s.name === stationName);
-                                    
-                                    // Helper to check if string has Japanese characters
-                                    const hasJapChars = (str: string) => /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FAF]/.test(str);
-                                    
-                                    let displayName: string;
-                                    if (station) {
-                                      if (i18n.language === 'ja') {
-                                        // Japanese mode: prefer Japanese name
-                                        displayName = station.name_ja || station.name;
-                                      } else {
-                                        // English mode: prefer non-Japanese names
-                                        if (station.name_en && !hasJapChars(station.name_en)) {
-                                          displayName = station.name_en;
-                                        } else if (station.name && !hasJapChars(station.name)) {
-                                          displayName = station.name;
-                                        } else {
-                                          // Last resort
-                                          displayName = station.name_en || station.name;
-                                        }
-                                      }
-                                    } else {
-                                      displayName = stationName;
-                                    }
-                                    return (
-                                    <div
-                                      key={index}
-                                      style={{
-                                        padding: '2px 8px',
-                                        background: '#dc2626',
-                                        color: 'white',
-                                        borderRadius: '12px',
-                                        fontSize: '11px',
-                                        fontWeight: 500
-                                      }}
-                                    >
-                                        {displayName}
-                                    </div>
-                                    );
-                                  })}
-                                </div>
-                              </div>
-                                )}
-                              </>
-                            ) : (
-                              <div style={{ textAlign: 'center', padding: '20px', color: '#666' }}>
-                                <EnvironmentOutlined style={{ fontSize: '24px', marginBottom: '8px' }} />
-                                <div>{t('requestPanel.noStationsFound')}</div>
-                                <div style={{ fontSize: '12px', marginTop: '4px' }}>
-                                  {t('requestPanel.tryDifferentCity')}
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        </Col>
-                      )}
+                          </span>
+                          <EnvironmentOutlined style={{ color: '#13c2c2', fontSize: '14px' }} />
+                        </div>
+                      </Col>
                       
                       {/* User Information Fields for Anonymous Users */}
                       {!isAuthenticated && (
@@ -3038,27 +2676,31 @@ out skel qt;`;
                         />
                       </Col>
 
-                      {/* WhatsApp Availability Field */}
+                      {/* Available Social Media Field */}
                       <Col xs={24} sm={12} md={12}>
                         <div style={{ marginBottom: '8px' }}>
-                          <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>{translate('requestPanel.whatsAppAvailable', 'WhatsApp Available')}</Text>
+                          <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>
+                            {translate('requestPanel.availableSocialMedia', 'Available social media in this Contact Number')}
+                          </Text>
                         </div>
                         <Select
-                          placeholder={translate('placeholders.isWhatsAppAvailable', 'Is WhatsApp available?')}
+                          mode="multiple"
+                          placeholder={translate('placeholders.selectSocialMedia', 'Select social media')}
                           style={{ 
                             width: '100%',
-                            height: isMobile ? '40px' : '48px',
+                            minHeight: isMobile ? '40px' : '48px',
                             borderRadius: isMobile ? '6px' : '12px',
                             border: '1px solid #e8e8e8',
                             boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
                             fontSize: isMobile ? '12px' : '16px'
                           }}
-                          value={searchFilters.whatsappAvailable}
-                          onChange={(value) => setSearchFilters({ ...searchFilters, whatsappAvailable: value })}
+                          value={searchFilters.availableSocialMedia || []}
+                          onChange={(value) => setSearchFilters({ ...searchFilters, availableSocialMedia: value })}
                           suffixIcon={<MessageOutlined style={{ color: '#25d366' }} />}
                         >
-                          <Option value={true}>{translate('requestPanel.whatsAppOptions.yes', 'Yes')}</Option>
-                          <Option value={false}>{translate('requestPanel.whatsAppOptions.no', 'No')}</Option>
+                          <Option value="whatsapp">WhatsApp</Option>
+                          <Option value="facebook">Facebook</Option>
+                          <Option value="line">Line</Option>
                         </Select>
                       </Col>
 

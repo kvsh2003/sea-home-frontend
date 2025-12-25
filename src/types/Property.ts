@@ -107,6 +107,7 @@ export interface SearchFilters {
   countryCode?: string;
   phoneNumber?: string;
   whatsappAvailable?: boolean;
+  availableSocialMedia?: string[]; // Array of social media options: 'whatsapp', 'facebook', 'line'
   // User information for anonymous users
   customerName?: string;
   customerEmail?: string;
