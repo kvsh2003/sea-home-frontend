@@ -1197,15 +1197,6 @@ const Header: React.FC = () => {
             )}
           </div>
         )}
-        
-        {/* Only show "List Your Property" for non-authenticated users or company/admin users */}
-        {(!isAuthenticated || user?.role === 'company' || user?.role === 'admin') && (
-          <Button type="primary" size="large" style={{ marginBottom: '12px', width: '100%' }}>
-            <Link to="/list-property" style={{ color: 'inherit', textDecoration: 'none' }}>
-              {translate('header.userMenu.listProperty', 'List Your Property')}
-            </Link>
-          </Button>
-        )}
 
         {/* Admin Section for Mobile - Only show for admin users */}
         {isAuthenticated && user?.role === 'admin' && (

@@ -32,6 +32,7 @@ import {
   Gauge,
   ArrowUp,
   ArrowDown,
+  ArrowLeft,
   MapPin,
   DollarSign,
   BarChart3,
@@ -2330,7 +2331,7 @@ const UserDashboard: React.FC = () => {
               />
             )}
 
-            {/* Top Right Header - Avatar and Notification */}
+            {/* Top Right Header - Home, Back, Notification, and Avatar */}
             <div style={{
               position: 'fixed',
               top: isMobile ? '16px' : '24px',
@@ -2340,6 +2341,68 @@ const UserDashboard: React.FC = () => {
               alignItems: 'center',
               gap: '12px'
             }}>
+              {/* Home Button */}
+              <Tooltip title="Go to Home">
+                <Button 
+                  type="text" 
+                  icon={<Home size={18} strokeWidth={2.5} color="#1890ff" />} 
+                  size="small"
+                  onClick={() => navigate('/')}
+                  style={{ 
+                    borderRadius: '10px', 
+                    width: '36px', 
+                    height: '36px', 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    justifyContent: 'center', 
+                    background: 'rgba(24, 144, 255, 0.1)',
+                    backdropFilter: 'blur(10px)',
+                    border: '1px solid rgba(24, 144, 255, 0.2)',
+                    boxShadow: '0 4px 12px rgba(24, 144, 255, 0.15)',
+                    transition: 'all 0.3s ease'
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.background = 'rgba(24, 144, 255, 0.2)';
+                    e.currentTarget.style.transform = 'translateY(-2px) scale(1.05)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.background = 'rgba(24, 144, 255, 0.1)';
+                    e.currentTarget.style.transform = 'translateY(0) scale(1)';
+                  }}
+                />
+              </Tooltip>
+
+              {/* Back Button */}
+              <Tooltip title="Go Back">
+                <Button 
+                  type="text" 
+                  icon={<ArrowLeft size={18} strokeWidth={2.5} color="#52c41a" />} 
+                  size="small"
+                  onClick={() => navigate(-1)}
+                  style={{ 
+                    borderRadius: '10px', 
+                    width: '36px', 
+                    height: '36px', 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    justifyContent: 'center', 
+                    background: 'rgba(82, 196, 26, 0.1)',
+                    backdropFilter: 'blur(10px)',
+                    border: '1px solid rgba(82, 196, 26, 0.2)',
+                    boxShadow: '0 4px 12px rgba(82, 196, 26, 0.15)',
+                    transition: 'all 0.3s ease'
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.background = 'rgba(82, 196, 26, 0.2)';
+                    e.currentTarget.style.transform = 'translateY(-2px) scale(1.05)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.background = 'rgba(82, 196, 26, 0.1)';
+                    e.currentTarget.style.transform = 'translateY(0) scale(1)';
+                  }}
+                />
+              </Tooltip>
+
               {/* Notification Button */}
               <Badge count={notifications.filter(n => n.status === 'unread').length} size="small">
                 <Popover
