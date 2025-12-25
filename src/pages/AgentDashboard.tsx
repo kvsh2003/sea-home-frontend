@@ -819,9 +819,14 @@ const AgentDashboard: React.FC = () => {
         requestData.numberOfPersons = numberOfPersonsValue;
       }
 
+      // Add hasChildrenUnder10 if residents is couple (from form field)
+      if (residentsValue === 'couple' && values.hasChildrenUnder10) {
+        requestData.hasChildrenUnder10 = values.hasChildrenUnder10;
+      }
+
       // Add hasChildrenUnder10 if residents is family (required by backend)
       if (residentsValue === 'family') {
-        requestData.hasChildrenUnder10 = 'no'; // Default to 'no', can be updated later
+        requestData.hasChildrenUnder10 = values.hasChildrenUnder10 || 'no'; // Use form value or default to 'no'
       }
 
       console.log('📋 Creating property request for customer:', requestData);
@@ -2592,6 +2597,7 @@ const AgentDashboard: React.FC = () => {
               >
                 <Select placeholder="Select option">
                   <Option value="alone">Alone</Option>
+                  <Option value="couple">Couple</Option>
                   <Option value="with family">With Family</Option>
                   <Option value="with friends">With Friends</Option>
                 </Select>
@@ -2599,14 +2605,41 @@ const AgentDashboard: React.FC = () => {
             </Col>
             <Col span={12}>
               <Form.Item
-                label="Number of Persons"
-                name="numberOfPersons"
+                noStyle
+                shouldUpdate={(prevValues, currentValues) => prevValues.residents !== currentValues.residents}
               >
-                <InputNumber
-                  style={{ width: '100%' }}
-                  placeholder="e.g., 2"
-                  min={1}
-                />
+                {({ getFieldValue }) => {
+                  const residents = getFieldValue('residents');
+                  if (residents === 'alone') {
+                    return null;
+                  }
+                  if (residents === 'couple') {
+                    return (
+                      <Form.Item
+                        label="Do you have kids?"
+                        name="hasChildrenUnder10"
+                        rules={[{ required: true, message: 'Please select an option' }]}
+                      >
+                        <Select placeholder="Select option">
+                          <Option value="yes">Have kids</Option>
+                          <Option value="no">Don't have kids</Option>
+                        </Select>
+                      </Form.Item>
+                    );
+                  }
+                  return (
+                    <Form.Item
+                      label="Number of Persons"
+                      name="numberOfPersons"
+                    >
+                      <InputNumber
+                        style={{ width: '100%' }}
+                        placeholder="e.g., 2"
+                        min={1}
+                      />
+                    </Form.Item>
+                  );
+                }}
               </Form.Item>
             </Col>
           </Row>
