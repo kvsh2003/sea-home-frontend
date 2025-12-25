@@ -788,8 +788,8 @@ out skel qt;`;
   const [heroLoadingSearch, setHeroLoadingSearch] = useState(false);
   const [heroSearchVisible, setHeroSearchVisible] = useState(false);
   
-  // Christmas countdown state
-  const [christmasCountdown, setChristmasCountdown] = useState({
+  // New Year countdown state
+  const [newYearCountdown, setNewYearCountdown] = useState({
     days: 0,
     hours: 0,
     minutes: 0,
@@ -849,19 +849,22 @@ out skel qt;`;
     setTimeout(() => setHeroSearchVisible(false), 200);
   };
 
-  // Christmas countdown effect
+  // New Year countdown effect
   useEffect(() => {
     const calculateCountdown = () => {
       const now = new Date();
       const currentYear = now.getFullYear();
-      let christmas = new Date(currentYear, 11, 25); // December 25th (month is 0-indexed)
+      let newYear = new Date(currentYear + 1, 0, 1); // January 1st of next year (month is 0-indexed)
       
-      // If Christmas has passed this year, set it to next year
-      if (now > christmas) {
-        christmas = new Date(currentYear + 1, 11, 25);
+      // If we're already past January 1st this year, set it to next year
+      const thisYearNewYear = new Date(currentYear, 0, 1);
+      if (now > thisYearNewYear) {
+        newYear = new Date(currentYear + 1, 0, 1);
+      } else {
+        newYear = thisYearNewYear;
       }
       
-      const diff = christmas.getTime() - now.getTime();
+      const diff = newYear.getTime() - now.getTime();
       
       if (diff > 0) {
         const days = Math.floor(diff / (1000 * 60 * 60 * 24));
@@ -869,9 +872,9 @@ out skel qt;`;
         const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
         const seconds = Math.floor((diff % (1000 * 60)) / 1000);
         
-        setChristmasCountdown({ days, hours, minutes, seconds });
+        setNewYearCountdown({ days, hours, minutes, seconds });
       } else {
-        setChristmasCountdown({ days: 0, hours: 0, minutes: 0, seconds: 0 });
+        setNewYearCountdown({ days: 0, hours: 0, minutes: 0, seconds: 0 });
       }
     };
     
@@ -1600,7 +1603,7 @@ out skel qt;`;
                     {translate('hero.subtitle', 'Discover beautiful properties across Japan with multilingual support and expert guidance')}
                   </Paragraph>
                   
-                  {/* Christmas Countdown */}
+                  {/* New Year Countdown */}
                   <div style={{
                     marginBottom: isMobile ? 20 : 32,
                     padding: isMobile ? '16px 12px' : '24px 20px',
@@ -1621,7 +1624,7 @@ out skel qt;`;
                       textTransform: 'uppercase',
                       letterSpacing: '1px'
                     }}>
-                      🎄 {translate('hero.christmasCountdown', 'Christmas Countdown')} 🎄
+                      🎉 {translate('hero.newYearCountdown', 'January 1st New Year Countdown')} 🎉
                     </Text>
                     <div style={{
                       display: 'flex',
@@ -1644,7 +1647,7 @@ out skel qt;`;
                           textShadow: '2px 2px 4px rgba(220, 38, 38, 0.8)',
                           lineHeight: 1.2
                         }}>
-                          {christmasCountdown.days}
+                          {newYearCountdown.days}
                         </div>
                         <div style={{
                           color: 'rgba(255, 255, 255, 0.9)',
@@ -1671,7 +1674,7 @@ out skel qt;`;
                           textShadow: '2px 2px 4px rgba(220, 38, 38, 0.8)',
                           lineHeight: 1.2
                         }}>
-                          {christmasCountdown.hours}
+                          {newYearCountdown.hours}
                         </div>
                         <div style={{
                           color: 'rgba(255, 255, 255, 0.9)',
@@ -1698,7 +1701,7 @@ out skel qt;`;
                           textShadow: '2px 2px 4px rgba(220, 38, 38, 0.8)',
                           lineHeight: 1.2
                         }}>
-                          {christmasCountdown.minutes}
+                          {newYearCountdown.minutes}
                         </div>
                         <div style={{
                           color: 'rgba(255, 255, 255, 0.9)',
@@ -1725,7 +1728,7 @@ out skel qt;`;
                           textShadow: '2px 2px 4px rgba(220, 38, 38, 0.8)',
                           lineHeight: 1.2
                         }}>
-                          {christmasCountdown.seconds}
+                          {newYearCountdown.seconds}
                         </div>
                         <div style={{
                           color: 'rgba(255, 255, 255, 0.9)',
