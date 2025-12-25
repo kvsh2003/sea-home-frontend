@@ -25,6 +25,7 @@ import {
   DatePicker,
   Select,
   Input,
+  InputNumber,
   Modal,
   Drawer,
   Timeline,
@@ -183,6 +184,8 @@ import apartmentService from '../services/apartmentService';
 import agentPropertyRequestService from '../services/agentPropertyRequestService';
 import agentService from '../services/agentService';
 import agentApartmentService from '../services/agentApartmentService';
+import housingRequestService from '../services/housingRequestService';
+import { API_BASE_URL } from '../config/api';
 import {
   ResponsiveContainer,
   LineChart,
@@ -397,6 +400,20 @@ const AgentDashboard: React.FC = () => {
   const [requestDetailVisible, setRequestDetailVisible] = useState(false);
   const [loadingPropertyRequests, setLoadingPropertyRequests] = useState(false);
   const [taskSubmitting, setTaskSubmitting] = useState(false);
+  const [propertyRequestModalVisible, setPropertyRequestModalVisible] = useState(false);
+  const [propertyRequestForm] = Form.useForm();
+  const [submittingPropertyRequest, setSubmittingPropertyRequest] = useState(false);
+  const [profileImage, setProfileImage] = useState<string | null>(null);
+  const [uploadingProfileImage, setUploadingProfileImage] = useState(false);
+
+  // Initialize profile image from agent or user
+  useEffect(() => {
+    if (agent?.avatar) {
+      setProfileImage(agent.avatar);
+    } else if (user?.avatar) {
+      setProfileImage(user.avatar);
+    }
+  }, [agent, user]);
   
   const monthBuckets = useMemo(() => getMonthBuckets(6), []);
 
@@ -727,6 +744,70 @@ const AgentDashboard: React.FC = () => {
       message.error(error.response?.data?.message || error.message || 'Failed to remove property request');
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Parser function for currency input
+  const currencyParser = (value: string | undefined): number => {
+    if (!value) return 0;
+    const parsed = value.replace(/¥\s?|(,*)/g, '');
+    return parsed ? Number(parsed) : 0;
+  };
+
+  // Handle creating property request for a customer
+  const handleCreatePropertyRequest = async (values: any) => {
+    try {
+      setSubmittingPropertyRequest(true);
+      
+      // Find the selected client
+      const selectedClient = clients.find(c => c._id === values.customerId);
+      if (!selectedClient) {
+        message.error('Please select a customer');
+        return;
+      }
+
+      // Prepare request data
+      const requestData = {
+        customerId: selectedClient._id,
+        customerName: selectedClient.name,
+        customerEmail: selectedClient.email,
+        customerUserId: selectedClient._id,
+        requestDate: new Date().toISOString(),
+        status: 'pending' as const,
+        city: values.city || '',
+        stationName: values.stationName || '',
+        rentBudget: values.rentBudget ? String(values.rentBudget) : '',
+        initialCost: values.initialCost ? String(values.initialCost) : '',
+        residents: values.residents || '',
+        numberOfPersons: values.numberOfPersons ? String(values.numberOfPersons) : '',
+        moveInDate: values.moveInDate ? dayjs(values.moveInDate).format('YYYY-MM-DD') : '',
+        layout: values.layout || '',
+        nationality: values.nationality || '',
+        japaneseLevel: values.japaneseLevel || '',
+        yearsInJapan: values.yearsInJapan ? String(values.yearsInJapan) : '',
+        visaType: values.visaType || '',
+        additionalNotes: values.additionalNotes || '',
+        assignedAgent: agent?.id || '',
+        assignedAgentName: agent?.name || ''
+      };
+
+      console.log('📋 Creating property request for customer:', requestData);
+
+      const response = await housingRequestService.submitHousingRequest(requestData);
+
+      if (response.success) {
+        message.success('Property request created successfully');
+        propertyRequestForm.resetFields();
+        setPropertyRequestModalVisible(false);
+        loadDashboardData();
+      } else {
+        message.error(response.message || 'Failed to create property request');
+      }
+    } catch (error: any) {
+      console.error('Error creating property request:', error);
+      message.error(error.response?.data?.message || error.message || 'Failed to create property request');
+    } finally {
+      setSubmittingPropertyRequest(false);
     }
   };
 
@@ -1423,6 +1504,13 @@ const AgentDashboard: React.FC = () => {
         title="Property Requests"
         extra={
           <Space>
+            <Button 
+              type="primary" 
+              icon={<PlusOutlined />} 
+              onClick={() => setPropertyRequestModalVisible(true)}
+            >
+              Create Property Request
+            </Button>
             <Button icon={<ReloadOutlined />} onClick={loadDashboardData}>
               Refresh
             </Button>
@@ -1635,6 +1723,63 @@ const AgentDashboard: React.FC = () => {
     </div>
   );
 
+  // Handle profile image upload
+  const handleProfileImageUpload = async (file: File) => {
+    setUploadingProfileImage(true);
+    try {
+      const token = localStorage.getItem('seahome_agent_token') || localStorage.getItem('seahome_token');
+      if (!token) {
+        message.error('Authentication required. Please log in again.');
+        return;
+      }
+
+      // Convert image to base64 for preview
+      const convertToBase64 = (file: File): Promise<string> => {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result as string);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      };
+
+      const base64Image = await convertToBase64(file);
+      setProfileImage(base64Image);
+
+      // Upload to server
+      const formData = new FormData();
+      formData.append('avatar', file);
+
+      const response = await fetch(`${API_BASE_URL}/agent/profile/avatar`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+        body: formData,
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        if (data.success) {
+          message.success('Profile image uploaded successfully');
+          // Update agent data if available
+          if (data.data?.avatar) {
+            setProfileImage(data.data.avatar);
+          }
+        } else {
+          message.error(data.message || 'Failed to upload profile image');
+        }
+      } else {
+        message.error('Failed to upload profile image');
+      }
+    } catch (error) {
+      console.error('Error uploading profile image:', error);
+      message.error('Failed to upload profile image. Please try again.');
+    } finally {
+      setUploadingProfileImage(false);
+    }
+  };
+
   // Settings tab
   const renderSettings = () => (
     <div>
@@ -1642,11 +1787,62 @@ const AgentDashboard: React.FC = () => {
         <Col xs={24} lg={12}>
           <Card title="Profile Settings">
             <Form layout="vertical">
+              <Form.Item label="Profile Image">
+                <div style={{ marginBottom: 16 }}>
+                  {profileImage ? (
+                    <div style={{ marginBottom: 16, textAlign: 'center' }}>
+                      <Avatar
+                        size={120}
+                        src={profileImage}
+                        style={{ marginBottom: 16 }}
+                      />
+                    </div>
+                  ) : (
+                    <div style={{ marginBottom: 16, textAlign: 'center' }}>
+                      <Avatar
+                        size={120}
+                        style={{ backgroundColor: '#1890ff', marginBottom: 16 }}
+                      >
+                        {agent?.name?.charAt(0)?.toUpperCase() || user?.name?.charAt(0)?.toUpperCase() || 'A'}
+                      </Avatar>
+                    </div>
+                  )}
+                  <Upload
+                    name="avatar"
+                    listType="picture-card"
+                    showUploadList={false}
+                    beforeUpload={(file) => {
+                      const isImage = file.type.startsWith('image/');
+                      if (!isImage) {
+                        message.error('You can only upload image files!');
+                        return false;
+                      }
+                      const isLt2M = file.size / 1024 / 1024 < 2;
+                      if (!isLt2M) {
+                        message.error('Image must be smaller than 2MB!');
+                        return false;
+                      }
+                      handleProfileImageUpload(file);
+                      return false;
+                    }}
+                    accept="image/*"
+                  >
+                    <div>
+                      {uploadingProfileImage ? (
+                        <LoadingOutlined />
+                      ) : (
+                        <CloudUploadOutlined />
+                      )}
+                      <div style={{ marginTop: 8 }}>Upload</div>
+                    </div>
+                  </Upload>
+                </div>
+              </Form.Item>
               <Form.Item label="Name">
                 <Input defaultValue={agent?.name} />
               </Form.Item>
-                              <Form.Item label="Email">
-                  <Input defaultValue={agent?.email} />
+              <Form.Item label="Email">
+                <Input defaultValue={agent?.email} />
               </Form.Item>
               <Form.Item label="Phone">
                 <Input />
@@ -1736,17 +1932,17 @@ const AgentDashboard: React.FC = () => {
           </div>
         </Link>
         <Space>
+          <Button 
+            type="text" 
+            icon={<SettingOutlined />} 
+            size="large"
+            onClick={() => setActiveTab('settings')}
+            title="Settings"
+          />
           <Badge count={3}>
             <Button type="text" icon={<BellOutlined />} size="large" />
           </Badge>
-          <Avatar 
-            size="large" 
-            src={user?.avatar}
-            style={{ backgroundColor: '#1890ff' }}
-          >
-            {user?.name?.charAt(0)?.toUpperCase() || 'A'}
-          </Avatar>
-                          <Text strong>{agent?.name || user?.name}</Text>
+          <Text strong>{agent?.name || user?.name}</Text>
         </Space>
       </Header>
 
@@ -1780,9 +1976,6 @@ const AgentDashboard: React.FC = () => {
               </Menu.Item>
               <Menu.Item key="analytics" icon={<BarChartOutlined />}>
                 Analytics
-              </Menu.Item>
-              <Menu.Item key="settings" icon={<SettingOutlined />}>
-                Settings
               </Menu.Item>
             </Menu>
 
@@ -2260,6 +2453,253 @@ const AgentDashboard: React.FC = () => {
             </Col>
           </Row>
           <Button type="primary">Send Message</Button>
+        </Form>
+      </Modal>
+
+      {/* Create Property Request Modal */}
+      <Modal
+        title="Create Property Request"
+        open={propertyRequestModalVisible}
+        onCancel={() => {
+          setPropertyRequestModalVisible(false);
+          propertyRequestForm.resetFields();
+        }}
+        footer={null}
+        width={800}
+        destroyOnClose
+      >
+        <Form
+          form={propertyRequestForm}
+          layout="vertical"
+          onFinish={handleCreatePropertyRequest}
+        >
+          <Form.Item
+            label="Select the User"
+            name="customerId"
+            rules={[{ required: true, message: 'Please select a customer' }]}
+          >
+            <Select
+              placeholder="Select a customer registered under you"
+              showSearch
+              optionFilterProp="children"
+              filterOption={(input, option) =>
+                (option?.children as unknown as string)?.toLowerCase().includes(input.toLowerCase())
+              }
+            >
+              {clients.map(client => (
+                <Option key={client._id} value={client._id}>
+                  {client.name} ({client.email})
+                </Option>
+              ))}
+            </Select>
+          </Form.Item>
+
+          <Row gutter={16}>
+            <Col span={12}>
+              <Form.Item
+                label="Area / City"
+                name="city"
+                rules={[{ required: true, message: 'Please enter the area/city' }]}
+              >
+                <Input placeholder="e.g., Tokyo, Osaka" />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                label="Stations"
+                name="stationName"
+                tooltip="Stations customer needs to find the apartment near"
+              >
+                <Input placeholder="e.g., Shibuya Station, Shinjuku Station" />
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Row gutter={16}>
+            <Col span={12}>
+              <Form.Item
+                label="Rent Budget (Japanese Yen)"
+                name="rentBudget"
+                rules={[{ required: true, message: 'Please enter rent budget' }]}
+              >
+                <InputNumber
+                  style={{ width: '100%' }}
+                  placeholder="e.g., 80000"
+                  min={0}
+                  prefix="¥"
+                  formatter={(value) => value ? `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',') : ''}
+                  parser={currencyParser}
+                />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                label="Initial Cost Budget Maximum (Japanese Yen)"
+                name="initialCost"
+                rules={[{ required: true, message: 'Please enter initial cost budget' }]}
+              >
+                <InputNumber
+                  style={{ width: '100%' }}
+                  placeholder="e.g., 200000"
+                  min={0}
+                  prefix="¥"
+                  formatter={(value) => value ? `${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',') : ''}
+                  parser={currencyParser}
+                />
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Row gutter={16}>
+            <Col span={12}>
+              <Form.Item
+                label="Number of Residents"
+                name="residents"
+                rules={[{ required: true, message: 'Please select number of residents' }]}
+              >
+                <Select placeholder="Select option">
+                  <Option value="alone">Alone</Option>
+                  <Option value="with family">With Family</Option>
+                  <Option value="with friends">With Friends</Option>
+                </Select>
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                label="Number of Persons"
+                name="numberOfPersons"
+              >
+                <InputNumber
+                  style={{ width: '100%' }}
+                  placeholder="e.g., 2"
+                  min={1}
+                />
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Row gutter={16}>
+            <Col span={12}>
+              <Form.Item
+                label="Move-in Date"
+                name="moveInDate"
+                rules={[{ required: true, message: 'Please select move-in date' }]}
+              >
+                <DatePicker
+                  style={{ width: '100%' }}
+                  format="YYYY-MM-DD"
+                  disabledDate={(current) => current && current < dayjs().startOf('day')}
+                />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                label="Layout (Number of Rooms)"
+                name="layout"
+                rules={[{ required: true, message: 'Please select apartment layout' }]}
+              >
+                <Select placeholder="Select layout">
+                  <Option value="1R">1R</Option>
+                  <Option value="1K">1K</Option>
+                  <Option value="1DK">1DK</Option>
+                  <Option value="1LDK">1LDK</Option>
+                  <Option value="2K">2K</Option>
+                  <Option value="2DK">2DK</Option>
+                  <Option value="2LDK">2LDK</Option>
+                  <Option value="3K">3K</Option>
+                  <Option value="3DK">3DK</Option>
+                  <Option value="3LDK">3LDK</Option>
+                  <Option value="4LDK">4LDK</Option>
+                  <Option value="5LDK+">5LDK+</Option>
+                </Select>
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Row gutter={16}>
+            <Col span={12}>
+              <Form.Item
+                label="Nationality"
+                name="nationality"
+              >
+                <Input placeholder="e.g., American, British, Chinese" />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                label="Japanese Language Ability"
+                name="japaneseLevel"
+              >
+                <Select placeholder="Select level">
+                  <Option value="None">None</Option>
+                  <Option value="Beginner">Beginner</Option>
+                  <Option value="Intermediate">Intermediate</Option>
+                  <Option value="Advanced">Advanced</Option>
+                  <Option value="Native">Native</Option>
+                </Select>
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Row gutter={16}>
+            <Col span={12}>
+              <Form.Item
+                label="How Many Years in Japan Now"
+                name="yearsInJapan"
+              >
+                <InputNumber
+                  style={{ width: '100%' }}
+                  placeholder="e.g., 2"
+                  min={0}
+                  max={100}
+                />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                label="Visa Type"
+                name="visaType"
+              >
+                <Select placeholder="Select visa type">
+                  <Option value="Student Visa">Student Visa</Option>
+                  <Option value="Working Visa">Working Visa</Option>
+                  <Option value="Spouse Visa">Spouse Visa</Option>
+                  <Option value="Permanent Resident">Permanent Resident</Option>
+                  <Option value="Tourist Visa">Tourist Visa</Option>
+                  <Option value="Business Visa">Business Visa</Option>
+                  <Option value="Other">Other</Option>
+                </Select>
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Form.Item
+            label="Other Requests"
+            name="additionalNotes"
+          >
+            <Input.TextArea
+              rows={4}
+              placeholder="Any additional requirements or notes..."
+            />
+          </Form.Item>
+
+          <Form.Item>
+            <Space>
+              <Button
+                type="primary"
+                htmlType="submit"
+                loading={submittingPropertyRequest}
+              >
+                Create Property Request
+              </Button>
+              <Button onClick={() => {
+                setPropertyRequestModalVisible(false);
+                propertyRequestForm.resetFields();
+              }}>
+                Cancel
+              </Button>
+            </Space>
+          </Form.Item>
         </Form>
       </Modal>
     </Layout>
