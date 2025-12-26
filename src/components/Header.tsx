@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Layout, Menu, Button, Drawer, Input, Select, Space, Modal, Tabs, Form, message, Divider, Dropdown, Avatar, Badge, Popover, List, Typography, Tag, AutoComplete, Checkbox } from 'antd';
+import { Layout, Menu, Button, Drawer, Input, Select, Space, Modal, Tabs, Form, message, Divider, Dropdown, Avatar, Badge, Popover, List, Typography, Tag, AutoComplete, Checkbox, Alert } from 'antd';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { 
   Menu as MenuIcon, 
@@ -511,8 +511,43 @@ const Header: React.FC = () => {
     }
   };
 
+  // Check if we should show the winter vacation banner
+  // Show it from now until after the vacation period ends
+  const shouldShowVacationBanner = () => {
+    const now = new Date();
+    const vacationEnd = new Date('2026-01-04');
+    vacationEnd.setHours(23, 59, 59, 999); // End of day on Jan 4
+    return now <= vacationEnd; // Show until vacation ends
+  };
+
+  const showBanner = shouldShowVacationBanner();
+
   return (
     <>
+      {/* Winter Vacation Banner */}
+      {showBanner && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          zIndex: 1001,
+          background: 'linear-gradient(135deg, #dc2626 0%, #ef4444 100%)',
+          color: 'white',
+          padding: isMobile ? '10px 16px' : '12px 24px',
+          textAlign: 'center',
+          boxShadow: '0 2px 8px rgba(0,0,0,0.15)'
+        }}>
+          <Text strong style={{ 
+            color: 'white', 
+            fontSize: isMobile ? '13px' : '15px',
+            display: 'block',
+            lineHeight: 1.5
+          }}>
+            🎄 Winter Vacation Notice: All companies are closed from December 27, 2025 to January 4, 2026. We will resume operations on January 5, 2026. 🎄
+          </Text>
+        </div>
+      )}
       
       {/* Unified Navigation Bar - Glass Morphism White */}
       <div style={{
@@ -534,7 +569,7 @@ const Header: React.FC = () => {
           ? '0 8px 32px rgba(0, 0, 0, 0.12)' 
           : '0 4px 20px rgba(0, 0, 0, 0.08)',
         position: 'fixed',
-        top: 0,
+        top: showBanner ? (isMobile ? '44px' : '48px') : 0,
         left: 0,
         right: 0,
         zIndex: 1000,
