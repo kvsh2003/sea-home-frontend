@@ -121,7 +121,9 @@ const UserManagementDashboard: React.FC = () => {
   const [roleFilter, setRoleFilter] = useState<string>("all");
   const [activeTab, setActiveTab] = useState("users");
   const [editForm] = Form.useForm();
+  const [createForm] = Form.useForm();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isCreating, setIsCreating] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [analyticsLoading, setAnalyticsLoading] = useState(false);
   const [analyticsData, setAnalyticsData] = useState({
@@ -307,7 +309,7 @@ const UserManagementDashboard: React.FC = () => {
       dataIndex: "isVerified",
       key: "isVerified",
       responsive: ["md" as const],
-      render: (isVerified: boolean) => {
+      render: (isVerified: boolean, record: User) => {
         const statusConfig = {
           true: {
             color: "green",
@@ -327,14 +329,34 @@ const UserManagementDashboard: React.FC = () => {
           text: translate("userManagement.unknown", "Unknown"),
           icon: <ExclamationCircleOutlined />,
         };
+        
         return (
-          <Tag
-            color={config.color}
-            icon={config.icon}
-            style={{ fontSize: isMobile ? "10px" : "12px" }}
-          >
-            {config.text}
-          </Tag>
+          <Space>
+            <Tag
+              color={config.color}
+              icon={config.icon}
+              style={{ fontSize: isMobile ? "10px" : "12px" }}
+            >
+              {config.text}
+            </Tag>
+            {!isVerified && (
+              <Tooltip title={translate("userManagement.actions.verifyUser", "Verify User")}>
+                <Button
+                  type="link"
+                  icon={<CheckCircleOutlined />}
+                  onClick={() => handleVerifyUser(record._id)}
+                  size="small"
+                  style={{ 
+                    color: "#52c41a",
+                    padding: 0,
+                    height: "auto"
+                  }}
+                >
+                  {translate("userManagement.verify", "Verify")}
+                </Button>
+              </Tooltip>
+            )}
+          </Space>
         );
       },
     },
@@ -430,8 +452,20 @@ const UserManagementDashboard: React.FC = () => {
     setUserDrawerVisible(true);
   };
 
+  const handleAddNewUser = () => {
+    setSelectedUser(null);
+    setIsCreating(true);
+    createForm.resetFields();
+    createForm.setFieldsValue({
+      role: "user",
+      isVerified: false,
+    });
+    setUserModalVisible(true);
+  };
+
   const handleEditUser = (user: User) => {
     setSelectedUser(user);
+    setIsCreating(false);
     editForm.setFieldsValue({
       name: user?.name || "",
       email: user?.email || "",
@@ -440,6 +474,37 @@ const UserManagementDashboard: React.FC = () => {
       visaType: user?.visaType || "",
     });
     setUserModalVisible(true);
+  };
+
+  const handleCreateUser = async (values: any) => {
+    setIsSubmitting(true);
+    try {
+      const response = await userService.createUser({
+        name: values.name,
+        email: values.email,
+        password: values.password,
+        role: values.role || "user",
+        phone: values.phone,
+        visaType: values.visaType,
+        isVerified: values.isVerified || false,
+      });
+
+      if (response.success) {
+        message.success(translate("userManagement.messages.createSuccess", "User created successfully"));
+        setUserModalVisible(false);
+        createForm.resetFields();
+        setIsCreating(false);
+        // Reload users list
+        loadUsers();
+      } else {
+        message.error(response.message || translate("userManagement.messages.createError", "Failed to create user"));
+      }
+    } catch (error: any) {
+      console.error("Error creating user:", error);
+      message.error(error.message || translate("userManagement.messages.createError", "Failed to create user"));
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleUpdateUser = async (values: any) => {
@@ -522,7 +587,14 @@ const UserManagementDashboard: React.FC = () => {
 
   const handleVerifyUser = async (userId: string) => {
     try {
-      const response = await userService.verifyUser(userId);
+      // Find the user to get their current role
+      const userToVerify = users.find((u) => u._id === userId);
+      if (!userToVerify) {
+        message.error(translate("userManagement.messages.userNotFound", "User not found"));
+        return;
+      }
+
+      const response = await userService.verifyUser(userId, userToVerify.role);
       if (response.success) {
         // Update the user in the local state
         setUsers(
@@ -532,9 +604,9 @@ const UserManagementDashboard: React.FC = () => {
         );
         message.success(translate("userManagement.messages.verifySuccess", "User verified successfully"));
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error verifying user:", error);
-      message.error(translate("userManagement.messages.verifyError", "Failed to verify user"));
+      message.error(error.message || translate("userManagement.messages.verifyError", "Failed to verify user"));
     }
   };
 
@@ -757,6 +829,7 @@ const UserManagementDashboard: React.FC = () => {
             type="primary"
             icon={<UserAddOutlined />}
             size={isMobile ? "small" : "middle"}
+            onClick={handleAddNewUser}
           >
             {isMobile
               ? translate("userManagement.addUser", "Add User")
@@ -1768,99 +1841,187 @@ const UserManagementDashboard: React.FC = () => {
 
         {/* User Detail Modal */}
         <Modal
-          title="Edit User"
+          title={isCreating ? translate("userManagement.createUser", "Create New User") : translate("userManagement.editUser", "Edit User")}
           open={userModalVisible}
           onCancel={() => {
             setUserModalVisible(false);
+            setIsCreating(false);
             editForm.resetFields();
+            createForm.resetFields();
+            setSelectedUser(null);
           }}
-          footer={[
-            <Button
-              key="cancel"
-              onClick={() => {
-                setUserModalVisible(false);
-                editForm.resetFields();
-              }}
-            >
-              Cancel
-            </Button>,
-            <Button
-              key="submit"
-              type="primary"
-              loading={isSubmitting}
-              onClick={() => editForm.submit()}
-            >
-              Save Changes
-            </Button>,
-          ]}
+          footer={null}
           width={800}
         >
-          {selectedUser && (
-            <Form form={editForm} layout="vertical" onFinish={handleUpdateUser}>
+          {isCreating ? (
+            <Form form={createForm} layout="vertical" onFinish={handleCreateUser}>
               <Row gutter={[16, 16]}>
                 <Col span={12}>
                   <Form.Item
-                    label="Name"
+                    label={translate("userManagement.form.name", "Name")}
                     name="name"
                     rules={[
-                      { required: true, message: "Please enter user name" },
+                      { required: true, message: translate("userManagement.form.nameRequired", "Please enter user name") },
                     ]}
                   >
-                    <Input />
+                    <Input placeholder={translate("userManagement.form.namePlaceholder", "Enter user name")} />
                   </Form.Item>
                 </Col>
                 <Col span={12}>
                   <Form.Item
-                    label="Email"
+                    label={translate("userManagement.form.email", "Email")}
                     name="email"
                     rules={[
-                      { required: true, message: "Please enter email" },
-                      { type: "email", message: "Please enter a valid email" },
+                      { required: true, message: translate("userManagement.form.emailRequired", "Please enter email") },
+                      { type: "email", message: translate("userManagement.form.emailInvalid", "Please enter a valid email") },
                     ]}
                   >
-                    <Input />
+                    <Input placeholder={translate("userManagement.form.emailPlaceholder", "Enter email address")} />
                   </Form.Item>
                 </Col>
                 <Col span={12}>
                   <Form.Item
-                    label="Role"
-                    name="role"
+                    label={translate("userManagement.form.password", "Password")}
+                    name="password"
                     rules={[
-                      { required: true, message: "Please select a role" },
+                      { required: true, message: translate("userManagement.form.passwordRequired", "Please enter password") },
+                      { min: 6, message: translate("userManagement.form.passwordMinLength", "Password must be at least 6 characters") },
                     ]}
                   >
-                    <Select>
-                      <Option value="admin">Admin</Option>
-                      <Option value="company">Company</Option>
-                      <Option value="user">User</Option>
-                      <Option value="agent">Agent</Option>
-                      <Option value="furniture_vendor">Furniture Vendor</Option>
+                    <Input.Password placeholder={translate("userManagement.form.passwordPlaceholder", "Enter password")} />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item
+                    label={translate("userManagement.form.role", "Role")}
+                    name="role"
+                    rules={[
+                      { required: true, message: translate("userManagement.form.roleRequired", "Please select a role") },
+                    ]}
+                  >
+                    <Select placeholder={translate("userManagement.form.selectRole", "Select role")}>
+                      <Option value="admin">{translate("userManagement.roles.admin", "Admin")}</Option>
+                      <Option value="company">{translate("userManagement.roles.company", "Company")}</Option>
+                      <Option value="user">{translate("userManagement.roles.user", "User")}</Option>
+                      <Option value="agent">{translate("userManagement.roles.agent", "Agent")}</Option>
+                      <Option value="furniture_vendor">{translate("userManagement.roles.furnitureVendor", "Furniture Vendor")}</Option>
                     </Select>
                   </Form.Item>
                 </Col>
                 <Col span={12}>
-                  <Form.Item label="Visa Type" name="visaType">
-                    <Input placeholder="Optional" />
+                  <Form.Item
+                    label={translate("userManagement.form.phone", "Phone Number")}
+                    name="phone"
+                  >
+                    <Input placeholder={translate("userManagement.form.phonePlaceholder", "Optional")} />
                   </Form.Item>
                 </Col>
                 <Col span={12}>
-                  <Form.Item label="Phone" name="phone">
-                    <Input placeholder="Optional" />
+                  <Form.Item
+                    label={translate("userManagement.form.visaType", "Visa Type")}
+                    name="visaType"
+                  >
+                    <Input placeholder={translate("userManagement.form.visaTypePlaceholder", "Optional")} />
                   </Form.Item>
                 </Col>
-                <Col span={12}>
-                  <Form.Item label="Verification Status">
-                    <Input
-                      value={
-                        selectedUser.isVerified ? "Verified" : "Unverified"
-                      }
-                      disabled
-                    />
+                <Col span={24}>
+                  <Form.Item
+                    name="isVerified"
+                    valuePropName="checked"
+                  >
+                    <Switch checkedChildren={translate("userManagement.form.verified", "Verified")} unCheckedChildren={translate("userManagement.form.unverified", "Unverified")} />
+                    <Text type="secondary" style={{ marginLeft: 8 }}>
+                      {translate("userManagement.form.autoVerify", "Auto-verify user account")}
+                    </Text>
                   </Form.Item>
                 </Col>
               </Row>
+              <Form.Item>
+                <Space>
+                  <Button type="primary" htmlType="submit" loading={isSubmitting}>
+                    {translate("userManagement.createUser", "Create User")}
+                  </Button>
+                  <Button onClick={() => {
+                    setUserModalVisible(false);
+                    setIsCreating(false);
+                    createForm.resetFields();
+                  }}>
+                    {translate("userManagement.cancel", "Cancel")}
+                  </Button>
+                </Space>
+              </Form.Item>
             </Form>
-          )}
+          ) : selectedUser ? (
+            <Form form={editForm} layout="vertical" onFinish={handleUpdateUser}>
+              <Row gutter={[16, 16]}>
+                <Col span={12}>
+                  <Form.Item
+                    label={translate("userManagement.form.name", "Name")}
+                    name="name"
+                    rules={[
+                      { required: true, message: translate("userManagement.form.nameRequired", "Please enter user name") },
+                    ]}
+                  >
+                    <Input />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item
+                    label={translate("userManagement.form.email", "Email")}
+                    name="email"
+                    rules={[
+                      { required: true, message: translate("userManagement.form.emailRequired", "Please enter email") },
+                      { type: "email", message: translate("userManagement.form.emailInvalid", "Please enter a valid email") },
+                    ]}
+                  >
+                    <Input />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item
+                    label={translate("userManagement.form.role", "Role")}
+                    name="role"
+                    rules={[
+                      { required: true, message: translate("userManagement.form.roleRequired", "Please select a role") },
+                    ]}
+                  >
+                    <Select>
+                      <Option value="admin">{translate("userManagement.roles.admin", "Admin")}</Option>
+                      <Option value="company">{translate("userManagement.roles.company", "Company")}</Option>
+                      <Option value="user">{translate("userManagement.roles.user", "User")}</Option>
+                      <Option value="agent">{translate("userManagement.roles.agent", "Agent")}</Option>
+                      <Option value="furniture_vendor">{translate("userManagement.roles.furnitureVendor", "Furniture Vendor")}</Option>
+                    </Select>
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item label={translate("userManagement.form.visaType", "Visa Type")} name="visaType">
+                    <Input placeholder={translate("userManagement.form.visaTypePlaceholder", "Optional")} />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item label={translate("userManagement.form.phone", "Phone Number")} name="phone">
+                    <Input placeholder={translate("userManagement.form.phonePlaceholder", "Optional")} />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Form.Item>
+                <Space>
+                  <Button type="primary" htmlType="submit" loading={isSubmitting}>
+                    {translate("userManagement.saveChanges", "Save Changes")}
+                  </Button>
+                  <Button onClick={() => {
+                    setUserModalVisible(false);
+                    setIsCreating(false);
+                    editForm.resetFields();
+                    setSelectedUser(null);
+                  }}>
+                    {translate("userManagement.cancel", "Cancel")}
+                  </Button>
+                </Space>
+              </Form.Item>
+            </Form>
+          ) : null}
         </Modal>
 
         {/* User Detail Drawer */}

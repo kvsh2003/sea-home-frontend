@@ -425,29 +425,108 @@ class UserService {
     }
   }
 
-  // Verify user
-  async verifyUser(userId: string) {
+  // Verify user (admin only)
+  // Note: This uses the updateUserRole endpoint which auto-verifies users
+  // We need to get the user's current role first, then update it to the same role
+  async verifyUser(userId: string, currentRole?: string) {
     try {
       const token = getAuthToken();
       if (!token) {
         throw new Error('Authentication token not found');
       }
 
-      const response = await fetch(`${API_BASE_URL}/users/${userId}/verify`, {
+      // If currentRole is not provided, we need to fetch the user first
+      let userRole = currentRole;
+      if (!userRole) {
+        try {
+          const usersResponse = await this.getAllUsers();
+          const user = usersResponse.data?.find((u: any) => u._id === userId || u.id === userId);
+          if (!user) {
+            throw new Error('User not found');
+          }
+          userRole = user.role;
+        } catch (error) {
+          console.error('Error fetching user for verification:', error);
+          throw new Error('Failed to fetch user information');
+        }
+      }
+
+      // Use updateUserRole endpoint - it auto-verifies users when role is updated
+      // We update to the same role, which will trigger verification
+      const response = await fetch(`${API_BASE_URL}/admin/update-user-role/${userId}`, {
+        method: 'PUT',
+        headers: {
+          ...this.getAuthHeaders(),
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ role: userRole }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        const errorMessage = errorData.message || `Failed to verify user (Status: ${response.status})`;
+        throw new Error(errorMessage);
+      }
+
+      const result = await response.json();
+      return { success: true, ...result };
+    } catch (error: any) {
+      console.error('Error verifying user:', error);
+      throw error;
+    }
+  }
+
+  // Admin: Create new user
+  async createUser(userData: {
+    name: string;
+    email: string;
+    password: string;
+    role?: string;
+    phone?: string;
+    visaType?: string;
+    isVerified?: boolean;
+  }) {
+    try {
+      const token = getAuthToken();
+      if (!token) {
+        throw new Error('Authentication token not found');
+      }
+
+      const response = await fetch(`${API_BASE_URL}/auth/register`, {
         method: 'POST',
         headers: {
           ...this.getAuthHeaders(),
           'Content-Type': 'application/json',
         },
+        body: JSON.stringify({
+          name: userData.name,
+          email: userData.email,
+          password: userData.password,
+          role: userData.role || 'user',
+          phone: userData.phone,
+          visaType: userData.visaType,
+        }),
       });
 
       if (!response.ok) {
-        throw new Error('Failed to verify user');
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || 'Failed to create user');
       }
 
-      return await response.json();
-    } catch (error) {
-      console.error('Error verifying user:', error);
+      const result = await response.json();
+      
+      // If admin wants to auto-verify, update the user
+      if (userData.isVerified && result.data?.userId) {
+        try {
+          await this.verifyUser(result.data.userId);
+        } catch (verifyError) {
+          console.warn('Failed to auto-verify user:', verifyError);
+        }
+      }
+
+      return result;
+    } catch (error: any) {
+      console.error('Error creating user:', error);
       throw error;
     }
   }
