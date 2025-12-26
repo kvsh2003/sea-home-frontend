@@ -83,6 +83,7 @@ import images from '../constants/images';
 // Removed nearbyStationsService - now using Overpass API for dynamic station data
 import { getUserId } from '../utils/userUtils';
 import dayjs from 'dayjs';
+import { API_BASE_URL } from '../config/api';
 
 const { Title, Text, Paragraph } = Typography;
 const { Option } = Select;
@@ -889,78 +890,9 @@ out skel qt;`;
 
   // (Removed) Home search bar state
 
-
   // Agent data
-  const agentsData = [
-    {
-      id: 1,
-      profileId: 2,
-      name: translate('agents.kurosawaShiiho.name', 'Kurosawa Shiiho'),
-      title: translate('agents.kurosawaShiiho.title', 'Senior Real Estate Agent'),
-      company: translate('agents.kurosawaShiiho.company', 'SeaHome Realty'),
-      image: "/shiiho-kurosawa.jpg",
-      description: translate('agents.kurosawaShiiho.description', 'Experienced agent specializing in luxury properties and international clients.'),
-      fullBio: translate('agents.kurosawaShiiho.fullBio', 'Kurosawa Shiiho has been helping clients find their dream homes for over 15 years.'),
-      email: "kurosawa.shiiho@modernhouse.com",
-      phone: "+1 (555) 123-4567",
-      experience: "15+ Years",
-      properties: "500+ Properties Sold",
-      rating: 4.9,
-      specialties: t('agents.kurosawaShiiho.specialties', { returnObjects: true }) || [],
-      languages: t('agents.kurosawaShiiho.languages', { returnObjects: true }) || []
-    },
-    {
-      id: 2,
-      profileId: 1,
-      name: translate('agents.sahanAbeysinghe.name', 'Sahan Abeysinghe'),
-      title: translate('agents.sahanAbeysinghe.title', 'Real Estate Specialist'),
-      company: translate('agents.sahanAbeysinghe.company', 'SeaHome Realty'),
-      image: "/sahan-abeysinghe.png",
-      description: translate('agents.sahanAbeysinghe.description', 'Expert in helping international clients find the perfect property in Japan.'),
-      fullBio: translate('agents.sahanAbeysinghe.fullBio', 'Sahan Abeysinghe specializes in international relocation and multilingual support.'),
-      email: "sahan.abeysinghe@countryhouse.com",
-      phone: "+1 (555) 234-5678",
-      experience: "8+ Years",
-      properties: "300+ Properties Sold",
-      rating: 4.8,
-      specialties: t('agents.sahanAbeysinghe.specialties', { returnObjects: true }) || [],
-      languages: t('agents.sahanAbeysinghe.languages', { returnObjects: true }) || []
-    },
-    {
-      id: 3,
-      profileId: 4,
-      name: translate('agents.kimuraYasushi.name', 'Kimura Yasushi'),
-      title: translate('agents.kimuraYasushi.title', 'Investment Property Expert'),
-      company: translate('agents.kimuraYasushi.company', 'SeaHome Realty'),
-      image: "/kimura-yasushi.jpg",
-      description: translate('agents.kimuraYasushi.description', 'Specializes in investment properties and real estate portfolio management.'),
-      fullBio: translate('agents.kimuraYasushi.fullBio', 'Kimura Yasushi has a proven track record in investment property sales.'),
-      email: "kimura.yasushi@allamerican.com",
-      phone: "+1 (555) 345-6789",
-      experience: "12+ Years",
-      properties: "450+ Properties Sold",
-      rating: 4.9,
-      specialties: t('agents.kimuraYasushi.specialties', { returnObjects: true }) || [],
-      languages: t('agents.kimuraYasushi.languages', { returnObjects: true }) || []
-    },
-    {
-      id: 4,
-      profileId: 3,
-      name: translate('agents.nakayamaYuuki.name', 'Nakayama Yuuki'),
-      title: translate('agents.nakayamaYuuki.title', 'Luxury Property Specialist'),
-      company: translate('agents.nakayamaYuuki.company', 'SeaHome Realty'),
-      image: "/yuuki-nakayama.jpg",
-      description: translate('agents.nakayamaYuuki.description', 'Dedicated to finding premium properties for discerning clients.'),
-      fullBio: translate('agents.nakayamaYuuki.fullBio', 'Nakayama Yuuki brings expertise in luxury real estate and high-end client services.'),
-      email: "yuuki.nakayama@modernhouse.com",
-      phone: "+1 (555) 456-7890",
-      experience: "10+ Years",
-      properties: "380+ Properties Sold",
-      rating: 4.7,
-      specialties: t('agents.nakayamaYuuki.specialties', { returnObjects: true }) || [],
-      languages: t('agents.nakayamaYuuki.languages', { returnObjects: true }) || []
-    }
-  ];
+  const [agentsData, setAgentsData] = useState<any[]>([]);
+  const [agentsLoading, setAgentsLoading] = useState(false);
 
 
 
@@ -1124,6 +1056,88 @@ out skel qt;`;
     };
 
     loadTestimonials();
+  }, []);
+
+  // Fetch agents for homepage
+  useEffect(() => {
+    const transformAndSetAgents = (agentsData: any[]) => {
+      // Transform API data to match homepage agent format
+      const transformedAgents = agentsData.map((agent: any, index: number) => ({
+        id: agent._id || agent.id || index + 1,
+        profileId: agent._id || agent.id || index + 1,
+        name: agent.name || 'Unknown Agent',
+        title: agent.position || (agent.role === 'agent' ? 'Real Estate Agent' : 'Company Representative'),
+        company: agent.company || 'SeaHome Realty',
+        image: agent.avatar || agent.image || `/agent-${index + 1}.jpg`,
+        description: agent.description || agent.bio || 'Experienced real estate professional dedicated to helping you find your perfect property.',
+        fullBio: agent.fullBio || agent.bio || agent.description || `${agent.name} is an experienced real estate professional.`,
+        email: agent.email || '',
+        phone: agent.phone || 'N/A',
+        experience: agent.experience || `${Math.floor(Math.random() * 10) + 3}+ Years`,
+        properties: agent.properties || `${Math.floor(Math.random() * 200) + 100}+ Properties Sold`,
+        rating: agent.rating || 4.5 + Math.random() * 0.4, // Default rating between 4.5-4.9
+        specialties: agent.specializations || agent.specialties || ['Luxury Apartments', 'International Relocation'],
+        languages: agent.languages || ['English', 'Japanese']
+      }));
+
+      setAgentsData(transformedAgents);
+    };
+
+    const loadAgents = async () => {
+      setAgentsLoading(true);
+      try {
+        console.log('👥 Fetching agents for homepage...');
+        // Try to get token, but don't require it for public access
+        const token = localStorage.getItem('seahome_token') || localStorage.getItem('seahome_agent_token');
+        
+        const headers: HeadersInit = {
+          'Content-Type': 'application/json',
+        };
+        
+        if (token) {
+          headers['Authorization'] = `Bearer ${token}`;
+        }
+
+        const response = await fetch(`${API_BASE_URL}/users/agents`, {
+          headers,
+        });
+
+        if (!response.ok) {
+          // If 401, try without auth token (public access)
+          if (response.status === 401 && token) {
+            const publicResponse = await fetch(`${API_BASE_URL}/users/agents`, {
+              headers: {
+                'Content-Type': 'application/json',
+              },
+            });
+            
+            if (publicResponse.ok) {
+              const publicData = await publicResponse.json();
+              if (publicData.success && publicData.data) {
+                transformAndSetAgents(publicData.data);
+                return;
+              }
+            }
+          }
+          throw new Error(`Failed to fetch agents: ${response.status}`);
+        }
+
+        const data = await response.json();
+        if (data.success && data.data) {
+          transformAndSetAgents(data.data);
+        } else {
+          setAgentsData([]);
+        }
+      } catch (error) {
+        console.error('Error loading agents:', error);
+        // Don't show error message - agents are optional
+        setAgentsData([]);
+      } finally {
+        setAgentsLoading(false);
+      }
+    };
+
+    loadAgents();
   }, []);
 
   const handleSearch = async () => {
@@ -4243,14 +4257,28 @@ out skel qt;`;
             </Paragraph>
 
             {/* Agents Cards Container */}
-            <Card style={{ 
-              background: 'white',
-              borderRadius: '16px',
-              boxShadow: '0 8px 32px rgba(0,0,0,0.1)',
-              padding: isMobile ? '24px' : '40px'
-            }}>
-              <Row gutter={isMobile ? [16, 24] : [24, 24]}>
-                {agentsData.map((agent) => (
+            {agentsLoading ? (
+              <Card style={{ 
+                background: 'white',
+                borderRadius: '16px',
+                boxShadow: '0 8px 32px rgba(0,0,0,0.1)',
+                padding: isMobile ? '24px' : '40px',
+                textAlign: 'center'
+              }}>
+                <Spin size="large" />
+                <div style={{ marginTop: '16px' }}>
+                  <Text type="secondary" style={{ color: '#666' }}>Loading agents...</Text>
+                </div>
+              </Card>
+            ) : agentsData.length > 0 ? (
+              <Card style={{ 
+                background: 'white',
+                borderRadius: '16px',
+                boxShadow: '0 8px 32px rgba(0,0,0,0.1)',
+                padding: isMobile ? '24px' : '40px'
+              }}>
+                <Row gutter={isMobile ? [16, 24] : [24, 24]}>
+                  {agentsData.map((agent) => (
                   <Col xs={24} sm={12} lg={6} key={agent.id} style={{ display: 'flex' }}>
                     <Card
                       hoverable
@@ -4320,9 +4348,10 @@ out skel qt;`;
                       </Link>
                     </Card>
                   </Col>
-                ))}
-              </Row>
-            </Card>
+                  ))}
+                </Row>
+              </Card>
+            ) : null}
           </div>
         </div>
 

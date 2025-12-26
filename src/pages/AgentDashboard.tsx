@@ -359,7 +359,7 @@ const AGENT_TASKS_STORAGE_KEY = 'seahome_agent_tasks';
 
 const AgentDashboard: React.FC = () => {
   const navigate = useNavigate();
-  const { agent } = useAgentAuth();
+  const { agent, agentLogout } = useAgentAuth();
   const { user } = useAuth();
   
   // State management
@@ -2253,11 +2253,30 @@ const AgentDashboard: React.FC = () => {
                 // Reload clients list
                 loadDashboardData();
               } else {
-                message.error(result.message || 'Failed to create client account');
+                // Check if authentication is required
+                if (result.requiresReauth) {
+                  message.error(result.message || 'Your session has expired. Please log in again.');
+                  // Redirect to login after a short delay
+                  setTimeout(() => {
+                    agentLogout();
+                    navigate('/agent-login');
+                  }, 2000);
+                } else {
+                  message.error(result.message || 'Failed to create client account');
+                }
               }
             } catch (error: any) {
               console.error('Error creating client account:', error);
-              message.error(error.message || 'Failed to create client account');
+              // Check if it's an authentication error
+              if (error.message?.includes('token') || error.message?.includes('authentication')) {
+                message.error('Your session has expired. Please log in again.');
+                setTimeout(() => {
+                  agentLogout();
+                  navigate('/agent-login');
+                }, 2000);
+              } else {
+                message.error(error.message || 'Failed to create client account');
+              }
             } finally {
               setLoading(false);
             }

@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card, Row, Col, Input, Select, Button, Rate, Tag, Avatar, Space, Typography, Divider, Badge, Grid } from 'antd';
+import { Card, Row, Col, Input, Select, Button, Rate, Tag, Avatar, Space, Typography, Divider, Badge, Grid, Spin, message } from 'antd';
 import { SearchOutlined, StarOutlined, PhoneOutlined, MailOutlined, EnvironmentOutlined, TrophyOutlined, MessageOutlined, UserOutlined, CalendarOutlined, CheckCircleOutlined, GlobalOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import Footer from '../components/Footer';
+import { API_BASE_URL } from '../config/api';
 
 const { useBreakpoint } = Grid;
 
@@ -12,7 +13,7 @@ const { Option } = Select;
 const { Title, Text } = Typography;
 
 interface Agent {
-  id: number;
+  id: number | string;
   name: string;
   position: string;
   image: string;
@@ -23,83 +24,14 @@ interface Agent {
   email: string;
   location: string;
   isTopAgent?: boolean;
-  profileId?: number;
+  profileId?: number | string;
   isRegional?: boolean;
   region?: string;
   achievements?: string[];
 }
 
 // Sample agent data for demonstration
-const mockAgents: Agent[] = [
-  {
-    id: 1,
-    name: 'Sahan Abeysinghe',
-    position: 'Senior Real Estate Agent',
-    image: '/sahan-abeysinghe.png',
-    rating: 4.9,
-    experience: '8+ years',
-    specializations: ['Luxury Apartments', 'International Relocation', 'Investment Properties'],
-    phone: '+81-90-1234-5678',
-    email: 'sahan@seahomenet.com',
-    location: 'Tokyo',
-    isTopAgent: true,
-    isRegional: true,
-    region: 'Kanto',
-    achievements: ['Top Performer 2023', 'Client Satisfaction Award'],
-    profileId: 1
-  },
-  {
-    id: 2,
-    name: 'Shiiho Kurosawa',
-    position: 'Real Estate Specialist',
-    image: '/shiiho-kurosawa.jpg',
-    rating: 4.8,
-    experience: '6+ years',
-    specializations: ['Student Housing', 'Budget Options', 'Traditional Properties'],
-    phone: '+81-90-2345-6789',
-    email: 'shiiho@seahomenet.com',
-    location: 'Yokosuka',
-    isTopAgent: true,
-    isRegional: true,
-    region: 'Kansai',
-    achievements: ['Rising Star 2023', 'Best Customer Service'],
-    profileId: 2
-  },
-  {
-    id: 3,
-    name: 'Yuuki Nakayama',
-    position: 'International Relocation Expert',
-    image: '/yuuki-nakayama.jpg',
-    rating: 4.7,
-    experience: '5+ years',
-    specializations: ['International Relocation', 'Corporate Housing', 'Luxury Apartments'],
-    phone: '+81-90-3456-7890',
-    email: 'yuuki@seahomenet.com',
-    location: 'Yokosuka',
-    isTopAgent: true,
-    isRegional: true,
-    region: 'Kanto',
-    achievements: ['International Expert', 'Corporate Partner'],
-    profileId: 3
-  },
-  {
-    id: 4,
-    name: 'Kimura Yasushi',
-    position: 'Investment Specialist',
-    image: '/kimura-yasushi.jpg',
-    rating: 4.6,
-    experience: '10+ years',
-    specializations: ['Investment Properties', 'Luxury Apartments', 'Corporate Housing'],
-    phone: '+81-90-4567-8901',
-    email: 'kimura@seahomenet.com',
-    location: 'Yokosuka',
-    isTopAgent: true,
-    isRegional: true,
-    region: 'Chubu',
-    achievements: ['Investment Expert', 'Long-term Partner'],
-    profileId: 4
-  }
-];
+const mockAgents: Agent[] = [];
 
 const FindAgentPage: React.FC = () => {
   const { t } = useTranslation();
@@ -108,7 +40,9 @@ const FindAgentPage: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedSpecialization, setSelectedSpecialization] = useState('');
   const [selectedLocation, setSelectedLocation] = useState('');
+  const [allAgents, setAllAgents] = useState<Agent[]>([]);
   const [filteredAgents, setFilteredAgents] = useState<Agent[]>([]);
+  const [loading, setLoading] = useState(true);
 
   // Responsive helpers
   const isMobile = !screens.md; // < 768px
@@ -118,9 +52,91 @@ const FindAgentPage: React.FC = () => {
 
   // Load real agents from API
   useEffect(() => {
-    // TODO: Load real agents from API
-    setFilteredAgents(mockAgents);
+    loadAgents();
   }, []);
+
+  const loadAgents = async () => {
+    setLoading(true);
+    try {
+      // Try to get token, but don't require it for public access
+      const token = localStorage.getItem('seahome_token') || localStorage.getItem('seahome_agent_token');
+      
+      const headers: HeadersInit = {
+        'Content-Type': 'application/json',
+      };
+      
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+
+      const response = await fetch(`${API_BASE_URL}/users/agents`, {
+        headers,
+      });
+
+      if (!response.ok) {
+        // If 401, try without auth token (public access)
+        if (response.status === 401 && token) {
+          const publicResponse = await fetch(`${API_BASE_URL}/users/agents`, {
+            headers: {
+              'Content-Type': 'application/json',
+            },
+          });
+          
+          if (publicResponse.ok) {
+            const publicData = await publicResponse.json();
+            if (publicData.success && publicData.data) {
+              transformAndSetAgents(publicData.data);
+              return;
+            }
+          }
+        }
+        throw new Error(`Failed to fetch agents: ${response.status}`);
+      }
+
+      const data = await response.json();
+      if (data.success && data.data) {
+        transformAndSetAgents(data.data);
+      } else {
+        setAllAgents([]);
+        setFilteredAgents([]);
+      }
+    } catch (error) {
+      console.error('Error loading agents:', error);
+      message.error('Failed to load agents. Please try again later.');
+      setAllAgents([]);
+      setFilteredAgents([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const transformAndSetAgents = (agentsData: any[]) => {
+    // Transform API data to match Agent interface
+    const transformedAgents: Agent[] = agentsData.map((agent: any, index: number) => ({
+      id: agent._id || agent.id || index + 1,
+      name: agent.name || 'Unknown Agent',
+      position: agent.position || agent.role === 'agent' ? 'Real Estate Agent' : 'Company Representative',
+      image: agent.avatar || agent.image || `/agent-${index + 1}.jpg`,
+      rating: agent.rating || 4.5 + Math.random() * 0.4, // Default rating between 4.5-4.9
+      experience: agent.experience || `${Math.floor(Math.random() * 10) + 3}+ years`,
+      specializations: agent.specializations || agent.specialties || [
+        'Luxury Apartments',
+        'International Relocation',
+        'Property Management'
+      ],
+      phone: agent.phone || 'N/A',
+      email: agent.email || '',
+      location: agent.location || agent.city || 'Tokyo',
+      isTopAgent: agent.isTopAgent || agent.isVerified || false,
+      profileId: agent._id || agent.id || index + 1,
+      isRegional: agent.isRegional || true,
+      region: agent.region || 'Kanto',
+      achievements: agent.achievements || []
+    }));
+
+    setAllAgents(transformedAgents);
+    setFilteredAgents(transformedAgents);
+  };
 
   const topAgents = filteredAgents.filter(agent => agent.isTopAgent);
   const regionalAgents = filteredAgents.filter(agent => agent.isRegional);
@@ -143,7 +159,7 @@ const FindAgentPage: React.FC = () => {
   };
 
   const filterAgents = (search: string, specialization: string, location: string) => {
-    let filtered = mockAgents;
+    let filtered = allAgents;
 
     if (search) {
       filtered = filtered.filter(agent => 
@@ -295,8 +311,18 @@ const FindAgentPage: React.FC = () => {
         </Row>
       </Card>
 
+      {/* Loading State */}
+      {loading && (
+        <div style={{ textAlign: 'center', padding: '60px 0' }}>
+          <Spin size="large" />
+          <div style={{ marginTop: '16px' }}>
+            <Text type="secondary">Loading agents...</Text>
+          </div>
+        </div>
+      )}
+
       {/* Top Agents Section */}
-      {topAgents.length > 0 && (
+      {!loading && topAgents.length > 0 && (
         <div style={{ marginBottom: isMobile ? '32px' : '40px' }}>
           <Title 
             level={2} 
@@ -478,17 +504,18 @@ const FindAgentPage: React.FC = () => {
       )}
 
       {/* All Agents Section */}
-      <div>
-        <Title 
-          level={2} 
-          style={{ 
-            marginBottom: isMobile ? '16px' : '24px',
-            fontSize: isSmallMobile ? '20px' : isMobile ? '22px' : isTabletLarge ? '24px' : '28px'
-          }}
-        >
-          All Agents ({filteredAgents.length})
-        </Title>
-        {filteredAgents.length === 0 ? (
+      {!loading && (
+        <div>
+          <Title 
+            level={2} 
+            style={{ 
+              marginBottom: isMobile ? '16px' : '24px',
+              fontSize: isSmallMobile ? '20px' : isMobile ? '22px' : isTabletLarge ? '24px' : '28px'
+            }}
+          >
+            All Agents ({filteredAgents.length})
+          </Title>
+          {filteredAgents.length === 0 ? (
           <Card style={{ 
             textAlign: 'center', 
             padding: isMobile ? '30px 20px' : '40px' 
@@ -661,8 +688,9 @@ const FindAgentPage: React.FC = () => {
               </Col>
             ))}
           </Row>
-        )}
-      </div>
+          )}
+        </div>
+      )}
       </div>
       
       <Footer />

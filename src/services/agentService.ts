@@ -62,13 +62,42 @@ export interface AgentStats {
 }
 
 class AgentService {
-  private getAuthHeaders() {
+  private getAuthHeaders(): { Authorization?: string } {
     // Agents use seahome_agent_token, fallback to seahome_token for compatibility
     const token = localStorage.getItem('seahome_agent_token') || localStorage.getItem('seahome_token');
     if (!token) {
       console.warn('⚠️ No authentication token found for agent service');
+      return {};
     }
-    return token ? { Authorization: `Bearer ${token}` } : {};
+    return { Authorization: `Bearer ${token}` };
+  }
+
+  private hasToken(): boolean {
+    const token = localStorage.getItem('seahome_agent_token') || localStorage.getItem('seahome_token');
+    return !!token;
+  }
+
+  private handleAuthError(error: any): { success: boolean; message: string; requiresReauth?: boolean } {
+    if (error.response?.status === 401) {
+      console.error('🔐 Authentication failed: Invalid or expired token');
+      console.error('🔐 Error details:', {
+        status: error.response?.status,
+        message: error.response?.data?.message,
+        tokenPresent: !!(localStorage.getItem('seahome_agent_token') || localStorage.getItem('seahome_token'))
+      });
+      // Clear invalid tokens
+      localStorage.removeItem('seahome_agent_token');
+      localStorage.removeItem('seahome_token');
+      return {
+        success: false,
+        message: 'Your session has expired. Please log in again.',
+        requiresReauth: true
+      };
+    }
+    return {
+      success: false,
+      message: error.response?.data?.message || error.message || 'An error occurred'
+    };
   }
 
   // Get agent statistics
@@ -104,14 +133,37 @@ class AgentService {
   }
 
   // Create client user account
-  async createClientAccount(userData: { name: string; email: string; password: string; phone?: string; visaType?: string }): Promise<{ success: boolean; data?: any; message?: string }> {
+  async createClientAccount(userData: { name: string; email: string; password: string; phone?: string; visaType?: string }): Promise<{ success: boolean; data?: any; message?: string; requiresReauth?: boolean }> {
     try {
+      // Check if no token is available before making the request
+      if (!this.hasToken()) {
+        return {
+          success: false,
+          message: 'No authentication token found. Please log in again.',
+          requiresReauth: true
+        };
+      }
+      
+      const headers = this.getAuthHeaders();
+      console.log('📤 Creating client account:', { email: userData.email, name: userData.name });
       const response = await axios.post(`${API_BASE_URL}/agent/clients/create-account`, userData, {
-        headers: this.getAuthHeaders()
+        headers
       });
+      console.log('✅ Client account created successfully');
       return response.data;
     } catch (error: any) {
-      console.error('Error creating client account:', error);
+      console.error('❌ Error creating client account:', error);
+      console.error('❌ Error details:', {
+        status: error.response?.status,
+        message: error.response?.data?.message,
+        data: error.response?.data
+      });
+      
+      // Handle authentication errors
+      if (error.response?.status === 401 || error.message?.includes('token') || error.message?.includes('expired')) {
+        return this.handleAuthError(error);
+      }
+      
       return {
         success: false,
         message: error.response?.data?.message || 'Failed to create client account'
