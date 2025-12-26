@@ -897,7 +897,7 @@ const UserManagementDashboard: React.FC = () => {
                     <Col xs={6} sm={6}>
                       <Card size="small">
                         <Statistic
-                          title="Admins"
+                          title={t("userManagement.stats.admins")}
                           value={roleStats.admin}
                           valueStyle={{
                             color: "#ff4d4f",
@@ -921,7 +921,7 @@ const UserManagementDashboard: React.FC = () => {
                     <Col xs={6} sm={6}>
                       <Card size="small">
                         <Statistic
-                          title="Companies"
+                          title={t("userManagement.stats.companies")}
                           value={roleStats.company}
                           valueStyle={{
                             color: "#1890ff",
@@ -945,7 +945,7 @@ const UserManagementDashboard: React.FC = () => {
                     <Col xs={6} sm={6}>
                       <Card size="small">
                         <Statistic
-                          title="Users"
+                          title={t("userManagement.stats.users")}
                           value={roleStats.user}
                           valueStyle={{
                             color: "#52c41a",
@@ -969,7 +969,7 @@ const UserManagementDashboard: React.FC = () => {
                     <Col xs={6} sm={6}>
                       <Card size="small">
                         <Statistic
-                          title="Agents"
+                          title={t("userManagement.stats.agents")}
                           value={roleStats.agent}
                           valueStyle={{
                             color: "#722ed1",
@@ -998,6 +998,9 @@ const UserManagementDashboard: React.FC = () => {
                     dataSource={filteredUsers}
                     rowKey="_id"
                     loading={loading}
+                    locale={{
+                      emptyText: t("userManagement.table.noData")
+                    }}
                     rowSelection={{
                       selectedRowKeys: bulkSelected,
                       onChange: (selectedRowKeys) =>
@@ -1524,7 +1527,7 @@ const UserManagementDashboard: React.FC = () => {
                                 justifyContent: "center",
                               }}
                             >
-                              <Text type="secondary">No data available</Text>
+                              <Text type="secondary">{t("userManagement.table.noData")}</Text>
                             </div>
                           )}
                         </div>
