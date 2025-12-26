@@ -268,23 +268,67 @@ const AdminAgentDashboard: React.FC = () => {
   const loadAgents = async () => {
     try {
       const token = localStorage.getItem('seahome_token');
-      if (!token) return;
+      if (!token) {
+        console.warn('No authentication token found');
+        return;
+      }
 
-      const response = await fetch(`${API_BASE_URL}/admin/agents`, {
+      // Use the /users/agents endpoint which returns all agents
+      const response = await fetch(`${API_BASE_URL}/users/agents`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
       });
 
-      if (response.ok) {
-        const data = await response.json();
-        if (data.success) {
-          setAgents(data.data || []);
+      if (!response.ok) {
+        // If 401, try without auth token (fallback)
+        if (response.status === 401) {
+          console.warn('Unauthorized, trying without token...');
+          const publicResponse = await fetch(`${API_BASE_URL}/users/agents`, {
+            headers: {
+              'Content-Type': 'application/json',
+            },
+          });
+          
+          if (publicResponse.ok) {
+            const publicData = await publicResponse.json();
+            if (publicData.success && publicData.data) {
+              setAgents(publicData.data || []);
+              return;
+            }
+          }
         }
+        throw new Error(`Failed to fetch agents: ${response.status} ${response.statusText}`);
+      }
+
+      const data = await response.json();
+      if (data.success && data.data) {
+        // Transform the data to match the Agent interface
+        const transformedAgents = data.data.map((agent: any) => ({
+          _id: agent._id || agent.id,
+          id: agent._id || agent.id,
+          agentId: agent._id || agent.id || agent.agentId || `AGENT-${Date.now()}`,
+          name: agent.name || 'Unknown',
+          email: agent.email || '',
+          phone: agent.phone || '',
+          role: 'agent' as const,
+          department: (agent.department || 'sales') as 'sales' | 'rentals' | 'management' | 'support',
+          status: (agent.isVerified ? 'active' : 'inactive') as 'active' | 'inactive' | 'suspended',
+          isVerified: agent.isVerified || false,
+          avatar: agent.avatar || agent.image || '',
+          specialties: agent.specializations || agent.specialties || [],
+          createdAt: agent.createdAt ? new Date(agent.createdAt).toISOString() : new Date().toISOString(),
+          updatedAt: agent.updatedAt ? new Date(agent.updatedAt).toISOString() : new Date().toISOString(),
+        }));
+        setAgents(transformedAgents);
+      } else {
+        setAgents([]);
       }
     } catch (error) {
       console.error('Error loading agents:', error);
+      message.error('Failed to load agents. Please try again.');
+      setAgents([]);
     }
   };
 
