@@ -131,8 +131,17 @@ interface Property {
 }
 
 const AdminDashboard: React.FC = () => {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const navigate = useNavigate();
+  
+  // Helper function to get translation with fallback
+  const translate = (key: string, fallback: string): string => {
+    const result = t(key);
+    // If result is null, undefined, empty, or equals the key itself, use fallback
+    if (!result || result === key) return fallback;
+    return result;
+  };
 
   const [loading, setLoading] = useState(false);
   const [properties, setProperties] = useState<Property[]>([]);
@@ -152,10 +161,10 @@ const AdminDashboard: React.FC = () => {
   const [activities, setActivities] = useState<RecentActivity[]>([]);
 
   const dashboardMetrics: DashboardMetric[] = [
-    { title: 'Total Apartments', value: totalApartments, prefix: <HomeOutlined />, color: '#1890ff' },
-    { title: 'Active Users', value: activeUsers, prefix: <UserOutlined />, color: '#52c41a' },
-    { title: 'New Inquiries', value: newInquiriesCount, prefix: <MessageOutlined />, color: '#faad14' },
-    { title: 'Monthly Revenue', value: monthlyRevenueYen, prefix: <DollarOutlined />, suffix: '¥', color: '#722ed1' }
+    { title: t('adminDashboard.metrics.totalApartments', 'Total Apartments'), value: totalApartments, prefix: <HomeOutlined />, color: '#1890ff' },
+    { title: t('adminDashboard.metrics.activeUsers', 'Active Users'), value: activeUsers, prefix: <UserOutlined />, color: '#52c41a' },
+    { title: t('adminDashboard.metrics.newInquiries', 'New Inquiries'), value: newInquiriesCount, prefix: <MessageOutlined />, color: '#faad14' },
+    { title: t('adminDashboard.metrics.monthlyRevenue', 'Monthly Revenue'), value: monthlyRevenueYen, prefix: <DollarOutlined />, suffix: '¥', color: '#722ed1' }
   ];
 
   const recentActivities: RecentActivity[] = activities;
@@ -212,16 +221,16 @@ const AdminDashboard: React.FC = () => {
         const latestProps = (props?.data || []).slice(0, 5).map((p: any, idx: number) => ({
           id: `p-${p._id || idx}`,
           type: 'apartment',
-          action: 'Apartment updated',
-          user: p.company?.name || 'Company',
+          action: t('adminDashboard.activity.apartmentUpdated', 'Apartment updated'),
+          user: p.company?.name || t('adminDashboard.company', 'Company'),
           timestamp: new Date(p.updatedAt || p.createdAt || Date.now()).toLocaleString(),
           status: 'completed' as const
         }));
         const latestVisits = (visits?.data || []).slice(0, 5).map((v: any, idx: number) => ({
           id: `v-${v._id || idx}`,
           type: 'inquiry' as const,
-          action: 'Visit request received',
-          user: v?.customerName || 'User',
+          action: t('adminDashboard.activity.visitRequestReceived', 'Visit request received'),
+          user: v?.customerName || t('adminDashboard.user', 'User'),
           timestamp: new Date(v?.createdAt || Date.now()).toLocaleString(),
           status: (v?.status as any) || 'pending'
         }));
@@ -284,7 +293,7 @@ const AdminDashboard: React.FC = () => {
   useEffect(() => {
     const handleNewFurniture = (event: MessageEvent) => {
       if (event.data.type === 'NEW_FURNITURE_ADDED') {
-        message.success('New furniture added! Refreshing admin dashboard...');
+        message.success(t('adminDashboard.newFurnitureAdded', 'New furniture added! Refreshing admin dashboard...'));
         // Refresh furniture list
         const fetchFurniture = async () => {
           try {
@@ -308,7 +317,7 @@ const AdminDashboard: React.FC = () => {
       const newFurniture = localStorage.getItem('newFurniture');
       if (newFurniture) {
         localStorage.removeItem('newFurniture');
-        message.success('New furniture detected! Refreshing admin dashboard...');
+        message.success(t('adminDashboard.newFurnitureDetected', 'New furniture detected! Refreshing admin dashboard...'));
         // Refresh furniture list
         const fetchFurniture = async () => {
           try {
@@ -474,16 +483,16 @@ const AdminDashboard: React.FC = () => {
   };
 
   const formatTaskDueDate = (date?: string) => {
-    if (!date) return 'No due date';
+    if (!date) return t('adminDashboard.noDueDate', 'No due date');
     const parsed = new Date(date);
-    return Number.isNaN(parsed.getTime()) ? 'No due date' : parsed.toLocaleString();
+    return Number.isNaN(parsed.getTime()) ? t('adminDashboard.noDueDate', 'No due date') : parsed.toLocaleString();
   };
 
 
 
   const propertyColumns = [
     {
-      title: 'Property',
+      title: t('adminDashboard.table.property', 'Property'),
       dataIndex: 'title',
       key: 'title',
       render: (text: string, record: Property) => (
@@ -496,44 +505,44 @@ const AdminDashboard: React.FC = () => {
           <div>
             <div style={{ fontWeight: 'bold' }}>{text}</div>
             <div style={{ fontSize: '12px', color: '#666' }}>
-              {record.location || 'N/A'}
+              {record.location || t('adminDashboard.notAvailable', 'N/A')}
             </div>
           </div>
         </div>
       )
     },
     {
-      title: 'Company',
+      title: t('adminDashboard.table.company', 'Company'),
       dataIndex: 'company',
       key: 'company',
       render: (company: Property['company']) => (
         <div>
-          <div style={{ fontWeight: 'bold' }}>{company?.name || 'N/A'}</div>
-          <div style={{ fontSize: '12px', color: '#666' }}>{company?.email || 'N/A'}</div>
+          <div style={{ fontWeight: 'bold' }}>{company?.name || t('adminDashboard.notAvailable', 'N/A')}</div>
+          <div style={{ fontSize: '12px', color: '#666' }}>{company?.email || t('adminDashboard.notAvailable', 'N/A')}</div>
         </div>
       )
     },
     {
-      title: 'Rent',
+      title: t('adminDashboard.table.rent', 'Rent'),
       dataIndex: 'rent',
       key: 'rent',
       render: (rent: number, record: Property) => (
         <span style={{ fontWeight: 'bold', color: '#1890ff' }}>
-          ¥{rent ? rent.toLocaleString() : 'N/A'}
+          ¥{rent ? rent.toLocaleString() : t('adminDashboard.notAvailable', 'N/A')}
         </span>
       )
     },
     {
-      title: 'Layout',
+      title: t('adminDashboard.table.layout', 'Layout'),
       dataIndex: 'layout',
       key: 'layout',
-      render: (layout: string) => <span>{layout || 'N/A'}</span>
+      render: (layout: string) => <span>{layout || t('adminDashboard.notAvailable', 'N/A')}</span>
     },
     {
-      title: 'Size',
+      title: t('adminDashboard.table.size', 'Size'),
       dataIndex: 'area',
       key: 'area',
-      render: (area: number) => <span>{area ? `${area} sqm` : 'N/A'}</span>
+      render: (area: number) => <span>{area ? `${area} sqm` : t('adminDashboard.notAvailable', 'N/A')}</span>
     },
     {
       title: 'Status',
@@ -541,22 +550,22 @@ const AdminDashboard: React.FC = () => {
       key: 'status',
       render: (status: string) => (
         <Tag color={getPropertyStatusColor(status || 'active')}>
-          {status ? status.charAt(0).toUpperCase() + status.slice(1) : 'N/A'}
+          {status ? status.charAt(0).toUpperCase() + status.slice(1) : t('adminDashboard.notAvailable', 'N/A')}
         </Tag>
       )
     },
     {
-      title: 'Featured',
+      title: t('adminDashboard.table.featured', 'Featured'),
       dataIndex: 'isFeatured',
       key: 'isFeatured',
       render: (isFeatured: boolean) => (
         <Tag color={isFeatured ? 'green' : 'default'}>
-          {isFeatured ? 'Yes' : 'No'}
+          {isFeatured ? t('adminDashboard.yes', 'Yes') : t('adminDashboard.no', 'No')}
         </Tag>
       )
     },
     {
-      title: 'Actions',
+      title: t('adminDashboard.table.actions', 'Actions'),
       key: 'actions',
       render: (_: any, record: Property) => (
         <Space>
@@ -566,21 +575,21 @@ const AdminDashboard: React.FC = () => {
             size="small"
             onClick={() => handleViewProperty(record)}
           >
-            View
+            {t('adminDashboard.actions.view', 'View')}
           </Button>
           <Button 
             type="link" 
             icon={<EditOutlined />} 
             size="small"
           >
-            Edit
+            {t('adminDashboard.actions.edit', 'Edit')}
           </Button>
           <Popconfirm 
-            title="Delete this apartment?"
-            description="This action cannot be undone."
-            okText="Delete"
+            title={t('adminDashboard.deleteConfirm', 'Delete this apartment?')}
+            description={t('adminDashboard.deleteDescription', 'This action cannot be undone.')}
+            okText={t('adminDashboard.delete', 'Delete')}
             okType="danger"
-            cancelText="Cancel"
+            cancelText={t('adminDashboard.cancel', 'Cancel')}
             onConfirm={() => handleDeleteProperty(record._id)}
           >
             <Button 
@@ -589,7 +598,7 @@ const AdminDashboard: React.FC = () => {
               size="small" 
               danger
             >
-              Delete
+              {t('adminDashboard.actions.delete', 'Delete')}
             </Button>
           </Popconfirm>
         </Space>
@@ -599,7 +608,7 @@ const AdminDashboard: React.FC = () => {
 
   const furnitureColumns = [
     {
-      title: 'Product',
+      title: t('adminDashboard.table.product', 'Product'),
       dataIndex: 'name',
       key: 'name',
       render: (text: string, record: Furniture) => (
@@ -619,18 +628,18 @@ const AdminDashboard: React.FC = () => {
       )
     },
     {
-      title: 'Vendor',
+      title: t('adminDashboard.table.vendor', 'Vendor'),
       dataIndex: 'vendor',
       key: 'vendor',
       render: (vendor: Furniture['vendor']) => (
         <div>
-          <div style={{ fontWeight: 'bold' }}>{vendor?.companyName || 'N/A'}</div>
-          <div style={{ fontSize: '12px', color: '#666' }}>{vendor?.email || 'N/A'}</div>
+          <div style={{ fontWeight: 'bold' }}>{vendor?.companyName || t('adminDashboard.notAvailable', 'N/A')}</div>
+          <div style={{ fontSize: '12px', color: '#666' }}>{vendor?.email || t('adminDashboard.notAvailable', 'N/A')}</div>
         </div>
       )
     },
     {
-      title: 'Category',
+      title: t('adminDashboard.table.category', 'Category'),
       dataIndex: 'category',
       key: 'category',
       render: (category: string) => (
@@ -638,7 +647,7 @@ const AdminDashboard: React.FC = () => {
       )
     },
     {
-      title: 'Price',
+      title: t('adminDashboard.table.price', 'Price'),
       dataIndex: 'price',
       key: 'price',
       render: (price: number) => (
@@ -648,7 +657,7 @@ const AdminDashboard: React.FC = () => {
       )
     },
     {
-      title: 'Stock',
+      title: t('adminDashboard.table.stock', 'Stock'),
       dataIndex: 'stock',
       key: 'stock',
       render: (stock: number) => (
@@ -673,7 +682,7 @@ const AdminDashboard: React.FC = () => {
       }
     },
     {
-      title: 'Rating',
+      title: t('adminDashboard.table.rating', 'Rating'),
       dataIndex: 'rating',
       key: 'rating',
       render: (rating: number, record: Furniture) => (
@@ -694,14 +703,14 @@ const AdminDashboard: React.FC = () => {
             icon={<EyeOutlined />} 
             size="small"
           >
-            View
+            {t('adminDashboard.actions.view', 'View')}
           </Button>
           <Button 
             type="link" 
             icon={<EditOutlined />} 
             size="small"
           >
-            Edit
+            {t('adminDashboard.actions.edit', 'Edit')}
           </Button>
           <Button 
             type="link" 
@@ -709,7 +718,7 @@ const AdminDashboard: React.FC = () => {
             size="small" 
             danger
           >
-            Delete
+            {t('adminDashboard.actions.delete', 'Delete')}
           </Button>
         </Space>
       )
@@ -718,88 +727,95 @@ const AdminDashboard: React.FC = () => {
 
   const quickActions = [
     {
-      title: 'User Management',
+      title: t('adminDashboard.quickActions.userManagement', 'User Management'),
       icon: <UserAddOutlined />,
       color: '#1890ff',
-      description: 'Manage all users and permissions',
+      description: t('adminDashboard.quickActions.userManagementDesc', 'Manage all users and permissions'),
       action: () => navigate('/admin/users')
     },
     {
-      title: 'Support Agent',
+      title: t('adminDashboard.quickActions.supportAgent', 'Support Agent'),
       icon: <CustomerServiceOutlined />,
       color: '#722ed1',
-      description: 'Handle customer support and inquiries',
+      description: t('adminDashboard.quickActions.supportAgentDesc', 'Handle customer support and inquiries'),
       action: () => navigate('/admin/support-agent')
     },
     {
-      title: 'Analytics & Financial',
+      title: t('adminDashboard.quickActions.analyticsFinancial', 'Analytics & Financial'),
       icon: <BarChartOutlined />,
       color: '#52c41a',
-      description: 'View detailed analytics and financial reports',
+      description: t('adminDashboard.quickActions.analyticsFinancialDesc', 'View detailed analytics and financial reports'),
       action: () => navigate('/admin/analytics-financial')
     },
     {
-      title: 'Apartment Inquiries',
+      title: t('adminDashboard.quickActions.apartmentInquiries', 'Apartment Inquiries'),
       icon: <FileAddOutlined />,
       color: '#faad14',
-      description: 'Manage apartment listings and inquiries',
+      description: t('adminDashboard.quickActions.apartmentInquiriesDesc', 'Manage apartment listings and inquiries'),
       action: () => navigate('/admin/apartments-inquiries')
     },
     {
-      title: 'News & Blog',
+      title: t('adminDashboard.quickActions.newsBlog', 'News & Blog'),
       icon: <EditOutlined />,
       color: '#13c2c2',
-      description: 'Manage news articles and blog posts',
+      description: t('adminDashboard.quickActions.newsBlogDesc', 'Manage news articles and blog posts'),
       action: () => navigate('/admin/news-blog')
     },
     {
-      title: 'Marketing',
+      title: t('adminDashboard.quickActions.marketing', 'Marketing'),
       icon: <StarOutlined />,
       color: '#eb2f96',
-      description: 'Manage marketing campaigns and promotions',
+      description: t('adminDashboard.quickActions.marketingDesc', 'Manage marketing campaigns and promotions'),
       action: () => navigate('/marketing')
     },
     {
-      title: 'ChatSpot',
+      title: t('adminDashboard.quickActions.chatSpot', 'ChatSpot'),
       icon: <MessageOutlined />,
       color: '#722ed1',
-      description: 'Monitor and manage chat communications',
+      description: t('adminDashboard.quickActions.chatSpotDesc', 'Monitor and manage chat communications'),
       action: () => navigate('/ChatSpot')
     },
     {
-      title: 'Agent Dashboard',
+      title: t('adminDashboard.quickActions.agentDashboard', 'Agent Dashboard'),
       icon: <UserOutlined />,
       color: '#52c41a',
-      description: 'Access agent-specific dashboard',
+      description: t('adminDashboard.quickActions.agentDashboardDesc', 'Access agent-specific dashboard'),
       action: () => navigate('/agent-dashboard')
     },
     {
-      title: 'Agent Management',
+      title: t('adminDashboard.quickActions.agentManagement', 'Agent Management'),
       icon: <TeamOutlined />,
       color: '#f5222d',
-      description: 'Manage agents, salaries, and performance',
+      description: t('adminDashboard.quickActions.agentManagementDesc', 'Manage agents, salaries, and performance'),
       action: () => navigate('/admin/agent-management')
     },
     {
-      title: 'Furniture Management',
+      title: t('adminDashboard.quickActions.furnitureManagement', 'Furniture Management'),
       icon: <ShoppingOutlined />,
       color: '#fa8c16',
-      description: 'Manage all furniture listings and inventory',
+      description: t('adminDashboard.quickActions.furnitureManagementDesc', 'Manage all furniture listings and inventory'),
       action: () => navigate('/admin/furniture')
     },
     {
-      title: 'Applied Apartments',
+      title: t('adminDashboard.quickActions.appliedApartments', 'Applied Apartments'),
       icon: <FileAddOutlined />,
       color: '#52c41a',
-      description: 'View and manage apartment applications',
+      description: t('adminDashboard.quickActions.appliedApartmentsDesc', 'View and manage apartment applications'),
       action: () => navigate('/admin/applied-apartments')
     },
     {
-      title: 'Housing Requests',
+      title: t('adminDashboard.quickActions.housingRequests', 'Housing Requests'),
       icon: <HomeOutlined />,
       color: '#1890ff',
-      description: 'View and manage housing requests from homepage',
+      description: t('adminDashboard.quickActions.housingRequestsDesc', 'View and manage housing requests from homepage'),
       action: () => navigate('/admin/homepage-property-requests')
+    },
+    {
+      title: translate('adminDashboard.quickActions.agentPropertyRequests', 'Agent Property Requests'),
+      icon: <TeamOutlined />,
+      color: '#13c2c2',
+      description: translate('adminDashboard.quickActions.agentPropertyRequestsDesc', 'View all property requests created by agents from their dashboards'),
+      action: () => navigate('/admin/apartments-inquiries?tab=agent-property-requests')
     }
   ];
 
@@ -901,7 +917,7 @@ const AdminDashboard: React.FC = () => {
                   lineHeight: 1
                 }}
               >
-                Admin Dashboard
+                {t('adminDashboard.title', 'Admin Dashboard')}
               </span>
             </div>
           </div>
@@ -920,7 +936,7 @@ const AdminDashboard: React.FC = () => {
               fontWeight: 600
             }}
           >
-            List New Apartment
+            {t('adminDashboard.listNewApartment', 'List New Apartment')}
           </Button>
           <Badge count={5} size="small">
             <Button 
@@ -967,7 +983,7 @@ const AdminDashboard: React.FC = () => {
               WebkitBackgroundClip: 'text', 
               WebkitTextFillColor: 'transparent'
             }}>
-              Quick Actions
+              {t('adminDashboard.quickActions.title', 'Quick Actions')}
             </Title>
             <div style={{ display: 'grid', gap: 16 }}>
               {quickActions.map((action, index) => (
@@ -1048,15 +1064,15 @@ const AdminDashboard: React.FC = () => {
                     fontWeight: 500
                   }}>
                     <BarChartOutlined />
-                    Overview
+                    {t('adminDashboard.tabs.overview', 'Overview')}
                   </span>
                 ),
                 children: (
                   <div style={{ padding: '0 8px' }}>
                     {/* System Health Alert */}
                     <Alert
-                      message="System Notice"
-                      description="Database performance is running at 87.5%. Consider optimization for better performance."
+                      message={t('adminDashboard.systemNotice', 'System Notice')}
+                      description={t('adminDashboard.systemNoticeDesc', 'Database performance is running at 87.5%. Consider optimization for better performance.')}
                       type="warning"
                       showIcon
                       style={{ 
@@ -1067,7 +1083,7 @@ const AdminDashboard: React.FC = () => {
                       }}
                       action={
                         <Button size="small" type="link" style={{ color: '#faad14' }}>
-                          View Details
+                          {t('adminDashboard.viewDetails', 'View Details')}
                         </Button>
                       }
                     />
@@ -1165,10 +1181,10 @@ const AdminDashboard: React.FC = () => {
                     </Row>
 
                     <Card
-                      title="Agent Tasks"
+                      title={t('adminDashboard.agentTasks', 'Agent Tasks')}
                       extra={
                         <Button size="small" onClick={() => setAgentTasks(loadAgentTasksFromStorage())}>
-                          Refresh
+                          {t('adminDashboard.refresh', 'Refresh')}
                         </Button>
                       }
                       style={{ marginBottom: 32 }}
@@ -1183,12 +1199,12 @@ const AdminDashboard: React.FC = () => {
                                 title={
                                   <Space direction="vertical" size={0}>
                                     <Text strong>{task.title}</Text>
-                                    <Text type="secondary">{task.clientName || 'Client'}</Text>
+                                    <Text type="secondary">{task.clientName || t('adminDashboard.client', 'Client')}</Text>
                                   </Space>
                                 }
                                 description={
                                   <Text type="secondary">
-                                    Due {formatTaskDueDate(task.dueDate)}
+                                    {t('adminDashboard.due', 'Due')} {formatTaskDueDate(task.dueDate)}
                                   </Text>
                                 }
                               />
@@ -1204,7 +1220,7 @@ const AdminDashboard: React.FC = () => {
                           )}
                         />
                       ) : (
-                        <Text type="secondary">No tasks submitted by agents yet.</Text>
+                        <Text type="secondary">{t('adminDashboard.noTasks', 'No tasks submitted by agents yet.')}</Text>
                       )}
                     </Card>
 
@@ -1266,7 +1282,7 @@ const AdminDashboard: React.FC = () => {
                           title={
                             <Space>
                               <SettingOutlined style={{ color: '#52c41a' }} />
-                              <span style={{ fontWeight: 600, fontSize: 16 }}>System Health</span>
+                              <span style={{ fontWeight: 600, fontSize: 16 }}>{t('adminDashboard.systemHealth', 'System Health')}</span>
                             </Space>
                           }
                           style={{ 
@@ -1306,7 +1322,7 @@ const AdminDashboard: React.FC = () => {
                         <Card 
                           title={
                             <span style={{ fontWeight: 600, fontSize: 16 }}>
-                              Platform Overview
+                              {t('adminDashboard.platformOverview', 'Platform Overview')}
                             </span>
                           }
                           style={{ 
@@ -1321,25 +1337,25 @@ const AdminDashboard: React.FC = () => {
                             <Col xs={24} sm={12} md={6}>
                               <div style={{ textAlign: 'center', padding: '20px' }}>
                                 <Title level={2} style={{ color: '#1890ff', margin: 0 }}>1,247</Title>
-                                <Text type="secondary">Total Apartments</Text>
+                                <Text type="secondary">{t('adminDashboard.totalApartments', 'Total Apartments')}</Text>
                               </div>
                             </Col>
                             <Col xs={24} sm={12} md={6}>
                               <div style={{ textAlign: 'center', padding: '20px' }}>
                                 <Title level={2} style={{ color: '#52c41a', margin: 0 }}>892</Title>
-                                <Text type="secondary">Active Listings</Text>
+                                <Text type="secondary">{t('adminDashboard.activeListings', 'Active Listings')}</Text>
                               </div>
                             </Col>
                             <Col xs={24} sm={12} md={6}>
                               <div style={{ textAlign: 'center', padding: '20px' }}>
                                 <Title level={2} style={{ color: '#faad14', margin: 0 }}>156</Title>
-                                <Text type="secondary">Pending Inquiries</Text>
+                                <Text type="secondary">{t('adminDashboard.pendingInquiries', 'Pending Inquiries')}</Text>
                               </div>
                             </Col>
                             <Col xs={24} sm={12} md={6}>
                               <div style={{ textAlign: 'center', padding: '20px' }}>
                                 <Title level={2} style={{ color: '#722ed1', margin: 0 }}>¥28.5M</Title>
-                                <Text type="secondary">Monthly Revenue</Text>
+                                <Text type="secondary">{t('adminDashboard.monthlyRevenue', 'Monthly Revenue')}</Text>
                               </div>
                             </Col>
                           </Row>
@@ -1359,7 +1375,7 @@ const AdminDashboard: React.FC = () => {
                     fontWeight: 500
                   }}>
                     <HomeOutlined />
-                    All Properties
+                    {t('adminDashboard.tabs.allProperties', 'All Properties')}
                   </span>
                 ),
                 children: (
@@ -1369,7 +1385,7 @@ const AdminDashboard: React.FC = () => {
                         <Space>
                           <HomeOutlined style={{ color: '#1890ff' }} />
                           <span style={{ fontWeight: 600, fontSize: 16 }}>
-                            All Properties ({properties.length})
+                            {t('adminDashboard.allProperties', 'All Properties')} ({properties.length})
                           </span>
                         </Space>
                       }
@@ -1392,7 +1408,7 @@ const AdminDashboard: React.FC = () => {
                               boxShadow: '0 4px 12px rgba(24, 144, 255, 0.3)'
                             }}
                           >
-                            Add Property
+                            {t('adminDashboard.addProperty', 'Add Property')}
                           </Button>
                         </Space>
                       }
@@ -1405,7 +1421,7 @@ const AdminDashboard: React.FC = () => {
                           pageSize: 10,
                           showSizeChanger: true,
                           showQuickJumper: true,
-                          showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} properties`,
+                          showTotal: (total, range) => t('adminDashboard.propertiesTotal', '{{range0}}-{{range1}} of {{total}} properties', { range0: range[0], range1: range[1], total }),
                         }}
                         scroll={{ x: 1200 }}
                         loading={loading}
@@ -1424,7 +1440,7 @@ const AdminDashboard: React.FC = () => {
                     fontWeight: 500
                   }}>
                     <ShoppingOutlined />
-                    All Furniture
+                    {t('adminDashboard.tabs.allFurniture', 'All Furniture')}
                   </span>
                 ),
                 children: (
@@ -1434,7 +1450,7 @@ const AdminDashboard: React.FC = () => {
                         <Space>
                           <ShoppingOutlined style={{ color: '#fa8c16' }} />
                           <span style={{ fontWeight: 600, fontSize: 16 }}>
-                            All Furniture ({furniture.length})
+                            {t('adminDashboard.allFurniture', 'All Furniture')} ({furniture.length})
                           </span>
                         </Space>
                       }
@@ -1458,7 +1474,7 @@ const AdminDashboard: React.FC = () => {
                               boxShadow: '0 4px 12px rgba(250, 140, 22, 0.3)'
                             }}
                           >
-                            Add Furniture
+                            {t('adminDashboard.addFurniture', 'Add Furniture')}
                           </Button>
                         </Space>
                       }
@@ -1471,7 +1487,7 @@ const AdminDashboard: React.FC = () => {
                           pageSize: 10,
                           showSizeChanger: true,
                           showQuickJumper: true,
-                          showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} furniture items`,
+                          showTotal: (total, range) => t('adminDashboard.furnitureTotal', '{{range0}}-{{range1}} of {{total}} furniture items', { range0: range[0], range1: range[1], total }),
                         }}
                         scroll={{ x: 1200 }}
                         loading={furnitureLoading}
@@ -1490,7 +1506,7 @@ const AdminDashboard: React.FC = () => {
                     fontWeight: 500
                   }}>
                     <UserOutlined />
-                    Admin Profile
+                    {t('adminDashboard.tabs.adminProfile', 'Admin Profile')}
                   </span>
                 ),
                 children: (
@@ -1500,7 +1516,7 @@ const AdminDashboard: React.FC = () => {
                         <Space>
                           <UserOutlined style={{ color: '#1890ff' }} />
                           <span style={{ fontWeight: 600, fontSize: 16 }}>
-                            Admin Profile Details
+                            {t('adminDashboard.adminProfileDetails', 'Admin Profile Details')}
                           </span>
                         </Space>
                       }
@@ -1517,7 +1533,7 @@ const AdminDashboard: React.FC = () => {
                           <Row gutter={[24, 24]}>
                             <Col xs={24} md={12}>
                               <Card 
-                                title="Personal Information" 
+                                title={t('adminDashboard.personalInformation', 'Personal Information')} 
                                 size="small"
                                 style={{ 
                                   borderRadius: 12,
@@ -1526,27 +1542,27 @@ const AdminDashboard: React.FC = () => {
                                 }}
                               >
                                 <Descriptions column={1} size="small">
-                                  <Descriptions.Item label="Name">
-                                    <Text strong>{user.name || 'N/A'}</Text>
+                                  <Descriptions.Item label={t('adminDashboard.name', 'Name')}>
+                                    <Text strong>{user.name || t('adminDashboard.notAvailable', 'N/A')}</Text>
                                   </Descriptions.Item>
-                                  <Descriptions.Item label="Email">
-                                    <Text strong>{user.email || 'N/A'}</Text>
+                                  <Descriptions.Item label={t('adminDashboard.email', 'Email')}>
+                                    <Text strong>{user.email || t('adminDashboard.notAvailable', 'N/A')}</Text>
                                   </Descriptions.Item>
-                                  <Descriptions.Item label="Phone">
-                                    <Text strong>{user.phone || 'N/A'}</Text>
+                                  <Descriptions.Item label={t('adminDashboard.phone', 'Phone')}>
+                                    <Text strong>{user.phone || t('adminDashboard.notAvailable', 'N/A')}</Text>
                                   </Descriptions.Item>
-                                  <Descriptions.Item label="Role">
-                                    <Tag color="blue">{user.role || 'N/A'}</Tag>
+                                  <Descriptions.Item label={t('adminDashboard.role', 'Role')}>
+                                    <Tag color="blue">{user.role || t('adminDashboard.notAvailable', 'N/A')}</Tag>
                                   </Descriptions.Item>
-                                  <Descriptions.Item label="User ID">
-                                    <Text code>{user._id || user.id || 'N/A'}</Text>
+                                  <Descriptions.Item label={t('adminDashboard.userId', 'User ID')}>
+                                    <Text code>{user._id || user.id || t('adminDashboard.notAvailable', 'N/A')}</Text>
                                   </Descriptions.Item>
                                 </Descriptions>
                               </Card>
                             </Col>
                             <Col xs={24} md={12}>
                               <Card 
-                                title="Account Status" 
+                                title={t('adminDashboard.accountStatus', 'Account Status')} 
                                 size="small"
                                 style={{ 
                                   borderRadius: 12,
@@ -1555,16 +1571,16 @@ const AdminDashboard: React.FC = () => {
                                 }}
                               >
                                 <Descriptions column={1} size="small">
-                                  <Descriptions.Item label="Verification Status">
+                                  <Descriptions.Item label={t('adminDashboard.verificationStatus', 'Verification Status')}>
                                     <Tag color={user.isVerified ? 'green' : 'orange'}>
-                                      {user.isVerified ? 'Verified' : 'Not Verified'}
+                                      {user.isVerified ? t('adminDashboard.verified', 'Verified') : t('adminDashboard.notVerified', 'Not Verified')}
                                     </Tag>
                                   </Descriptions.Item>
-                                  <Descriptions.Item label="Account Type">
-                                    <Tag color="purple">Administrator</Tag>
+                                  <Descriptions.Item label={t('adminDashboard.accountType', 'Account Type')}>
+                                    <Tag color="purple">{t('adminDashboard.administrator', 'Administrator')}</Tag>
                                   </Descriptions.Item>
-                                  <Descriptions.Item label="Permissions">
-                                    <Tag color="cyan">Full Access</Tag>
+                                  <Descriptions.Item label={t('adminDashboard.permissions', 'Permissions')}>
+                                    <Tag color="cyan">{t('adminDashboard.fullAccess', 'Full Access')}</Tag>
                                   </Descriptions.Item>
                                 </Descriptions>
                               </Card>
@@ -1572,7 +1588,7 @@ const AdminDashboard: React.FC = () => {
                           </Row>
                           
                           <Card 
-                            title="System Information" 
+                            title={t('adminDashboard.systemInformation', 'System Information')} 
                             size="small"
                             style={{ 
                               marginTop: 24,
@@ -1582,16 +1598,16 @@ const AdminDashboard: React.FC = () => {
                             }}
                           >
                             <Descriptions column={2} size="small">
-                              <Descriptions.Item label="Login Time">
+                              <Descriptions.Item label={t('adminDashboard.loginTime', 'Login Time')}>
                                 <Text>{new Date().toLocaleString()}</Text>
                               </Descriptions.Item>
-                              <Descriptions.Item label="Session Status">
-                                <Tag color="green">Active</Tag>
+                              <Descriptions.Item label={t('adminDashboard.sessionStatus', 'Session Status')}>
+                                <Tag color="green">{t('adminDashboard.active', 'Active')}</Tag>
                               </Descriptions.Item>
-                              <Descriptions.Item label="Last Activity">
+                              <Descriptions.Item label={t('adminDashboard.lastActivity', 'Last Activity')}>
                                 <Text>{new Date().toLocaleString()}</Text>
                               </Descriptions.Item>
-                              <Descriptions.Item label="IP Address">
+                              <Descriptions.Item label={t('adminDashboard.ipAddress', 'IP Address')}>
                                 <Text code>127.0.0.1</Text>
                               </Descriptions.Item>
                             </Descriptions>
@@ -1599,8 +1615,8 @@ const AdminDashboard: React.FC = () => {
                         </div>
                       ) : (
                         <Alert
-                          message="Profile Not Available"
-                          description="Unable to load admin profile information. Please try refreshing the page."
+                          message={t('adminDashboard.profileNotAvailable', 'Profile Not Available')}
+                          description={t('adminDashboard.profileNotAvailableDesc', 'Unable to load admin profile information. Please try refreshing the page.')}
                           type="warning"
                           showIcon
                         />
@@ -1619,7 +1635,7 @@ const AdminDashboard: React.FC = () => {
                     fontWeight: 500
                   }}>
                     <CalendarOutlined />
-                    Visit Requests
+                    {t('adminDashboard.tabs.visitRequests', 'Visit Requests')}
                   </span>
                 ),
                 children: (
@@ -1629,7 +1645,7 @@ const AdminDashboard: React.FC = () => {
                         <Space>
                           <CalendarOutlined style={{ color: '#13c2c2' }} />
                           <span style={{ fontWeight: 600, fontSize: 16 }}>
-                            All Visit Requests ({visitRequests.length})
+                            {t('adminDashboard.allVisitRequests', 'All Visit Requests')} ({visitRequests.length})
                           </span>
                         </Space>
                       }
@@ -1645,7 +1661,7 @@ const AdminDashboard: React.FC = () => {
                         dataSource={visitRequests}
                         columns={[
                           {
-                            title: 'Property',
+                            title: t('adminDashboard.table.property', 'Property'),
                             dataIndex: 'apartmentTitle',
                             key: 'apartmentTitle',
                             render: (text: string, record: VisitRequest) => (
@@ -1658,7 +1674,7 @@ const AdminDashboard: React.FC = () => {
                             )
                           },
                           {
-                            title: 'User',
+                            title: t('adminDashboard.table.user', 'User'),
                             dataIndex: 'userName',
                             key: 'userName',
                             render: (text: string, record: VisitRequest) => (
@@ -1674,7 +1690,7 @@ const AdminDashboard: React.FC = () => {
                             )
                           },
                           {
-                            title: 'Visit Details',
+                            title: t('adminDashboard.table.visitDetails', 'Visit Details'),
                             key: 'visitDetails',
                             render: (_, record: VisitRequest) => (
                               <div>
@@ -1706,15 +1722,15 @@ const AdminDashboard: React.FC = () => {
                             }
                           },
                           {
-                            title: 'Company',
+                            title: t('adminDashboard.table.company', 'Company'),
                             dataIndex: 'companyName',
                             key: 'companyName',
                             render: (text: string) => (
-                              <span>{text || 'N/A'}</span>
+                              <span>{text || t('adminDashboard.notAvailable', 'N/A')}</span>
                             )
                           },
                           {
-                            title: 'Created',
+                            title: t('adminDashboard.table.created', 'Created'),
                             dataIndex: 'createdAt',
                             key: 'createdAt',
                             render: (date: string) => (
@@ -1732,10 +1748,10 @@ const AdminDashboard: React.FC = () => {
                                   size="small"
                                   onClick={() => {
                                     // View visit request details
-                                    message.info('View visit request details');
+                                    message.info(t('adminDashboard.viewVisitRequestDetails', 'View visit request details'));
                                   }}
                                 >
-                                  View
+                                  {t('adminDashboard.actions.view', 'View')}
                                 </Button>
                                 <Button 
                                   type="link" 
@@ -1744,18 +1760,18 @@ const AdminDashboard: React.FC = () => {
                                   onClick={async () => {
                                     try {
                                       await visitRequestService.updateVisitRequestStatus(record._id, 'confirmed');
-                                      message.success('Visit request confirmed!');
+                                      message.success(t('adminDashboard.visitRequestConfirmed', 'Visit request confirmed!'));
                                       // Refresh the list
                                       const response = await visitRequestService.getAllVisitRequests();
                                       if (response.success && response.data) {
                                         setVisitRequests(response.data);
                                       }
                                     } catch (error) {
-                                      message.error('Failed to confirm visit request');
+                                      message.error(t('adminDashboard.failedToConfirm', 'Failed to confirm visit request'));
                                     }
                                   }}
                                 >
-                                  Confirm
+                                  {t('adminDashboard.confirm', 'Confirm')}
                                 </Button>
                                 <Button 
                                   type="link" 
@@ -1765,18 +1781,18 @@ const AdminDashboard: React.FC = () => {
                                   onClick={async () => {
                                     try {
                                       await visitRequestService.updateVisitRequestStatus(record._id, 'cancelled');
-                                      message.success('Visit request cancelled!');
+                                      message.success(t('adminDashboard.visitRequestCancelled', 'Visit request cancelled!'));
                                       // Refresh the list
                                       const response = await visitRequestService.getAllVisitRequests();
                                       if (response.success && response.data) {
                                         setVisitRequests(response.data);
                                       }
                                     } catch (error) {
-                                      message.error('Failed to cancel visit request');
+                                      message.error(t('adminDashboard.failedToCancel', 'Failed to cancel visit request'));
                                     }
                                   }}
                                 >
-                                  Cancel
+                                  {t('adminDashboard.cancel', 'Cancel')}
                                 </Button>
                               </Space>
                             )
@@ -1787,7 +1803,7 @@ const AdminDashboard: React.FC = () => {
                           pageSize: 10,
                           showSizeChanger: true,
                           showQuickJumper: true,
-                          showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} visit requests`,
+                          showTotal: (total, range) => t('adminDashboard.visitRequestsTotal', '{{range0}}-{{range1}} of {{total}} visit requests', { range0: range[0], range1: range[1], total }),
                         }}
                         scroll={{ x: 1200 }}
                         loading={visitRequestsLoading}
@@ -1806,17 +1822,17 @@ const AdminDashboard: React.FC = () => {
         title={
           <Space>
             <HomeOutlined />
-            <span>Property Details</span>
+            <span>{t('adminDashboard.propertyDetails', 'Property Details')}</span>
           </Space>
         }
         open={propertyModalVisible}
         onCancel={() => setPropertyModalVisible(false)}
         footer={[
           <Button key="close" onClick={() => setPropertyModalVisible(false)}>
-            Close
+            {t('adminDashboard.close', 'Close')}
           </Button>,
           <Button key="edit" type="primary">
-            Edit Property
+            {t('adminDashboard.editProperty', 'Edit Property')}
           </Button>
         ]}
         width={800}
@@ -1842,67 +1858,67 @@ const AdminDashboard: React.FC = () => {
             </div>
 
             {/* Property Information */}
-            <Descriptions title="Property Information" bordered column={2}>
-              <Descriptions.Item label="Title" span={2}>
+            <Descriptions title={t('adminDashboard.propertyInformation', 'Property Information')} bordered column={2}>
+              <Descriptions.Item label={t('adminDashboard.title', 'Title')} span={2}>
                 {selectedProperty.title}
               </Descriptions.Item>
-              <Descriptions.Item label="Description" span={2}>
+              <Descriptions.Item label={t('adminDashboard.description', 'Description')} span={2}>
                 {selectedProperty.description}
               </Descriptions.Item>
-              <Descriptions.Item label="Rent">
+              <Descriptions.Item label={t('adminDashboard.rent', 'Rent')}>
                 ¥{selectedProperty.rent.toLocaleString()}
               </Descriptions.Item>
-              <Descriptions.Item label="Location">
+              <Descriptions.Item label={t('adminDashboard.location', 'Location')}>
                 {selectedProperty.location}
               </Descriptions.Item>
-              <Descriptions.Item label="Layout">
+              <Descriptions.Item label={t('adminDashboard.layout', 'Layout')}>
                 {selectedProperty.layout}
               </Descriptions.Item>
-              <Descriptions.Item label="Size">
+              <Descriptions.Item label={t('adminDashboard.size', 'Size')}>
                 {selectedProperty.size} sqm
               </Descriptions.Item>
-              <Descriptions.Item label="Status">
+              <Descriptions.Item label={t('adminDashboard.status', 'Status')}>
                 <Tag color={getPropertyStatusColor(selectedProperty.status)}>
                   {selectedProperty.status.charAt(0).toUpperCase() + selectedProperty.status.slice(1)}
                 </Tag>
               </Descriptions.Item>
-              <Descriptions.Item label="Featured">
+              <Descriptions.Item label={t('adminDashboard.featured', 'Featured')}>
                 <Tag color={selectedProperty.isFeatured ? 'green' : 'default'}>
-                  {selectedProperty.isFeatured ? 'Yes' : 'No'}
+                  {selectedProperty.isFeatured ? t('adminDashboard.yes', 'Yes') : t('adminDashboard.no', 'No')}
                 </Tag>
               </Descriptions.Item>
-              <Descriptions.Item label="Furnished">
+              <Descriptions.Item label={t('adminDashboard.furnished', 'Furnished')}>
                 <Tag color={selectedProperty.furnished ? 'green' : 'default'}>
-                  {selectedProperty.furnished ? 'Yes' : 'No'}
+                  {selectedProperty.furnished ? t('adminDashboard.yes', 'Yes') : t('adminDashboard.no', 'No')}
                 </Tag>
               </Descriptions.Item>
-              <Descriptions.Item label="Pet Friendly">
+              <Descriptions.Item label={t('adminDashboard.petFriendly', 'Pet Friendly')}>
                 <Tag color={selectedProperty.petFriendly ? 'green' : 'default'}>
-                  {selectedProperty.petFriendly ? 'Yes' : 'No'}
+                  {selectedProperty.petFriendly ? t('adminDashboard.yes', 'Yes') : t('adminDashboard.no', 'No')}
                 </Tag>
               </Descriptions.Item>
-              <Descriptions.Item label="Visa Friendly">
+              <Descriptions.Item label={t('adminDashboard.visaFriendly', 'Visa Friendly')}>
                 <Tag color={selectedProperty.visaFriendly ? 'green' : 'default'}>
-                  {selectedProperty.visaFriendly ? 'Yes' : 'No'}
+                  {selectedProperty.visaFriendly ? t('adminDashboard.yes', 'Yes') : t('adminDashboard.no', 'No')}
                 </Tag>
               </Descriptions.Item>
-              <Descriptions.Item label="No Guarantor">
+              <Descriptions.Item label={t('adminDashboard.noGuarantor', 'No Guarantor')}>
                 <Tag color={selectedProperty.noGuarantor ? 'green' : 'default'}>
-                  {selectedProperty.noGuarantor ? 'Yes' : 'No'}
+                  {selectedProperty.noGuarantor ? t('adminDashboard.yes', 'Yes') : t('adminDashboard.no', 'No')}
                 </Tag>
               </Descriptions.Item>
             </Descriptions>
 
             {/* Company Information */}
-            <Descriptions title="Company Information" bordered column={2} style={{ marginTop: 24 }}>
-              <Descriptions.Item label="Company Name">
+            <Descriptions title={t('adminDashboard.companyInformation', 'Company Information')} bordered column={2} style={{ marginTop: 24 }}>
+              <Descriptions.Item label={t('adminDashboard.companyName', 'Company Name')}>
                 {typeof selectedProperty.company === 'object' && selectedProperty.company !== null
                   ? selectedProperty.company.name
                   : typeof selectedProperty.company === 'string'
                   ? selectedProperty.company
                   : 'SeaHome Net'}
               </Descriptions.Item>
-              <Descriptions.Item label="Email">
+              <Descriptions.Item label={t('adminDashboard.email', 'Email')}>
                 {typeof selectedProperty.company === 'object' && selectedProperty.company !== null
                   ? selectedProperty.company.email
                   : 'info@seahome.com'}
@@ -1910,11 +1926,11 @@ const AdminDashboard: React.FC = () => {
             </Descriptions>
 
             {/* Dates */}
-            <Descriptions title="Timeline" bordered column={2} style={{ marginTop: 24 }}>
-              <Descriptions.Item label="Created">
+            <Descriptions title={t('adminDashboard.timeline', 'Timeline')} bordered column={2} style={{ marginTop: 24 }}>
+              <Descriptions.Item label={t('adminDashboard.created', 'Created')}>
                 {selectedProperty.createdAt}
               </Descriptions.Item>
-              <Descriptions.Item label="Last Updated">
+              <Descriptions.Item label={t('adminDashboard.lastUpdated', 'Last Updated')}>
                 {selectedProperty.updatedAt}
               </Descriptions.Item>
             </Descriptions>

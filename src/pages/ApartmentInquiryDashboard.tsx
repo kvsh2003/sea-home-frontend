@@ -33,7 +33,7 @@ import {
   Menu,
   Alert
 } from 'antd';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { 
   HomeOutlined, 
   UserOutlined, 
@@ -132,6 +132,7 @@ interface Communication {
 
 const ApartmentInquiryDashboard: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, isAuthenticated, loading: authLoading } = useAuth();
   const [propertyRequests, setPropertyRequests] = useState<PropertyRequest[]>([]);
   const [loading, setLoading] = useState(false);
@@ -139,6 +140,17 @@ const ApartmentInquiryDashboard: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [selectedRequest, setSelectedRequest] = useState<PropertyRequest | null>(null);
   const [requestDrawerVisible, setRequestDrawerVisible] = useState(false);
+  
+  // Update active tab when URL query parameter changes
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const tab = params.get('tab');
+    if (tab === 'agent-property-requests') {
+      setActiveTab('agent-property-requests');
+    } else if (tab && tab !== activeTab) {
+      setActiveTab(tab);
+    }
+  }, [location.search]);
 
   // Load data on component mount
   useEffect(() => {
@@ -303,7 +315,11 @@ const ApartmentInquiryDashboard: React.FC = () => {
   const [visitRequests, setVisitRequests] = useState<VisitRequest[]>([]);
   const [allVisitRows, setAllVisitRows] = useState<Array<any>>([]);
   const [loadingAppointments, setLoadingAppointments] = useState(false);
-  const [activeTab, setActiveTab] = useState('property-requests');
+  const [activeTab, setActiveTab] = useState(() => {
+    const params = new URLSearchParams(location.search);
+    const tab = params.get('tab');
+    return tab === 'agent-property-requests' ? 'agent-property-requests' : 'property-requests';
+  });
   const [agentSearchTerm, setAgentSearchTerm] = useState('');
   const [agentStatusFilter, setAgentStatusFilter] = useState<string>('all');
 

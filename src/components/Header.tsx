@@ -898,39 +898,39 @@ const Header: React.FC = () => {
                           user?.role === 'company' ? '/company-dashboard' : 
                           user?.role === 'furniture_vendor' ? '/furniture-vendor/dashboard' :
                           '/user-dashboard'
-                        }>{t('header.userMenu.dashboard')}</Link>
+                        }>{translate('header.userMenu.dashboard', 'Dashboard')}</Link>
                       },
                       ...(user?.role === 'admin' ? [
                         {
                           key: 'admin-users',
                           icon: <UsersRound size={16} strokeWidth={2} />,
-                          label: <Link to="/admin/users">{t('header.userMenu.userManagement') || 'User Management'}</Link>
+                          label: <Link to="/admin/users">{translate('header.userMenu.userManagement', 'User Management')}</Link>
                         },
                         {
                           key: 'admin-support',
                           icon: <HeadphonesIcon size={16} strokeWidth={2} />,
-                          label: <Link to="/admin/support-agent">{t('header.userMenu.supportAgent') || 'Support Agent'}</Link>
+                          label: <Link to="/admin/support-agent">{translate('header.userMenu.supportAgent', 'Support Agent')}</Link>
                         },
                         {
                           key: 'admin-analytics',
                           icon: <TrendingUp size={16} strokeWidth={2} />,
-                          label: <Link to="/admin/analytics-financial">{t('header.userMenu.analyticsFinancial') || 'Analytics & Financial'}</Link>
+                          label: <Link to="/admin/analytics-financial">{translate('header.userMenu.analyticsFinancial', 'Analytics & Financial')}</Link>
                         },
                         {
                           key: 'admin-inquiries',
                           icon: <ClipboardList size={16} strokeWidth={2} />,
-                          label: <Link to="/admin/apartments-inquiries">{t('header.userMenu.apartmentInquiries') || 'Apartment Inquiries'}</Link>
+                          label: <Link to="/admin/apartments-inquiries">{translate('header.userMenu.apartmentInquiries', 'Apartment Inquiries')}</Link>
                         },
                         {
                           key: 'admin-agents',
                           icon: <Users size={16} strokeWidth={2} />,
-                          label: <Link to="/admin/agent-management">{t('header.userMenu.agentManagement') || 'Agent Management'}</Link>
+                          label: <Link to="/admin/agent-management">{translate('header.userMenu.agentManagement', 'Agent Management')}</Link>
                         }
                       ] : []),
                       {
                         key: 'settings',
                         icon: <Settings size={16} strokeWidth={2} />,
-                        label: <Link to="/settings">{t('header.userMenu.settings')}</Link>
+                        label: <Link to="/settings">{translate('header.userMenu.settings', 'Settings')}</Link>
                       },
                       {
                         key: 'share',
@@ -944,7 +944,7 @@ const Header: React.FC = () => {
                       {
                         key: 'logout',
                         icon: <LogOut size={16} strokeWidth={2} />,
-                        label: t('header.userMenu.logout'),
+                        label: translate('header.userMenu.logout', 'Logout'),
                         onClick: handleLogout
                       }
                     ]
@@ -1093,7 +1093,7 @@ const Header: React.FC = () => {
                 transition: 'all 0.3s ease',
                 padding: 0
               }}
-              aria-label={t('header.userMenu.settings') || 'Settings'}
+              aria-label={translate('header.userMenu.settings', 'Settings')}
             />
           )}
           
@@ -1248,10 +1248,10 @@ const Header: React.FC = () => {
                 marginBottom: '8px' 
               }}>
                 <Settings size={18} strokeWidth={2.5} style={{ marginRight: '8px', color: '#dc2626' }} />
-                <span style={{ fontWeight: 500, color: '#1890ff' }}>{t('header.userMenu.adminPanel') || 'Admin Panel'}</span>
+                <span style={{ fontWeight: 500, color: '#1890ff' }}>{translate('header.userMenu.adminPanel', 'Admin Panel')}</span>
               </div>
               <div style={{ fontSize: '12px', color: '#666' }}>
-                {t('header.userMenu.adminPanelDesc') || 'Manage your platform'}
+                {translate('header.userMenu.adminPanelDesc', 'Manage your platform')}
               </div>
             </div>
             <Button 
@@ -1260,7 +1260,7 @@ const Header: React.FC = () => {
               style={{ width: '100%', marginBottom: '8px' }} 
               onClick={() => { closeMobileMenu(); window.location.href = '/admin/users'; }}
             >
-              {t('header.userMenu.userManagement') || 'User Management'}
+              {translate('header.userMenu.userManagement', 'User Management')}
             </Button>
             <Button 
               type="default" 
@@ -1268,7 +1268,7 @@ const Header: React.FC = () => {
               style={{ width: '100%', marginBottom: '8px' }} 
               onClick={() => { closeMobileMenu(); window.location.href = '/admin/support-agent'; }}
             >
-              {t('header.userMenu.supportAgent') || 'Support Agent'}
+              {translate('header.userMenu.supportAgent', 'Support Agent')}
             </Button>
             <Button 
               type="default" 
@@ -1276,7 +1276,7 @@ const Header: React.FC = () => {
               style={{ width: '100%', marginBottom: '8px' }} 
               onClick={() => { closeMobileMenu(); window.location.href = '/admin/analytics-financial'; }}
             >
-              {t('header.userMenu.analyticsFinancial') || 'Analytics & Financial'}
+              {translate('header.userMenu.analyticsFinancial', 'Analytics & Financial')}
             </Button>
             <Button 
               type="default" 
@@ -1284,7 +1284,7 @@ const Header: React.FC = () => {
               style={{ width: '100%', marginBottom: '8px' }} 
               onClick={() => { closeMobileMenu(); window.location.href = '/admin/apartments-inquiries'; }}
             >
-              {t('header.userMenu.apartmentInquiries') || 'Apartment Inquiries'}
+              {translate('header.userMenu.apartmentInquiries', 'Apartment Inquiries')}
             </Button>
             <Button 
               type="default" 
@@ -1292,7 +1292,7 @@ const Header: React.FC = () => {
               style={{ width: '100%', marginBottom: '8px' }} 
               onClick={() => { closeMobileMenu(); window.location.href = '/admin/news-blog'; }}
             >
-              {t('header.userMenu.newsBlog') || 'News & Blog'}
+              {translate('header.userMenu.newsBlog', 'News & Blog')}
             </Button>
             <Button 
               type="default" 
@@ -1300,7 +1300,7 @@ const Header: React.FC = () => {
               style={{ width: '100%', marginBottom: '12px' }} 
               onClick={() => { closeMobileMenu(); window.location.href = '/marketing'; }}
             >
-              {t('header.userMenu.marketing') || 'Marketing'}
+              {translate('header.userMenu.marketing', 'Marketing')}
             </Button>
           </div>
         )}

@@ -123,23 +123,56 @@ class UserService {
     try {
       const token = getAuthToken();
       if (!token) {
+        console.error('❌ No authentication token found');
         throw new Error('Authentication token not found');
       }
 
-      const response = await fetch(`${API_BASE_URL}/users`, {
-        headers: {
-          ...this.getAuthHeaders(),
-          'Content-Type': 'application/json',
-        },
+      console.log('🔑 Token exists, making request to:', `${API_BASE_URL}/users`);
+      const headers: Record<string, string> = {
+        ...this.getAuthHeaders(),
+        'Content-Type': 'application/json',
+      };
+      console.log('📤 Request headers:', { 
+        hasAuth: !!headers['Authorization'],
+        authPreview: headers['Authorization'] ? `${headers['Authorization'].substring(0, 20)}...` : 'none'
       });
 
+      const response = await fetch(`${API_BASE_URL}/users`, {
+        headers,
+      });
+
+      console.log('📥 Response status:', response.status, response.statusText);
+
       if (!response.ok) {
-        throw new Error('Failed to fetch users');
+        // Handle 401 Unauthorized specifically
+        if (response.status === 401) {
+          const errorData = await response.json().catch(() => ({}));
+          const errorMessage = errorData.message || 'Authentication failed. Please log in again.';
+          console.error('401 Unauthorized - Token may be expired or invalid');
+          throw new Error(errorMessage);
+        }
+        
+        // Handle 403 Forbidden (not admin)
+        if (response.status === 403) {
+          const errorData = await response.json().catch(() => ({}));
+          const errorMessage = errorData.message || 'You do not have permission to access this resource. Admin access required.';
+          console.error('403 Forbidden - Admin access required');
+          throw new Error(errorMessage);
+        }
+        
+        // Handle other errors
+        const errorData = await response.json().catch(() => ({}));
+        const errorMessage = errorData.message || `Failed to fetch users (Status: ${response.status})`;
+        throw new Error(errorMessage);
       }
 
       return await response.json();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error fetching users:', error);
+      // Re-throw with a more user-friendly message if it's not already set
+      if (error.message && !error.message.includes('Authentication') && !error.message.includes('permission')) {
+        throw new Error(`Failed to load users: ${error.message}`);
+      }
       throw error;
     }
   }
