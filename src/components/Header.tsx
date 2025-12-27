@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Layout, Menu, Button, Drawer, Input, Select, Space, Modal, Tabs, Form, message, Divider, Dropdown, Avatar, Badge, Popover, List, Typography, Tag, AutoComplete, Checkbox, Alert } from 'antd';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useGoogleLogin } from '@react-oauth/google';
+import { API_BASE_URL } from '../config/api';
 import { 
   Menu as MenuIcon, 
   Home, 
@@ -468,9 +470,64 @@ const Header: React.FC = () => {
     message.success(t('header.messages.logoutSuccess') || 'Logged out successfully');
   };
 
+  const googleLogin = useGoogleLogin({
+    onSuccess: async (tokenResponse) => {
+      try {
+        // Send the Google token to backend for authentication
+        const response = await fetch(`${API_BASE_URL}/auth/google`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            accessToken: tokenResponse.access_token,
+          }),
+        });
+
+        const data = await response.json();
+
+        if (response.ok && data.success) {
+          // Store token and user data
+          if (data.token) {
+            localStorage.setItem('seahome_token', data.token);
+          }
+          if (data.user) {
+            localStorage.setItem('seahome_user', JSON.stringify(data.user));
+          }
+
+          message.success(t('header.messages.loginSuccess') || 'Login successful');
+          closeAuthModal();
+
+          // Redirect based on user role
+          setTimeout(() => {
+            const userRole = data.user?.role;
+            if (userRole === 'admin') {
+              window.location.href = '/admin';
+            } else if (userRole === 'company') {
+              window.location.href = '/company-dashboard';
+            } else if (userRole === 'agent') {
+              window.location.href = '/agent-dashboard';
+            } else if (userRole === 'furniture_vendor') {
+              window.location.href = '/furniture-vendor/dashboard';
+            } else {
+              window.location.href = '/user-dashboard';
+            }
+          }, 500);
+        } else {
+          message.error(data.message || t('header.messages.loginError') || 'Google sign-in failed');
+        }
+      } catch (error) {
+        console.error('Google sign-in error:', error);
+        message.error(t('header.messages.loginError') || 'Failed to sign in with Google');
+      }
+    },
+    onError: () => {
+      message.error(t('header.messages.googleSignupError') || 'Google sign-in was cancelled or failed');
+    },
+  });
+
   const handleGoogleSignup = () => {
-    message.info(t('header.messages.googleSignup') || 'Google signup coming soon');
-    // Add Google OAuth integration here
+    googleLogin();
   };
 
   const handleLinkedInSignup = () => {

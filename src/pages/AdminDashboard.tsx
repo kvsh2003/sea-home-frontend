@@ -811,10 +811,10 @@ const AdminDashboard: React.FC = () => {
       action: () => navigate('/admin/homepage-property-requests')
     },
     {
-      title: translate('adminDashboard.quickActions.agentPropertyRequests', 'Agent Property Requests'),
+      title: t('adminDashboard.quickActions.agentPropertyRequests', 'Agent Property Requests'),
       icon: <TeamOutlined />,
       color: '#13c2c2',
-      description: translate('adminDashboard.quickActions.agentPropertyRequestsDesc', 'View all property requests created by agents from their dashboards'),
+      description: t('adminDashboard.quickActions.agentPropertyRequestsDesc', 'View all property requests created by agents from their dashboards'),
       action: () => navigate('/admin/apartments-inquiries?tab=agent-property-requests')
     }
   ];

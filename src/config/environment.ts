@@ -89,6 +89,11 @@ export const ENV_CONFIG = {
     ENABLE_CHAT: process.env.REACT_APP_ENABLE_CHAT !== 'false',
     ENABLE_NOTIFICATIONS: process.env.REACT_APP_ENABLE_NOTIFICATIONS !== 'false',
     ENABLE_ANALYTICS: process.env.REACT_APP_ENABLE_ANALYTICS !== 'false',
+  },
+
+  // Google OAuth Configuration
+  GOOGLE: {
+    CLIENT_ID: process.env.REACT_APP_GOOGLE_CLIENT_ID || '837807626868-d67sbml7vil6nmo0n5k4tv7v1qeb7crj.apps.googleusercontent.com',
   }
 };
 

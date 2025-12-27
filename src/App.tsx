@@ -1,11 +1,13 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import { ConfigProvider } from 'antd';
+import { GoogleOAuthProvider } from '@react-oauth/google';
 import { AuthProvider } from './contexts/AuthContext';
 import { AgentAuthProvider } from './contexts/AgentAuthContext';
 import { FurnitureVendorAuthProvider } from './contexts/FurnitureVendorAuthContext';
 import { CartProvider } from './contexts/CartContext';
 import { CurrencyProvider } from './contexts/CurrencyContext';
+import { ENV_CONFIG } from './config/environment';
 import './i18n/config';
 import Header from './components/Header';
 import GoToTop from './components/GoToTop';
@@ -93,20 +95,21 @@ const ConditionalHeader: React.FC = () => {
 
 const App: React.FC = () => {
   return (
-    <ConfigProvider
-      theme={{
-        token: {
-          colorPrimary: '#dc2626',
-          borderRadius: 6,
-        },
-      }}
-    >
-      <AuthProvider>
-        <AgentAuthProvider>
-          <FurnitureVendorAuthProvider>
-            <CartProvider>
-              <CurrencyProvider>
-                <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <GoogleOAuthProvider clientId={ENV_CONFIG.GOOGLE.CLIENT_ID}>
+      <ConfigProvider
+        theme={{
+          token: {
+            colorPrimary: '#dc2626',
+            borderRadius: 6,
+          },
+        }}
+      >
+        <AuthProvider>
+          <AgentAuthProvider>
+            <FurnitureVendorAuthProvider>
+              <CartProvider>
+                <CurrencyProvider>
+                  <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
               <ScrollToTop />
               <RoleBasedRedirect>
                 <div className="App">
@@ -285,6 +288,7 @@ const App: React.FC = () => {
         </AgentAuthProvider>
       </AuthProvider>
     </ConfigProvider>
+    </GoogleOAuthProvider>
   );
 };
 
