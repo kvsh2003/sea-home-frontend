@@ -117,6 +117,13 @@ export const apartmentApplicationService = {
     const api = createAxiosInstance();
     const response = await api.post('/apartment-applications', data);
     return response.data;
+  },
+
+  // Get my applications (user)
+  getMyApplications: async () => {
+    const api = createAxiosInstance();
+    const response = await api.get('/apartment-applications/me');
+    return response.data;
   }
 };
 

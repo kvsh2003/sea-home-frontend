@@ -399,6 +399,30 @@ class ApartmentService {
     }
   }
 
+  // Get user's lent apartments (apartments owned by user)
+  async getMyLentApartments() {
+    try {
+      console.log('🏠 Fetching user lent apartments');
+      
+      const token = localStorage.getItem('seahome_token');
+      if (!token) {
+        throw new Error('Authentication token not found. Please log in.');
+      }
+      
+      const response = await axios.get(`${API_BASE_URL}/apartments/my-lent`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      
+      console.log('✅ User lent apartments fetched successfully:', response.data);
+      return response.data;
+    } catch (error) {
+      console.error('❌ Error fetching user lent apartments:', error);
+      throw error;
+    }
+  }
+
   // Get all property requests (admin only)
   async getAllPropertyRequests() {
     try {

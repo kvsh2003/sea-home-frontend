@@ -102,6 +102,16 @@ const CommunicationDashboard: React.FC = () => {
     searchText: ''
   });
   const [composeForm] = Form.useForm();
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
 
   useEffect(() => {
     loadCommunications();
@@ -222,17 +232,20 @@ const CommunicationDashboard: React.FC = () => {
   };
 
   const columns = [
-              {
-            title: t('userDashboard.communications.fromTo'),
-            key: 'participants',
-            render: (_: any, record: Communication) => (
+    {
+      title: t('userDashboard.communications.fromTo'),
+      key: 'participants',
+      width: isMobile ? 150 : 200,
+      render: (_: any, record: Communication) => (
         <div>
-          <div style={{ fontWeight: 'bold' }}>
-            {record.senderName} → {record.recipientName}
+          <div style={{ fontWeight: 'bold', fontSize: isMobile ? '12px' : '14px' }}>
+            {isMobile ? `${record.senderName.split(' ')[0]} → ${record.recipientName.split(' ')[0]}` : `${record.senderName} → ${record.recipientName}`}
           </div>
-          <div style={{ fontSize: '12px', color: '#666' }}>
-            {record.senderEmail} → {record.recipientEmail}
-          </div>
+          {!isMobile && (
+            <div style={{ fontSize: '12px', color: '#666' }}>
+              {record.senderEmail} → {record.recipientEmail}
+            </div>
+          )}
         </div>
       )
     },
@@ -240,15 +253,18 @@ const CommunicationDashboard: React.FC = () => {
       title: t('userDashboard.communications.subject'),
       dataIndex: 'subject',
       key: 'subject',
+      width: isMobile ? 150 : 250,
       render: (subject: string, record: Communication) => (
         <div>
-          <div style={{ fontWeight: 'bold' }}>{subject}</div>
-          <div style={{ fontSize: '12px', color: '#666' }}>
-            {record.message.length > 100 
-              ? `${record.message.substring(0, 100)}...` 
-              : record.message
-            }
-          </div>
+          <div style={{ fontWeight: 'bold', fontSize: isMobile ? '12px' : '14px' }}>{subject}</div>
+          {!isMobile && (
+            <div style={{ fontSize: '12px', color: '#666' }}>
+              {record.message.length > 100 
+                ? `${record.message.substring(0, 100)}...` 
+                : record.message
+              }
+            </div>
+          )}
         </div>
       )
     },
@@ -256,9 +272,10 @@ const CommunicationDashboard: React.FC = () => {
       title: t('userDashboard.communications.category'),
       dataIndex: 'category',
       key: 'category',
+      width: isMobile ? 100 : 120,
       render: (category: string) => (
-        <Tag color={getCategoryColor(category)}>
-                          {category?.replace('_', ' ').toUpperCase() || 'GENERAL'}
+        <Tag color={getCategoryColor(category)} style={{ fontSize: isMobile ? '10px' : '12px' }}>
+          {category?.replace('_', ' ').toUpperCase() || 'GENERAL'}
         </Tag>
       )
     },
@@ -266,9 +283,10 @@ const CommunicationDashboard: React.FC = () => {
       title: t('userDashboard.communications.priority'),
       dataIndex: 'priority',
       key: 'priority',
+      width: isMobile ? 80 : 100,
       render: (priority: string) => (
-        <Tag color={getPriorityColor(priority)}>
-                          {priority?.toUpperCase() || 'MEDIUM'}
+        <Tag color={getPriorityColor(priority)} style={{ fontSize: isMobile ? '10px' : '12px' }}>
+          {priority?.toUpperCase() || 'MEDIUM'}
         </Tag>
       )
     },
@@ -276,9 +294,10 @@ const CommunicationDashboard: React.FC = () => {
       title: t('userDashboard.communications.status'),
       dataIndex: 'status',
       key: 'status',
+      width: isMobile ? 80 : 100,
       render: (status: string) => (
-        <Tag color={getStatusColor(status)}>
-                          {status?.toUpperCase() || 'PENDING'}
+        <Tag color={getStatusColor(status)} style={{ fontSize: isMobile ? '10px' : '12px' }}>
+          {status?.toUpperCase() || 'PENDING'}
         </Tag>
       )
     },
@@ -286,27 +305,38 @@ const CommunicationDashboard: React.FC = () => {
       title: t('userDashboard.communications.date'),
       dataIndex: 'createdAt',
       key: 'createdAt',
-      render: (date: string) => new Date(date).toLocaleDateString()
+      width: isMobile ? 90 : 120,
+      render: (date: string) => (
+        <span style={{ fontSize: isMobile ? '11px' : '13px' }}>
+          {isMobile ? new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : new Date(date).toLocaleDateString()}
+        </span>
+      )
     },
-              {
-            title: t('userDashboard.communications.actions'),
-            key: 'actions',
-            render: (_: any, record: Communication) => (
-        <Space>
+    {
+      title: t('userDashboard.communications.actions'),
+      key: 'actions',
+      width: isMobile ? 100 : 150,
+      fixed: (isMobile ? 'right' : undefined) as 'right' | undefined,
+      render: (_: any, record: Communication) => (
+        <Space size={isMobile ? 'small' : 'middle'} direction={isMobile ? 'vertical' : 'horizontal'}>
           <Button 
             type="link" 
             icon={<EyeOutlined />}
             onClick={() => handleViewCommunication(record)}
+            size={isMobile ? 'small' : 'middle'}
+            style={{ padding: isMobile ? '0 4px' : undefined }}
           >
-            {t('userDashboard.communications.view')}
+            {isMobile ? '' : t('userDashboard.communications.view')}
           </Button>
           {record.status !== 'read' && (
             <Button 
               type="link" 
               icon={<CheckOutlined />}
               onClick={() => handleMarkAsRead(record._id)}
+              size={isMobile ? 'small' : 'middle'}
+              style={{ padding: isMobile ? '0 4px' : undefined }}
             >
-              {t('userDashboard.communications.markRead')}
+              {isMobile ? '' : t('userDashboard.communications.markRead')}
             </Button>
           )}
         </Space>
@@ -330,37 +360,46 @@ const CommunicationDashboard: React.FC = () => {
     <Layout style={{ minHeight: '100vh', background: '#f0f2f5' }}>
       <Header style={{ 
         background: '#fff', 
-        padding: '0 24px', 
+        padding: isMobile ? '0 12px' : '0 24px', 
         boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
         display: 'flex',
         alignItems: 'center',
-        justifyContent: 'space-between'
+        justifyContent: 'space-between',
+        flexWrap: isMobile ? 'wrap' : 'nowrap',
+        minHeight: isMobile ? 'auto' : '64px',
+        height: 'auto',
+        paddingTop: isMobile ? '12px' : '0',
+        paddingBottom: isMobile ? '12px' : '0'
       }}>
-        <Title level={3} style={{ margin: 0, color: '#1890ff' }}>
+        <Title level={3} style={{ margin: 0, color: '#1890ff', fontSize: isMobile ? '18px' : '24px' }}>
           {t('userDashboard.communications.internalSystem')}
         </Title>
-        <Space>
+        <Space size={isMobile ? 'small' : 'middle'} style={{ marginTop: isMobile ? '8px' : '0', width: isMobile ? '100%' : 'auto' }}>
           <Button 
             type="primary" 
             icon={<PlusOutlined />}
             onClick={handleCompose}
+            size={isMobile ? 'small' : 'middle'}
+            block={isMobile}
           >
             {t('userDashboard.communications.compose')}
           </Button>
           <Button 
             icon={<ReloadOutlined />}
             onClick={loadCommunications}
+            size={isMobile ? 'small' : 'middle'}
+            block={isMobile}
           >
             {t('userDashboard.communications.refresh')}
           </Button>
         </Space>
       </Header>
 
-      <Content style={{ margin: '24px', padding: 0 }}>
+      <Content style={{ margin: isMobile ? '12px' : '24px', padding: 0 }}>
         {/* Statistics */}
         {stats && (
-          <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
-            <Col span={6}>
+          <Row gutter={[16, 16]} style={{ marginBottom: isMobile ? 16 : 24 }}>
+            <Col xs={24} sm={12} md={6}>
               <Card>
                 <Statistic 
                   title={t('userDashboard.communications.totalCommunications')} 
@@ -369,7 +408,7 @@ const CommunicationDashboard: React.FC = () => {
                 />
               </Card>
             </Col>
-            <Col span={6}>
+            <Col xs={24} sm={12} md={6}>
               <Card>
                 <Statistic 
                   title={t('userDashboard.communications.unread')} 
@@ -379,7 +418,7 @@ const CommunicationDashboard: React.FC = () => {
                 />
               </Card>
             </Col>
-            <Col span={6}>
+            <Col xs={24} sm={12} md={6}>
               <Card>
                 <Statistic 
                   title={t('userDashboard.communications.sentToday')} 
@@ -389,7 +428,7 @@ const CommunicationDashboard: React.FC = () => {
                 />
               </Card>
             </Col>
-            <Col span={6}>
+            <Col xs={24} sm={12} md={6}>
               <Card>
                 <Statistic 
                   title={t('userDashboard.communications.failedCount')} 
@@ -403,23 +442,26 @@ const CommunicationDashboard: React.FC = () => {
         )}
 
         {/* Filters */}
-        <Card style={{ marginBottom: 16 }}>
+        <Card style={{ marginBottom: isMobile ? 12 : 16 }}>
           <Row gutter={[16, 16]} align="middle">
-            <Col span={8}>
+            <Col xs={24} sm={24} md={8} lg={8}>
               <Input
                 placeholder={t('userDashboard.communications.searchCommunications')}
                 prefix={<SearchOutlined />}
                 value={filters.searchText}
                 onChange={(e) => setFilters({ ...filters, searchText: e.target.value })}
+                size={isMobile ? 'small' : 'middle'}
               />
             </Col>
-            <Col span={6}>
+            <Col xs={24} sm={12} md={6} lg={6}>
               <Select
                 placeholder={t('userDashboard.communications.filterByCategory')}
-                value={filters.category}
-                onChange={(value) => setFilters({ ...filters, category: value })}
+                value={filters.category || undefined}
+                onChange={(value) => setFilters({ ...filters, category: value || '' })}
                 style={{ width: '100%' }}
                 allowClear
+                size={isMobile ? 'small' : 'middle'}
+                showSearch={false}
               >
                 <Option value="property_request">{t('userDashboard.communications.propertyRequest')}</Option>
                 <Option value="team_coordination">{t('userDashboard.communications.teamCoordination')}</Option>
@@ -428,13 +470,15 @@ const CommunicationDashboard: React.FC = () => {
                 <Option value="system_update">{t('userDashboard.communications.systemUpdate')}</Option>
               </Select>
             </Col>
-            <Col span={6}>
+            <Col xs={24} sm={12} md={6} lg={6}>
               <Select
                 placeholder={t('userDashboard.communications.filterByStatus')}
-                value={filters.status}
-                onChange={(value) => setFilters({ ...filters, status: value })}
+                value={filters.status || undefined}
+                onChange={(value) => setFilters({ ...filters, status: value || '' })}
                 style={{ width: '100%' }}
                 allowClear
+                size={isMobile ? 'small' : 'middle'}
+                showSearch={false}
               >
                 <Option value="pending">{t('userDashboard.communications.pending')}</Option>
                 <Option value="sent">{t('userDashboard.communications.sent')}</Option>
@@ -443,10 +487,13 @@ const CommunicationDashboard: React.FC = () => {
                 <Option value="failed">{t('userDashboard.communications.failed')}</Option>
               </Select>
             </Col>
-            <Col span={4}>
+            <Col xs={24} sm={24} md={4} lg={4}>
               <Button 
                 icon={<FilterOutlined />}
                 onClick={() => setFilters({ category: '', status: '', searchText: '' })}
+                block={isMobile}
+                size={isMobile ? 'small' : 'middle'}
+                style={{ width: isMobile ? '100%' : 'auto' }}
               >
                 {t('userDashboard.communications.clear')}
               </Button>
@@ -461,12 +508,15 @@ const CommunicationDashboard: React.FC = () => {
             columns={columns}
             rowKey="_id"
             loading={loading}
+            scroll={isMobile ? { x: 'max-content' } : undefined}
             pagination={{
               pageSize: 10,
-              showSizeChanger: true,
-              showQuickJumper: true,
-              showTotal: (total, range) => t('userDashboard.communications.showingCommunications', { range0: range[0], range1: range[1], total })
+              showSizeChanger: !isMobile,
+              showQuickJumper: !isMobile,
+              showTotal: (total, range) => isMobile ? `${range[0]}-${range[1]} of ${total}` : t('userDashboard.communications.showingCommunications', { range0: range[0], range1: range[1], total }),
+              size: isMobile ? 'small' : 'default'
             }}
+            size={isMobile ? 'small' : 'middle'}
           />
         </Card>
       </Content>
@@ -477,7 +527,8 @@ const CommunicationDashboard: React.FC = () => {
         open={composeModalVisible}
         onCancel={() => setComposeModalVisible(false)}
         footer={null}
-        width={800}
+        width={isMobile ? '95%' : 800}
+        style={{ top: isMobile ? 10 : 50 }}
       >
         <Form
           form={composeForm}
@@ -583,11 +634,12 @@ const CommunicationDashboard: React.FC = () => {
         open={viewModalVisible}
         onCancel={() => setViewModalVisible(false)}
         footer={[
-          <Button key="close" onClick={() => setViewModalVisible(false)}>
+          <Button key="close" onClick={() => setViewModalVisible(false)} size={isMobile ? 'small' : 'middle'}>
             {t('userDashboard.communications.close')}
           </Button>
         ]}
-        width={800}
+        width={isMobile ? '95%' : 800}
+        style={{ top: isMobile ? 10 : 50 }}
       >
         {selectedCommunication && (
           <div>

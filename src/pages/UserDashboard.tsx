@@ -368,6 +368,7 @@ import {
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import apartmentService from '../services/apartmentService';
+import { apartmentApplicationService } from '../services/apartmentApplicationService';
 
 import { API_BASE_URL } from '../config/api';
 
@@ -576,6 +577,12 @@ const UserDashboard: React.FC = () => {
   const [workWithUsModalVisible, setWorkWithUsModalVisible] = useState(false);
   const [workWithUsForm] = Form.useForm();
   const [propertyRequests, setPropertyRequests] = useState<PropertyRequest[]>([]);
+  
+  // Lent apartments and applications state
+  const [lentApartments, setLentApartments] = useState<any[]>([]);
+  const [myApplications, setMyApplications] = useState<any[]>([]);
+  const [loadingLentApartments, setLoadingLentApartments] = useState(false);
+  const [loadingApplications, setLoadingApplications] = useState(false);
   
   // Profile image upload states
   const [profileImageModalVisible, setProfileImageModalVisible] = useState(false);
@@ -1320,6 +1327,48 @@ const UserDashboard: React.FC = () => {
     loadMyVisitRequests();
   }, []);
 
+  // Load lent apartments
+  useEffect(() => {
+    const loadLentApartments = async () => {
+      try {
+        setLoadingLentApartments(true);
+        const response = await apartmentService.getMyLentApartments();
+        if (response.success && response.data) {
+          setLentApartments(response.data);
+        } else {
+          setLentApartments([]);
+        }
+      } catch (error) {
+        console.error('Error loading lent apartments:', error);
+        setLentApartments([]);
+      } finally {
+        setLoadingLentApartments(false);
+      }
+    };
+    loadLentApartments();
+  }, []);
+
+  // Load my applications
+  useEffect(() => {
+    const loadMyApplications = async () => {
+      try {
+        setLoadingApplications(true);
+        const response = await apartmentApplicationService.getMyApplications();
+        if (response.success && response.data) {
+          setMyApplications(response.data);
+        } else {
+          setMyApplications([]);
+        }
+      } catch (error) {
+        console.error('Error loading applications:', error);
+        setMyApplications([]);
+      } finally {
+        setLoadingApplications(false);
+      }
+    };
+    loadMyApplications();
+  }, []);
+
   // Debug SeaHome email persistence on mount
   useEffect(() => {
     console.log('🔍 UserDashboard - User data on mount:', user);
@@ -2052,353 +2101,929 @@ const UserDashboard: React.FC = () => {
           background: '#f5f5f5', 
           minHeight: isMobile ? 'calc(100vh - 80px)' : 'calc(100vh - 88px)' 
         }}>
-          {/* User ID Display */}
-          <Card 
-            style={{ 
-              marginBottom: '16px',
-              background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-              border: 'none',
-              borderRadius: '12px',
-              boxShadow: '0 4px 12px rgba(102, 126, 234, 0.15)'
-            }}
-            styles={{ body: { padding: '16px 20px' } }}
-          >
-            <Row align="middle" justify="space-between">
-              <Col>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <div style={{
-                    width: '40px',
-                    height: '40px',
-                    borderRadius: '50%',
-                    background: 'rgba(255, 255, 255, 0.2)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '18px'
-                  }}>
-                    <IdcardOutlined style={{ color: 'white' }} />
-                  </div>
-                  <div>
-                    <Text style={{ 
-                      color: 'white', 
-                      fontSize: '14px', 
-                      fontWeight: '500',
-                      display: 'block',
-                      marginBottom: '4px'
-                    }}                    >
-                      {t('userDashboard.yourUserId')}
-                    </Text>
-                    <Text style={{ 
-                      color: 'white', 
-                      fontSize: '16px', 
-                      fontWeight: 'bold',
-                      fontFamily: 'monospace',
-                      letterSpacing: '0.5px'
-                    }}>
-                      {getUserId(user) || t('userDashboard.notAvailable')}
-                    </Text>
-                  </div>
-                </div>
-              </Col>
-              <Col>
-                <Tag 
-                  color="rgba(255, 255, 255, 0.2)" 
-                  style={{ 
-                    color: 'white', 
-                    border: '1px solid rgba(255, 255, 255, 0.3)',
-                    borderRadius: '20px',
-                    padding: '4px 12px',
-                    fontSize: '12px',
-                    fontWeight: '500'
-                  }}
-                >
-                  <KeyOutlined style={{ marginRight: '4px' }} />
-                  {t('userDashboard.uniqueIdentifier')}
-                </Tag>
-              </Col>
-            </Row>
-          </Card>
           {selectedMenu === 'overview' && (
             <div>
-              {/* Welcome Section */}
+              {/* Enhanced Welcome Section with Glassmorphism */}
               <div style={{ 
-                marginBottom: isMobile ? 16 : 24,
-                padding: isMobile ? '16px' : '24px',
-                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                borderRadius: 12,
+                marginBottom: isMobile ? 16 : 32,
+                padding: isMobile ? '20px' : '40px',
+                background: 'linear-gradient(135deg, rgba(102, 126, 234, 0.95) 0%, rgba(118, 75, 162, 0.95) 50%, rgba(114, 46, 209, 0.95) 100%)',
+                borderRadius: isMobile ? 16 : 20,
                 color: 'white',
-                boxShadow: '0 4px 12px rgba(102, 126, 234, 0.3)'
+                boxShadow: '0 8px 32px rgba(102, 126, 234, 0.4)',
+                position: 'relative',
+                overflow: 'hidden'
               }}>
-                <Title level={3} style={{ color: 'white', margin: '0 0 8px 0' }}>
-                  {t('userDashboard.welcome', { name: user?.name || 'User' })}
-                </Title>
-                <Paragraph style={{ color: 'rgba(255,255,255,0.9)', margin: 0, fontSize: '16px' }}>
-                  {t('userDashboard.welcomeMessage')}
-                </Paragraph>
+                <div style={{
+                  position: 'absolute',
+                  top: isMobile ? -30 : -50,
+                  right: isMobile ? -30 : -50,
+                  width: isMobile ? 120 : 200,
+                  height: isMobile ? 120 : 200,
+                  background: 'rgba(255, 255, 255, 0.1)',
+                  borderRadius: '50%',
+                  filter: 'blur(40px)'
+                }} />
+                <div style={{
+                  position: 'absolute',
+                  bottom: isMobile ? -20 : -30,
+                  left: isMobile ? -20 : -30,
+                  width: isMobile ? 100 : 150,
+                  height: isMobile ? 100 : 150,
+                  background: 'rgba(255, 255, 255, 0.1)',
+                  borderRadius: '50%',
+                  filter: 'blur(30px)'
+                }} />
+                <div style={{ position: 'relative', zIndex: 1 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? 10 : 12, marginBottom: isMobile ? 10 : 12 }}>
+                    <div style={{
+                      width: isMobile ? 48 : 56,
+                      height: isMobile ? 48 : 56,
+                      borderRadius: '50%',
+                      background: 'rgba(255, 255, 255, 0.2)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backdropFilter: 'blur(10px)',
+                      border: '2px solid rgba(255, 255, 255, 0.3)',
+                      flexShrink: 0
+                    }}>
+                      <UserOutlined style={{ fontSize: isMobile ? 24 : 28, color: 'white' }} />
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <Title level={2} style={{ 
+                        color: 'white', 
+                        margin: 0, 
+                        fontSize: isMobile ? '20px' : '32px', 
+                        fontWeight: 700,
+                        lineHeight: 1.2,
+                        wordBreak: 'break-word'
+                      }}>
+                        {t('userDashboard.welcome', { name: user?.name || 'User' })}
+                      </Title>
+                      <Text style={{ 
+                        color: 'rgba(255,255,255,0.9)', 
+                        fontSize: isMobile ? '13px' : '16px', 
+                        display: 'block', 
+                        marginTop: isMobile ? 2 : 4 
+                      }}>
+                        {dayjs().format('dddd, MMMM DD, YYYY')}
+                      </Text>
+                    </div>
+                  </div>
+                  <Paragraph style={{ 
+                    color: 'rgba(255,255,255,0.95)', 
+                    margin: 0, 
+                    fontSize: isMobile ? '14px' : '18px', 
+                    lineHeight: 1.6 
+                  }}>
+                    {t('userDashboard.welcomeMessage')}
+                  </Paragraph>
+                </div>
               </div>
 
-              {/* Overview Statistics */}
-              <Row gutter={isMobile ? [12, 12] : [16, 16]} style={{ marginBottom: isMobile ? 16 : 24 }}>
-                <Col xs={24} sm={12} md={6}>
+              {/* Advanced Statistics Cards with Hover Effects */}
+              <Row 
+                gutter={isMobile ? [4, 4] : [20, 20]} 
+                style={{ 
+                  marginBottom: isMobile ? 16 : 32,
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: isMobile ? 'stretch' : 'flex-start'
+                }}
+              >
+                <Col xs={6} sm={12} lg={6} style={{ marginBottom: isMobile ? 12 : 0 }}>
                   <Card 
+                    hoverable={!isMobile}
                     style={{ 
-                      borderRadius: 12, 
-                      boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                      borderRadius: isMobile ? 12 : 16, 
+                      boxShadow: '0 4px 20px rgba(102, 126, 234, 0.15)',
                       border: 'none',
                       background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                      color: 'white'
+                      color: 'white',
+                      transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                      cursor: isMobile ? 'default' : 'pointer',
+                      overflow: 'hidden',
+                      position: 'relative',
+                      height: isMobile ? '100%' : 'auto',
+                      minHeight: isMobile ? '90px' : 'auto',
+                      display: 'flex',
+                      flexDirection: 'column'
+                    }}
+                    bodyStyle={{ padding: isMobile ? '8px' : '16px', position: 'relative', zIndex: 1, flex: 1, display: 'flex', flexDirection: 'column' }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.transform = 'translateY(-4px)';
+                      e.currentTarget.style.boxShadow = '0 8px 30px rgba(102, 126, 234, 0.3)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.transform = 'translateY(0)';
+                      e.currentTarget.style.boxShadow = '0 4px 20px rgba(102, 126, 234, 0.15)';
                     }}
                   >
+                    <div style={{
+                      position: 'absolute',
+                      top: -15,
+                      right: -15,
+                      width: 70,
+                      height: 70,
+                      background: 'rgba(255, 255, 255, 0.1)',
+                      borderRadius: '50%',
+                      filter: 'blur(20px)'
+                    }} />
                     <Statistic
-                      title={<span style={{ color: 'white', fontSize: '14px' }}>{t('userDashboard.overview.myProperties')}</span>}
+                      title={<span style={{ color: 'rgba(255,255,255,0.9)', fontSize: isMobile ? '8px' : '11px', fontWeight: 500, letterSpacing: '0.5px' }}>{t('userDashboard.overview.myProperties')}</span>}
                       value={properties.length}
-                      valueStyle={{ color: 'white', fontSize: '28px' }}
-                      prefix={<HomeOutlined style={{ color: 'white' }} />}
+                      valueStyle={{ color: 'white', fontSize: isMobile ? '16px' : '28px', fontWeight: 700, marginTop: isMobile ? 2 : 4 }}
+                      prefix={<HomeOutlined style={{ color: 'rgba(255,255,255,0.9)', fontSize: isMobile ? 12 : 20, marginRight: isMobile ? 2 : 6 }} />}
                     />
+                    <div style={{ marginTop: isMobile ? 4 : 10, display: 'flex', alignItems: 'center', gap: isMobile ? 2 : 6 }}>
+                      <RiseOutlined style={{ color: 'rgba(255,255,255,0.8)', fontSize: isMobile ? 8 : 12 }} />
+                      <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: isMobile ? '8px' : '11px' }}>Active</Text>
+                    </div>
                   </Card>
                 </Col>
-                <Col xs={24} sm={12} md={6}>
+                <Col xs={6} sm={12} lg={6} style={{ marginBottom: isMobile ? 12 : 0 }}>
                   <Card 
+                    hoverable={!isMobile}
                     style={{ 
-                      borderRadius: 12, 
-                      boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                      borderRadius: isMobile ? 12 : 16, 
+                      boxShadow: '0 4px 20px rgba(82, 196, 26, 0.15)',
                       border: 'none',
                       background: 'linear-gradient(135deg, #52c41a 0%, #73d13d 100%)',
-                      color: 'white'
+                      color: 'white',
+                      transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                      cursor: isMobile ? 'default' : 'pointer',
+                      overflow: 'hidden',
+                      position: 'relative',
+                      width: '100%',
+                      height: isMobile ? '100%' : 'auto',
+                      minHeight: isMobile ? '90px' : 'auto',
+                      display: 'flex',
+                      flexDirection: 'column'
+                    }}
+                    bodyStyle={{ padding: isMobile ? '8px' : '16px', position: 'relative', zIndex: 1, flex: 1, display: 'flex', flexDirection: 'column' }}
+                    onMouseEnter={(e) => {
+                      if (!isMobile) {
+                        e.currentTarget.style.transform = 'translateY(-4px)';
+                        e.currentTarget.style.boxShadow = '0 8px 30px rgba(82, 196, 26, 0.3)';
+                      }
+                    }}
+                    onMouseLeave={(e) => {
+                      if (!isMobile) {
+                        e.currentTarget.style.transform = 'translateY(0)';
+                        e.currentTarget.style.boxShadow = '0 4px 20px rgba(82, 196, 26, 0.15)';
+                      }
                     }}
                   >
+                    <div style={{
+                      position: 'absolute',
+                      top: -15,
+                      right: -15,
+                      width: 70,
+                      height: 70,
+                      background: 'rgba(255, 255, 255, 0.1)',
+                      borderRadius: '50%',
+                      filter: 'blur(20px)'
+                    }} />
                     <Statistic
-                      title={<span style={{ color: 'white', fontSize: '14px' }}>{t('userDashboard.overview.activeBookings')}</span>}
+                      title={<span style={{ color: 'rgba(255,255,255,0.9)', fontSize: isMobile ? '8px' : '11px', fontWeight: 500, letterSpacing: '0.5px' }}>{t('userDashboard.overview.activeBookings')}</span>}
                       value={bookings.filter(b => b.status === 'upcoming' || b.status === 'active').length}
-                      valueStyle={{ color: 'white', fontSize: '28px' }}
-                      prefix={<CalendarOutlined style={{ color: 'white' }} />}
+                      valueStyle={{ color: 'white', fontSize: isMobile ? '16px' : '28px', fontWeight: 700, marginTop: isMobile ? 2 : 4 }}
+                      prefix={<CalendarOutlined style={{ color: 'rgba(255,255,255,0.9)', fontSize: isMobile ? 12 : 20, marginRight: isMobile ? 2 : 6 }} />}
                     />
+                    <div style={{ marginTop: isMobile ? 4 : 10, display: 'flex', alignItems: 'center', gap: isMobile ? 2 : 6 }}>
+                      <ClockCircleOutlined style={{ color: 'rgba(255,255,255,0.8)', fontSize: isMobile ? 8 : 12 }} />
+                      <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: isMobile ? '8px' : '11px' }}>Scheduled</Text>
+                    </div>
                   </Card>
                 </Col>
-                <Col xs={24} sm={12} md={6}>
+                <Col xs={6} sm={12} lg={6} style={{ marginBottom: isMobile ? 12 : 0 }}>
                   <Card 
+                    hoverable={!isMobile}
                     style={{ 
-                      borderRadius: 12, 
-                      boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-                      border: 'none',
-                      background: 'linear-gradient(135deg, #faad14 0%, #ffc53d 100%)',
-                      color: 'white'
-                    }}
-                  >
-                    <Statistic
-                      title={<span style={{ color: 'white', fontSize: '14px' }}>{t('userDashboard.overview.pendingPayments')}</span>}
-                      value={payments.filter(p => p.status === 'pending').length}
-                      valueStyle={{ color: 'white', fontSize: '28px' }}
-                      prefix={<DollarOutlined style={{ color: 'white' }} />}
-                    />
-                  </Card>
-                </Col>
-                <Col xs={24} sm={12} md={6}>
-                  <Card 
-                    style={{ 
-                      borderRadius: 12, 
-                      boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-                      border: 'none',
-                      background: 'linear-gradient(135deg, #ff4d4f 0%, #ff7875 100%)',
-                      color: 'white'
-                    }}
-                  >
-                    <Statistic
-                      title={<span style={{ color: 'white', fontSize: '14px' }}>{t('userDashboard.overview.openRequests')}</span>}
-                      value={maintenanceRequests.filter(r => r.status === 'open' || r.status === 'in_progress').length}
-                      valueStyle={{ color: 'white', fontSize: '28px' }}
-                      prefix={<ToolOutlined style={{ color: 'white' }} />}
-                    />
-                  </Card>
-                </Col>
-              </Row>
-
-              {/* Property Requests Card */}
-              <Row gutter={isMobile ? [12, 12] : [16, 16]} style={{ marginBottom: isMobile ? 16 : 24 }}>
-                <Col xs={24} sm={12} md={6}>
-                  <Card 
-                    style={{ 
-                      borderRadius: 12, 
-                      boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                      borderRadius: isMobile ? 12 : 16, 
+                      boxShadow: '0 4px 20px rgba(114, 46, 209, 0.15)',
                       border: 'none',
                       background: 'linear-gradient(135deg, #722ed1 0%, #9254de 100%)',
-                      color: 'white'
+                      color: 'white',
+                      transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                      cursor: isMobile ? 'default' : 'pointer',
+                      overflow: 'hidden',
+                      position: 'relative',
+                      width: '100%',
+                      height: isMobile ? '100%' : 'auto',
+                      minHeight: isMobile ? '90px' : 'auto',
+                      display: 'flex',
+                      flexDirection: 'column'
+                    }}
+                    bodyStyle={{ padding: isMobile ? '8px' : '16px', position: 'relative', zIndex: 1, flex: 1, display: 'flex', flexDirection: 'column' }}
+                    onMouseEnter={(e) => {
+                      if (!isMobile) {
+                        e.currentTarget.style.transform = 'translateY(-4px)';
+                        e.currentTarget.style.boxShadow = '0 8px 30px rgba(114, 46, 209, 0.3)';
+                      }
+                    }}
+                    onMouseLeave={(e) => {
+                      if (!isMobile) {
+                        e.currentTarget.style.transform = 'translateY(0)';
+                        e.currentTarget.style.boxShadow = '0 4px 20px rgba(114, 46, 209, 0.15)';
+                      }
                     }}
                   >
+                    <div style={{
+                      position: 'absolute',
+                      top: -15,
+                      right: -15,
+                      width: 70,
+                      height: 70,
+                      background: 'rgba(255, 255, 255, 0.1)',
+                      borderRadius: '50%',
+                      filter: 'blur(20px)'
+                    }} />
                     <Statistic
-                      title={<span style={{ color: 'white', fontSize: '14px' }}>{t('userDashboard.overview.propertyRequests')}</span>}
+                      title={<span style={{ color: 'rgba(255,255,255,0.9)', fontSize: isMobile ? '8px' : '11px', fontWeight: 500, letterSpacing: '0.5px' }}>{t('userDashboard.overview.propertyRequests')}</span>}
                       value={propertyRequests.filter(r => r.status === 'pending' || r.status === 'in_progress').length}
-                      valueStyle={{ color: 'white', fontSize: '28px' }}
-                      prefix={<FileTextOutlined style={{ color: 'white' }} />}
+                      valueStyle={{ color: 'white', fontSize: isMobile ? '16px' : '28px', fontWeight: 700, marginTop: isMobile ? 2 : 4 }}
+                      prefix={<FileTextOutlined style={{ color: 'rgba(255,255,255,0.9)', fontSize: isMobile ? 12 : 20, marginRight: isMobile ? 2 : 6 }} />}
                     />
+                    <div style={{ marginTop: isMobile ? 4 : 10, display: 'flex', alignItems: 'center', gap: isMobile ? 2 : 6 }}>
+                      <FileTextOutlined style={{ color: 'rgba(255,255,255,0.8)', fontSize: isMobile ? 8 : 12 }} />
+                      <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: isMobile ? '8px' : '11px' }}>Under Review</Text>
+                    </div>
+                  </Card>
+                </Col>
+                <Col xs={6} sm={12} lg={6} style={{ marginBottom: isMobile ? 12 : 0 }}>
+                  <Card 
+                    hoverable={!isMobile}
+                    style={{ 
+                      borderRadius: isMobile ? 12 : 16, 
+                      boxShadow: '0 4px 20px rgba(250, 173, 20, 0.15)',
+                      border: 'none',
+                      background: 'linear-gradient(135deg, #fa8c16 0%, #ffa940 100%)',
+                      color: 'white',
+                      transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                      cursor: isMobile ? 'default' : 'pointer',
+                      overflow: 'hidden',
+                      position: 'relative',
+                      width: '100%',
+                      height: isMobile ? '100%' : 'auto',
+                      minHeight: isMobile ? '90px' : 'auto',
+                      display: 'flex',
+                      flexDirection: 'column'
+                    }}
+                    bodyStyle={{ padding: isMobile ? '8px' : '16px', position: 'relative', zIndex: 1, flex: 1, display: 'flex', flexDirection: 'column' }}
+                    onMouseEnter={(e) => {
+                      if (!isMobile) {
+                        e.currentTarget.style.transform = 'translateY(-4px)';
+                        e.currentTarget.style.boxShadow = '0 8px 30px rgba(250, 140, 22, 0.3)';
+                      }
+                    }}
+                    onMouseLeave={(e) => {
+                      if (!isMobile) {
+                        e.currentTarget.style.transform = 'translateY(0)';
+                        e.currentTarget.style.boxShadow = '0 4px 20px rgba(250, 140, 22, 0.15)';
+                      }
+                    }}
+                  >
+                    <div style={{
+                      position: 'absolute',
+                      top: -15,
+                      right: -15,
+                      width: 70,
+                      height: 70,
+                      background: 'rgba(255, 255, 255, 0.1)',
+                      borderRadius: '50%',
+                      filter: 'blur(20px)'
+                    }} />
+                    <Statistic
+                      title={<span style={{ color: 'rgba(255,255,255,0.9)', fontSize: isMobile ? '8px' : '11px', fontWeight: 500, letterSpacing: '0.5px' }}>Appointments</span>}
+                      value={0}
+                      valueStyle={{ color: 'white', fontSize: isMobile ? '16px' : '28px', fontWeight: 700, marginTop: isMobile ? 2 : 4 }}
+                      prefix={<CalendarOutlined style={{ color: 'rgba(255,255,255,0.9)', fontSize: isMobile ? 12 : 20, marginRight: isMobile ? 2 : 6 }} />}
+                    />
+                    <div style={{ marginTop: isMobile ? 4 : 10, display: 'flex', alignItems: 'center', gap: isMobile ? 2 : 6 }}>
+                      <CheckCircleOutlined style={{ color: 'rgba(255,255,255,0.8)', fontSize: isMobile ? 8 : 12 }} />
+                      <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: isMobile ? '8px' : '11px' }}>Confirmed</Text>
+                    </div>
                   </Card>
                 </Col>
               </Row>
 
-              {/* Quick Actions */}
-              <Row gutter={isMobile ? [12, 12] : [16, 16]} style={{ marginBottom: isMobile ? 16 : 24 }}>
-                <Col xs={24} lg={16}>
-                  <Card
-                    title={
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <BellOutlined style={{ color: '#1890ff' }} />
-                        <span style={{ fontSize: '16px', fontWeight: 'bold' }}>{t('userDashboard.overview.recentActivity')}</span>
-                        {recentActivities.length > 0 && (
-                          <Badge count={recentActivities.length} style={{ backgroundColor: '#1890ff' }} />
-                        )}
-                      </div>
-                    }
-                    style={{ 
-                      borderRadius: 12, 
-                      boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-                      border: 'none'
-                    }}
-                    extra={
-                      <Space>
-                        <Button 
-                          type="link" 
-                          icon={<ReloadOutlined />}
-                          style={{ color: '#1890ff' }}
-                          onClick={() => {
-                            console.log('🔄 Manual refresh triggered');
-                            const activities = generateRecentActivities();
-                            console.log('📊 Generated activities:', activities.length);
-                            setRecentActivities(activities);
-                          }}
-                        >
-                          {t('userDashboard.overview.refresh')}
-                        </Button>
-                      </Space>
-                    }
-                  >
-                    {recentActivities.length > 0 ? (
-                      <Timeline
-                        items={recentActivities.map((activity, index) => ({
-                          key: activity.id,
-                          dot: (
-                            <div style={{
-                              width: '32px',
-                              height: '32px',
-                              borderRadius: '50%',
-                              background: activity.color,
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              color: 'white',
-                              fontSize: '14px',
-                              fontWeight: 'bold'
-                            }}>
-                              {activity.icon}
-                            </div>
-                          ),
-                          children: (
-                            <div style={{ marginLeft: '8px' }}>
-                              <div style={{ 
-                                display: 'flex', 
-                                justifyContent: 'space-between', 
-                                alignItems: 'flex-start',
-                                marginBottom: '4px'
-                              }}>
-                                <div style={{ fontWeight: 'bold', color: '#333', fontSize: '14px' }}>
-                                  {activity.title}
-                                </div>
-                                <div style={{ 
-                                  fontSize: '12px', 
-                                  color: '#999',
-                                  whiteSpace: 'nowrap',
-                                  marginLeft: '8px'
-                                }}>
-                                  {new Date(activity.timestamp).toLocaleDateString()} {new Date(activity.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
-                                </div>
-                              </div>
-                              <div style={{ 
-                                color: '#666', 
-                                fontSize: '13px',
-                                marginBottom: '4px'
-                              }}>
-                                {activity.description}
-                              </div>
-                              {activity.status && (
-                                <Tag 
-                                  color={
-                                    activity.status === 'completed' ? 'green' :
-                                    activity.status === 'pending' ? 'orange' :
-                                    activity.status === 'cancelled' || activity.status === 'failed' ? 'red' :
-                                    'blue'
-                                  }
-                                  style={{ fontSize: '11px' }}
-                                >
-                                  {activity.status.charAt(0).toUpperCase() + activity.status.slice(1)}
-                                </Tag>
-                              )}
-                            </div>
-                          )
-                        }))}
-                      />
-                    ) : (
-                      <div style={{ textAlign: 'center', padding: '20px', color: '#999' }}>
-                        <BellOutlined style={{ fontSize: 24, marginBottom: 8 }} />
-                        <div>No recent activity</div>
-                      </div>
-                    )}
-                  </Card>
-                </Col>
-                <Col xs={24} lg={8}>
-                  <Space direction="vertical" style={{ width: '100%' }} size="middle">
+              {/* Lent Apartments Section */}
+              {lentApartments.length > 0 && (
+                <Row gutter={isMobile ? [12, 12] : [20, 20]} style={{ marginBottom: isMobile ? 20 : 32 }}>
+                  <Col xs={24}>
                     <Card
-                      title="Quick Actions"
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
+                      title={
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                          <HomeOutlined style={{ fontSize: 20, color: '#1890ff' }} />
+                          <span style={{ fontSize: '18px', fontWeight: 700 }}>My Lent Apartments</span>
+                        </div>
+                      }
+                      style={{ 
+                        borderRadius: 20, 
+                        boxShadow: '0 4px 24px rgba(0,0,0,0.08)',
+                        border: 'none'
+                      }}
+                      loading={loadingLentApartments}
+                    >
+                      <Row gutter={isMobile ? [12, 12] : [16, 16]}>
+                        {lentApartments.map((apartment: any) => (
+                          <Col xs={24} sm={12} lg={8} key={apartment._id}>
+                            <Card
+                              hoverable={!isMobile}
+                              cover={
+                                apartment.images && apartment.images.length > 0 ? (
+                                  <img
+                                    alt={apartment.title}
+                                    src={apartment.images[0]}
+                                    style={{ 
+                                      height: isMobile ? 180 : 200, 
+                                      objectFit: 'cover',
+                                      width: '100%'
+                                    }}
+                                  />
+                                ) : (
+                                  <div style={{ 
+                                    height: isMobile ? 180 : 200, 
+                                    background: '#f0f0f0', 
+                                    display: 'flex', 
+                                    alignItems: 'center', 
+                                    justifyContent: 'center' 
+                                  }}>
+                                    <HomeOutlined style={{ fontSize: isMobile ? 36 : 48, color: '#d9d9d9' }} />
+                                  </div>
+                                )
+                              }
+                              style={{ 
+                                borderRadius: isMobile ? 12 : 12,
+                                marginBottom: isMobile ? 0 : 0
+                              }}
+                              bodyStyle={{ padding: isMobile ? '12px' : '16px' }}
+                            >
+                              <Card.Meta
+                                title={
+                                  <Text strong style={{ fontSize: isMobile ? '14px' : '16px' }}>
+                                    {apartment.title}
+                                  </Text>
+                                }
+                                description={
+                                  <div>
+                                    <div style={{ marginTop: isMobile ? 6 : 8, fontSize: isMobile ? '12px' : '14px' }}>
+                                      <EnvironmentOutlined style={{ marginRight: 4 }} /> 
+                                      <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>
+                                        {apartment.location || apartment.propertyAddress}
+                                      </Text>
+                                    </div>
+                                    <div style={{ marginTop: isMobile ? 6 : 8 }}>
+                                      <Text strong style={{ 
+                                        color: '#1890ff', 
+                                        fontSize: isMobile ? '16px' : '18px' 
+                                      }}>
+                                        ¥{apartment.rent?.toLocaleString()}/month
+                                      </Text>
+                                    </div>
+                                    <div style={{ marginTop: isMobile ? 6 : 8 }}>
+                                      <Tag color="green" style={{ fontSize: isMobile ? '11px' : '12px' }}>
+                                        {apartment.status === 'active' ? 'Active' : apartment.status}
+                                      </Tag>
+                                    </div>
+                                  </div>
+                                }
+                              />
+                            </Card>
+                          </Col>
+                        ))}
+                      </Row>
+                    </Card>
+                  </Col>
+                </Row>
+              )}
+
+              {/* Application Tracking Section */}
+              {myApplications.length > 0 && (
+                <Row gutter={isMobile ? [12, 12] : [20, 20]} style={{ marginBottom: isMobile ? 20 : 32 }}>
+                  <Col xs={24}>
+                    <Card
+                      title={
+                        <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? 8 : 10 }}>
+                          <FileTextOutlined style={{ fontSize: isMobile ? 18 : 20, color: '#722ed1' }} />
+                          <span style={{ fontSize: isMobile ? '16px' : '18px', fontWeight: 700 }}>
+                            My Apartment Applications
+                          </span>
+                        </div>
+                      }
+                      style={{ 
+                        borderRadius: isMobile ? 16 : 20, 
+                        boxShadow: '0 4px 24px rgba(0,0,0,0.08)',
+                        border: 'none'
+                      }}
+                      bodyStyle={{ padding: isMobile ? '12px' : '24px' }}
+                      loading={loadingApplications}
+                    >
+                      {myApplications.map((application: any) => {
+                        const apartment = application.apartment;
+                        const trackingStage = application.trackingStage || 'application_taken';
+                        const stages = [
+                          { key: 'application_taken', label: 'Application Taken', icon: <FileTextOutlined /> },
+                          { key: 'management_company_examination', label: 'Management Company Under Examination', icon: <ClockCircleOutlined /> },
+                          { key: 'management_company_pass', label: 'Management Company Passed', icon: <CheckCircleOutlined /> },
+                          { key: 'guarantee_company_examination', label: 'Guarantee Company Under Examination', icon: <ClockCircleOutlined /> },
+                          { key: 'guarantee_company_pass', label: 'Guarantee Company Passed', icon: <CheckCircleOutlined /> },
+                          { key: 'moving_date_set', label: 'Moving Date Set', icon: <CalendarOutlined /> },
+                          { key: 'contract_started', label: 'Contract Started', icon: <KeyOutlined /> },
+                          { key: 'completed', label: 'Completed', icon: <CheckCircleOutlined /> }
+                        ];
+                        const currentStageIndex = stages.findIndex(s => s.key === trackingStage);
+                        const isCompleted = trackingStage === 'completed';
+                        const showUtilities = isCompleted && application.utilityCompanies;
+                        const showCancellation = application.contractCancelled;
+
+                        return (
+                          <Card
+                            key={application._id}
+                            style={{ 
+                              marginBottom: isMobile ? 12 : 16, 
+                              borderRadius: isMobile ? 10 : 12 
+                            }}
+                            bodyStyle={{ padding: isMobile ? '12px' : '16px' }}
+                            title={
+                              <div>
+                                <Text strong style={{ fontSize: isMobile ? '14px' : '16px' }}>
+                                  {apartment?.title || 'Apartment Application'}
+                                </Text>
+                                <div style={{ marginTop: isMobile ? 4 : 4 }}>
+                                  <Tag 
+                                    color={application.status === 'approved' ? 'green' : application.status === 'rejected' ? 'red' : 'orange'}
+                                    style={{ fontSize: isMobile ? '11px' : '12px' }}
+                                  >
+                                    {application.status}
+                                  </Tag>
+                                </div>
+                              </div>
+                            }
+                          >
+                            {/* Tracking Timeline */}
+                            <div style={{ marginBottom: isMobile ? 16 : 24 }}>
+                              <Timeline
+                                mode={isMobile ? 'left' : 'left'}
+                                items={stages.map((stage, index) => {
+                                  const isActive = index <= currentStageIndex;
+                                  const isCurrent = index === currentStageIndex;
+                                  return {
+                                    color: isActive ? (isCurrent ? '#1890ff' : '#52c41a') : '#d9d9d9',
+                                    children: (
+                                      <div>
+                                        <div style={{ 
+                                          display: 'flex', 
+                                          alignItems: 'flex-start', 
+                                          gap: isMobile ? 6 : 8,
+                                          flexWrap: 'wrap'
+                                        }}>
+                                          <span style={{ fontSize: isMobile ? '14px' : '16px' }}>{stage.icon}</span>
+                                          <Text 
+                                            strong={isCurrent} 
+                                            style={{ 
+                                              color: isActive ? (isCurrent ? '#1890ff' : '#52c41a') : '#8c8c8c',
+                                              fontSize: isMobile ? '12px' : '14px',
+                                              lineHeight: '1.4'
+                                            }}
+                                          >
+                                            {stage.label}
+                                          </Text>
+                                        </div>
+                                        {isCurrent && (
+                                          <div style={{ marginTop: 4, marginLeft: isMobile ? 20 : 24 }}>
+                                            <Text type="secondary" style={{ fontSize: isMobile ? '11px' : '12px' }}>
+                                              Current Stage
+                                            </Text>
+                                          </div>
+                                        )}
+                                      </div>
+                                    )
+                                  };
+                                })}
+                              />
+                            </div>
+
+                            {/* Moving Date and Contract Start Date */}
+                            {(application.movingDate || application.contractStartDate) && (
+                              <div style={{ 
+                                marginBottom: isMobile ? 12 : 16, 
+                                padding: isMobile ? '12px' : '16px', 
+                                background: '#f5f5f5', 
+                                borderRadius: isMobile ? 6 : 8 
+                              }}>
+                                <Title level={5} style={{ fontSize: isMobile ? '14px' : '16px', marginBottom: isMobile ? 8 : 12 }}>
+                                  Important Dates
+                                </Title>
+                                {application.movingDate && (
+                                  <div style={{ marginTop: isMobile ? 6 : 8, fontSize: isMobile ? '12px' : '14px' }}>
+                                    <CalendarOutlined style={{ marginRight: 6 }} /> 
+                                    <Text strong style={{ fontSize: isMobile ? '12px' : '14px' }}>Moving Date: </Text>
+                                    <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>
+                                      {dayjs(application.movingDate).format('MMMM DD, YYYY')}
+                                    </Text>
+                                  </div>
+                                )}
+                                {application.contractStartDate && (
+                                  <div style={{ marginTop: isMobile ? 6 : 8, fontSize: isMobile ? '12px' : '14px' }}>
+                                    <KeyOutlined style={{ marginRight: 6 }} /> 
+                                    <Text strong style={{ fontSize: isMobile ? '12px' : '14px' }}>Contract Start Date: </Text>
+                                    <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>
+                                      {dayjs(application.contractStartDate).format('MMMM DD, YYYY')}
+                                    </Text>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+
+                            {/* Utility Companies */}
+                            {showUtilities && (
+                              <div style={{ marginBottom: isMobile ? 12 : 16 }}>
+                                <Title level={5} style={{ fontSize: isMobile ? '14px' : '16px', marginBottom: isMobile ? 8 : 12 }}>
+                                  Utility Companies
+                                </Title>
+                                <Row gutter={isMobile ? [12, 12] : [16, 16]} style={{ marginTop: isMobile ? 8 : 12 }}>
+                                  {application.utilityCompanies.gas && (
+                                    <Col xs={24} sm={24} md={8}>
+                                      <Card 
+                                        size="small" 
+                                        title={<span style={{ fontSize: isMobile ? '13px' : '14px' }}>Gas</span>}
+                                        bodyStyle={{ padding: isMobile ? '12px' : '16px' }}
+                                      >
+                                        <div style={{ fontSize: isMobile ? '12px' : '14px' }}>
+                                          <div style={{ marginBottom: isMobile ? 4 : 6 }}>
+                                            <Text strong style={{ fontSize: isMobile ? '12px' : '14px' }}>Company: </Text>
+                                            <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>
+                                              {application.utilityCompanies.gas.companyName}
+                                            </Text>
+                                          </div>
+                                          <div style={{ marginBottom: isMobile ? 4 : 6 }}>
+                                            <Text strong style={{ fontSize: isMobile ? '12px' : '14px' }}>Phone: </Text>
+                                            <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>
+                                              {application.utilityCompanies.gas.contactPhone}
+                                            </Text>
+                                          </div>
+                                          {application.utilityCompanies.gas.accountNumber && (
+                                            <div>
+                                              <Text strong style={{ fontSize: isMobile ? '12px' : '14px' }}>Account: </Text>
+                                              <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>
+                                                {application.utilityCompanies.gas.accountNumber}
+                                              </Text>
+                                            </div>
+                                          )}
+                                        </div>
+                                      </Card>
+                                    </Col>
+                                  )}
+                                  {application.utilityCompanies.water && (
+                                    <Col xs={24} sm={24} md={8}>
+                                      <Card 
+                                        size="small" 
+                                        title={<span style={{ fontSize: isMobile ? '13px' : '14px' }}>Water</span>}
+                                        bodyStyle={{ padding: isMobile ? '12px' : '16px' }}
+                                      >
+                                        <div style={{ fontSize: isMobile ? '12px' : '14px' }}>
+                                          <div style={{ marginBottom: isMobile ? 4 : 6 }}>
+                                            <Text strong style={{ fontSize: isMobile ? '12px' : '14px' }}>Company: </Text>
+                                            <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>
+                                              {application.utilityCompanies.water.companyName}
+                                            </Text>
+                                          </div>
+                                          <div style={{ marginBottom: isMobile ? 4 : 6 }}>
+                                            <Text strong style={{ fontSize: isMobile ? '12px' : '14px' }}>Phone: </Text>
+                                            <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>
+                                              {application.utilityCompanies.water.contactPhone}
+                                            </Text>
+                                          </div>
+                                          {application.utilityCompanies.water.accountNumber && (
+                                            <div>
+                                              <Text strong style={{ fontSize: isMobile ? '12px' : '14px' }}>Account: </Text>
+                                              <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>
+                                                {application.utilityCompanies.water.accountNumber}
+                                              </Text>
+                                            </div>
+                                          )}
+                                        </div>
+                                      </Card>
+                                    </Col>
+                                  )}
+                                  {application.utilityCompanies.electricity && (
+                                    <Col xs={24} sm={24} md={8}>
+                                      <Card 
+                                        size="small" 
+                                        title={<span style={{ fontSize: isMobile ? '13px' : '14px' }}>Electricity</span>}
+                                        bodyStyle={{ padding: isMobile ? '12px' : '16px' }}
+                                      >
+                                        <div style={{ fontSize: isMobile ? '12px' : '14px' }}>
+                                          <div style={{ marginBottom: isMobile ? 4 : 6 }}>
+                                            <Text strong style={{ fontSize: isMobile ? '12px' : '14px' }}>Company: </Text>
+                                            <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>
+                                              {application.utilityCompanies.electricity.companyName}
+                                            </Text>
+                                          </div>
+                                          <div style={{ marginBottom: isMobile ? 4 : 6 }}>
+                                            <Text strong style={{ fontSize: isMobile ? '12px' : '14px' }}>Phone: </Text>
+                                            <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>
+                                              {application.utilityCompanies.electricity.contactPhone}
+                                            </Text>
+                                          </div>
+                                          {application.utilityCompanies.electricity.accountNumber && (
+                                            <div>
+                                              <Text strong style={{ fontSize: isMobile ? '12px' : '14px' }}>Account: </Text>
+                                              <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>
+                                                {application.utilityCompanies.electricity.accountNumber}
+                                              </Text>
+                                            </div>
+                                          )}
+                                        </div>
+                                      </Card>
+                                    </Col>
+                                  )}
+                                </Row>
+                              </div>
+                            )}
+
+                            {/* Agreement Documents */}
+                            {isCompleted && application.agreementDocuments && (
+                              <div style={{ marginBottom: isMobile ? 12 : 16 }}>
+                                <Title level={5} style={{ fontSize: isMobile ? '14px' : '16px', marginBottom: isMobile ? 8 : 12 }}>
+                                  Agreement Documents
+                                </Title>
+                                <Space 
+                                  direction="vertical" 
+                                  style={{ width: '100%', marginTop: isMobile ? 8 : 12 }} 
+                                  size={isMobile ? 'small' : 'middle'}
+                                >
+                                  {application.agreementDocuments.contract && (
+                                    <Button 
+                                      icon={<DownloadOutlined />} 
+                                      onClick={() => window.open(application.agreementDocuments.contract)}
+                                      block={isMobile}
+                                      {...(isMobile ? { size: 'middle' as const } : {})}
+                                      style={{ fontSize: isMobile ? '13px' : '14px' }}
+                                    >
+                                      Download Contract
+                                    </Button>
+                                  )}
+                                  {application.agreementDocuments.gasAgreement && (
+                                    <Button 
+                                      icon={<DownloadOutlined />} 
+                                      onClick={() => window.open(application.agreementDocuments.gasAgreement)}
+                                      block={isMobile}
+                                      {...(isMobile ? { size: 'middle' as const } : {})}
+                                      style={{ fontSize: isMobile ? '13px' : '14px' }}
+                                    >
+                                      Download Gas Agreement
+                                    </Button>
+                                  )}
+                                  {application.agreementDocuments.waterAgreement && (
+                                    <Button 
+                                      icon={<DownloadOutlined />} 
+                                      onClick={() => window.open(application.agreementDocuments.waterAgreement)}
+                                      block={isMobile}
+                                      {...(isMobile ? { size: 'middle' as const } : {})}
+                                      style={{ fontSize: isMobile ? '13px' : '14px' }}
+                                    >
+                                      Download Water Agreement
+                                    </Button>
+                                  )}
+                                  {application.agreementDocuments.electricityAgreement && (
+                                    <Button 
+                                      icon={<DownloadOutlined />} 
+                                      onClick={() => window.open(application.agreementDocuments.electricityAgreement)}
+                                      block={isMobile}
+                                      {...(isMobile ? { size: 'middle' as const } : {})}
+                                      style={{ fontSize: isMobile ? '13px' : '14px' }}
+                                    >
+                                      Download Electricity Agreement
+                                    </Button>
+                                  )}
+                                  {application.agreementDocuments.otherDocuments && application.agreementDocuments.otherDocuments.length > 0 && (
+                                    application.agreementDocuments.otherDocuments.map((doc: string, idx: number) => (
+                                      <Button 
+                                        key={idx} 
+                                        icon={<DownloadOutlined />} 
+                                        onClick={() => window.open(doc)}
+                                        block={isMobile}
+                                        {...(isMobile ? { size: 'middle' as const } : {})}
+                                        style={{ fontSize: isMobile ? '13px' : '14px' }}
+                                      >
+                                        Download Document {idx + 1}
+                                      </Button>
+                                    ))
+                                  )}
+                                </Space>
+                              </div>
+                            )}
+
+                            {/* Contract Cancellation */}
+                            {isCompleted && !showCancellation && (
+                              <div style={{ marginTop: isMobile ? 12 : 16 }}>
+                                <Button 
+                                  danger 
+                                  icon={<CloseOutlined />}
+                                  onClick={() => {
+                                    Modal.confirm({
+                                      title: 'Cancel Contract',
+                                      content: 'Are you sure you want to cancel this contract?',
+                                      onOk: () => {
+                                        message.info('Cancellation request submitted. Please contact support for details.');
+                                      }
+                                    });
+                                  }}
+                                  block={isMobile}
+                                  {...(isMobile ? { size: 'middle' as const } : {})}
+                                  style={{ fontSize: isMobile ? '13px' : '14px' }}
+                                >
+                                  Cancel Contract
+                                </Button>
+                              </div>
+                            )}
+
+                            {showCancellation && (
+                              <div style={{ 
+                                marginTop: isMobile ? 12 : 16, 
+                                padding: isMobile ? '12px' : '16px', 
+                                background: '#fff1f0', 
+                                borderRadius: isMobile ? 6 : 8, 
+                                border: '1px solid #ffccc7' 
+                              }}>
+                                <Title level={5} style={{ color: '#cf1322', fontSize: isMobile ? '14px' : '16px' }}>
+                                  Contract Cancelled
+                                </Title>
+                                {application.cancellationDate && (
+                                  <div style={{ marginTop: isMobile ? 6 : 8, fontSize: isMobile ? '12px' : '14px' }}>
+                                    <Text strong style={{ fontSize: isMobile ? '12px' : '14px' }}>Cancellation Date: </Text>
+                                    <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>
+                                      {dayjs(application.cancellationDate).format('MMMM DD, YYYY')}
+                                    </Text>
+                                  </div>
+                                )}
+                                {application.cancellationReason && (
+                                  <div style={{ marginTop: isMobile ? 6 : 8, fontSize: isMobile ? '12px' : '14px' }}>
+                                    <Text strong style={{ fontSize: isMobile ? '12px' : '14px' }}>Reason: </Text>
+                                    <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>
+                                      {application.cancellationReason}
+                                    </Text>
+                                  </div>
+                                )}
+                                {application.cancellationDetails && (
+                                  <div style={{ marginTop: isMobile ? 6 : 8, fontSize: isMobile ? '12px' : '14px' }}>
+                                    <Text strong style={{ fontSize: isMobile ? '12px' : '14px' }}>Details: </Text>
+                                    <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>
+                                      {application.cancellationDetails}
+                                    </Text>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </Card>
+                        );
+                      })}
+                    </Card>
+                  </Col>
+                </Row>
+              )}
+
+              {/* Quick Actions */}
+              <Row gutter={isMobile ? [12, 12] : [20, 20]} style={{ marginBottom: isMobile ? 20 : 32 }}>
+                <Col xs={24} lg={8}>
+                  <Space direction="vertical" style={{ width: '100%' }} size="large">
+                    <Card
+                      title={
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                          <div style={{
+                            width: 36,
+                            height: 36,
+                            borderRadius: 10,
+                            background: 'linear-gradient(135deg, #722ed1 0%, #9254de 100%)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            boxShadow: '0 4px 12px rgba(114, 46, 209, 0.3)'
+                          }}>
+                            <ThunderboltOutlined style={{ color: 'white', fontSize: 18 }} />
+                          </div>
+                          <span style={{ fontSize: '16px', fontWeight: 700, color: '#262626' }}>Quick Actions</span>
+                        </div>
+                      }
+                      style={{ 
+                        borderRadius: 20, 
+                        boxShadow: '0 4px 24px rgba(0,0,0,0.08)',
+                        border: 'none'
+                      }}
                     >
                       <Space direction="vertical" style={{ width: '100%' }} size="middle">
                         <Button
                           icon={<PlusOutlined />}
                           type="primary"
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
+                          size="large"
+                          block
+                          style={{ 
+                            height: 48,
+                            borderRadius: 12, 
+                            fontWeight: 600,
+                            fontSize: '15px',
+                            background: 'linear-gradient(135deg, #1890ff 0%, #40a9ff 100%)',
+                            border: 'none',
+                            boxShadow: '0 4px 12px rgba(24, 144, 255, 0.3)'
+                          }}
                         >
                           New Booking
                         </Button>
                         <Button
                           icon={<ToolOutlined />}
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
+                          size="large"
+                          block
+                          style={{ 
+                            height: 48,
+                            borderRadius: 12, 
+                            fontWeight: 600,
+                            fontSize: '15px',
+                            borderColor: '#d9d9d9'
+                          }}
                         >
                           Request Maintenance
                         </Button>
                         <Button
                           icon={<DollarOutlined />}
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
+                          size="large"
+                          block
+                          style={{ 
+                            height: 48,
+                            borderRadius: 12, 
+                            fontWeight: 600,
+                            fontSize: '15px',
+                            borderColor: '#d9d9d9'
+                          }}
                         >
                           Make Payment
                         </Button>
                         <Button
                           icon={<MessageOutlined />}
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
+                          size="large"
+                          block
+                          style={{ 
+                            height: 48,
+                            borderRadius: 12, 
+                            fontWeight: 600,
+                            fontSize: '15px',
+                            borderColor: '#d9d9d9'
+                          }}
                         >
                           Contact Support
                         </Button>
+                        <Divider style={{ margin: '8px 0' }} />
                         <Button
                           icon={<GiftOutlined />}
-                          type="primary"
-                          ghost
+                          size="large"
+                          block
                           onClick={handleIntroduceClick}
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500', borderColor: '#d4af37', color: '#d4af37' }}
+                          style={{ 
+                            height: 48,
+                            borderRadius: 12, 
+                            fontWeight: 600,
+                            fontSize: '15px',
+                            borderColor: '#d4af37',
+                            color: '#d4af37',
+                            background: 'rgba(212, 175, 55, 0.1)'
+                          }}
                         >
                           Introduce & Earn
                         </Button>
                         <Button
                           icon={<TeamOutlined />}
-                          type="primary"
-                          ghost
+                          size="large"
+                          block
                           onClick={handleWorkWithUsClick}
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500', borderColor: '#722ed1', color: '#722ed1' }}
+                          style={{ 
+                            height: 48,
+                            borderRadius: 12, 
+                            fontWeight: 600,
+                            fontSize: '15px',
+                            borderColor: '#722ed1',
+                            color: '#722ed1',
+                            background: 'rgba(114, 46, 209, 0.1)'
+                          }}
                         >
                           Work with Us as Company
                         </Button>
                         <Button
                           icon={<FileTextOutlined />}
-                          type="primary"
-                          ghost
+                          size="large"
+                          block
                           onClick={() => window.location.href = '/'}
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500', borderColor: '#1890ff', color: '#1890ff' }}
+                          style={{ 
+                            height: 48,
+                            borderRadius: 12, 
+                            fontWeight: 600,
+                            fontSize: '15px',
+                            borderColor: '#1890ff',
+                            color: '#1890ff',
+                            background: 'rgba(24, 144, 255, 0.1)'
+                          }}
                         >
                           Submit Property Request
                         </Button>
@@ -2406,96 +3031,257 @@ const UserDashboard: React.FC = () => {
                     </Card>
 
                     <Card
-                      title="Upcoming Payments"
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
+                      title={
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                          <div style={{
+                            width: 36,
+                            height: 36,
+                            borderRadius: 10,
+                            background: 'linear-gradient(135deg, #faad14 0%, #ffc53d 100%)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            boxShadow: '0 4px 12px rgba(250, 173, 20, 0.3)'
+                          }}>
+                            <CreditCardOutlined style={{ color: 'white', fontSize: 18 }} />
+                          </div>
+                          <span style={{ fontSize: '16px', fontWeight: 700, color: '#262626' }}>Upcoming Payments</span>
+                        </div>
+                      }
+                      style={{ 
+                        borderRadius: 20, 
+                        boxShadow: '0 4px 24px rgba(0,0,0,0.08)',
+                        border: 'none'
+                      }}
                     >
-                      <List
-                        size="small"
-                        dataSource={payments.filter(p => p.status === 'pending').slice(0, 3)}
-                        renderItem={(payment) => (
-                          <List.Item>
-                            <List.Item.Meta
-                              title={<Text strong style={{ fontSize: 12 }}>{payment.propertyName}</Text>}
-                              description={
-                                <div>
-                                  <Text type="secondary" style={{ fontSize: 11 }}>
-                                    ${payment.amount} - Due {dayjs(payment.dueDate).format('MMM DD')}
-                                  </Text>
-                                </div>
-                              }
-                            />
-                            <Button size="small" type="primary" style={{ borderRadius: 6 }}>
-                              Pay
-                            </Button>
-                          </List.Item>
-                        )}
-                      />
+                      {payments.filter(p => p.status === 'pending').length > 0 ? (
+                        <List
+                          size="small"
+                          dataSource={payments.filter(p => p.status === 'pending').slice(0, 3)}
+                          renderItem={(payment) => (
+                            <List.Item
+                              style={{
+                                padding: '12px 0',
+                                borderBottom: '1px solid #f0f0f0'
+                              }}
+                            >
+                              <List.Item.Meta
+                                title={<Text strong style={{ fontSize: 14, color: '#262626' }}>{payment.propertyName}</Text>}
+                                description={
+                                  <div style={{ marginTop: 4 }}>
+                                    <Text strong style={{ fontSize: 16, color: '#faad14' }}>
+                                      ${payment.amount}
+                                    </Text>
+                                    <Text type="secondary" style={{ fontSize: 12, display: 'block', marginTop: 2 }}>
+                                      Due {dayjs(payment.dueDate).format('MMM DD, YYYY')}
+                                    </Text>
+                                  </div>
+                                }
+                              />
+                              <Button 
+                                size="small" 
+                                type="primary" 
+                                style={{ 
+                                  borderRadius: 8,
+                                  fontWeight: 600,
+                                  boxShadow: '0 2px 8px rgba(24, 144, 255, 0.3)'
+                                }}
+                              >
+                                Pay
+                              </Button>
+                            </List.Item>
+                          )}
+                        />
+                      ) : (
+                        <div style={{ textAlign: 'center', padding: '24px', color: '#999' }}>
+                          <CreditCardOutlined style={{ fontSize: 32, marginBottom: 8, opacity: 0.5 }} />
+                          <div style={{ fontSize: '14px' }}>No upcoming payments</div>
+                        </div>
+                      )}
                     </Card>
                   </Space>
                 </Col>
               </Row>
 
-              {/* Property Overview */}
-              <Row gutter={[24, 24]}>
+              {/* Enhanced Property Overview */}
+              <Row gutter={[20, 20]}>
                 <Col xs={24}>
                   <Card
-                    title="My Properties Overview"
-                    style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
+                    title={
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                        <div style={{
+                          width: 40,
+                          height: 40,
+                          borderRadius: 12,
+                          background: 'linear-gradient(135deg, #52c41a 0%, #73d13d 100%)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          boxShadow: '0 4px 12px rgba(82, 196, 26, 0.3)'
+                        }}>
+                          <HomeOutlined style={{ color: 'white', fontSize: 20 }} />
+                        </div>
+                        <div>
+                          <div style={{ fontSize: '18px', fontWeight: 700, color: '#262626' }}>
+                            My Properties Overview
+                          </div>
+                          <Text type="secondary" style={{ fontSize: '12px' }}>Manage and view all your properties</Text>
+                        </div>
+                      </div>
+                    }
                     extra={
-                      <Button type="link" icon={<EyeOutlined />}>
+                      <Button 
+                        type="text" 
+                        icon={<EyeOutlined />}
+                        style={{ 
+                          color: '#1890ff',
+                          borderRadius: 8,
+                          fontWeight: 600
+                        }}
+                      >
                         View All
                       </Button>
                     }
+                    style={{ 
+                      borderRadius: 20, 
+                      boxShadow: '0 4px 24px rgba(0,0,0,0.08)',
+                      border: 'none'
+                    }}
                   >
-                    <Row gutter={[16, 16]}>
-                      {properties.map((property) => (
-                        <Col xs={24} sm={12} md={8} key={property.id}>
-                          <Card
-                            hoverable
-                            style={{ borderRadius: 8 }}
-                            cover={
-                              <div style={{ position: 'relative' }}>
-                                <img
-                                  alt={property.name}
-                                  src={property.image}
-                                  style={{ height: 200, width: '100%', objectFit: 'cover' }}
-                                />
-                                <Tag
-                                  color={property.status === 'owned' ? 'green' : 'blue'}
-                                  style={{
+                    {properties.length > 0 ? (
+                      <Row gutter={[20, 20]}>
+                        {properties.map((property) => (
+                          <Col xs={24} sm={12} md={8} key={property.id}>
+                            <Card
+                              hoverable
+                              style={{ 
+                                borderRadius: 16,
+                                overflow: 'hidden',
+                                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                                border: 'none',
+                                boxShadow: '0 2px 12px rgba(0,0,0,0.08)'
+                              }}
+                              cover={
+                                <div style={{ position: 'relative', overflow: 'hidden' }}>
+                                  <img
+                                    alt={property.name}
+                                    src={property.image}
+                                    style={{ 
+                                      height: 220, 
+                                      width: '100%', 
+                                      objectFit: 'cover',
+                                      transition: 'transform 0.3s ease'
+                                    }}
+                                    onMouseEnter={(e) => {
+                                      e.currentTarget.style.transform = 'scale(1.05)';
+                                    }}
+                                    onMouseLeave={(e) => {
+                                      e.currentTarget.style.transform = 'scale(1)';
+                                    }}
+                                  />
+                                  <div style={{
                                     position: 'absolute',
-                                    top: 8,
-                                    right: 8,
-                                    borderRadius: 4
-                                  }}
-                                >
-                                  {property.status?.charAt(0).toUpperCase() + property.status?.slice(1) || 'Pending'}
-                                </Tag>
-                              </div>
-                            }
-                          >
-                            <Card.Meta
-                              title={property.name}
-                              description={
-                                <div>
-                                  <Text type="secondary">{property.address}</Text>
-                                  <br />
-                                  <Space size="small">
-                                    <Text type="secondary">{property.bedrooms} beds</Text>
-                                    <Text type="secondary">•</Text>
-                                    <Text type="secondary">{property.bathrooms} baths</Text>
-                                    <Text type="secondary">•</Text>
-                                    <Text type="secondary">{property.area} sq m</Text>
-                                  </Space>
-                                  <br />
-                                  <Text strong>${property.monthlyPayment}/month</Text>
+                                    top: 0,
+                                    left: 0,
+                                    right: 0,
+                                    bottom: 0,
+                                    background: 'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.3) 100%)'
+                                  }} />
+                                  <Tag
+                                    color={property.status === 'owned' ? 'green' : property.status === 'rented' ? 'blue' : 'orange'}
+                                    style={{
+                                      position: 'absolute',
+                                      top: 12,
+                                      right: 12,
+                                      borderRadius: 8,
+                                      padding: '4px 12px',
+                                      fontWeight: 600,
+                                      fontSize: '12px',
+                                      border: 'none',
+                                      boxShadow: '0 2px 8px rgba(0,0,0,0.2)'
+                                    }}
+                                  >
+                                    {property.status?.charAt(0).toUpperCase() + property.status?.slice(1) || 'Pending'}
+                                  </Tag>
                                 </div>
                               }
-                            />
-                          </Card>
-                        </Col>
-                      ))}
-                    </Row>
+                              bodyStyle={{ padding: '20px' }}
+                            >
+                              <Card.Meta
+                                title={
+                                  <Text strong style={{ fontSize: '16px', color: '#262626', display: 'block', marginBottom: 8 }}>
+                                    {property.name}
+                                  </Text>
+                                }
+                                description={
+                                  <div>
+                                    <Text type="secondary" style={{ fontSize: '13px', display: 'block', marginBottom: 12 }}>
+                                      {property.address}
+                                    </Text>
+                                    <Space size="middle" style={{ marginBottom: 12 }}>
+                                      <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                                        <HomeOutlined style={{ color: '#1890ff', fontSize: 14 }} />
+                                        <Text style={{ fontSize: '13px' }}>{property.bedrooms} beds</Text>
+                                      </div>
+                                      <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                                        <ToolOutlined style={{ color: '#52c41a', fontSize: 14 }} />
+                                        <Text style={{ fontSize: '13px' }}>{property.bathrooms} baths</Text>
+                                      </div>
+                                      <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                                        <ArrowsAltOutlined style={{ color: '#faad14', fontSize: 14 }} />
+                                        <Text style={{ fontSize: '13px' }}>{property.area} sq m</Text>
+                                      </div>
+                                    </Space>
+                                    <div style={{
+                                      padding: '12px',
+                                      background: 'linear-gradient(135deg, rgba(24, 144, 255, 0.1) 0%, rgba(64, 169, 255, 0.1) 100%)',
+                                      borderRadius: 12,
+                                      border: '1px solid rgba(24, 144, 255, 0.2)'
+                                    }}>
+                                      <Text strong style={{ fontSize: '20px', color: '#1890ff' }}>
+                                        ${property.monthlyPayment}
+                                      </Text>
+                                      <Text type="secondary" style={{ fontSize: '12px', marginLeft: 4 }}>/month</Text>
+                                    </div>
+                                  </div>
+                                }
+                              />
+                            </Card>
+                          </Col>
+                        ))}
+                      </Row>
+                    ) : (
+                      <div style={{ 
+                        textAlign: 'center', 
+                        padding: '60px 20px',
+                        background: 'linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(118, 75, 162, 0.05) 100%)',
+                        borderRadius: 16,
+                        border: '2px dashed #d9d9d9'
+                      }}>
+                        <HomeOutlined style={{ fontSize: 48, color: '#d9d9d9', marginBottom: 16 }} />
+                        <div style={{ fontSize: '18px', fontWeight: 600, color: '#595959', marginBottom: 8 }}>
+                          No Properties Yet
+                        </div>
+                        <Text type="secondary" style={{ fontSize: '14px', display: 'block', marginBottom: 20 }}>
+                          Start by submitting a property request or browsing available properties
+                        </Text>
+                        <Button
+                          type="primary"
+                          icon={<PlusOutlined />}
+                          size="large"
+                          onClick={() => window.location.href = '/'}
+                          style={{
+                            borderRadius: 12,
+                            fontWeight: 600,
+                            height: 48,
+                            paddingLeft: 24,
+                            paddingRight: 24
+                          }}
+                        >
+                          Browse Properties
+                        </Button>
+                      </div>
+                    )}
                   </Card>
                 </Col>
               </Row>
@@ -2504,23 +3290,6 @@ const UserDashboard: React.FC = () => {
 
           {selectedMenu === 'recent-activity' && (
             <div>
-              {/* Recent Activity Header */}
-              <div style={{ 
-                marginBottom: isMobile ? 16 : 24,
-                padding: isMobile ? '16px' : '24px',
-                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                borderRadius: 12,
-                color: 'white',
-                boxShadow: '0 4px 12px rgba(102, 126, 234, 0.3)'
-              }}>
-                <Title level={3} style={{ color: 'white', margin: '0 0 8px 0' }}>
-                  Recent Activity 📊
-                </Title>
-                <Paragraph style={{ color: 'rgba(255,255,255,0.9)', margin: 0, fontSize: '16px' }}>
-                  Track all your recent activities and stay updated with your account.
-                </Paragraph>
-              </div>
-
               {/* Activity Filters */}
               <Card style={{ marginBottom: 16, borderRadius: 12, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
                 <Row gutter={[16, 16]} align="middle">
@@ -4132,55 +4901,55 @@ const UserDashboard: React.FC = () => {
           {selectedMenu === 'property-requests' && (
             <div>
               {/* Real-time Status Indicator */}
-              <Row style={{ marginBottom: 16 }}>
+              <Row style={{ marginBottom: isMobile ? 12 : 16 }}>
                 <Col span={24}>
                   <Alert
                     message={
-                      <Space>
-                        <Tag color={socketConnected ? 'green' : 'red'}>
+                      <Space direction={isMobile ? 'vertical' : 'horizontal'} size={isMobile ? 'small' : 'middle'} style={{ width: isMobile ? '100%' : 'auto' }}>
+                        <Tag color={socketConnected ? 'green' : 'red'} style={{ fontSize: isMobile ? '11px' : '12px' }}>
                           {socketConnected ? '🟢 Real-time Connected' : '🔴 Real-time Disconnected'}
                         </Tag>
-                        <span>Property requests are updating in real-time</span>
+                        <span style={{ fontSize: isMobile ? '12px' : '14px' }}>Property requests are updating in real-time</span>
                         {autoRefresh && (
-                          <Tag color="blue">Auto-refresh: {refreshInterval / 1000}s</Tag>
+                          <Tag color="blue" style={{ fontSize: isMobile ? '11px' : '12px' }}>Auto-refresh: {refreshInterval / 1000}s</Tag>
                         )}
                       </Space>
                     }
                     type={socketConnected ? 'success' : 'warning'}
                     showIcon
                     closable={false}
-                    style={{ borderRadius: 6 }}
+                    style={{ borderRadius: 6, fontSize: isMobile ? '12px' : '14px' }}
                   />
                 </Col>
               </Row>
 
               {/* Debug Information */}
-              <Row style={{ marginBottom: 16 }}>
+              <Row style={{ marginBottom: isMobile ? 12 : 16 }}>
                 <Col span={24}>
-                  <Collapse size="small" style={{ borderRadius: 6 }}>
-                    <Collapse.Panel header="🔧 Debug Information" key="debug">
+                  <Collapse size={isMobile ? 'small' : 'small'} style={{ borderRadius: 6 }}>
+                    <Collapse.Panel header={<span style={{ fontSize: isMobile ? '12px' : '14px' }}>🔧 Debug Information</span>} key="debug">
                       <Row gutter={[16, 8]}>
-                        <Col span={12}>
-                          <Text strong>User Email:</Text> {user?.email || 'Not available'}
+                        <Col xs={24} sm={12} span={12}>
+                          <Text strong style={{ fontSize: isMobile ? '11px' : '13px' }}>User Email:</Text> <span style={{ fontSize: isMobile ? '11px' : '13px' }}>{user?.email || 'Not available'}</span>
                         </Col>
-                        <Col span={12}>
-                          <Text strong>User ID:</Text> {getUserId(user) || 'Not available'}
+                        <Col xs={24} sm={12} span={12}>
+                          <Text strong style={{ fontSize: isMobile ? '11px' : '13px' }}>User ID:</Text> <span style={{ fontSize: isMobile ? '11px' : '13px' }}>{getUserId(user) || 'Not available'}</span>
                         </Col>
-                        <Col span={12}>
-                          <Text strong>Token Status:</Text> 
-                          <Tag color={localStorage.getItem('seahome_token') ? 'green' : 'red'}>
+                        <Col xs={24} sm={12} span={12}>
+                          <Text strong style={{ fontSize: isMobile ? '11px' : '13px' }}>Token Status:</Text> 
+                          <Tag color={localStorage.getItem('seahome_token') ? 'green' : 'red'} style={{ fontSize: isMobile ? '10px' : '12px' }}>
                             {localStorage.getItem('seahome_token') ? 'Present' : 'Missing'}
                           </Tag>
                         </Col>
-                        <Col span={12}>
-                          <Text strong>Data Count:</Text> {propertyRequests.length} requests
+                        <Col xs={24} sm={12} span={12}>
+                          <Text strong style={{ fontSize: isMobile ? '11px' : '13px' }}>Data Count:</Text> <span style={{ fontSize: isMobile ? '11px' : '13px' }}>{propertyRequests.length} requests</span>
                         </Col>
-                        <Col span={12}>
-                          <Text strong>Last Update:</Text> {lastUpdateTime.toLocaleString()}
+                        <Col xs={24} sm={12} span={12}>
+                          <Text strong style={{ fontSize: isMobile ? '11px' : '13px' }}>Last Update:</Text> <span style={{ fontSize: isMobile ? '11px' : '13px' }}>{lastUpdateTime.toLocaleString()}</span>
                         </Col>
-                        <Col span={12}>
-                          <Text strong>Auto-refresh:</Text> 
-                          <Tag color={autoRefresh ? 'green' : 'red'}>
+                        <Col xs={24} sm={12} span={12}>
+                          <Text strong style={{ fontSize: isMobile ? '11px' : '13px' }}>Auto-refresh:</Text> 
+                          <Tag color={autoRefresh ? 'green' : 'red'} style={{ fontSize: isMobile ? '10px' : '12px' }}>
                             {autoRefresh ? 'Enabled' : 'Disabled'}
                           </Tag>
                         </Col>
@@ -4191,17 +4960,19 @@ const UserDashboard: React.FC = () => {
               </Row>
               
               {/* Property Requests Header */}
-              <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
-                <Col xs={24} sm={12} md={8}>
+              <Row gutter={[16, 16]} style={{ marginBottom: isMobile ? 12 : 16 }}>
+                <Col xs={24} sm={24} md={8} lg={8}>
                   <Search
                     placeholder="Search property requests..."
                     style={{ borderRadius: 6 }}
+                    size={isMobile ? 'small' : 'middle'}
                   />
                 </Col>
-                <Col xs={24} sm={12} md={4}>
+                <Col xs={24} sm={12} md={4} lg={4}>
                   <Select
                     placeholder={t('userDashboard.properties.filterByStatus')}
                     style={{ width: '100%', borderRadius: 6 }}
+                    size={isMobile ? 'small' : 'middle'}
                   >
                     <Option value="all">All Status</Option>
                     <Option value="pending">Pending</Option>
@@ -4210,23 +4981,26 @@ const UserDashboard: React.FC = () => {
                     <Option value="cancelled">Cancelled</Option>
                   </Select>
                 </Col>
-                <Col xs={24} sm={12} md={4}>
+                <Col xs={24} sm={12} md={4} lg={4}>
                   <Select
                     placeholder="Sort by"
                     style={{ width: '100%', borderRadius: 6 }}
+                    size={isMobile ? 'small' : 'middle'}
                   >
                     <Option value="date">Date</Option>
                     <Option value="status">Status</Option>
                     <Option value="city">City</Option>
                   </Select>
                 </Col>
-                <Col xs={24} sm={12} md={8}>
-                  <Space size="middle">
+                <Col xs={24} sm={24} md={8} lg={8}>
+                  <Space size={isMobile ? 'small' : 'middle'} wrap={isMobile} style={{ width: isMobile ? '100%' : 'auto' }}>
                     <Button
                       icon={<PlusOutlined />}
                       type="primary"
                       style={{ borderRadius: 6, fontWeight: '500' }}
                       onClick={() => window.location.href = '/'}
+                      size={isMobile ? 'small' : 'middle'}
+                      block={isMobile}
                     >
                       New Request
                     </Button>
@@ -4234,6 +5008,8 @@ const UserDashboard: React.FC = () => {
                       icon={<ReloadOutlined />}
                       style={{ borderRadius: 6, fontWeight: '500' }}
                       onClick={handleRefreshPropertyRequests}
+                      size={isMobile ? 'small' : 'middle'}
+                      block={isMobile}
                     >
                       Refresh
                     </Button>
@@ -4243,6 +5019,8 @@ const UserDashboard: React.FC = () => {
                         type={autoRefresh ? 'primary' : 'default'}
                         style={{ borderRadius: 6, fontWeight: '500' }}
                         onClick={() => setAutoRefresh(!autoRefresh)}
+                        size={isMobile ? 'small' : 'middle'}
+                        block={isMobile}
                       >
                         Auto
                       </Button>
@@ -4254,6 +5032,8 @@ const UserDashboard: React.FC = () => {
                           danger
                           style={{ borderRadius: 6, fontWeight: '500' }}
                           onClick={handleClearAllPropertyRequests}
+                          size={isMobile ? 'small' : 'middle'}
+                          block={isMobile}
                         >
                           Clear All
                         </Button>
@@ -4265,6 +5045,8 @@ const UserDashboard: React.FC = () => {
                         type="dashed"
                         style={{ borderRadius: 6, fontWeight: '500' }}
                         onClick={handleForceReload}
+                        size={isMobile ? 'small' : 'middle'}
+                        block={isMobile}
                       >
                         Force Reload
                       </Button>
@@ -4274,44 +5056,44 @@ const UserDashboard: React.FC = () => {
               </Row>
 
               {/* Property Requests Statistics */}
-              <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
-                <Col xs={24} sm={12} md={6}>
-                  <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
+              <Row gutter={[16, 16]} style={{ marginBottom: isMobile ? 12 : 16 }}>
+                <Col xs={12} sm={12} md={6}>
+                  <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }} bodyStyle={{ padding: isMobile ? '12px' : '16px' }}>
                     <Statistic
-                      title="Total Requests"
+                      title={<span style={{ fontSize: isMobile ? '11px' : '13px' }}>Total Requests</span>}
                       value={propertyRequests.length}
-                      valueStyle={{ color: '#1890ff' }}
-                      prefix={<FileTextOutlined />}
+                      valueStyle={{ color: '#1890ff', fontSize: isMobile ? '18px' : '24px' }}
+                      prefix={<FileTextOutlined style={{ fontSize: isMobile ? '14px' : '20px' }} />}
                     />
                   </Card>
                 </Col>
-                <Col xs={24} sm={12} md={6}>
-                  <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
+                <Col xs={12} sm={12} md={6}>
+                  <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }} bodyStyle={{ padding: isMobile ? '12px' : '16px' }}>
                     <Statistic
-                      title="Pending Requests"
+                      title={<span style={{ fontSize: isMobile ? '11px' : '13px' }}>Pending Requests</span>}
                       value={propertyRequests.filter(r => r.status === 'pending').length}
-                      valueStyle={{ color: '#faad14' }}
-                      prefix={<ClockCircleOutlined />}
+                      valueStyle={{ color: '#faad14', fontSize: isMobile ? '18px' : '24px' }}
+                      prefix={<ClockCircleOutlined style={{ fontSize: isMobile ? '14px' : '20px' }} />}
                     />
                   </Card>
                 </Col>
-                <Col xs={24} sm={12} md={6}>
-                  <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
+                <Col xs={12} sm={12} md={6}>
+                  <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }} bodyStyle={{ padding: isMobile ? '12px' : '16px' }}>
                     <Statistic
-                      title="In Progress"
+                      title={<span style={{ fontSize: isMobile ? '11px' : '13px' }}>In Progress</span>}
                       value={propertyRequests.filter(r => r.status === 'in_progress').length}
-                      valueStyle={{ color: '#1890ff' }}
-                      prefix={<ToolOutlined />}
+                      valueStyle={{ color: '#1890ff', fontSize: isMobile ? '18px' : '24px' }}
+                      prefix={<ToolOutlined style={{ fontSize: isMobile ? '14px' : '20px' }} />}
                     />
                   </Card>
                 </Col>
-                <Col xs={24} sm={12} md={6}>
-                  <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
+                <Col xs={12} sm={12} md={6}>
+                  <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }} bodyStyle={{ padding: isMobile ? '12px' : '16px' }}>
                     <Statistic
-                      title="Completed"
+                      title={<span style={{ fontSize: isMobile ? '11px' : '13px' }}>Completed</span>}
                       value={propertyRequests.filter(r => r.status === 'completed').length}
-                      valueStyle={{ color: '#52c41a' }}
-                      prefix={<CheckCircleOutlined />}
+                      valueStyle={{ color: '#52c41a', fontSize: isMobile ? '18px' : '24px' }}
+                      prefix={<CheckCircleOutlined style={{ fontSize: isMobile ? '14px' : '20px' }} />}
                     />
                   </Card>
                 </Col>
@@ -4333,26 +5115,36 @@ const UserDashboard: React.FC = () => {
                     }
                     style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     extra={
-                      <Space>
+                      <Space 
+                        direction={isMobile ? 'vertical' : 'horizontal'} 
+                        size={isMobile ? 'small' : 'middle'}
+                        style={{ width: isMobile ? '100%' : 'auto' }}
+                        wrap={isMobile}
+                      >
                         <Button 
                           type="primary" 
-                          size="small"
+                          size={isMobile ? 'small' : 'small'}
                           icon={<ReloadOutlined />}
                           onClick={loadPropertyRequests}
                           loading={loading}
+                          block={isMobile}
                         >
                           Refresh
                         </Button>
-                        <Text type="secondary">Total: {propertyRequests.length} requests</Text>
-                        <Text type="secondary">Active: {propertyRequests.filter(r => r.status === 'pending' || r.status === 'in_progress').length}</Text>
-                        {socketConnected && (
-                          <Tag color="blue" style={{ fontSize: '10px' }}>
-                            Last updated: {lastUpdateTime.toLocaleTimeString()}
-                          </Tag>
+                        {!isMobile && (
+                          <>
+                            <Text type="secondary" style={{ fontSize: isMobile ? '11px' : '13px' }}>Total: {propertyRequests.length} requests</Text>
+                            <Text type="secondary" style={{ fontSize: isMobile ? '11px' : '13px' }}>Active: {propertyRequests.filter(r => r.status === 'pending' || r.status === 'in_progress').length}</Text>
+                            {socketConnected && (
+                              <Tag color="blue" style={{ fontSize: '10px' }}>
+                                Last updated: {lastUpdateTime.toLocaleTimeString()}
+                              </Tag>
+                            )}
+                            <Tag color={propertyRequests.length > 0 ? 'green' : 'orange'} style={{ fontSize: '10px' }}>
+                              {propertyRequests.length > 0 ? 'Real Data' : 'No Data'}
+                            </Tag>
+                          </>
                         )}
-                        <Tag color={propertyRequests.length > 0 ? 'green' : 'orange'} style={{ fontSize: '10px' }}>
-                          {propertyRequests.length > 0 ? 'Real Data' : 'No Data'}
-                        </Tag>
                       </Space>
                     }
                   >
@@ -4407,10 +5199,13 @@ const UserDashboard: React.FC = () => {
                       </div>
                     ) : (
                     <Table
+                      scroll={isMobile ? { x: 'max-content' } : undefined}
+                      size={isMobile ? 'small' : 'middle'}
                       columns={[
                         {
                           title: 'Request Details',
                           key: 'details',
+                          width: isMobile ? 180 : 250,
                           render: (_, record: PropertyRequest) => (
                             <div>
                               <div style={{ marginBottom: 8 }}>
@@ -4439,6 +5234,7 @@ const UserDashboard: React.FC = () => {
                         {
                           title: 'Location',
                           key: 'location',
+                          width: isMobile ? 120 : 150,
                           render: (_, record: PropertyRequest) => (
                             <div>
                               <div style={{ marginBottom: 4 }}>
@@ -4457,6 +5253,7 @@ const UserDashboard: React.FC = () => {
                         {
                           title: 'Requirements',
                           key: 'requirements',
+                          width: isMobile ? 150 : 200,
                           render: (_, record: PropertyRequest) => (
                             <div>
                               <div style={{ marginBottom: 4 }}>
@@ -4494,6 +5291,7 @@ const UserDashboard: React.FC = () => {
                         {
                           title: 'Process Stage',
                           key: 'processStage',
+                          width: isMobile ? 120 : 150,
                           render: (_, record: PropertyRequest) => (
                             <div>
                               <Tag
@@ -4541,6 +5339,7 @@ const UserDashboard: React.FC = () => {
                         {
                           title: 'Agent',
                           key: 'agent',
+                          width: isMobile ? 100 : 120,
                           render: (_, record: PropertyRequest) => (
                             <div>
                               {record.assignedAgent ? (
@@ -4562,6 +5361,7 @@ const UserDashboard: React.FC = () => {
                         {
                           title: 'Response',
                           key: 'response',
+                          width: isMobile ? 120 : 150,
                           render: (_, record: PropertyRequest) => (
                             <div>
                               {record.responseMessage ? (
@@ -4584,16 +5384,19 @@ const UserDashboard: React.FC = () => {
                         {
                           title: 'Actions',
                           key: 'actions',
+                          width: isMobile ? 100 : 150,
+                          fixed: (isMobile ? 'right' : undefined) as 'right' | undefined,
                           render: (_, record: PropertyRequest) => (
-                            <Space size="small">
+                            <Space size="small" direction={isMobile ? 'vertical' : 'horizontal'}>
                               <Button
                                 size="small"
                                 icon={<EyeOutlined />}
                                 style={{ borderRadius: 4 }}
+                                block={isMobile}
                               >
-                                View
+                                {isMobile ? '' : 'View'}
                               </Button>
-                              {record.status === 'pending' && (
+                              {record.status === 'pending' && !isMobile && (
                                 <Button
                                   size="small"
                                   icon={<EditOutlined />}
@@ -4618,7 +5421,7 @@ const UserDashboard: React.FC = () => {
                                   ]
                                 }}
                               >
-                                <Button size="small" icon={<MoreOutlined />} style={{ borderRadius: 4 }} />
+                                <Button size="small" icon={<MoreOutlined />} style={{ borderRadius: 4 }} block={isMobile} />
                               </Dropdown>
                             </Space>
                           )
