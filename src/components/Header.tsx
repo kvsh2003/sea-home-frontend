@@ -1517,14 +1517,14 @@ const Header: React.FC = () => {
       <Modal
         title={
           <div style={{ textAlign: 'center' }}>
-            <h2 style={{ margin: 0, color: '#1890ff', fontSize: isMobile ? '1.4rem' : '1.8rem' }}>{t('header.authModal.title') || 'Welcome to SeaHome Net'}</h2>
-            <p style={{ margin: '8px 0 0 0', color: '#666', fontSize: isMobile ? '14px' : '16px' }}>{t('header.authModal.subtitle') || 'Your dream home in Japan'}</p>
+            <h2 style={{ margin: 0, color: '#1890ff', fontSize: isMobile ? '1.2rem' : '1.5rem' }}>{t('header.authModal.title') || 'Welcome to SeaHome Net'}</h2>
+            <p style={{ margin: '6px 0 0 0', color: '#666', fontSize: isMobile ? '12px' : '14px' }}>{t('header.authModal.subtitle') || 'Your dream home in Japan'}</p>
           </div>
         }
         open={authModalVisible}
         onCancel={closeAuthModal}
         footer={null}
-        width={isMobile ? '90%' : 500}
+        width={isMobile ? '85%' : 420}
         centered
         style={{ top: isMobile ? 20 : undefined }}
       >
@@ -1532,7 +1532,7 @@ const Header: React.FC = () => {
           activeKey={activeTab} 
           onChange={setActiveTab}
           centered
-          style={{ marginTop: 20 }}
+          style={{ marginTop: 12 }}
           size={isMobile ? 'small' : 'middle'}
           items={[
             {
@@ -1541,14 +1541,14 @@ const Header: React.FC = () => {
               children: (
                 <>
                   {/* Social Login Buttons */}
-                  <div style={{ marginBottom: 24 }}>
+                  <div style={{ marginBottom: 16 }}>
                     <Button 
                       type="default" 
-                      size="large" 
+                      size={isMobile ? 'middle' : 'large'} 
                       block 
                       style={{ 
-                        marginBottom: 12,
-                        height: isMobile ? 44 : 48,
+                        marginBottom: 0,
+                        height: isMobile ? 40 : 44,
                         borderColor: '#db4437',
                         color: '#db4437',
                         display: 'flex',
@@ -1558,7 +1558,7 @@ const Header: React.FC = () => {
                       }}
                       onClick={handleGoogleSignup}
                     >
-                      <svg width="20" height="20" viewBox="0 0 24 24">
+                      <svg width="18" height="18" viewBox="0 0 24 24">
                         <path fill="#db4437" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
                         <path fill="#4285F4" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
                         <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
@@ -1566,31 +1566,10 @@ const Header: React.FC = () => {
                       </svg>
                       {t('header.authModal.continueWithGoogle') || 'Continue with Google'}
                     </Button>
-                    
-                    <Button 
-                      type="default" 
-                      size="large" 
-                      block 
-                      style={{ 
-                        height: isMobile ? 44 : 48,
-                        borderColor: '#0077b5',
-                        color: '#0077b5',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 8
-                      }}
-                      onClick={handleLinkedInSignup}
-                    >
-                      <svg width="20" height="20" viewBox="0 0 24 24">
-                        <path fill="#0077b5" d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
-                      </svg>
-                      {t('header.authModal.continueWithLinkedIn') || 'Continue with LinkedIn'}
-                    </Button>
                   </div>
 
-                  <Divider style={{ margin: '24px 0' }}>
-                    <span style={{ color: '#666', fontSize: isMobile ? '12px' : '14px' }}>{t('header.authModal.orSignupEmail') || 'Or sign up with email'}</span>
+                  <Divider style={{ margin: '16px 0' }}>
+                    <span style={{ color: '#666', fontSize: isMobile ? '11px' : '13px' }}>{t('header.authModal.orSignupEmail') || 'Or sign up with email'}</span>
                   </Divider>
 
                   <Form
@@ -1604,9 +1583,9 @@ const Header: React.FC = () => {
                       rules={[{ required: true, message: t('header.authModal.enterFullName') || 'Please enter your full name' }]}
                     >
                       <Input 
-                        prefix={<User size={16} strokeWidth={2} color="#999" />} 
+                        prefix={<User size={14} strokeWidth={2} color="#999" />} 
                         placeholder={t('header.authModal.fullNamePlaceholder') || 'Enter your full name'}
-                        size={isMobile ? 'middle' : 'large'}
+                        size={isMobile ? 'middle' : 'middle'}
                       />
                     </Form.Item>
 
@@ -1619,9 +1598,9 @@ const Header: React.FC = () => {
                       ]}
                     >
                       <Input 
-                        prefix={<Mail size={16} strokeWidth={2} color="#999" />} 
+                        prefix={<Mail size={14} strokeWidth={2} color="#999" />} 
                         placeholder={t('header.authModal.emailPlaceholder') || 'Enter your email'}
-                        size={isMobile ? 'middle' : 'large'}
+                        size={isMobile ? 'middle' : 'middle'}
                         id="signup-email"
                       />
                     </Form.Item>
@@ -1635,9 +1614,9 @@ const Header: React.FC = () => {
                       ]}
                     >
                       <Input.Password 
-                        prefix={<Lock size={16} strokeWidth={2} color="#999" />} 
+                        prefix={<Lock size={14} strokeWidth={2} color="#999" />} 
                         placeholder={t('header.authModal.passwordPlaceholder') || 'Enter your password'}
-                        size={isMobile ? 'middle' : 'large'}
+                        size={isMobile ? 'middle' : 'middle'}
                         id="signup-password"
                       />
                     </Form.Item>
@@ -1658,9 +1637,9 @@ const Header: React.FC = () => {
                       ]}
                     >
                       <Input.Password 
-                        prefix={<Lock size={16} strokeWidth={2} color="#999" />} 
+                        prefix={<Lock size={14} strokeWidth={2} color="#999" />} 
                         placeholder={t('header.authModal.confirmPasswordPlaceholder') || 'Confirm your password'}
-                        size={isMobile ? 'middle' : 'large'}
+                        size={isMobile ? 'middle' : 'middle'}
                         id="signup-confirm-password"
                       />
                     </Form.Item>
@@ -1684,7 +1663,7 @@ const Header: React.FC = () => {
                     </Form.Item>
 
                     <Form.Item>
-                      <Button type="primary" htmlType="submit" size={isMobile ? 'middle' : 'large'} block>
+                      <Button type="primary" htmlType="submit" size={isMobile ? 'middle' : 'middle'} block>
                         {t('header.authModal.createAccount') || 'Create Account'}
                       </Button>
                     </Form.Item>
@@ -1698,14 +1677,14 @@ const Header: React.FC = () => {
               children: (
                 <>
                   {/* Social Login Buttons */}
-                  <div style={{ marginBottom: 24 }}>
+                  <div style={{ marginBottom: 16 }}>
                     <Button 
                       type="default" 
-                      size="large" 
+                      size={isMobile ? 'middle' : 'large'} 
                       block 
                       style={{ 
-                        marginBottom: 12,
-                        height: isMobile ? 44 : 48,
+                        marginBottom: 0,
+                        height: isMobile ? 40 : 44,
                         borderColor: '#db4437',
                         color: '#db4437',
                         display: 'flex',
@@ -1715,7 +1694,7 @@ const Header: React.FC = () => {
                       }}
                       onClick={handleGoogleSignup}
                     >
-                      <svg width="20" height="20" viewBox="0 0 24 24">
+                      <svg width="18" height="18" viewBox="0 0 24 24">
                         <path fill="#db4437" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
                         <path fill="#4285F4" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
                         <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
@@ -1723,31 +1702,10 @@ const Header: React.FC = () => {
                       </svg>
                       {t('header.authModal.continueWithGoogle') || 'Continue with Google'}
                     </Button>
-                    
-                    <Button 
-                      type="default" 
-                      size="large" 
-                      block 
-                      style={{ 
-                        height: isMobile ? 44 : 48,
-                        borderColor: '#0077b5',
-                        color: '#0077b5',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 8
-                      }}
-                      onClick={handleLinkedInSignup}
-                    >
-                      <svg width="20" height="20" viewBox="0 0 24 24">
-                        <path fill="#0077b5" d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
-                      </svg>
-                      {t('header.authModal.continueWithLinkedIn') || 'Continue with LinkedIn'}
-                    </Button>
                   </div>
 
-                  <Divider style={{ margin: '24px 0' }}>
-                    <span style={{ color: '#666', fontSize: isMobile ? '12px' : '14px' }}>{t('header.authModal.orLoginEmail') || 'Or login with email'}</span>
+                  <Divider style={{ margin: '16px 0' }}>
+                    <span style={{ color: '#666', fontSize: isMobile ? '11px' : '13px' }}>{t('header.authModal.orLoginEmail') || 'Or login with email'}</span>
                   </Divider>
 
                   <Form
@@ -1764,9 +1722,9 @@ const Header: React.FC = () => {
                       ]}
                     >
                       <Input 
-                        prefix={<Mail size={16} strokeWidth={2} color="#999" />} 
+                        prefix={<Mail size={14} strokeWidth={2} color="#999" />} 
                         placeholder={t('header.authModal.loginEmailPlaceholder') || 'Enter your email'}
-                        size={isMobile ? 'middle' : 'large'}
+                        size={isMobile ? 'middle' : 'middle'}
                         id="login-email"
                       />
                     </Form.Item>
@@ -1777,15 +1735,15 @@ const Header: React.FC = () => {
                       rules={[{ required: true, message: t('header.authModal.enterPassword') || 'Please enter your password' }]}
                     >
                       <Input.Password 
-                        prefix={<Lock size={16} strokeWidth={2} color="#999" />} 
+                        prefix={<Lock size={14} strokeWidth={2} color="#999" />} 
                         placeholder={t('header.authModal.loginPasswordPlaceholder') || 'Enter your password'}
-                        size={isMobile ? 'middle' : 'large'}
+                        size={isMobile ? 'middle' : 'middle'}
                         id="login-password"
                       />
                     </Form.Item>
 
                     <Form.Item>
-                      <Button type="primary" htmlType="submit" size={isMobile ? 'middle' : 'large'} block>
+                      <Button type="primary" htmlType="submit" size={isMobile ? 'middle' : 'middle'} block>
                         {t('header.auth.login') || 'Login'}
                       </Button>
                     </Form.Item>
@@ -1814,8 +1772,8 @@ const Header: React.FC = () => {
           style={{ marginTop: 12 }}
         />
 
-        <div style={{ textAlign: 'center', marginTop: 20, paddingTop: 20, borderTop: '1px solid #f0f0f0' }}>
-          <p style={{ margin: 0, color: '#666', fontSize: isMobile ? '12px' : '14px' }}>
+        <div style={{ textAlign: 'center', marginTop: 12, paddingTop: 12, borderTop: '1px solid #f0f0f0' }}>
+          <p style={{ margin: 0, color: '#666', fontSize: isMobile ? '11px' : '12px' }}>
             {t('header.authModal.termsFooter', {
               terms: <a href="#" style={{ color: '#1890ff' }}>{t('header.authModal.termsOfService')}</a>,
               privacy: <a href="#" style={{ color: '#1890ff' }}>{t('header.authModal.privacyPolicy')}</a>
