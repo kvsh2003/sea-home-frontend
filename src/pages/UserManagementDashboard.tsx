@@ -250,7 +250,7 @@ const UserManagementDashboard: React.FC = () => {
       dataIndex: "role",
       key: "role",
       responsive: ["md" as const],
-      render: (role: string) => {
+      render: (role: string, record: User) => {
         const roleConfig = {
           admin: {
             color: "red",
@@ -283,14 +283,48 @@ const UserManagementDashboard: React.FC = () => {
           text: role || translate("userManagement.unknown", "Unknown"),
           icon: <UserOutlined />,
         };
+        
         return (
-          <Tag
-            color={config.color}
-            icon={config.icon}
-            style={{ fontSize: isMobile ? "10px" : "12px" }}
+          <Select
+            value={role}
+            onChange={async (newRole) => {
+              await handleRoleChange(record._id, role, newRole);
+            }}
+            style={{ minWidth: 140 }}
+            size="small"
+            dropdownMatchSelectWidth={false}
           >
-            {config.text}
-          </Tag>
+            <Option value="user">
+              <Space>
+                <UserOutlined style={{ color: '#52c41a' }} />
+                {translate("userManagement.roles.user", "User")}
+              </Space>
+            </Option>
+            <Option value="agent">
+              <Space>
+                <SafetyCertificateOutlined style={{ color: '#722ed1' }} />
+                {translate("userManagement.roles.agent", "Agent")}
+              </Space>
+            </Option>
+            <Option value="company">
+              <Space>
+                <TeamOutlined style={{ color: '#1890ff' }} />
+                {translate("userManagement.roles.company", "Company")}
+              </Space>
+            </Option>
+            <Option value="furniture_vendor">
+              <Space>
+                <ShopOutlined style={{ color: '#fa8c16' }} />
+                {translate("userManagement.roles.furnitureVendor", "Furniture Vendor")}
+              </Space>
+            </Option>
+            <Option value="admin">
+              <Space>
+                <KeyOutlined style={{ color: '#ff4d4f' }} />
+                {translate("userManagement.roles.admin", "Admin")}
+              </Space>
+            </Option>
+          </Select>
         );
       },
       filters: [
@@ -504,6 +538,45 @@ const UserManagementDashboard: React.FC = () => {
       message.error(error.message || translate("userManagement.messages.createError", "Failed to create user"));
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleRoleChange = async (userId: string, oldRole: string, newRole: string) => {
+    if (oldRole === newRole) return;
+
+    try {
+      const response = await userService.updateUserRole(userId, newRole);
+      if (response.success) {
+        // Update the user in the local state with the new role
+        setUsers(
+          users.map((user) =>
+            user._id === userId
+              ? {
+                  ...user,
+                  role: newRole as User["role"],
+                  isVerified: true, // Role change preserves verification
+                }
+              : user
+          )
+        );
+        message.success(
+          translate(
+            "userManagement.messages.roleUpdateSuccess",
+            `User role updated from ${oldRole} to ${newRole}. User remains verified.`
+          )
+        );
+      } else {
+        message.error(
+          response.message ||
+            translate("userManagement.messages.roleUpdateError", "Failed to update user role")
+        );
+      }
+    } catch (error: any) {
+      console.error("Error updating user role:", error);
+      message.error(
+        error.message ||
+          translate("userManagement.messages.roleUpdateError", "Failed to update user role")
+      );
     }
   };
 
