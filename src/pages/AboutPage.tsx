@@ -5,7 +5,6 @@ import {
   Row, 
   Col, 
   Card, 
-  Avatar,
   Statistic
 } from 'antd';
 import { 
@@ -23,25 +22,6 @@ const { Title, Paragraph, Text } = Typography;
 
 const AboutPage: React.FC = () => {
   const { t } = useTranslation();
-  
-  const teamMembers = [
-    {
-      avatar: 'https://images.unsplash.com/photo-1494790108755-2616b612b786?w=150',
-      key: 'yuki'
-    },
-    {
-      avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150',
-      key: 'hiroshi'
-    },
-    {
-      avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=150',
-      key: 'akiko'
-    },
-    {
-      avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150',
-      key: 'student'
-    }
-  ];
 
   return (
     <React.Fragment>
@@ -199,44 +179,11 @@ const AboutPage: React.FC = () => {
             </Col>
             <Col xs={24} md={12}>
               <img
-                src="https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=600"
+                src="/imgi_3_3El.jpg"
                 alt={t('about.story.imageAlt')}
                 style={{ width: '100%', borderRadius: 12 }}
               />
             </Col>
-          </Row>
-        </div>
-
-        {/* Team */}
-        <div>
-          <Title level={2} className="section-title">
-            {t('about.team.title')}
-          </Title>
-          <Paragraph className="section-subtitle">
-            {t('about.team.subtitle')}
-          </Paragraph>
-          
-          <Row gutter={[32, 32]}>
-            {teamMembers.map((member, index) => (
-              <Col xs={24} sm={12} md={6} key={index}>
-                <Card hoverable style={{ textAlign: 'center' }}>
-                  <Avatar 
-                    size={80} 
-                    src={member.avatar}
-                    style={{ marginBottom: 16 }}
-                  />
-                  <Title level={4} style={{ margin: '8px 0' }}>
-                    {t(`about.team.members.${member.key}.name`)}
-                  </Title>
-                  <Text type="secondary" style={{ display: 'block', marginBottom: 8 }}>
-                    {t(`about.team.members.${member.key}.position`)}
-                  </Text>
-                  <Paragraph style={{ fontSize: '0.9rem' }}>
-                    {t(`about.team.members.${member.key}.description`)}
-                  </Paragraph>
-                </Card>
-              </Col>
-            ))}
           </Row>
         </div>
       </div>

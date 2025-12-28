@@ -3763,6 +3763,15 @@ const jaTranslations: Record<string, any> = {
   }
 };
 
+// Placeholder translations for new languages (fallback to English)
+// These can be expanded with actual translations later
+const zhTranslations: Record<string, any> = enTranslations; // Mandarin/Chinese - fallback to English
+const koTranslations: Record<string, any> = enTranslations; // Korean - fallback to English
+const neTranslations: Record<string, any> = enTranslations; // Nepali - fallback to English
+const myTranslations: Record<string, any> = enTranslations; // Burmese - fallback to English
+const tlTranslations: Record<string, any> = enTranslations; // Tagalog - fallback to English
+const viTranslations: Record<string, any> = enTranslations; // Vietnamese - fallback to English
+
 i18n
   .use(LanguageDetector)
   .use(initReactI18next)
@@ -3773,6 +3782,24 @@ i18n
       },
       ja: {
         translation: jaTranslations
+      },
+      zh: {
+        translation: zhTranslations
+      },
+      ko: {
+        translation: koTranslations
+      },
+      ne: {
+        translation: neTranslations
+      },
+      my: {
+        translation: myTranslations
+      },
+      tl: {
+        translation: tlTranslations
+      },
+      vi: {
+        translation: viTranslations
       }
     },
     fallbackLng: 'en',

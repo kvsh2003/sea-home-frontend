@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import i18n from 'i18next';
 import FooterComponent from '../components/Footer';
+import BlooChatBot from '../components/BlooChatBot';
 import { 
   Typography, 
   Row, 
@@ -51,7 +52,6 @@ import {
   BellOutlined,
   SettingOutlined,
   LogoutOutlined,
-  PlusOutlined,
   FilterOutlined,
   FacebookOutlined,
   TwitterOutlined,
@@ -1597,7 +1597,7 @@ out skel qt;`;
                   <Title level={isMobile ? 3 : 1} style={{ 
                     color: 'white', 
                     marginBottom: isMobile ? 8 : 16,
-                    marginTop: isMobile ? '15px' : 0,
+                    marginTop: isMobile ? '22px' : '20px',
                     fontSize: isMobile ? '1.8rem' : '3.5rem',
                     fontWeight: 'bold',
                     lineHeight: 1.2,
@@ -4995,46 +4995,8 @@ out skel qt;`;
         </Form>
       </Modal>
 
-
-      {/* Floating Action Button */}
-      <div style={{
-        position: 'fixed',
-        bottom: window.innerWidth <= 768 ? '20px' : '30px',
-        right: window.innerWidth <= 768 ? '20px' : '30px',
-        zIndex: 1000
-      }}>
-        <Dropdown
-          menu={{
-            items: [
-              { key: 'chat', label: 'Live Chat', icon: <MessageOutlined /> },
-              { key: 'call', label: 'Call Us', icon: <PhoneOutlined /> },
-              { key: 'whatsapp', label: 'WhatsApp', icon: <MessageOutlined /> },
-              { key: 'email', label: 'Email Support', icon: <MailOutlined /> }
-            ]
-          }}
-          trigger={['click']}
-          placement="topRight"
-        >
-          <Button
-            type="primary"
-            shape="circle"
-            size="large"
-            style={{
-              width: window.innerWidth <= 768 ? '50px' : '60px',
-              height: window.innerWidth <= 768 ? '50px' : '60px',
-              background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-              border: 'none',
-              boxShadow: '0 4px 20px rgba(102, 126, 234, 0.4)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center'
-            }}
-          >
-            <PlusOutlined style={{ fontSize: window.innerWidth <= 768 ? '20px' : '24px', color: 'white' }} />
-          </Button>
-        </Dropdown>
-      </div>
-
+      {/* Bloo AI Chat Bot */}
+      <BlooChatBot />
 
     </Layout>
   );

@@ -1489,3 +1489,27 @@ code {
   width: auto !important;
   object-fit: contain !important;
 }
+
+/* Google Translate Widget Styles - Hide banner and widget */
+.goog-te-banner-frame {
+  display: none !important;
+}
+
+.goog-te-banner-frame.skiptranslate {
+  display: none !important;
+}
+
+body {
+  top: 0 !important;
+}
+
+/* Hide Google Translate widget but keep functionality */
+#google_translate_element {
+  display: none !important;
+}
+
+/* Ensure page doesn't shift when Google Translate loads */
+.goog-te-banner-frame {
+  height: 0 !important;
+  visibility: hidden !important;
+}

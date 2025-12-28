@@ -63,6 +63,8 @@ import TermsPage from './pages/TermsPage';
 import PrivacyPage from './pages/PrivacyPage';
 import AdminSettingsPage from './pages/AdminSettingsPage';
 import TermsAcceptanceModal from './components/TermsAcceptanceModal';
+import WelcomeLanguageModal from './components/WelcomeLanguageModal';
+import GoogleTranslateWrapper from './components/GoogleTranslateWrapper';
 
 // Conditional Header component that hides header on dashboard pages
 const ConditionalHeader: React.FC = () => {
@@ -114,6 +116,8 @@ const App: React.FC = () => {
               <ScrollToTop />
               <RoleBasedRedirect>
                 <div className="App">
+                  <GoogleTranslateWrapper />
+                  <WelcomeLanguageModal />
                   <TermsAcceptanceModal />
                   <ConditionalHeader />
                   <GoToTop />

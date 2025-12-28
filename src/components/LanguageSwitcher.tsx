@@ -1,20 +1,32 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Switch } from 'antd';
+import { Select } from 'antd';
 import { Globe } from 'lucide-react';
+
+const { Option } = Select;
 
 interface LanguageSwitcherProps {
   style?: React.CSSProperties;
 }
 
+const languages = [
+  { code: 'en', name: 'English', nativeName: 'English' },
+  { code: 'ja', name: 'Japanese', nativeName: '日本語' },
+  { code: 'zh', name: 'Mandarin', nativeName: '中文' },
+  { code: 'ko', name: 'Korean', nativeName: '한국어' },
+  { code: 'ne', name: 'Nepali', nativeName: 'नेपाली' },
+  { code: 'my', name: 'Burmese', nativeName: 'မြန်မာ' },
+  { code: 'tl', name: 'Tagalog', nativeName: 'Tagalog' },
+  { code: 'vi', name: 'Vietnamese', nativeName: 'Tiếng Việt' }
+];
+
 const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ style }) => {
   const { i18n } = useTranslation();
-  const isJapanese = i18n.language === 'ja';
+  const currentLang = i18n.language || 'en';
 
-  const handleLanguageChange = (checked: boolean) => {
-    const newLang = checked ? 'ja' : 'en';
-    i18n.changeLanguage(newLang);
-    localStorage.setItem('language', newLang);
+  const handleLanguageChange = (value: string) => {
+    i18n.changeLanguage(value);
+    localStorage.setItem('language', value);
   };
 
   return (
@@ -42,33 +54,26 @@ const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ style }) => {
       }}
     >
       <Globe size={14} strokeWidth={2.5} color="#dc2626" />
-      <span style={{ 
-        fontSize: '11px', 
-        color: isJapanese ? 'rgba(26, 35, 126, 0.5)' : '#1a237e',
-        fontWeight: isJapanese ? '600' : '700',
-        transition: 'all 0.3s ease',
-        letterSpacing: '0.5px'
-      }}>
-        EN
-      </span>
-      <Switch
-        checked={isJapanese}
+      <Select
+        value={currentLang}
         onChange={handleLanguageChange}
         size="small"
         style={{
-          backgroundColor: isJapanese ? '#dc2626' : 'rgba(220, 38, 38, 0.3)',
-          border: '1px solid rgba(102, 126, 234, 0.3)'
+          minWidth: 100,
+          fontSize: '11px'
         }}
-      />
-      <span style={{ 
-        fontSize: '11px', 
-        color: isJapanese ? '#1a237e' : 'rgba(26, 35, 126, 0.5)',
-        fontWeight: isJapanese ? '700' : '600',
-        transition: 'all 0.3s ease',
-        letterSpacing: '0.5px'
-      }}>
-        日本語
-      </span>
+        bordered={false}
+        dropdownStyle={{
+          borderRadius: '8px',
+          boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)'
+        }}
+      >
+        {languages.map((lang) => (
+          <Option key={lang.code} value={lang.code}>
+            {lang.nativeName} ({lang.code.toUpperCase()})
+          </Option>
+        ))}
+      </Select>
     </div>
   );
 };
