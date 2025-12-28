@@ -54,8 +54,6 @@ import {
   UserAddOutlined,
   ReloadOutlined,
   FilterOutlined,
-  ExportOutlined,
-  ImportOutlined,
   ShopOutlined,
 } from "@ant-design/icons";
 import userService from "../services/userService";
@@ -722,13 +720,6 @@ const UserManagementDashboard: React.FC = () => {
     }
   };
 
-  const handleImportUsers = () => {
-    message.info("Import functionality would be implemented here");
-  };
-
-  const handleExportUsers = () => {
-    message.info("Export functionality would be implemented here");
-  };
 
   const filteredUsers = users.filter((user) => {
     // If search text is empty, show all users (match search)
@@ -975,22 +966,6 @@ const UserManagementDashboard: React.FC = () => {
                         direction={isMobile ? "vertical" : "horizontal"}
                         style={{ width: "100%" }}
                       >
-                        <Button
-                          icon={<ImportOutlined />}
-                          onClick={handleImportUsers}
-                          size={isMobile ? "middle" : "large"}
-                          style={isMobile ? { width: "100%" } : {}}
-                        >
-                          {translate("userManagement.import", "Import")}
-                        </Button>
-                        <Button
-                          icon={<ExportOutlined />}
-                          onClick={handleExportUsers}
-                          size={isMobile ? "middle" : "large"}
-                          style={isMobile ? { width: "100%" } : {}}
-                        >
-                          {translate("userManagement.export", "Export")}
-                        </Button>
                         {bulkSelected.length > 0 && (
                           <>
                             <Button

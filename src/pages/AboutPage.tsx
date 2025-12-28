@@ -78,12 +78,13 @@ const AboutPage: React.FC = () => {
         </Row>
 
         {/* Stats */}
+        {/* TODO: Fetch real statistics from backend API endpoint */}
         <div style={{ background: '#f5f5f5', padding: '40px 0', marginBottom: 60, borderRadius: 12 }}>
           <Row gutter={[32, 32]} justify="center">
             <Col xs={12} sm={6}>
               <Statistic
                 title={t('about.stats.propertiesListed')}
-                value={1500}
+                value={0}
                 prefix={<HomeOutlined />}
                 valueStyle={{ color: '#1890ff' }}
               />
@@ -91,7 +92,7 @@ const AboutPage: React.FC = () => {
             <Col xs={12} sm={6}>
               <Statistic
                 title={t('about.stats.happyClients')}
-                value={2500}
+                value={0}
                 prefix={<HeartOutlined />}
                 valueStyle={{ color: '#52c41a' }}
               />
@@ -99,7 +100,7 @@ const AboutPage: React.FC = () => {
             <Col xs={12} sm={6}>
               <Statistic
                 title={t('about.stats.citiesCovered')}
-                value={15}
+                value={0}
                 prefix={<GlobalOutlined />}
                 valueStyle={{ color: '#722ed1' }}
               />
@@ -107,7 +108,7 @@ const AboutPage: React.FC = () => {
             <Col xs={12} sm={6}>
               <Statistic
                 title={t('about.stats.yearsExperience')}
-                value={8}
+                value={0}
                 prefix={<TrophyOutlined />}
                 valueStyle={{ color: '#fa8c16' }}
               />
@@ -199,7 +200,7 @@ const AboutPage: React.FC = () => {
             <Col xs={24} md={12}>
               <img
                 src="https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=600"
-                alt="Japanese apartment building"
+                alt={t('about.story.imageAlt')}
                 style={{ width: '100%', borderRadius: 12 }}
               />
             </Col>

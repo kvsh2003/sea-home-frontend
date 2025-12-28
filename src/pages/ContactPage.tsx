@@ -30,10 +30,16 @@ const ContactPage: React.FC = () => {
   const { t } = useTranslation();
   const [form] = Form.useForm();
 
-  const handleSubmit = (values: any) => {
-    console.log('Contact form submitted:', values);
-    message.success(t('contact.form.successMessage'));
-    form.resetFields();
+  const handleSubmit = async (values: any) => {
+    try {
+      // TODO: Implement contact form submission to backend API
+      // This should send the contact form data to an appropriate endpoint
+      message.success(t('contact.form.successMessage'));
+      form.resetFields();
+    } catch (error) {
+      console.error('Error submitting contact form:', error);
+      message.error(t('contact.form.errorMessage'));
+    }
   };
 
   const contactInfo = [

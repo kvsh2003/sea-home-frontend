@@ -725,6 +725,196 @@ const enTranslations: Record<string, any> = {
     browseButton: 'Browse Properties',
     contactButton: 'Contact Us'
   },
+  contact: {
+    title: 'Contact Us',
+    subtitle: 'Get in touch with our team. We\'re here to help you find your dream home in Japan.',
+    form: {
+      title: 'Send us a Message',
+      firstName: 'First Name',
+      lastName: 'Last Name',
+      email: 'Email',
+      phone: 'Phone',
+      inquiryType: 'Inquiry Type',
+      selectInquiryType: 'Select inquiry type',
+      preferredLocation: 'Preferred Location',
+      selectLocations: 'Select locations',
+      budget: 'Budget',
+      selectBudget: 'Select budget range',
+      message: 'Message',
+      messagePlaceholder: 'Enter your message here...',
+      sendMessage: 'Send Message',
+      enterFirstName: 'Please enter your first name',
+      enterLastName: 'Please enter your last name',
+      enterEmail: 'Please enter your email',
+      validEmail: 'Please enter a valid email address',
+      enterPhone: 'Please enter your phone number',
+      selectInquiry: 'Please select an inquiry type',
+      enterMessage: 'Please enter your message',
+      successMessage: 'Your message has been sent successfully! We will get back to you soon.',
+      errorMessage: 'Failed to send message. Please try again.'
+    },
+    info: {
+      phone: {
+        title: 'Phone',
+        content: '+81 46-876-6363',
+        description: 'Call us during business hours'
+      },
+      email: {
+        title: 'Email',
+        content: 'info@seahomenet.com',
+        description: 'Send us an email anytime'
+      },
+      office: {
+        title: 'Office',
+        content: 'Tokyo, Japan',
+        description: 'Visit us at our office'
+      },
+      hours: {
+        title: 'Business Hours',
+        content: 'Mon - Fri: 9:00 AM - 6:00 PM',
+        description: 'JST (Japan Standard Time)'
+      }
+    },
+    officeLocation: {
+      title: 'Office Location',
+      headquarters: 'Headquarters',
+      address1: '〒237-0064',
+      address2: '神奈川県横須賀市追浜町2-6 1F',
+      nearestStation: 'Nearest Station',
+      station: 'Keikyu Line - Oppama Station'
+    },
+    languages: {
+      title: 'Languages Supported',
+      japanese: '日本語',
+      english: 'English',
+      chinese: '中文',
+      korean: '한국어',
+      spanish: 'Español',
+      french: 'Français'
+    },
+    inquiryTypes: {
+      propertySearch: 'Property Search',
+      propertyListing: 'Property Listing',
+      studentHousing: 'Student Housing',
+      shortTerm: 'Short-term Rental',
+      general: 'General Inquiry',
+      support: 'Support'
+    },
+    locations: {
+      tokyo: 'Tokyo',
+      osaka: 'Osaka',
+      kyoto: 'Kyoto',
+      yokohama: 'Yokohama',
+      nagoya: 'Nagoya',
+      sapporo: 'Sapporo',
+      fukuoka: 'Fukuoka',
+      kobe: 'Kobe'
+    },
+    budgetRanges: {
+      under100k: 'Under ¥100,000',
+      '100k150k': '¥100,000 - ¥150,000',
+      '150k200k': '¥150,000 - ¥200,000',
+      '200k300k': '¥200,000 - ¥300,000',
+      over300k: 'Over ¥300,000'
+    },
+    faq: {
+      title: 'Frequently Asked Questions',
+      q1: {
+        question: 'How can I contact your team?',
+        answer: 'You can reach us through the contact form above, by phone at +81 46-876-6363, or by email at info@seahomenet.com. We typically respond within 24 hours.'
+      },
+      q2: {
+        question: 'What languages do you support?',
+        answer: 'We support multiple languages including Japanese, English, Chinese, Korean, Spanish, and French. Our multilingual team is ready to assist you.'
+      },
+      q3: {
+        question: 'What are your business hours?',
+        answer: 'Our office is open Monday through Friday from 9:00 AM to 6:00 PM Japan Standard Time (JST).'
+      },
+      q4: {
+        question: 'Where is your office located?',
+        answer: 'Our headquarters is located at 〒237-0064, Kanagawa Prefecture, Yokosuka City, Oppama-cho 2-6 1F. The nearest station is Keikyu Line - Oppama Station.'
+      }
+    }
+  },
+  about: {
+    title: 'About SeaHome Net',
+    subtitle: 'Your trusted partner in finding your dream home in Japan',
+    mission: {
+      title: 'Our Mission',
+      content: 'To provide exceptional real estate services that bridge the gap between international clients and Japanese property market, making the journey to finding a home in Japan seamless, transparent, and stress-free.'
+    },
+    vision: {
+      title: 'Our Vision',
+      content: 'To become the leading platform for international property seekers in Japan, known for our multilingual support, verified properties, and commitment to customer satisfaction.'
+    },
+    stats: {
+      propertiesListed: 'Properties Listed',
+      happyClients: 'Happy Clients',
+      citiesCovered: 'Cities Covered',
+      yearsExperience: 'Years Experience'
+    },
+    whyChoose: {
+      title: 'Why Choose Us',
+      foreignerFriendly: {
+        title: 'Foreigner-Friendly',
+        content: 'We specialize in helping international clients navigate the Japanese rental market with ease, offering multilingual support and cultural guidance.'
+      },
+      verifiedProperties: {
+        title: 'Verified Properties',
+        content: 'All our listings are thoroughly verified to ensure quality and authenticity, giving you peace of mind in your property search.'
+      },
+      professionalSupport: {
+        title: 'Professional Support',
+        content: 'Our experienced team of real estate professionals is dedicated to providing personalized assistance throughout your property journey.'
+      },
+      transparentPricing: {
+        title: 'Transparent Pricing',
+        content: 'No hidden fees or surprises. We believe in clear, upfront pricing so you know exactly what to expect.'
+      },
+      awardWinning: {
+        title: 'Award-Winning Service',
+        content: 'Recognized for excellence in customer service and innovation in the Japanese real estate market.'
+      },
+      communityFocus: {
+        title: 'Community Focus',
+        content: 'We build lasting relationships with our clients, providing ongoing support even after you\'ve found your home.'
+      }
+    },
+    story: {
+      title: 'Our Story',
+      paragraph1: 'SeaHome Net was founded with a simple yet powerful vision: to make finding a home in Japan accessible to everyone, regardless of language or cultural barriers. We recognized the challenges that international residents face when navigating the Japanese real estate market.',
+      paragraph2: 'Over the years, we have built a comprehensive platform that combines cutting-edge technology with personalized service. Our team of multilingual professionals understands both the technical aspects of Japanese property rental and the unique needs of international clients.',
+      paragraph3: 'Today, we are proud to have helped thousands of individuals and families find their perfect home in Japan. From students to professionals, from short-term rentals to permanent residences, we are committed to making your property journey as smooth and enjoyable as possible.',
+      imageAlt: 'Japanese apartment building'
+    },
+    team: {
+      title: 'Our Team',
+      subtitle: 'Meet the dedicated professionals who make SeaHome Net possible',
+      members: {
+        yuki: {
+          name: 'Yuki Tanaka',
+          position: 'Senior Real Estate Advisor',
+          description: 'With over 10 years of experience in the Japanese real estate market, Yuki specializes in helping international clients find their perfect home. Fluent in Japanese, English, and Mandarin.'
+        },
+        hiroshi: {
+          name: 'Hiroshi Yamamoto',
+          position: 'Property Verification Specialist',
+          description: 'Hiroshi ensures all properties meet our high standards of quality and authenticity. His attention to detail and local market knowledge make him an invaluable part of our team.'
+        },
+        akiko: {
+          name: 'Akiko Sato',
+          position: 'Customer Success Manager',
+          description: 'Akiko is passionate about providing exceptional customer service. She works closely with clients to understand their needs and ensure a smooth property search experience.'
+        },
+        student: {
+          name: 'Student Support Team',
+          position: 'Student Housing Specialists',
+          description: 'Our dedicated student support team understands the unique needs of international students. They specialize in finding affordable, student-friendly accommodations near universities and language schools.'
+        }
+      }
+    }
+  },
   footer: {
     companyName: 'Seahomenet',
     companyDescription: 'Your trusted partner in finding your dream home in Japan. We provide comprehensive real estate services with multilingual support.',
@@ -2414,6 +2604,196 @@ const jaTranslations: Record<string, any> = {
     subtitle: '今日から物件検索を始めるか、専門のエージェントにお問い合わせください',
     browseButton: '物件を閲覧',
     contactButton: 'お問い合わせ'
+  },
+  contact: {
+    title: 'お問い合わせ',
+    subtitle: 'チームにお問い合わせください。日本で理想の住まいを見つけるお手伝いをいたします。',
+    form: {
+      title: 'メッセージを送信',
+      firstName: '名',
+      lastName: '姓',
+      email: 'メールアドレス',
+      phone: '電話番号',
+      inquiryType: 'お問い合わせ種類',
+      selectInquiryType: 'お問い合わせ種類を選択',
+      preferredLocation: '希望エリア',
+      selectLocations: 'エリアを選択',
+      budget: '予算',
+      selectBudget: '予算範囲を選択',
+      message: 'メッセージ',
+      messagePlaceholder: 'メッセージを入力してください...',
+      sendMessage: 'メッセージを送信',
+      enterFirstName: '名を入力してください',
+      enterLastName: '姓を入力してください',
+      enterEmail: 'メールアドレスを入力してください',
+      validEmail: '有効なメールアドレスを入力してください',
+      enterPhone: '電話番号を入力してください',
+      selectInquiry: 'お問い合わせ種類を選択してください',
+      enterMessage: 'メッセージを入力してください',
+      successMessage: 'メッセージが正常に送信されました！すぐにご連絡いたします。',
+      errorMessage: 'メッセージの送信に失敗しました。もう一度お試しください。'
+    },
+    info: {
+      phone: {
+        title: '電話',
+        content: '+81 46-876-6363',
+        description: '営業時間内にお電話ください'
+      },
+      email: {
+        title: 'メール',
+        content: 'info@seahomenet.com',
+        description: 'いつでもメールでお問い合わせください'
+      },
+      office: {
+        title: 'オフィス',
+        content: '東京都',
+        description: 'オフィスにお越しください'
+      },
+      hours: {
+        title: '営業時間',
+        content: '月曜日 - 金曜日: 9:00 - 18:00',
+        description: '日本標準時（JST）'
+      }
+    },
+    officeLocation: {
+      title: 'オフィス所在地',
+      headquarters: '本社',
+      address1: '〒237-0064',
+      address2: '神奈川県横須賀市追浜町2-6 1F',
+      nearestStation: '最寄り駅',
+      station: '京急線 - 追浜駅'
+    },
+    languages: {
+      title: '対応言語',
+      japanese: '日本語',
+      english: 'English',
+      chinese: '中文',
+      korean: '한국어',
+      spanish: 'Español',
+      french: 'Français'
+    },
+    inquiryTypes: {
+      propertySearch: '物件検索',
+      propertyListing: '物件掲載',
+      studentHousing: '学生向け住宅',
+      shortTerm: '短期賃貸',
+      general: '一般的なお問い合わせ',
+      support: 'サポート'
+    },
+    locations: {
+      tokyo: '東京',
+      osaka: '大阪',
+      kyoto: '京都',
+      yokohama: '横浜',
+      nagoya: '名古屋',
+      sapporo: '札幌',
+      fukuoka: '福岡',
+      kobe: '神戸'
+    },
+    budgetRanges: {
+      under100k: '10万円未満',
+      '100k150k': '10万円 - 15万円',
+      '150k200k': '15万円 - 20万円',
+      '200k300k': '20万円 - 30万円',
+      over300k: '30万円以上'
+    },
+    faq: {
+      title: 'よくある質問',
+      q1: {
+        question: 'チームに連絡する方法は？',
+        answer: '上記のお問い合わせフォーム、電話（+81 46-876-6363）、またはメール（info@seahomenet.com）でお問い合わせください。通常24時間以内にご返信いたします。'
+      },
+      q2: {
+        question: 'どの言語に対応していますか？',
+        answer: '日本語、英語、中国語、韓国語、スペイン語、フランス語など、複数の言語に対応しています。多言語チームがお手伝いいたします。'
+      },
+      q3: {
+        question: '営業時間は？',
+        answer: 'オフィスは月曜日から金曜日まで、日本標準時（JST）の午前9時から午後6時まで営業しています。'
+      },
+      q4: {
+        question: 'オフィスの所在地は？',
+        answer: '本社は〒237-0064、神奈川県横須賀市追浜町2-6 1Fにあります。最寄り駅は京急線の追浜駅です。'
+      }
+    }
+  },
+  about: {
+    title: 'SeaHome Netについて',
+    subtitle: '日本で理想の住まいを見つけるための信頼できるパートナー',
+    mission: {
+      title: '私たちのミッション',
+      content: '国際的なクライアントと日本の不動産市場の間のギャップを埋める卓越した不動産サービスを提供し、日本での住まい探しの旅をシームレスで透明性があり、ストレスのないものにすること。'
+    },
+    vision: {
+      title: '私たちのビジョン',
+      content: '多言語サポート、検証済み物件、お客様満足への取り組みで知られる、日本における国際的な物件探しのリーディングプラットフォームになること。'
+    },
+    stats: {
+      propertiesListed: '掲載物件数',
+      happyClients: '満足したお客様',
+      citiesCovered: '対応都市数',
+      yearsExperience: '経験年数'
+    },
+    whyChoose: {
+      title: '選ばれる理由',
+      foreignerFriendly: {
+        title: '外国人に優しい',
+        content: '多言語サポートと文化的ガイダンスを提供し、国際的なクライアントが日本の賃貸市場を簡単にナビゲートできるよう専門的にサポートします。'
+      },
+      verifiedProperties: {
+        title: '検証済み物件',
+        content: 'すべての物件は品質と真正性を確保するために徹底的に検証されており、物件探しに安心感を与えます。'
+      },
+      professionalSupport: {
+        title: 'プロフェッショナルサポート',
+        content: '経験豊富な不動産専門家チームが、物件探しの旅全体を通じて個別のサポートを提供することに専念しています。'
+      },
+      transparentPricing: {
+        title: '透明な価格設定',
+        content: '隠れた費用や驚きはありません。明確で事前の価格設定を信じており、正確に何を期待すべきかを知ることができます。'
+      },
+      awardWinning: {
+        title: '受賞歴のあるサービス',
+        content: '日本の不動産市場における顧客サービスと革新性の優秀さで認められています。'
+      },
+      communityFocus: {
+        title: 'コミュニティへの焦点',
+        content: 'お客様との長期的な関係を築き、理想の住まいを見つけた後も継続的なサポートを提供します。'
+      }
+    },
+    story: {
+      title: '私たちのストーリー',
+      paragraph1: 'SeaHome Netは、シンプルでありながら強力なビジョンを持って設立されました：言語や文化的障壁に関係なく、誰もが日本で住まいを見つけられるようにすること。日本の不動産市場をナビゲートする際に国際的な居住者が直面する課題を認識しました。',
+      paragraph2: '長年にわたり、最先端のテクノロジーと個別化されたサービスを組み合わせた包括的なプラットフォームを構築してきました。多言語の専門家チームは、日本の賃貸物件の技術的な側面と国際的なクライアントの独自のニーズの両方を理解しています。',
+      paragraph3: '今日、私たちは何千人もの個人や家族が日本で理想の住まいを見つけるのを支援してきたことを誇りに思っています。学生から専門家まで、短期賃貸から永住まで、物件探しの旅を可能な限りスムーズで楽しいものにすることをお約束します。',
+      imageAlt: '日本のアパート建物'
+    },
+    team: {
+      title: '私たちのチーム',
+      subtitle: 'SeaHome Netを可能にする献身的な専門家をご紹介',
+      members: {
+        yuki: {
+          name: '田中 由紀',
+          position: 'シニア不動産アドバイザー',
+          description: '日本の不動産市場で10年以上の経験を持つ由紀は、国際的なクライアントが理想の住まいを見つけるのを専門としています。日本語、英語、中国語に堪能です。'
+        },
+        hiroshi: {
+          name: '山本 博',
+          position: '物件検証スペシャリスト',
+          description: '博はすべての物件が高品質と真正性の基準を満たすことを確保します。細部への注意とローカル市場の知識により、チームの貴重な存在です。'
+        },
+        akiko: {
+          name: '佐藤 明子',
+          position: 'カスタマーサクセスマネージャー',
+          description: '明子は卓越した顧客サービスを提供することに情熱を持っています。お客様のニーズを理解し、スムーズな物件探し体験を確保するために密接に協力します。'
+        },
+        student: {
+          name: '学生サポートチーム',
+          position: '学生向け住宅スペシャリスト',
+          description: '専任の学生サポートチームは、国際的な学生の独自のニーズを理解しています。大学や語学学校の近くにある手頃な価格の学生向け住居を見つけることを専門としています。'
+        }
+      }
+    }
   },
   footer: {
     companyName: 'Seahomenet',

@@ -284,7 +284,7 @@ const Footer: React.FC = () => {
                   }}
                 >
                   <RightOutlined style={{ marginRight: '8px', fontSize: '12px' }} />
-                  {translate('footer.home', 'Home')}
+                  {translate('footer.about', 'About')}
                 </Link>
                 <Link 
                   to="/contact" 
