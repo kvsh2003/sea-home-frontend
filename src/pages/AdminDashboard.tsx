@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, Link } from 'react-router-dom';
+import { io, Socket } from 'socket.io-client';
 import apartmentService from '../services/apartmentService';
 import { furnitureService, Furniture } from '../services/furnitureService';
 import visitRequestService, { VisitRequest } from '../services/visitRequestService';
@@ -29,7 +30,10 @@ import {
   Descriptions,
   Rate,
   message,
-  Popconfirm
+  Popconfirm,
+  Popover,
+  Empty,
+  Spin
 } from 'antd';
 import { 
   HomeOutlined, 
@@ -65,6 +69,8 @@ import userService from '../services/userService';
 import notificationService from '../services/notificationService';
 import inquiryService from '../services/inquiryService';
 import propertyRequestService from '../services/propertyRequestService';
+import { apartmentApplicationAdminService } from '../services/apartmentApplicationService';
+import communicationService from '../services/communicationService';
 
 const { Title, Text } = Typography;
 const { Header, Content, Sider } = Layout;
@@ -149,9 +155,25 @@ const AdminDashboard: React.FC = () => {
   const [propertyModalVisible, setPropertyModalVisible] = useState(false);
   const [furniture, setFurniture] = useState<Furniture[]>([]);
   const [furnitureLoading, setFurnitureLoading] = useState(false);
+  const [selectedFurniture, setSelectedFurniture] = useState<Furniture | null>(null);
+  const [furnitureModalVisible, setFurnitureModalVisible] = useState(false);
   const [visitRequests, setVisitRequests] = useState<VisitRequest[]>([]);
   const [visitRequestsLoading, setVisitRequestsLoading] = useState(false);
   const [agentTasks, setAgentTasks] = useState<any[]>([]);
+  
+  // Notification state
+  const [notifications, setNotifications] = useState<any[]>([]);
+  const [notificationsLoading, setNotificationsLoading] = useState(false);
+  const [notificationPopoverVisible, setNotificationPopoverVisible] = useState(false);
+  const [notificationPage, setNotificationPage] = useState(1);
+  const [notificationLimit] = useState(50);
+  const [totalNotifications, setTotalNotifications] = useState(0);
+  const [unreadCount, setUnreadCount] = useState(0);
+  
+  // Socket.IO state
+  const [socket, setSocket] = useState<Socket | null>(null);
+  const [socketConnected, setSocketConnected] = useState(false);
+  const socketInitialized = useRef(false);
 
   // Real overview data state
   const [totalApartments, setTotalApartments] = useState(0);
@@ -172,25 +194,26 @@ const AdminDashboard: React.FC = () => {
   const systemHealth: SystemHealth[] = [];
 
 
+  // Function to fetch properties (can be called from anywhere)
+  const fetchProperties = async () => {
+    try {
+      setLoading(true);
+      const response = await apartmentService.getAllApartmentsForAdmin();
+      if (response.success && response.data) {
+        setProperties(response.data);
+      } else {
+        setProperties([]);
+      }
+    } catch (error) {
+      console.error('Error fetching properties:', error);
+      setProperties([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   // Load properties on component mount
   useEffect(() => {
-    const fetchProperties = async () => {
-      try {
-        setLoading(true);
-        const response = await apartmentService.getAllApartmentsForAdmin();
-        if (response.success && response.data) {
-          setProperties(response.data);
-        } else {
-          setProperties([]);
-        }
-      } catch (error) {
-        console.error('Error fetching properties:', error);
-        setProperties([]);
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchProperties();
   }, []);
 
@@ -249,22 +272,6 @@ const AdminDashboard: React.FC = () => {
 
   // Load furniture on component mount
   useEffect(() => {
-    const fetchFurniture = async () => {
-      try {
-        setFurnitureLoading(true);
-        const response = await furnitureService.getAllFurniture();
-        if (response.furniture) {
-          setFurniture(response.furniture);
-        } else {
-          console.error('Failed to fetch furniture:', response);
-        }
-      } catch (error) {
-        console.error('Error fetching furniture:', error);
-      } finally {
-        setFurnitureLoading(false);
-      }
-    };
-
     fetchFurniture();
   }, []);
 
@@ -289,25 +296,164 @@ const AdminDashboard: React.FC = () => {
     fetchVisitRequests();
   }, []);
 
+  // Fetch notifications from backend API
+  const fetchNotifications = async () => {
+    try {
+      setNotificationsLoading(true);
+      console.log('📡 Fetching notifications from backend API...');
+      const response = await notificationService.getNotifications(
+        undefined, // status - undefined means get all (read and unread)
+        undefined, // type - undefined means get all types
+        notificationPage,
+        notificationLimit
+      );
+      
+      console.log('📬 Notifications API response:', response);
+      
+      if (response?.success && response?.data) {
+        // Transform backend notifications to frontend format
+        const transformedNotifications = response.data.map((notif: any) => ({
+          id: notif._id,
+          _id: notif._id,
+          type: notif.type,
+          title: notif.title,
+          message: notif.message,
+          timestamp: notif.createdAt,
+          status: notif.status,
+          unread: notif.status === 'unread',
+          priority: notif.priority,
+          relatedRequestId: notif.relatedRequestId,
+          metadata: notif.metadata,
+          link: notif.type === 'property_request' 
+            ? '/admin/apartments-inquiries' 
+            : notif.type === 'visit_request'
+            ? '/admin/apartments-inquiries'
+            : notif.type === 'application'
+            ? '/admin/applied-apartments'
+            : '/admin'
+        }));
+        
+        console.log(`✅ Loaded ${transformedNotifications.length} notifications (${transformedNotifications.filter((n: any) => n.unread).length} unread)`);
+        setNotifications(transformedNotifications);
+        setTotalNotifications(response.pagination?.total || 0);
+        setUnreadCount(transformedNotifications.filter((n: any) => n.unread).length);
+      } else {
+        console.warn('⚠️ No notifications in response or response format unexpected:', response);
+        setNotifications([]);
+        setTotalNotifications(0);
+        setUnreadCount(0);
+      }
+    } catch (error: any) {
+      console.error('❌ Error fetching notifications:', error);
+      console.error('Error details:', {
+        message: error.message,
+        response: error.response,
+        status: error.response?.status
+      });
+      // Set empty notifications on error to prevent UI issues
+      setNotifications([]);
+      setTotalNotifications(0);
+      setUnreadCount(0);
+    } finally {
+      setNotificationsLoading(false);
+    }
+  };
+
+  // Fetch notifications on mount and when page changes
+  useEffect(() => {
+    fetchNotifications();
+    // Refresh notifications every 30 seconds
+    const interval = setInterval(fetchNotifications, 30000);
+    return () => clearInterval(interval);
+  }, [notificationPage]);
+
+  // Initialize Socket.IO connection for real-time notifications
+  useEffect(() => {
+    if (socketInitialized.current) return;
+    socketInitialized.current = true;
+
+    const token = localStorage.getItem('seahome_token');
+    if (!token || !user || user.role !== 'admin') {
+      console.log('⚠️ Socket.IO connection skipped - missing token or not admin');
+      return;
+    }
+
+    const initializeSocket = () => {
+      try {
+        console.log('🔌 Initializing Socket.IO connection for admin notifications...');
+        const socketServerUrl = process.env.REACT_APP_SOCKET_URL || (process.env.NODE_ENV === 'production'
+          ? 'https://api.seahomenet.com'
+          : 'http://localhost:5000');
+        
+        const newSocket = io(socketServerUrl, {
+          auth: { token },
+          transports: ['websocket', 'polling'],
+          reconnection: true,
+          reconnectionDelay: 1000,
+          reconnectionAttempts: 5
+        });
+
+        newSocket.on('connect', () => {
+          console.log('✅ Socket.IO connected for admin notifications with ID:', newSocket.id);
+          setSocketConnected(true);
+          
+          // Join admin room
+          newSocket.emit('join', { role: 'admin' });
+          console.log('✅ Joined admin room');
+        });
+
+        newSocket.on('connect_error', (error) => {
+          console.error('❌ Socket.IO connection error:', error);
+          setSocketConnected(false);
+        });
+
+        // Listen for real-time notifications
+        newSocket.on('notification', (data: any) => {
+          console.log('🔔 Real-time notification received:', data);
+          
+          if (data.type === 'property_request_created') {
+            // Refresh notifications to get the new one from the backend
+            fetchNotifications();
+            message.info(`New property request from ${data.customerName || 'User'}`);
+          }
+        });
+
+        newSocket.on('property_request_created', (data: any) => {
+          console.log('🆕 Property request created via socket:', data);
+          // Refresh notifications
+          fetchNotifications();
+        });
+
+        newSocket.on('disconnect', () => {
+          console.log('❌ Socket.IO disconnected');
+          setSocketConnected(false);
+        });
+
+        setSocket(newSocket);
+      } catch (error) {
+        console.error('❌ Error initializing Socket.IO:', error);
+      }
+    };
+
+    initializeSocket();
+
+    return () => {
+      if (socket) {
+        console.log('🧹 Cleaning up Socket.IO connection');
+        socket.disconnect();
+        setSocket(null);
+        setSocketConnected(false);
+        socketInitialized.current = false;
+      }
+    };
+  }, [user]);
+
   // Listen for new furniture added
   useEffect(() => {
     const handleNewFurniture = (event: MessageEvent) => {
       if (event.data.type === 'NEW_FURNITURE_ADDED') {
         message.success(t('adminDashboard.newFurnitureAdded', 'New furniture added! Refreshing admin dashboard...'));
         // Refresh furniture list
-        const fetchFurniture = async () => {
-          try {
-            setFurnitureLoading(true);
-            const response = await furnitureService.getAllFurniture();
-            if (response.furniture) {
-              setFurniture(response.furniture);
-            }
-          } catch (error) {
-            console.error('Error fetching furniture:', error);
-          } finally {
-            setFurnitureLoading(false);
-          }
-        };
         fetchFurniture();
       }
     };
@@ -319,19 +465,6 @@ const AdminDashboard: React.FC = () => {
         localStorage.removeItem('newFurniture');
         message.success(t('adminDashboard.newFurnitureDetected', 'New furniture detected! Refreshing admin dashboard...'));
         // Refresh furniture list
-        const fetchFurniture = async () => {
-          try {
-            setFurnitureLoading(true);
-            const response = await furnitureService.getAllFurniture();
-            if (response.furniture) {
-              setFurniture(response.furniture);
-            }
-          } catch (error) {
-            console.error('Error fetching furniture:', error);
-          } finally {
-            setFurnitureLoading(false);
-          }
-        };
         fetchFurniture();
       }
     };
@@ -432,12 +565,21 @@ const AdminDashboard: React.FC = () => {
   const handleDeleteProperty = async (propertyId: string) => {
     try {
       setLoading(true);
-      await apartmentService.deleteApartment(propertyId);
-      setProperties(prev => prev.filter(p => p._id !== propertyId));
-      message.success('Apartment deleted successfully');
-    } catch (error) {
+      const result = await apartmentService.deleteApartment(propertyId);
+      
+      if (result?.success !== false) {
+        message.success('Apartment deleted successfully');
+        // Reload properties from server to ensure consistency
+        await fetchProperties();
+      } else {
+        throw new Error(result?.message || 'Delete failed');
+      }
+    } catch (error: any) {
       console.error('Error deleting apartment:', error);
-      message.error('Failed to delete apartment');
+      const errorMessage = error?.response?.data?.message || error?.message || 'Failed to delete apartment';
+      message.error(errorMessage);
+      // Even if deletion fails, reload to ensure we have the latest data
+      await fetchProperties();
     } finally {
       setLoading(false);
     }
@@ -453,6 +595,61 @@ const AdminDashboard: React.FC = () => {
     setProperties(properties.map(p => 
       p._id === propertyId ? { ...p, status: newStatus } : p
     ));
+  };
+
+  // Furniture handlers
+  const handleViewFurniture = (furnitureItem: Furniture) => {
+    setSelectedFurniture(furnitureItem);
+    setFurnitureModalVisible(true);
+  };
+
+  const handleEditFurniture = (furnitureItem: Furniture) => {
+    // Navigate to furniture edit page or open edit modal
+    message.info('Edit functionality coming soon');
+    // TODO: Implement edit functionality
+  };
+
+  // Function to fetch furniture (can be called from anywhere)
+  const fetchFurniture = async () => {
+    try {
+      setFurnitureLoading(true);
+      const response = await furnitureService.getAllFurniture();
+      if (response.furniture) {
+        setFurniture(response.furniture);
+      } else if (response.success && response.data) {
+        setFurniture(response.data);
+      } else {
+        setFurniture([]);
+      }
+    } catch (error) {
+      console.error('Error fetching furniture:', error);
+      setFurniture([]);
+    } finally {
+      setFurnitureLoading(false);
+    }
+  };
+
+  const handleDeleteFurniture = async (furnitureId: string) => {
+    try {
+      setFurnitureLoading(true);
+      const result = await furnitureService.deleteFurniture(furnitureId);
+      
+      if (result?.success !== false) {
+        message.success('Furniture deleted successfully');
+        // Reload furniture from server
+        await fetchFurniture();
+      } else {
+        throw new Error(result?.message || 'Delete failed');
+      }
+    } catch (error: any) {
+      console.error('Error deleting furniture:', error);
+      const errorMessage = error?.response?.data?.message || error?.message || 'Failed to delete furniture';
+      message.error(errorMessage);
+      // Even if deletion fails, reload to ensure we have the latest data
+      await fetchFurniture();
+    } finally {
+      setFurnitureLoading(false);
+    }
   };
 
   const loadAgentTasksFromStorage = () => {
@@ -702,6 +899,7 @@ const AdminDashboard: React.FC = () => {
             type="link" 
             icon={<EyeOutlined />} 
             size="small"
+            onClick={() => handleViewFurniture(record)}
           >
             {t('adminDashboard.actions.view', 'View')}
           </Button>
@@ -709,17 +907,27 @@ const AdminDashboard: React.FC = () => {
             type="link" 
             icon={<EditOutlined />} 
             size="small"
+            onClick={() => handleEditFurniture(record)}
           >
             {t('adminDashboard.actions.edit', 'Edit')}
           </Button>
-          <Button 
-            type="link" 
-            icon={<DeleteOutlined />} 
-            size="small" 
-            danger
+          <Popconfirm
+            title={t('adminDashboard.deleteConfirm', 'Delete this furniture?')}
+            description={t('adminDashboard.deleteDescription', 'This action cannot be undone.')}
+            okText={t('adminDashboard.delete', 'Delete')}
+            okType="danger"
+            cancelText={t('adminDashboard.cancel', 'Cancel')}
+            onConfirm={() => handleDeleteFurniture(record._id)}
           >
-            {t('adminDashboard.actions.delete', 'Delete')}
-          </Button>
+            <Button 
+              type="link" 
+              icon={<DeleteOutlined />} 
+              size="small" 
+              danger
+            >
+              {t('adminDashboard.actions.delete', 'Delete')}
+            </Button>
+          </Popconfirm>
         </Space>
       )
     }
@@ -734,67 +942,11 @@ const AdminDashboard: React.FC = () => {
       action: () => navigate('/admin/users')
     },
     {
-      title: t('adminDashboard.quickActions.supportAgent', 'Support Agent'),
-      icon: <CustomerServiceOutlined />,
-      color: '#722ed1',
-      description: t('adminDashboard.quickActions.supportAgentDesc', 'Handle customer support and inquiries'),
-      action: () => navigate('/admin/support-agent')
-    },
-    {
-      title: t('adminDashboard.quickActions.analyticsFinancial', 'Analytics & Financial'),
-      icon: <BarChartOutlined />,
-      color: '#52c41a',
-      description: t('adminDashboard.quickActions.analyticsFinancialDesc', 'View detailed analytics and financial reports'),
-      action: () => navigate('/admin/analytics-financial')
-    },
-    {
       title: t('adminDashboard.quickActions.apartmentInquiries', 'Apartment Inquiries'),
       icon: <FileAddOutlined />,
       color: '#faad14',
       description: t('adminDashboard.quickActions.apartmentInquiriesDesc', 'Manage apartment listings and inquiries'),
       action: () => navigate('/admin/apartments-inquiries')
-    },
-    {
-      title: t('adminDashboard.quickActions.newsBlog', 'News & Blog'),
-      icon: <EditOutlined />,
-      color: '#13c2c2',
-      description: t('adminDashboard.quickActions.newsBlogDesc', 'Manage news articles and blog posts'),
-      action: () => navigate('/admin/news-blog')
-    },
-    {
-      title: t('adminDashboard.quickActions.marketing', 'Marketing'),
-      icon: <StarOutlined />,
-      color: '#eb2f96',
-      description: t('adminDashboard.quickActions.marketingDesc', 'Manage marketing campaigns and promotions'),
-      action: () => navigate('/marketing')
-    },
-    {
-      title: t('adminDashboard.quickActions.chatSpot', 'ChatSpot'),
-      icon: <MessageOutlined />,
-      color: '#722ed1',
-      description: t('adminDashboard.quickActions.chatSpotDesc', 'Monitor and manage chat communications'),
-      action: () => navigate('/ChatSpot')
-    },
-    {
-      title: t('adminDashboard.quickActions.agentDashboard', 'Agent Dashboard'),
-      icon: <UserOutlined />,
-      color: '#52c41a',
-      description: t('adminDashboard.quickActions.agentDashboardDesc', 'Access agent-specific dashboard'),
-      action: () => navigate('/agent-dashboard')
-    },
-    {
-      title: t('adminDashboard.quickActions.agentManagement', 'Agent Management'),
-      icon: <TeamOutlined />,
-      color: '#f5222d',
-      description: t('adminDashboard.quickActions.agentManagementDesc', 'Manage agents, salaries, and performance'),
-      action: () => navigate('/admin/agent-management')
-    },
-    {
-      title: t('adminDashboard.quickActions.furnitureManagement', 'Furniture Management'),
-      icon: <ShoppingOutlined />,
-      color: '#fa8c16',
-      description: t('adminDashboard.quickActions.furnitureManagementDesc', 'Manage all furniture listings and inventory'),
-      action: () => navigate('/admin/furniture')
     },
     {
       title: t('adminDashboard.quickActions.appliedApartments', 'Applied Apartments'),
@@ -811,11 +963,39 @@ const AdminDashboard: React.FC = () => {
       action: () => navigate('/admin/homepage-property-requests')
     },
     {
-      title: t('adminDashboard.quickActions.agentPropertyRequests', 'Agent Property Requests'),
-      icon: <TeamOutlined />,
+      title: t('adminDashboard.quickActions.furnitureManagement', 'Furniture Management'),
+      icon: <ShoppingOutlined />,
+      color: '#fa8c16',
+      description: t('adminDashboard.quickActions.furnitureManagementDesc', 'Manage all furniture listings and inventory'),
+      action: () => navigate('/admin/furniture')
+    },
+    {
+      title: t('adminDashboard.quickActions.chatSpot', 'ChatSpot'),
+      icon: <MessageOutlined />,
+      color: '#722ed1',
+      description: t('adminDashboard.quickActions.chatSpotDesc', 'Monitor and manage chat communications'),
+      action: () => navigate('/ChatSpot')
+    },
+    {
+      title: t('adminDashboard.quickActions.marketing', 'Marketing'),
+      icon: <StarOutlined />,
+      color: '#eb2f96',
+      description: t('adminDashboard.quickActions.marketingDesc', 'Manage marketing campaigns and promotions'),
+      action: () => navigate('/marketing')
+    },
+    {
+      title: t('adminDashboard.quickActions.newsBlog', 'News & Blog'),
+      icon: <EditOutlined />,
       color: '#13c2c2',
-      description: t('adminDashboard.quickActions.agentPropertyRequestsDesc', 'View all property requests created by agents from their dashboards'),
-      action: () => navigate('/admin/apartments-inquiries?tab=agent-property-requests')
+      description: t('adminDashboard.quickActions.newsBlogDesc', 'Manage news articles and blog posts'),
+      action: () => navigate('/admin/news-blog')
+    },
+    {
+      title: t('adminDashboard.quickActions.analyticsFinancial', 'Analytics & Financial'),
+      icon: <BarChartOutlined />,
+      color: '#52c41a',
+      description: t('adminDashboard.quickActions.analyticsFinancialDesc', 'View detailed analytics and financial reports'),
+      action: () => navigate('/admin/analytics-financial')
     }
   ];
 
@@ -938,21 +1118,168 @@ const AdminDashboard: React.FC = () => {
           >
             {t('adminDashboard.listNewApartment', 'List New Apartment')}
           </Button>
-          <Badge count={5} size="small">
-            <Button 
-              type="text" 
-              icon={<BellOutlined />} 
-              size="large" 
-              style={{ 
-                borderRadius: 8,
-                width: 48,
-                height: 48,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}
-            />
-          </Badge>
+          <Popover
+            content={
+              <div style={{ width: 360, maxHeight: 500, overflowY: 'auto' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, paddingBottom: 8, borderBottom: '1px solid #f0f0f0' }}>
+                  <div>
+                    <Title level={5} style={{ margin: 0 }}>
+                      {t('adminDashboard.notifications.title', 'Notifications')}
+                    </Title>
+                    {totalNotifications > 0 && (
+                      <Text type="secondary" style={{ fontSize: '12px', display: 'block' }}>
+                        {notifications.length} of {totalNotifications} shown
+                      </Text>
+                    )}
+                  </div>
+                  {notifications.length > 0 && (
+                    <Button 
+                      type="link" 
+                      size="small"
+                      onClick={async () => {
+                        try {
+                          await notificationService.markAllAsRead();
+                          message.success('All notifications marked as read');
+                          fetchNotifications(); // Refresh to get updated status
+                        } catch (error) {
+                          console.error('Error marking all as read:', error);
+                          message.error('Failed to mark all as read');
+                        }
+                      }}
+                    >
+                      {t('adminDashboard.notifications.markAllRead', 'Mark all read')}
+                    </Button>
+                  )}
+                </div>
+                {notificationsLoading ? (
+                  <div style={{ textAlign: 'center', padding: '20px' }}>
+                    <Spin />
+                  </div>
+                ) : notifications.length === 0 ? (
+                  <Empty 
+                    description={
+                      <div>
+                        <div>{t('adminDashboard.notifications.noNotifications', 'No notifications')}</div>
+                        <div style={{ fontSize: '12px', color: '#999', marginTop: 8 }}>
+                          {totalNotifications > 0 
+                            ? `Total: ${totalNotifications} (all are read)`
+                            : 'Notifications will appear here when users submit property requests'
+                          }
+                        </div>
+                      </div>
+                    }
+                    image={Empty.PRESENTED_IMAGE_SIMPLE}
+                  />
+                ) : (
+                  <List
+                    dataSource={notifications}
+                    renderItem={(item: any) => (
+                      <List.Item
+                        style={{ 
+                          cursor: 'pointer',
+                          padding: '12px',
+                          backgroundColor: item.unread ? '#f0f7ff' : 'transparent',
+                          borderLeft: item.unread ? '3px solid #1890ff' : 'none'
+                        }}
+                        onClick={async () => {
+                          // Mark as read if unread
+                          if (item.unread && item._id) {
+                            try {
+                              await notificationService.markAsRead(item._id);
+                              // Update local state immediately for better UX
+                              setNotifications(notifications.map(n => 
+                                n._id === item._id ? { ...n, unread: false, status: 'read' } : n
+                              ));
+                            } catch (error) {
+                              console.error('Error marking notification as read:', error);
+                            }
+                          }
+                          
+                          if (item.link) {
+                            navigate(item.link);
+                            setNotificationPopoverVisible(false);
+                          }
+                        }}
+                      >
+                        <List.Item.Meta
+                          avatar={
+                            <Avatar 
+                              style={{ 
+                                backgroundColor: 
+                                  item.type === 'property_request' ? '#1890ff' :
+                                  item.type === 'visit_request' ? '#52c41a' :
+                                  item.type === 'application' ? '#faad14' :
+                                  item.type === 'inquiry' ? '#722ed1' :
+                                  '#13c2c2'
+                              }}
+                              icon={
+                                item.type === 'property_request' ? <HomeOutlined /> :
+                                item.type === 'visit_request' ? <CalendarOutlined /> :
+                                item.type === 'application' ? <FileAddOutlined /> :
+                                item.type === 'inquiry' ? <MessageOutlined /> :
+                                <MessageOutlined />
+                              }
+                            />
+                          }
+                          title={
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                              <Text strong style={{ fontSize: '14px' }}>{item.title}</Text>
+                              {item.unread && <Badge status="processing" />}
+                            </div>
+                          }
+                          description={
+                            <div>
+                              <Text type="secondary" style={{ fontSize: '12px', display: 'block', marginBottom: 4 }}>
+                                {item.message}
+                              </Text>
+                              <Text type="secondary" style={{ fontSize: '11px' }}>
+                                {new Date(item.timestamp).toLocaleString()}
+                              </Text>
+                            </div>
+                          }
+                        />
+                      </List.Item>
+                    )}
+                  />
+                )}
+              </div>
+            }
+            title={null}
+            trigger="click"
+            open={notificationPopoverVisible}
+            onOpenChange={setNotificationPopoverVisible}
+            placement="bottomRight"
+          >
+            <Badge count={notifications.filter((n: any) => n.unread).length} size="small">
+              <Button 
+                type="text" 
+                icon={<BellOutlined />} 
+                size="large" 
+                style={{ 
+                  borderRadius: 8,
+                  width: 48,
+                  height: 48,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}
+              />
+            </Badge>
+          </Popover>
+          <Button 
+            type="text" 
+            icon={<SettingOutlined />} 
+            size="large"
+            onClick={() => navigate('/admin/settings')}
+            style={{
+              borderRadius: 8,
+              width: 48,
+              height: 48,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}
+          />
           <Avatar 
             size="large" 
             src={user?.avatar}
@@ -1069,24 +1396,6 @@ const AdminDashboard: React.FC = () => {
                 ),
                 children: (
                   <div style={{ padding: '0 8px' }}>
-                    {/* System Health Alert */}
-                    <Alert
-                      message={t('adminDashboard.systemNotice', 'System Notice')}
-                      description={t('adminDashboard.systemNoticeDesc', 'Database performance is running at 87.5%. Consider optimization for better performance.')}
-                      type="warning"
-                      showIcon
-                      style={{ 
-                        marginBottom: 24,
-                        borderRadius: 12,
-                        background: 'rgba(255, 193, 7, 0.1)',
-                        border: '1px solid rgba(255, 193, 7, 0.3)'
-                      }}
-                      action={
-                        <Button size="small" type="link" style={{ color: '#faad14' }}>
-                          {t('adminDashboard.viewDetails', 'View Details')}
-                        </Button>
-                      }
-                    />
 
                     {/* Dashboard Metrics */}
                     <Row gutter={[24, 24]} style={{ marginBottom: 32 }}>
@@ -1276,44 +1585,6 @@ const AdminDashboard: React.FC = () => {
                         </Card>
                       </Col>
 
-                      {/* System Health */}
-                      <Col xs={24} lg={8}>
-                        <Card 
-                          title={
-                            <Space>
-                              <SettingOutlined style={{ color: '#52c41a' }} />
-                              <span style={{ fontWeight: 600, fontSize: 16 }}>{t('adminDashboard.systemHealth', 'System Health')}</span>
-                            </Space>
-                          }
-                          style={{ 
-                            borderRadius: 16, 
-                            boxShadow: '0 8px 24px rgba(0,0,0,0.1)',
-                            background: 'linear-gradient(135deg, rgba(255,255,255,0.9), rgba(255,255,255,0.7))',
-                            backdropFilter: 'blur(10px)',
-                            border: '1px solid rgba(255,255,255,0.2)'
-                          }}
-                        >
-                          <Space direction="vertical" style={{ width: '100%' }} size="large">
-                            {systemHealth.map((health, index) => (
-                              <div key={index}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-                                  <Text>{health.metric}</Text>
-                                  {getHealthStatus(health.status)}
-                                </div>
-                                <Progress 
-                                  percent={health.value} 
-                                  strokeColor={health.color}
-                                  showInfo={false}
-                                  size="small"
-                                />
-                                <Text type="secondary" style={{ fontSize: 12 }}>
-                                  {health.value}%
-                                </Text>
-                              </div>
-                            ))}
-                          </Space>
-                        </Card>
-                      </Col>
                     </Row>
 
                     {/* Quick Stats Table */}
@@ -1336,25 +1607,32 @@ const AdminDashboard: React.FC = () => {
                           <Row gutter={[24, 24]}>
                             <Col xs={24} sm={12} md={6}>
                               <div style={{ textAlign: 'center', padding: '20px' }}>
-                                <Title level={2} style={{ color: '#1890ff', margin: 0 }}>1,247</Title>
+                                <Title level={2} style={{ color: '#1890ff', margin: 0 }}>{totalApartments.toLocaleString()}</Title>
                                 <Text type="secondary">{t('adminDashboard.totalApartments', 'Total Apartments')}</Text>
                               </div>
                             </Col>
                             <Col xs={24} sm={12} md={6}>
                               <div style={{ textAlign: 'center', padding: '20px' }}>
-                                <Title level={2} style={{ color: '#52c41a', margin: 0 }}>892</Title>
+                                <Title level={2} style={{ color: '#52c41a', margin: 0 }}>{properties.filter(p => p.status === 'active').length.toLocaleString()}</Title>
                                 <Text type="secondary">{t('adminDashboard.activeListings', 'Active Listings')}</Text>
                               </div>
                             </Col>
                             <Col xs={24} sm={12} md={6}>
                               <div style={{ textAlign: 'center', padding: '20px' }}>
-                                <Title level={2} style={{ color: '#faad14', margin: 0 }}>156</Title>
+                                <Title level={2} style={{ color: '#faad14', margin: 0 }}>{newInquiriesCount.toLocaleString()}</Title>
                                 <Text type="secondary">{t('adminDashboard.pendingInquiries', 'Pending Inquiries')}</Text>
                               </div>
                             </Col>
                             <Col xs={24} sm={12} md={6}>
                               <div style={{ textAlign: 'center', padding: '20px' }}>
-                                <Title level={2} style={{ color: '#722ed1', margin: 0 }}>¥28.5M</Title>
+                                <Title level={2} style={{ color: '#722ed1', margin: 0 }}>
+                                  {monthlyRevenueYen >= 1000000 
+                                    ? `¥${(monthlyRevenueYen / 1000000).toFixed(1)}M`
+                                    : monthlyRevenueYen >= 1000
+                                    ? `¥${(monthlyRevenueYen / 1000).toFixed(1)}K`
+                                    : `¥${monthlyRevenueYen.toLocaleString()}`
+                                  }
+                                </Title>
                                 <Text type="secondary">{t('adminDashboard.monthlyRevenue', 'Monthly Revenue')}</Text>
                               </div>
                             </Col>
@@ -1396,22 +1674,6 @@ const AdminDashboard: React.FC = () => {
                         backdropFilter: 'blur(10px)',
                         border: '1px solid rgba(255,255,255,0.2)'
                       }}
-                      extra={
-                        <Space>
-                          <Button 
-                            type="primary" 
-                            icon={<PlusOutlined />}
-                            style={{ 
-                              borderRadius: 8,
-                              background: 'linear-gradient(135deg, #1890ff, #722ed1)',
-                              border: 'none',
-                              boxShadow: '0 4px 12px rgba(24, 144, 255, 0.3)'
-                            }}
-                          >
-                            {t('adminDashboard.addProperty', 'Add Property')}
-                          </Button>
-                        </Space>
-                      }
                     >
                       <Table
                         dataSource={properties}
@@ -1938,6 +2200,109 @@ const AdminDashboard: React.FC = () => {
         )}
       </Modal>
 
+      {/* Furniture Details Modal */}
+      <Modal
+        title={
+          <Space>
+            <ShoppingOutlined />
+            <span>{t('adminDashboard.furnitureDetails', 'Furniture Details')}</span>
+          </Space>
+        }
+        open={furnitureModalVisible}
+        onCancel={() => setFurnitureModalVisible(false)}
+        footer={[
+          <Button key="close" onClick={() => setFurnitureModalVisible(false)}>
+            {t('adminDashboard.close', 'Close')}
+          </Button>
+        ]}
+        width={800}
+        centered
+      >
+        {selectedFurniture && (
+          <div>
+            {/* Furniture Images */}
+            {selectedFurniture.images && selectedFurniture.images.length > 0 && (
+              <div style={{ marginBottom: 24 }}>
+                <Image.PreviewGroup>
+                  <div style={{ display: 'flex', gap: 8, overflowX: 'auto' }}>
+                    {selectedFurniture.images.map((image, index) => (
+                      <Image
+                        key={index}
+                        width={120}
+                        height={80}
+                        src={image}
+                        style={{ objectFit: 'cover', borderRadius: 4 }}
+                      />
+                    ))}
+                  </div>
+                </Image.PreviewGroup>
+              </div>
+            )}
+
+            {/* Furniture Information */}
+            <Descriptions title={t('adminDashboard.furnitureInformation', 'Furniture Information')} bordered column={2}>
+              <Descriptions.Item label={t('adminDashboard.name', 'Name')} span={2}>
+                {selectedFurniture.name}
+              </Descriptions.Item>
+              <Descriptions.Item label={t('adminDashboard.description', 'Description')} span={2}>
+                {selectedFurniture.description}
+              </Descriptions.Item>
+              <Descriptions.Item label={t('adminDashboard.price', 'Price')}>
+                ¥{selectedFurniture.price.toLocaleString()}
+              </Descriptions.Item>
+              <Descriptions.Item label={t('adminDashboard.category', 'Category')}>
+                <Tag color="blue">{selectedFurniture.category}</Tag>
+              </Descriptions.Item>
+              <Descriptions.Item label={t('adminDashboard.stock', 'Stock')}>
+                <Badge status={selectedFurniture.stock > 0 ? 'success' : 'error'} text={selectedFurniture.stock.toString()} />
+              </Descriptions.Item>
+              <Descriptions.Item label={t('adminDashboard.status', 'Status')}>
+                <Tag color={
+                  selectedFurniture.status === 'active' ? 'green' :
+                  selectedFurniture.status === 'inactive' ? 'orange' :
+                  selectedFurniture.status === 'out_of_stock' ? 'red' : 'gray'
+                }>
+                  {selectedFurniture.status.replace('_', ' ').toUpperCase()}
+                </Tag>
+              </Descriptions.Item>
+              <Descriptions.Item label={t('adminDashboard.sku', 'SKU')}>
+                {selectedFurniture.sku}
+              </Descriptions.Item>
+              <Descriptions.Item label={t('adminDashboard.rating', 'Rating')}>
+                <Space>
+                  <StarOutlined style={{ color: '#faad14' }} />
+                  <span>{selectedFurniture.rating.toFixed(1)} ({selectedFurniture.reviewCount} reviews)</span>
+                </Space>
+              </Descriptions.Item>
+              {selectedFurniture.vendor && (
+                <>
+                  <Descriptions.Item label={t('adminDashboard.vendor', 'Vendor')}>
+                    {selectedFurniture.vendor.companyName}
+                  </Descriptions.Item>
+                  <Descriptions.Item label={t('adminDashboard.email', 'Email')}>
+                    {selectedFurniture.vendor.email || 'N/A'}
+                  </Descriptions.Item>
+                </>
+              )}
+              {selectedFurniture.dimensions && (
+                <Descriptions.Item label={t('adminDashboard.dimensions', 'Dimensions')} span={2}>
+                  {selectedFurniture.dimensions.length} × {selectedFurniture.dimensions.width} × {selectedFurniture.dimensions.height} {selectedFurniture.dimensions.unit}
+                </Descriptions.Item>
+              )}
+              {selectedFurniture.material && selectedFurniture.material.length > 0 && (
+                <Descriptions.Item label={t('adminDashboard.material', 'Material')} span={2}>
+                  {selectedFurniture.material.join(', ')}
+                </Descriptions.Item>
+              )}
+              {selectedFurniture.color && selectedFurniture.color.length > 0 && (
+                <Descriptions.Item label={t('adminDashboard.color', 'Color')} span={2}>
+                  {selectedFurniture.color.join(', ')}
+                </Descriptions.Item>
+              )}
+            </Descriptions>
+          </div>
+        )}
+      </Modal>
 
     </Layout>
   );

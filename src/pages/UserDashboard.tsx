@@ -369,6 +369,8 @@ import {
 import dayjs from 'dayjs';
 import apartmentService from '../services/apartmentService';
 import { apartmentApplicationService } from '../services/apartmentApplicationService';
+import propertyRequestService from '../services/propertyRequestService';
+import housingRequestService from '../services/housingRequestService';
 
 import { API_BASE_URL } from '../config/api';
 
@@ -1101,7 +1103,12 @@ const UserDashboard: React.FC = () => {
       // Add regular property requests
       if (propertyRequestsResponse.status === 'fulfilled' && propertyRequestsResponse.value.success && propertyRequestsResponse.value.data) {
         console.log('📋 Regular property requests:', propertyRequestsResponse.value.data);
-        allPropertyRequests = [...allPropertyRequests, ...propertyRequestsResponse.value.data];
+        // Mark as regular property requests
+        const regularRequests = propertyRequestsResponse.value.data.map((req: any) => ({
+          ...req,
+          requestSource: 'regular' as const
+        }));
+        allPropertyRequests = [...allPropertyRequests, ...regularRequests];
       } else {
         console.log('❌ Regular property requests failed:', propertyRequestsResponse.status, 
           propertyRequestsResponse.status === 'fulfilled' ? propertyRequestsResponse.value : 'Rejected');
@@ -1110,7 +1117,12 @@ const UserDashboard: React.FC = () => {
       // Add homepage property requests for this user
       if (homepageRequestsResponse.status === 'fulfilled' && homepageRequestsResponse.value.success && homepageRequestsResponse.value.data) {
         console.log('🏠 Homepage property requests:', homepageRequestsResponse.value.data);
-        allPropertyRequests = [...allPropertyRequests, ...homepageRequestsResponse.value.data];
+        // Mark as homepage property requests
+        const homepageRequests = homepageRequestsResponse.value.data.map((req: any) => ({
+          ...req,
+          requestSource: 'homepage' as const
+        }));
+        allPropertyRequests = [...allPropertyRequests, ...homepageRequests];
       } else {
         console.log('❌ Homepage property requests failed:', homepageRequestsResponse.status, 
           homepageRequestsResponse.status === 'fulfilled' ? homepageRequestsResponse.value : 'Rejected');
@@ -1141,33 +1153,10 @@ const UserDashboard: React.FC = () => {
       
       if (filteredRequests.length === 0) {
         console.log('ℹ️ No property requests found for user');
-        // Add some temporary mock data for testing
-        const mockData: PropertyRequest[] = [
-          {
-            _id: 'temp-1',
-            customerId: getUserId(user) || undefined,
-            customerName: user?.name || 'Test User',
-            customerEmail: user?.email || 'test@example.com',
-            requestDate: new Date().toISOString(),
-            status: 'pending' as const,
-            rentBudget: '100000',
-            initialCost: '200000',
-            residents: '2',
-            moveInDate: '2024-02-01',
-            layout: '2LDK',
-            japaneseLevel: 'Beginner',
-            visaType: 'Student',
-            city: 'Tokyo',
-            stationName: 'Shibuya',
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString()
-          }
-        ];
-        console.log('🧪 Adding temporary mock data for testing');
-        setPropertyRequests(mockData);
-        message.info('No real property requests found. Showing test data. Submit a new request to get started!');
+        // Don't add mock data - just show empty state
+        console.log('✅ No property requests to display');
       } else {
-        console.log(`✅ Loaded ${allPropertyRequests.length} property requests`);
+        console.log(`✅ Loaded ${filteredRequests.length} property requests`);
       }
     } catch (error) {
       console.error('❌ Error loading property requests:', error);
@@ -1486,17 +1475,91 @@ const UserDashboard: React.FC = () => {
   };
 
   // Delete individual property request function
-  const handleDeletePropertyRequest = (record: PropertyRequest) => {
+  const handleDeletePropertyRequest = async (record: PropertyRequest) => {
     Modal.confirm({
       title: 'Delete Property Request',
-      content: `Are you sure you want to delete this property request for ${record.city}? This action cannot be undone.`,
-      okText: 'Delete',
+      content: `Are you sure you want to permanently delete this property request for ${record.city || record.stationName || 'this location'}? This action cannot be undone.`,
+      okText: 'Delete Permanently',
       okType: 'danger',
       cancelText: 'Cancel',
-      onOk: () => {
-        setPropertyRequests(prev => prev.filter(req => req._id !== record._id));
-        setLastUpdateTime(new Date());
-        message.success('Property request deleted successfully!');
+      onOk: async () => {
+        try {
+          let deleted = false;
+          let deleteError: any = null;
+          
+          // Determine request source and use appropriate delete method
+          const requestSource = (record as any).requestSource || 'homepage'; // Default to homepage since that's what we're seeing
+          
+          if (requestSource === 'homepage') {
+            // For homepage property requests, try user-specific endpoint first
+            try {
+              const result = await apartmentService.deleteUserHomepagePropertyRequest(record._id);
+              if (result?.success !== false) {
+                deleted = true;
+                console.log('✅ Deleted from user homepage property requests endpoint');
+              }
+            } catch (error1: any) {
+              console.log('⚠️ User homepage endpoint failed:', error1);
+              deleteError = error1;
+              
+              // If user endpoint fails with 403, the backend doesn't allow user deletion
+              // Show helpful message
+              if (error1?.response?.status === 403) {
+                throw new Error('You do not have permission to delete this property request. The backend may need to be updated to allow users to delete their own requests.');
+              }
+            }
+          } else {
+            // For regular property requests, use regular endpoint
+            try {
+              const result = await propertyRequestService.deletePropertyRequest(record._id);
+              if (result?.success !== false) {
+                deleted = true;
+                console.log('✅ Deleted from regular property requests endpoint');
+              }
+            } catch (error1: any) {
+              console.log('⚠️ Regular endpoint failed:', error1);
+              deleteError = error1;
+            }
+          }
+          
+          if (deleted) {
+            // Remove from local state immediately
+            setPropertyRequests(prev => prev.filter(req => req._id !== record._id));
+            setLastUpdateTime(new Date());
+            
+            // Reload property requests from server to ensure consistency
+            message.loading('Refreshing property requests...', 1);
+            await loadPropertyRequests();
+            
+            message.success('Property request deleted permanently!');
+          } else {
+            throw deleteError || new Error('Failed to delete property request from both endpoints');
+          }
+        } catch (error: any) {
+          console.error('Error deleting property request:', error);
+          
+          // Provide more specific error messages
+          let errorMessage = 'Failed to delete property request. Please try again.';
+          
+          if (error?.response?.status === 403) {
+            errorMessage = 'You do not have permission to delete this property request. The backend may need to be updated to allow users to delete their own requests. Please contact support.';
+          } else if (error?.response?.status === 404) {
+            errorMessage = 'Property request not found. It may have already been deleted.';
+          } else if (error?.response?.data?.message) {
+            errorMessage = error.response.data.message;
+          } else if (error?.message) {
+            errorMessage = error.message;
+          }
+          
+          message.error(errorMessage);
+          
+          // Even if deletion fails, reload to ensure we have the latest data
+          try {
+            await loadPropertyRequests();
+          } catch (reloadError) {
+            console.error('Error reloading property requests:', reloadError);
+          }
+        }
       }
     });
   };

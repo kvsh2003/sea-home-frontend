@@ -75,6 +75,7 @@ import apartmentService from '../services/apartmentService';
 import propertyRequestService from '../services/propertyRequestService';
 import appointmentService, { Appointment } from '../services/appointmentService';
 import visitRequestService, { VisitRequest } from '../services/visitRequestService';
+import housingRequestService from '../services/housingRequestService';
 
 import { useAuth } from '../contexts/AuthContext';
 import { API_BASE_URL } from '../config/api';
@@ -749,14 +750,43 @@ const ApartmentInquiryDashboard: React.FC = () => {
 
     setDeleteConfirmLoading(true);
     try {
-      await propertyRequestService.deletePropertyRequest(itemToDelete._id);
-      message.success('Request deleted successfully');
-      setDeleteModalVisible(false);
-      setItemToDelete(null);
-      loadPropertyRequests(); // Refresh the list
-    } catch (error) {
+      let deleted = false;
+      
+      // Try to delete from regular property requests endpoint first
+      try {
+        const result = await propertyRequestService.deletePropertyRequest(itemToDelete._id);
+        if (result?.success !== false) {
+          deleted = true;
+          console.log('✅ Deleted from regular property requests endpoint');
+        }
+      } catch (error1: any) {
+        console.log('⚠️ Regular endpoint failed, trying homepage endpoint:', error1);
+        
+        // If that fails, try homepage property request endpoint (admin endpoint)
+        try {
+          const result = await housingRequestService.deleteHousingRequest(itemToDelete._id);
+          if (result?.success !== false) {
+            deleted = true;
+            console.log('✅ Deleted from homepage property requests endpoint');
+          }
+        } catch (error2: any) {
+          console.error('❌ Both endpoints failed:', error2);
+          throw error2;
+        }
+      }
+      
+      if (deleted) {
+        message.success('Request deleted successfully');
+        setDeleteModalVisible(false);
+        setItemToDelete(null);
+        loadPropertyRequests(); // Refresh the list
+      } else {
+        throw new Error('Failed to delete request from both endpoints');
+      }
+    } catch (error: any) {
       console.error('Error deleting request:', error);
-      message.error('Failed to delete request');
+      const errorMessage = error?.response?.data?.message || error?.message || 'Failed to delete request';
+      message.error(errorMessage);
     } finally {
       setDeleteConfirmLoading(false);
     }
@@ -793,6 +823,63 @@ const ApartmentInquiryDashboard: React.FC = () => {
     }
   };
 
+  // Delete single visit request
+  const handleDeleteSingleVisit = async (id: string) => {
+    setDeleteConfirmLoading(true);
+    try {
+      console.log('🗑️ Attempting to delete visit request:', id);
+      
+      let deleted = false;
+      let lastError: any = null;
+
+      // Try visit request endpoint first
+      try {
+        console.log(`🔄 Trying to delete as visit request: ${id}`);
+        const result = await visitRequestService.deleteVisitRequest(id);
+        if (result?.success !== false) {
+          deleted = true;
+          console.log(`✅ Deleted visit request: ${id}`);
+        } else {
+          lastError = { message: result?.message || 'Delete failed' };
+        }
+      } catch (vrError: any) {
+        console.log(`⚠️ Visit request delete failed for ${id}:`, vrError?.response?.status, vrError?.response?.data?.message);
+        lastError = vrError;
+        
+        // If visit request delete fails (404 or any error), try appointment delete
+        if (vrError?.response?.status === 404 || vrError?.response?.data?.message?.includes('not found')) {
+          try {
+            console.log(`🔄 Trying to delete as appointment: ${id}`);
+            const result = await appointmentService.cancelAppointment(id);
+            if (result?.success !== false) {
+              deleted = true;
+              console.log(`✅ Deleted appointment: ${id}`);
+            } else {
+              lastError = { message: result?.message || 'Delete failed' };
+            }
+          } catch (apptError: any) {
+            console.log(`⚠️ Appointment delete also failed for ${id}:`, apptError?.response?.status, apptError?.response?.data?.message);
+            lastError = apptError;
+          }
+        }
+      }
+
+      if (deleted) {
+        message.success('Visit request deleted successfully');
+        await loadVisitRequests(); // Refresh the list
+      } else {
+        const errorMsg = lastError?.response?.data?.message || lastError?.message || 'Failed to delete visit request';
+        message.error(errorMsg);
+      }
+    } catch (error: any) {
+      console.error('Error deleting visit request:', error);
+      const errorMessage = error?.response?.data?.message || error?.message || 'Failed to delete visit request';
+      message.error(errorMessage);
+    } finally {
+      setDeleteConfirmLoading(false);
+    }
+  };
+
   const handleDeleteMultipleVisits = async () => {
     if (selectedVisitRowKeys.length === 0) {
       message.warning('Please select at least one visit request to delete');
@@ -801,24 +888,81 @@ const ApartmentInquiryDashboard: React.FC = () => {
 
     setDeleteConfirmLoading(true);
     try {
-      const result = await appointmentService.deleteMultipleAppointments(
-        selectedVisitRowKeys.map(key => key.toString())
-      );
-      
-      if (result.successful > 0) {
-        message.success(`Successfully deleted ${result.successful} visit request(s)`);
-        if (result.failed > 0) {
-          message.warning(`${result.failed} visit request(s) failed to delete`);
+      const idsToDelete = selectedVisitRowKeys.map(key => key.toString());
+      let successful = 0;
+      let failed = 0;
+      const errors: string[] = [];
+
+      console.log('🗑️ Attempting to delete visit requests:', idsToDelete);
+      console.log('📊 Visit requests loaded:', visitRequests.length);
+      console.log('📊 Appointments loaded:', appointments.length);
+      console.log('📊 All visit rows:', allVisitRows.length);
+
+      // Delete each item individually, trying both endpoints
+      for (const id of idsToDelete) {
+        let deleted = false;
+        let lastError: any = null;
+
+        // Try visit request endpoint first
+        try {
+          console.log(`🔄 Trying to delete as visit request: ${id}`);
+          const result = await visitRequestService.deleteVisitRequest(id);
+          if (result?.success !== false) {
+            successful++;
+            deleted = true;
+            console.log(`✅ Deleted visit request: ${id}`);
+          } else {
+            lastError = { message: result?.message || 'Delete failed' };
+          }
+        } catch (vrError: any) {
+          console.log(`⚠️ Visit request delete failed for ${id}:`, vrError?.response?.status, vrError?.response?.data?.message);
+          lastError = vrError;
+          
+          // If visit request delete fails (404 or any error), try appointment delete
+          if (vrError?.response?.status === 404 || vrError?.response?.data?.message?.includes('not found')) {
+            try {
+              console.log(`🔄 Trying to delete as appointment: ${id}`);
+              const result = await appointmentService.cancelAppointment(id);
+              if (result?.success !== false) {
+                successful++;
+                deleted = true;
+                console.log(`✅ Deleted appointment: ${id}`);
+              } else {
+                lastError = { message: result?.message || 'Delete failed' };
+              }
+            } catch (apptError: any) {
+              console.log(`⚠️ Appointment delete also failed for ${id}:`, apptError?.response?.status, apptError?.response?.data?.message);
+              lastError = apptError;
+            }
+          }
         }
+
+        if (!deleted) {
+          failed++;
+          const errorMsg = lastError?.response?.data?.message || lastError?.message || 'Not found in either service';
+          errors.push(`${id}: ${errorMsg}`);
+          console.error(`❌ Failed to delete ${id}:`, errorMsg);
+        }
+      }
+
+      if (successful > 0) {
+        message.success(`Successfully deleted ${successful} item(s)`);
+        if (failed > 0) {
+          const errorPreview = errors.slice(0, 3).join('; ');
+          message.warning(`${failed} item(s) failed to delete. ${errorPreview}`);
+        }
+        // Refresh the list after successful deletions
+        await loadVisitRequests();
       } else {
-        message.error('Failed to delete any visit requests');
+        const errorPreview = errors.slice(0, 3).join('; ');
+        message.error(`Failed to delete any items. ${errorPreview}`);
       }
       
       setSelectedVisitRowKeys([]);
-      loadAppointments(); // Refresh the list
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error deleting multiple visit requests:', error);
-      message.error('Failed to delete visit requests');
+      const errorMessage = error?.response?.data?.message || error?.message || 'Failed to delete visit requests';
+      message.error(errorMessage);
     } finally {
       setDeleteConfirmLoading(false);
     }
@@ -1139,9 +1283,13 @@ const ApartmentInquiryDashboard: React.FC = () => {
                             <div><EnvironmentOutlined /> {record?.city || 'N/A'}</div>
                             <div>Layout: {record?.layout || 'N/A'}</div>
                             <div>Residents: {record?.residents || 'N/A'}</div>
-                            {record?.numberOfPersons && (
+                            {record?.residents === 'alone' ? (
+                              <div>Persons: 1</div>
+                            ) : (record?.residents === 'family' || record?.residents === 'friends') && record?.numberOfPersons ? (
                               <div>Persons: {record.numberOfPersons}</div>
-                            )}
+                            ) : record?.residents === 'couple' ? (
+                              <div>Persons: 2</div>
+                            ) : null}
                             {record?.hasChildrenUnder10 && (
                               <div>Children: {record.hasChildrenUnder10 === 'yes' ? 'Yes' : 'No'}</div>
                             )}
@@ -1232,6 +1380,8 @@ const ApartmentInquiryDashboard: React.FC = () => {
                       {
                         title: 'Actions',
                         key: 'actions',
+                        width: 350,
+                        fixed: 'right' as const,
                         render: (_, record: PropertyRequest) => (
                           <Space>
                             <Button type="link" icon={<EyeOutlined />} onClick={() => handleViewRequest(record)}>
@@ -1260,7 +1410,12 @@ const ApartmentInquiryDashboard: React.FC = () => {
                               cancelText="No"
                               okType="danger"
                             >
-                              <Button type="link" danger icon={<DeleteOutlined />}>
+                              <Button 
+                                type="link" 
+                                danger 
+                                icon={<DeleteOutlined />}
+                                style={{ color: '#ff4d4f', fontWeight: 500 }}
+                              >
                                 Delete
                               </Button>
                             </Popconfirm>
@@ -1397,9 +1552,13 @@ const ApartmentInquiryDashboard: React.FC = () => {
                             <div><EnvironmentOutlined /> {record?.city || 'N/A'}</div>
                             <div>Layout: {record?.layout || 'N/A'}</div>
                             <div>Residents: {record?.residents || 'N/A'}</div>
-                            {record?.numberOfPersons && (
+                            {record?.residents === 'alone' ? (
+                              <div>Persons: 1</div>
+                            ) : (record?.residents === 'family' || record?.residents === 'friends') && record?.numberOfPersons ? (
                               <div>Persons: {record.numberOfPersons}</div>
-                            )}
+                            ) : record?.residents === 'couple' ? (
+                              <div>Persons: 2</div>
+                            ) : null}
                             {record?.hasChildrenUnder10 && (
                               <div>Children: {record.hasChildrenUnder10 === 'yes' ? 'Yes' : 'No'}</div>
                             )}
@@ -1490,6 +1649,8 @@ const ApartmentInquiryDashboard: React.FC = () => {
                       {
                         title: 'Actions',
                         key: 'actions',
+                        width: 350,
+                        fixed: 'right' as const,
                         render: (_, record: PropertyRequest) => (
                           <Space>
                             <Button type="link" icon={<EyeOutlined />} onClick={() => handleViewRequest(record)}>
@@ -1515,7 +1676,12 @@ const ApartmentInquiryDashboard: React.FC = () => {
                               cancelText="No"
                               okType="danger"
                             >
-                              <Button type="link" danger icon={<DeleteOutlined />}>
+                              <Button 
+                                type="link" 
+                                danger 
+                                icon={<DeleteOutlined />}
+                                style={{ color: '#ff4d4f', fontWeight: 500 }}
+                              >
                                 Delete
                               </Button>
                             </Popconfirm>
@@ -1651,8 +1817,34 @@ const ApartmentInquiryDashboard: React.FC = () => {
                         title: 'Created Date',
                         dataIndex: 'createdAt',
                         key: 'createdAt',
-                        render: (date: string) => new Date(date).toLocaleDateString()
+                        render: (date: string) => date ? new Date(date).toLocaleDateString() : 'N/A'
                       },
+                      {
+                        title: 'Actions',
+                        key: 'actions',
+                        width: 120,
+                        fixed: 'right' as const,
+                        render: (_, record: any) => (
+                          <Popconfirm
+                            title="Delete this visit request?"
+                            description="Are you sure you want to delete this visit request? This action cannot be undone."
+                            onConfirm={() => handleDeleteSingleVisit(record._id)}
+                            okText="Yes"
+                            cancelText="No"
+                            okType="danger"
+                          >
+                            <Button 
+                              type="link" 
+                              danger 
+                              icon={<DeleteOutlined />}
+                              size="small"
+                              loading={deleteConfirmLoading}
+                            >
+                              Delete
+                            </Button>
+                          </Popconfirm>
+                        )
+                      }
                     ]}
                     rowKey="_id"
                     pagination={{

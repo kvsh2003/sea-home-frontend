@@ -399,6 +399,45 @@ class ApartmentService {
     }
   }
 
+  // Delete user's own homepage property request
+  async deleteUserHomepagePropertyRequest(requestId: string) {
+    try {
+      console.log('🗑️ Deleting user homepage property request:', requestId);
+      
+      const token = localStorage.getItem('seahome_token');
+      if (!token) {
+        throw new Error('Authentication token not found. Please log in.');
+      }
+      
+      // Try user-specific endpoint first
+      try {
+        const response = await axios.delete(`${API_BASE_URL}/homepage-property-requests/user/${requestId}`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        console.log('✅ Deleted from user endpoint:', response.data);
+        return response.data;
+      } catch (userEndpointError: any) {
+        // If user endpoint doesn't exist (404), try the regular endpoint
+        if (userEndpointError?.response?.status === 404) {
+          console.log('⚠️ User endpoint not found, trying regular endpoint');
+          const response = await axios.delete(`${API_BASE_URL}/homepage-property-requests/${requestId}`, {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          });
+          console.log('✅ Deleted from regular endpoint:', response.data);
+          return response.data;
+        }
+        throw userEndpointError;
+      }
+    } catch (error) {
+      console.error('❌ Error deleting user homepage property request:', error);
+      throw error;
+    }
+  }
+
   // Get user's lent apartments (apartments owned by user)
   async getMyLentApartments() {
     try {

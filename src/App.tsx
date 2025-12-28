@@ -130,6 +130,11 @@ const App: React.FC = () => {
                         <AdminDashboard />
                       </AdminRoute>
                     } />
+                    <Route path="/admin/settings" element={
+                      <AdminRoute>
+                        <AdminSettingsPage />
+                      </AdminRoute>
+                    } />
                     <Route path="/settings" element={
                       <AdminRoute>
                         <AdminSettingsPage />
