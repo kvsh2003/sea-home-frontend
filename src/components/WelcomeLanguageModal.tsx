@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Modal, Form, Select, Button, Typography, Space } from 'antd';
+import { Modal, Form, Select, Button, Typography, Space, message } from 'antd';
 import { useTranslation } from 'react-i18next';
 
 const { Title, Text } = Typography;
@@ -141,14 +141,25 @@ const WelcomeLanguageModal: React.FC = () => {
       const targetLang = languageMap[values.language] || values.language;
       localStorage.setItem('seahome_user_language_code', targetLang);
 
-      // Initialize Google Translate
-      initializeGoogleTranslate(targetLang);
+      // Initialize Google Translate (with delay to avoid conflicts)
+      setTimeout(() => {
+        try {
+          initializeGoogleTranslate(targetLang);
+        } catch (err) {
+          console.warn('Error initializing translation:', err);
+        }
+      }, 300);
 
       setVisible(false);
       
       // Show success message
       setTimeout(() => {
-        alert(t('welcome.translationStarted', 'Website translation has been activated. The page will be translated automatically.'));
+        try {
+          message.success(t('welcome.translationStarted', 'Website translation has been activated. The page will be translated automatically.'));
+        } catch (err) {
+          // Fallback if message service not available
+          console.log('Translation activated');
+        }
       }, 500);
     } catch (error) {
       console.error('Error saving preferences:', error);

@@ -72,6 +72,15 @@ class VisitRequestService {
 		return response.data as { success: boolean; data?: VisitRequest; message?: string };
 	}
 
+	async updateVisitRequest(visitRequestId: string, updateData: Partial<CreateVisitRequest>) {
+		const response = await axios.put(
+			`${API_BASE_URL}/visit-requests/${visitRequestId}`,
+			updateData,
+			{ headers: this.getAuthHeaders() }
+		);
+		return response.data as { success: boolean; data?: VisitRequest; message?: string };
+	}
+
 	// Optional helpers (not currently used everywhere but useful)
 	async getVisitRequestById(id: string) {
 		const response = await axios.get(`${API_BASE_URL}/visit-requests/${id}`, {

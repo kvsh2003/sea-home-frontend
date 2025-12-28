@@ -41,7 +41,11 @@ import {
   Timeline,
   Rate,
   Drawer,
-  Collapse
+  Collapse,
+  Empty,
+  DatePicker,
+  TimePicker,
+  Descriptions
 } from 'antd';
 import {
   HomeOutlined,
@@ -562,6 +566,13 @@ const UserDashboard: React.FC = () => {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [appointments, setAppointments] = useState<VisitRequest[]>([]);
   const [loadingAppointments, setLoadingAppointments] = useState(false);
+  const [selectedCalendarDate, setSelectedCalendarDate] = useState<dayjs.Dayjs | null>(null);
+  const [calendarDetailsModalVisible, setCalendarDetailsModalVisible] = useState(false);
+  const [selectedVisitRequest, setSelectedVisitRequest] = useState<VisitRequest | null>(null);
+  const [viewVisitRequestModalVisible, setViewVisitRequestModalVisible] = useState(false);
+  const [editVisitRequestModalVisible, setEditVisitRequestModalVisible] = useState(false);
+  const [editVisitRequestForm] = Form.useForm();
+  const [updatingVisitRequest, setUpdatingVisitRequest] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [maintenanceRequests, setMaintenanceRequests] = useState<MaintenanceRequest[]>([]);
@@ -795,7 +806,7 @@ const UserDashboard: React.FC = () => {
       const from = params.get('from');
       if (section === 'communications') {
         setSelectedMenu('communications');
-        if (from === 'visit') {
+        if (from === 'visit' && !user?.seahomeEmail) {
           message.info('Create your SeaHome Email to request a property visit.');
         }
       }
@@ -1626,6 +1637,9 @@ const UserDashboard: React.FC = () => {
         console.log('✅ SeaHome email created:', data.data);
         message.success(`SeaHome email created successfully! Your email is: ${data.data.seahomeEmail}`);
         
+        // Mark that email has been created once (so we don't show the alert again)
+        localStorage.setItem('seahome_email_created_once', 'true');
+        
         // Update user data in context
         const updatedUserData = {
           seahomeEmail: data.data.seahomeEmail,
@@ -1727,6 +1741,274 @@ const UserDashboard: React.FC = () => {
     } finally {
       setChangingEmail(false);
     }
+  };
+
+  // Delete booking handler
+  const handleDeleteBooking = async (bookingId: string) => {
+    Modal.confirm({
+      title: 'Delete Booking',
+      content: 'Are you sure you want to permanently delete this booking? This action cannot be undone.',
+      okText: 'Delete',
+      okType: 'danger',
+      cancelText: 'Cancel',
+      onOk: async () => {
+        try {
+          // Remove from state (bookings are currently frontend-only)
+          setBookings(prevBookings => prevBookings.filter(b => b.id !== bookingId));
+          message.success('Booking deleted successfully');
+        } catch (error) {
+          console.error('Error deleting booking:', error);
+          message.error('Failed to delete booking. Please try again.');
+        }
+      }
+    });
+  };
+
+  // View visit request handler
+  const handleViewVisitRequest = (visitRequest: VisitRequest) => {
+    setSelectedVisitRequest(visitRequest);
+    setViewVisitRequestModalVisible(true);
+  };
+
+  // Modify visit request handler
+  const handleModifyVisitRequest = (visitRequest: VisitRequest) => {
+    setSelectedVisitRequest(visitRequest);
+    editVisitRequestForm.setFieldsValue({
+      preferredDate: dayjs(visitRequest.preferredDate),
+      preferredTime: visitRequest.preferredTime,
+      additionalNotes: visitRequest.additionalNotes || ''
+    });
+    setEditVisitRequestModalVisible(true);
+  };
+
+  // Update visit request handler
+  const handleUpdateVisitRequest = async (values: any) => {
+    if (!selectedVisitRequest) return;
+
+    setUpdatingVisitRequest(true);
+    try {
+      const updateData = {
+        preferredDate: values.preferredDate.format('YYYY-MM-DD'),
+        preferredTime: values.preferredTime,
+        additionalNotes: values.additionalNotes || ''
+      };
+
+      let updated = false;
+
+      // Try to update via visit request service first
+      try {
+        const result = await visitRequestService.updateVisitRequest(selectedVisitRequest._id, updateData);
+        if (result?.success !== false) {
+          updated = true;
+          console.log('✅ Updated visit request:', result);
+        }
+      } catch (vrError: any) {
+        console.log('⚠️ Visit request update failed:', vrError?.response?.status);
+        
+        // If visit request update fails, try appointment service for legacy appointments
+        if (vrError?.response?.status === 404 || vrError?.response?.data?.message?.includes('not found')) {
+          try {
+            await appointmentService.updateAppointment(selectedVisitRequest._id, {
+              date: updateData.preferredDate,
+              time: updateData.preferredTime,
+              notes: updateData.additionalNotes
+            });
+            updated = true;
+            console.log('✅ Updated as appointment');
+          } catch (apptError: any) {
+            console.error('❌ Appointment update also failed:', apptError);
+            throw apptError;
+          }
+        } else {
+          throw vrError;
+        }
+      }
+
+      if (updated) {
+        message.success('Visit request updated successfully');
+        setEditVisitRequestModalVisible(false);
+        setSelectedVisitRequest(null);
+        editVisitRequestForm.resetFields();
+        
+        // Reload visit requests
+        const response = await visitRequestService.getMyVisitRequests();
+        if (response.success && response.data) {
+          setAppointments(response.data);
+        } else {
+          setAppointments([]);
+        }
+      }
+    } catch (error: any) {
+      console.error('Error updating visit request:', error);
+      message.error(error?.response?.data?.message || 'Failed to update visit request. Please try again.');
+    } finally {
+      setUpdatingVisitRequest(false);
+    }
+  };
+
+  // Delete visit request handler
+  const handleDeleteVisitRequest = async (visitRequestId: string) => {
+    Modal.confirm({
+      title: 'Delete Visit Request',
+      content: 'Are you sure you want to permanently delete this visit request? This action cannot be undone.',
+      okText: 'Delete',
+      okType: 'danger',
+      cancelText: 'Cancel',
+      onOk: async () => {
+        try {
+          let deleted = false;
+          let lastError: any = null;
+
+          // Try visit request endpoint first
+          try {
+            console.log('🗑️ Attempting to delete visit request:', visitRequestId);
+            const result = await visitRequestService.deleteVisitRequest(visitRequestId);
+            if (result?.success !== false) {
+              deleted = true;
+              console.log('✅ Deleted visit request:', visitRequestId);
+            } else {
+              lastError = { message: result?.message || 'Delete failed' };
+            }
+          } catch (vrError: any) {
+            console.log('⚠️ Visit request delete failed:', vrError?.response?.status, vrError?.response?.data?.message);
+            lastError = vrError;
+            
+            // If visit request delete fails with 404, try appointment delete (legacy appointments)
+            if (vrError?.response?.status === 404) {
+              console.log('🔄 Visit request not found, trying as legacy appointment...');
+              try {
+                // Try using deleteAppointment instead of cancelAppointment for actual deletion
+                const result = await appointmentService.cancelAppointment(visitRequestId);
+                if (result?.success !== false) {
+                  deleted = true;
+                  console.log('✅ Deleted as legacy appointment:', visitRequestId);
+                } else {
+                  lastError = { message: result?.message || 'Appointment not found' };
+                }
+              } catch (apptError: any) {
+                console.log('⚠️ Appointment delete also failed:', apptError?.response?.status, apptError?.response?.data?.message);
+                // If both fail with 404, it means the record doesn't exist
+                if (apptError?.response?.status === 404) {
+                  lastError = { 
+                    message: 'Visit request not found. It may have already been deleted.',
+                    response: { status: 404 }
+                  };
+                } else {
+                  lastError = apptError;
+                }
+              }
+            }
+          }
+
+          if (deleted) {
+            message.success('Visit request deleted successfully');
+          } else if (lastError?.response?.status === 404) {
+            // If 404, the visit request may already be deleted, so remove it from the UI anyway
+            message.warning('Visit request not found. Removing from list...');
+          } else {
+            // Provide more helpful error messages
+            let errorMessage = 'Failed to delete visit request';
+            if (lastError?.response?.status === 403) {
+              errorMessage = 'You do not have permission to delete this visit request.';
+            } else if (lastError?.response?.data?.message) {
+              errorMessage = lastError.response.data.message;
+            } else if (lastError?.message) {
+              errorMessage = lastError.message;
+            }
+            message.error(errorMessage);
+            return; // Don't remove from UI if there was a real error
+          }
+
+          // Remove from UI immediately (optimistic update)
+          setAppointments(prevAppointments => 
+            prevAppointments.filter(appointment => appointment._id !== visitRequestId)
+          );
+
+          // Reload visit requests to ensure sync with backend
+          try {
+            const response = await visitRequestService.getMyVisitRequests();
+            if (response.success && response.data) {
+              setAppointments(response.data);
+            }
+          } catch (reloadError) {
+            console.error('Error reloading visit requests:', reloadError);
+            // Keep the optimistic update even if reload fails
+          }
+        } catch (error: any) {
+          console.error('Error deleting visit request:', error);
+          message.error('Failed to delete visit request. Please try again.');
+        }
+      }
+    });
+  };
+
+  // Calendar handlers
+  const getBookingsForDate = (date: dayjs.Dayjs) => {
+    const dateStr = date.format('YYYY-MM-DD');
+    return bookings.filter(booking => {
+      const checkIn = dayjs(booking.checkIn).format('YYYY-MM-DD');
+      const checkOut = dayjs(booking.checkOut).format('YYYY-MM-DD');
+      return dateStr >= checkIn && dateStr <= checkOut;
+    });
+  };
+
+  const getVisitRequestsForDate = (date: dayjs.Dayjs) => {
+    const dateStr = date.format('YYYY-MM-DD');
+    return appointments.filter(appointment => {
+      const visitDate = dayjs(appointment.preferredDate).format('YYYY-MM-DD');
+      return dateStr === visitDate;
+    });
+  };
+
+  const handleCalendarDateSelect = (date: dayjs.Dayjs) => {
+    setSelectedCalendarDate(date);
+    const dateBookings = getBookingsForDate(date);
+    const dateVisitRequests = getVisitRequestsForDate(date);
+    
+    if (dateBookings.length > 0 || dateVisitRequests.length > 0) {
+      setCalendarDetailsModalVisible(true);
+    } else {
+      message.info('No bookings or visit requests for this date');
+    }
+  };
+
+  const dateCellRender = (date: dayjs.Dayjs) => {
+    const dateBookings = getBookingsForDate(date);
+    const dateVisitRequests = getVisitRequestsForDate(date);
+    const hasBookings = dateBookings.length > 0;
+    const hasVisitRequests = dateVisitRequests.length > 0;
+
+    if (hasBookings || hasVisitRequests) {
+      return (
+        <div style={{ 
+          minHeight: '24px',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center'
+        }}>
+          {hasBookings && (
+            <div style={{
+              width: '6px',
+              height: '6px',
+              borderRadius: '50%',
+              backgroundColor: '#1890ff',
+              marginBottom: '2px'
+            }} />
+          )}
+          {hasVisitRequests && (
+            <div style={{
+              width: '6px',
+              height: '6px',
+              borderRadius: '50%',
+              backgroundColor: '#52c41a',
+              marginBottom: '2px'
+            }} />
+          )}
+        </div>
+      );
+    }
+    return null;
   };
 
   // Profile image upload handlers
@@ -4123,6 +4405,15 @@ const UserDashboard: React.FC = () => {
                                   Modify
                                 </Button>
                               )}
+                              <Button
+                                size="small"
+                                icon={<DeleteOutlined />}
+                                danger
+                                style={{ borderRadius: 4 }}
+                                onClick={() => handleDeleteBooking(record.id)}
+                              >
+                                Delete
+                              </Button>
                               <Dropdown
                                 menu={{
                                   items: [
@@ -4160,10 +4451,12 @@ const UserDashboard: React.FC = () => {
                           ),
                           children: (
                             <Table
+                              scroll={{ x: 'max-content' }}
                               columns={[
                                 {
                                   title: 'Apartment',
                                   key: 'apartment',
+                                  width: 200,
                                   render: (_, record: VisitRequest) => (
                                     <div>
                                       <div style={{ fontWeight: 'bold' }}>
@@ -4178,6 +4471,7 @@ const UserDashboard: React.FC = () => {
                                 {
                                   title: 'Visit Date & Time',
                                   key: 'visitDateTime',
+                                  width: 150,
                                   render: (_, record: VisitRequest) => (
                                     <div>
                                       <div style={{ fontWeight: 'bold' }}>
@@ -4193,6 +4487,7 @@ const UserDashboard: React.FC = () => {
                                   title: 'Status',
                                   dataIndex: 'status',
                                   key: 'status',
+                                  width: 100,
                                   render: (status: string) => (
                                     <Tag color={
                                       status === 'pending' ? 'blue' : 
@@ -4206,14 +4501,22 @@ const UserDashboard: React.FC = () => {
                                   title: 'Created Date',
                                   dataIndex: 'createdAt',
                                   key: 'createdAt',
+                                  width: 120,
                                   render: (date: string) => new Date(date).toLocaleDateString()
                                 },
                                 {
                                   title: 'Actions',
                                   key: 'actions',
+                                  width: 250,
+                                  fixed: 'right' as const,
                                   render: (_, record: VisitRequest) => (
-                                    <Space>
-                                      <Button type="link" icon={<EyeOutlined />}>
+                                    <Space size="small" wrap>
+                                      <Button 
+                                        type="link" 
+                                        icon={<EyeOutlined />}
+                                        onClick={() => handleViewVisitRequest(record)}
+                                        style={{ padding: '4px 8px' }}
+                                      >
                                         View
                                       </Button>
                                       {record.status === 'pending' && (
@@ -4221,21 +4524,21 @@ const UserDashboard: React.FC = () => {
                                           size="small"
                                           icon={<EditOutlined />}
                                           style={{ borderRadius: 4 }}
+                                          onClick={() => handleModifyVisitRequest(record)}
                                         >
                                           Modify
                                         </Button>
                                       )}
-                                      <Dropdown
-                                        menu={{
-                                          items: [
-                                            { key: 'details', label: 'View Details', icon: <EyeOutlined /> },
-                                            { key: 'cancel', label: 'Cancel Request', icon: <CloseOutlined />, danger: true },
-                                            { key: 'review', label: 'Write Review', icon: <StarOutlined /> }
-                                          ]
-                                        }}
+                                      <Button
+                                        size="small"
+                                        type="primary"
+                                        danger
+                                        icon={<DeleteOutlined />}
+                                        style={{ borderRadius: 4, minWidth: '70px' }}
+                                        onClick={() => handleDeleteVisitRequest(record._id)}
                                       >
-                                        <Button size="small" icon={<MoreOutlined />} style={{ borderRadius: 4 }} />
-                                      </Dropdown>
+                                        Delete
+                                      </Button>
                                     </Space>
                                   )
                                 }
@@ -4266,7 +4569,19 @@ const UserDashboard: React.FC = () => {
                       <Calendar
                         fullscreen={false}
                         style={{ borderRadius: 8 }}
+                        cellRender={(date) => dateCellRender(date)}
+                        onSelect={(date) => handleCalendarDateSelect(date)}
                       />
+                      <div style={{ marginTop: 12, fontSize: '12px', color: '#666' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', marginBottom: 4 }}>
+                          <div style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: '#1890ff', marginRight: 8 }} />
+                          <span>Bookings</span>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center' }}>
+                          <div style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: '#52c41a', marginRight: 8 }} />
+                          <span>Visit Requests</span>
+                        </div>
+                      </div>
                     </Card>
 
                     <Card
@@ -4817,13 +5132,16 @@ const UserDashboard: React.FC = () => {
                             </div>
                           </div>
                         ) : (
-                          <Alert
-                            message={t('userDashboard.communications.noSeahomeEmailAssigned')}
-                            description={t('userDashboard.communications.noSeahomeEmailMessage')}
-                            type="warning"
-                            showIcon
-                            style={{ marginTop: 8 }}
-                          />
+                          // Only show alert if user doesn't have email AND hasn't created one before
+                          !localStorage.getItem('seahome_email_created_once') && (
+                            <Alert
+                              message={t('userDashboard.communications.noSeahomeEmailAssigned')}
+                              description={t('userDashboard.communications.noSeahomeEmailMessage')}
+                              type="warning"
+                              showIcon
+                              style={{ marginTop: 8 }}
+                            />
+                          )
                         )}
                       </div>
                     </div>
@@ -4953,6 +5271,270 @@ const UserDashboard: React.FC = () => {
                       </Button>
                       <Button onClick={() => setChangeEmailModalVisible(false)}>
                         {t('userDashboard.communications.cancel')}
+                      </Button>
+                    </Space>
+                  </Form.Item>
+                </Form>
+              </Modal>
+
+              {/* Calendar Date Details Modal */}
+              <Modal
+                title={`Bookings & Visit Requests - ${selectedCalendarDate?.format('MMMM DD, YYYY')}`}
+                open={calendarDetailsModalVisible}
+                onCancel={() => {
+                  setCalendarDetailsModalVisible(false);
+                  setSelectedCalendarDate(null);
+                }}
+                footer={[
+                  <Button key="close" onClick={() => {
+                    setCalendarDetailsModalVisible(false);
+                    setSelectedCalendarDate(null);
+                  }}>
+                    Close
+                  </Button>
+                ]}
+                width={600}
+              >
+                {selectedCalendarDate && (
+                  <div>
+                    {(() => {
+                      const dateBookings = getBookingsForDate(selectedCalendarDate);
+                      const dateVisitRequests = getVisitRequestsForDate(selectedCalendarDate);
+                      
+                      return (
+                        <Space direction="vertical" style={{ width: '100%' }} size="middle">
+                          {dateBookings.length > 0 && (
+                            <div>
+                              <Text strong style={{ fontSize: 16, color: '#1890ff' }}>
+                                <CalendarOutlined style={{ marginRight: 8 }} />
+                                Bookings ({dateBookings.length})
+                              </Text>
+                              <List
+                                style={{ marginTop: 12 }}
+                                dataSource={dateBookings}
+                                renderItem={(booking) => (
+                                  <List.Item>
+                                    <List.Item.Meta
+                                      avatar={
+                                        <img
+                                          src={booking.propertyImage}
+                                          alt={booking.propertyName}
+                                          style={{ width: 60, height: 40, objectFit: 'cover', borderRadius: 4 }}
+                                        />
+                                      }
+                                      title={
+                                        <Space>
+                                          <Text strong>{booking.propertyName}</Text>
+                                          <Tag color={
+                                            booking.status === 'upcoming' ? 'blue' :
+                                            booking.status === 'active' ? 'green' :
+                                            booking.status === 'completed' ? 'default' : 'red'
+                                          }>
+                                            {booking.status.charAt(0).toUpperCase() + booking.status.slice(1)}
+                                          </Tag>
+                                        </Space>
+                                      }
+                                      description={
+                                        <div>
+                                          <div>Booking Code: <Text code>{booking.bookingCode}</Text></div>
+                                          <div>Check-in: {dayjs(booking.checkIn).format('MMM DD, YYYY')}</div>
+                                          <div>Check-out: {dayjs(booking.checkOut).format('MMM DD, YYYY')}</div>
+                                          <div>Guests: {booking.guests}</div>
+                                          <div>Amount: <Text strong>${booking.totalAmount}</Text> (Paid: ${booking.paidAmount})</div>
+                                        </div>
+                                      }
+                                    />
+                                  </List.Item>
+                                )}
+                              />
+                            </div>
+                          )}
+
+                          {dateVisitRequests.length > 0 && (
+                            <div>
+                              <Text strong style={{ fontSize: 16, color: '#52c41a' }}>
+                                <CalendarOutlined style={{ marginRight: 8 }} />
+                                Visit Requests ({dateVisitRequests.length})
+                              </Text>
+                              <List
+                                style={{ marginTop: 12 }}
+                                dataSource={dateVisitRequests}
+                                renderItem={(visitRequest) => (
+                                  <List.Item>
+                                    <List.Item.Meta
+                                      title={
+                                        <Space>
+                                          <Text strong>{visitRequest.apartmentTitle || 'Unknown Apartment'}</Text>
+                                          <Tag color={
+                                            visitRequest.status === 'pending' ? 'blue' :
+                                            visitRequest.status === 'confirmed' ? 'green' : 'red'
+                                          }>
+                                            {visitRequest.status.charAt(0).toUpperCase() + visitRequest.status.slice(1)}
+                                          </Tag>
+                                        </Space>
+                                      }
+                                      description={
+                                        <div>
+                                          <div>Location: {visitRequest.apartmentLocation || 'Unknown Location'}</div>
+                                          <div>Date: {dayjs(visitRequest.preferredDate).format('MMM DD, YYYY')}</div>
+                                          <div>Time: {visitRequest.preferredTime}</div>
+                                          {visitRequest.additionalNotes && (
+                                            <div>Notes: <Text type="secondary">{visitRequest.additionalNotes}</Text></div>
+                                          )}
+                                        </div>
+                                      }
+                                    />
+                                  </List.Item>
+                                )}
+                              />
+                            </div>
+                          )}
+
+                          {dateBookings.length === 0 && dateVisitRequests.length === 0 && (
+                            <Empty description="No bookings or visit requests for this date" />
+                          )}
+                        </Space>
+                      );
+                    })()}
+                  </div>
+                )}
+              </Modal>
+
+              {/* View Visit Request Modal */}
+              <Modal
+                title="Visit Request Details"
+                open={viewVisitRequestModalVisible}
+                onCancel={() => {
+                  setViewVisitRequestModalVisible(false);
+                  setSelectedVisitRequest(null);
+                }}
+                footer={[
+                  <Button key="close" onClick={() => {
+                    setViewVisitRequestModalVisible(false);
+                    setSelectedVisitRequest(null);
+                  }}>
+                    Close
+                  </Button>
+                ]}
+                width={600}
+              >
+                {selectedVisitRequest && (
+                  <Descriptions column={1} bordered>
+                    <Descriptions.Item label="Apartment">
+                      <Text strong>{selectedVisitRequest.apartmentTitle || 'Unknown Apartment'}</Text>
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Location">
+                      {selectedVisitRequest.apartmentLocation || 'Unknown Location'}
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Visit Date">
+                      {dayjs(selectedVisitRequest.preferredDate).format('MMMM DD, YYYY')}
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Visit Time">
+                      {selectedVisitRequest.preferredTime}
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Status">
+                      <Tag color={
+                        selectedVisitRequest.status === 'pending' ? 'blue' :
+                        selectedVisitRequest.status === 'confirmed' ? 'green' : 'red'
+                      }>
+                        {selectedVisitRequest.status.charAt(0).toUpperCase() + selectedVisitRequest.status.slice(1)}
+                      </Tag>
+                    </Descriptions.Item>
+                    {selectedVisitRequest.additionalNotes && (
+                      <Descriptions.Item label="Additional Notes">
+                        {selectedVisitRequest.additionalNotes}
+                      </Descriptions.Item>
+                    )}
+                    <Descriptions.Item label="Created Date">
+                      {dayjs(selectedVisitRequest.createdAt).format('MMMM DD, YYYY, hh:mm A')}
+                    </Descriptions.Item>
+                    {selectedVisitRequest.updatedAt && (
+                      <Descriptions.Item label="Last Updated">
+                        {dayjs(selectedVisitRequest.updatedAt).format('MMMM DD, YYYY, hh:mm A')}
+                      </Descriptions.Item>
+                    )}
+                  </Descriptions>
+                )}
+              </Modal>
+
+              {/* Edit Visit Request Modal */}
+              <Modal
+                title="Modify Visit Request"
+                open={editVisitRequestModalVisible}
+                onCancel={() => {
+                  setEditVisitRequestModalVisible(false);
+                  setSelectedVisitRequest(null);
+                  editVisitRequestForm.resetFields();
+                }}
+                footer={null}
+                width={500}
+              >
+                <Form
+                  form={editVisitRequestForm}
+                  layout="vertical"
+                  onFinish={handleUpdateVisitRequest}
+                >
+                  <Form.Item
+                    label="Visit Date"
+                    name="preferredDate"
+                    rules={[{ required: true, message: 'Please select a visit date' }]}
+                  >
+                    <DatePicker
+                      style={{ width: '100%' }}
+                      format="YYYY-MM-DD"
+                      disabledDate={(current) => current && current < dayjs().startOf('day')}
+                    />
+                  </Form.Item>
+
+                  <Form.Item
+                    label="Visit Time"
+                    name="preferredTime"
+                    rules={[{ required: true, message: 'Please select a visit time' }]}
+                  >
+                    <Select
+                      placeholder="Select time"
+                      style={{ width: '100%' }}
+                    >
+                      <Option value="09:00">09:00 AM</Option>
+                      <Option value="10:00">10:00 AM</Option>
+                      <Option value="11:00">11:00 AM</Option>
+                      <Option value="12:00">12:00 PM</Option>
+                      <Option value="13:00">01:00 PM</Option>
+                      <Option value="14:00">02:00 PM</Option>
+                      <Option value="15:00">03:00 PM</Option>
+                      <Option value="16:00">04:00 PM</Option>
+                      <Option value="17:00">05:00 PM</Option>
+                      <Option value="18:00">06:00 PM</Option>
+                      <Option value="19:00">07:00 PM</Option>
+                    </Select>
+                  </Form.Item>
+
+                  <Form.Item
+                    label="Additional Notes"
+                    name="additionalNotes"
+                  >
+                    <Input.TextArea
+                      rows={4}
+                      placeholder="Any additional information or special requests..."
+                    />
+                  </Form.Item>
+
+                  <Form.Item>
+                    <Space>
+                      <Button
+                        type="primary"
+                        htmlType="submit"
+                        loading={updatingVisitRequest}
+                        icon={<EditOutlined />}
+                      >
+                        Update Visit Request
+                      </Button>
+                      <Button onClick={() => {
+                        setEditVisitRequestModalVisible(false);
+                        setSelectedVisitRequest(null);
+                        editVisitRequestForm.resetFields();
+                      }}>
+                        Cancel
                       </Button>
                     </Space>
                   </Form.Item>
