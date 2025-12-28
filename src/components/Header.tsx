@@ -1148,7 +1148,10 @@ const Header: React.FC = () => {
                 <Button 
                   type="primary" 
                   size="small"
-                  onClick={showAuthModal}
+                  onClick={() => {
+                    setActiveTab('login');
+                    setAuthModalVisible(true);
+                  }}
                   style={{ 
                     borderRadius: '10px', 
                     fontSize: '12px', 
@@ -1172,7 +1175,7 @@ const Header: React.FC = () => {
                     e.currentTarget.style.boxShadow = '0 4px 15px rgba(102, 126, 234, 0.3)';
                   }}
                 >
-                  {t('header.auth.signup') || 'Sign Up'}
+                  {t('header.auth.login') || 'Login'}
                 </Button>
               )}
             </>
