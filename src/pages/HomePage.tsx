@@ -1491,11 +1491,11 @@ out skel qt;`;
           backgroundPosition: 'center',
           backgroundRepeat: 'no-repeat',
           color: 'white',
-          padding: isMobile ? '40px 12px' : '120px 0',
+          padding: isMobile ? '12px 12px' : '120px 0',
           textAlign: 'center',
           position: 'relative',
           overflow: 'hidden',
-          marginTop: 0,
+          marginTop: isMobile ? '-8px' : 0,
           minHeight: isMobile ? '400px' : '700px',
           display: 'flex',
           alignItems: 'center'
@@ -1503,7 +1503,7 @@ out skel qt;`;
           {/* Hero Top Search */}
           <div style={{
             position: 'absolute',
-            top: isMobile ? 24 : 96,
+            top: isMobile ? 12 : 96,
             left: isMobile ? 12 : 32,
             transform: 'none',
             width: isMobile ? 'calc(100vw - 144px)' : 'min(520px, calc(100vw - 400px))',
@@ -1584,6 +1584,7 @@ out skel qt;`;
             maxWidth: '1200px', 
             margin: '0 auto', 
             padding: isMobile ? '0 4px' : '0 16px',
+            paddingTop: isMobile ? '80px' : '0',
             width: '100%'
           }}>
             <Row gutter={isMobile ? [12, 12] : [24, 24]} align="middle">
@@ -1596,6 +1597,7 @@ out skel qt;`;
                   <Title level={isMobile ? 3 : 1} style={{ 
                     color: 'white', 
                     marginBottom: isMobile ? 8 : 16,
+                    marginTop: isMobile ? '15px' : 0,
                     fontSize: isMobile ? '1.8rem' : '3.5rem',
                     fontWeight: 'bold',
                     lineHeight: 1.2,

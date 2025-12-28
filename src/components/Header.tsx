@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Layout, Menu, Button, Drawer, Input, Select, Space, Modal, Tabs, Form, message, Divider, Dropdown, Avatar, Badge, Popover, List, Typography, Tag, AutoComplete, Checkbox, Alert } from 'antd';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -35,7 +35,8 @@ import {
   UsersRound,
   Megaphone,
   PenTool,
-  Share2
+  Share2,
+  X
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import PasswordReset from './PasswordReset';
@@ -135,6 +136,12 @@ const Header: React.FC = () => {
   const [loadingSearch, setLoadingSearch] = useState(false);
   const [searchVisible, setSearchVisible] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const bannerRef = useRef<HTMLDivElement>(null);
+  const [bannerHeight, setBannerHeight] = useState(0);
+  const [bannerDismissed, setBannerDismissed] = useState(() => {
+    // Check localStorage on initial load
+    return localStorage.getItem('winterVacationBannerDismissed') === 'true';
+  });
 
   
     useEffect(() => {
@@ -577,32 +584,101 @@ const Header: React.FC = () => {
     return now <= vacationEnd; // Show until vacation ends
   };
 
-  const showBanner = shouldShowVacationBanner();
+  const showBanner = shouldShowVacationBanner() && !bannerDismissed;
+
+  // Handle banner dismissal
+  const handleDismissBanner = () => {
+    setBannerDismissed(true);
+    localStorage.setItem('winterVacationBannerDismissed', 'true');
+  };
+
+  // Measure banner height when it's shown
+  useEffect(() => {
+    if (showBanner && bannerRef.current) {
+      const height = bannerRef.current.offsetHeight;
+      setBannerHeight(height);
+    } else {
+      setBannerHeight(0);
+    }
+  }, [showBanner, isMobile]);
+
+  // Re-measure on window resize
+  useEffect(() => {
+    const handleResize = () => {
+      if (showBanner && bannerRef.current) {
+        const height = bannerRef.current.offsetHeight;
+        setBannerHeight(height);
+      }
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [showBanner]);
 
   return (
     <>
       {/* Winter Vacation Banner */}
       {showBanner && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          zIndex: 1001,
-          background: 'linear-gradient(135deg, #dc2626 0%, #ef4444 100%)',
-          color: 'white',
-          padding: isMobile ? '10px 16px' : '12px 24px',
-          textAlign: 'center',
-          boxShadow: '0 2px 8px rgba(0,0,0,0.15)'
-        }}>
+        <div 
+          ref={bannerRef}
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            zIndex: 1001,
+            background: 'linear-gradient(135deg, #dc2626 0%, #ef4444 100%)',
+            color: 'white',
+            padding: isMobile ? '12px 16px' : '12px 24px',
+            textAlign: 'center',
+            boxShadow: showBanner ? 'none' : '0 2px 8px rgba(0,0,0,0.15)',
+            minHeight: isMobile ? 'auto' : '48px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderBottom: 'none',
+            borderTop: 'none',
+            marginBottom: 0,
+            marginTop: 0,
+            gap: '12px'
+          }}
+        >
           <Text strong style={{ 
             color: 'white', 
-            fontSize: isMobile ? '13px' : '15px',
+            fontSize: isMobile ? '12px' : '15px',
             display: 'block',
-            lineHeight: 1.5
+            lineHeight: 1.6,
+            maxWidth: '100%',
+            wordWrap: 'break-word',
+            overflowWrap: 'break-word',
+            flex: 1
           }}>
             🎄 Winter Vacation Notice: All companies are closed from December 27, 2025 to January 4, 2026. We will resume operations on January 5, 2026. 🎄
           </Text>
+          <button
+            onClick={handleDismissBanner}
+            style={{
+              background: 'transparent',
+              border: 'none',
+              color: 'white',
+              cursor: 'pointer',
+              padding: '4px 8px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderRadius: '4px',
+              transition: 'background-color 0.2s',
+              flexShrink: 0
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.2)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.backgroundColor = 'transparent';
+            }}
+            aria-label="Close banner"
+          >
+            <X size={18} />
+          </button>
         </div>
       )}
       
@@ -613,20 +689,25 @@ const Header: React.FC = () => {
           : 'rgba(255, 255, 255, 0.85)',
         backdropFilter: scrolled ? 'blur(20px) saturate(180%)' : 'blur(10px) saturate(150%)',
         WebkitBackdropFilter: scrolled ? 'blur(20px) saturate(180%)' : 'blur(10px) saturate(150%)',
-        borderBottom: scrolled 
-          ? '1px solid rgba(0, 0, 0, 0.08)' 
-          : '1px solid rgba(0, 0, 0, 0.05)',
-        padding: isMobile ? '8px 14px' : isTablet ? '10px 20px' : '12px 28px',
+        borderTop: showBanner ? '1px solid #dc2626' : 'none',
+        borderBottom: showBanner 
+          ? 'none' 
+          : (scrolled 
+            ? '1px solid rgba(0, 0, 0, 0.08)' 
+            : '1px solid rgba(0, 0, 0, 0.05)'),
+        padding: isMobile ? '4px 12px' : isTablet ? '10px 20px' : '12px 28px',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
         width: '100%',
         boxSizing: 'border-box',
-        boxShadow: scrolled 
-          ? '0 8px 32px rgba(0, 0, 0, 0.12)' 
-          : '0 4px 20px rgba(0, 0, 0, 0.08)',
+        boxShadow: showBanner 
+          ? 'none' 
+          : (scrolled 
+            ? '0 8px 32px rgba(0, 0, 0, 0.12)' 
+            : '0 4px 20px rgba(0, 0, 0, 0.08)'),
         position: 'fixed',
-        top: showBanner ? (isMobile ? '44px' : '48px') : 0,
+        top: showBanner ? (bannerHeight > 0 ? `${bannerHeight}px` : (isMobile ? '60px' : '48px')) : 0,
         left: 0,
         right: 0,
         zIndex: 1000,
@@ -634,24 +715,24 @@ const Header: React.FC = () => {
       }}>
         {/* Left - Logo and Text with Unique Design */}
         <div style={{ display: 'flex', alignItems: 'center' }}>
-          <Link to="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: isMobile ? '8px' : '10px' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <Link to="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: isMobile ? '6px' : '10px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: isMobile ? '1px' : '3px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? '8px' : '10px' }}>
                 <img 
                   src="/logo-image.png" 
                   alt={translate('app.logoAlt', 'SeaHome Net Logo')} 
                   style={{ 
-                    height: isMobile ? '28px' : isTablet ? '32px' : '34px'
+                    height: isMobile ? '26px' : isTablet ? '32px' : '34px'
                   }}
                 />
                 <span 
                   style={{ 
-                    fontSize: isMobile ? '1.2rem' : isTablet ? '1.3rem' : '1.4rem', 
+                    fontSize: isMobile ? '1.1rem' : isTablet ? '1.3rem' : '1.4rem', 
                     fontWeight: '800',
                     letterSpacing: isMobile ? '0.5px' : '0.8px',
                     color: '#006994',
                     fontFamily: '"Poppins", "Montserrat", "Raleway", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-                    lineHeight: 1.2,
+                    lineHeight: isMobile ? 1.1 : 1.2,
                     background: 'linear-gradient(135deg, #006994 0%, #00a8cc 50%, #006994 100%)',
                     WebkitBackgroundClip: 'text',
                     WebkitTextFillColor: 'transparent',
@@ -665,17 +746,18 @@ const Header: React.FC = () => {
               <div 
                 style={{ 
                         color: '#dc2626',
-                  fontSize: isMobile ? '0.65rem' : isTablet ? '0.7rem' : '0.75rem',
+                  fontSize: isMobile ? '0.6rem' : isTablet ? '0.7rem' : '0.75rem',
                   fontWeight: '600',
-                  letterSpacing: isMobile ? '2px' : '3px',
+                  letterSpacing: isMobile ? '1.5px' : '3px',
                   textTransform: 'uppercase',
                   opacity: 0.85,
                   fontFamily: '"Roboto", sans-serif',
                   textShadow: '1px 1px 2px rgba(102, 126, 234, 0.2)',
-                  marginLeft: '2px',
+                  marginLeft: isMobile ? '1px' : '2px',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '4px'
+                  gap: '4px',
+                  lineHeight: isMobile ? 1.2 : 1.4
                 }}
               >
                 <span style={{ color: '#ff6b6b' }}>✦</span>
@@ -694,7 +776,7 @@ const Header: React.FC = () => {
             <>
               <Button
                 type="text"
-                icon={<MenuIcon size={20} strokeWidth={2.5} color="#1a237e" />}
+                icon={<MenuIcon size={isMobile ? 18 : 20} strokeWidth={2.5} color="#1a237e" />}
                 onClick={showMobileMenu}
                 style={{ 
                   fontSize: '18px',
@@ -702,10 +784,12 @@ const Header: React.FC = () => {
                   background: 'rgba(102, 126, 234, 0.1)',
                   backdropFilter: 'blur(10px)',
                   borderRadius: '10px',
-                  padding: '6px 10px',
+                  padding: isMobile ? '4px 8px' : '6px 10px',
                   border: '1px solid rgba(102, 126, 234, 0.2)',
                   boxShadow: '0 4px 12px rgba(102, 126, 234, 0.15)',
-                  transition: 'all 0.3s ease'
+                  transition: 'all 0.3s ease',
+                  minHeight: 'auto',
+                  height: 'auto'
                 }}
                 onMouseEnter={(e) => {
                   e.currentTarget.style.background = 'rgba(102, 126, 234, 0.2)';
@@ -1747,7 +1831,7 @@ const Header: React.FC = () => {
       
       {/* Spacer to push content below fixed header */}
       <div style={{ 
-        height: isMobile ? '60px' : '68px', // Match the new header height
+        height: isMobile ? '48px' : '68px', // Match the new header height (reduced for mobile)
         width: '100%'
       }} />
     </>
