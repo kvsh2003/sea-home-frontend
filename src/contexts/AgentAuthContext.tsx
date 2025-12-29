@@ -131,7 +131,7 @@ export const AgentAuthProvider: React.FC<AgentAuthProviderProps> = ({ children }
             name: agentData.name,
             email: agentData.email,
             role: 'agent',
-            avatar: agentData.name?.charAt(0).toUpperCase(),
+            avatar: agentData.avatar || agentData.name?.charAt(0).toUpperCase(),
             agentId: agentData.agentId,
             phone: agentData.phone,
             isVerified: agentData.isVerified,

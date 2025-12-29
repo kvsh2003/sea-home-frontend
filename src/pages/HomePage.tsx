@@ -1080,7 +1080,8 @@ out skel qt;`;
         languages: agent.languages || ['English', 'Japanese']
       }));
 
-      setAgentsData(transformedAgents);
+      // Limit to 4 agents for homepage display
+      setAgentsData(transformedAgents.slice(0, 4));
     };
 
     const loadAgents = async () => {

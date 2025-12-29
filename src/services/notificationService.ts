@@ -2,7 +2,9 @@ import { API_BASE_URL } from '../config/api';
 
 class NotificationService {
   private getAuthHeaders() {
-    const token = localStorage.getItem('seahome_token') || localStorage.getItem('seahome_user_token');
+    const token = localStorage.getItem('seahome_token') || 
+                  localStorage.getItem('seahome_user_token') || 
+                  localStorage.getItem('seahome_agent_token');
     return {
       'Content-Type': 'application/json',
       'Authorization': `Bearer ${token}`

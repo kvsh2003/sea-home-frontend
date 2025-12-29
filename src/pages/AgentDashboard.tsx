@@ -47,7 +47,8 @@ import {
   Empty,
   Skeleton,
   Result,
-  notification
+  notification,
+  Popover
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import {
@@ -185,6 +186,7 @@ import agentPropertyRequestService from '../services/agentPropertyRequestService
 import agentService from '../services/agentService';
 import agentApartmentService from '../services/agentApartmentService';
 import { API_BASE_URL } from '../config/api';
+import notificationService from '../services/notificationService';
 import {
   ResponsiveContainer,
   LineChart,
@@ -359,7 +361,7 @@ const AGENT_TASKS_STORAGE_KEY = 'seahome_agent_tasks';
 
 const AgentDashboard: React.FC = () => {
   const navigate = useNavigate();
-  const { agent, agentLogout } = useAgentAuth();
+  const { agent, agentLogout, updateAgent } = useAgentAuth();
   const { user } = useAuth();
   
   // State management
@@ -404,11 +406,22 @@ const AgentDashboard: React.FC = () => {
   const [submittingPropertyRequest, setSubmittingPropertyRequest] = useState(false);
   const [profileImage, setProfileImage] = useState<string | null>(null);
   const [uploadingProfileImage, setUploadingProfileImage] = useState(false);
+  
+  // Notification states
+  const [notifications, setNotifications] = useState<any[]>([]);
+  const [loadingNotifications, setLoadingNotifications] = useState(false);
+  const [notificationPopoverVisible, setNotificationPopoverVisible] = useState(false);
+  const [notificationPage, setNotificationPage] = useState(1);
+  const [notificationLimit] = useState(20);
 
   // Initialize profile image from agent or user
   useEffect(() => {
     if (agent?.avatar) {
-      setProfileImage(agent.avatar);
+      // Check if avatar is a URL (starts with http) or base64 (starts with data:)
+      // If it's just a single character, it's likely a fallback initial
+      if (agent.avatar.startsWith('http') || agent.avatar.startsWith('data:') || agent.avatar.length > 1) {
+        setProfileImage(agent.avatar);
+      }
     } else if (user?.avatar) {
       setProfileImage(user.avatar);
     }
@@ -569,7 +582,62 @@ const AgentDashboard: React.FC = () => {
   // Load data on component mount
   useEffect(() => {
     loadDashboardData();
+    fetchNotifications();
   }, []);
+
+  // Fetch notifications from backend API
+  const fetchNotifications = async () => {
+    try {
+      setLoadingNotifications(true);
+      const response = await notificationService.getNotifications(
+        undefined, // status - undefined means get all (read and unread)
+        undefined, // type - undefined means get all types
+        notificationPage,
+        notificationLimit
+      );
+      
+      if (response?.success && response?.data) {
+        // Transform backend notifications to frontend format
+        const transformedNotifications = response.data.map((notif: any) => ({
+          id: notif._id,
+          _id: notif._id,
+          type: notif.type,
+          title: notif.title,
+          message: notif.message,
+          timestamp: notif.createdAt,
+          status: notif.status,
+          unread: notif.status === 'unread',
+          priority: notif.priority,
+          relatedRequestId: notif.relatedRequestId,
+          relatedCommunicationId: notif.relatedCommunicationId,
+          metadata: notif.metadata,
+          link: notif.type === 'property_request' 
+            ? '/agent-dashboard#property-requests' 
+            : notif.type === 'communication'
+            ? '/agent-dashboard#communications'
+            : '/agent-dashboard'
+        }));
+        
+        setNotifications(transformedNotifications);
+      } else {
+        setNotifications([]);
+      }
+    } catch (error) {
+      console.error('Error fetching notifications:', error);
+      setNotifications([]);
+    } finally {
+      setLoadingNotifications(false);
+    }
+  };
+
+  // Set up real-time polling for notifications (every 30 seconds)
+  useEffect(() => {
+    const interval = setInterval(() => {
+      fetchNotifications();
+    }, 30000); // Poll every 30 seconds
+
+    return () => clearInterval(interval);
+  }, [notificationPage, notificationLimit]);
 
   const loadDashboardData = async () => {
     setLoading(true);
@@ -685,6 +753,48 @@ const AgentDashboard: React.FC = () => {
   const handleViewRequest = (request: PropertyRequest) => {
     setSelectedRequest(request);
     setRequestDetailVisible(true);
+  };
+
+  // Handle notification click
+  const handleNotificationClick = async (notif: any) => {
+    // Mark as read if unread
+    if (notif.unread) {
+      try {
+        await notificationService.markAsRead(notif.id);
+        // Update local state
+        setNotifications(prev => 
+          prev.map(n => n.id === notif.id ? { ...n, unread: false, status: 'read' } : n)
+        );
+      } catch (error) {
+        console.error('Error marking notification as read:', error);
+      }
+    }
+
+    // Navigate to relevant section
+    if (notif.link) {
+      setNotificationPopoverVisible(false);
+      if (notif.link.includes('#')) {
+        const [path, hash] = notif.link.split('#');
+        navigate(path);
+        setTimeout(() => {
+          setActiveTab(hash);
+        }, 100);
+      } else {
+        navigate(notif.link);
+      }
+    }
+  };
+
+  // Handle mark all as read
+  const handleMarkAllAsRead = async () => {
+    try {
+      await notificationService.markAllAsRead();
+      setNotifications(prev => prev.map(n => ({ ...n, unread: false, status: 'read' })));
+      message.success('All notifications marked as read');
+    } catch (error) {
+      console.error('Error marking all notifications as read:', error);
+      message.error('Failed to mark all notifications as read');
+    }
   };
 
   // Handle getting business (claiming a customer)
@@ -1803,12 +1913,15 @@ const AgentDashboard: React.FC = () => {
           // Update agent data if available
           if (data.data?.avatar) {
             setProfileImage(data.data.avatar);
+            // Update agent context with new avatar
+            updateAgent({ avatar: data.data.avatar });
           }
         } else {
           message.error(data.message || 'Failed to upload profile image');
         }
       } else {
-        message.error('Failed to upload profile image');
+        const errorData = await response.json().catch(() => ({ message: 'Failed to upload profile image' }));
+        message.error(errorData.message || 'Failed to upload profile image');
       }
     } catch (error) {
       console.error('Error uploading profile image:', error);
@@ -1977,9 +2090,116 @@ const AgentDashboard: React.FC = () => {
             onClick={() => setActiveTab('settings')}
             title="Settings"
           />
-          <Badge count={3}>
-            <Button type="text" icon={<BellOutlined />} size="large" />
-          </Badge>
+          <Popover
+            content={
+              <div style={{ width: 360, maxHeight: 500, overflowY: 'auto' }}>
+                <div style={{ 
+                  display: 'flex', 
+                  justifyContent: 'space-between', 
+                  alignItems: 'center',
+                  marginBottom: 12,
+                  paddingBottom: 12,
+                  borderBottom: '1px solid #f0f0f0'
+                }}>
+                  <Text strong style={{ fontSize: 16 }}>Notifications</Text>
+                  {notifications.filter((n: any) => n.unread).length > 0 && (
+                    <Button 
+                      type="link" 
+                      size="small"
+                      onClick={handleMarkAllAsRead}
+                    >
+                      Mark all as read
+                    </Button>
+                  )}
+                </div>
+                {loadingNotifications ? (
+                  <div style={{ textAlign: 'center', padding: '24px' }}>
+                    <LoadingOutlined style={{ fontSize: 24 }} />
+                  </div>
+                ) : notifications.length === 0 ? (
+                  <Empty 
+                    image={Empty.PRESENTED_IMAGE_SIMPLE}
+                    description="No notifications"
+                    style={{ padding: '24px 0' }}
+                  />
+                ) : (
+                  <List
+                    dataSource={notifications}
+                    renderItem={(item: any) => (
+                      <List.Item
+                        style={{
+                          cursor: 'pointer',
+                          padding: '12px',
+                          backgroundColor: item.unread ? '#f6ffed' : 'transparent',
+                          borderLeft: item.unread ? '3px solid #52c41a' : '3px solid transparent',
+                          marginBottom: 8,
+                          borderRadius: 4
+                        }}
+                        onClick={() => handleNotificationClick(item)}
+                      >
+                        <List.Item.Meta
+                          avatar={
+                            <Avatar 
+                              style={{ 
+                                backgroundColor: 
+                                  item.type === 'property_request' ? '#1890ff' :
+                                  item.type === 'communication' ? '#52c41a' :
+                                  item.type === 'system' ? '#722ed1' :
+                                  '#13c2c2'
+                              }}
+                              icon={
+                                item.type === 'property_request' ? <HomeOutlined /> :
+                                item.type === 'communication' ? <MessageOutlined /> :
+                                item.type === 'system' ? <InfoCircleOutlined /> :
+                                <BellOutlined />
+                              }
+                            />
+                          }
+                          title={
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                              <Text strong style={{ fontSize: 14 }}>{item.title}</Text>
+                              {item.unread && <Badge status="processing" />}
+                            </div>
+                          }
+                          description={
+                            <div>
+                              <Text type="secondary" style={{ fontSize: 12, display: 'block', marginBottom: 4 }}>
+                                {item.message}
+                              </Text>
+                              <Text type="secondary" style={{ fontSize: 11 }}>
+                                {dayjs(item.timestamp).format('MMM DD, YYYY HH:mm')}
+                              </Text>
+                            </div>
+                          }
+                        />
+                      </List.Item>
+                    )}
+                  />
+                )}
+              </div>
+            }
+            title={null}
+            trigger="click"
+            open={notificationPopoverVisible}
+            onOpenChange={setNotificationPopoverVisible}
+            placement="bottomRight"
+          >
+            <Badge count={notifications.filter((n: any) => n.unread).length} size="small">
+              <Button 
+                type="text" 
+                icon={<BellOutlined />} 
+                size="large" 
+                style={{ 
+                  borderRadius: 8,
+                  width: 48,
+                  height: 48,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}
+              />
+            </Badge>
+          </Popover>
           <Text strong>{agent?.name || user?.name}</Text>
         </Space>
       </Header>

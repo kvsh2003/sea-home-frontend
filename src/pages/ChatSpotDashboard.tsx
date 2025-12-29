@@ -57,6 +57,7 @@ import agentService from '../services/agentService';
 import { useAuth } from '../contexts/AuthContext';
 import { useAgentAuth } from '../contexts/AgentAuthContext';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { API_BASE_URL } from '../config/api';
 import dayjs from 'dayjs';
 
 const { Title, Text } = Typography;
@@ -453,6 +454,76 @@ const ChatSpotDashboard: React.FC = () => {
     }
   }, [token, currentUser]);
 
+  // Fetch agent details from backend and auto-select them in ChatSpot
+  const fetchAgentAndSelect = async (agentId: string, agentName: string | null) => {
+    try {
+      console.log('🔍 Fetching agent details from backend:', { agentId, agentName });
+      
+      // Fetch agent from backend API
+      const token = localStorage.getItem('seahome_token') || localStorage.getItem('seahome_agent_token');
+      const headers: HeadersInit = {
+        'Content-Type': 'application/json',
+      };
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+
+      const response = await fetch(`${API_BASE_URL}/users/agents`, {
+        headers,
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch agents: ${response.status}`);
+      }
+
+      const data = await response.json();
+      if (data.success && data.data && Array.isArray(data.data)) {
+        // Find the specific agent by ID
+        const agent = data.data.find((a: any) => 
+          String(a._id) === String(agentId) || 
+          String(a.id) === String(agentId)
+        );
+
+        if (agent) {
+          console.log('✅ Found agent in backend:', agent);
+          
+          // Try to find agent in ChatSpot users by email
+          const agentEmail = agent.email || '';
+          let chatSpotAgent = users.find(user => 
+            user.email === agentEmail ||
+            user.email?.toLowerCase() === agentEmail?.toLowerCase()
+          );
+
+          // If not found, try to find by name
+          if (!chatSpotAgent && agentName) {
+            chatSpotAgent = users.find(user => 
+              user.name.toLowerCase().includes(decodeURIComponent(agentName).toLowerCase())
+            );
+          }
+
+          if (chatSpotAgent) {
+            console.log('✅ Found agent in ChatSpot users:', chatSpotAgent);
+            setSelectedUser(chatSpotAgent);
+            fetchMessages(chatSpotAgent._id);
+            message.success(`Connected to ${agent.name || agentName || 'agent'}`);
+          } else {
+            console.log('⚠️ Agent not found in ChatSpot users, they may need to register');
+            message.info(`${agent.name || agentName || 'Agent'} is not registered in ChatSpot yet. They will appear once they sign up.`);
+          }
+        } else {
+          console.log('❌ Agent not found in backend response');
+          message.warning(`Agent ${agentName || agentId} not found.`);
+        }
+      } else {
+        console.log('❌ Invalid response from backend');
+        message.warning('Failed to fetch agent information.');
+      }
+    } catch (error: any) {
+      console.error('❌ Error fetching agent:', error);
+      message.error('Failed to load agent information. Please try again.');
+    }
+  };
+
   // Handle URL parameters for auto-selecting user
   useEffect(() => {
     // Wait for users or agentClients to be loaded
@@ -464,6 +535,58 @@ const ChatSpotDashboard: React.FC = () => {
       const customerEmail = searchParams.get('customerEmail');
       const seahomeEmail = searchParams.get('seahomeEmail');
       const customerName = searchParams.get('customerName');
+      const agentId = searchParams.get('agentId');
+      const agentName = searchParams.get('agentName');
+      
+      // Handle agent selection from find-agent page
+      if (agentId || agentName) {
+        console.log('🔍 Auto-selecting agent from URL params:', { agentId, agentName });
+        
+        // Try to find the agent in users list by ID or email
+        let targetAgent = null;
+        
+        // First, try to find by ID (if agentId matches a user's _id or mainUserId)
+        if (agentId) {
+          targetAgent = users.find(user => 
+            user._id === agentId || 
+            (user as any).mainUserId === agentId ||
+            String(user._id) === String(agentId)
+          );
+        }
+        
+        // If not found, fetch agent details from backend and search by email
+        if (!targetAgent && agentId) {
+          fetchAgentAndSelect(agentId, agentName);
+          setAutoSelectUserAttempted(true);
+          return;
+        }
+        
+        // If agentName is provided but agentId not found, try to find by name
+        if (!targetAgent && agentName) {
+          targetAgent = users.find(user => 
+            user.name.toLowerCase().includes(decodeURIComponent(agentName).toLowerCase())
+          );
+        }
+        
+        if (targetAgent) {
+          console.log('✅ Found agent for auto-selection:', targetAgent);
+          setSelectedUser(targetAgent);
+          fetchMessages(targetAgent._id);
+          
+          if (agentName) {
+            message.success(`Connected to ${decodeURIComponent(agentName)}`);
+          }
+          setAutoSelectUserAttempted(true);
+          return;
+        } else {
+          console.log('❌ Agent not found in ChatSpot users, fetching from backend...');
+          if (agentId) {
+            fetchAgentAndSelect(agentId, agentName);
+            setAutoSelectUserAttempted(true);
+            return;
+          }
+        }
+      }
       
       if (customerId || customerEmail || seahomeEmail) {
         console.log('🔍 Auto-selecting user from URL params:', { customerId, customerEmail, seahomeEmail, customerName });
