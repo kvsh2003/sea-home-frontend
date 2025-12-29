@@ -2381,13 +2381,57 @@ const AgentDashboard: React.FC = () => {
 
       {/* Client View Modal */}
       <Modal
-        title="Client Details"
+        title={
+          <div>
+            <Title level={4} style={{ margin: 0 }}>Client Details</Title>
+            <Text type="secondary" style={{ fontSize: '12px' }}>
+              Client is now visible on the website
+            </Text>
+          </div>
+        }
         open={clientViewModalVisible}
         onCancel={() => {
           setClientViewModalVisible(false);
           setSelectedClient(null);
         }}
         footer={[
+          <Button 
+            key="contact" 
+            type="primary"
+            icon={<MessageOutlined />}
+            onClick={() => {
+              if (selectedClient) {
+                let agentEmail = agent?.email || '';
+                let agentName = agent?.name || '';
+                
+                if (!agentEmail || !agentName) {
+                  try {
+                    const savedAgent = localStorage.getItem('seahome_agent');
+                    if (savedAgent) {
+                      const agentData = JSON.parse(savedAgent);
+                      agentEmail = agentEmail || agentData?.email || '';
+                      agentName = agentName || agentData?.name || '';
+                    }
+                  } catch (e) {
+                    console.error('Error parsing saved agent:', e);
+                  }
+                }
+                
+                const queryParams = new URLSearchParams({
+                  customerId: selectedClient._id,
+                  customerEmail: selectedClient.email,
+                  customerName: selectedClient.name,
+                  fromAgent: 'true',
+                  agentEmail: agentEmail,
+                  agentName: agentName
+                }).toString();
+                setClientViewModalVisible(false);
+                navigate(`/ChatSpot?${queryParams}`);
+              }
+            }}
+          >
+            Contact Client
+          </Button>,
           <Button key="close" onClick={() => {
             setClientViewModalVisible(false);
             setSelectedClient(null);
@@ -2395,10 +2439,17 @@ const AgentDashboard: React.FC = () => {
             Close
           </Button>
         ]}
-        width={600}
+        width={700}
       >
         {selectedClient && (
           <div>
+            <Alert
+              message="Client Account Created"
+              description={`${selectedClient.name} has been successfully created and is now visible on the website. The client can log in using their email and password.`}
+              type="success"
+              showIcon
+              style={{ marginBottom: 16 }}
+            />
             <Card size="small" style={{ marginBottom: 16 }}>
               <Title level={4}>Client Information</Title>
               <Descriptions column={1} bordered>
@@ -2408,27 +2459,47 @@ const AgentDashboard: React.FC = () => {
                   </Text>
                 </Descriptions.Item>
                 <Descriptions.Item label="Name">
-                  <Text strong>{selectedClient.name}</Text>
+                  <Text strong style={{ fontSize: '16px' }}>{selectedClient.name}</Text>
                 </Descriptions.Item>
                 <Descriptions.Item label="Email">
-                  <Text>{selectedClient.email}</Text>
+                  <Text copyable>{selectedClient.email}</Text>
                 </Descriptions.Item>
                 <Descriptions.Item label="Phone">
-                  <Text>{selectedClient.phone || <Text type="secondary">-</Text>}</Text>
+                  <Text>{selectedClient.phone || <Text type="secondary">Not provided</Text>}</Text>
                 </Descriptions.Item>
                 <Descriptions.Item label="Visa Type">
-                  <Text>{selectedClient.visaType || <Text type="secondary">-</Text>}</Text>
+                  <Text>{selectedClient.visaType || <Text type="secondary">Not specified</Text>}</Text>
                 </Descriptions.Item>
                 <Descriptions.Item label="Status">
-                  <Tag color={
-                    selectedClient.status === 'pending' ? 'orange' :
-                    selectedClient.status === 'in-progress' ? 'blue' :
-                    selectedClient.status === 'done' ? 'green' : 'default'
-                  }>
+                  <Tag 
+                    color={
+                      selectedClient.status === 'pending' ? 'orange' :
+                      selectedClient.status === 'in-progress' ? 'blue' :
+                      selectedClient.status === 'done' ? 'green' : 'default'
+                    }
+                    icon={getStatusIcon(selectedClient.status)}
+                  >
                     {selectedClient.status ? selectedClient.status.replace('-', ' ').charAt(0).toUpperCase() + selectedClient.status.slice(1) : 'Pending'}
                   </Tag>
                 </Descriptions.Item>
+                <Descriptions.Item label="Account Created">
+                  <Text>{selectedClient.createdAt ? new Date(selectedClient.createdAt).toLocaleString() : 'Just now'}</Text>
+                </Descriptions.Item>
+                <Descriptions.Item label="Last Contact">
+                  <Text type="secondary">
+                    {selectedClient.lastContact ? new Date(selectedClient.lastContact).toLocaleString() : 'No contact yet'}
+                  </Text>
+                </Descriptions.Item>
               </Descriptions>
+            </Card>
+            <Card size="small" title="Account Access">
+              <Space direction="vertical" style={{ width: '100%' }}>
+                <Text strong>Login Credentials:</Text>
+                <Text>Email: <Text code>{selectedClient.email}</Text></Text>
+                <Text type="secondary" style={{ fontSize: '12px' }}>
+                  The client can log in using their email and the password you set during account creation.
+                </Text>
+              </Space>
             </Card>
           </div>
         )}
@@ -2467,10 +2538,31 @@ const AgentDashboard: React.FC = () => {
               });
 
               if (result.success) {
-                message.success('Client account created successfully!');
+                message.success({
+                  content: 'Client account created successfully! Viewing client details...',
+                  duration: 3
+                });
                 setClientModalVisible(false);
                 clientForm.resetFields();
-                // Reload clients list
+                
+                // Prepare client data for display
+                const newClientData: Client = {
+                  _id: result.data._id,
+                  name: result.data.name,
+                  email: result.data.email,
+                  phone: result.data.phone || '',
+                  visaType: result.data.visaType || '',
+                  status: result.data.clientStatus || 'pending',
+                  lastContact: result.data.createdAt || new Date().toISOString(),
+                  createdAt: result.data.createdAt || new Date().toISOString(),
+                  updatedAt: result.data.updatedAt || new Date().toISOString()
+                };
+                
+                // Show client details immediately
+                setSelectedClient(newClientData);
+                setClientViewModalVisible(true);
+                
+                // Reload clients list in background
                 loadDashboardData();
               } else {
                 // Check if authentication is required
