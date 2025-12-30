@@ -62,6 +62,7 @@ import VerifyEmailPage from './pages/VerifyEmailPage';
 import TermsPage from './pages/TermsPage';
 import PrivacyPage from './pages/PrivacyPage';
 import AdminSettingsPage from './pages/AdminSettingsPage';
+import SeamailPage from './pages/SeamailPage';
 import TermsAcceptanceModal from './components/TermsAcceptanceModal';
 import WelcomeLanguageModal from './components/WelcomeLanguageModal';
 import GoogleTranslateWrapper from './components/GoogleTranslateWrapper';
@@ -79,6 +80,7 @@ const ConditionalHeader: React.FC = () => {
     '/furniture-vendor-dashboard',
     '/furniture-vendor/dashboard',
     '/ChatSpot',
+    '/seamail',
     '/settings',
     '/application-form',
   ];
@@ -231,6 +233,11 @@ const App: React.FC = () => {
                     <Route path="/ChatSpot" element={
                       <ProtectedRoute>
                         <ChatSpotDashboard />
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/seamail" element={
+                      <ProtectedRoute>
+                        <SeamailPage />
                       </ProtectedRoute>
                     } />
                     <Route path="/application-form" element={

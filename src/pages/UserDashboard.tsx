@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { io, Socket } from 'socket.io-client';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import CommunicationDashboard from '../components/CommunicationDashboard';
+import PhoneVerificationModal from '../components/PhoneVerificationModal';
+import MobileAppDownloadSection from '../components/MobileAppDownloadSection';
 import { getUserId, isUserAuthenticated } from '../utils/userUtils';
 import favoritesService, { FavoriteProperty, MinimalProperty } from '../services/favoritesService';
 
@@ -606,6 +607,9 @@ const UserDashboard: React.FC = () => {
   // Recent activity state
   const [recentActivities, setRecentActivities] = useState<Activity[]>([]);
   const [activityLoading, setActivityLoading] = useState(false);
+  
+  // Phone verification state
+  const [phoneVerificationModalVisible, setPhoneVerificationModalVisible] = useState(false);
   
   // Function to generate recent activities from all data sources
   const generateRecentActivities = () => {
@@ -2161,12 +2165,12 @@ const UserDashboard: React.FC = () => {
     {
       key: 'chatspot',
       icon: <MessageOutlined />,
-      label: t('userDashboard.menu.chatspot')
+      label: 'Chat In Chat'
     },
     {
       key: 'communications',
       icon: <MessageOutlined />,
-      label: t('userDashboard.menu.communications')
+      label: 'Seamail'
     },
     {
       key: 'payments',
@@ -4870,11 +4874,11 @@ const UserDashboard: React.FC = () => {
 
           {selectedMenu === 'chatspot' && (
             <div>
-              {/* ChatSpot Header */}
+              {/* Chat In Chat Header */}
               <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
                 <Col xs={24} sm={12} md={8}>
                   <Search
-                    placeholder="Search ChatSpot conversations..."
+                    placeholder="Search conversations..."
                     style={{ borderRadius: 6 }}
                   />
                 </Col>
@@ -4908,7 +4912,7 @@ const UserDashboard: React.FC = () => {
                       style={{ borderRadius: 6, fontWeight: '500' }}
                       onClick={() => window.location.href = '/ChatSpot'}
                     >
-                      Open ChatSpot
+                      Chat In Chat
                     </Button>
                     <Button
                       icon={<ReloadOutlined />}
@@ -4920,11 +4924,11 @@ const UserDashboard: React.FC = () => {
                 </Col>
               </Row>
 
-              {/* ChatSpot Content */}
+              {/* Chat In Chat Content */}
               <Row gutter={[16, 16]}>
                 <Col xs={24} lg={16}>
                   <Card
-                    title="ChatSpot Conversations"
+                    title="Chat In Chat"
                     style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     extra={
                       <Space>
@@ -4933,10 +4937,29 @@ const UserDashboard: React.FC = () => {
                       </Space>
                     }
                   >
+                    {user && !(user as any).phoneVerified && (
+                      <Alert
+                        message="Phone Verification Required"
+                        description="To use our chat system, you must verify your phone number. Please add and verify your phone number to continue."
+                        type="warning"
+                        showIcon
+                        icon={<PhoneOutlined />}
+                        style={{ marginBottom: 24 }}
+                        action={
+                          <Button
+                            type="primary"
+                            size="small"
+                            onClick={() => setPhoneVerificationModalVisible(true)}
+                          >
+                            Verify Phone
+                          </Button>
+                        }
+                      />
+                    )}
                     <div style={{ textAlign: 'center', padding: '40px 20px' }}>
                       <MessageOutlined style={{ fontSize: '64px', color: '#d9d9d9', marginBottom: '16px' }} />
                       <Title level={3} style={{ color: '#666', marginBottom: '8px' }}>
-                        Welcome to ChatSpot
+                        Chat In Chat
                       </Title>
                       <Text type="secondary" style={{ fontSize: '16px', marginBottom: '24px', display: 'block' }}>
                         Connect with SeaHome admins, companies, and other users in real-time
@@ -4946,15 +4969,29 @@ const UserDashboard: React.FC = () => {
                           type="primary"
                           size="large"
                           icon={<MessageOutlined />}
-                          onClick={() => window.location.href = '/ChatSpot'}
+                          onClick={() => {
+                            if (user && !(user as any).phoneVerified) {
+                              message.warning('Please verify your phone number first to use the chat system.');
+                              setPhoneVerificationModalVisible(true);
+                            } else {
+                              window.location.href = '/ChatSpot';
+                            }
+                          }}
                           style={{ borderRadius: 6, height: '48px', padding: '0 24px' }}
                         >
-                          Launch ChatSpot
+                          Chat In Chat
                         </Button>
                         <Button
                           size="large"
                           icon={<UserOutlined />}
-                          onClick={() => window.location.href = '/ChatSpot'}
+                          onClick={() => {
+                            if (user && !(user as any).phoneVerified) {
+                              message.warning('Please verify your phone number first to use the chat system.');
+                              setPhoneVerificationModalVisible(true);
+                            } else {
+                              window.location.href = '/ChatSpot';
+                            }
+                          }}
                           style={{ borderRadius: 6, height: '48px', padding: '0 24px' }}
                         >
                           View Profile
@@ -4967,7 +5004,7 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} lg={8}>
                   <Space direction="vertical" style={{ width: '100%' }} size="middle">
                     <Card
-                      title="ChatSpot Features"
+                      title="Chat Features"
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
                       <Space direction="vertical" style={{ width: '100%' }} size="middle">
@@ -5041,55 +5078,18 @@ const UserDashboard: React.FC = () => {
                           style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
                           onClick={() => window.location.href = '/ChatSpot'}
                         >
-                          ChatSpot Settings
+                          Chat Settings
                         </Button>
                       </Space>
                     </Card>
-
-                    <Card
-                      title="Recent Activity"
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    >
-                      <List
-                        size="small"
-                        dataSource={[
-                          { name: 'SeaHome Admin', role: 'admin', status: 'online', time: '2 min ago' },
-                          { name: 'Property Company', role: 'company', status: 'away', time: '15 min ago' },
-                          { name: 'Support Agent', role: 'user', status: 'offline', time: '1 hour ago' }
-                        ]}
-                        renderItem={(contact) => (
-                          <List.Item>
-                            <List.Item.Meta
-                              avatar={
-                                <Badge
-                                  dot={contact.status === 'online'}
-                                  color={contact.status === 'online' ? '#52c41a' : contact.status === 'away' ? '#faad14' : '#d9d9d9'}
-                                >
-                                  <Avatar size="small" />
-                                </Badge>
-                              }
-                              title={
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                  <Text strong style={{ fontSize: 12 }}>{contact.name}</Text>
-                                  <Tag color={contact.role === 'admin' ? '#ff4d4f' : contact.role === 'company' ? '#1890ff' : '#52c41a'}>
-                                    {contact.role?.toUpperCase() || 'USER'}
-                                  </Tag>
-                                </div>
-                              }
-                              description={
-                                <Text type="secondary" style={{ fontSize: 11 }}>
-                                  {contact.status} • {contact.time}
-                                </Text>
-                              }
-                            />
-                            <Button size="small" style={{ borderRadius: 4 }}>
-                              Chat
-                            </Button>
-                          </List.Item>
-                        )}
-                      />
-                    </Card>
                   </Space>
+                </Col>
+              </Row>
+
+              {/* Mobile App Download Section */}
+              <Row gutter={[16, 16]} style={{ marginTop: 24 }}>
+                <Col xs={24}>
+                  <MobileAppDownloadSection />
                 </Col>
               </Row>
             </div>
@@ -5132,8 +5132,8 @@ const UserDashboard: React.FC = () => {
                             </div>
                           </div>
                         ) : (
-                          // Only show alert if user doesn't have email AND hasn't created one before
-                          !localStorage.getItem('seahome_email_created_once') && (
+                          // Show alert only if user doesn't have email (check actual user data, not localStorage flag)
+                          !user?.seahomeEmail && (
                             <Alert
                               message={t('userDashboard.communications.noSeahomeEmailAssigned')}
                               description={t('userDashboard.communications.noSeahomeEmailMessage')}
@@ -5169,10 +5169,11 @@ const UserDashboard: React.FC = () => {
                             {t('userDashboard.communications.copyEmail')}
                           </Button>
                           <Button 
-                            icon={<EditOutlined />}
-                            onClick={handleChangeSeaHomeEmail}
+                            type="default"
+                            icon={<MailOutlined />}
+                            onClick={() => navigate('/seamail')}
                           >
-                            {t('userDashboard.communications.changeEmail')}
+                            Check My Email
                           </Button>
                         </Space>
                       )}
@@ -5208,9 +5209,6 @@ const UserDashboard: React.FC = () => {
                   </>
                 )}
               </Card>
-
-              {/* Communication Dashboard */}
-              <CommunicationDashboard />
 
               {/* Change SeaHome Email Modal */}
               <Modal
@@ -8170,6 +8168,40 @@ const UserDashboard: React.FC = () => {
           </Modal>
         </Content>
       </Layout>
+
+      {/* Phone Verification Modal */}
+      <PhoneVerificationModal
+        open={phoneVerificationModalVisible}
+        onVerified={async () => {
+          // Refresh user data after verification
+          if (user) {
+            try {
+              const token = localStorage.getItem('seahome_token');
+              const response = await fetch(`${API_BASE_URL}/users/profile`, {
+                headers: {
+                  'Authorization': `Bearer ${token}`,
+                  'Content-Type': 'application/json',
+                },
+              });
+              if (response.ok) {
+                const data = await response.json();
+                if (data.success && data.data) {
+                  // Update user in context
+                  updateUser(data.data);
+                  message.success('Phone verified successfully! You can now use the chat system.');
+                }
+              }
+            } catch (error) {
+              console.error('Error refreshing user data:', error);
+            }
+          }
+          setPhoneVerificationModalVisible(false);
+        }}
+        onCancel={() => {
+          setPhoneVerificationModalVisible(false);
+        }}
+        currentPhone={(user as any)?.phone}
+      />
     </Layout>
   );
 };

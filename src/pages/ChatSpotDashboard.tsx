@@ -59,6 +59,7 @@ import { useAgentAuth } from '../contexts/AgentAuthContext';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from '../config/api';
 import dayjs from 'dayjs';
+import PhoneVerificationModal from '../components/PhoneVerificationModal';
 
 const { Title, Text } = Typography;
 const { Content, Sider } = Layout;
@@ -68,7 +69,7 @@ const { Option } = Select;
 
 
 const ChatSpotDashboard: React.FC = () => {
-  const { user: seahomeUser, isAuthenticated, logout: seahomeLogout } = useAuth();
+  const { user: seahomeUser, isAuthenticated, logout: seahomeLogout, updateUser } = useAuth();
   const { agent, isAgentAuthenticated } = useAgentAuth();
   const location = useLocation();
   const navigate = useNavigate();
@@ -109,6 +110,8 @@ const ChatSpotDashboard: React.FC = () => {
 
   const [loadingApartments, setLoadingApartments] = useState(false);
   const [apartmentSearchTerm, setApartmentSearchTerm] = useState<string>('');
+  const [phoneVerificationModalVisible, setPhoneVerificationModalVisible] = useState(false);
+  const [phoneVerificationChecked, setPhoneVerificationChecked] = useState(false);
 
   // Debug: Log downloadedFiles whenever it changes
   useEffect(() => {
@@ -860,6 +863,31 @@ const ChatSpotDashboard: React.FC = () => {
       console.log('  - not attempted:', !autoLoginAttempted);
     }
   }, [isAuthenticated, isAgentAuthenticated, seahomeUser, agent, token, autoLoginAttempted, location.search, currentUser]);
+
+  // Check phone verification for non-agent users
+  useEffect(() => {
+    // Skip check for agents
+    const searchParams = new URLSearchParams(location.search);
+    const fromAgent = searchParams.get('fromAgent') === 'true';
+    const isAgent = isAgentAuthenticated || agent || (seahomeUser && seahomeUser.role === 'agent');
+    
+    if (fromAgent || isAgent) {
+      setPhoneVerificationChecked(true);
+      return;
+    }
+
+    // Check phone verification for regular users
+    if (isAuthenticated && seahomeUser && !phoneVerificationChecked) {
+      // Check if phone is verified
+      const userPhoneVerified = (seahomeUser as any).phoneVerified;
+      
+      if (!userPhoneVerified) {
+        console.log('📱 Phone not verified, showing verification modal');
+        setPhoneVerificationModalVisible(true);
+      }
+      setPhoneVerificationChecked(true);
+    }
+  }, [isAuthenticated, seahomeUser, phoneVerificationChecked, isAgentAuthenticated, agent, location.search]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -3298,11 +3326,45 @@ const ChatSpotDashboard: React.FC = () => {
              )}
            </div>
          )}
-       </Modal>
+      </Modal>
 
+      {/* Phone Verification Modal */}
+      <PhoneVerificationModal
+        open={phoneVerificationModalVisible}
+        onVerified={async () => {
+          // Refresh user data after verification
+          if (seahomeUser) {
+            try {
+              const token = localStorage.getItem('seahome_token');
+              const response = await fetch(`${API_BASE_URL}/users/profile`, {
+                headers: {
+                  'Authorization': `Bearer ${token}`,
+                  'Content-Type': 'application/json',
+                },
+              });
+              if (response.ok) {
+                const data = await response.json();
+                if (data.success && data.data) {
+                  // Update user in context
+                  updateUser(data.data);
+                }
+              }
+            } catch (error) {
+              console.error('Error refreshing user data:', error);
+            }
+          }
+          setPhoneVerificationModalVisible(false);
+          message.success('Phone verified! You can now use the chat system.');
+        }}
+        onCancel={() => {
+          message.warning('Phone verification is required to use the chat system.');
+          navigate('/user-dashboard');
+        }}
+        currentPhone={(seahomeUser as any)?.phone}
+      />
 
-     </div>
-   );
- };
+    </div>
+  );
+};
 
 export default ChatSpotDashboard; 

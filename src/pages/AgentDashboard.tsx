@@ -2529,41 +2529,68 @@ const AgentDashboard: React.FC = () => {
           onFinish={async (values) => {
             setLoading(true);
             try {
+              // Store form values before API call
+              const formValues = { ...values };
+              
               const result = await agentService.createClientAccount({
-                name: values.name,
-                email: values.email,
-                password: values.password,
-                phone: values.phone,
-                visaType: values.visaType
+                name: formValues.name,
+                email: formValues.email,
+                password: formValues.password,
+                phone: formValues.phone,
+                visaType: formValues.visaType
               });
 
-              if (result.success) {
-                message.success({
-                  content: 'Client account created successfully! Viewing client details...',
-                  duration: 3
-                });
-                setClientModalVisible(false);
-                clientForm.resetFields();
-                
-                // Prepare client data for display
-                const newClientData: Client = {
-                  _id: result.data._id,
-                  name: result.data.name,
-                  email: result.data.email,
-                  phone: result.data.phone || '',
-                  visaType: result.data.visaType || '',
-                  status: result.data.clientStatus || 'pending',
-                  lastContact: result.data.createdAt || new Date().toISOString(),
-                  createdAt: result.data.createdAt || new Date().toISOString(),
-                  updatedAt: result.data.updatedAt || new Date().toISOString()
-                };
-                
-                // Show client details immediately
-                setSelectedClient(newClientData);
-                setClientViewModalVisible(true);
-                
-                // Reload clients list in background
-                loadDashboardData();
+              if (result.success && result.data) {
+                try {
+                  message.success({
+                    content: 'Client account created successfully! Viewing client details...',
+                    duration: 3
+                  });
+                  
+                  // Prepare client data for display with safe property access
+                  const clientData = result.data || {};
+                  const currentDate = new Date().toISOString();
+                  const agentId = agent?.id || user?.id || '';
+                  
+                  const newClientData: Client = {
+                    _id: clientData._id || '',
+                    name: clientData.name || formValues?.name || '',
+                    email: clientData.email || formValues?.email || '',
+                    phone: clientData.phone || formValues?.phone || '',
+                    nationality: clientData.nationality || '',
+                    visaType: clientData.visaType || formValues?.visaType || '',
+                    budget: clientData.budget || 0,
+                    preferredLocation: clientData.preferredLocation || '',
+                    moveInDate: clientData.moveInDate || '',
+                    status: (clientData.clientStatus || 'pending') as 'pending' | 'in-progress' | 'done' | 'active' | 'inactive' | 'prospect' | 'client',
+                    lastContact: clientData.createdAt || clientData.updatedAt || currentDate,
+                    notes: clientData.notes || '',
+                    assignedAgent: clientData.assignedAgent || agentId,
+                    createdAt: clientData.createdAt || currentDate,
+                    updatedAt: clientData.updatedAt || currentDate
+                  };
+                  
+                  // Close modal and reset form
+                  setClientModalVisible(false);
+                  clientForm.resetFields();
+                  
+                  // Show client details immediately
+                  setSelectedClient(newClientData);
+                  setClientViewModalVisible(true);
+                  
+                  // Reload clients list in background
+                  loadDashboardData().catch(err => {
+                    console.error('Error reloading dashboard data:', err);
+                  });
+                } catch (displayError: any) {
+                  console.error('Error displaying client details:', displayError);
+                  message.warning('Client created successfully, but there was an error displaying details. Please refresh the clients list.');
+                  setClientModalVisible(false);
+                  clientForm.resetFields();
+                  loadDashboardData().catch(err => {
+                    console.error('Error reloading dashboard data:', err);
+                  });
+                }
               } else {
                 // Check if authentication is required
                 if (result.requiresReauth) {

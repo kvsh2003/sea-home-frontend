@@ -49,6 +49,53 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       const data = await response.json();
 
       if (data.success) {
+        // Store token first
+        setAuthToken(data.token);
+        
+        // Fetch full user profile to get all fields including seahomeEmail
+        try {
+          const profileResponse = await fetch(`${API_BASE_URL}/users/profile`, {
+            headers: {
+              'Authorization': `Bearer ${data.token}`,
+              'Content-Type': 'application/json',
+            },
+          });
+
+          if (profileResponse.ok) {
+            const profileData = await profileResponse.json();
+            if (profileData.success && profileData.data) {
+              // Use profile data which includes seahomeEmail
+              const fullUserData = profileData.data;
+              
+              // Check for preserved avatar
+              const preservedAvatar = localStorage.getItem('seahome_preserved_avatar');
+              
+              // Ensure user object has consistent ID structure
+              const userWithId = {
+                ...fullUserData,
+                _id: fullUserData._id || fullUserData.id,
+                id: fullUserData._id || fullUserData.id, // Keep both for compatibility
+                avatar: fullUserData.avatar || preservedAvatar || undefined
+              };
+              
+              // If we restored a preserved avatar, clean it up
+              if (preservedAvatar && !fullUserData.avatar) {
+                localStorage.removeItem('seahome_preserved_avatar');
+                console.log('🔄 Restored preserved avatar and cleaned up storage');
+              }
+              
+              console.log('✅ User profile loaded with seahomeEmail:', userWithId.seahomeEmail);
+              setUserData(userWithId);
+              setUser(userWithId);
+              setIsAuthenticated(true);
+              return { success: true, user: userWithId };
+            }
+          }
+        } catch (profileError) {
+          console.warn('⚠️ Failed to fetch user profile, using login response data:', profileError);
+        }
+        
+        // Fallback to login response data if profile fetch fails
         // Check for preserved avatar
         const preservedAvatar = localStorage.getItem('seahome_preserved_avatar');
         
@@ -66,7 +113,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           console.log('🔄 Restored preserved avatar and cleaned up storage');
         }
         
-        setAuthToken(data.token);
         setUserData(userWithId);
         setUser(userWithId);
         setIsAuthenticated(true);
@@ -126,6 +172,51 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       if (token && userData) {
         console.log('✅ AuthContext - Found authentication data, setting authenticated state');
         
+        // Fetch fresh user profile to ensure we have latest data including seahomeEmail
+        try {
+          const profileResponse = await fetch(`${API_BASE_URL}/users/profile`, {
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'Content-Type': 'application/json',
+            },
+          });
+
+          if (profileResponse.ok) {
+            const profileData = await profileResponse.json();
+            if (profileData.success && profileData.data) {
+              // Use fresh profile data which includes seahomeEmail
+              const fullUserData = profileData.data;
+              
+              // Check for preserved avatar on page refresh
+              const preservedAvatar = localStorage.getItem('seahome_preserved_avatar');
+              
+              // Ensure user object has consistent ID structure
+              const userWithId = {
+                ...fullUserData,
+                _id: fullUserData._id || fullUserData.id,
+                id: fullUserData._id || fullUserData.id, // Keep both for compatibility
+                avatar: fullUserData.avatar || preservedAvatar || undefined
+              };
+              
+              // If we restored a preserved avatar, clean it up
+              if (preservedAvatar && !fullUserData.avatar) {
+                localStorage.removeItem('seahome_preserved_avatar');
+                console.log('🔄 Restored preserved avatar on page refresh and cleaned up storage');
+              }
+              
+              console.log('✅ User profile refreshed with seahomeEmail:', userWithId.seahomeEmail);
+              setUserData(userWithId);
+              setUser(userWithId);
+              setIsAuthenticated(true);
+              setLoading(false);
+              return;
+            }
+          }
+        } catch (profileError) {
+          console.warn('⚠️ Failed to fetch user profile on page load, using cached data:', profileError);
+        }
+        
+        // Fallback to cached user data if profile fetch fails
         // Check for preserved avatar on page refresh
         const preservedAvatar = localStorage.getItem('seahome_preserved_avatar');
         
