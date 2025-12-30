@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import './SeamailPage.css';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -22,6 +23,7 @@ import {
   Dropdown,
   Modal,
   Descriptions,
+  Form,
   message
 } from 'antd';
 import {
@@ -53,6 +55,7 @@ import { useAuth } from '../contexts/AuthContext';
 const { Header, Sider, Content } = Layout;
 const { Text, Title } = Typography;
 const { Search } = Input;
+const { TextArea } = Input;
 const { TabPane } = Tabs;
 
 type MailSection = 'inbox' | 'compose' | 'sent' | 'drafts' | 'spam' | 'trash';
@@ -92,6 +95,8 @@ const SeamailPage: React.FC = () => {
   const [mobileMenuVisible, setMobileMenuVisible] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [selectedEmail, setSelectedEmail] = useState<Email | null>(null);
+  const [composeDrawerVisible, setComposeDrawerVisible] = useState(false);
+  const [composeForm] = Form.useForm();
 
   // Mock email data - replace with actual API calls
   const [emails, setEmails] = useState<Email[]>([
@@ -284,7 +289,12 @@ Property Updates Team`,
   ];
 
   const handleMenuClick = (key: string) => {
-    if (['inbox', 'compose', 'sent', 'drafts', 'spam', 'trash'].includes(key)) {
+    if (key === 'compose') {
+      setComposeDrawerVisible(true);
+      composeForm.resetFields();
+      return;
+    }
+    if (['inbox', 'sent', 'drafts', 'spam', 'trash'].includes(key)) {
       setSelectedSection(key as MailSection);
       setSelectedCategory(null);
       setSelectedOrganization(null);
@@ -330,26 +340,19 @@ Property Updates Team`,
     return true;
   });
 
-  const renderEmailList = () => {
-    if (selectedSection === 'compose') {
-      return (
-        <Card>
-          <div style={{ textAlign: 'center', padding: '60px 20px' }}>
-            <EditOutlined style={{ fontSize: '64px', color: '#d9d9d9', marginBottom: '16px' }} />
-            <Title level={3} style={{ color: '#666', marginBottom: '8px' }}>
-              Compose New Email
-            </Title>
-            <Text type="secondary" style={{ fontSize: '16px', marginBottom: '24px', display: 'block' }}>
-              Email composer will be available here
-            </Text>
-            <Button type="primary" size="large" icon={<EditOutlined />}>
-              Start Composing
-            </Button>
-          </div>
-        </Card>
-      );
+  const handleComposeSubmit = async (values: any) => {
+    try {
+      // TODO: Implement actual email sending API call
+      console.log('Composing email:', values);
+      message.success('Email sent successfully!');
+      composeForm.resetFields();
+      setComposeDrawerVisible(false);
+    } catch (error) {
+      message.error('Failed to send email. Please try again.');
     }
+  };
 
+  const renderEmailList = () => {
     if (filteredEmails.length === 0) {
       return (
         <Card>
@@ -459,7 +462,10 @@ Property Updates Team`,
           type="primary"
           icon={<EditOutlined />}
           block
-          onClick={() => handleMenuClick('compose')}
+          onClick={() => {
+            setComposeDrawerVisible(true);
+            composeForm.resetFields();
+          }}
           style={{ marginBottom: '8px' }}
         >
           Compose
@@ -639,15 +645,6 @@ Property Updates Team`,
             // Email Detail View
             <Card>
               <div style={{ marginBottom: 16 }}>
-                <Button
-                  icon={<MailOutlined />}
-                  onClick={() => {
-                    setSelectedEmail(null);
-                  }}
-                  style={{ marginBottom: 16 }}
-                >
-                  Back to Inbox
-                </Button>
                 <Space>
                   <Text strong style={{ fontSize: '20px' }}>
                     {selectedEmail.subject}
@@ -826,6 +823,107 @@ Property Updates Team`,
         </Content>
       </Layout>
 
+      {/* Compose Email Drawer */}
+      <Drawer
+        className="compose-drawer"
+        title={
+          <Space>
+            <EditOutlined />
+            <span>Compose Email</span>
+          </Space>
+        }
+        placement="bottom"
+        onClose={() => {
+          setComposeDrawerVisible(false);
+          composeForm.resetFields();
+        }}
+        open={composeDrawerVisible}
+        height={isMobile ? '400px' : '500px'}
+        width={isMobile ? '100%' : 600}
+        style={{ 
+          position: 'fixed',
+          right: isMobile ? 0 : 20,
+          bottom: 0,
+          left: isMobile ? 0 : 'auto',
+          maxWidth: isMobile ? '100%' : '600px'
+        }}
+        bodyStyle={{
+          overflow: 'auto',
+          scrollbarWidth: 'none',
+          msOverflowStyle: 'none',
+        }}
+        extra={
+          <Space>
+            <Button onClick={() => {
+              setComposeDrawerVisible(false);
+              composeForm.resetFields();
+            }}>
+              Cancel
+            </Button>
+            <Button
+              type="primary"
+              icon={<SendOutlined />}
+              onClick={() => composeForm.submit()}
+            >
+              Send
+            </Button>
+          </Space>
+        }
+      >
+        <Form
+          form={composeForm}
+          layout="vertical"
+          onFinish={handleComposeSubmit}
+        >
+          <Form.Item
+            label="To"
+            name="to"
+            rules={[{ required: true, message: 'Please enter recipient email' }]}
+          >
+            <Input placeholder="Recipient email address" />
+          </Form.Item>
+
+          <Form.Item
+            label="Cc"
+            name="cc"
+          >
+            <Input placeholder="Cc email addresses (optional)" />
+          </Form.Item>
+
+          <Form.Item
+            label="Bcc"
+            name="bcc"
+          >
+            <Input placeholder="Bcc email addresses (optional)" />
+          </Form.Item>
+
+          <Form.Item
+            label="Subject"
+            name="subject"
+            rules={[{ required: true, message: 'Please enter subject' }]}
+          >
+            <Input placeholder="Email subject" />
+          </Form.Item>
+
+          <Form.Item
+            label="Message"
+            name="message"
+            rules={[{ required: true, message: 'Please enter message' }]}
+          >
+            <TextArea
+              rows={15}
+              placeholder="Write your message here..."
+              style={{ resize: 'none' }}
+            />
+          </Form.Item>
+
+          <Form.Item label="Attachments">
+            <Button icon={<FileTextOutlined />} onClick={() => message.info('Attachment feature coming soon')}>
+              Add Attachment
+            </Button>
+          </Form.Item>
+        </Form>
+      </Drawer>
     </Layout>
   );
 };

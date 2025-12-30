@@ -1,0 +1,21 @@
+/* Hide scrollbar for compose drawer */
+.compose-drawer .ant-drawer-body {
+  overflow: auto;
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE and Edge */
+}
+
+.compose-drawer .ant-drawer-body::-webkit-scrollbar {
+  display: none; /* Chrome, Safari, Opera */
+}
+
+.compose-drawer .ant-drawer-content-wrapper {
+  overflow: auto;
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE and Edge */
+}
+
+.compose-drawer .ant-drawer-content-wrapper::-webkit-scrollbar {
+  display: none; /* Chrome, Safari, Opera */
+}
+
