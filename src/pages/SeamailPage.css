@@ -19,3 +19,14 @@
   display: none; /* Chrome, Safari, Opera */
 }
 
+/* Hide scrollbar for Seamail sidebar */
+.seamail-sidebar::-webkit-scrollbar {
+  display: none; /* Chrome, Safari, Opera */
+}
+
+.seamail-sidebar {
+  -ms-overflow-style: none; /* IE and Edge */
+  scrollbar-width: none; /* Firefox */
+}
+
+

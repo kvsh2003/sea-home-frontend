@@ -5,8 +5,11 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import PhoneVerificationModal from '../components/PhoneVerificationModal';
 import MobileAppDownloadSection from '../components/MobileAppDownloadSection';
+import paymentService from '../services/paymentService';
+import type { Payment } from '../services/paymentService';
 import { getUserId, isUserAuthenticated } from '../utils/userUtils';
 import favoritesService, { FavoriteProperty, MinimalProperty } from '../services/favoritesService';
+import './UserDashboard.css';
 
 import appointmentService, { Appointment } from '../services/appointmentService';
 import visitRequestService, { VisitRequest } from '../services/visitRequestService';
@@ -429,17 +432,6 @@ interface Message {
   type: 'agent' | 'manager' | 'support' | 'system';
 }
 
-interface Payment {
-  id: string;
-  propertyName: string;
-  type: 'rent' | 'utilities' | 'maintenance' | 'deposit';
-  amount: number;
-  dueDate: string;
-  status: 'paid' | 'pending' | 'overdue';
-  paymentMethod: string;
-  transactionId: string;
-}
-
 interface MaintenanceRequest {
   id: string;
   propertyName: string;
@@ -576,6 +568,9 @@ const UserDashboard: React.FC = () => {
   const [updatingVisitRequest, setUpdatingVisitRequest] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
+  const [loadingPayments, setLoadingPayments] = useState(false);
+  const [selectedPayment, setSelectedPayment] = useState<Payment | null>(null);
+  const [paymentDetailModalVisible, setPaymentDetailModalVisible] = useState(false);
   const [maintenanceRequests, setMaintenanceRequests] = useState<MaintenanceRequest[]>([]);
   const [documents, setDocuments] = useState<Document[]>([]);
 
@@ -633,10 +628,10 @@ const UserDashboard: React.FC = () => {
     // Add payment activities
     payments.forEach(payment => {
       activities.push({
-        id: `payment-${payment.id}`,
+        id: `payment-${payment._id}`,
         type: 'payment',
         title: payment.status === 'paid' ? t('userDashboard.recentActivity.paymentCompleted') : payment.status === 'pending' ? t('userDashboard.recentActivity.paymentPending') : t('userDashboard.recentActivity.paymentOverdue'),
-        description: `$${payment.amount} for ${payment.propertyName} (${payment.type})`,
+        description: `¥${payment.amount.toLocaleString()} for ${payment.propertyName || 'N/A'} (${payment.paymentType === 'initial_cost' ? 'Initial Cost' : payment.paymentType})`,
         timestamp: payment.dueDate,
         status: payment.status as any,
         icon: <DollarOutlined />,
@@ -818,6 +813,57 @@ const UserDashboard: React.FC = () => {
       // ignore if URLSearchParams not available
     }
   }, []);
+
+  // Load payments when payments menu is selected
+  useEffect(() => {
+    if (selectedMenu === 'payments' && user) {
+      loadPayments();
+    }
+  }, [selectedMenu, user]);
+
+  const loadPayments = async () => {
+    try {
+      setLoadingPayments(true);
+      const response = await paymentService.getMyPayments();
+      if (response && response.success) {
+        setPayments(response.data || []);
+      } else {
+        console.error('Payment service response:', response);
+        // If no payments, set empty array instead of showing error
+        setPayments([]);
+        // Only show error if there's an actual error message
+        if (response && response.message) {
+          message.error(response.message || 'Failed to load payments');
+        }
+      }
+    } catch (error: any) {
+      console.error('Error loading payments:', error);
+      // Check if it's a network error or API error
+      if (error.response) {
+        // API responded with error status
+        const errorMessage = error.response.data?.message || error.response.data?.error || 'Failed to load payments';
+        console.error('API Error:', error.response.status, errorMessage);
+        // If 404 or no payments found, just set empty array
+        if (error.response.status === 404) {
+          setPayments([]);
+        } else {
+          message.error(errorMessage);
+        }
+      } else if (error.request) {
+        // Request was made but no response received
+        console.error('Network Error: No response from server');
+        message.error('Network error. Please check your connection and try again.');
+      } else {
+        // Something else happened
+        console.error('Error:', error.message);
+        message.error('Failed to load payments. Please try again.');
+      }
+      // Set empty array on error to prevent UI issues
+      setPayments([]);
+    } finally {
+      setLoadingPayments(false);
+    }
+  };
 
   const mockMaintenanceRequests: MaintenanceRequest[] = [
     {
@@ -2137,75 +2183,113 @@ const UserDashboard: React.FC = () => {
 
 
   const menuItems = [
+    // Overview
     {
       key: 'overview',
       icon: <DashboardOutlined />,
       label: t('userDashboard.menu.overview')
     },
+    // Recent Activity
     {
       key: 'recent-activity',
       icon: <BellOutlined />,
       label: t('userDashboard.menu.recentActivity')
     },
-    {
-      key: 'properties',
-      icon: <HomeOutlined />,
-      label: t('userDashboard.menu.properties')
-    },
-    {
-      key: 'favourites',
-      icon: <HeartOutlined />,
-      label: t('userDashboard.menu.favourites')
-    },
+    // Bookings
     {
       key: 'bookings',
       icon: <CalendarOutlined />,
       label: t('userDashboard.menu.bookings')
     },
+    // Chat In Chat
     {
       key: 'chatspot',
       icon: <MessageOutlined />,
       label: 'Chat In Chat'
     },
+    // Seamail
     {
       key: 'communications',
       icon: <MessageOutlined />,
       label: 'Seamail'
     },
+    // Divider - Property Management
     {
-      key: 'payments',
-      icon: <DollarOutlined />,
-      label: t('userDashboard.menu.payments')
+      type: 'divider' as const,
+      key: 'divider-property-management'
     },
     {
-      key: 'earnings',
-      icon: <GiftOutlined />,
-      label: t('userDashboard.menu.earnings')
+      type: 'group' as const,
+      label: '🔹 Property Management',
+      children: [
+        {
+          key: 'properties',
+          icon: <HomeOutlined />,
+          label: t('userDashboard.menu.properties')
+        },
+        {
+          key: 'property-requests',
+          icon: <FileTextOutlined />,
+          label: t('userDashboard.menu.propertyRequests')
+        },
+        {
+          key: 'maintenance',
+          icon: <ToolOutlined />,
+          label: t('userDashboard.menu.maintenance')
+        },
+        {
+          key: 'documents',
+          icon: <FileTextOutlined />,
+          label: t('userDashboard.menu.documents')
+        }
+      ]
+    },
+    // Divider - Finance
+    {
+      type: 'divider' as const,
+      key: 'divider-finance'
     },
     {
-      key: 'property-requests',
-      icon: <FileTextOutlined />,
-      label: t('userDashboard.menu.propertyRequests')
+      type: 'group' as const,
+      label: '🔹 Finance',
+      children: [
+        {
+          key: 'payments',
+          icon: <DollarOutlined />,
+          label: t('userDashboard.menu.payments')
+        },
+        {
+          key: 'earnings',
+          icon: <GiftOutlined />,
+          label: t('userDashboard.menu.earnings')
+        }
+      ]
+    },
+    // Divider - User & Community
+    {
+      type: 'divider' as const,
+      key: 'divider-user-community'
     },
     {
-      key: 'maintenance',
-      icon: <ToolOutlined />,
-      label: t('userDashboard.menu.maintenance')
-    },
-    {
-      key: 'documents',
-      icon: <FileTextOutlined />,
-      label: t('userDashboard.menu.documents')
-    },
-    {
-      key: 'community',
-      icon: <TeamOutlined />,
-      label: t('userDashboard.menu.community')
-    },
-    {
-      key: 'profile',
-      icon: <UserOutlined />,
-      label: t('userDashboard.menu.profile')
+      type: 'group' as const,
+      label: '🔹 User & Community',
+      children: [
+        {
+          key: 'favourites',
+          icon: <HeartOutlined />,
+          label: t('userDashboard.menu.favourites')
+        },
+        {
+          key: 'community',
+          icon: <TeamOutlined />,
+          label: t('userDashboard.menu.community')
+        },
+        {
+          key: 'profile',
+          icon: <UserOutlined />,
+          label: t('userDashboard.menu.profile')
+        }
+      ]
     }
   ];
 
@@ -2215,6 +2299,7 @@ const UserDashboard: React.FC = () => {
       {!isMobile && (
         <Sider
           width={220}
+          className="user-dashboard-sidebar"
           style={{
             background: '#fff',
             boxShadow: '2px 0 8px rgba(0,0,0,0.1)',
@@ -2226,7 +2311,9 @@ const UserDashboard: React.FC = () => {
             overflowY: 'auto',
             borderTop: 'none',
             paddingTop: 0,
-            marginTop: 0
+            marginTop: 0,
+            scrollbarWidth: 'none', /* Firefox */
+            msOverflowStyle: 'none' /* IE and Edge */
           }}
         >
           <Menu
@@ -3236,221 +3323,6 @@ const UserDashboard: React.FC = () => {
                 </Row>
               )}
 
-              {/* Quick Actions */}
-              <Row gutter={isMobile ? [12, 12] : [20, 20]} style={{ marginBottom: isMobile ? 20 : 32 }}>
-                <Col xs={24} lg={8}>
-                  <Space direction="vertical" style={{ width: '100%' }} size="large">
-                    <Card
-                      title={
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                          <div style={{
-                            width: 36,
-                            height: 36,
-                            borderRadius: 10,
-                            background: 'linear-gradient(135deg, #722ed1 0%, #9254de 100%)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            boxShadow: '0 4px 12px rgba(114, 46, 209, 0.3)'
-                          }}>
-                            <ThunderboltOutlined style={{ color: 'white', fontSize: 18 }} />
-                          </div>
-                          <span style={{ fontSize: '16px', fontWeight: 700, color: '#262626' }}>Quick Actions</span>
-                        </div>
-                      }
-                      style={{ 
-                        borderRadius: 20, 
-                        boxShadow: '0 4px 24px rgba(0,0,0,0.08)',
-                        border: 'none'
-                      }}
-                    >
-                      <Space direction="vertical" style={{ width: '100%' }} size="middle">
-                        <Button
-                          icon={<PlusOutlined />}
-                          type="primary"
-                          size="large"
-                          block
-                          style={{ 
-                            height: 48,
-                            borderRadius: 12, 
-                            fontWeight: 600,
-                            fontSize: '15px',
-                            background: 'linear-gradient(135deg, #1890ff 0%, #40a9ff 100%)',
-                            border: 'none',
-                            boxShadow: '0 4px 12px rgba(24, 144, 255, 0.3)'
-                          }}
-                        >
-                          New Booking
-                        </Button>
-                        <Button
-                          icon={<ToolOutlined />}
-                          size="large"
-                          block
-                          style={{ 
-                            height: 48,
-                            borderRadius: 12, 
-                            fontWeight: 600,
-                            fontSize: '15px',
-                            borderColor: '#d9d9d9'
-                          }}
-                        >
-                          Request Maintenance
-                        </Button>
-                        <Button
-                          icon={<DollarOutlined />}
-                          size="large"
-                          block
-                          style={{ 
-                            height: 48,
-                            borderRadius: 12, 
-                            fontWeight: 600,
-                            fontSize: '15px',
-                            borderColor: '#d9d9d9'
-                          }}
-                        >
-                          Make Payment
-                        </Button>
-                        <Button
-                          icon={<MessageOutlined />}
-                          size="large"
-                          block
-                          style={{ 
-                            height: 48,
-                            borderRadius: 12, 
-                            fontWeight: 600,
-                            fontSize: '15px',
-                            borderColor: '#d9d9d9'
-                          }}
-                        >
-                          Contact Support
-                        </Button>
-                        <Divider style={{ margin: '8px 0' }} />
-                        <Button
-                          icon={<GiftOutlined />}
-                          size="large"
-                          block
-                          onClick={handleIntroduceClick}
-                          style={{ 
-                            height: 48,
-                            borderRadius: 12, 
-                            fontWeight: 600,
-                            fontSize: '15px',
-                            borderColor: '#d4af37',
-                            color: '#d4af37',
-                            background: 'rgba(212, 175, 55, 0.1)'
-                          }}
-                        >
-                          Introduce & Earn
-                        </Button>
-                        <Button
-                          icon={<TeamOutlined />}
-                          size="large"
-                          block
-                          onClick={handleWorkWithUsClick}
-                          style={{ 
-                            height: 48,
-                            borderRadius: 12, 
-                            fontWeight: 600,
-                            fontSize: '15px',
-                            borderColor: '#722ed1',
-                            color: '#722ed1',
-                            background: 'rgba(114, 46, 209, 0.1)'
-                          }}
-                        >
-                          Work with Us as Company
-                        </Button>
-                        <Button
-                          icon={<FileTextOutlined />}
-                          size="large"
-                          block
-                          onClick={() => window.location.href = '/'}
-                          style={{ 
-                            height: 48,
-                            borderRadius: 12, 
-                            fontWeight: 600,
-                            fontSize: '15px',
-                            borderColor: '#1890ff',
-                            color: '#1890ff',
-                            background: 'rgba(24, 144, 255, 0.1)'
-                          }}
-                        >
-                          Submit Property Request
-                        </Button>
-                      </Space>
-                    </Card>
-
-                    <Card
-                      title={
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                          <div style={{
-                            width: 36,
-                            height: 36,
-                            borderRadius: 10,
-                            background: 'linear-gradient(135deg, #faad14 0%, #ffc53d 100%)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            boxShadow: '0 4px 12px rgba(250, 173, 20, 0.3)'
-                          }}>
-                            <CreditCardOutlined style={{ color: 'white', fontSize: 18 }} />
-                          </div>
-                          <span style={{ fontSize: '16px', fontWeight: 700, color: '#262626' }}>Upcoming Payments</span>
-                        </div>
-                      }
-                      style={{ 
-                        borderRadius: 20, 
-                        boxShadow: '0 4px 24px rgba(0,0,0,0.08)',
-                        border: 'none'
-                      }}
-                    >
-                      {payments.filter(p => p.status === 'pending').length > 0 ? (
-                        <List
-                          size="small"
-                          dataSource={payments.filter(p => p.status === 'pending').slice(0, 3)}
-                          renderItem={(payment) => (
-                            <List.Item
-                              style={{
-                                padding: '12px 0',
-                                borderBottom: '1px solid #f0f0f0'
-                              }}
-                            >
-                              <List.Item.Meta
-                                title={<Text strong style={{ fontSize: 14, color: '#262626' }}>{payment.propertyName}</Text>}
-                                description={
-                                  <div style={{ marginTop: 4 }}>
-                                    <Text strong style={{ fontSize: 16, color: '#faad14' }}>
-                                      ${payment.amount}
-                                    </Text>
-                                    <Text type="secondary" style={{ fontSize: 12, display: 'block', marginTop: 2 }}>
-                                      Due {dayjs(payment.dueDate).format('MMM DD, YYYY')}
-                                    </Text>
-                                  </div>
-                                }
-                              />
-                              <Button 
-                                size="small" 
-                                type="primary" 
-                                style={{ 
-                                  borderRadius: 8,
-                                  fontWeight: 600,
-                                  boxShadow: '0 2px 8px rgba(24, 144, 255, 0.3)'
-                                }}
-                              >
-                                Pay
-                              </Button>
-                            </List.Item>
-                          )}
-                        />
-                      ) : (
-                        <div style={{ textAlign: 'center', padding: '24px', color: '#999' }}>
-                          <CreditCardOutlined style={{ fontSize: 32, marginBottom: 8, opacity: 0.5 }} />
-                          <div style={{ fontSize: '14px' }}>No upcoming payments</div>
-                        </div>
-                      )}
-                    </Card>
-                  </Space>
-                </Col>
-              </Row>
 
               {/* Enhanced Property Overview */}
               <Row gutter={[20, 20]}>
@@ -6521,19 +6393,21 @@ const UserDashboard: React.FC = () => {
                         },
                         {
                           title: 'Type',
-                          dataIndex: 'type',
-                          key: 'type',
+                          dataIndex: 'paymentType',
+                          key: 'paymentType',
                           render: (type: string) => (
                             <Tag
                               color={
                                 type === 'rent' ? 'blue' :
                                 type === 'utilities' ? 'green' :
                                 type === 'maintenance' ? 'orange' :
-                                'purple'
+                                type === 'deposit' ? 'purple' :
+                                type === 'initial_cost' ? 'cyan' :
+                                'default'
                               }
                               style={{ borderRadius: 4 }}
                             >
-                              {type.charAt(0).toUpperCase() + type.slice(1)}
+                              {type === 'initial_cost' ? 'Initial Cost' : type.charAt(0).toUpperCase() + type.slice(1)}
                             </Tag>
                           )
                         },
@@ -6542,7 +6416,7 @@ const UserDashboard: React.FC = () => {
                           dataIndex: 'amount',
                           key: 'amount',
                           render: (amount: number) => (
-                            <Text strong style={{ fontSize: 16 }}>${amount.toLocaleString()}</Text>
+                            <Text strong style={{ fontSize: 16 }}>¥{amount.toLocaleString()}</Text>
                           )
                         },
                         {
@@ -6588,6 +6462,10 @@ const UserDashboard: React.FC = () => {
                                 size="small"
                                 icon={<EyeOutlined />}
                                 style={{ borderRadius: 4 }}
+                                onClick={() => {
+                                  setSelectedPayment(record);
+                                  setPaymentDetailModalVisible(true);
+                                }}
                               >
                                 View
                               </Button>
@@ -6608,7 +6486,8 @@ const UserDashboard: React.FC = () => {
                         }
                       ]}
                       dataSource={payments}
-                      rowKey="id"
+                      rowKey="_id"
+                      loading={loadingPayments}
                       pagination={{
                         pageSize: 10,
                         showSizeChanger: true,
@@ -6629,80 +6508,168 @@ const UserDashboard: React.FC = () => {
                         <Statistic
                           title="Total Paid This Month"
                           value={payments.filter(p => p.status === 'paid' && dayjs(p.dueDate).isAfter(dayjs().startOf('month'))).reduce((sum, p) => sum + p.amount, 0)}
-                          prefix="$"
+                          prefix="¥"
                           valueStyle={{ color: '#52c41a' }}
                         />
                         <Statistic
                           title="Pending Payments"
                           value={payments.filter(p => p.status === 'pending').reduce((sum, p) => sum + p.amount, 0)}
-                          prefix="$"
+                          prefix="¥"
                           valueStyle={{ color: '#faad14' }}
                         />
                         <Statistic
                           title="Overdue Amount"
                           value={payments.filter(p => p.status === 'overdue').reduce((sum, p) => sum + p.amount, 0)}
-                          prefix="$"
+                          prefix="¥"
                           valueStyle={{ color: '#ff4d4f' }}
                         />
                       </Space>
                     </Card>
-
-                    <Card
-                      title="Quick Actions"
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    >
-                      <Space direction="vertical" style={{ width: '100%' }} size="middle">
-                        <Button
-                          icon={<CreditCardOutlined />}
-                          type="primary"
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
-                        >
-                          Pay All Pending
-                        </Button>
-                        <Button
-                          icon={<BankOutlined />}
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
-                        >
-                          Setup Auto-Pay
-                        </Button>
-                        <Button
-                          icon={<WalletOutlined />}
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
-                        >
-                          Payment Methods
-                        </Button>
-                      </Space>
-                    </Card>
-
-                    <Card
-                      title="Upcoming Payments"
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    >
-                      <List
-                        size="small"
-                        dataSource={payments.filter(p => p.status === 'pending').slice(0, 3)}
-                        renderItem={(payment) => (
-                          <List.Item>
-                            <List.Item.Meta
-                              title={<Text strong style={{ fontSize: 12 }}>{payment.propertyName}</Text>}
-                              description={
-                                <div>
-                                  <Text type="secondary" style={{ fontSize: 11 }}>
-                                    ${payment.amount} - Due {dayjs(payment.dueDate).format('MMM DD')}
-                                  </Text>
-                                </div>
-                              }
-                            />
-                            <Button size="small" type="primary" style={{ borderRadius: 4 }}>
-                              Pay
-                            </Button>
-                          </List.Item>
-                        )}
-                      />
-                    </Card>
                   </Space>
                 </Col>
               </Row>
+
+              {/* Payment Detail Modal */}
+              <Modal
+                title="Payment Details"
+                open={paymentDetailModalVisible}
+                onCancel={() => {
+                  setPaymentDetailModalVisible(false);
+                  setSelectedPayment(null);
+                }}
+                footer={[
+                  <Button key="close" onClick={() => {
+                    setPaymentDetailModalVisible(false);
+                    setSelectedPayment(null);
+                  }}>
+                    Close
+                  </Button>
+                ]}
+                width={800}
+              >
+                {selectedPayment && (
+                  <div>
+                    <Descriptions bordered column={2} style={{ marginBottom: 24 }}>
+                      <Descriptions.Item label="Property" span={2}>
+                        {selectedPayment.propertyName || 'N/A'}
+                      </Descriptions.Item>
+                      <Descriptions.Item label="Payment Type">
+                        <Tag color={
+                          selectedPayment.paymentType === 'rent' ? 'blue' :
+                          selectedPayment.paymentType === 'utilities' ? 'green' :
+                          selectedPayment.paymentType === 'maintenance' ? 'orange' :
+                          selectedPayment.paymentType === 'deposit' ? 'purple' :
+                          selectedPayment.paymentType === 'initial_cost' ? 'cyan' :
+                          'default'
+                        }>
+                          {selectedPayment.paymentType === 'initial_cost' ? 'Initial Cost' : selectedPayment.paymentType.charAt(0).toUpperCase() + selectedPayment.paymentType.slice(1)}
+                        </Tag>
+                      </Descriptions.Item>
+                      <Descriptions.Item label="Amount">
+                        <Text strong style={{ fontSize: 18 }}>¥{selectedPayment.amount.toLocaleString()}</Text>
+                      </Descriptions.Item>
+                      <Descriptions.Item label="Due Date">
+                        {dayjs(selectedPayment.dueDate).format('MMMM DD, YYYY')}
+                      </Descriptions.Item>
+                      <Descriptions.Item label="Status">
+                        <Tag color={
+                          selectedPayment.status === 'paid' ? 'green' :
+                          selectedPayment.status === 'pending' ? 'orange' :
+                          selectedPayment.status === 'overdue' ? 'red' :
+                          'default'
+                        }>
+                          {selectedPayment.status.charAt(0).toUpperCase() + selectedPayment.status.slice(1)}
+                        </Tag>
+                      </Descriptions.Item>
+                      {selectedPayment.description && (
+                        <Descriptions.Item label="Description" span={2}>
+                          {selectedPayment.description}
+                        </Descriptions.Item>
+                      )}
+                      {selectedPayment.notes && (
+                        <Descriptions.Item label="Notes" span={2}>
+                          {selectedPayment.notes}
+                        </Descriptions.Item>
+                      )}
+                      {selectedPayment.sentBy && (
+                        <Descriptions.Item label="Sent By" span={2}>
+                          {selectedPayment.sentBy.name} ({selectedPayment.sentBy.email})
+                        </Descriptions.Item>
+                      )}
+                    </Descriptions>
+
+                    {/* Monthly Rent Details */}
+                    {selectedPayment.monthlyRentDetails && (
+                      <Card title="Monthly Rent Details" style={{ marginBottom: 16 }}>
+                        <Descriptions bordered column={1}>
+                          <Descriptions.Item label="Rent">
+                            <Text strong>¥{selectedPayment.monthlyRentDetails.rent.toLocaleString()}</Text>
+                          </Descriptions.Item>
+                          {selectedPayment.monthlyRentDetails.maintenanceFee && (
+                            <Descriptions.Item label="Maintenance Fee">
+                              ¥{selectedPayment.monthlyRentDetails.maintenanceFee.toLocaleString()}
+                            </Descriptions.Item>
+                          )}
+                          {selectedPayment.monthlyRentDetails.utilities && (
+                            <Descriptions.Item label="Utilities">
+                              ¥{selectedPayment.monthlyRentDetails.utilities.toLocaleString()}
+                            </Descriptions.Item>
+                          )}
+                          <Descriptions.Item label="Total Monthly Amount">
+                            <Text strong style={{ fontSize: 18, color: '#1890ff' }}>
+                              ¥{selectedPayment.monthlyRentDetails.totalMonthlyAmount.toLocaleString()}
+                            </Text>
+                          </Descriptions.Item>
+                          <Descriptions.Item label="Month/Year">
+                            {selectedPayment.monthlyRentDetails.month} / {selectedPayment.monthlyRentDetails.year}
+                          </Descriptions.Item>
+                        </Descriptions>
+                      </Card>
+                    )}
+
+                    {/* Initial Cost Details */}
+                    {selectedPayment.initialCostDetails && (
+                      <Card title="Initial Cost Details">
+                        <Descriptions bordered column={1}>
+                          <Descriptions.Item label="Deposit">
+                            <Text strong>¥{selectedPayment.initialCostDetails.deposit.toLocaleString()}</Text>
+                          </Descriptions.Item>
+                          {selectedPayment.initialCostDetails.keyMoney && (
+                            <Descriptions.Item label="Key Money">
+                              ¥{selectedPayment.initialCostDetails.keyMoney.toLocaleString()}
+                            </Descriptions.Item>
+                          )}
+                          {selectedPayment.initialCostDetails.agencyFee && (
+                            <Descriptions.Item label="Agency Fee">
+                              ¥{selectedPayment.initialCostDetails.agencyFee.toLocaleString()}
+                            </Descriptions.Item>
+                          )}
+                          {selectedPayment.initialCostDetails.guaranteeFee && (
+                            <Descriptions.Item label="Guarantee Fee">
+                              ¥{selectedPayment.initialCostDetails.guaranteeFee.toLocaleString()}
+                            </Descriptions.Item>
+                          )}
+                          {selectedPayment.initialCostDetails.fireInsurance && (
+                            <Descriptions.Item label="Fire Insurance">
+                              ¥{selectedPayment.initialCostDetails.fireInsurance.toLocaleString()}
+                            </Descriptions.Item>
+                          )}
+                          {selectedPayment.initialCostDetails.otherFees && (
+                            <Descriptions.Item label="Other Fees">
+                              ¥{selectedPayment.initialCostDetails.otherFees.toLocaleString()}
+                            </Descriptions.Item>
+                          )}
+                          <Descriptions.Item label="Total Initial Cost">
+                            <Text strong style={{ fontSize: 18, color: '#1890ff' }}>
+                              ¥{selectedPayment.initialCostDetails.totalInitialCost.toLocaleString()}
+                            </Text>
+                          </Descriptions.Item>
+                        </Descriptions>
+                      </Card>
+                    )}
+                  </div>
+                )}
+              </Modal>
             </div>
           )}
 

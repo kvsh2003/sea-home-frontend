@@ -82,7 +82,7 @@ interface Property {
 
 const Header: React.FC = () => {
   const { t } = useTranslation();
-  const { user, isAuthenticated, login, logout, signup } = useAuth();
+  const { user, isAuthenticated, login, logout, signup, googleLogin } = useAuth();
   const navigate = useNavigate();
   
   // Helper function to get translation with fallback
@@ -477,51 +477,33 @@ const Header: React.FC = () => {
     message.success(t('header.messages.logoutSuccess') || 'Logged out successfully');
   };
 
-  const googleLogin = useGoogleLogin({
+  const googleOAuthLogin = useGoogleLogin({
     onSuccess: async (tokenResponse) => {
       try {
-        // Send the Google token to backend for authentication
-        const response = await fetch(`${API_BASE_URL}/auth/google`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            accessToken: tokenResponse.access_token,
-          }),
-        });
-
-        const data = await response.json();
-
-        if (response.ok && data.success) {
-          // Store token and user data
-          if (data.token) {
-            localStorage.setItem('seahome_token', data.token);
-          }
-          if (data.user) {
-            localStorage.setItem('seahome_user', JSON.stringify(data.user));
-          }
-
+        // Use AuthContext googleLogin method
+        const result = await googleLogin(tokenResponse.access_token);
+        
+        if (result.success && result.user) {
           message.success(t('header.messages.loginSuccess') || 'Login successful');
           closeAuthModal();
 
-          // Redirect based on user role
+          // Redirect based on user role using React Router
           setTimeout(() => {
-            const userRole = data.user?.role;
+            const userRole = result.user?.role;
             if (userRole === 'admin') {
-              window.location.href = '/admin';
+              navigate('/admin');
             } else if (userRole === 'company') {
-              window.location.href = '/company-dashboard';
+              navigate('/company-dashboard');
             } else if (userRole === 'agent') {
-              window.location.href = '/agent-dashboard';
+              navigate('/agent-dashboard');
             } else if (userRole === 'furniture_vendor') {
-              window.location.href = '/furniture-vendor/dashboard';
+              navigate('/furniture-vendor/dashboard');
             } else {
-              window.location.href = '/user-dashboard';
+              navigate('/user-dashboard');
             }
           }, 500);
         } else {
-          message.error(data.message || t('header.messages.loginError') || 'Google sign-in failed');
+          message.error(result.message || t('header.messages.loginError') || 'Google sign-in failed');
         }
       } catch (error) {
         console.error('Google sign-in error:', error);
@@ -534,7 +516,7 @@ const Header: React.FC = () => {
   });
 
   const handleGoogleSignup = () => {
-    googleLogin();
+    googleOAuthLogin();
   };
 
   const handleLinkedInSignup = () => {

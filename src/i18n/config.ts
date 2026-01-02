@@ -3763,9 +3763,564 @@ const jaTranslations: Record<string, any> = {
   }
 };
 
-// Placeholder translations for new languages (fallback to English)
-// These can be expanded with actual translations later
-const zhTranslations: Record<string, any> = enTranslations; // Mandarin/Chinese - fallback to English
+// Mandarin/Chinese translations
+const zhTranslations: Record<string, any> = {
+  ...enTranslations, // Start with English as base
+  app: {
+    name: 'SeaHome Net',
+    tagline: '您在日本的梦想之家',
+    logoAlt: 'SeaHome Net 标志'
+  },
+  hero: {
+    title: '找到您的',
+    titleHighlight: '梦想之家',
+    titleEnd: '在日本',
+    subtitle: '通过我们的多语言平台、专业指导和值得信赖的房地产合作伙伴，体验日本无缝的房产发现之旅',
+    searchPlaceholder: '搜索房产、地点或关键词...',
+    forForeigners: '面向外国人',
+    multilingual: '多语言支持',
+    topPartners: '顶级合作伙伴',
+    newYearCountdown: '1月1日新年倒计时',
+    days: '天',
+    hours: '小时',
+    minutes: '分钟',
+    seconds: '秒'
+  },
+  header: {
+    menu: {
+      properties: '房产',
+      furniture: '家具',
+      findAgents: '寻找经纪人',
+      blog: '博客'
+    },
+    auth: {
+      signup: '注册',
+      login: '登录',
+      myDashboard: '我的仪表板',
+      logout: '登出',
+      agentLogin: '经纪人登录'
+    },
+    notifications: {
+      title: '通知',
+      refresh: '刷新',
+      markAllRead: '全部标记为已读',
+      allMarkedRead: '所有通知已标记为已读',
+      markError: '标记通知为已读时出错',
+      loading: '加载中...',
+      noNotifications: '无通知',
+      viewMessage: '查看消息',
+      viewRequest: '查看请求',
+      showing: '显示 {{count}} 条通知',
+      moreNotifications: '还有 {{count}} 条通知'
+    },
+    authModal: {
+      title: '欢迎来到 SeaHome Net',
+      subtitle: '您在日本的梦想之家',
+      signupTab: '注册',
+      loginTab: '登录',
+      continueWithGoogle: '使用 Google 继续',
+      continueWithLinkedIn: '使用 LinkedIn 继续',
+      orSignupEmail: '或使用邮箱注册',
+      orLoginEmail: '或使用邮箱登录',
+      fullName: '全名',
+      enterFullName: '请输入您的全名',
+      fullNamePlaceholder: '输入您的全名',
+      email: '邮箱',
+      enterEmail: '请输入您的邮箱',
+      validEmail: '请输入有效的邮箱地址',
+      emailPlaceholder: '输入您的邮箱',
+      loginEmailPlaceholder: '输入您的邮箱',
+      password: '密码',
+      enterPassword: '请输入您的密码',
+      passwordMinLength: '密码至少需要 6 个字符',
+      passwordPlaceholder: '输入您的密码',
+      loginPasswordPlaceholder: '输入您的密码',
+      confirmPassword: '确认密码',
+      confirmPasswordRequired: '请确认您的密码',
+      passwordsNotMatch: '密码不匹配',
+      confirmPasswordPlaceholder: '确认您的密码',
+      mustAgree: '您必须同意条款和隐私政策',
+      agreement: '我同意 {terms} 和 {privacy}',
+      terms: '条款',
+      privacy: '隐私政策',
+      createAccount: '创建账户',
+      forgotPassword: '忘记密码？',
+      termsOfService: '服务条款',
+      privacyPolicy: '隐私政策',
+      termsFooter: '继续即表示您同意我们的 {terms} 和 {privacy}'
+    }
+  },
+  home: {
+    searching: '搜索中...',
+    noPropertiesFound: '未找到房产',
+    contactUs: '联系我们',
+    untitledProperty: '未命名房产',
+    locationTbd: '位置待定',
+    layoutTbd: '布局待定',
+    cancel: '取消',
+    sendMessage: '发送消息',
+    yourMessageSent: '您的消息已发送！我们会尽快与您联系。',
+    requestSent: '您的房产请求已发送给我们的团队！我们将在 24 小时内与您联系，提供匹配的房产。',
+    requestFailed: '请求失败。请重试或联系支持。',
+    failedToLoadProperties: '加载房产失败',
+    failedToLoadPrefectures: '加载都道府县失败。请刷新页面。',
+    failedToLoadCities: '加载城市/区失败。请刷新页面。',
+    failedToLoadStations: '加载车站失败。请重试。',
+    invalidStationData: '检测到无效的车站数据。请刷新页面。',
+    pleaseFillRequiredFields: '请填写必填字段：{{fields}}',
+    requestFailedConnection: '请求失败。请检查您的连接并重试。',
+    agentService: {
+      title: '在日本找到您完美的公寓',
+      description: '通过经纪人找到您在日本任何地方需要的公寓，或使用下面的房产请求部分直接向我们的公司请求，为您找到有价值的日本居住空间。我们经验丰富的房地产经纪人随时帮助您轻松浏览日本租赁市场。',
+      contactAgents: '联系经纪人',
+      imageAlt: '房地产经纪人服务',
+      imageCaption: '日本专业房地产服务',
+      scrollDown: '向下滚动提交您的房产请求'
+    }
+  },
+  requestPanel: {
+    title: '提交您的房产请求',
+    subtitle: '告诉我们您要找什么，我们会为您找到完美的家',
+    yourName: '您的姓名',
+    yourEmail: '您的邮箱',
+    customerName: '客户姓名',
+    customerUserId: '客户用户ID',
+    userIdNotMatched: '用户ID与用户不匹配',
+    applicationLocation: '您从哪里申请',
+    livesInJapan: '居住在日本',
+    livesInForeignCountry: '仍居住在国外',
+    rentBudget: '租金预算',
+    initialCost: '初始费用',
+    residents: '居住者',
+    numberOfPersons: '人数',
+    childrenUnder10: '10岁以下儿童',
+    moveInDate: '入住日期',
+    layout: '布局',
+    japaneseLevel: '日语水平',
+    visaType: '签证类型',
+    prefecture: '都道府县',
+    additionalNotes: '附加说明',
+    countryCode: '国家代码',
+    phoneNumber: '电话号码',
+    whatsAppAvailable: '可使用 WhatsApp',
+    nearestStationsIn: '{{city}} 的最近车站',
+    loadingStations: '加载车站中...',
+    searchStations: '搜索车站...',
+    noStationsFoundForSearch: '未找到匹配 "{{query}}" 的车站',
+    otherStation: '其他车站',
+    add: '添加',
+    cancel: '取消',
+    selectedStations: '已选车站 ({{count}})',
+    noStationsFound: '未找到车站',
+    tryDifferentCity: '尝试其他城市',
+    submitButton: '提交请求',
+    loginToRequest: '登录以提交请求',
+    residentsOptions: {
+      alone: '独自',
+      family: '家庭',
+      friends: '朋友',
+      couple: '夫妻'
+    },
+    childrenOptions: {
+      yes: '是',
+      no: '否'
+    },
+    japaneseLevelOptions: {
+      none: '无',
+      basic: '基础',
+      conversational: '会话',
+      fluent: '流利',
+      native: '母语'
+    },
+    whatsAppOptions: {
+      yes: '是',
+      no: '否'
+    }
+  },
+  featuredProperties: {
+    title: '精选房产',
+    subtitle: '发现我们精心挑选的优质房产',
+    searchButton: '搜索房产',
+    loading: '加载房产中...',
+    noProperties: '未找到房产',
+    browseAll: '浏览所有房产',
+    filterTitle: '优化您的搜索'
+  },
+  furniture: {
+    title: '家具',
+    subtitle: '发现您家中的优质家具',
+    loading: '加载家具中...',
+    new: '新品',
+    featured: '精选',
+    bestSeller: '畅销',
+    viewDetails: '查看详情',
+    viewAll: '查看所有家具',
+    categories: {
+      beds: '床',
+      tables: '桌子',
+      chairs: '椅子',
+      sofas: '沙发',
+      storage: '储物',
+      lighting: '照明',
+      decor: '装饰'
+    }
+  },
+  testimonials: {
+    title: '客户评价',
+    subtitle: '阅读我们满意客户的评价',
+    noTestimonials: '暂无评价'
+  },
+  faq: {
+    title: '常见问题',
+    subtitle: '查找有关我们服务的常见问题答案',
+    questions: {
+      search: {
+        q: '如何搜索房产？',
+        a: '您可以使用页面顶部的搜索栏搜索房产。按位置、价格、大小和其他条件筛选，找到您完美的家。'
+      },
+      documents: {
+        q: '租房需要什么文件？',
+        a: '通常，您需要身份证明文件、收入证明、就业证明和担保人。我们的经纪人将指导您完成具体要求。'
+      },
+      fees: {
+        q: '租房涉及哪些费用？',
+        a: '常见费用包括押金、礼金、中介费和保险费。具体金额因房产和房东而异。我们的经纪人将提供详细明细。'
+      },
+      viewings: {
+        q: '我可以安排看房吗？',
+        a: '可以！联系我们的经纪人安排看房。我们可以在您方便的时候安排看房，包括周末和晚上。'
+      },
+      support: {
+        q: '您提供多语言支持吗？',
+        a: '是的，我们提供多语言支持，包括英语和日语。我们的国际经纪人精通多种语言，可以为您提供帮助。'
+      }
+    }
+  },
+  cta: {
+    title: '准备找到您的梦想之家了吗？',
+    subtitle: '今天开始您的房产搜索，或与我们专业的经纪人联系',
+    browseButton: '浏览房产',
+    contactButton: '联系我们'
+  },
+  placeholders: {
+    selectMoveInDate: '选择入住日期',
+    selectLayout: '选择布局',
+    selectJapaneseLevel: '选择日语水平',
+    selectVisaType: '选择签证类型',
+    selectPrefecture: '选择都道府县',
+    cityWard: '城市 / 区',
+    selectCityOrWard: '选择城市或区',
+    selectNumberOfPersons: '选择人数',
+    doYouHaveChildrenUnder10: '您有10岁以下的儿童吗？',
+    additionalRequirements: '附加要求或说明',
+    enterYourPhoneNumber: '输入您的电话号码',
+    isWhatsAppAvailable: '可以使用 WhatsApp 吗？',
+    typeStationName: '输入车站名称',
+    enterYourName: '输入您的姓名',
+    enterYourEmail: '输入您的邮箱',
+    customerName: '输入客户姓名',
+    customerUserId: '输入客户用户ID',
+    searchByKeyword: '按关键词搜索',
+    propertyType: '房产类型',
+    prefecture: '都道府县',
+    minPrice: '最低价格',
+    maxPrice: '最高价格',
+    minArea: '最小面积',
+    maxArea: '最大面积',
+    bedrooms: '卧室',
+    floorLevel: '楼层',
+    parking: '停车',
+    furnishing: '家具',
+    petPolicy: '宠物政策',
+    visaTypes: '签证类型',
+    distanceToStation: '到车站距离',
+    buildingAge: '建筑年龄',
+    viewType: '景观类型'
+  },
+  formOptions: {
+    rentBudget: {
+      below30000: '低于 ¥30,000',
+      '30000to40000': '¥30,000 - ¥40,000',
+      '40000to50000': '¥40,000 - ¥50,000',
+      '50000to60000': '¥50,000 - ¥60,000',
+      '60000to70000': '¥60,000 - ¥70,000',
+      '70000to80000': '¥70,000 - ¥80,000',
+      '80000to100000': '¥80,000 - ¥100,000',
+      '100000to120000': '¥100,000 - ¥120,000',
+      '120000to150000': '¥120,000 - ¥150,000',
+      above150000: '高于 ¥150,000'
+    },
+    initialCost: {
+      below100000: '低于 ¥100,000',
+      '100000to150000': '¥100,000 - ¥150,000',
+      '150000to200000': '¥150,000 - ¥200,000',
+      '200000to250000': '¥200,000 - ¥250,000',
+      '250000to300000': '¥250,000 - ¥300,000',
+      '300000to400000': '¥300,000 - ¥400,000',
+      '400000to500000': '¥400,000 - ¥500,000',
+      above500000: '高于 ¥500,000'
+    },
+    layouts: {
+      '1R': '1R',
+      '1K': '1K',
+      '1DK': '1DK',
+      '1LDK': '1LDK',
+      '2K': '2K',
+      '2DK': '2DK',
+      '2LDK': '2LDK',
+      '3K': '3K',
+      '3LDK': '3LDK'
+    },
+    bedrooms: {
+      '1': '1 间卧室',
+      '2': '2 间卧室',
+      '3': '3 间卧室',
+      '4': '4 间卧室',
+      '5': '5+ 间卧室'
+    },
+    propertyTypes: {
+      apartment: '公寓',
+      house: '房屋',
+      condo: '公寓',
+      villa: '别墅',
+      studio: '单间',
+      penthouse: '顶层公寓'
+    },
+    priceRanges: {
+      '0': '任意',
+      '50000': '¥50,000+',
+      '100000': '¥100,000+',
+      '150000': '¥150,000+',
+      '200000': '¥200,000+',
+      '300000': '¥300,000+',
+      '500000': '最高 ¥500,000',
+      '1000000': '最高 ¥1,000,000',
+      '2000000': '最高 ¥2,000,000'
+    },
+    floorLevels: {
+      ground: '底层',
+      low: '低层',
+      mid: '中层',
+      high: '高层',
+      penthouse: '顶层'
+    },
+    parking: {
+      available: '可用',
+      notAvailable: '不可用'
+    },
+    furnishing: {
+      furnished: '带家具',
+      semiFurnished: '半家具',
+      unfurnished: '无家具'
+    },
+    petPolicy: {
+      allowed: '允许',
+      catsOnly: '仅猫',
+      dogsOnly: '仅狗',
+      notAllowed: '不允许'
+    },
+    amenities: {
+      essential: '基本',
+      airConditioning: '空调',
+      heating: '暖气',
+      wifi: 'WiFi',
+      balcony: '阳台',
+      elevator: '电梯',
+      securitySystem: '安全系统',
+      kitchenAppliances: '厨房电器',
+      refrigerator: '冰箱',
+      microwave: '微波炉',
+      dishwasher: '洗碗机',
+      oven: '烤箱',
+      washingMachine: '洗衣机',
+      dryer: '烘干机',
+      luxuryFeatures: '豪华设施',
+      pool: '游泳池',
+      gym: '健身房',
+      sauna: '桑拿',
+      garden: '花园',
+      concierge: '礼宾服务',
+      doorman: '门卫'
+    },
+    visaTypes: {
+      all: '全部',
+      student: '学生',
+      work: '工作',
+      tourist: '旅游',
+      spouse: '配偶',
+      permanent: '永久',
+      japanese: '日本人'
+    },
+    distanceToStation: {
+      '0to5': '0-5 公里',
+      '5to10': '5-10 公里',
+      '10to15': '10-15 公里',
+      '15to20': '15-20 公里',
+      '20plus': '20+ 公里'
+    },
+    buildingAge: {
+      '0to5': '0-5 年',
+      '5to10': '5-10 年',
+      '10to20': '10-20 年',
+      '20to30': '20-30 年',
+      '30plus': '30+ 年'
+    },
+    viewType: {
+      city: '城市景观',
+      ocean: '海景',
+      mountain: '山景',
+      garden: '花园景观',
+      park: '公园景观'
+    }
+  },
+  units: {
+    sqm: '平方米'
+  },
+  common: {
+    clearAll: '清除全部',
+    loading: '加载中...',
+    noDataAvailable: '无可用数据',
+    loadingPrefectures: '加载都道府县中...',
+    noPrefecturesAvailable: '无可用都道府县',
+    loadingCities: '加载城市中...',
+    noCitiesAvailable: '无可用城市',
+    noCitiesFoundForPrefecture: '此都道府县未找到城市'
+  },
+  services: {
+    title: '我们的服务',
+    subtitle: '满足您所有需求的综合房地产解决方案',
+    buy: {
+      badge: '购买',
+      title: '购买房屋',
+      description: '通过我们的专业指导和广泛的房产列表找到您的梦想之家。',
+      button: '立即购买'
+    },
+    rent: {
+      badge: '租赁',
+      title: '租赁房屋',
+      description: '发现符合您生活方式和预算的租赁房产。',
+      button: '立即租赁'
+    },
+    manage: {
+      badge: '管理',
+      title: '管理房产',
+      description: '专业的物业管理服务，最大化您的投资。',
+      button: '了解更多'
+    }
+  },
+  agents: {
+    title: '认识我们的房地产经纪人',
+    subtitle: '我们经验丰富的经纪人随时帮助您找到完美的房产',
+    viewProfile: '查看资料',
+    kurosawaShiiho: {
+      title: '高级房地产经纪人，SeaHome Realty',
+      description: '经验丰富的经纪人，专门从事豪华房产和国际客户服务。'
+    },
+    sahanAbeysinghe: {
+      title: '房地产专家，SeaHome Realty',
+      description: '帮助国际客户在日本找到完美房产的专家。',
+      fullBio: 'Sahan Abeysinghe 专门从事国际搬迁和多语言支持。'
+    },
+    kimuraYasushi: {
+      title: '投资房产专家，SeaHome Realty',
+      description: '专门从事投资房产和房地产投资组合管理。',
+      fullBio: 'Kimura Yasushi 在投资房产销售方面有着良好的记录。'
+    },
+    nakayamaYuuki: {
+      title: '豪华房产专家，SeaHome Realty',
+      description: '致力于为挑剔的客户寻找优质房产。'
+    }
+  },
+  apartmentLayouts: {
+    title: '公寓布局',
+    subtitle: '了解日本公寓布局',
+    japanStandard: '日本标准',
+    layouts: {
+      '1R': {
+        label: '1R',
+        desc: '单间，结合了起居和睡眠空间，通常带有一个小厨房区域。'
+      },
+      '1K': {
+        label: '1K',
+        desc: '一间房加独立厨房。厨房与起居/睡眠区域分开。'
+      },
+      '1DK': {
+        label: '1DK',
+        desc: '一间房加餐厅厨房。DK 区域更大，可用于用餐。'
+      },
+      '1LDK': {
+        label: '1LDK',
+        desc: '一间卧室加起居、餐厅和厨房。适合夫妻或小家庭。'
+      },
+      '2K': {
+        label: '2K',
+        desc: '两间房加独立厨房。适合室友或小家庭。'
+      },
+      '2DK': {
+        label: '2DK',
+        desc: '两间房加餐厅厨房。更多的用餐和起居空间。'
+      },
+      '2LDK': {
+        label: '2LDK',
+        desc: '两间卧室加起居、餐厅和厨房。适合小家庭。'
+      },
+      '3K': {
+        label: '3K',
+        desc: '三间房加独立厨房。非常适合有孩子的家庭。'
+      },
+      '3DK': {
+        label: '3DK',
+        desc: '三间房加餐厅厨房。适合家庭的宽敞布局。'
+      },
+      '3LDK': {
+        label: '3LDK',
+        desc: '三间卧室加起居、餐厅和厨房。适合较大的家庭。'
+      },
+      '4LDK': {
+        label: '4LDK',
+        desc: '四间卧室加起居、餐厅和厨房。适合大家庭。'
+      },
+      '5KPlus': {
+        label: '5K+',
+        desc: '五间或更多房间加厨房。带多间卧室的豪华公寓。'
+      }
+    }
+  },
+  blog: {
+    title: 'SeaHome Net 博客',
+    subtitle: '专家见解、指南和在日本生活的技巧',
+    searchPlaceholder: '搜索文章、主题或关键词...',
+    allCategories: '所有类别',
+    rentalGuide: '租赁指南',
+    studentHousing: '学生住房',
+    legalGuide: '法律指南',
+    locationGuide: '位置指南',
+    lifestyle: '生活方式',
+    utilities: '公用事业',
+    featuredArticles: '精选文章',
+    featured: '精选',
+    latestArticles: '最新文章',
+    views: '浏览量',
+    likes: '点赞',
+    comments: '评论',
+    minRead: '分钟阅读',
+    min: '分钟',
+    noFeaturedArticles: '无精选文章',
+    checkBackLater: '请稍后再查看精选内容。',
+    loadingArticles: '加载文章中...',
+    pleaseWait: '请稍候，我们正在获取最新内容。',
+    noArticlesYet: '暂无文章',
+    workingOnContent: '我们正在为您创建精彩内容。请稍后再来查看！',
+    subscribeForUpdates: '订阅更新',
+    paginationArticles: '文章',
+    paginationOf: '共',
+    readMore: '阅读更多',
+    posts: {
+      by: '作者'
+    },
+    noPosts: '暂无博客文章'
+  }
+};
 const koTranslations: Record<string, any> = enTranslations; // Korean - fallback to English
 const neTranslations: Record<string, any> = enTranslations; // Nepali - fallback to English
 const myTranslations: Record<string, any> = enTranslations; // Burmese - fallback to English

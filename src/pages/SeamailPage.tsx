@@ -609,6 +609,7 @@ Property Updates Team`,
         {!isMobile ? (
           <Sider
             width={250}
+            className="seamail-sidebar"
             style={{
               background: '#fff',
               borderRight: '1px solid #f0f0f0',
@@ -616,7 +617,9 @@ Property Updates Team`,
               height: 'calc(100vh - 64px)',
               position: 'fixed',
               left: 0,
-              top: 64
+              top: 64,
+              scrollbarWidth: 'none', /* Firefox */
+              msOverflowStyle: 'none' /* IE and Edge */
             }}
           >
             {sidebarContent}

@@ -1,0 +1,11 @@
+/* Hide scrollbar for Chrome, Safari and Opera */
+.user-dashboard-sidebar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Hide scrollbar for IE, Edge and Firefox */
+.user-dashboard-sidebar {
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;  /* Firefox */
+}
+

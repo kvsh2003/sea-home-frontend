@@ -8,6 +8,7 @@ interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<{ success: boolean; message?: string; user?: User }>;
+  googleLogin: (accessToken: string) => Promise<{ success: boolean; message?: string; user?: User }>;
   logout: () => void;
   signup: (userData: User & { password: string }) => Promise<{ success: boolean; message?: string }>;
   updateUser: (userData: Partial<User>) => void;
@@ -128,6 +129,82 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     } catch (error) {
       console.error('Login error:', error);
       return { success: false, message: 'Login failed' };
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const googleLogin = async (accessToken: string) => {
+    try {
+      setLoading(true);
+      const response = await fetch(`${API_BASE_URL}/auth/google`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ accessToken }),
+      });
+
+      const data = await response.json();
+
+      if (data.success && data.token) {
+        // Store token first
+        setAuthToken(data.token);
+        
+        // Fetch full user profile to get all fields including seahomeEmail and avatar
+        try {
+          const profileResponse = await fetch(`${API_BASE_URL}/users/profile`, {
+            headers: {
+              'Authorization': `Bearer ${data.token}`,
+              'Content-Type': 'application/json',
+            },
+          });
+
+          if (profileResponse.ok) {
+            const profileData = await profileResponse.json();
+            if (profileData.success && profileData.data) {
+              // Use profile data which includes seahomeEmail and avatar
+              const fullUserData = profileData.data;
+              
+              // Ensure user object has consistent ID structure
+              const userWithId = {
+                ...fullUserData,
+                _id: fullUserData._id || fullUserData.id,
+                id: fullUserData._id || fullUserData.id, // Keep both for compatibility
+              };
+              
+              console.log('✅ Google login - User profile loaded:', userWithId);
+              setUserData(userWithId);
+              setUser(userWithId);
+              setIsAuthenticated(true);
+              return { success: true, user: userWithId };
+            }
+          }
+        } catch (profileError) {
+          console.warn('⚠️ Failed to fetch user profile after Google login, using response data:', profileError);
+        }
+        
+        // Fallback to response data if profile fetch fails
+        // Ensure user object has consistent ID structure
+        const userWithId = {
+          ...data.user,
+          _id: data.user._id || data.user.id,
+          id: data.user._id || data.user.id, // Keep both for compatibility
+        };
+        
+        setUserData(userWithId);
+        setUser(userWithId);
+        setIsAuthenticated(true);
+        return { success: true, user: userWithId };
+      } else {
+        return { 
+          success: false, 
+          message: data.message || 'Google authentication failed'
+        };
+      }
+    } catch (error) {
+      console.error('Google login error:', error);
+      return { success: false, message: 'Google authentication failed' };
     } finally {
       setLoading(false);
     }
@@ -299,6 +376,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     user,
     isAuthenticated,
     login,
+    googleLogin,
     logout,
     signup,
     updateUser,
