@@ -652,9 +652,24 @@ const AgentDashboard: React.FC = () => {
       }
 
       // Load agent clients first (needed for filtering property requests)
-      const clientsResponse = await agentService.getAgentClients();
-      const clientsData = clientsResponse.success ? (clientsResponse.data || []) : [];
-      setClients(clientsData);
+      try {
+        const clientsResponse = await agentService.getAgentClients();
+        if (clientsResponse.success) {
+          const clientsData = clientsResponse.data || [];
+          console.log(`✅ Loaded ${clientsData.length} clients from API`);
+          setClients(clientsData);
+        } else {
+          console.warn('⚠️ Failed to load clients:', clientsResponse.message);
+          // Only set empty array if we don't have any clients yet
+          // This prevents clearing the list if API fails but we already have clients
+          setClients(prevClients => prevClients.length > 0 ? prevClients : []);
+        }
+      } catch (error: any) {
+        console.error('❌ Error loading clients:', error);
+        // Only set empty array if we don't have any clients yet
+        // This prevents clearing the list if API fails but we already have clients
+        setClients(prevClients => prevClients.length > 0 ? prevClients : []);
+      }
 
       // Load property requests scoped to this agent
       const agentPropertyRequestsResponse = await agentPropertyRequestService.getAllPropertyRequests();
@@ -2570,6 +2585,22 @@ const AgentDashboard: React.FC = () => {
                     updatedAt: clientData.updatedAt || currentDate
                   };
                   
+                  // Add the new client to the clients list immediately
+                  setClients(prevClients => {
+                    // Check if client already exists (avoid duplicates)
+                    const exists = prevClients.some(c => c._id === newClientData._id || c.email === newClientData.email);
+                    if (exists) {
+                      console.log('Client already in list, updating instead of adding');
+                      return prevClients.map(c => 
+                        c._id === newClientData._id || c.email === newClientData.email 
+                          ? newClientData 
+                          : c
+                      );
+                    }
+                    // Add new client at the beginning of the list
+                    return [newClientData, ...prevClients];
+                  });
+                  
                   // Close modal and reset form
                   setClientModalVisible(false);
                   clientForm.resetFields();
@@ -2578,18 +2609,60 @@ const AgentDashboard: React.FC = () => {
                   setSelectedClient(newClientData);
                   setClientViewModalVisible(true);
                   
-                  // Reload clients list in background
-                  loadDashboardData().catch(err => {
-                    console.error('Error reloading dashboard data:', err);
-                  });
+                  // Reload clients list in background with a small delay to ensure database consistency
+                  setTimeout(() => {
+                    loadDashboardData().catch(err => {
+                      console.error('Error reloading dashboard data:', err);
+                      // If reload fails, the client is already in the state, so it's okay
+                    });
+                  }, 1000); // 1 second delay to ensure database commit
                 } catch (displayError: any) {
                   console.error('Error displaying client details:', displayError);
                   message.warning('Client created successfully, but there was an error displaying details. Please refresh the clients list.');
                   setClientModalVisible(false);
                   clientForm.resetFields();
-                  loadDashboardData().catch(err => {
-                    console.error('Error reloading dashboard data:', err);
+                  
+                  // Still try to add client to state even if display fails
+                  const clientData = result.data || {};
+                  const currentDate = new Date().toISOString();
+                  const agentId = agent?.id || user?.id || '';
+                  
+                  const newClientData: Client = {
+                    _id: clientData._id || '',
+                    name: clientData.name || formValues?.name || '',
+                    email: clientData.email || formValues?.email || '',
+                    phone: clientData.phone || formValues?.phone || '',
+                    nationality: clientData.nationality || '',
+                    visaType: clientData.visaType || formValues?.visaType || '',
+                    budget: clientData.budget || 0,
+                    preferredLocation: clientData.preferredLocation || '',
+                    moveInDate: clientData.moveInDate || '',
+                    status: (clientData.clientStatus || 'pending') as 'pending' | 'in-progress' | 'done' | 'active' | 'inactive' | 'prospect' | 'client',
+                    lastContact: clientData.createdAt || clientData.updatedAt || currentDate,
+                    notes: clientData.notes || '',
+                    assignedAgent: clientData.assignedAgent || agentId,
+                    createdAt: clientData.createdAt || currentDate,
+                    updatedAt: clientData.updatedAt || currentDate
+                  };
+                  
+                  setClients(prevClients => {
+                    const exists = prevClients.some(c => c._id === newClientData._id || c.email === newClientData.email);
+                    if (exists) {
+                      return prevClients.map(c => 
+                        c._id === newClientData._id || c.email === newClientData.email 
+                          ? newClientData 
+                          : c
+                      );
+                    }
+                    return [newClientData, ...prevClients];
                   });
+                  
+                  // Reload with delay
+                  setTimeout(() => {
+                    loadDashboardData().catch(err => {
+                      console.error('Error reloading dashboard data:', err);
+                    });
+                  }, 1000);
                 }
               } else {
                 // Check if authentication is required
