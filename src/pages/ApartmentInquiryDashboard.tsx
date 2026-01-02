@@ -112,8 +112,12 @@ interface PropertyRequest {
   countryCode?: string;
   phoneNumber?: string;
   whatsappAvailable?: boolean;
-  assignedAgent?: string;
+  assignedAgent?: string | { _id: string; name: string; email?: string };
+  assignedAgentName?: string;
   assignedCompany?: string;
+  createdByAgent?: string | { _id: string; name: string; email?: string };
+  createdBy?: string;
+  createdByEmail?: string;
   priority?: 'low' | 'medium' | 'high' | 'urgent';
   notes?: string;
   source?: 'homepage' | 'phone' | 'email' | 'chat' | 'referral';
@@ -1278,26 +1282,40 @@ const ApartmentInquiryDashboard: React.FC = () => {
                         title: 'Requirements',
                         key: 'requirements',
                         render: (_, record: PropertyRequest) => (
-                          <div>
-                            <div><DollarOutlined /> Budget: ¥{record?.rentBudget ? (typeof record.rentBudget === 'string' ? record.rentBudget : record.rentBudget.toLocaleString()) : '0'}</div>
-                            <div><EnvironmentOutlined /> {record?.city || 'N/A'}</div>
-                            <div>Layout: {record?.layout || 'N/A'}</div>
-                            <div>Residents: {record?.residents || 'N/A'}</div>
-                            {record?.residents === 'alone' ? (
-                              <div>Persons: 1</div>
-                            ) : (record?.residents === 'family' || record?.residents === 'friends') && record?.numberOfPersons ? (
-                              <div>Persons: {record.numberOfPersons}</div>
-                            ) : record?.residents === 'couple' ? (
-                              <div>Persons: 2</div>
-                            ) : null}
-                            {record?.hasChildrenUnder10 && (
-                              <div>Children: {record.hasChildrenUnder10 === 'yes' ? 'Yes' : 'No'}</div>
-                            )}
+                          <div style={{ fontSize: '12px', lineHeight: '1.6' }}>
+                            <div><EnvironmentOutlined /> <strong>Area/City:</strong> {record?.city || 'N/A'}</div>
                             {record?.stationName && (
-                              <div>Station: {record.stationName}</div>
+                              <div><EnvironmentOutlined /> <strong>Stations:</strong> {record.stationName}</div>
+                            )}
+                            <div><DollarOutlined /> <strong>Rent Budget:</strong> ¥{record?.rentBudget ? (typeof record.rentBudget === 'string' ? record.rentBudget : record.rentBudget.toLocaleString()) : '0'}</div>
+                            {record?.initialCost && (
+                              <div><DollarOutlined /> <strong>Initial Cost:</strong> ¥{typeof record.initialCost === 'string' ? record.initialCost : record.initialCost.toLocaleString()}</div>
+                            )}
+                            <div><strong>Residents:</strong> {record?.residents || 'N/A'}</div>
+                            {record?.residents === 'alone' ? (
+                              <div><strong>Persons:</strong> 1</div>
+                            ) : (record?.residents === 'family' || record?.residents === 'friends') && record?.numberOfPersons ? (
+                              <div><strong>Persons:</strong> {record.numberOfPersons}</div>
+                            ) : record?.residents === 'couple' ? (
+                              <div><strong>Persons:</strong> 2</div>
+                            ) : null}
+                            {record?.moveInDate && (
+                              <div><CalendarOutlined /> <strong>Move-in Date:</strong> {new Date(record.moveInDate).toLocaleDateString()}</div>
+                            )}
+                            {record?.layout && (
+                              <div><strong>Layout:</strong> {record.layout}</div>
+                            )}
+                            {record?.japaneseLevel && (
+                              <div><strong>Japanese Level:</strong> {record.japaneseLevel}</div>
+                            )}
+                            {record?.visaType && (
+                              <div><strong>Visa Type:</strong> {record.visaType}</div>
+                            )}
+                            {record?.hasChildrenUnder10 && (
+                              <div><strong>Children:</strong> {record.hasChildrenUnder10 === 'yes' ? 'Yes' : 'No'}</div>
                             )}
                             {record?.source && (
-                              <Tag color="blue" style={{ fontSize: '12px' }}>{record.source}</Tag>
+                              <div><Tag color="blue" style={{ fontSize: '11px', marginTop: 4 }}>{record.source}</Tag></div>
                             )}
                           </div>
                         )
@@ -1511,6 +1529,52 @@ const ApartmentInquiryDashboard: React.FC = () => {
                         )
                       },
                       {
+                        title: 'Agent',
+                        key: 'agent',
+                        render: (_, record: PropertyRequest) => {
+                          // Get agent name from various possible sources
+                          let agentName = 'N/A';
+                          
+                          if (record?.assignedAgentName) {
+                            agentName = record.assignedAgentName;
+                          } else if (record?.assignedAgent && typeof record.assignedAgent === 'object' && record.assignedAgent.name) {
+                            agentName = record.assignedAgent.name;
+                          } else if (record?.createdByAgent && typeof record.createdByAgent === 'object' && record.createdByAgent.name) {
+                            agentName = record.createdByAgent.name;
+                          } else if (record?.createdByEmail) {
+                            agentName = record.createdByEmail;
+                          } else if (record?.assignedAgent && typeof record.assignedAgent === 'string') {
+                            agentName = 'Agent ID: ' + record.assignedAgent.substring(0, 8) + '...';
+                          } else if (record?.createdByAgent && typeof record.createdByAgent === 'string') {
+                            agentName = 'Agent ID: ' + record.createdByAgent.substring(0, 8) + '...';
+                          }
+                          
+                          // Get agent email from various sources (only show once)
+                          let agentEmail: string | null = null;
+                          if (record?.assignedAgent && typeof record.assignedAgent === 'object' && record.assignedAgent.email) {
+                            agentEmail = record.assignedAgent.email;
+                          } else if (record?.createdByAgent && typeof record.createdByAgent === 'object' && record.createdByAgent.email) {
+                            agentEmail = record.createdByAgent.email;
+                          } else if (record?.createdByEmail) {
+                            agentEmail = record.createdByEmail;
+                          }
+                          
+                          return (
+                            <div>
+                              <div style={{ fontWeight: '500' }}>
+                                <UserOutlined style={{ marginRight: '4px', color: '#1890ff' }} />
+                                {agentName}
+                              </div>
+                              {agentEmail && (
+                                <div style={{ fontSize: '12px', color: '#666' }}>
+                                  {agentEmail}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        }
+                      },
+                      {
                         title: 'Contact',
                         key: 'contact',
                         render: (_, record: PropertyRequest) => (
@@ -1547,26 +1611,40 @@ const ApartmentInquiryDashboard: React.FC = () => {
                         title: 'Requirements',
                         key: 'requirements',
                         render: (_, record: PropertyRequest) => (
-                          <div>
-                            <div><DollarOutlined /> Budget: ¥{record?.rentBudget ? (typeof record.rentBudget === 'string' ? record.rentBudget : record.rentBudget.toLocaleString()) : '0'}</div>
-                            <div><EnvironmentOutlined /> {record?.city || 'N/A'}</div>
-                            <div>Layout: {record?.layout || 'N/A'}</div>
-                            <div>Residents: {record?.residents || 'N/A'}</div>
-                            {record?.residents === 'alone' ? (
-                              <div>Persons: 1</div>
-                            ) : (record?.residents === 'family' || record?.residents === 'friends') && record?.numberOfPersons ? (
-                              <div>Persons: {record.numberOfPersons}</div>
-                            ) : record?.residents === 'couple' ? (
-                              <div>Persons: 2</div>
-                            ) : null}
-                            {record?.hasChildrenUnder10 && (
-                              <div>Children: {record.hasChildrenUnder10 === 'yes' ? 'Yes' : 'No'}</div>
-                            )}
+                          <div style={{ fontSize: '12px', lineHeight: '1.6' }}>
+                            <div><EnvironmentOutlined /> <strong>Area/City:</strong> {record?.city || 'N/A'}</div>
                             {record?.stationName && (
-                              <div>Station: {record.stationName}</div>
+                              <div><EnvironmentOutlined /> <strong>Stations:</strong> {record.stationName}</div>
+                            )}
+                            <div><DollarOutlined /> <strong>Rent Budget:</strong> ¥{record?.rentBudget ? (typeof record.rentBudget === 'string' ? record.rentBudget : record.rentBudget.toLocaleString()) : '0'}</div>
+                            {record?.initialCost && (
+                              <div><DollarOutlined /> <strong>Initial Cost:</strong> ¥{typeof record.initialCost === 'string' ? record.initialCost : record.initialCost.toLocaleString()}</div>
+                            )}
+                            <div><strong>Residents:</strong> {record?.residents || 'N/A'}</div>
+                            {record?.residents === 'alone' ? (
+                              <div><strong>Persons:</strong> 1</div>
+                            ) : (record?.residents === 'family' || record?.residents === 'friends') && record?.numberOfPersons ? (
+                              <div><strong>Persons:</strong> {record.numberOfPersons}</div>
+                            ) : record?.residents === 'couple' ? (
+                              <div><strong>Persons:</strong> 2</div>
+                            ) : null}
+                            {record?.moveInDate && (
+                              <div><CalendarOutlined /> <strong>Move-in Date:</strong> {new Date(record.moveInDate).toLocaleDateString()}</div>
+                            )}
+                            {record?.layout && (
+                              <div><strong>Layout:</strong> {record.layout}</div>
+                            )}
+                            {record?.japaneseLevel && (
+                              <div><strong>Japanese Level:</strong> {record.japaneseLevel}</div>
+                            )}
+                            {record?.visaType && (
+                              <div><strong>Visa Type:</strong> {record.visaType}</div>
+                            )}
+                            {record?.hasChildrenUnder10 && (
+                              <div><strong>Children:</strong> {record.hasChildrenUnder10 === 'yes' ? 'Yes' : 'No'}</div>
                             )}
                             {record?.source && (
-                              <Tag color="blue" style={{ fontSize: '12px' }}>{record.source}</Tag>
+                              <div><Tag color="blue" style={{ fontSize: '11px', marginTop: 4 }}>{record.source}</Tag></div>
                             )}
                           </div>
                         )
@@ -1889,32 +1967,54 @@ const ApartmentInquiryDashboard: React.FC = () => {
             <Title level={5}>Requirements</Title>
             <Row gutter={[16, 8]}>
               <Col span={12}>
-                <Text strong>Budget:</Text> ¥{selectedRequest.rentBudget ? selectedRequest.rentBudget.toLocaleString() : '0'}
+                <Text strong>Area / City:</Text> {selectedRequest.city || 'N/A'}
               </Col>
               <Col span={12}>
-                <Text strong>Initial Cost:</Text> ¥{selectedRequest.initialCost ? selectedRequest.initialCost.toLocaleString() : '0'}
+                <Text strong>Stations:</Text> {selectedRequest.stationName || selectedRequest.station || 'Not specified'}
               </Col>
               <Col span={12}>
-                <Text strong>Residents:</Text> {selectedRequest.residents}
+                <Text strong>Rent Budget (Japanese Yen):</Text> ¥{selectedRequest.rentBudget ? (typeof selectedRequest.rentBudget === 'string' ? selectedRequest.rentBudget : selectedRequest.rentBudget.toLocaleString()) : '0'}
               </Col>
               <Col span={12}>
-                <Text strong>Layout:</Text> {selectedRequest.layout}
+                <Text strong>Initial Cost Budget Maximum (Japanese Yen):</Text> ¥{selectedRequest.initialCost ? (typeof selectedRequest.initialCost === 'string' ? selectedRequest.initialCost : selectedRequest.initialCost.toLocaleString()) : '0'}
               </Col>
               <Col span={12}>
-                <Text strong>Japanese Level:</Text> {selectedRequest.japaneseLevel}
+                <Text strong>Number of Residents:</Text> {selectedRequest.residents || 'N/A'}
+              </Col>
+              {selectedRequest.residents === 'alone' ? (
+                <Col span={12}>
+                  <Text strong>Number of Persons:</Text> 1
+                </Col>
+              ) : (selectedRequest.residents === 'family' || selectedRequest.residents === 'friends') && selectedRequest.numberOfPersons ? (
+                <Col span={12}>
+                  <Text strong>Number of Persons:</Text> {selectedRequest.numberOfPersons}
+                </Col>
+              ) : selectedRequest.residents === 'couple' ? (
+                <Col span={12}>
+                  <Text strong>Number of Persons:</Text> 2
+                </Col>
+              ) : null}
+              <Col span={12}>
+                <Text strong>Move-in Date:</Text> {selectedRequest.moveInDate ? new Date(selectedRequest.moveInDate).toLocaleDateString() : 'N/A'}
               </Col>
               <Col span={12}>
-                <Text strong>Visa Type:</Text> {selectedRequest.visaType}
+                <Text strong>Layout (Number of Rooms):</Text> {selectedRequest.layout || 'N/A'}
               </Col>
-              <Col span={12}>
-                <Text strong>City:</Text> {selectedRequest.city}
-              </Col>
-              <Col span={12}>
-                <Text strong>Station:</Text> {selectedRequest.stationName || selectedRequest.station || 'Not specified'}
-              </Col>
-              <Col span={24}>
-                <Text strong>Move-in Date:</Text> {new Date(selectedRequest.moveInDate).toLocaleDateString()}
-              </Col>
+              {selectedRequest.japaneseLevel && (
+                <Col span={12}>
+                  <Text strong>Japanese Language Ability:</Text> {selectedRequest.japaneseLevel}
+                </Col>
+              )}
+              {selectedRequest.visaType && (
+                <Col span={12}>
+                  <Text strong>Visa Type:</Text> {selectedRequest.visaType}
+                </Col>
+              )}
+              {selectedRequest.hasChildrenUnder10 && (
+                <Col span={12}>
+                  <Text strong>Children Under 10:</Text> {selectedRequest.hasChildrenUnder10 === 'yes' ? 'Yes' : 'No'}
+                </Col>
+              )}
             </Row>
             <br />
             {selectedRequest.additionalNotes && (
@@ -1942,7 +2042,18 @@ const ApartmentInquiryDashboard: React.FC = () => {
             {selectedRequest.assignedAgent && (
               <>
                 <br />
-                <Text>Assigned Agent: {selectedRequest.assignedAgent}</Text>
+                <Text>Assigned Agent: {
+                  typeof selectedRequest.assignedAgent === 'object' && selectedRequest.assignedAgent.name
+                    ? selectedRequest.assignedAgent.name
+                    : typeof selectedRequest.assignedAgent === 'string'
+                    ? selectedRequest.assignedAgent
+                    : 'N/A'
+                }</Text>
+                {typeof selectedRequest.assignedAgent === 'object' && selectedRequest.assignedAgent.email && (
+                  <Text type="secondary" style={{ display: 'block', marginTop: 4 }}>
+                    {selectedRequest.assignedAgent.email}
+                  </Text>
+                )}
               </>
             )}
             {selectedRequest.responseMessage && (

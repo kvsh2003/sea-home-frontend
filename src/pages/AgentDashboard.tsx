@@ -297,6 +297,9 @@ interface PropertyRequest {
   japaneseLevel: string;
   visaType: string;
   city: string;
+  stationName?: string;
+  numberOfPersons?: string;
+  hasChildrenUnder10?: string;
   additionalNotes: string;
   countryCode?: string;
   phoneNumber?: string;
@@ -1100,11 +1103,35 @@ const AgentDashboard: React.FC = () => {
       title: 'Requirements',
       key: 'requirements',
       render: (_, record: PropertyRequest) => (
-        <div>
-          <div><DollarOutlined /> Budget: ¥{record.rentBudget || '0'}</div>
-          <div><EnvironmentOutlined /> {record.city || 'N/A'}</div>
-          <div>Layout: {record.layout || 'N/A'}</div>
-          <div>Residents: {record.residents || 'N/A'}</div>
+        <div style={{ fontSize: '12px', lineHeight: '1.6' }}>
+          <div><EnvironmentOutlined /> <strong>Area/City:</strong> {record.city || 'N/A'}</div>
+          {record.stationName && (
+            <div><EnvironmentOutlined /> <strong>Stations:</strong> {record.stationName}</div>
+          )}
+          <div><DollarOutlined /> <strong>Rent Budget:</strong> ¥{record.rentBudget || '0'}</div>
+          {record.initialCost && (
+            <div><DollarOutlined /> <strong>Initial Cost:</strong> ¥{record.initialCost}</div>
+          )}
+          <div><strong>Residents:</strong> {record.residents || 'N/A'}</div>
+          {record.residents === 'alone' ? (
+            <div><strong>Persons:</strong> 1</div>
+          ) : (record.residents === 'family' || record.residents === 'friends') && record.numberOfPersons ? (
+            <div><strong>Persons:</strong> {record.numberOfPersons}</div>
+          ) : record.residents === 'couple' ? (
+            <div><strong>Persons:</strong> 2</div>
+          ) : null}
+          {record.moveInDate && (
+            <div><CalendarOutlined /> <strong>Move-in Date:</strong> {new Date(record.moveInDate).toLocaleDateString()}</div>
+          )}
+          {record.layout && (
+            <div><strong>Layout:</strong> {record.layout}</div>
+          )}
+          {record.japaneseLevel && (
+            <div><strong>Japanese Level:</strong> {record.japaneseLevel}</div>
+          )}
+          {record.visaType && (
+            <div><strong>Visa Type:</strong> {record.visaType}</div>
+          )}
         </div>
       )
     },
@@ -2338,13 +2365,35 @@ const AgentDashboard: React.FC = () => {
             <Card size="small" style={{ marginBottom: 16 }}>
               <Title level={5}>Requirements</Title>
               <Space direction="vertical" style={{ width: '100%' }}>
-                <Text><DollarOutlined /> Budget: ¥{selectedRequest.rentBudget || '0'}</Text>
-                <Text><EnvironmentOutlined /> City: {selectedRequest.city || 'N/A'}</Text>
-                <Text>Layout: {selectedRequest.layout || 'N/A'}</Text>
-                <Text>Residents: {selectedRequest.residents || 'N/A'}</Text>
-                <Text>Move-in Date: {selectedRequest.moveInDate ? new Date(selectedRequest.moveInDate).toLocaleDateString() : 'N/A'}</Text>
-                <Text>Japanese Level: {selectedRequest.japaneseLevel || 'N/A'}</Text>
-                <Text>Visa Type: {selectedRequest.visaType || 'N/A'}</Text>
+                <Text><EnvironmentOutlined /> <strong>Area / City:</strong> {selectedRequest.city || 'N/A'}</Text>
+                {selectedRequest.stationName && (
+                  <Text><EnvironmentOutlined /> <strong>Stations:</strong> {selectedRequest.stationName}</Text>
+                )}
+                <Text><DollarOutlined /> <strong>Rent Budget (Japanese Yen):</strong> ¥{selectedRequest.rentBudget || '0'}</Text>
+                {selectedRequest.initialCost && (
+                  <Text><DollarOutlined /> <strong>Initial Cost Budget Maximum (Japanese Yen):</strong> ¥{selectedRequest.initialCost}</Text>
+                )}
+                <Text><strong>Number of Residents:</strong> {selectedRequest.residents || 'N/A'}</Text>
+                {selectedRequest.residents === 'alone' ? (
+                  <Text><strong>Number of Persons:</strong> 1</Text>
+                ) : (selectedRequest.residents === 'family' || selectedRequest.residents === 'friends') && selectedRequest.numberOfPersons ? (
+                  <Text><strong>Number of Persons:</strong> {selectedRequest.numberOfPersons}</Text>
+                ) : selectedRequest.residents === 'couple' ? (
+                  <Text><strong>Number of Persons:</strong> 2</Text>
+                ) : null}
+                <Text><CalendarOutlined /> <strong>Move-in Date:</strong> {selectedRequest.moveInDate ? new Date(selectedRequest.moveInDate).toLocaleDateString() : 'N/A'}</Text>
+                {selectedRequest.layout && (
+                  <Text><strong>Layout (Number of Rooms):</strong> {selectedRequest.layout}</Text>
+                )}
+                {selectedRequest.japaneseLevel && (
+                  <Text><strong>Japanese Language Ability:</strong> {selectedRequest.japaneseLevel}</Text>
+                )}
+                {selectedRequest.visaType && (
+                  <Text><strong>Visa Type:</strong> {selectedRequest.visaType}</Text>
+                )}
+                {selectedRequest.hasChildrenUnder10 && (
+                  <Text><strong>Children Under 10:</strong> {selectedRequest.hasChildrenUnder10 === 'yes' ? 'Yes' : 'No'}</Text>
+                )}
               </Space>
             </Card>
 
