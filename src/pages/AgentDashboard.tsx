@@ -1107,7 +1107,12 @@ const AgentDashboard: React.FC = () => {
       key: 'actions',
       render: (_: any, record: Property) => (
         <Space>
-          <Button type="link" icon={<EyeOutlined />} size="small">
+          <Button 
+            type="link" 
+            icon={<EyeOutlined />} 
+            size="small"
+            onClick={() => navigate(`/property/${record._id}`)}
+          >
             View
           </Button>
         </Space>
