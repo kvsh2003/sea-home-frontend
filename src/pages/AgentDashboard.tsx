@@ -2298,7 +2298,7 @@ const AgentDashboard: React.FC = () => {
                 Tasks
               </Menu.Item>
               <Menu.Item key="communications" icon={<MessageOutlined />}>
-                Communications
+                Chat in Chat
               </Menu.Item>
               <Menu.Item key="analytics" icon={<BarChartOutlined />}>
                 Analytics
@@ -2343,7 +2343,7 @@ const AgentDashboard: React.FC = () => {
             <TabPane tab="Tasks" key="tasks">
               {renderTasks()}
             </TabPane>
-            <TabPane tab="Communications" key="communications">
+            <TabPane tab="Chat in Chat" key="communications">
               {renderCommunications()}
             </TabPane>
             <TabPane tab="Analytics" key="analytics">
