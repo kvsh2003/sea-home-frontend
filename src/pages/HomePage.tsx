@@ -788,14 +788,6 @@ out skel qt;`;
   const [heroSearchOptions, setHeroSearchOptions] = useState<HeroSearchResult[]>([]);
   const [heroLoadingSearch, setHeroLoadingSearch] = useState(false);
   const [heroSearchVisible, setHeroSearchVisible] = useState(false);
-  
-  // New Year countdown state
-  const [newYearCountdown, setNewYearCountdown] = useState({
-    days: 0,
-    hours: 0,
-    minutes: 0,
-    seconds: 0
-  });
 
   const handleHeroSearch = async (value: string) => {
     setHeroSearchValue(value);
@@ -849,44 +841,6 @@ out skel qt;`;
   const handleHeroSearchBlur = () => {
     setTimeout(() => setHeroSearchVisible(false), 200);
   };
-
-  // New Year countdown effect
-  useEffect(() => {
-    const calculateCountdown = () => {
-      const now = new Date();
-      const currentYear = now.getFullYear();
-      let newYear = new Date(currentYear + 1, 0, 1); // January 1st of next year (month is 0-indexed)
-      
-      // If we're already past January 1st this year, set it to next year
-      const thisYearNewYear = new Date(currentYear, 0, 1);
-      if (now > thisYearNewYear) {
-        newYear = new Date(currentYear + 1, 0, 1);
-      } else {
-        newYear = thisYearNewYear;
-      }
-      
-      const diff = newYear.getTime() - now.getTime();
-      
-      if (diff > 0) {
-        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-        const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-        const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-        const seconds = Math.floor((diff % (1000 * 60)) / 1000);
-        
-        setNewYearCountdown({ days, hours, minutes, seconds });
-      } else {
-        setNewYearCountdown({ days: 0, hours: 0, minutes: 0, seconds: 0 });
-      }
-    };
-    
-    // Calculate immediately
-    calculateCountdown();
-    
-    // Update every second
-    const interval = setInterval(calculateCountdown, 1000);
-    
-    return () => clearInterval(interval);
-  }, []);
 
   // (Removed) Home search bar state
 
@@ -1620,146 +1574,6 @@ out skel qt;`;
                   }}>
                     {translate('hero.subtitle', 'Discover beautiful properties across Japan with multilingual support and expert guidance')}
                   </Paragraph>
-                  
-                  {/* New Year Countdown */}
-                  <div style={{
-                    marginBottom: isMobile ? 20 : 32,
-                    padding: isMobile ? '16px 12px' : '24px 20px',
-                    background: 'rgba(255, 255, 255, 0.15)',
-                    backdropFilter: 'blur(10px)',
-                    borderRadius: '16px',
-                    border: '2px solid rgba(255, 255, 255, 0.3)',
-                    boxShadow: '0 4px 20px rgba(220, 38, 38, 0.3)',
-                    display: 'inline-block'
-                  }}>
-                    <Text style={{
-                      color: 'white',
-                      fontSize: isMobile ? '12px' : '16px',
-                      fontWeight: 600,
-                      display: 'block',
-                      marginBottom: isMobile ? '12px' : '16px',
-                      textShadow: '1px 1px 2px rgba(0,0,0,0.5)',
-                      textTransform: 'uppercase',
-                      letterSpacing: '1px'
-                    }}>
-                      🎉 {translate('hero.newYearCountdown', 'January 1st New Year Countdown')} 🎉
-                    </Text>
-                    <div style={{
-                      display: 'flex',
-                      gap: isMobile ? '8px' : '12px',
-                      justifyContent: 'center',
-                      flexWrap: 'wrap'
-                    }}>
-                      <div style={{
-                        background: 'rgba(255, 255, 255, 0.2)',
-                        padding: isMobile ? '8px 12px' : '12px 16px',
-                        borderRadius: '12px',
-                        minWidth: isMobile ? '60px' : '80px',
-                        textAlign: 'center',
-                        border: '1px solid rgba(255, 255, 255, 0.3)'
-                      }}>
-                        <div style={{
-                          color: '#ffffff',
-                          fontSize: isMobile ? '24px' : '32px',
-                          fontWeight: 'bold',
-                          textShadow: '2px 2px 4px rgba(220, 38, 38, 0.8)',
-                          lineHeight: 1.2
-                        }}>
-                          {newYearCountdown.days}
-                        </div>
-                        <div style={{
-                          color: 'rgba(255, 255, 255, 0.9)',
-                          fontSize: isMobile ? '10px' : '12px',
-                          marginTop: '4px',
-                          textTransform: 'uppercase',
-                          letterSpacing: '0.5px'
-                        }}>
-                          {translate('hero.days', 'Days')}
-                        </div>
-                      </div>
-                      <div style={{
-                        background: 'rgba(255, 255, 255, 0.2)',
-                        padding: isMobile ? '8px 12px' : '12px 16px',
-                        borderRadius: '12px',
-                        minWidth: isMobile ? '60px' : '80px',
-                        textAlign: 'center',
-                        border: '1px solid rgba(255, 255, 255, 0.3)'
-                      }}>
-                        <div style={{
-                          color: '#ffffff',
-                          fontSize: isMobile ? '24px' : '32px',
-                          fontWeight: 'bold',
-                          textShadow: '2px 2px 4px rgba(220, 38, 38, 0.8)',
-                          lineHeight: 1.2
-                        }}>
-                          {newYearCountdown.hours}
-                        </div>
-                        <div style={{
-                          color: 'rgba(255, 255, 255, 0.9)',
-                          fontSize: isMobile ? '10px' : '12px',
-                          marginTop: '4px',
-                          textTransform: 'uppercase',
-                          letterSpacing: '0.5px'
-                        }}>
-                          {translate('hero.hours', 'Hours')}
-                        </div>
-                      </div>
-                      <div style={{
-                        background: 'rgba(255, 255, 255, 0.2)',
-                        padding: isMobile ? '8px 12px' : '12px 16px',
-                        borderRadius: '12px',
-                        minWidth: isMobile ? '60px' : '80px',
-                        textAlign: 'center',
-                        border: '1px solid rgba(255, 255, 255, 0.3)'
-                      }}>
-                        <div style={{
-                          color: '#ffffff',
-                          fontSize: isMobile ? '24px' : '32px',
-                          fontWeight: 'bold',
-                          textShadow: '2px 2px 4px rgba(220, 38, 38, 0.8)',
-                          lineHeight: 1.2
-                        }}>
-                          {newYearCountdown.minutes}
-                        </div>
-                        <div style={{
-                          color: 'rgba(255, 255, 255, 0.9)',
-                          fontSize: isMobile ? '10px' : '12px',
-                          marginTop: '4px',
-                          textTransform: 'uppercase',
-                          letterSpacing: '0.5px'
-                        }}>
-                          {translate('hero.minutes', 'Minutes')}
-                        </div>
-                      </div>
-                      <div style={{
-                        background: 'rgba(255, 255, 255, 0.2)',
-                        padding: isMobile ? '8px 12px' : '12px 16px',
-                        borderRadius: '12px',
-                        minWidth: isMobile ? '60px' : '80px',
-                        textAlign: 'center',
-                        border: '1px solid rgba(255, 255, 255, 0.3)'
-                      }}>
-                        <div style={{
-                          color: '#ffffff',
-                          fontSize: isMobile ? '24px' : '32px',
-                          fontWeight: 'bold',
-                          textShadow: '2px 2px 4px rgba(220, 38, 38, 0.8)',
-                          lineHeight: 1.2
-                        }}>
-                          {newYearCountdown.seconds}
-                        </div>
-                        <div style={{
-                          color: 'rgba(255, 255, 255, 0.9)',
-                          fontSize: isMobile ? '10px' : '12px',
-                          marginTop: '4px',
-                          textTransform: 'uppercase',
-                          letterSpacing: '0.5px'
-                        }}>
-                          {translate('hero.seconds', 'Seconds')}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
                   
                   {/* Feature Tags */}
                   <Space wrap style={{ 

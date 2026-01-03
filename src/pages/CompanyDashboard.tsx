@@ -27,7 +27,8 @@ import {
   Alert,
   Empty,
   Spin,
-  Switch
+  Switch,
+  Drawer
 } from 'antd';
 import { 
   HomeOutlined, 
@@ -63,7 +64,11 @@ import {
   SafetyCertificateOutlined,
   TrophyOutlined,
   RiseOutlined,
-  FallOutlined
+  FallOutlined,
+  MenuFoldOutlined,
+  MenuUnfoldOutlined,
+  DashboardOutlined,
+  QuestionCircleOutlined
 } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -72,8 +77,9 @@ import apartmentService from '../services/apartmentService';
 import inquiryService from '../services/inquiryService';
 import appointmentService from '../services/appointmentService';
 import visitRequestService, { VisitRequest } from '../services/visitRequestService';
+import './CompanyDashboard.css';
 
-const { Content } = Layout;
+const { Header, Sider, Content } = Layout;
 const { Title, Text, Paragraph } = Typography;
 const { TabPane } = Tabs;
 const { Option } = Select;
@@ -168,6 +174,8 @@ const CompanyDashboard: React.FC = () => {
   const [inquiryModalVisible, setInquiryModalVisible] = useState(false);
   const [selectedInquiry, setSelectedInquiry] = useState<InquiryData | null>(null);
   const [replyForm] = Form.useForm();
+  const [isMobile, setIsMobile] = useState(false);
+  const [sidebarVisible, setSidebarVisible] = useState(false);
 
   // Check authentication and role
   useEffect(() => {
@@ -190,6 +198,17 @@ const CompanyDashboard: React.FC = () => {
 
     loadDashboardData();
   }, [isAuthenticated, user, navigate]);
+
+  // Check if mobile
+  useEffect(() => {
+    const checkIsMobile = () => {
+      setIsMobile(window.innerWidth <= 768);
+    };
+    
+    checkIsMobile();
+    window.addEventListener('resize', checkIsMobile);
+    return () => window.removeEventListener('resize', checkIsMobile);
+  }, []);
 
   const loadDashboardData = async () => {
     try {
@@ -292,6 +311,45 @@ const CompanyDashboard: React.FC = () => {
     }
   };
 
+  // Menu items for sidebar
+  const menuItems = [
+    {
+      key: 'overview',
+      icon: <DashboardOutlined />,
+      label: 'Overview'
+    },
+    {
+      key: 'properties',
+      icon: <HomeOutlined />,
+      label: 'Properties'
+    },
+    {
+      key: 'inquiries',
+      icon: <FileTextOutlined />,
+      label: 'Inquiries'
+    },
+    {
+      key: 'appointments',
+      icon: <CalendarOutlined />,
+      label: 'Appointments'
+    },
+    {
+      key: 'visit-requests',
+      icon: <EyeOutlined />,
+      label: 'Visit Requests'
+    },
+    {
+      key: 'analytics',
+      icon: <BarChartOutlined />,
+      label: 'Analytics'
+    },
+    {
+      key: 'settings',
+      icon: <SettingOutlined />,
+      label: 'Settings'
+    }
+  ];
+
   if (loading) {
     return (
       <Layout style={{ minHeight: '100vh' }}>
@@ -303,39 +361,144 @@ const CompanyDashboard: React.FC = () => {
   }
 
   return (
-    <Layout style={{ minHeight: '100vh', background: '#f5f5f5' }}>
-      <Content style={{ padding: '24px' }}>
+    <Layout style={{ minHeight: '100vh', background: '#f5f5f5' }} className="company-dashboard">
+      {/* Desktop Sidebar */}
+      {!isMobile && (
+        <Sider
+          width={220}
+          className="company-dashboard-sidebar"
+          style={{
+            background: '#fff',
+            boxShadow: '2px 0 8px rgba(0,0,0,0.1)',
+            position: 'fixed',
+            height: '100vh',
+            left: 0,
+            top: 0,
+            zIndex: 998,
+            overflowY: 'auto',
+            borderTop: 'none',
+            paddingTop: 0,
+            marginTop: 0,
+            scrollbarWidth: 'none', /* Firefox */
+            msOverflowStyle: 'none' /* IE and Edge */
+          }}
+        >
+          <Menu
+            mode="inline"
+            selectedKeys={[selectedTab]}
+            items={menuItems}
+            onClick={({ key }) => setSelectedTab(key)}
+            style={{ 
+              borderRight: 0, 
+              padding: '8px 0',
+              paddingTop: 0,
+              marginTop: 0,
+              background: '#fff',
+              fontSize: '14px'
+            }}
+            theme="light"
+            className="company-dashboard-menu"
+          />
+        </Sider>
+      )}
+
+      {/* Mobile Drawer - Hamburger Menu */}
+      <Drawer
+        title={
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <MenuFoldOutlined style={{ fontSize: '20px' }} />
+            <span style={{ fontSize: '18px', fontWeight: '600' }}>Company Dashboard</span>
+          </div>
+        }
+        placement="left"
+        onClose={() => setSidebarVisible(false)}
+        open={sidebarVisible}
+        bodyStyle={{ padding: 0 }}
+        width={280}
+        zIndex={1000}
+        closable={true}
+        maskClosable={true}
+      >
+        <Menu
+          mode="inline"
+          selectedKeys={[selectedTab]}
+          items={menuItems}
+          onClick={({ key }) => {
+            setSelectedTab(key);
+            setSidebarVisible(false);
+          }}
+          style={{ 
+            borderRight: 0, 
+            padding: '8px 0',
+            paddingTop: 0,
+            marginTop: 0,
+            background: '#fff',
+            fontSize: '14px'
+          }}
+          theme="light"
+          className="company-dashboard-menu"
+        />
+      </Drawer>
+
+      <Layout style={{ 
+        marginLeft: isMobile ? 0 : 220, 
+        padding: 0, 
+        minHeight: '100vh'
+      }}>
+        <Header
+          style={{
+            background: '#fff',
+            padding: isMobile ? '0 16px' : '0 24px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+            height: isMobile ? '64px' : '72px',
+            position: 'sticky',
+            top: 0,
+            zIndex: 999
+          }}
+        >
+          {/* Left Side: Mobile Menu Toggle */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? '8px' : '12px' }}>
+            {isMobile && (
+              <Button
+                type="text"
+                icon={sidebarVisible ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+                onClick={() => setSidebarVisible(!sidebarVisible)}
+                style={{ fontSize: '18px' }}
+              />
+            )}
+            <Title level={4} style={{ margin: 0, color: '#1890ff' }}>
+              <BankOutlined style={{ marginRight: 8 }} />
+              Company Dashboard
+            </Title>
+          </div>
+
+          {/* Right Side: Actions */}
+          <Space>
+            <Button 
+              type="primary" 
+              icon={<PlusOutlined />}
+              onClick={() => navigate('/list-property')}
+            >
+              Add New Property
+            </Button>
+            <Button 
+              icon={<ReloadOutlined />}
+              onClick={loadDashboardData}
+            >
+              Refresh
+            </Button>
+          </Space>
+        </Header>
+        <Content style={{ padding: '24px' }}>
         <div style={{ maxWidth: 1400, margin: '0 auto' }}>
-          {/* Header */}
+          {/* Welcome Message */}
           <div style={{ marginBottom: 24 }}>
-            <Row justify="space-between" align="middle">
-              <Col>
-                <Title level={2} style={{ margin: 0, color: '#1890ff' }}>
-                  <BankOutlined style={{ marginRight: 8 }} />
-                  Company Dashboard
-                </Title>
-                <Text type="secondary">
-                  Welcome back, {user?.name}! Manage your properties and inquiries.
-                </Text>
-              </Col>
-              <Col>
-                <Space>
-                  <Button 
-                    type="primary" 
-                    icon={<PlusOutlined />}
-                    onClick={() => navigate('/list-property')}
-                  >
-                    Add New Property
-                  </Button>
-                  <Button 
-                    icon={<ReloadOutlined />}
-                    onClick={loadDashboardData}
-                  >
-                    Refresh
-                  </Button>
-                </Space>
-              </Col>
-            </Row>
+            <Text type="secondary">
+              Welcome back, {user?.name}! Manage your properties and inquiries.
+            </Text>
           </div>
 
                      {/* Stats Cards */}
@@ -485,79 +648,6 @@ const CompanyDashboard: React.FC = () => {
                         ]}
                         pagination={false}
                         size="small"
-                      />
-                    </Card>
-                  </Col>
-                  <Col xs={24} lg={8}>
-                    <Card title="Quick Actions">
-                      <Space direction="vertical" style={{ width: '100%' }}>
-                        <Button 
-                          type="primary" 
-                          block 
-                          icon={<PlusOutlined />}
-                          onClick={() => navigate('/list-property')}
-                        >
-                          Add New Property
-          </Button>
-                        <Button 
-                          block 
-                          icon={<MessageOutlined />}
-                          onClick={() => setSelectedTab('inquiries')}
-                        >
-                          View Inquiries
-          </Button>
-                        <Button 
-                          block 
-                          icon={<CalendarOutlined />}
-                          onClick={() => setSelectedTab('appointments')}
-                        >
-                          View Appointments
-                        </Button>
-                        <Button 
-                          block 
-                          icon={<CalendarOutlined />}
-                          onClick={() => setSelectedTab('visit-requests')}
-                        >
-                          View Visit Requests
-                        </Button>
-                        <Button 
-                          block 
-                          icon={<BarChartOutlined />}
-                          onClick={() => setSelectedTab('analytics')}
-                        >
-                          View Analytics
-          </Button>
-        </Space>
-                    </Card>
-
-                    <Card title="Recent Activity" style={{ marginTop: 16 }}>
-                      <List
-                        size="small"
-                        dataSource={[
-                          { action: 'New inquiry received', time: '2 hours ago', type: 'inquiry' },
-                          { action: 'Property view increased', time: '4 hours ago', type: 'view' },
-                          { action: 'Appointment confirmed', time: '1 day ago', type: 'appointment' },
-                          { action: 'Property status updated', time: '2 days ago', type: 'property' },
-                        ]}
-                        renderItem={(item) => (
-                          <List.Item>
-                            <List.Item.Meta
-                              avatar={
-                                <Avatar 
-                                  size="small" 
-                                  icon={
-                                    item.type === 'inquiry' ? <MessageOutlined /> :
-                                    item.type === 'view' ? <EyeOutlined /> :
-                                    item.type === 'appointment' ? <CalendarOutlined /> :
-                                    <HomeOutlined />
-                                  }
-                                />
-                              }
-                              title={item.action}
-                              description={item.time}
-                            />
-                          </List.Item>
-                        )}
                       />
                     </Card>
                   </Col>
@@ -1294,6 +1384,7 @@ const CompanyDashboard: React.FC = () => {
           )}
         </Modal>
         </Content>
+      </Layout>
     </Layout>
   );
 };

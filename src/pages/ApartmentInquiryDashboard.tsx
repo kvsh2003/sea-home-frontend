@@ -1177,7 +1177,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
               label: (
                 <span>
                   <FileTextOutlined />
-                  Property Requests ({filteredRequests.length}) {!isAuthenticated && <Tag color="orange">Login Required</Tag>}
+                  Direct Property Requests ({filteredRequests.length}) {!isAuthenticated && <Tag color="orange">Login Required</Tag>}
                 </span>
               ),
               children: (
@@ -1227,6 +1227,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
                     dataSource={filteredRequests}
                     loading={loading}
                     rowSelection={rowSelection}
+                    scroll={{ x: 1500 }}
                     columns={[
                       {
                         title: 'Customer',
@@ -1393,6 +1394,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
                         title: 'Request Date',
                         dataIndex: 'createdAt',
                         key: 'createdAt',
+                        width: 130,
                         render: (date: string) => date ? new Date(date).toLocaleDateString() : 'N/A'
                       },
                       {
@@ -1505,6 +1507,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
                   <Table
                     dataSource={filteredAgentRequests}
                     loading={loading}
+                    scroll={{ x: 1500 }}
                     columns={[
                       {
                         title: 'Customer',
@@ -1722,6 +1725,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
                         title: 'Request Date',
                         dataIndex: 'createdAt',
                         key: 'createdAt',
+                        width: 130,
                         render: (date: string) => date ? new Date(date).toLocaleDateString() : 'N/A'
                       },
                       {
