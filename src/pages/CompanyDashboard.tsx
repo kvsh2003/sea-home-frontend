@@ -503,8 +503,8 @@ const CompanyDashboard: React.FC = () => {
 
                      {/* Stats Cards */}
            <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
-             <Col xs={24} sm={12} md={4}>
-               <Card>
+             <Col xs={24} sm={12} md={8}>
+               <Card style={{ height: '100%' }}>
                  <Statistic
                    title="Total Properties"
                    value={stats.totalProperties}
@@ -518,34 +518,8 @@ const CompanyDashboard: React.FC = () => {
                  />
                </Card>
              </Col>
-             <Col xs={24} sm={12} md={4}>
-               <Card>
-                 <Statistic
-                   title="Active Properties"
-                   value={stats.activeProperties}
-                   prefix={<CheckCircleOutlined style={{ color: '#52c41a' }} />}
-                   valueStyle={{ color: '#52c41a' }}
-                 />
-                 <Text type="secondary">
-                   {stats.pendingProperties} pending approval
-                 </Text>
-               </Card>
-             </Col>
-             <Col xs={24} sm={12} md={4}>
-               <Card>
-                 <Statistic
-                   title="Total Inquiries"
-                   value={stats.totalInquiries}
-                   prefix={<MessageOutlined style={{ color: '#722ed1' }} />}
-                   valueStyle={{ color: '#722ed1' }}
-                 />
-                 <Badge count={stats.newInquiries} style={{ backgroundColor: '#ff4d4f' }}>
-                   <Text type="secondary">New inquiries</Text>
-                 </Badge>
-               </Card>
-             </Col>
-             <Col xs={24} sm={12} md={4}>
-               <Card>
+             <Col xs={24} sm={12} md={8}>
+               <Card style={{ height: '100%' }}>
                  <Statistic
                    title="Total Appointments"
                    value={stats.totalAppointments}
@@ -557,21 +531,8 @@ const CompanyDashboard: React.FC = () => {
                  </Text>
                </Card>
              </Col>
-             <Col xs={24} sm={12} md={4}>
-               <Card>
-                 <Statistic
-                   title="Total Views"
-                   value={stats.totalViews}
-                   prefix={<EyeOutlined style={{ color: '#fa8c16' }} />}
-                   valueStyle={{ color: '#fa8c16' }}
-                 />
-                 <Text type="secondary">
-                   {stats.totalFavorites} favorites
-                 </Text>
-               </Card>
-             </Col>
-             <Col xs={24} sm={12} md={4}>
-               <Card>
+             <Col xs={24} sm={12} md={8}>
+               <Card style={{ height: '100%' }}>
                  <Statistic
                    title="Monthly Revenue"
                    value={stats.monthlyRevenue}

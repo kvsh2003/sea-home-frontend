@@ -184,6 +184,7 @@ import { useAgentAuth } from '../contexts/AgentAuthContext';
 import apartmentService from '../services/apartmentService';
 import agentPropertyRequestService from '../services/agentPropertyRequestService';
 import agentService from '../services/agentService';
+import userService from '../services/userService';
 import agentApartmentService from '../services/agentApartmentService';
 import { API_BASE_URL } from '../config/api';
 import notificationService from '../services/notificationService';
@@ -377,6 +378,7 @@ const AgentDashboard: React.FC = () => {
   const [properties, setProperties] = useState<Property[]>([]);
   const [propertySearchTerm, setPropertySearchTerm] = useState('');
   const [clients, setClients] = useState<Client[]>([]);
+  const [agents, setAgents] = useState<any[]>([]);
   const [propertyRequests, setPropertyRequests] = useState<PropertyRequest[]>([]);
   const [communications, setCommunications] = useState<Communication[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -672,6 +674,42 @@ const AgentDashboard: React.FC = () => {
         // Only set empty array if we don't have any clients yet
         // This prevents clearing the list if API fails but we already have clients
         setClients(prevClients => prevClients.length > 0 ? prevClients : []);
+      }
+
+      // Load all agents, admins, and users (excluding companies)
+      try {
+        // Fetch all users and filter by role
+        const allUsersResponse = await userService.getAllUsers();
+        if (allUsersResponse.success && allUsersResponse.data) {
+          // Filter to only include agents, admins, and users - exclude companies
+          const allUsers = allUsersResponse.data || [];
+          const filteredUsers = allUsers.filter((user: any) => {
+            const role = user.role || '';
+            // Only include agents, admins, and users - exclude companies
+            return role === 'agent' || role === 'admin' || role === 'user';
+          });
+          console.log(`✅ Loaded ${filteredUsers.length} users (agents/admins/users) from API (filtered out ${allUsers.length - filteredUsers.length} companies)`);
+          setAgents(filteredUsers);
+        } else {
+          // Fallback to getAgents if getAllUsers fails
+          const agentsResponse = await userService.getAgents();
+          if (agentsResponse.success && agentsResponse.data) {
+            // Filter out companies
+            const allUsers = agentsResponse.data || [];
+            const filteredUsers = allUsers.filter((user: any) => {
+              const role = user.role || '';
+              return role === 'agent' || role === 'admin' || role === 'user';
+            });
+            console.log(`✅ Loaded ${filteredUsers.length} users from agents endpoint (filtered out companies)`);
+            setAgents(filteredUsers);
+          } else {
+            console.warn('⚠️ Failed to load users:', agentsResponse.message);
+            setAgents([]);
+          }
+        }
+      } catch (error: any) {
+        console.error('❌ Error loading users:', error);
+        setAgents([]);
       }
 
       // Load property requests scoped to this agent
@@ -982,44 +1020,35 @@ const AgentDashboard: React.FC = () => {
     description?: string;
     type?: Task['type'];
     priority?: Task['priority'];
-    assignedUsers: string[];
     dueDate?: Dayjs;
   }) => {
-    if (!values.assignedUsers?.length) {
-      message.warning('Please select at least one user to assign this task');
-      return;
-    }
-
     try {
       setTaskSubmitting(true);
       const dueDateISO = values.dueDate ? values.dueDate.toISOString() : new Date().toISOString();
 
-      const createdTasks: Task[] = values.assignedUsers.map((userId) => {
-        const client = clients.find((c) => c._id === userId);
-        const generatedId =
-          typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-            ? crypto.randomUUID()
-            : `task_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      const generatedId =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : `task_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
-        return {
-          _id: generatedId,
-          title: values.title,
-          description: values.description || '',
-          type: (values.type as Task['type']) || 'other',
-          priority: (values.priority as Task['priority']) || 'medium',
-          status: 'pending',
-          dueDate: dueDateISO,
-          clientId: client?._id || userId,
-          clientName: client?.name || 'Client',
-          propertyId: undefined,
-          propertyTitle: undefined,
-          assignedTo: userId,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString()
-        };
-      });
+      const newTask: Task = {
+        _id: generatedId,
+        title: values.title,
+        description: values.description || '',
+        type: (values.type as Task['type']) || 'other',
+        priority: (values.priority as Task['priority']) || 'medium',
+        status: 'pending',
+        dueDate: dueDateISO,
+        clientId: '',
+        clientName: '',
+        propertyId: undefined,
+        propertyTitle: undefined,
+        assignedTo: agent?.id || user?.id || '',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      };
 
-      const updatedTasks = [...createdTasks, ...loadStoredTasks()];
+      const updatedTasks = [newTask, ...loadStoredTasks()];
       persistTasks(updatedTasks);
       setTasks(updatedTasks);
 
@@ -1752,10 +1781,7 @@ const AgentDashboard: React.FC = () => {
         title="My Tasks"
         extra={
           <Space>
-            <Button icon={<PlusOutlined />} type="primary" onClick={() => setTaskModalVisible(true)}>
-              Add Task
-            </Button>
-            <Button icon={<CalendarOutlined />}>
+            <Button icon={<CalendarOutlined />} onClick={() => navigate('/agent-dashboard/calendar')}>
               Calendar View
             </Button>
           </Space>
@@ -2841,7 +2867,7 @@ const AgentDashboard: React.FC = () => {
         <Form 
           layout="vertical" 
           form={taskForm}
-          initialValues={{ assignedUsers: [], type: 'follow-up', priority: 'medium' }}
+          initialValues={{ type: 'follow-up', priority: 'medium' }}
           onFinish={handleAddTask}
         >
           <Form.Item 
@@ -2877,39 +2903,6 @@ const AgentDashboard: React.FC = () => {
               </Form.Item>
             </Col>
           </Row>
-          <Form.Item
-            label={(
-              <Space style={{ display: 'flex', justifyContent: 'space-between', width: '100%' }}>
-                <span>Assign Users</span>
-                <Text type="secondary">{assignedTaskUsers.length}/20 selected</Text>
-              </Space>
-            )}
-            name="assignedUsers"
-            rules={[
-              {
-                required: true,
-                message: 'Please select at least one user'
-              }
-            ]}
-            extra="Select up to 20 users to assign to this task"
-          >
-            <Select
-              mode="multiple"
-              placeholder="Search and select users"
-              showSearch
-              optionFilterProp="children"
-              maxTagCount="responsive"
-              value={assignedTaskUsers}
-              onChange={handleTaskAssigneesChange}
-              filterOption={(input, option) => (option?.children as unknown as string)?.toLowerCase().includes(input.toLowerCase())}
-            >
-              {clients.map(client => (
-                <Option key={client._id} value={client._id}>
-                  {client.name} ({client.email})
-                </Option>
-              ))}
-            </Select>
-          </Form.Item>
           <Form.Item 
             label="Due Date & Time"
             name="dueDate"

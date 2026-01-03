@@ -46,6 +46,7 @@ import AgentProfilePage from './pages/AgentProfilePage';
 import AgentDashboard from './pages/AgentDashboard';
 import AgentLoginPage from './pages/AgentLoginPage';
 import AgentSignupPage from './pages/AgentSignupPage';
+import AgentCalendarPage from './pages/AgentCalendarPage';
 import BuyNewHousePage from './pages/BuyNewHousePage';
 import BuyHomePage from './pages/BuyHomePage';
 import SellPropertyPage from './pages/SellPropertyPage';
@@ -253,6 +254,11 @@ const App: React.FC = () => {
                     <Route path="/agent-dashboard" element={
                       <AgentProtectedRoute>
                         <AgentDashboard />
+                      </AgentProtectedRoute>
+                    } />
+                    <Route path="/agent-dashboard/calendar" element={
+                      <AgentProtectedRoute>
+                        <AgentCalendarPage />
                       </AgentProtectedRoute>
                     } />
                     <Route path="/buy-new-house" element={<BuyNewHousePage />} />

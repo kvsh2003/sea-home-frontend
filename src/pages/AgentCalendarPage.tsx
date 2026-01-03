@@ -1,0 +1,930 @@
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAgentAuth } from '../contexts/AgentAuthContext';
+import dayjs from 'dayjs';
+import agentService from '../services/agentService';
+import agentPropertyRequestService from '../services/agentPropertyRequestService';
+import visitRequestService from '../services/visitRequestService';
+import {
+  Layout,
+  Button,
+  Space,
+  Select,
+  Typography,
+  Row,
+  Col,
+  Card,
+  Badge,
+  Modal,
+  Form,
+  Input,
+  DatePicker,
+  TimePicker,
+  message,
+  Popover,
+  Divider,
+  Checkbox,
+  Calendar,
+  Dropdown
+} from 'antd';
+import {
+  MenuOutlined,
+  LeftOutlined,
+  RightOutlined,
+  SearchOutlined,
+  QuestionCircleOutlined,
+  SettingOutlined,
+  PlusOutlined,
+  CheckOutlined,
+  CalendarOutlined,
+  UserOutlined,
+  HomeOutlined,
+  MessageOutlined,
+  PhoneOutlined,
+  EnvironmentOutlined
+} from '@ant-design/icons';
+import type { Dayjs as DayjsType } from 'dayjs';
+
+const { Header, Content, Sider } = Layout;
+const { Title, Text } = Typography;
+const { Option } = Select;
+const { TextArea } = Input;
+
+interface CalendarEvent {
+  id: string;
+  title: string;
+  start: DayjsType;
+  end: DayjsType;
+  type: 'appointment' | 'task' | 'meeting' | 'property-view';
+  color: string;
+  description?: string;
+  clientName?: string;
+  propertyAddress?: string;
+}
+
+const AgentCalendarPage: React.FC = () => {
+  const navigate = useNavigate();
+  const { agent } = useAgentAuth();
+  const [currentDate, setCurrentDate] = useState<DayjsType>(dayjs());
+  const [viewMode, setViewMode] = useState<'week' | 'month' | 'day'>('week');
+  const [events, setEvents] = useState<CalendarEvent[]>([]);
+  const [eventModalVisible, setEventModalVisible] = useState(false);
+  const [taskModalVisible, setTaskModalVisible] = useState(false);
+  const [appointmentModalVisible, setAppointmentModalVisible] = useState(false);
+  const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
+  const [form] = Form.useForm();
+  const [taskForm] = Form.useForm();
+  const [appointmentForm] = Form.useForm();
+
+  // Get start and end of current week
+  const weekStart = currentDate.startOf('week');
+  const weekEnd = currentDate.endOf('week');
+  const weekDays = Array.from({ length: 7 }, (_, i) => weekStart.add(i, 'day'));
+
+  // Generate time slots (1 PM to 11 PM)
+  const timeSlots = Array.from({ length: 11 }, (_, i) => i + 13); // 13 = 1 PM, 23 = 11 PM
+
+  const [loading, setLoading] = useState(false);
+
+  // Load real calendar events from API
+  useEffect(() => {
+    loadCalendarEvents();
+  }, [currentDate]);
+
+  const loadCalendarEvents = async () => {
+    setLoading(true);
+    try {
+      const calendarEvents: CalendarEvent[] = [];
+
+      // Load property requests with move-in dates
+      try {
+        const propertyRequestsResponse = await agentPropertyRequestService.getAllPropertyRequests();
+        if (propertyRequestsResponse.success && propertyRequestsResponse.data) {
+          propertyRequestsResponse.data.forEach((request: any) => {
+            if (request.moveInDate) {
+              const moveInDate = dayjs(request.moveInDate);
+              calendarEvents.push({
+                id: `property-request-${request._id}`,
+                title: `Property Request - ${request.city || 'Location TBD'}`,
+                start: moveInDate.hour(10).minute(0),
+                end: moveInDate.hour(11).minute(0),
+                type: 'property-view',
+                color: '#fa8c16',
+                clientName: request.customerName || 'Client',
+                propertyAddress: request.city || '',
+                description: `Layout: ${request.layout || 'N/A'}, Budget: ¥${request.rentBudget || 'N/A'}`
+              });
+            }
+          });
+        }
+      } catch (error) {
+        console.error('Error loading property requests:', error);
+      }
+
+      // Load tasks with due dates
+      try {
+        const tasksResponse = await agentService.getAgentTasks();
+        if (tasksResponse.success && tasksResponse.data) {
+          tasksResponse.data.forEach((task: any) => {
+            if (task.dueDate) {
+              const dueDate = dayjs(task.dueDate);
+              let color = '#722ed1';
+              if (task.type === 'meeting') color = '#52c41a';
+              else if (task.type === 'property-viewing') color = '#1890ff';
+              else if (task.type === 'follow-up') color = '#fa8c16';
+
+              calendarEvents.push({
+                id: `task-${task._id}`,
+                title: task.title || 'Task',
+                start: dueDate.hour(14).minute(0),
+                end: dueDate.hour(15).minute(0),
+                type: task.type === 'property-viewing' ? 'property-view' : task.type === 'meeting' ? 'meeting' : 'task',
+                color: color,
+                clientName: task.clientName || '',
+                description: task.description || ''
+              });
+            }
+          });
+        }
+      } catch (error) {
+        console.error('Error loading tasks:', error);
+      }
+
+      // Load visit requests (appointments)
+      try {
+        const visitRequestsResponse = await visitRequestService.getMyVisitRequests();
+        if (visitRequestsResponse.success && visitRequestsResponse.data) {
+          visitRequestsResponse.data.forEach((visit: any) => {
+            if (visit.preferredDate) {
+              const visitDate = dayjs(visit.preferredDate);
+              const timeParts = visit.preferredTime ? visit.preferredTime.split(':') : [14, 0];
+              const hour = parseInt(timeParts[0]) || 14;
+              const minute = parseInt(timeParts[1]) || 0;
+
+              calendarEvents.push({
+                id: `visit-${visit._id}`,
+                title: `Property Visit - ${visit.apartmentTitle || 'Property'}`,
+                start: visitDate.hour(hour).minute(minute),
+                end: visitDate.hour(hour + 1).minute(minute),
+                type: 'property-view',
+                color: '#1890ff',
+                clientName: visit.userName || 'Client',
+                propertyAddress: visit.apartmentLocation || '',
+                description: visit.additionalNotes || ''
+              });
+            }
+          });
+        }
+      } catch (error) {
+        console.error('Error loading visit requests:', error);
+      }
+
+      setEvents(calendarEvents);
+    } catch (error) {
+      console.error('Error loading calendar events:', error);
+      message.error('Failed to load calendar events');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handlePrevWeek = () => {
+    setCurrentDate(currentDate.subtract(1, 'week'));
+  };
+
+  const handleNextWeek = () => {
+    setCurrentDate(currentDate.add(1, 'week'));
+  };
+
+  const handleToday = () => {
+    setCurrentDate(dayjs());
+  };
+
+  const handleCreateEvent = () => {
+    setSelectedEvent(null);
+    form.resetFields();
+    setEventModalVisible(true);
+  };
+
+  const handleCreateTask = () => {
+    taskForm.resetFields();
+    setTaskModalVisible(true);
+  };
+
+  const handleCreateAppointment = () => {
+    appointmentForm.resetFields();
+    setAppointmentModalVisible(true);
+  };
+
+  const handleEventSubmit = async (values: any) => {
+    try {
+      // Create task if it's a task type
+      if (values.type === 'task') {
+        const taskData: Partial<import('../services/agentService').Task> = {
+          title: values.title,
+          description: values.description || '',
+          type: 'other' as const,
+          priority: 'medium' as const,
+          status: 'pending' as const,
+          dueDate: values.date.format('YYYY-MM-DD'),
+          clientId: '',
+          clientName: values.clientName || ''
+        };
+        
+        const result = await agentService.addTask(taskData);
+        if (result.success) {
+          message.success('Task created successfully');
+          loadCalendarEvents(); // Reload events
+        } else {
+          message.error(result.message || 'Failed to create task');
+          return;
+        }
+      } else {
+        // For other event types, just add to local state (or create via appropriate service)
+        const newEvent: CalendarEvent = {
+          id: Date.now().toString(),
+          title: values.title,
+          start: values.date.hour(values.startTime.hour()).minute(values.startTime.minute()),
+          end: values.date.hour(values.endTime.hour()).minute(values.endTime.minute()),
+          type: values.type,
+          color: values.type === 'appointment' ? '#1890ff' : values.type === 'meeting' ? '#52c41a' : values.type === 'property-view' ? '#fa8c16' : '#722ed1',
+          description: values.description,
+          clientName: values.clientName,
+          propertyAddress: values.propertyAddress
+        };
+        setEvents([...events, newEvent]);
+        message.success('Event created successfully');
+      }
+      
+      setEventModalVisible(false);
+      form.resetFields();
+    } catch (error) {
+      console.error('Error creating event:', error);
+      message.error('Failed to create event');
+    }
+  };
+
+  const getEventsForTimeSlot = (day: DayjsType, hour: number) => {
+    return events.filter(event => {
+      const eventStart = event.start;
+      const eventEnd = event.end;
+      return eventStart.isSame(day, 'day') && 
+             eventStart.hour() <= hour && 
+             eventEnd.hour() >= hour;
+    });
+  };
+
+  const formatTime = (hour: number) => {
+    if (hour === 0) return '12 AM';
+    if (hour < 12) return `${hour} AM`;
+    if (hour === 12) return '12 PM';
+    return `${hour - 12} PM`;
+  };
+
+  const getEventPosition = (event: CalendarEvent, hour: number) => {
+    const startMinutes = event.start.hour() * 60 + event.start.minute();
+    const endMinutes = event.end.hour() * 60 + event.end.minute();
+    const slotStartMinutes = hour * 60;
+    const slotEndMinutes = (hour + 1) * 60;
+    
+    const top = Math.max(0, (startMinutes - slotStartMinutes) / 60 * 100);
+    const height = Math.min(100, (endMinutes - slotStartMinutes) / 60 * 100) - top;
+    
+    return { top: `${top}%`, height: `${Math.max(height, 5)}%` };
+  };
+
+  return (
+    <Layout style={{ minHeight: '100vh', background: '#fff' }}>
+      {/* Top Navigation Bar */}
+      <Header
+        style={{
+          background: '#fff',
+          borderBottom: '1px solid #e0e0e0',
+          padding: '0 16px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          height: 64
+        }}
+      >
+        <Space>
+          <Button type="text" icon={<MenuOutlined />} />
+          <Space>
+            <CalendarOutlined style={{ fontSize: 20, color: '#1a73e8' }} />
+            <Title level={4} style={{ margin: 0, color: '#202124' }}>Calendar</Title>
+          </Space>
+        </Space>
+
+        <Space>
+          <Button onClick={handleToday}>Today</Button>
+          <Button icon={<LeftOutlined />} onClick={handlePrevWeek} />
+          <Button icon={<RightOutlined />} onClick={handleNextWeek} />
+          <Text strong style={{ minWidth: 200, textAlign: 'center' }}>
+            {weekStart.format('MMM YYYY')} – {weekEnd.format('MMM YYYY')}
+          </Text>
+        </Space>
+
+        <Space>
+          <Button type="text" icon={<SearchOutlined />} />
+          <Button type="text" icon={<QuestionCircleOutlined />} />
+          <Button type="text" icon={<SettingOutlined />} />
+          <Select
+            value={viewMode}
+            onChange={setViewMode}
+            style={{ width: 100 }}
+          >
+            <Option value="day">Day</Option>
+            <Option value="week">Week</Option>
+            <Option value="month">Month</Option>
+          </Select>
+          <Button type="text" icon={<CalendarOutlined />} />
+          <Button type="text" icon={<CheckOutlined />} />
+          <Button type="text" icon={<UserOutlined />} />
+        </Space>
+      </Header>
+
+      <Layout>
+        {/* Left Sidebar */}
+        <Sider
+          width={280}
+          style={{
+            background: '#fff',
+            borderRight: '1px solid #e0e0e0',
+            padding: '16px'
+          }}
+        >
+          <Dropdown
+            menu={{
+              items: [
+                {
+                  key: 'event',
+                  label: 'Event',
+                  icon: <CalendarOutlined />,
+                  onClick: () => handleCreateEvent()
+                },
+                {
+                  key: 'task',
+                  label: 'Task',
+                  icon: <CheckOutlined />,
+                  onClick: () => handleCreateTask()
+                },
+                {
+                  key: 'appointment',
+                  label: 'Appointment schedule',
+                  icon: <CalendarOutlined />,
+                  onClick: () => handleCreateAppointment()
+                }
+              ]
+            }}
+            trigger={['click']}
+            placement="bottomLeft"
+          >
+            <Button
+              type="primary"
+              icon={<PlusOutlined />}
+              block
+              size="large"
+              style={{ marginBottom: 16 }}
+            >
+              Create
+            </Button>
+          </Dropdown>
+
+          <Card
+            title={currentDate.format('MMMM YYYY')}
+            size="small"
+            style={{ marginBottom: 16 }}
+          >
+            <Calendar
+              fullscreen={false}
+              value={currentDate}
+              onSelect={(date) => {
+                setCurrentDate(date);
+              }}
+              headerRender={({ value, onChange }) => {
+                const year = value.year();
+                const month = value.month();
+                const monthOptions = [];
+                const yearOptions = [];
+
+                // Generate month options
+                for (let i = 0; i < 12; i++) {
+                  const monthDate = value.clone().month(i);
+                  monthOptions.push(
+                    <Option key={i} value={i}>
+                      {monthDate.format('MMM')}
+                    </Option>
+                  );
+                }
+
+                // Generate year options (current year ± 5 years)
+                for (let i = year - 5; i <= year + 5; i++) {
+                  yearOptions.push(
+                    <Option key={i} value={i}>
+                      {i}
+                    </Option>
+                  );
+                }
+
+                return (
+                  <div style={{ padding: '4px 8px', display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                    <Select
+                      size="small"
+                      value={year}
+                      onChange={(newYear) => {
+                        const newValue = value.clone().year(newYear);
+                        onChange(newValue);
+                      }}
+                      style={{ flex: 1, fontSize: 12 }}
+                    >
+                      {yearOptions}
+                    </Select>
+                    <Select
+                      size="small"
+                      value={month}
+                      onChange={(newMonth) => {
+                        const newValue = value.clone().month(newMonth);
+                        onChange(newValue);
+                      }}
+                      style={{ flex: 1, fontSize: 12 }}
+                    >
+                      {monthOptions}
+                    </Select>
+                  </div>
+                );
+              }}
+              style={{ border: 'none' }}
+            />
+          </Card>
+
+          <Input
+            placeholder="Search for people"
+            prefix={<SearchOutlined />}
+            style={{ marginBottom: 16 }}
+          />
+
+          <div style={{ marginBottom: 16 }}>
+            <Text strong>My calendars</Text>
+            <div style={{ marginTop: 8 }}>
+              <Space>
+                <div style={{ width: 12, height: 12, borderRadius: 2, background: '#1a73e8' }} />
+                <Checkbox defaultChecked />
+                <Text>Agent Calendar</Text>
+              </Space>
+            </div>
+            <div style={{ marginTop: 8 }}>
+              <Space>
+                <div style={{ width: 12, height: 12, borderRadius: 2, background: '#52c41a' }} />
+                <Checkbox defaultChecked />
+                <Text>Appointments</Text>
+              </Space>
+            </div>
+            <div style={{ marginTop: 8 }}>
+              <Space>
+                <div style={{ width: 12, height: 12, borderRadius: 2, background: '#fa8c16' }} />
+                <Checkbox defaultChecked />
+                <Text>Property Views</Text>
+              </Space>
+            </div>
+          </div>
+        </Sider>
+
+        {/* Main Calendar Content */}
+        <Content style={{ background: '#fff', overflow: 'auto' }}>
+          <div style={{ padding: '16px' }}>
+            {/* Week Header */}
+            <div style={{ display: 'flex', borderBottom: '1px solid #e0e0e0', position: 'sticky', top: 0, background: '#fff', zIndex: 10 }}>
+              <div style={{ width: 80, padding: '8px', borderRight: '1px solid #e0e0e0' }}>
+                <Text type="secondary" style={{ fontSize: 12 }}>GMT+09</Text>
+              </div>
+              {weekDays.map((day, index) => (
+                <div
+                  key={index}
+                  style={{
+                    flex: 1,
+                    padding: '8px',
+                    borderRight: '1px solid #e0e0e0',
+                    textAlign: 'center'
+                  }}
+                >
+                  <div style={{ fontSize: 11, color: '#5f6368', marginBottom: 4 }}>
+                    {day.format('ddd').toUpperCase()}
+                  </div>
+                  <div
+                    style={{
+                      fontSize: 22,
+                      fontWeight: day.isSame(dayjs(), 'day') ? 'bold' : 'normal',
+                      color: day.isSame(dayjs(), 'day') ? '#1a73e8' : '#202124',
+                      background: day.isSame(dayjs(), 'day') ? '#e8f0fe' : 'transparent',
+                      borderRadius: '50%',
+                      width: 36,
+                      height: 36,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center'
+                    }}
+                  >
+                    {day.date()}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Time Slots Grid */}
+            <div style={{ position: 'relative' }}>
+              {timeSlots.map((hour) => (
+                <div key={hour} style={{ display: 'flex', minHeight: 60, borderBottom: '1px solid #e0e0e0' }}>
+                  {/* Time Label */}
+                  <div
+                    style={{
+                      width: 80,
+                      padding: '8px',
+                      borderRight: '1px solid #e0e0e0',
+                      textAlign: 'right',
+                      fontSize: 12,
+                      color: '#5f6368'
+                    }}
+                  >
+                    {formatTime(hour)}
+                  </div>
+
+                  {/* Day Columns */}
+                  {weekDays.map((day, dayIndex) => {
+                    const dayEvents = getEventsForTimeSlot(day, hour);
+                    return (
+                      <div
+                        key={dayIndex}
+                        style={{
+                          flex: 1,
+                          borderRight: '1px solid #e0e0e0',
+                          position: 'relative',
+                          padding: '2px'
+                        }}
+                      >
+                        {dayEvents.map((event) => {
+                          const position = getEventPosition(event, hour);
+                          return (
+                            <Popover
+                              key={event.id}
+                              content={
+                                <div style={{ maxWidth: 250 }}>
+                                  <Text strong>{event.title}</Text>
+                                  {event.clientName && (
+                                    <div style={{ marginTop: 8 }}>
+                                      <UserOutlined /> {event.clientName}
+                                    </div>
+                                  )}
+                                  {event.propertyAddress && (
+                                    <div style={{ marginTop: 4 }}>
+                                      <EnvironmentOutlined /> {event.propertyAddress}
+                                    </div>
+                                  )}
+                                  <div style={{ marginTop: 8, fontSize: 12, color: '#666' }}>
+                                    {event.start.format('MMM DD, h:mm A')} - {event.end.format('h:mm A')}
+                                  </div>
+                                  {event.description && (
+                                    <div style={{ marginTop: 8 }}>
+                                      <Text type="secondary">{event.description}</Text>
+                                    </div>
+                                  )}
+                                </div>
+                              }
+                              trigger="hover"
+                            >
+                              <div
+                                style={{
+                                  position: 'absolute',
+                                  top: position.top,
+                                  height: position.height,
+                                  left: 0,
+                                  right: 0,
+                                  background: event.color,
+                                  color: '#fff',
+                                  padding: '4px 8px',
+                                  borderRadius: 4,
+                                  fontSize: 12,
+                                  cursor: 'pointer',
+                                  overflow: 'hidden',
+                                  zIndex: 5
+                                }}
+                                onClick={() => {
+                                  setSelectedEvent(event);
+                                  setEventModalVisible(true);
+                                }}
+                              >
+                                <div style={{ fontWeight: 500 }}>{event.title}</div>
+                                {event.clientName && (
+                                  <div style={{ fontSize: 11, opacity: 0.9 }}>{event.clientName}</div>
+                                )}
+                              </div>
+                            </Popover>
+                          );
+                        })}
+                      </div>
+                    );
+                  })}
+                </div>
+              ))}
+
+              {/* Current Time Indicator */}
+              <div
+                style={{
+                  position: 'absolute',
+                  left: 80,
+                  right: 0,
+                  top: `${((dayjs().hour() - 13) * 60 + dayjs().minute()) / 60 * 60}px`,
+                  height: 2,
+                  background: '#ea4335',
+                  zIndex: 20,
+                  pointerEvents: 'none'
+                }}
+              >
+                <div
+                  style={{
+                    position: 'absolute',
+                    left: -6,
+                    top: -4,
+                    width: 12,
+                    height: 12,
+                    borderRadius: '50%',
+                    background: '#ea4335'
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+        </Content>
+      </Layout>
+
+      {/* Create/Edit Event Modal */}
+      <Modal
+        title={selectedEvent ? 'Edit Event' : 'Create Event'}
+        open={eventModalVisible}
+        onCancel={() => {
+          setEventModalVisible(false);
+          setSelectedEvent(null);
+          form.resetFields();
+        }}
+        onOk={() => form.submit()}
+        width={600}
+      >
+        <Form
+          form={form}
+          layout="vertical"
+          onFinish={handleEventSubmit}
+          initialValues={{
+            type: 'appointment',
+            date: dayjs(),
+            startTime: dayjs().hour(14).minute(0),
+            endTime: dayjs().hour(15).minute(0)
+          }}
+        >
+          <Form.Item
+            name="title"
+            label="Event Title"
+            rules={[{ required: true, message: 'Please enter event title' }]}
+          >
+            <Input placeholder="Add title" />
+          </Form.Item>
+
+          <Form.Item name="type" label="Event Type">
+            <Select>
+              <Option value="appointment">Appointment</Option>
+              <Option value="meeting">Meeting</Option>
+              <Option value="property-view">Property View</Option>
+              <Option value="task">Task</Option>
+            </Select>
+          </Form.Item>
+
+          <Form.Item
+            name="date"
+            label="Date"
+            rules={[{ required: true, message: 'Please select date' }]}
+          >
+            <DatePicker style={{ width: '100%' }} />
+          </Form.Item>
+
+          <Row gutter={16}>
+            <Col span={12}>
+              <Form.Item
+                name="startTime"
+                label="Start Time"
+                rules={[{ required: true, message: 'Please select start time' }]}
+              >
+                <TimePicker style={{ width: '100%' }} format="HH:mm" />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                name="endTime"
+                label="End Time"
+                rules={[{ required: true, message: 'Please select end time' }]}
+              >
+                <TimePicker style={{ width: '100%' }} format="HH:mm" />
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Form.Item name="clientName" label="Client Name">
+            <Input placeholder="Client name" />
+          </Form.Item>
+
+          <Form.Item name="propertyAddress" label="Property Address">
+            <Input placeholder="Property address" />
+          </Form.Item>
+
+          <Form.Item name="description" label="Description">
+            <TextArea rows={4} placeholder="Add description" />
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      {/* Create Task Modal */}
+      <Modal
+        title="Create Task"
+        open={taskModalVisible}
+        onCancel={() => {
+          setTaskModalVisible(false);
+          taskForm.resetFields();
+        }}
+        onOk={() => taskForm.submit()}
+        width={600}
+      >
+        <Form
+          form={taskForm}
+          layout="vertical"
+          onFinish={async (values) => {
+            try {
+              const taskData: Partial<import('../services/agentService').Task> = {
+                title: values.title,
+                description: values.description || '',
+                type: (values.type as any) || 'other',
+                priority: (values.priority as any) || 'medium',
+                status: 'pending' as const,
+                dueDate: values.dueDate ? values.dueDate.format('YYYY-MM-DD') : dayjs().format('YYYY-MM-DD'),
+                clientId: '',
+                clientName: values.clientName || ''
+              };
+              
+              const result = await agentService.addTask(taskData);
+              if (result.success) {
+                message.success('Task created successfully');
+                loadCalendarEvents();
+                setTaskModalVisible(false);
+                taskForm.resetFields();
+              } else {
+                message.error(result.message || 'Failed to create task');
+              }
+            } catch (error) {
+              console.error('Error creating task:', error);
+              message.error('Failed to create task');
+            }
+          }}
+          initialValues={{
+            type: 'other',
+            priority: 'medium',
+            dueDate: dayjs()
+          }}
+        >
+          <Form.Item
+            name="title"
+            label="Task Title"
+            rules={[{ required: true, message: 'Please enter task title' }]}
+          >
+            <Input placeholder="Enter task title" />
+          </Form.Item>
+
+          <Form.Item name="description" label="Description">
+            <TextArea rows={4} placeholder="Add description" />
+          </Form.Item>
+
+          <Row gutter={16}>
+            <Col span={12}>
+              <Form.Item name="type" label="Type">
+                <Select>
+                  <Option value="follow-up">Follow-up</Option>
+                  <Option value="meeting">Meeting</Option>
+                  <Option value="property-viewing">Property Viewing</Option>
+                  <Option value="documentation">Documentation</Option>
+                  <Option value="other">Other</Option>
+                </Select>
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item name="priority" label="Priority">
+                <Select>
+                  <Option value="low">Low</Option>
+                  <Option value="medium">Medium</Option>
+                  <Option value="high">High</Option>
+                  <Option value="urgent">Urgent</Option>
+                </Select>
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Form.Item
+            name="dueDate"
+            label="Due Date"
+            rules={[{ required: true, message: 'Please select due date' }]}
+          >
+            <DatePicker style={{ width: '100%' }} />
+          </Form.Item>
+
+          <Form.Item name="clientName" label="Client Name">
+            <Input placeholder="Client name (optional)" />
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      {/* Create Appointment Modal */}
+      <Modal
+        title="Schedule Appointment"
+        open={appointmentModalVisible}
+        onCancel={() => {
+          setAppointmentModalVisible(false);
+          appointmentForm.resetFields();
+        }}
+        onOk={() => appointmentForm.submit()}
+        width={600}
+      >
+        <Form
+          form={appointmentForm}
+          layout="vertical"
+          onFinish={async (values) => {
+            try {
+              // Create visit request for appointment
+              const appointmentData = {
+                apartmentId: values.apartmentId || '',
+                apartmentTitle: values.apartmentTitle || '',
+                apartmentLocation: values.propertyAddress || '',
+                preferredDate: values.date.format('YYYY-MM-DD'),
+                preferredTime: values.startTime.format('HH:mm'),
+                additionalNotes: values.description || ''
+              };
+              
+              const result = await visitRequestService.createVisitRequest(appointmentData);
+              if (result.success) {
+                message.success('Appointment scheduled successfully');
+                loadCalendarEvents();
+                setAppointmentModalVisible(false);
+                appointmentForm.resetFields();
+              } else {
+                message.error(result.message || 'Failed to schedule appointment');
+              }
+            } catch (error) {
+              console.error('Error creating appointment:', error);
+              message.error('Failed to schedule appointment');
+            }
+          }}
+          initialValues={{
+            date: dayjs(),
+            startTime: dayjs().hour(14).minute(0)
+          }}
+        >
+          <Form.Item
+            name="title"
+            label="Appointment Title"
+            rules={[{ required: true, message: 'Please enter appointment title' }]}
+          >
+            <Input placeholder="Enter appointment title" />
+          </Form.Item>
+
+          <Form.Item
+            name="date"
+            label="Date"
+            rules={[{ required: true, message: 'Please select date' }]}
+          >
+            <DatePicker style={{ width: '100%' }} />
+          </Form.Item>
+
+          <Form.Item
+            name="startTime"
+            label="Time"
+            rules={[{ required: true, message: 'Please select time' }]}
+          >
+            <TimePicker style={{ width: '100%' }} format="HH:mm" />
+          </Form.Item>
+
+          <Form.Item name="apartmentTitle" label="Property Title">
+            <Input placeholder="Property title" />
+          </Form.Item>
+
+          <Form.Item name="propertyAddress" label="Property Address">
+            <Input placeholder="Property address" />
+          </Form.Item>
+
+          <Form.Item name="clientName" label="Client Name">
+            <Input placeholder="Client name" />
+          </Form.Item>
+
+          <Form.Item name="description" label="Notes">
+            <TextArea rows={4} placeholder="Additional notes" />
+          </Form.Item>
+        </Form>
+      </Modal>
+    </Layout>
+  );
+};
+
+export default AgentCalendarPage;
+
