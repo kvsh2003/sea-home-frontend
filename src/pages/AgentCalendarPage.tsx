@@ -1211,13 +1211,14 @@ const AgentCalendarPage: React.FC = () => {
               const noteTime = values.time || dayjs().hour(14).minute(0);
               const noteDataAny = result.data as any;
               const newEvent: CalendarEvent = {
-                id: noteDataAny?._id || `memory-note-${Date.now()}`,
+                id: `memory-note-${noteDataAny?._id || noteDataAny?.id || Date.now()}`,
                 title: values.title || 'Memory Note',
                 start: noteDate.hour(noteTime.hour()).minute(noteTime.minute()),
                 end: noteDate.hour(noteTime.hour() + 1).minute(noteTime.minute()),
                 type: 'task',
                 color: '#722ed1',
-                description: values.content || ''
+                description: values.content || '',
+                memoryNoteId: noteDataAny?._id || noteDataAny?.id // Store the memory note ID
               };
               setEvents(prev => [...prev, newEvent]);
               
