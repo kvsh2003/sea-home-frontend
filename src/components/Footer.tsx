@@ -557,32 +557,6 @@ const Footer: React.FC = () => {
         </Row>
       </div>
       
-      {/* Santa Animation */}
-      <div style={{
-        position: 'absolute',
-        bottom: '0',
-        left: '0',
-        right: '0',
-        height: '150px',
-        overflow: 'hidden',
-        pointerEvents: 'none',
-        zIndex: 2
-      }}>
-        <img
-          src="/christmas-9977299_1280-removebg-preview.png"
-          alt="Santa riding scooter"
-          style={{
-            position: 'absolute',
-            bottom: '0',
-            height: '150px',
-            width: 'auto',
-            objectFit: 'contain',
-            filter: 'drop-shadow(0 4px 8px rgba(0, 0, 0, 0.5))',
-            animation: 'santaRide 20s linear infinite'
-          }}
-        />
-      </div>
-      
       {/* Snowflakes */}
       {Array.from({ length: 15 }, (_, i) => (
         <div
@@ -604,23 +578,6 @@ const Footer: React.FC = () => {
       ))}
       
       <style>{`
-        @keyframes santaRide {
-          0% {
-            right: -300px;
-            opacity: 1;
-          }
-          2% {
-            opacity: 1;
-          }
-          98% {
-            opacity: 1;
-          }
-          100% {
-            right: calc(100% + 300px);
-            opacity: 0;
-          }
-        }
-        
         @keyframes starTwinkle {
           0%, 100% {
             opacity: 0.3;
