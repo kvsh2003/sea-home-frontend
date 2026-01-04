@@ -247,8 +247,9 @@ const AgentCalendarPage: React.FC = () => {
         const result = await agentService.addTask(taskData);
         
         // Add to calendar immediately
+        const taskDataAny = result.data as any;
         const newEvent: CalendarEvent = {
-          id: result.data?._id || result.data?.id || `event-${Date.now()}`,
+          id: taskDataAny?._id || taskDataAny?.id || `event-${Date.now()}`,
           title: values.title,
           start: eventDate.hour(startTime.hour()).minute(startTime.minute()),
           end: eventDate.hour(endTime.hour()).minute(endTime.minute()),
@@ -288,8 +289,9 @@ const AgentCalendarPage: React.FC = () => {
         else if (values.type === 'appointment') color = '#fa8c16';
         
         // Add to calendar immediately
+        const taskDataAny = result.data as any;
         const newEvent: CalendarEvent = {
-          id: result.data?._id || result.data?.id || `event-${Date.now()}`,
+          id: taskDataAny?._id || taskDataAny?.id || `event-${Date.now()}`,
           title: values.title,
           start: eventDate.hour(startTime.hour()).minute(startTime.minute()),
           end: eventDate.hour(endTime.hour()).minute(endTime.minute()),
@@ -834,8 +836,9 @@ const AgentCalendarPage: React.FC = () => {
               else if (values.type === 'property-viewing') color = '#1890ff';
               else if (values.type === 'follow-up') color = '#fa8c16';
               
+              const taskDataAny = result.data as any;
               const newEvent: CalendarEvent = {
-                id: result.data?._id || result.data?.id || `task-${Date.now()}`,
+                id: taskDataAny?._id || taskDataAny?.id || `task-${Date.now()}`,
                 title: values.title,
                 start: dueDate.hour(14).minute(0),
                 end: dueDate.hour(15).minute(0),
@@ -1056,8 +1059,9 @@ const AgentCalendarPage: React.FC = () => {
               
               // Add to calendar immediately
               const noteDate = values.date || dayjs();
+              const taskDataAny = result.data as any;
               const newEvent: CalendarEvent = {
-                id: result.data?._id || result.data?.id || `memory-note-${Date.now()}`,
+                id: taskDataAny?._id || taskDataAny?.id || `memory-note-${Date.now()}`,
                 title: values.title || 'Memory Note',
                 start: noteDate.hour(14).minute(0),
                 end: noteDate.hour(15).minute(0),
