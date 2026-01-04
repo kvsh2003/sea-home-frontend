@@ -282,11 +282,12 @@ const AgentCalendarPage: React.FC = () => {
 
   const handleCreateMemoryNotes = () => {
     memoryNotesForm.resetFields();
-    // Pre-fill date if a cell was clicked
+    // Pre-fill date and time if a cell was clicked
     if (selectedDateTime) {
-      const { date } = selectedDateTime;
+      const { date, hour } = selectedDateTime;
       memoryNotesForm.setFieldsValue({
-        date: date
+        date: date,
+        time: dayjs().hour(hour).minute(0)
       });
     }
     setMemoryNotesModalVisible(true);
@@ -1143,6 +1144,7 @@ const AgentCalendarPage: React.FC = () => {
                 title: values.title,
                 content: values.content,
                 date: values.date.format('YYYY-MM-DD'),
+                time: values.time ? values.time.format('HH:mm') : undefined,
                 tags: values.tags ? (typeof values.tags === 'string' ? values.tags.split(',').map((t: string) => t.trim()) : values.tags) : []
               };
               
@@ -1150,12 +1152,13 @@ const AgentCalendarPage: React.FC = () => {
               
               // Add to calendar immediately
               const noteDate = values.date || dayjs();
+              const noteTime = values.time || dayjs().hour(14).minute(0);
               const noteDataAny = result.data as any;
               const newEvent: CalendarEvent = {
                 id: noteDataAny?._id || `memory-note-${Date.now()}`,
                 title: values.title || 'Memory Note',
-                start: noteDate.hour(14).minute(0),
-                end: noteDate.hour(15).minute(0),
+                start: noteDate.hour(noteTime.hour()).minute(noteTime.minute()),
+                end: noteDate.hour(noteTime.hour() + 1).minute(noteTime.minute()),
                 type: 'task',
                 color: '#722ed1',
                 description: values.content || ''
@@ -1178,7 +1181,8 @@ const AgentCalendarPage: React.FC = () => {
             }
           }}
           initialValues={{
-            date: dayjs()
+            date: dayjs(),
+            time: dayjs().hour(14).minute(0)
           }}
         >
           <Form.Item
@@ -1189,13 +1193,26 @@ const AgentCalendarPage: React.FC = () => {
             <Input placeholder="Enter note title" />
           </Form.Item>
 
-          <Form.Item
-            name="date"
-            label="Date"
-            rules={[{ required: true, message: 'Please select date' }]}
-          >
-            <DatePicker style={{ width: '100%' }} />
-          </Form.Item>
+          <Row gutter={16}>
+            <Col span={12}>
+              <Form.Item
+                name="date"
+                label="Date"
+                rules={[{ required: true, message: 'Please select date' }]}
+              >
+                <DatePicker style={{ width: '100%' }} />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                name="time"
+                label="Time"
+                rules={[{ required: true, message: 'Please select time' }]}
+              >
+                <TimePicker style={{ width: '100%' }} format="HH:mm" />
+              </Form.Item>
+            </Col>
+          </Row>
 
           <Form.Item
             name="content"

@@ -8,6 +8,7 @@ export interface MemoryNote {
   title: string;
   content: string;
   date: string;
+  time?: string; // Time in HH:mm format
   tags?: string[];
   createdAt?: string;
   updatedAt?: string;
