@@ -749,6 +749,7 @@ const AgentCalendarPage: React.FC = () => {
                             </Popover>
                           );
                         })}
+                        </div>
                       </div>
                     );
                   })}
