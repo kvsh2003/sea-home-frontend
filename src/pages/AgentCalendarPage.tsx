@@ -94,10 +94,10 @@ const AgentCalendarPage: React.FC = () => {
 
   const [loading, setLoading] = useState(false);
 
-  // Load real calendar events from API
+  // Load real calendar events from API on mount and when date changes
   useEffect(() => {
     loadCalendarEvents();
-  }, [currentDate]);
+  }, []); // Only load once on mount - events should persist across date changes
 
   const loadCalendarEvents = async () => {
     setLoading(true);
@@ -134,7 +134,13 @@ const AgentCalendarPage: React.FC = () => {
       // Load tasks with due dates from MongoDB
       try {
         const tasksResponse = await agentService.getAgentTasks();
+        console.log('📋 Tasks API response:', {
+          success: tasksResponse.success,
+          dataLength: tasksResponse.data?.length || 0,
+          data: tasksResponse.data
+        });
         if (tasksResponse.success && tasksResponse.data && Array.isArray(tasksResponse.data)) {
+          console.log(`📋 Processing ${tasksResponse.data.length} tasks from API`);
           tasksResponse.data.forEach((task: any) => {
             if (task.dueDate) {
               const dueDate = dayjs(task.dueDate);
@@ -262,25 +268,11 @@ const AgentCalendarPage: React.FC = () => {
         // Continue even if memory notes fail to load
       }
 
-      // Merge with existing events to preserve immediate additions
-      setEvents(prev => {
-        // Create a map of existing events by ID to avoid duplicates
-        const eventMap = new Map<string, CalendarEvent>();
-        
-        // Add existing events to map
-        prev.forEach(event => {
-          eventMap.set(event.id, event);
-        });
-        
-        // Add or update events from API
-        calendarEvents.forEach(event => {
-          eventMap.set(event.id, event);
-        });
-        
-        const mergedEvents = Array.from(eventMap.values());
-        console.log(`✅ Calendar events loaded: ${calendarEvents.length} from API, ${prev.length} existing, ${mergedEvents.length} total after merge`);
-        return mergedEvents;
-      });
+      // Replace events with API data (don't merge - API is source of truth)
+      // This ensures all saved items appear after refresh
+      console.log(`✅ Calendar events loaded: ${calendarEvents.length} from API`);
+      console.log('📅 Event IDs:', calendarEvents.map(e => e.id));
+      setEvents(calendarEvents);
     } catch (error) {
       console.error('Error loading calendar events:', error);
       message.error('Failed to load calendar events');
@@ -388,24 +380,28 @@ const AgentCalendarPage: React.FC = () => {
       else if (values.type === 'property-view') color = '#1890ff';
       else if (values.type === 'appointment') color = '#fa8c16';
       
-      // Add to calendar immediately
-      const taskDataAny = result.data as any;
-      const newEvent: CalendarEvent = {
-        id: taskDataAny?._id || `event-${Date.now()}`,
-        title: values.title,
-        start: eventDate.hour(startTime.hour()).minute(startTime.minute()),
-        end: eventDate.hour(endTime.hour()).minute(endTime.minute()),
-        type: values.type === 'property-view' ? 'property-view' : values.type === 'meeting' ? 'meeting' : values.type === 'appointment' ? 'appointment' : 'task',
-        color: color,
-        description: values.description,
-        clientName: values.clientName,
-        propertyAddress: values.propertyAddress
-      };
-      setEvents(prev => [...prev, newEvent]);
-      
       if (result.success) {
         message.success(`${values.type === 'task' ? 'Task' : 'Event'} created successfully and saved to MongoDB`);
-        await loadCalendarEvents(); // Reload events from API
+        
+        // Add to calendar immediately with the ID from the API response
+        const taskDataAny = result.data as any;
+        const newEvent: CalendarEvent = {
+          id: `task-${taskDataAny?._id || taskDataAny?.id || Date.now()}`,
+          title: values.title,
+          start: eventDate.hour(startTime.hour()).minute(startTime.minute()),
+          end: eventDate.hour(endTime.hour()).minute(endTime.minute()),
+          type: values.type === 'property-view' ? 'property-view' : values.type === 'meeting' ? 'meeting' : values.type === 'appointment' ? 'appointment' : 'task',
+          color: color,
+          description: values.description,
+          clientName: values.clientName,
+          propertyAddress: values.propertyAddress
+        };
+        setEvents(prev => [...prev, newEvent]);
+        
+        // Reload events from API after a delay to ensure database is committed
+        setTimeout(async () => {
+          await loadCalendarEvents();
+        }, 1000);
       } else {
         message.error(`Failed to save ${values.type === 'task' ? 'task' : 'event'}: ${result.message || 'Unknown error'}`);
       }
@@ -986,29 +982,33 @@ const AgentCalendarPage: React.FC = () => {
               
               const result = await agentService.addTask(taskData);
               
-              // Add to calendar immediately
-              const dueDate = values.dueDate ? dayjs(values.dueDate) : dayjs();
-              let color = '#722ed1';
-              if (values.type === 'meeting') color = '#52c41a';
-              else if (values.type === 'property-viewing') color = '#1890ff';
-              else if (values.type === 'follow-up') color = '#fa8c16';
-              
-              const taskDataAny = result.data as any;
-              const newEvent: CalendarEvent = {
-                id: taskDataAny?._id || `task-${Date.now()}`,
-                title: values.title,
-                start: dueDate.hour(14).minute(0),
-                end: dueDate.hour(15).minute(0),
-                type: values.type === 'property-viewing' ? 'property-view' : values.type === 'meeting' ? 'meeting' : 'task',
-                color: color,
-                description: values.description,
-                clientName: values.clientName || ''
-              };
-              setEvents(prev => [...prev, newEvent]);
-              
               if (result.success) {
                 message.success('Task created successfully and saved to MongoDB');
-                await loadCalendarEvents(); // Reload events from API
+                
+                // Add to calendar immediately with the ID from the API response
+                const dueDate = values.dueDate ? dayjs(values.dueDate) : dayjs();
+                let color = '#722ed1';
+                if (values.type === 'meeting') color = '#52c41a';
+                else if (values.type === 'property-viewing') color = '#1890ff';
+                else if (values.type === 'follow-up') color = '#fa8c16';
+                
+                const taskDataAny = result.data as any;
+                const newEvent: CalendarEvent = {
+                  id: `task-${taskDataAny?._id || taskDataAny?.id || Date.now()}`,
+                  title: values.title,
+                  start: dueDate.hour(14).minute(0),
+                  end: dueDate.hour(15).minute(0),
+                  type: values.type === 'property-viewing' ? 'property-view' : values.type === 'meeting' ? 'meeting' : 'task',
+                  color: color,
+                  description: values.description,
+                  clientName: values.clientName || ''
+                };
+                setEvents(prev => [...prev, newEvent]);
+                
+                // Reload events from API after a delay to ensure database is committed
+                setTimeout(async () => {
+                  await loadCalendarEvents();
+                }, 1000);
               } else {
                 message.error('Failed to save task: ' + (result.message || 'Unknown error'));
               }
@@ -1129,24 +1129,28 @@ const AgentCalendarPage: React.FC = () => {
               
               const taskResult = await agentService.addTask(taskData);
               
-              // Add to calendar immediately
-              const taskDataAny = taskResult.data as any;
-              const newEvent: CalendarEvent = {
-                id: taskDataAny?._id || visitResult.data?._id || visitResult.data?.id || `appointment-${Date.now()}`,
-                title: values.title || `Property Visit - ${values.apartmentTitle || 'Property'}`,
-                start: visitDate.hour(hour).minute(minute),
-                end: visitDate.hour(hour + 1).minute(minute),
-                type: 'property-view',
-                color: '#1890ff',
-                clientName: values.clientName || 'Client',
-                propertyAddress: values.propertyAddress || values.apartmentLocation || '',
-                description: values.description || ''
-              };
-              setEvents(prev => [...prev, newEvent]);
-              
               if (visitResult.success && taskResult.success) {
                 message.success('Appointment scheduled successfully and saved to MongoDB');
-                await loadCalendarEvents(); // Reload events from API
+                
+                // Add to calendar immediately with the ID from the API response
+                const taskDataAny = taskResult.data as any;
+                const newEvent: CalendarEvent = {
+                  id: `task-${taskDataAny?._id || taskDataAny?.id || Date.now()}`,
+                  title: values.title || `Property Visit - ${values.apartmentTitle || 'Property'}`,
+                  start: visitDate.hour(hour).minute(minute),
+                  end: visitDate.hour(hour + 1).minute(minute),
+                  type: 'property-view',
+                  color: '#1890ff',
+                  clientName: values.clientName || 'Client',
+                  propertyAddress: values.propertyAddress || values.apartmentLocation || '',
+                  description: values.description || ''
+                };
+                setEvents(prev => [...prev, newEvent]);
+                
+                // Reload events from API after a delay to ensure database is committed
+                setTimeout(async () => {
+                  await loadCalendarEvents();
+                }, 1000);
               } else if (visitResult.success) {
                 message.warning('Appointment created but task save failed: ' + (taskResult.message || 'Unknown error'));
               } else {
@@ -1291,12 +1295,11 @@ const AgentCalendarPage: React.FC = () => {
                   return prev;
                 });
                 
-                // Reload events from API after a short delay to ensure database is updated
-                // This will merge with the immediate addition (duplicates are handled in loadCalendarEvents)
+                // Reload events from API after a delay to ensure database is committed
                 setTimeout(async () => {
                   console.log('🔄 Reloading calendar events after memory note creation...');
                   await loadCalendarEvents();
-                }, 500);
+                }, 1000);
               } else {
                 const errorMsg = result.message || 'Unknown error';
                 message.error('Failed to save memory notes: ' + errorMsg);

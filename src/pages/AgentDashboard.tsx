@@ -2074,20 +2074,49 @@ const AgentDashboard: React.FC = () => {
   const handleUpdateProfile = async (values: any) => {
     setUpdatingProfile(true);
     try {
+      // Prepare profile data - convert comma-separated strings to arrays
       const profileData: any = {
         name: values.name,
         phone: values.phone,
-        bio: values.bio
+        bio: values.bio,
+        position: values.position,
+        location: values.location,
+        region: values.region,
+        specializations: values.specializations 
+          ? values.specializations.split(',').map((s: string) => s.trim()).filter((s: string) => s.length > 0)
+          : [],
+        languages: values.languages 
+          ? values.languages.split(',').map((l: string) => l.trim()).filter((l: string) => l.length > 0)
+          : [],
+        certifications: values.certifications 
+          ? values.certifications.split(',').map((c: string) => c.trim()).filter((c: string) => c.length > 0)
+          : [],
+        yearsExperience: values.yearsExperience,
+        stats: {
+          yearsExperience: values.yearsExperience || 5,
+          propertiesSold: values.propertiesSold || 0,
+          happyClients: values.happyClients || 0,
+          successRate: values.successRate || 95
+        },
+        rating: values.rating || 4.5
       };
 
-      const result = await agentService.updateAgentProfile(profileData);
+      // Update via API (currently only supports name, phone, bio)
+      const result = await agentService.updateAgentProfile({
+        name: profileData.name,
+        phone: profileData.phone,
+        bio: profileData.bio
+      });
       
       if (result.success) {
-        message.success('Profile updated successfully');
+        // Update local agent state with all fields
         updateAgent({
-          name: values.name,
-          phone: values.phone
+          name: profileData.name,
+          phone: profileData.phone,
+          ...profileData
         });
+        
+        message.success('Profile updated successfully');
         setProfileModalVisible(false);
         profileForm.resetFields();
       } else {
@@ -2319,11 +2348,29 @@ const AgentDashboard: React.FC = () => {
             size="large"
             onClick={() => {
               setProfileModalVisible(true);
+              const agentData = agent as any;
               profileForm.setFieldsValue({
                 name: agent?.name || '',
                 email: agent?.email || '',
                 phone: agent?.phone || '',
-                bio: (agent as any)?.bio || ''
+                bio: agentData?.bio || '',
+                position: agentData?.position || 'Real Estate Agent',
+                location: agentData?.location || 'Japan',
+                region: agentData?.region || '',
+                specializations: Array.isArray(agentData?.specializations) 
+                  ? agentData.specializations.join(', ') 
+                  : agentData?.specializations || '',
+                languages: Array.isArray(agentData?.languages) 
+                  ? agentData.languages.join(', ') 
+                  : agentData?.languages || '',
+                certifications: Array.isArray(agentData?.certifications) 
+                  ? agentData.certifications.join(', ') 
+                  : agentData?.certifications || '',
+                yearsExperience: agentData?.stats?.yearsExperience || agentData?.yearsExperience || 5,
+                propertiesSold: agentData?.stats?.propertiesSold || agentData?.propertiesSold || 0,
+                happyClients: agentData?.stats?.happyClients || agentData?.happyClients || 0,
+                successRate: agentData?.stats?.successRate || agentData?.successRate || 95,
+                rating: agentData?.rating || 4.5
               });
             }}
             title="Profile"
@@ -3427,115 +3474,305 @@ const AgentDashboard: React.FC = () => {
         </Form>
       </Modal>
 
-      {/* Profile Edit Modal */}
+      {/* Profile Edit Modal - Comprehensive */}
       <Modal
-        title="Edit Profile"
+        title={
+          <div>
+            <Title level={3} style={{ margin: 0 }}>Edit Agent Profile</Title>
+            <Text type="secondary">Update your profile information and showcase your expertise</Text>
+          </div>
+        }
         open={profileModalVisible}
         onCancel={() => {
           setProfileModalVisible(false);
           profileForm.resetFields();
         }}
         footer={null}
-        width={600}
+        width={900}
+        style={{ top: 20 }}
       >
         <Form
           form={profileForm}
           layout="vertical"
           onFinish={handleUpdateProfile}
         >
-          <Form.Item label="Profile Image">
-            <div style={{ marginBottom: 16, textAlign: 'center' }}>
-              {profileImage ? (
-                <Avatar
-                  size={120}
-                  src={profileImage}
-                  style={{ marginBottom: 16 }}
-                />
-              ) : (
-                <Avatar
-                  size={120}
-                  style={{ backgroundColor: '#1890ff', marginBottom: 16 }}
-                >
-                  {agent?.name?.charAt(0)?.toUpperCase() || user?.name?.charAt(0)?.toUpperCase() || 'A'}
-                </Avatar>
-              )}
-              <Upload
-                name="avatar"
-                listType="picture-card"
-                showUploadList={false}
-                beforeUpload={(file) => {
-                  const isImage = file.type.startsWith('image/');
-                  if (!isImage) {
-                    message.error('You can only upload image files!');
-                    return false;
-                  }
-                  const isLt2M = file.size / 1024 / 1024 < 2;
-                  if (!isLt2M) {
-                    message.error('Image must be smaller than 2MB!');
-                    return false;
-                  }
-                  handleProfileImageUpload(file);
-                  return false;
-                }}
-                accept="image/*"
-              >
-                <div>
-                  {uploadingProfileImage ? (
-                    <LoadingOutlined />
-                  ) : (
-                    <CloudUploadOutlined />
-                  )}
-                  <div style={{ marginTop: 8 }}>Upload</div>
-                </div>
-              </Upload>
-            </div>
-          </Form.Item>
+          <Tabs
+            defaultActiveKey="basic"
+            items={[
+              {
+                key: 'basic',
+                label: 'Basic Information',
+                children: (
+                  <div>
+                    <Row gutter={24}>
+                      <Col span={24}>
+                        <Form.Item label="Profile Image">
+                          <div style={{ marginBottom: 16, textAlign: 'center' }}>
+                            {profileImage ? (
+                              <Avatar
+                                size={120}
+                                src={profileImage}
+                                style={{ marginBottom: 16 }}
+                              />
+                            ) : (
+                              <Avatar
+                                size={120}
+                                style={{ backgroundColor: '#1890ff', marginBottom: 16 }}
+                              >
+                                {agent?.name?.charAt(0)?.toUpperCase() || user?.name?.charAt(0)?.toUpperCase() || 'A'}
+                              </Avatar>
+                            )}
+                            <Upload
+                              name="avatar"
+                              listType="picture-card"
+                              showUploadList={false}
+                              beforeUpload={(file) => {
+                                const isImage = file.type.startsWith('image/');
+                                if (!isImage) {
+                                  message.error('You can only upload image files!');
+                                  return false;
+                                }
+                                const isLt2M = file.size / 1024 / 1024 < 2;
+                                if (!isLt2M) {
+                                  message.error('Image must be smaller than 2MB!');
+                                  return false;
+                                }
+                                handleProfileImageUpload(file);
+                                return false;
+                              }}
+                              accept="image/*"
+                            >
+                              <div>
+                                {uploadingProfileImage ? (
+                                  <LoadingOutlined />
+                                ) : (
+                                  <CloudUploadOutlined />
+                                )}
+                                <div style={{ marginTop: 8 }}>Upload</div>
+                              </div>
+                            </Upload>
+                          </div>
+                        </Form.Item>
+                      </Col>
+                    </Row>
 
-          <Form.Item
-            label="Name"
-            name="name"
-            rules={[{ required: true, message: 'Please enter your name' }]}
-          >
-            <Input placeholder="Enter your name" />
-          </Form.Item>
+                    <Row gutter={24}>
+                      <Col span={12}>
+                        <Form.Item
+                          label="Name"
+                          name="name"
+                          rules={[{ required: true, message: 'Please enter your name' }]}
+                        >
+                          <Input placeholder="Enter your name" size="large" />
+                        </Form.Item>
+                      </Col>
+                      <Col span={12}>
+                        <Form.Item
+                          label="Email"
+                          name="email"
+                        >
+                          <Input disabled placeholder="Email cannot be changed" size="large" />
+                        </Form.Item>
+                      </Col>
+                    </Row>
 
-          <Form.Item
-            label="Email"
-            name="email"
-          >
-            <Input disabled placeholder="Email cannot be changed" />
-          </Form.Item>
+                    <Row gutter={24}>
+                      <Col span={12}>
+                        <Form.Item
+                          label="Phone"
+                          name="phone"
+                        >
+                          <Input placeholder="Enter your phone number" size="large" />
+                        </Form.Item>
+                      </Col>
+                      <Col span={12}>
+                        <Form.Item
+                          label="Position/Title"
+                          name="position"
+                        >
+                          <Input placeholder="e.g., Senior Real Estate Agent" size="large" />
+                        </Form.Item>
+                      </Col>
+                    </Row>
 
-          <Form.Item
-            label="Phone"
-            name="phone"
-          >
-            <Input placeholder="Enter your phone number" />
-          </Form.Item>
+                    <Row gutter={24}>
+                      <Col span={12}>
+                        <Form.Item
+                          label="Location"
+                          name="location"
+                        >
+                          <Input placeholder="e.g., Tokyo, Japan" size="large" />
+                        </Form.Item>
+                      </Col>
+                      <Col span={12}>
+                        <Form.Item
+                          label="Region"
+                          name="region"
+                        >
+                          <Input placeholder="e.g., Kanto" size="large" />
+                        </Form.Item>
+                      </Col>
+                    </Row>
 
-          <Form.Item
-            label="Bio"
-            name="bio"
-          >
-            <TextArea rows={4} placeholder="Tell us about yourself..." />
-          </Form.Item>
+                    <Form.Item
+                      label="Bio / About Me"
+                      name="bio"
+                      rules={[{ max: 1000, message: 'Bio must be less than 1000 characters' }]}
+                    >
+                      <Input.TextArea 
+                        rows={6} 
+                        placeholder="Tell us about yourself, your experience, and what makes you a great real estate agent..." 
+                        showCount
+                        maxLength={1000}
+                      />
+                    </Form.Item>
+                  </div>
+                )
+              },
+              {
+                key: 'expertise',
+                label: 'Expertise & Skills',
+                children: (
+                  <div>
+                    <Form.Item
+                      label="Specializations"
+                      name="specializations"
+                      tooltip="Enter your specializations separated by commas (e.g., Luxury Apartments, International Relocation, Investment Properties)"
+                    >
+                      <Input.TextArea 
+                        rows={4} 
+                        placeholder="Luxury Apartments, International Relocation, Investment Properties, Corporate Housing, Student Housing, Budget Options, Traditional Properties, Relocation Services"
+                      />
+                    </Form.Item>
 
-          <Form.Item>
+                    <Form.Item
+                      label="Languages"
+                      name="languages"
+                      tooltip="Enter languages you speak separated by commas (e.g., Japanese (Native), English (Fluent), Sinhala (Native))"
+                    >
+                      <Input.TextArea 
+                        rows={3} 
+                        placeholder="Japanese (Native), English (Fluent), Sinhala (Native)"
+                      />
+                    </Form.Item>
+
+                    <Form.Item
+                      label="Certifications"
+                      name="certifications"
+                      tooltip="Enter your certifications separated by commas"
+                    >
+                      <Input.TextArea 
+                        rows={4} 
+                        placeholder="Licensed Real Estate Agent (Japan), International Property Specialist, Luxury Home Marketing Specialist, Certified Relocation Professional"
+                      />
+                    </Form.Item>
+
+                    <Form.Item
+                      label="Years of Experience"
+                      name="yearsExperience"
+                    >
+                      <InputNumber 
+                        min={0} 
+                        max={50} 
+                        placeholder="Enter years of experience" 
+                        style={{ width: '100%' }}
+                        size="large"
+                      />
+                    </Form.Item>
+                  </div>
+                )
+              },
+              {
+                key: 'stats',
+                label: 'Statistics',
+                children: (
+                  <div>
+                    <Row gutter={24}>
+                      <Col span={12}>
+                        <Form.Item
+                          label="Properties Sold"
+                          name="propertiesSold"
+                        >
+                          <InputNumber 
+                            min={0} 
+                            placeholder="Number of properties sold" 
+                            style={{ width: '100%' }}
+                            size="large"
+                          />
+                        </Form.Item>
+                      </Col>
+                      <Col span={12}>
+                        <Form.Item
+                          label="Happy Clients"
+                          name="happyClients"
+                        >
+                          <InputNumber 
+                            min={0} 
+                            placeholder="Number of happy clients" 
+                            style={{ width: '100%' }}
+                            size="large"
+                          />
+                        </Form.Item>
+                      </Col>
+                    </Row>
+
+                    <Row gutter={24}>
+                      <Col span={12}>
+                        <Form.Item
+                          label="Success Rate (%)"
+                          name="successRate"
+                        >
+                          <InputNumber 
+                            min={0} 
+                            max={100} 
+                            placeholder="Success rate percentage" 
+                            style={{ width: '100%' }}
+                            size="large"
+                          />
+                        </Form.Item>
+                      </Col>
+                      <Col span={12}>
+                        <Form.Item
+                          label="Rating"
+                          name="rating"
+                        >
+                          <InputNumber 
+                            min={0} 
+                            max={5} 
+                            step={0.1}
+                            placeholder="Rating (0-5)" 
+                            style={{ width: '100%' }}
+                            size="large"
+                          />
+                        </Form.Item>
+                      </Col>
+                    </Row>
+                  </div>
+                )
+              }
+            ]}
+          />
+
+          <Divider />
+
+          <Form.Item style={{ marginBottom: 0, textAlign: 'right' }}>
             <Space>
-              <Button
-                type="primary"
-                htmlType="submit"
-                loading={updatingProfile}
-              >
-                Save Changes
-              </Button>
               <Button
                 onClick={() => {
                   setProfileModalVisible(false);
                   profileForm.resetFields();
                 }}
+                size="large"
               >
                 Cancel
+              </Button>
+              <Button
+                type="primary"
+                htmlType="submit"
+                loading={updatingProfile}
+                size="large"
+              >
+                Save Changes
               </Button>
             </Space>
           </Form.Item>
