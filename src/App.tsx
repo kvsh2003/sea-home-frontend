@@ -129,6 +129,7 @@ const App: React.FC = () => {
                   <CartWrapper />
                   <Routes>
                     <Route path="/" element={<HomePage />} />
+                    <Route path="/login" element={<LoginPage />} />
                     <Route path="/properties" element={<PropertyListPage />} />
                     <Route path="/property/:id" element={<PropertyDetailPage />} />
                     <Route path="/agents" element={<FindAgentPage />} />
@@ -313,7 +314,7 @@ const App: React.FC = () => {
                      <Route path="/verify-email" element={<VerifyEmailPage />} />
                      
                      {/* Catch-all route to redirect invalid URLs to homepage */}
-                     <Route path="*" element={<HomePage />} />
+                     <Route path="*" element={<Navigate to="/" replace />} />
                   </Routes>
                 </div>
               </RoleBasedRedirect>
