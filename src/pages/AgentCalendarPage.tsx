@@ -838,7 +838,7 @@ const AgentCalendarPage: React.FC = () => {
               
               const taskDataAny = result.data as any;
               const newEvent: CalendarEvent = {
-                id: taskDataAny?._id || taskDataAny?.id || `task-${Date.now()}`,
+                id: taskDataAny?._id || `task-${Date.now()}`,
                 title: values.title,
                 start: dueDate.hour(14).minute(0),
                 end: dueDate.hour(15).minute(0),
@@ -1061,7 +1061,7 @@ const AgentCalendarPage: React.FC = () => {
               const noteDate = values.date || dayjs();
               const taskDataAny = result.data as any;
               const newEvent: CalendarEvent = {
-                id: taskDataAny?._id || taskDataAny?.id || `memory-note-${Date.now()}`,
+                id: taskDataAny?._id || `memory-note-${Date.now()}`,
                 title: values.title || 'Memory Note',
                 start: noteDate.hour(14).minute(0),
                 end: noteDate.hour(15).minute(0),
