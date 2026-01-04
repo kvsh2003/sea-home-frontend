@@ -422,6 +422,7 @@ const NewsBlogDashboard: React.FC = () => {
   // Reload posts from MongoDB
   const reloadPostsFromMongoDB = async () => {
     try {
+      console.log('🔄 Starting reloadPostsFromMongoDB...');
       const blogService = (await import('../services/blogService')).default;
       const allPosts = await blogService.getAllBlogPostsForAdmin(); // Get all posts (all statuses)
       console.log('📝 Reloaded posts from MongoDB:', allPosts.length);
@@ -429,6 +430,8 @@ const NewsBlogDashboard: React.FC = () => {
       
       if (!Array.isArray(allPosts)) {
         console.error('❌ Invalid response format from API:', allPosts);
+        console.error('❌ Response type:', typeof allPosts);
+        console.error('❌ Response value:', allPosts);
         message.error('Failed to reload posts: Invalid response from server');
         return;
       }
@@ -481,10 +484,31 @@ const NewsBlogDashboard: React.FC = () => {
       console.error('❌ Error reloading posts from MongoDB:', error);
       console.error('❌ Error details:', {
         message: error.message,
+        code: error.code,
         response: error.response?.data,
-        status: error.response?.status
+        status: error.response?.status,
+        config: {
+          url: error.config?.url,
+          method: error.config?.method,
+          headers: error.config?.headers
+        }
       });
-      message.error('Failed to reload posts: ' + (error.response?.data?.message || error.message || 'Unknown error'));
+      
+      // Show user-friendly error message
+      const errorMessage = error.response?.data?.message || error.message || 'Unknown error';
+      const errorStatus = error.response?.status;
+      
+      if (errorStatus === 401) {
+        message.error('Authentication failed. Please log in again.');
+      } else if (errorStatus === 403) {
+        message.error('You do not have permission to view posts.');
+      } else if (errorStatus === 500) {
+        message.error('Server error. Please try again later or contact support.');
+      } else if (error.code === 'ERR_NETWORK' || error.message?.includes('Network Error')) {
+        message.error('Network error. Please check your connection and try again.');
+      } else {
+        message.error(`Failed to reload posts: ${errorMessage}`);
+      }
     }
   };
 

@@ -82,6 +82,8 @@ class BlogService {
   async getAllBlogPostsForAdmin(language?: string, limit?: number): Promise<any[]> {
     try {
       console.log('📝 Fetching all blog posts for admin...');
+      console.log('📝 API_BASE_URL:', API_BASE_URL);
+      console.log('📝 Auth headers:', this.getAuthHeaders());
       
       // Build query string manually to ensure correct format
       const queryParams = new URLSearchParams();
@@ -97,16 +99,29 @@ class BlogService {
       });
       
       console.log('✅ All blog posts fetched successfully:', response.data);
+      console.log('✅ Response status:', response.status);
+      console.log('✅ Response headers:', response.headers);
+      
       // Handle both response formats: { success: true, data: ... } or direct array
       const posts = Array.isArray(response.data) ? response.data : (response.data.data || []);
       console.log('✅ Parsed posts count:', posts.length);
+      
+      if (posts.length > 0) {
+        console.log('✅ First post sample:', posts[0]);
+      }
+      
       return posts;
     } catch (error: any) {
       console.error('❌ Error fetching all blog posts:', error);
-      console.error('❌ Error response:', error.response?.data);
-      console.error('❌ Error status:', error.response?.status);
-      // Return empty array if API fails
-      return [];
+      console.error('❌ Error message:', error.message);
+      console.error('❌ Error code:', error.code);
+      console.error('❌ Error response status:', error.response?.status);
+      console.error('❌ Error response data:', error.response?.data);
+      console.error('❌ Error response headers:', error.response?.headers);
+      console.error('❌ Full error object:', JSON.stringify(error, null, 2));
+      
+      // Don't silently fail - throw the error so the caller can handle it
+      throw error;
     }
   }
 
