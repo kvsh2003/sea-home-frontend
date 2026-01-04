@@ -125,7 +125,7 @@ const AgentCalendarPage: React.FC = () => {
         console.error('Error loading property requests:', error);
       }
 
-      // Load tasks with due dates
+      // Load tasks with due dates from MongoDB
       try {
         const tasksResponse = await agentService.getAgentTasks();
         if (tasksResponse.success && tasksResponse.data && Array.isArray(tasksResponse.data)) {
@@ -136,15 +136,34 @@ const AgentCalendarPage: React.FC = () => {
               if (task.type === 'meeting') color = '#52c41a';
               else if (task.type === 'property-viewing') color = '#1890ff';
               else if (task.type === 'follow-up') color = '#fa8c16';
+              else if (task.type === 'appointment') color = '#fa8c16';
+              else if (task.type === 'event') color = '#722ed1';
+
+              // Parse start and end times if available
+              let startHour = 14, startMinute = 0;
+              let endHour = 15, endMinute = 0;
+              
+              if (task.startTime) {
+                const timeParts = task.startTime.split(':');
+                startHour = parseInt(timeParts[0]) || 14;
+                startMinute = parseInt(timeParts[1]) || 0;
+              }
+              
+              if (task.endTime) {
+                const timeParts = task.endTime.split(':');
+                endHour = parseInt(timeParts[0]) || 15;
+                endMinute = parseInt(timeParts[1]) || 0;
+              }
 
               calendarEvents.push({
                 id: `task-${task._id || task.id || Date.now()}`,
                 title: task.title || 'Task',
-                start: dueDate.hour(14).minute(0),
-                end: dueDate.hour(15).minute(0),
-                type: task.type === 'property-viewing' ? 'property-view' : task.type === 'meeting' ? 'meeting' : 'task',
+                start: dueDate.hour(startHour).minute(startMinute),
+                end: dueDate.hour(endHour).minute(endMinute),
+                type: task.type === 'property-viewing' ? 'property-view' : task.type === 'meeting' ? 'meeting' : task.type === 'appointment' ? 'appointment' : task.type === 'event' ? 'appointment' : 'task',
                 color: color,
                 clientName: task.clientName || '',
+                propertyAddress: task.propertyAddress || '',
                 description: task.description || ''
               });
             }
@@ -827,6 +846,8 @@ const AgentCalendarPage: React.FC = () => {
                 priority: (values.priority as any) || 'medium',
                 status: 'pending' as const,
                 dueDate: values.dueDate ? values.dueDate.format('YYYY-MM-DD') : dayjs().format('YYYY-MM-DD'),
+                startTime: '14:00',
+                endTime: '15:00',
                 clientId: '',
                 clientName: values.clientName || ''
               };
@@ -854,10 +875,10 @@ const AgentCalendarPage: React.FC = () => {
               setEvents(prev => [...prev, newEvent]);
               
               if (result.success) {
-                message.success('Task created successfully');
+                message.success('Task created successfully and saved to MongoDB');
                 await loadCalendarEvents(); // Reload events from API
               } else {
-                message.warning('Task saved locally. ' + (result.message || 'Backend unavailable'));
+                message.error('Failed to save task: ' + (result.message || 'Unknown error'));
               }
               
               setTaskModalVisible(false);
