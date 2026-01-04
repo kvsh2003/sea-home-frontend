@@ -41,7 +41,8 @@ import {
   HomeOutlined,
   MessageOutlined,
   PhoneOutlined,
-  EnvironmentOutlined
+  EnvironmentOutlined,
+  BookOutlined
 } from '@ant-design/icons';
 import type { Dayjs as DayjsType } from 'dayjs';
 
@@ -71,10 +72,12 @@ const AgentCalendarPage: React.FC = () => {
   const [eventModalVisible, setEventModalVisible] = useState(false);
   const [taskModalVisible, setTaskModalVisible] = useState(false);
   const [appointmentModalVisible, setAppointmentModalVisible] = useState(false);
+  const [memoryNotesModalVisible, setMemoryNotesModalVisible] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
   const [form] = Form.useForm();
   const [taskForm] = Form.useForm();
   const [appointmentForm] = Form.useForm();
+  const [memoryNotesForm] = Form.useForm();
 
   // Get start and end of current week
   const weekStart = currentDate.startOf('week');
@@ -214,6 +217,11 @@ const AgentCalendarPage: React.FC = () => {
   const handleCreateAppointment = () => {
     appointmentForm.resetFields();
     setAppointmentModalVisible(true);
+  };
+
+  const handleCreateMemoryNotes = () => {
+    memoryNotesForm.resetFields();
+    setMemoryNotesModalVisible(true);
   };
 
   const handleEventSubmit = async (values: any) => {
@@ -373,6 +381,12 @@ const AgentCalendarPage: React.FC = () => {
                   label: 'Appointment schedule',
                   icon: <CalendarOutlined />,
                   onClick: () => handleCreateAppointment()
+                },
+                {
+                  key: 'memory-notes',
+                  label: 'Memory Notes',
+                  icon: <BookOutlined />,
+                  onClick: () => handleCreateMemoryNotes()
                 }
               ]
             }}
