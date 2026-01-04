@@ -47,6 +47,7 @@ import AgentProfilePage from './pages/AgentProfilePage';
 import AgentDashboard from './pages/AgentDashboard';
 import AgentLoginPage from './pages/AgentLoginPage';
 import AgentSignupPage from './pages/AgentSignupPage';
+import LoginPage from './pages/LoginPage';
 import AgentCalendarPage from './pages/AgentCalendarPage';
 import BuyNewHousePage from './pages/BuyNewHousePage';
 import BuyHomePage from './pages/BuyHomePage';
