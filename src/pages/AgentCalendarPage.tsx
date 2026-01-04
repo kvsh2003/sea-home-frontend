@@ -211,11 +211,18 @@ const AgentCalendarPage: React.FC = () => {
           memoryNotesResponse.data.forEach((note: any) => {
             if (note.date) {
               const noteDate = dayjs(note.date);
+              // Use time from note if available, otherwise default to 14:00
+              let hour = 14, minute = 0;
+              if (note.time) {
+                const timeParts = note.time.split(':');
+                hour = parseInt(timeParts[0]) || 14;
+                minute = parseInt(timeParts[1]) || 0;
+              }
               calendarEvents.push({
                 id: `memory-note-${note._id || note.id || Date.now()}`,
                 title: note.title || 'Memory Note',
-                start: noteDate.hour(14).minute(0),
-                end: noteDate.hour(15).minute(0),
+                start: noteDate.hour(hour).minute(minute),
+                end: noteDate.hour(hour + 1).minute(minute),
                 type: 'task',
                 color: '#722ed1',
                 description: note.content || ''
