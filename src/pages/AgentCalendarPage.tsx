@@ -1146,6 +1146,13 @@ const AgentCalendarPage: React.FC = () => {
           layout="vertical"
           onFinish={async (values) => {
             try {
+              // Check if user is authenticated before creating
+              const token = localStorage.getItem('seahome_agent_token') || localStorage.getItem('seahome_token');
+              if (!token) {
+                message.error('You are not logged in. Please log in again.');
+                return;
+              }
+              
               // Create memory note via dedicated API
               const noteData = {
                 title: values.title,
@@ -1155,6 +1162,7 @@ const AgentCalendarPage: React.FC = () => {
                 tags: values.tags ? (typeof values.tags === 'string' ? values.tags.split(',').map((t: string) => t.trim()) : values.tags) : []
               };
               
+              console.log('📝 Submitting memory note:', noteData);
               const result = await memoryNoteService.createMemoryNote(noteData);
               
               // Add to calendar immediately

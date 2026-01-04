@@ -56,12 +56,37 @@ class MemoryNoteService {
   // Create a new memory note
   async createMemoryNote(noteData: Partial<MemoryNote>): Promise<{ success: boolean; data?: MemoryNote; message?: string }> {
     try {
+      const headers = this.getAuthHeaders();
+      const token = localStorage.getItem('seahome_agent_token') || localStorage.getItem('seahome_token') || localStorage.getItem('seahome_user_token');
+      
+      console.log('📝 Creating memory note:', {
+        hasToken: !!token,
+        tokenLength: token?.length,
+        tokenPreview: token ? `${token.substring(0, 20)}...` : 'none',
+        headers: headers
+      });
+      
       const response = await axios.post(`${API_BASE_URL}/memory-notes`, noteData, {
-        headers: this.getAuthHeaders()
+        headers: headers
       });
       return response.data;
     } catch (error: any) {
-      console.error('Error creating memory note:', error);
+      console.error('❌ Error creating memory note:', error);
+      console.error('❌ Error details:', {
+        status: error.response?.status,
+        statusText: error.response?.statusText,
+        message: error.response?.data?.message,
+        data: error.response?.data
+      });
+      
+      // If token is invalid/expired, suggest re-login
+      if (error.response?.status === 401) {
+        const token = localStorage.getItem('seahome_agent_token') || localStorage.getItem('seahome_token');
+        if (token) {
+          console.warn('⚠️ Token exists but is invalid/expired. User may need to log in again.');
+        }
+      }
+      
       return {
         success: false,
         message: error.response?.data?.message || 'Failed to create memory note'
