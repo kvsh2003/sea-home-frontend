@@ -256,84 +256,63 @@ const AgentCalendarPage: React.FC = () => {
       const startTime = values.startTime || dayjs().hour(14).minute(0);
       const endTime = values.endTime || dayjs().hour(15).minute(0);
       
-      // Create task if it's a task type
+      // Determine task type for MongoDB
+      let taskType: 'follow-up' | 'meeting' | 'property-viewing' | 'documentation' | 'other' | 'event' | 'appointment' = 'other';
       if (values.type === 'task') {
-        const taskData: Partial<import('../services/agentService').Task> = {
-          title: values.title,
-          description: values.description || '',
-          type: 'other' as const,
-          priority: 'medium' as const,
-          status: 'pending' as const,
-          dueDate: eventDate.format('YYYY-MM-DD'),
-          clientId: '',
-          clientName: values.clientName || ''
-        };
-        
-        const result = await agentService.addTask(taskData);
-        
-        // Add to calendar immediately
-        const taskDataAny = result.data as any;
-        const newEvent: CalendarEvent = {
-          id: taskDataAny?._id || `event-${Date.now()}`,
-          title: values.title,
-          start: eventDate.hour(startTime.hour()).minute(startTime.minute()),
-          end: eventDate.hour(endTime.hour()).minute(endTime.minute()),
-          type: 'task',
-          color: '#722ed1',
-          description: values.description,
-          clientName: values.clientName,
-          propertyAddress: values.propertyAddress
-        };
-        setEvents(prev => [...prev, newEvent]);
-        
-        if (result.success) {
-          message.success('Task created successfully');
-          await loadCalendarEvents(); // Reload events from API
-        } else {
-          message.warning('Task saved locally. ' + (result.message || 'Backend unavailable'));
-        }
+        taskType = 'other';
+      } else if (values.type === 'meeting') {
+        taskType = 'meeting';
+      } else if (values.type === 'property-view') {
+        taskType = 'property-viewing';
+      } else if (values.type === 'appointment') {
+        taskType = 'appointment';
       } else {
-        // For other event types, create as a task so it persists
-        const taskData: Partial<import('../services/agentService').Task> = {
-          title: values.title,
-          description: values.description || '',
-          type: values.type === 'meeting' ? 'meeting' as const : values.type === 'property-view' ? 'property-viewing' as const : 'other' as const,
-          priority: 'medium' as const,
-          status: 'pending' as const,
-          dueDate: eventDate.format('YYYY-MM-DD'),
-          clientId: '',
-          clientName: values.clientName || ''
-        };
-        
-        const result = await agentService.addTask(taskData);
-        
-        // Determine color based on type
-        let color = '#722ed1';
-        if (values.type === 'meeting') color = '#52c41a';
-        else if (values.type === 'property-view') color = '#1890ff';
-        else if (values.type === 'appointment') color = '#fa8c16';
-        
-        // Add to calendar immediately
-        const taskDataAny = result.data as any;
-        const newEvent: CalendarEvent = {
-          id: taskDataAny?._id || `event-${Date.now()}`,
-          title: values.title,
-          start: eventDate.hour(startTime.hour()).minute(startTime.minute()),
-          end: eventDate.hour(endTime.hour()).minute(endTime.minute()),
-          type: values.type === 'property-view' ? 'property-view' : values.type === 'meeting' ? 'meeting' : 'appointment',
-          color: color,
-          description: values.description,
-          clientName: values.clientName,
-          propertyAddress: values.propertyAddress
-        };
-        setEvents(prev => [...prev, newEvent]);
-        
-        if (result.success) {
-          message.success('Event created successfully');
-          await loadCalendarEvents(); // Reload events from API
-        } else {
-          message.warning('Event saved locally. ' + (result.message || 'Backend unavailable'));
-        }
+        taskType = 'event';
+      }
+      
+      // Create task/event in MongoDB
+      const taskData: Partial<import('../services/agentService').Task> = {
+        title: values.title,
+        description: values.description || '',
+        type: taskType,
+        priority: 'medium' as const,
+        status: 'pending' as const,
+        dueDate: eventDate.format('YYYY-MM-DD'),
+        startTime: startTime.format('HH:mm'),
+        endTime: endTime.format('HH:mm'),
+        clientId: '',
+        clientName: values.clientName || '',
+        propertyAddress: values.propertyAddress || ''
+      };
+      
+      const result = await agentService.addTask(taskData);
+      
+      // Determine color based on type
+      let color = '#722ed1';
+      if (values.type === 'meeting') color = '#52c41a';
+      else if (values.type === 'property-view') color = '#1890ff';
+      else if (values.type === 'appointment') color = '#fa8c16';
+      
+      // Add to calendar immediately
+      const taskDataAny = result.data as any;
+      const newEvent: CalendarEvent = {
+        id: taskDataAny?._id || `event-${Date.now()}`,
+        title: values.title,
+        start: eventDate.hour(startTime.hour()).minute(startTime.minute()),
+        end: eventDate.hour(endTime.hour()).minute(endTime.minute()),
+        type: values.type === 'property-view' ? 'property-view' : values.type === 'meeting' ? 'meeting' : values.type === 'appointment' ? 'appointment' : 'task',
+        color: color,
+        description: values.description,
+        clientName: values.clientName,
+        propertyAddress: values.propertyAddress
+      };
+      setEvents(prev => [...prev, newEvent]);
+      
+      if (result.success) {
+        message.success(`${values.type === 'task' ? 'Task' : 'Event'} created successfully and saved to MongoDB`);
+        await loadCalendarEvents(); // Reload events from API
+      } else {
+        message.error(`Failed to save ${values.type === 'task' ? 'task' : 'event'}: ${result.message || 'Unknown error'}`);
       }
       
       setEventModalVisible(false);
