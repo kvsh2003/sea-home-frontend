@@ -136,12 +136,6 @@ const Header: React.FC = () => {
   const [loadingSearch, setLoadingSearch] = useState(false);
   const [searchVisible, setSearchVisible] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const bannerRef = useRef<HTMLDivElement>(null);
-  const [bannerHeight, setBannerHeight] = useState(0);
-  const [bannerDismissed, setBannerDismissed] = useState(() => {
-    // Check localStorage on initial load
-    return localStorage.getItem('winterVacationBannerDismissed') === 'true';
-  });
 
   
     useEffect(() => {
@@ -563,113 +557,9 @@ const Header: React.FC = () => {
     }
   };
 
-  // Check if we should show the winter vacation banner
-  // Show it from now until after the vacation period ends
-  const shouldShowVacationBanner = () => {
-    const now = new Date();
-    const vacationEnd = new Date('2026-01-04');
-    vacationEnd.setHours(23, 59, 59, 999); // End of day on Jan 4
-    return now <= vacationEnd; // Show until vacation ends
-  };
-
-  const showBanner = shouldShowVacationBanner() && !bannerDismissed;
-
-  // Handle banner dismissal
-  const handleDismissBanner = () => {
-    setBannerDismissed(true);
-    localStorage.setItem('winterVacationBannerDismissed', 'true');
-  };
-
-  // Measure banner height when it's shown
-  useEffect(() => {
-    if (showBanner && bannerRef.current) {
-      const height = bannerRef.current.offsetHeight;
-      setBannerHeight(height);
-    } else {
-      setBannerHeight(0);
-    }
-  }, [showBanner, isMobile]);
-
-  // Re-measure on window resize
-  useEffect(() => {
-    const handleResize = () => {
-      if (showBanner && bannerRef.current) {
-        const height = bannerRef.current.offsetHeight;
-        setBannerHeight(height);
-      }
-    };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, [showBanner]);
 
   return (
     <>
-      {/* Winter Vacation Banner */}
-      {showBanner && (
-        <div 
-          ref={bannerRef}
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            zIndex: 1001,
-            background: 'linear-gradient(135deg, #dc2626 0%, #ef4444 100%)',
-            color: 'white',
-            padding: isMobile ? '12px 16px' : '12px 24px',
-            textAlign: 'center',
-            boxShadow: showBanner ? 'none' : '0 2px 8px rgba(0,0,0,0.15)',
-            minHeight: isMobile ? 'auto' : '48px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            borderBottom: 'none',
-            borderTop: 'none',
-            marginBottom: 0,
-            marginTop: 0,
-            gap: '12px'
-          }}
-        >
-          <Text strong style={{ 
-            color: 'white', 
-            fontSize: isMobile ? '12px' : '15px',
-            display: 'block',
-            lineHeight: 1.6,
-            maxWidth: '100%',
-            wordWrap: 'break-word',
-            overflowWrap: 'break-word',
-            flex: 1
-          }}>
-            🎄 Winter Vacation Notice: All companies are closed from December 27, 2025 to January 4, 2026. We will resume operations on January 5, 2026. 🎄
-          </Text>
-          <button
-            onClick={handleDismissBanner}
-            style={{
-              background: 'transparent',
-              border: 'none',
-              color: 'white',
-              cursor: 'pointer',
-              padding: '4px 8px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              borderRadius: '4px',
-              transition: 'background-color 0.2s',
-              flexShrink: 0
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.2)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = 'transparent';
-            }}
-            aria-label="Close banner"
-          >
-            <X size={18} />
-          </button>
-        </div>
-      )}
-      
       {/* Unified Navigation Bar - Glass Morphism White */}
       <div style={{
         background: scrolled 
@@ -677,25 +567,21 @@ const Header: React.FC = () => {
           : 'rgba(255, 255, 255, 0.85)',
         backdropFilter: scrolled ? 'blur(20px) saturate(180%)' : 'blur(10px) saturate(150%)',
         WebkitBackdropFilter: scrolled ? 'blur(20px) saturate(180%)' : 'blur(10px) saturate(150%)',
-        borderTop: showBanner ? '1px solid #dc2626' : 'none',
-        borderBottom: showBanner 
-          ? 'none' 
-          : (scrolled 
-            ? '1px solid rgba(0, 0, 0, 0.08)' 
-            : '1px solid rgba(0, 0, 0, 0.05)'),
+        borderTop: 'none',
+        borderBottom: scrolled 
+          ? '1px solid rgba(0, 0, 0, 0.08)' 
+          : '1px solid rgba(0, 0, 0, 0.05)',
         padding: isMobile ? '4px 12px' : isTablet ? '10px 20px' : '12px 28px',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
         width: '100%',
         boxSizing: 'border-box',
-        boxShadow: showBanner 
-          ? 'none' 
-          : (scrolled 
-            ? '0 8px 32px rgba(0, 0, 0, 0.12)' 
-            : '0 4px 20px rgba(0, 0, 0, 0.08)'),
+        boxShadow: scrolled 
+          ? '0 8px 32px rgba(0, 0, 0, 0.12)' 
+          : '0 4px 20px rgba(0, 0, 0, 0.08)',
         position: 'fixed',
-        top: showBanner ? (bannerHeight > 0 ? `${bannerHeight}px` : (isMobile ? '60px' : '48px')) : 0,
+        top: 0,
         left: 0,
         right: 0,
         zIndex: 1000,
