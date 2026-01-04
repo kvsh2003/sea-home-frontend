@@ -970,16 +970,36 @@ const AgentCalendarPage: React.FC = () => {
                 additionalNotes: values.description || ''
               };
               
-              const result = await visitRequestService.createVisitRequest(appointmentData);
+              // Create visit request
+              const visitResult = await visitRequestService.createVisitRequest(appointmentData);
               
-              // Add to calendar immediately
+              // Also create as a task in MongoDB for calendar persistence
               const visitDate = values.date || dayjs();
               const timeParts = values.startTime ? values.startTime.format('HH:mm').split(':') : [14, 0];
               const hour = parseInt(timeParts[0]) || 14;
               const minute = parseInt(timeParts[1]) || 0;
               
+              const taskData: Partial<import('../services/agentService').Task> = {
+                title: values.title || `Property Visit - ${values.apartmentTitle || 'Property'}`,
+                description: values.description || '',
+                type: 'appointment' as const,
+                priority: 'medium' as const,
+                status: 'pending' as const,
+                dueDate: visitDate.format('YYYY-MM-DD'),
+                startTime: values.startTime ? values.startTime.format('HH:mm') : '14:00',
+                endTime: values.startTime ? values.startTime.add(1, 'hour').format('HH:mm') : '15:00',
+                clientId: '',
+                clientName: values.clientName || 'Client',
+                propertyAddress: values.propertyAddress || values.apartmentLocation || '',
+                propertyTitle: values.apartmentTitle || ''
+              };
+              
+              const taskResult = await agentService.addTask(taskData);
+              
+              // Add to calendar immediately
+              const taskDataAny = taskResult.data as any;
               const newEvent: CalendarEvent = {
-                id: result.data?._id || result.data?.id || `appointment-${Date.now()}`,
+                id: taskDataAny?._id || visitResult.data?._id || visitResult.data?.id || `appointment-${Date.now()}`,
                 title: values.title || `Property Visit - ${values.apartmentTitle || 'Property'}`,
                 start: visitDate.hour(hour).minute(minute),
                 end: visitDate.hour(hour + 1).minute(minute),
@@ -991,11 +1011,13 @@ const AgentCalendarPage: React.FC = () => {
               };
               setEvents(prev => [...prev, newEvent]);
               
-              if (result.success) {
-                message.success('Appointment scheduled successfully');
+              if (visitResult.success && taskResult.success) {
+                message.success('Appointment scheduled successfully and saved to MongoDB');
                 await loadCalendarEvents(); // Reload events from API
+              } else if (visitResult.success) {
+                message.warning('Appointment created but task save failed: ' + (taskResult.message || 'Unknown error'));
               } else {
-                message.warning('Appointment saved locally. ' + (result.message || 'Backend unavailable'));
+                message.error('Failed to schedule appointment: ' + (visitResult.message || 'Unknown error'));
               }
               
               setAppointmentModalVisible(false);
