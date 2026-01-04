@@ -95,7 +95,9 @@ class BlogService {
       });
       
       console.log('✅ All blog posts fetched successfully:', response.data);
-      return response.data;
+      // Handle both response formats: { success: true, data: ... } or direct array
+      const posts = Array.isArray(response.data) ? response.data : (response.data.data || []);
+      return posts;
     } catch (error: any) {
       console.error('❌ Error fetching all blog posts:', error);
       // Return empty array if API fails
