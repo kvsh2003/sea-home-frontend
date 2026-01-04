@@ -1044,25 +1044,21 @@ const AgentCalendarPage: React.FC = () => {
           layout="vertical"
           onFinish={async (values) => {
             try {
-              // Create memory notes as a task so it appears in calendar
-              const taskData: Partial<import('../services/agentService').Task> = {
-                title: values.title || 'Memory Note',
-                description: values.content || '',
-                type: 'other' as const,
-                priority: 'low' as const,
-                status: 'pending' as const,
-                dueDate: values.date.format('YYYY-MM-DD'),
-                clientId: '',
-                clientName: ''
+              // Create memory note via dedicated API
+              const noteData = {
+                title: values.title,
+                content: values.content,
+                date: values.date.format('YYYY-MM-DD'),
+                tags: values.tags ? (typeof values.tags === 'string' ? values.tags.split(',').map(t => t.trim()) : values.tags) : []
               };
               
-              const result = await agentService.addTask(taskData);
+              const result = await memoryNoteService.createMemoryNote(noteData);
               
               // Add to calendar immediately
               const noteDate = values.date || dayjs();
-              const taskDataAny = result.data as any;
+              const noteDataAny = result.data as any;
               const newEvent: CalendarEvent = {
-                id: taskDataAny?._id || `memory-note-${Date.now()}`,
+                id: noteDataAny?._id || `memory-note-${Date.now()}`,
                 title: values.title || 'Memory Note',
                 start: noteDate.hour(14).minute(0),
                 end: noteDate.hour(15).minute(0),
@@ -1073,10 +1069,10 @@ const AgentCalendarPage: React.FC = () => {
               setEvents(prev => [...prev, newEvent]);
               
               if (result.success) {
-                message.success('Memory notes saved successfully');
+                message.success('Memory notes saved successfully to MongoDB');
                 await loadCalendarEvents(); // Reload events from API
               } else {
-                message.warning('Memory notes saved locally. ' + (result.message || 'Backend unavailable'));
+                message.error('Failed to save memory notes: ' + (result.message || 'Unknown error'));
               }
               
               setMemoryNotesModalVisible(false);
