@@ -5,6 +5,7 @@ import dayjs from 'dayjs';
 import agentService from '../services/agentService';
 import agentPropertyRequestService from '../services/agentPropertyRequestService';
 import visitRequestService from '../services/visitRequestService';
+import memoryNoteService from '../services/memoryNoteService';
 import {
   Layout,
   Button,
