@@ -127,7 +127,7 @@ const AgentCalendarPage: React.FC = () => {
       // Load tasks with due dates
       try {
         const tasksResponse = await agentService.getAgentTasks();
-        if (tasksResponse.success && tasksResponse.data) {
+        if (tasksResponse.success && tasksResponse.data && Array.isArray(tasksResponse.data)) {
           tasksResponse.data.forEach((task: any) => {
             if (task.dueDate) {
               const dueDate = dayjs(task.dueDate);
@@ -137,7 +137,7 @@ const AgentCalendarPage: React.FC = () => {
               else if (task.type === 'follow-up') color = '#fa8c16';
 
               calendarEvents.push({
-                id: `task-${task._id}`,
+                id: `task-${task._id || task.id || Date.now()}`,
                 title: task.title || 'Task',
                 start: dueDate.hour(14).minute(0),
                 end: dueDate.hour(15).minute(0),
@@ -151,6 +151,7 @@ const AgentCalendarPage: React.FC = () => {
         }
       } catch (error) {
         console.error('Error loading tasks:', error);
+        // Continue even if tasks fail to load
       }
 
       // Load visit requests (appointments)
