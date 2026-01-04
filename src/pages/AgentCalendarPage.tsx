@@ -928,6 +928,7 @@ const AgentCalendarPage: React.FC = () => {
               
               setTaskModalVisible(false);
               taskForm.resetFields();
+              setSelectedDateTime(null); // Clear selected date/time after creating
             } catch (error) {
               console.error('Error creating task:', error);
               message.error('Failed to create task');
@@ -1067,6 +1068,7 @@ const AgentCalendarPage: React.FC = () => {
               
               setAppointmentModalVisible(false);
               appointmentForm.resetFields();
+              setSelectedDateTime(null); // Clear selected date/time after creating
             } catch (error) {
               console.error('Error creating appointment:', error);
               message.error('Failed to schedule appointment');
@@ -1168,6 +1170,7 @@ const AgentCalendarPage: React.FC = () => {
               
               setMemoryNotesModalVisible(false);
               memoryNotesForm.resetFields();
+              setSelectedDateTime(null); // Clear selected date/time after creating
             } catch (error) {
               console.error('Error saving memory notes:', error);
               message.error('Failed to save memory notes');
