@@ -15,7 +15,14 @@ export interface MemoryNote {
 
 class MemoryNoteService {
   private getAuthHeaders() {
-    const token = localStorage.getItem('seahome_token') || localStorage.getItem('seahome_user_token');
+    // Use same token retrieval as agent service for consistency
+    const token = localStorage.getItem('seahome_agent_token') || localStorage.getItem('seahome_token') || localStorage.getItem('seahome_user_token');
+    if (!token) {
+      console.warn('⚠️ No authentication token found for memory note service');
+      return {
+        'Content-Type': 'application/json'
+      };
+    }
     return {
       'Authorization': `Bearer ${token}`,
       'Content-Type': 'application/json'
