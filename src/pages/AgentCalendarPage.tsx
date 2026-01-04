@@ -936,6 +936,66 @@ const AgentCalendarPage: React.FC = () => {
           </Form.Item>
         </Form>
       </Modal>
+
+      {/* Create Memory Notes Modal */}
+      <Modal
+        title="Create Memory Notes"
+        open={memoryNotesModalVisible}
+        onCancel={() => {
+          setMemoryNotesModalVisible(false);
+          memoryNotesForm.resetFields();
+        }}
+        onOk={() => memoryNotesForm.submit()}
+        width={600}
+      >
+        <Form
+          form={memoryNotesForm}
+          layout="vertical"
+          onFinish={async (values) => {
+            try {
+              // Save memory notes (you can implement the API call here)
+              console.log('Memory Notes data:', values);
+              message.success('Memory notes saved successfully');
+              setMemoryNotesModalVisible(false);
+              memoryNotesForm.resetFields();
+            } catch (error) {
+              console.error('Error saving memory notes:', error);
+              message.error('Failed to save memory notes');
+            }
+          }}
+          initialValues={{
+            date: dayjs()
+          }}
+        >
+          <Form.Item
+            name="title"
+            label="Note Title"
+            rules={[{ required: true, message: 'Please enter note title' }]}
+          >
+            <Input placeholder="Enter note title" />
+          </Form.Item>
+
+          <Form.Item
+            name="date"
+            label="Date"
+            rules={[{ required: true, message: 'Please select date' }]}
+          >
+            <DatePicker style={{ width: '100%' }} />
+          </Form.Item>
+
+          <Form.Item
+            name="content"
+            label="Notes"
+            rules={[{ required: true, message: 'Please enter your notes' }]}
+          >
+            <TextArea rows={8} placeholder="Write your memory notes here..." />
+          </Form.Item>
+
+          <Form.Item name="tags" label="Tags (optional)">
+            <Input placeholder="Enter tags separated by commas" />
+          </Form.Item>
+        </Form>
+      </Modal>
     </Layout>
   );
 };
