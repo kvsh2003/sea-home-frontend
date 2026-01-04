@@ -79,6 +79,7 @@ const AgentCalendarPage: React.FC = () => {
   const [taskForm] = Form.useForm();
   const [appointmentForm] = Form.useForm();
   const [memoryNotesForm] = Form.useForm();
+  const [selectedDateTime, setSelectedDateTime] = useState<{ date: DayjsType; hour: number } | null>(null);
 
   // Get start and end of current week
   const weekStart = currentDate.startOf('week');
@@ -256,16 +257,38 @@ const AgentCalendarPage: React.FC = () => {
 
   const handleCreateTask = () => {
     taskForm.resetFields();
+    // Pre-fill date if a cell was clicked
+    if (selectedDateTime) {
+      const { date } = selectedDateTime;
+      taskForm.setFieldsValue({
+        dueDate: date
+      });
+    }
     setTaskModalVisible(true);
   };
 
   const handleCreateAppointment = () => {
     appointmentForm.resetFields();
+    // Pre-fill date and time if a cell was clicked
+    if (selectedDateTime) {
+      const { date, hour } = selectedDateTime;
+      appointmentForm.setFieldsValue({
+        date: date,
+        startTime: dayjs().hour(hour).minute(0)
+      });
+    }
     setAppointmentModalVisible(true);
   };
 
   const handleCreateMemoryNotes = () => {
     memoryNotesForm.resetFields();
+    // Pre-fill date if a cell was clicked
+    if (selectedDateTime) {
+      const { date } = selectedDateTime;
+      memoryNotesForm.setFieldsValue({
+        date: date
+      });
+    }
     setMemoryNotesModalVisible(true);
   };
 
