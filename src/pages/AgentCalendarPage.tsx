@@ -262,7 +262,25 @@ const AgentCalendarPage: React.FC = () => {
         // Continue even if memory notes fail to load
       }
 
-      setEvents(calendarEvents);
+      // Merge with existing events to preserve immediate additions
+      setEvents(prev => {
+        // Create a map of existing events by ID to avoid duplicates
+        const eventMap = new Map<string, CalendarEvent>();
+        
+        // Add existing events to map
+        prev.forEach(event => {
+          eventMap.set(event.id, event);
+        });
+        
+        // Add or update events from API
+        calendarEvents.forEach(event => {
+          eventMap.set(event.id, event);
+        });
+        
+        const mergedEvents = Array.from(eventMap.values());
+        console.log(`✅ Calendar events loaded: ${calendarEvents.length} from API, ${prev.length} existing, ${mergedEvents.length} total after merge`);
+        return mergedEvents;
+      });
     } catch (error) {
       console.error('Error loading calendar events:', error);
       message.error('Failed to load calendar events');
