@@ -23,7 +23,8 @@ import {
   Badge,
   Tabs,
   Carousel,
-  Empty
+  Empty,
+  Spin
 } from 'antd';
 import { 
   PhoneOutlined, 
@@ -52,15 +53,20 @@ import {
   InstagramOutlined,
   WhatsAppOutlined,
   ClockCircleOutlined,
-  FireOutlined
+  FireOutlined,
+  GithubOutlined,
+  YoutubeOutlined,
+  BookOutlined
 } from '@ant-design/icons';
 import Footer from '../components/Footer';
+import { API_BASE_URL } from '../config/api';
+import '../styles/agent-profile.css';
 
 const { Title, Paragraph, Text } = Typography;
 const { TextArea } = Input;
 
 interface Agent {
-  id: number;
+  id: number | string;
   name: string;
   position: string;
   image?: string;
@@ -623,6 +629,7 @@ const AgentProfilePage: React.FC = () => {
   const { agentId } = useParams<{ agentId: string }>();
   const navigate = useNavigate();
   const [agent, setAgent] = useState<Agent | null>(null);
+  const [loading, setLoading] = useState(true);
   const [contactModalVisible, setContactModalVisible] = useState(false);
   const [contactForm] = Form.useForm();
   const [activeTab, setActiveTab] = useState('overview');
@@ -638,16 +645,96 @@ const AgentProfilePage: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (agentId === '1') {
-      setAgent(sahanAbeysingheData);
-    } else if (agentId === '2') {
-      setAgent(shiihoKurosawaData);
-    } else if (agentId === '3') {
-      setAgent(yuukiNakayamaData);
-    } else if (agentId === '4') {
-      setAgent(kimuraYasushiData);
+    const loadAgent = async () => {
+      setLoading(true);
+      
+      // Check hardcoded agents first
+      if (agentId === '1') {
+        setAgent(sahanAbeysingheData);
+        setLoading(false);
+        return;
+      } else if (agentId === '2') {
+        setAgent(shiihoKurosawaData);
+        setLoading(false);
+        return;
+      } else if (agentId === '3') {
+        setAgent(yuukiNakayamaData);
+        setLoading(false);
+        return;
+      } else if (agentId === '4') {
+        setAgent(kimuraYasushiData);
+        setLoading(false);
+        return;
+      }
+
+      // For other agents, fetch from API
+      try {
+        console.log('🔍 Fetching agent from API:', agentId);
+        const response = await fetch(`${API_BASE_URL}/users/agents`);
+        
+        if (!response.ok) {
+          throw new Error(`Failed to fetch agents: ${response.status}`);
+        }
+
+        const data = await response.json();
+        
+        if (data.success && data.data && Array.isArray(data.data)) {
+          // Find agent by ID (check both _id and id fields)
+          const foundAgent = data.data.find((a: any) => 
+            a._id === agentId || a.id === agentId || String(a._id) === agentId || String(a.id) === agentId
+          );
+
+          if (foundAgent) {
+            // Transform API agent data to match Agent interface
+            const transformedAgent: Agent = {
+              id: agentId || foundAgent._id || foundAgent.id || '0',
+              name: foundAgent.name || 'Unknown Agent',
+              position: foundAgent.position || 'Real Estate Agent',
+              image: foundAgent.avatar || foundAgent.image,
+              rating: foundAgent.rating || 4.5,
+              experience: foundAgent.experience || '5+ years',
+              specializations: foundAgent.specializations || foundAgent.specialization?.split(',') || ['General Real Estate'],
+              phone: foundAgent.phone || '+81-90-0000-0000',
+              email: foundAgent.email || '',
+              location: foundAgent.location || 'Japan',
+              isTopAgent: foundAgent.isTopAgent || foundAgent.isVerified || false,
+              isRegional: foundAgent.isRegional || false,
+              region: foundAgent.region,
+              achievements: foundAgent.achievements || [],
+              bio: foundAgent.bio || (foundAgent as any).description || `Meet ${foundAgent.name}, a dedicated real estate professional committed to helping you find your perfect property.`,
+              languages: foundAgent.languages || ['Japanese', 'English'],
+              certifications: foundAgent.certifications || ['Licensed Real Estate Agent (Japan)'],
+              recentProperties: foundAgent.recentProperties || [],
+              testimonials: foundAgent.testimonials || [],
+              stats: foundAgent.stats || {
+                propertiesSold: 0,
+                happyClients: 0,
+                yearsExperience: 5,
+                successRate: 95
+              }
+            };
+            setAgent(transformedAgent);
+            console.log('✅ Agent loaded from API:', transformedAgent.name);
+          } else {
+            console.log('❌ Agent not found in API response');
+            setAgent(null);
+          }
+        } else {
+          console.log('❌ Invalid API response format');
+          setAgent(null);
+        }
+      } catch (error) {
+        console.error('❌ Error fetching agent:', error);
+        setAgent(null);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (agentId) {
+      loadAgent();
     } else {
-      // For other agents, you can load from API
+      setLoading(false);
       setAgent(null);
     }
   }, [agentId]);
@@ -663,6 +750,22 @@ const AgentProfilePage: React.FC = () => {
     }
   };
 
+  if (loading) {
+    return (
+      <div style={{ 
+        display: 'flex', 
+        justifyContent: 'center', 
+        alignItems: 'center', 
+        height: '100vh',
+        flexDirection: 'column',
+        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
+      }}>
+        <Spin size="large" />
+        <Title level={3} style={{ color: 'white', marginTop: 20 }}>Loading Agent Profile...</Title>
+      </div>
+    );
+  }
+
   if (!agent) {
     return (
       <div style={{ 
@@ -674,6 +777,9 @@ const AgentProfilePage: React.FC = () => {
         background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
       }}>
         <Title level={2} style={{ color: 'white' }}>Agent Not Found</Title>
+        <Text style={{ color: 'rgba(255,255,255,0.9)', marginBottom: 24 }}>
+          The agent you're looking for doesn't exist or has been removed.
+        </Text>
         <Button type="primary" size="large" onClick={() => navigate('/find-agent')}>
           Back to Find Agents
         </Button>
@@ -682,653 +788,665 @@ const AgentProfilePage: React.FC = () => {
   }
 
   return (
-    <div style={{ background: '#f8f9fa', minHeight: '100vh' }}>
-      {/* Hero Section with Parallax Effect */}
-      <div style={{ 
-        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-        padding: isMobile ? '40px 0' : '80px 0',
-        color: 'white',
-        position: 'relative',
-        overflow: 'hidden'
+    <div style={{ background: '#ffffff', minHeight: '100vh' }}>
+      {/* Navigation Bar */}
+      <div style={{
+        position: 'sticky',
+        top: 0,
+        zIndex: 1000,
+        background: 'white',
+        boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+        padding: '16px 0'
       }}>
-        {/* Decorative Elements */}
-        <div style={{
-          position: 'absolute',
-          top: '-50%',
-          right: '-10%',
-          width: '600px',
-          height: '600px',
-          background: 'rgba(255,255,255,0.1)',
-          borderRadius: '50%',
-          filter: 'blur(80px)'
-        }} />
-        <div style={{
-          position: 'absolute',
-          bottom: '-30%',
-          left: '-5%',
-          width: '400px',
-          height: '400px',
-          background: 'rgba(255,255,255,0.1)',
-          borderRadius: '50%',
-          filter: 'blur(60px)'
-        }} />
-
-        <div className="page-container" style={{ position: 'relative', zIndex: 1 }}>
+        <div className="page-container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <Button 
             type="text" 
             icon={<ArrowLeftOutlined />}
-            style={{ color: 'white', marginBottom: 20, fontSize: '16px' }}
             onClick={() => navigate('/find-agent')}
+            style={{ fontSize: '16px' }}
           >
-            Back to Agents
+            Back
           </Button>
-          
-          <Row gutter={[48, 32]} align="middle">
-            <Col xs={24} lg={8}>
-              <div style={{ textAlign: 'center', position: 'relative' }}>
-                <Badge 
-                  count={<FireOutlined style={{ color: '#ff6b35', fontSize: '24px' }} />}
-                  offset={[-10, 10]}
+          <Space>
+            <Button 
+              type="primary"
+              onClick={() => setContactModalVisible(true)}
+              style={{ 
+                background: '#FF6B35',
+                border: 'none',
+                borderRadius: 8,
+                fontWeight: 600
+              }}
+            >
+              Hire Me
+            </Button>
+          </Space>
+        </div>
+      </div>
+
+      {/* Hero Section - Portfolio Style */}
+      <div style={{ 
+        background: '#ffffff',
+        padding: isMobile ? '60px 0' : '120px 0',
+        position: 'relative',
+        overflow: 'hidden'
+      }}>
+        {/* Floating Decorative Elements */}
+        <div style={{
+          position: 'absolute',
+          top: '10%',
+          right: '5%',
+          width: '200px',
+          height: '200px',
+          background: 'linear-gradient(135deg, #667eea20 0%, #764ba220 100%)',
+          borderRadius: '50%',
+          filter: 'blur(60px)',
+          zIndex: 0
+        }} />
+        <div style={{
+          position: 'absolute',
+          bottom: '10%',
+          left: '5%',
+          width: '150px',
+          height: '150px',
+          background: 'linear-gradient(135deg, #ff6b3520 0%, #f7931e20 100%)',
+          borderRadius: '50%',
+          filter: 'blur(50px)',
+          zIndex: 0
+        }} />
+
+        <div className="page-container" style={{ position: 'relative', zIndex: 1 }}>
+          <Row gutter={[48, 48]} align="middle">
+            {/* Left Side - Content */}
+            <Col xs={24} lg={12}>
+              {/* Social Media Icons */}
+              <Space size="middle" style={{ marginBottom: 32 }}>
+                <div style={{
+                  width: 48,
+                  height: 48,
+                  borderRadius: 12,
+                  background: 'linear-gradient(135deg, #E4405F 0%, #C13584 100%)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  transition: 'transform 0.3s',
+                  boxShadow: '0 4px 12px rgba(0,0,0,0.15)'
+                }}>
+                  <InstagramOutlined style={{ fontSize: 24, color: 'white' }} />
+                </div>
+                <div style={{
+                  width: 48,
+                  height: 48,
+                  borderRadius: 12,
+                  background: 'linear-gradient(135deg, #000000 0%, #333333 100%)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  transition: 'transform 0.3s',
+                  boxShadow: '0 4px 12px rgba(0,0,0,0.15)'
+                }}>
+                  <GithubOutlined style={{ fontSize: 24, color: 'white' }} />
+                </div>
+                <div style={{
+                  width: 48,
+                  height: 48,
+                  borderRadius: 12,
+                  background: 'linear-gradient(135deg, #FF0000 0%, #CC0000 100%)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  transition: 'transform 0.3s',
+                  boxShadow: '0 4px 12px rgba(0,0,0,0.15)'
+                }}>
+                  <YoutubeOutlined style={{ fontSize: 24, color: 'white' }} />
+                </div>
+                <div style={{
+                  width: 48,
+                  height: 48,
+                  borderRadius: 12,
+                  background: 'linear-gradient(135deg, #0077B5 0%, #005885 100%)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  transition: 'transform 0.3s',
+                  boxShadow: '0 4px 12px rgba(0,0,0,0.15)'
+                }}>
+                  <LinkedinOutlined style={{ fontSize: 24, color: 'white' }} />
+                </div>
+              </Space>
+
+              {/* Main Heading */}
+              <Title level={1} style={{ 
+                fontSize: isMobile ? '2.5rem' : '4rem',
+                fontWeight: 700,
+                marginBottom: 24,
+                lineHeight: 1.2,
+                color: '#1a1a1a'
+              }}>
+                Hi, I'm {agent.name.split(' ')[0]}
+              </Title>
+
+              {/* Description */}
+              <Paragraph style={{ 
+                fontSize: '1.1rem',
+                lineHeight: 1.8,
+                color: '#666',
+                marginBottom: 40,
+                maxWidth: '90%'
+              }}>
+                {agent.bio || `${agent.name} is a dedicated real estate professional with ${agent.stats?.yearsExperience || 5}+ years of experience, specializing in helping clients find their perfect property in Japan.`}
+              </Paragraph>
+
+              {/* Action Buttons */}
+              <Space size="large" wrap>
+                <Button 
+                  size="large"
+                  icon={<MessageOutlined />}
+                  onClick={() => setContactModalVisible(true)}
+                  style={{ 
+                    background: '#FF6B35',
+                    border: 'none',
+                    color: 'white',
+                    height: 56,
+                    padding: '0 32px',
+                    fontSize: '16px',
+                    fontWeight: 600,
+                    borderRadius: 12,
+                    boxShadow: '0 4px 16px rgba(255, 107, 53, 0.3)'
+                  }}
                 >
+                  Contact Me
+                </Button>
+              </Space>
+            </Col>
+
+            {/* Right Side - Avatar/Illustration */}
+            <Col xs={24} lg={12}>
+              <div style={{ 
+                position: 'relative',
+                display: 'flex',
+                justifyContent: 'center',
+                alignItems: 'center'
+              }}>
+                {/* Main Avatar */}
+                <div style={{
+                  width: isMobile ? 280 : 400,
+                  height: isMobile ? 280 : 400,
+                  borderRadius: 24,
+                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  position: 'relative',
+                  boxShadow: '0 20px 60px rgba(102, 126, 234, 0.3)',
+                  overflow: 'hidden'
+                }}>
                   {agent.image ? (
                     <img
                       src={agent.image}
                       alt={agent.name}
                       style={{
-                        width: isMobile ? 150 : 200,
-                        height: isMobile ? 150 : 200,
-                        borderRadius: '50%',
-                        border: '6px solid white',
-                        objectFit: 'cover',
-                        marginBottom: 24,
-                        boxShadow: '0 20px 60px rgba(0,0,0,0.3)'
+                        width: '100%',
+                        height: '100%',
+                        objectFit: 'cover'
                       }}
                     />
                   ) : (
                     <Avatar 
-                      size={isMobile ? 150 : 200} 
+                      size={isMobile ? 200 : 300} 
                       style={{ 
-                        border: '6px solid white',
                         backgroundColor: '#ff6b35',
-                        fontSize: '48px',
-                        fontWeight: 'bold',
-                        marginBottom: 24,
-                        boxShadow: '0 20px 60px rgba(0,0,0,0.3)'
+                        fontSize: isMobile ? '64px' : '96px',
+                        fontWeight: 'bold'
                       }}
                     >
                       {agent.name.split(' ').map(n => n[0]).join('')}
                     </Avatar>
                   )}
-                </Badge>
-                
-                <div style={{ marginTop: 16 }}>
-                  {agent.isTopAgent && (
-                    <Tag 
-                      color="gold" 
-                      style={{ 
-                        padding: '6px 16px', 
-                        fontSize: '14px',
-                        marginBottom: 12,
-                        borderRadius: 20
-                      }}
-                    >
-                      <TrophyOutlined /> Top Agent
-                    </Tag>
-                  )}
                 </div>
-                
-                <Title level={1} style={{ color: 'white', marginBottom: 8, fontSize: isMobile ? '2rem' : '3rem' }}>
-                  {agent.name}
-                </Title>
-                <Text style={{ color: 'rgba(255,255,255,0.95)', fontSize: isMobile ? '1rem' : '1.3rem', fontWeight: 500 }}>
-                  {agent.position}
-                </Text>
-                <div style={{ marginTop: 16 }}>
-                  <Rate disabled defaultValue={agent.rating} style={{ fontSize: '20px' }} />
-                  <Text style={{ marginLeft: 12, fontSize: '18px', fontWeight: 'bold' }}>
-                    {agent.rating} / 5.0
-                  </Text>
-                </div>
-              </div>
-            </Col>
-            
-            <Col xs={24} lg={16}>
-              <Row gutter={[24, 24]}>
-                <Col xs={12} sm={6}>
-                  <Card 
-                    style={{ 
-                      background: 'rgba(255,255,255,0.15)', 
-                      backdropFilter: 'blur(10px)',
-                      border: '1px solid rgba(255,255,255,0.2)',
-                      borderRadius: 16,
-                      textAlign: 'center'
-                    }}
-                  >
-                    <Statistic 
-                      title={<span style={{ color: 'rgba(255,255,255,0.9)' }}>Experience</span>}
-                      value={agent.stats?.yearsExperience || 6}
-                      suffix={<span style={{ color: 'white' }}>Years</span>}
-                      valueStyle={{ color: 'white', fontSize: '2rem', fontWeight: 'bold' }}
-                    />
-                  </Card>
-                </Col>
-                <Col xs={12} sm={6}>
-                  <Card 
-                    style={{ 
-                      background: 'rgba(255,255,255,0.15)', 
-                      backdropFilter: 'blur(10px)',
-                      border: '1px solid rgba(255,255,255,0.2)',
-                      borderRadius: 16,
-                      textAlign: 'center'
-                    }}
-                  >
-                    <Statistic 
-                      title={<span style={{ color: 'rgba(255,255,255,0.9)' }}>Clients</span>}
-                      value={agent.stats?.happyClients || 1000}
-                      suffix={<span style={{ color: 'white' }}>+</span>}
-                      valueStyle={{ color: 'white', fontSize: '2rem', fontWeight: 'bold' }}
-                    />
-                  </Card>
-                </Col>
-              </Row>
-              
-              <div style={{ marginTop: 32 }}>
-                <Space size="large" wrap>
-                  <Button 
-                    type="primary" 
-                    size="large"
-                    icon={<MessageOutlined />}
-                    onClick={() => setContactModalVisible(true)}
-                    style={{ 
-                      background: 'linear-gradient(135deg, #ff6b35 0%, #f7931e 100%)',
-                      border: 'none',
-                      height: '50px',
-                      padding: '0 32px',
-                      fontSize: '16px',
-                      fontWeight: 600,
-                      borderRadius: 25,
-                      boxShadow: '0 8px 24px rgba(255,107,53,0.4)'
-                    }}
-                  >
-                    Contact {agent.name.split(' ')[0]}
-                  </Button>
-                  <Button 
-                    size="large"
-                    icon={<PhoneOutlined />}
-                    href={`tel:${agent.phone}`}
-                    style={{ 
-                      background: 'rgba(255,255,255,0.2)',
-                      backdropFilter: 'blur(10px)',
-                      color: 'white',
-                      border: '1px solid rgba(255,255,255,0.3)',
-                      height: '50px',
-                      padding: '0 24px',
-                      fontSize: '16px',
-                      borderRadius: 25
-                    }}
-                  >
-                    {agent.phone}
-                  </Button>
-                  <Button 
-                    size="large"
-                    icon={<MailOutlined />}
-                    href={`mailto:${agent.email}`}
-                    style={{ 
-                      background: 'rgba(255,255,255,0.2)',
-                      backdropFilter: 'blur(10px)',
-                      color: 'white',
-                      border: '1px solid rgba(255,255,255,0.3)',
-                      height: '50px',
-                      padding: '0 24px',
-                      fontSize: '16px',
-                      borderRadius: 25
-                    }}
-                  >
-                    Email
-                  </Button>
-                </Space>
               </div>
             </Col>
           </Row>
         </div>
       </div>
 
-      {/* Main Content */}
-      <div className="page-container" style={{ padding: isMobile ? '40px 0' : '80px 0' }}>
-        <Tabs
-          activeKey={activeTab}
-          onChange={setActiveTab}
-          items={[
-            {
-              key: 'overview',
-              label: (
-                <span style={{ fontSize: '16px', fontWeight: 600 }}>
-                  <UserOutlined /> Overview
-                </span>
-              ),
-              children: (
-                <Row gutter={[32, 32]}>
-                  <Col xs={24} lg={16}>
-                    {/* Bio Section */}
-                    <Card 
-                      style={{ 
-                        marginBottom: 32, 
-                        borderRadius: 20,
-                        boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
-                        border: 'none'
+      {/* About Me Section */}
+      <div style={{ 
+        background: '#f8f9fa',
+        padding: isMobile ? '80px 0' : '120px 0',
+        position: 'relative'
+      }}>
+        <div className="page-container">
+          <Row gutter={[48, 48]} align="middle">
+            {/* Left Side - Illustration Area */}
+            <Col xs={24} lg={12}>
+              <div style={{ 
+                position: 'relative',
+                display: 'flex',
+                justifyContent: 'center',
+                alignItems: 'center'
+              }}>
+                {/* Star Background */}
+                <div style={{
+                  position: 'absolute',
+                  width: '400px',
+                  height: '400px',
+                  background: 'linear-gradient(135deg, #FF6B35 0%, #F7931E 100%)',
+                  borderRadius: '50%',
+                  opacity: 0.1,
+                  filter: 'blur(80px)',
+                  zIndex: 0
+                }} />
+                
+                {/* Avatar/Illustration */}
+                <div style={{
+                  position: 'relative',
+                  zIndex: 1,
+                  width: isMobile ? 250 : 350,
+                  height: isMobile ? 250 : 350,
+                  borderRadius: 24,
+                  background: 'white',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  boxShadow: '0 20px 60px rgba(0,0,0,0.1)',
+                  overflow: 'hidden'
+                }}>
+                  {agent.image ? (
+                    <img
+                      src={agent.image}
+                      alt={agent.name}
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        objectFit: 'cover'
                       }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', marginBottom: 24 }}>
-                        <div style={{
-                          width: 4,
-                          height: 32,
-                          background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                          borderRadius: 2,
-                          marginRight: 16
-                        }} />
-                        <Title level={3} style={{ margin: 0 }}>About {agent.name}</Title>
-                      </div>
-                      <Paragraph style={{ fontSize: '1.1rem', lineHeight: 1.9, color: '#555' }}>
-                        {agent.bio}
-                      </Paragraph>
-                    </Card>
-
-                    {/* Specializations */}
-                    <Card 
-                      style={{ 
-                        marginBottom: 32, 
-                        borderRadius: 20,
-                        boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
-                        border: 'none'
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', marginBottom: 24 }}>
-                        <div style={{
-                          width: 4,
-                          height: 32,
-                          background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                          borderRadius: 2,
-                          marginRight: 16
-                        }} />
-                        <Title level={3} style={{ margin: 0 }}>
-                          <ThunderboltOutlined style={{ color: '#667eea', marginRight: 8 }} />
-                          Specializations
-                        </Title>
-                      </div>
-                      <Row gutter={[12, 12]}>
-                        {agent.specializations.map((spec, index) => (
-                          <Col xs={12} sm={8} md={6} key={index}>
-                            <Card
-                              hoverable
-                              style={{
-                                borderRadius: 12,
-                                textAlign: 'center',
-                                background: index % 2 === 0 
-                                  ? 'linear-gradient(135deg, #667eea15 0%, #764ba215 100%)'
-                                  : 'linear-gradient(135deg, #ff6b3515 0%, #f7931e15 100%)',
-                                border: 'none'
-                              }}
-                            >
-                              <Text strong style={{ fontSize: '14px' }}>{spec}</Text>
-                            </Card>
-                          </Col>
-                        ))}
-                      </Row>
-                    </Card>
-
-                    {/* Recent Properties */}
-                    {agent.recentProperties && agent.recentProperties.length > 0 && (
-                      <Card 
-                        style={{ 
-                          marginBottom: 32, 
-                          borderRadius: 20,
-                          boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
-                          border: 'none'
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', marginBottom: 24 }}>
-                          <div style={{
-                            width: 4,
-                            height: 32,
-                            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                            borderRadius: 2,
-                            marginRight: 16
-                          }} />
-                          <Title level={3} style={{ margin: 0 }}>
-                            <HomeOutlined style={{ color: '#667eea', marginRight: 8 }} />
-                            Featured Properties
-                          </Title>
-                        </div>
-                        <Carousel autoplay dots={{ className: 'custom-dots' }}>
-                          {agent.recentProperties.map((property) => (
-                            <div key={property.id}>
-                              <Card
-                                hoverable
-                                cover={
-                                  <div style={{ position: 'relative', height: 300, overflow: 'hidden' }}>
-                                    <img 
-                                      alt={property.title} 
-                                      src={property.image}
-                                      style={{ 
-                                        width: '100%', 
-                                        height: '100%', 
-                                        objectFit: 'cover',
-                                        transition: 'transform 0.3s'
-                                      }}
-                                    />
-                                    <div style={{
-                                      position: 'absolute',
-                                      bottom: 0,
-                                      left: 0,
-                                      right: 0,
-                                      background: 'linear-gradient(to top, rgba(0,0,0,0.8), transparent)',
-                                      padding: '20px',
-                                      color: 'white'
-                                    }}>
-                                      <Title level={4} style={{ color: 'white', margin: 0 }}>
-                                        {property.title}
-                                      </Title>
-                                      <Text style={{ color: 'rgba(255,255,255,0.9)' }}>
-                                        {property.location}
-                                      </Text>
-                                      <div style={{ marginTop: 8 }}>
-                                        <Text strong style={{ color: '#ffd700', fontSize: '18px' }}>
-                                          {property.price}
-                                        </Text>
-                                      </div>
-                                    </div>
-                                  </div>
-                                }
-                                style={{ borderRadius: 16, border: 'none' }}
-                              />
-                            </div>
-                          ))}
-                        </Carousel>
-                      </Card>
-                    )}
-                  </Col>
-
-                  {/* Right Column */}
-                  <Col xs={24} lg={8}>
-                    {/* Contact Information */}
-                    <Card 
-                      style={{ 
-                        marginBottom: 24, 
-                        borderRadius: 20,
-                        boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
-                        border: 'none',
-                        background: 'linear-gradient(135deg, #667eea15 0%, #764ba215 100%)'
-                      }}
-                    >
-                      <Title level={4} style={{ marginBottom: 24 }}>
-                        <MessageOutlined style={{ color: '#667eea', marginRight: 8 }} />
-                        Contact Information
-                      </Title>
-                      <Space direction="vertical" size="large" style={{ width: '100%' }}>
-                        <div style={{ display: 'flex', alignItems: 'center' }}>
-                          <div style={{
-                            width: 48,
-                            height: 48,
-                            borderRadius: '50%',
-                            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            marginRight: 16
-                          }}>
-                            <PhoneOutlined style={{ fontSize: '20px', color: 'white' }} />
-                          </div>
-                          <div>
-                            <Text strong style={{ display: 'block', marginBottom: 4 }}>Phone</Text>
-                            <Text copyable style={{ color: '#666' }}>{agent.phone}</Text>
-                          </div>
-                        </div>
-                        
-                        <div style={{ display: 'flex', alignItems: 'center' }}>
-                          <div style={{
-                            width: 48,
-                            height: 48,
-                            borderRadius: '50%',
-                            background: 'linear-gradient(135deg, #ff6b35 0%, #f7931e 100%)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            marginRight: 16
-                          }}>
-                            <MailOutlined style={{ fontSize: '20px', color: 'white' }} />
-                          </div>
-                          <div>
-                            <Text strong style={{ display: 'block', marginBottom: 4 }}>Email</Text>
-                            <Text copyable style={{ color: '#666' }}>{agent.email}</Text>
-                          </div>
-                        </div>
-                        
-                        <div style={{ display: 'flex', alignItems: 'center' }}>
-                          <div style={{
-                            width: 48,
-                            height: 48,
-                            borderRadius: '50%',
-                            background: 'linear-gradient(135deg, #52c41a 0%, #73d13d 100%)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            marginRight: 16
-                          }}>
-                            <EnvironmentOutlined style={{ fontSize: '20px', color: 'white' }} />
-                          </div>
-                          <div>
-                            <Text strong style={{ display: 'block', marginBottom: 4 }}>Location</Text>
-                            <Text style={{ color: '#666' }}>{agent.location}</Text>
-                            {agent.region && (
-                              <Tag color="blue" style={{ marginTop: 4 }}>{agent.region} Region</Tag>
-                            )}
-                          </div>
-                        </div>
-                      </Space>
-                    </Card>
-
-                    {/* Languages */}
-                    {agent.languages && agent.languages.length > 0 && (
-                      <Card 
-                        style={{ 
-                          marginBottom: 24, 
-                          borderRadius: 20,
-                          boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
-                          border: 'none'
-                        }}
-                      >
-                        <Title level={4} style={{ marginBottom: 16 }}>
-                          <GlobalOutlined style={{ color: '#667eea', marginRight: 8 }} />
-                          Languages
-                        </Title>
-                        <Space direction="vertical" size="middle" style={{ width: '100%' }}>
-                          {agent.languages.map((language, index) => (
-                            <div key={index} style={{
-                              padding: '12px 16px',
-                              background: '#f8f9fa',
-                              borderRadius: 12,
-                              display: 'flex',
-                              alignItems: 'center'
-                            }}>
-                              <CheckCircleOutlined style={{ color: '#52c41a', marginRight: 12 }} />
-                              <Text strong>{language}</Text>
-                            </div>
-                          ))}
-                        </Space>
-                      </Card>
-                    )}
-
-                    {/* Certifications */}
-                    {agent.certifications && agent.certifications.length > 0 && (
-                      <Card 
-                        style={{ 
-                          marginBottom: 24, 
-                          borderRadius: 20,
-                          boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
-                          border: 'none'
-                        }}
-                      >
-                        <Title level={4} style={{ marginBottom: 16 }}>
-                          <SafetyCertificateOutlined style={{ color: '#667eea', marginRight: 8 }} />
-                          Certifications
-                        </Title>
-                        <List
-                          dataSource={agent.certifications}
-                          renderItem={(cert) => (
-                            <List.Item style={{ border: 'none', padding: '8px 0' }}>
-                              <CheckCircleOutlined style={{ color: '#52c41a', marginRight: 12 }} />
-                              <Text>{cert}</Text>
-                            </List.Item>
-                          )}
-                        />
-                      </Card>
-                    )}
-
-                    {/* Achievements */}
-                    {agent.achievements && agent.achievements.length > 0 && (
-                      <Card 
-                        style={{ 
-                          borderRadius: 20,
-                          boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
-                          border: 'none',
-                          background: 'linear-gradient(135deg, #fff5e6 0%, #ffe7ba 100%)'
-                        }}
-                      >
-                        <Title level={4} style={{ marginBottom: 16 }}>
-                          <TrophyOutlined style={{ color: '#faad14', marginRight: 8 }} />
-                          Achievements
-                        </Title>
-                        <Timeline>
-                          {agent.achievements.map((achievement, index) => (
-                            <Timeline.Item 
-                              key={index}
-                              dot={<TrophyOutlined style={{ color: '#faad14', fontSize: '16px' }} />}
-                            >
-                              <Text strong>{achievement}</Text>
-                            </Timeline.Item>
-                          ))}
-                        </Timeline>
-                      </Card>
-                    )}
-                  </Col>
-                </Row>
-              )
-            },
-            {
-              key: 'testimonials',
-              label: (
-                <span style={{ fontSize: '16px', fontWeight: 600 }}>
-                  <HeartOutlined /> Testimonials ({agent.testimonials?.length || 0})
-                </span>
-              ),
-              children: (
-                <div>
-                  {agent.testimonials && agent.testimonials.length > 0 ? (
-                    <Row gutter={[24, 24]}>
-                      {agent.testimonials.map((testimonial) => (
-                        <Col xs={24} md={12} key={testimonial.id}>
-                          <Card
-                            style={{
-                              borderRadius: 20,
-                              boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
-                              border: 'none',
-                              height: '100%'
-                            }}
-                          >
-                            <div style={{ display: 'flex', alignItems: 'center', marginBottom: 16 }}>
-                              <Avatar 
-                                src={testimonial.avatar} 
-                                size={56}
-                                style={{ marginRight: 16 }}
-                              />
-                              <div style={{ flex: 1 }}>
-                                <Text strong style={{ fontSize: '16px', display: 'block' }}>
-                                  {testimonial.clientName}
-                                </Text>
-                                <Rate disabled defaultValue={testimonial.rating} style={{ fontSize: '14px' }} />
-                              </div>
-                            </div>
-                            <Paragraph style={{ fontSize: '15px', lineHeight: 1.8, color: '#555', marginBottom: 12 }}>
-                              "{testimonial.comment}"
-                            </Paragraph>
-                            <Text type="secondary" style={{ fontSize: '13px' }}>
-                              <CalendarOutlined style={{ marginRight: 4 }} />
-                              {new Date(testimonial.date).toLocaleDateString('en-US', { 
-                                year: 'numeric', 
-                                month: 'long', 
-                                day: 'numeric' 
-                              })}
-                            </Text>
-                          </Card>
-                        </Col>
-                      ))}
-                    </Row>
+                    />
                   ) : (
-                    <Empty description="No testimonials available" />
+                    <Avatar 
+                      size={isMobile ? 200 : 280} 
+                      style={{ 
+                        backgroundColor: '#667eea',
+                        fontSize: isMobile ? '64px' : '96px',
+                        fontWeight: 'bold'
+                      }}
+                    >
+                      {agent.name.split(' ').map(n => n[0]).join('')}
+                    </Avatar>
                   )}
                 </div>
-              )
-            },
-            {
-              key: 'properties',
-              label: (
-                <span style={{ fontSize: '16px', fontWeight: 600 }}>
-                  <HomeOutlined /> Properties
-                </span>
-              ),
-              children: (
-                <div>
-                  {agent.recentProperties && agent.recentProperties.length > 0 ? (
-                    <Row gutter={[24, 24]}>
-                      {agent.recentProperties.map((property) => (
-                        <Col xs={24} sm={12} lg={8} key={property.id}>
-                          <Card
-                            hoverable
-                            cover={
-                              <div style={{ height: 200, overflow: 'hidden' }}>
-                                <img 
-                                  alt={property.title} 
-                                  src={property.image}
-                                  style={{ 
-                                    width: '100%', 
-                                    height: '100%', 
-                                    objectFit: 'cover',
-                                    transition: 'transform 0.3s'
-                                  }}
-                                />
-                              </div>
-                            }
-                            style={{ borderRadius: 16, border: 'none', boxShadow: '0 4px 20px rgba(0,0,0,0.08)' }}
-                          >
-                            <Title level={5} style={{ marginBottom: 8 }}>{property.title}</Title>
-                            <Text type="secondary" style={{ display: 'block', marginBottom: 12 }}>
-                              <EnvironmentOutlined style={{ marginRight: 4 }} />
-                              {property.location}
-                            </Text>
-                            <div>
-                              <Text strong style={{ color: '#667eea', fontSize: '18px' }}>
-                                {property.price}
-                              </Text>
-                            </div>
-                          </Card>
-                        </Col>
-                      ))}
-                    </Row>
-                  ) : (
-                    <Empty description="No properties available" />
-                  )}
+
+                {/* Floating Icons */}
+                <div style={{
+                  position: 'absolute',
+                  top: '5%',
+                  right: '10%',
+                  width: 50,
+                  height: 50,
+                  borderRadius: 12,
+                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  boxShadow: '0 8px 24px rgba(102, 126, 234, 0.3)',
+                  zIndex: 2
+                }}>
+                  <BookOutlined style={{ fontSize: 24, color: 'white' }} />
                 </div>
-              )
-            }
-          ]}
-          style={{
-            background: 'white',
-            padding: '24px',
-            borderRadius: 20,
-            boxShadow: '0 4px 20px rgba(0,0,0,0.08)'
-          }}
-        />
+                <div style={{
+                  position: 'absolute',
+                  bottom: '15%',
+                  left: '5%',
+                  width: 45,
+                  height: 45,
+                  borderRadius: 12,
+                  background: 'linear-gradient(135deg, #52c41a 0%, #73d13d 100%)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  boxShadow: '0 8px 24px rgba(82, 196, 26, 0.3)',
+                  zIndex: 2
+                }}>
+                  <FileTextOutlined style={{ fontSize: 22, color: 'white' }} />
+                </div>
+              </div>
+            </Col>
+
+            {/* Right Side - Content */}
+            <Col xs={24} lg={12}>
+              <Title level={2} style={{ 
+                fontSize: isMobile ? '2rem' : '3rem',
+                fontWeight: 700,
+                marginBottom: 24,
+                color: '#1a1a1a'
+              }}>
+                About Me
+              </Title>
+              <Paragraph style={{ 
+                fontSize: '1.1rem',
+                lineHeight: 1.8,
+                color: '#666',
+                marginBottom: 40
+              }}>
+                {agent.bio || `${agent.name} is a dedicated real estate professional committed to helping clients find their perfect property. With extensive experience in the Japanese real estate market, ${agent.name.split(' ')[0]} provides personalized service tailored to each client's unique needs.`}
+              </Paragraph>
+
+              {/* Stats Cards */}
+              <Row gutter={[16, 16]}>
+                <Col xs={12} sm={6}>
+                  <Card style={{ 
+                    textAlign: 'center',
+                    borderRadius: 16,
+                    border: 'none',
+                    boxShadow: '0 4px 12px rgba(0,0,0,0.08)'
+                  }}>
+                    <Statistic 
+                      title={<span style={{ color: '#666', fontSize: '14px' }}>Education</span>}
+                      value={agent.stats?.yearsExperience ? `${agent.stats.yearsExperience}+` : '5+'}
+                      valueStyle={{ color: '#FF6B35', fontSize: '2rem', fontWeight: 700 }}
+                    />
+                  </Card>
+                </Col>
+                <Col xs={12} sm={6}>
+                  <Card style={{ 
+                    textAlign: 'center',
+                    borderRadius: 16,
+                    border: 'none',
+                    boxShadow: '0 4px 12px rgba(0,0,0,0.08)'
+                  }}>
+                    <Statistic 
+                      title={<span style={{ color: '#666', fontSize: '14px' }}>Years Experience</span>}
+                      value={agent.stats?.yearsExperience || 10}
+                      suffix="+"
+                      valueStyle={{ color: '#667eea', fontSize: '2rem', fontWeight: 700 }}
+                    />
+                  </Card>
+                </Col>
+                <Col xs={12} sm={6}>
+                  <Card style={{ 
+                    textAlign: 'center',
+                    borderRadius: 16,
+                    border: 'none',
+                    boxShadow: '0 4px 12px rgba(0,0,0,0.08)'
+                  }}>
+                    <Statistic 
+                      title={<span style={{ color: '#666', fontSize: '14px' }}>Properties Sold</span>}
+                      value={agent.stats?.propertiesSold || 100}
+                      suffix="+"
+                      valueStyle={{ color: '#52c41a', fontSize: '2rem', fontWeight: 700 }}
+                    />
+                  </Card>
+                </Col>
+                <Col xs={12} sm={6}>
+                  <Card style={{ 
+                    textAlign: 'center',
+                    borderRadius: 16,
+                    border: 'none',
+                    boxShadow: '0 4px 12px rgba(0,0,0,0.08)'
+                  }}>
+                    <Statistic 
+                      title={<span style={{ color: '#666', fontSize: '14px' }}>Success Rate</span>}
+                      value={agent.stats?.successRate || 95}
+                      suffix="%"
+                      valueStyle={{ color: '#faad14', fontSize: '2rem', fontWeight: 700 }}
+                    />
+                  </Card>
+                </Col>
+              </Row>
+
+              <Button 
+                type="primary"
+                size="large"
+                style={{ 
+                  marginTop: 32,
+                  background: '#FF6B35',
+                  border: 'none',
+                  height: 48,
+                  padding: '0 32px',
+                  fontSize: '16px',
+                  fontWeight: 600,
+                  borderRadius: 12
+                }}
+                onClick={() => setActiveTab('overview')}
+              >
+                Learn More
+              </Button>
+            </Col>
+          </Row>
+        </div>
       </div>
+
+      {/* My Skills Section */}
+      <div style={{ 
+        background: '#ffffff',
+        padding: isMobile ? '80px 0' : '120px 0'
+      }}>
+        <div className="page-container">
+          <div style={{ textAlign: 'center', marginBottom: 60 }}>
+            <Title level={2} style={{ 
+              fontSize: isMobile ? '2rem' : '3rem',
+              fontWeight: 700,
+              color: '#FF6B35',
+              marginBottom: 16
+            }}>
+              My Skills
+            </Title>
+            <Text style={{ 
+              fontSize: '1.1rem',
+              color: '#666'
+            }}>
+              Technologies and specializations I work with to create amazing real estate experiences
+            </Text>
+          </div>
+
+          <Row gutter={[24, 24]}>
+            {agent.specializations.map((skill, index) => {
+              // Calculate proficiency based on index (for demo, you can store this in agent data)
+              const proficiency = Math.max(75, 100 - (index * 5));
+              const colors = [
+                { bg: '#FF6B35', bar: '#FF6B35' },
+                { bg: '#667eea', bar: '#667eea' },
+                { bg: '#52c41a', bar: '#52c41a' },
+                { bg: '#faad14', bar: '#faad14' },
+                { bg: '#722ed1', bar: '#722ed1' },
+                { bg: '#13c2c2', bar: '#13c2c2' }
+              ];
+              const colorScheme = colors[index % colors.length];
+
+              return (
+                <Col xs={24} sm={12} lg={8} key={index}>
+                  <Card 
+                    hoverable
+                    style={{ 
+                      borderRadius: 16,
+                      border: 'none',
+                      boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
+                      height: '100%'
+                    }}
+                  >
+                    <div style={{ 
+                      width: 56,
+                      height: 56,
+                      borderRadius: 12,
+                      background: `${colorScheme.bg}20`,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      marginBottom: 16
+                    }}>
+                      <ThunderboltOutlined style={{ fontSize: 28, color: colorScheme.bg }} />
+                    </div>
+                    <Title level={4} style={{ marginBottom: 16, fontSize: '18px' }}>
+                      {skill}
+                    </Title>
+                    <div style={{ marginTop: 16 }}>
+                      <div style={{ 
+                        display: 'flex', 
+                        justifyContent: 'space-between',
+                        marginBottom: 8
+                      }}>
+                        <Text style={{ fontSize: '14px', color: '#666' }}>Proficiency</Text>
+                        <Text strong style={{ fontSize: '14px', color: colorScheme.bar }}>
+                          {proficiency}%
+                        </Text>
+                      </div>
+                      <Progress 
+                        percent={proficiency} 
+                        strokeColor={colorScheme.bar}
+                        showInfo={false}
+                        style={{ marginBottom: 0 }}
+                      />
+                    </div>
+                  </Card>
+                </Col>
+              );
+            })}
+          </Row>
+        </div>
+      </div>
+
+      {/* My Projects Section */}
+      <div style={{ 
+        background: '#f8f9fa',
+        padding: isMobile ? '80px 0' : '120px 0'
+      }}>
+        <div className="page-container">
+          <div style={{ textAlign: 'center', marginBottom: 60 }}>
+            <Title level={2} style={{ 
+              fontSize: isMobile ? '2rem' : '3rem',
+              fontWeight: 700,
+              color: '#FF6B35',
+              marginBottom: 16
+            }}>
+              My Projects
+            </Title>
+            <Text style={{ 
+              fontSize: '1.1rem',
+              color: '#666'
+            }}>
+              A showcase of my recent work and featured properties
+            </Text>
+          </div>
+
+          {agent.recentProperties && agent.recentProperties.length > 0 ? (
+            <Row gutter={[24, 24]}>
+              {agent.recentProperties.map((property) => (
+                <Col xs={24} sm={12} lg={8} key={property.id}>
+                  <Card
+                    hoverable
+                    cover={
+                      <div style={{ height: 250, overflow: 'hidden', position: 'relative' }}>
+                        <img 
+                          alt={property.title} 
+                          src={property.image}
+                          style={{ 
+                            width: '100%', 
+                            height: '100%', 
+                            objectFit: 'cover',
+                            transition: 'transform 0.3s'
+                          }}
+                        />
+                      </div>
+                    }
+                    style={{ 
+                      borderRadius: 16, 
+                      border: 'none', 
+                      boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
+                      overflow: 'hidden'
+                    }}
+                  >
+                    <Title level={4} style={{ marginBottom: 8, fontSize: '18px' }}>
+                      {property.title}
+                    </Title>
+                    <Text type="secondary" style={{ display: 'block', marginBottom: 12, fontSize: '14px' }}>
+                      <EnvironmentOutlined style={{ marginRight: 4 }} />
+                      {property.location}
+                    </Text>
+                    <div>
+                      <Text strong style={{ color: '#FF6B35', fontSize: '20px', fontWeight: 700 }}>
+                        {property.price}
+                      </Text>
+                    </div>
+                  </Card>
+                </Col>
+              ))}
+            </Row>
+          ) : (
+            <Empty description="No properties available" />
+          )}
+        </div>
+      </div>
+
+      {/* Testimonials Section */}
+      {agent.testimonials && agent.testimonials.length > 0 && (
+        <div style={{ 
+          background: '#ffffff',
+          padding: isMobile ? '80px 0' : '120px 0'
+        }}>
+          <div className="page-container">
+            <div style={{ textAlign: 'center', marginBottom: 60 }}>
+              <Title level={2} style={{ 
+                fontSize: isMobile ? '2rem' : '3rem',
+                fontWeight: 700,
+                color: '#FF6B35',
+                marginBottom: 16
+              }}>
+                Testimonials
+              </Title>
+              <Text style={{ 
+                fontSize: '1.1rem',
+                color: '#666'
+              }}>
+                What my clients say about working with me
+              </Text>
+            </div>
+
+            <Row gutter={[24, 24]}>
+              {agent.testimonials.map((testimonial) => (
+                <Col xs={24} md={12} key={testimonial.id}>
+                  <Card
+                    style={{
+                      borderRadius: 16,
+                      boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
+                      border: 'none',
+                      height: '100%'
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', marginBottom: 16 }}>
+                      <Avatar 
+                        src={testimonial.avatar} 
+                        size={56}
+                        style={{ marginRight: 16 }}
+                      />
+                      <div style={{ flex: 1 }}>
+                        <Text strong style={{ fontSize: '16px', display: 'block', marginBottom: 4 }}>
+                          {testimonial.clientName}
+                        </Text>
+                        <Rate disabled defaultValue={testimonial.rating} style={{ fontSize: '14px' }} />
+                      </div>
+                    </div>
+                    <Paragraph style={{ fontSize: '15px', lineHeight: 1.8, color: '#555', marginBottom: 12 }}>
+                      "{testimonial.comment}"
+                    </Paragraph>
+                    <Text type="secondary" style={{ fontSize: '13px' }}>
+                      <CalendarOutlined style={{ marginRight: 4 }} />
+                      {new Date(testimonial.date).toLocaleDateString('en-US', { 
+                        year: 'numeric', 
+                        month: 'long', 
+                        day: 'numeric' 
+                      })}
+                    </Text>
+                  </Card>
+                </Col>
+              ))}
+            </Row>
+          </div>
+        </div>
+      )}
 
       {/* Contact Modal */}
       <Modal

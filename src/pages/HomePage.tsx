@@ -962,57 +962,35 @@ out skel qt;`;
     loadFurniture();
   }, []);
 
-  // Fetch blog posts for homepage
+  // Fetch blog posts for homepage - ONLY from API, no mock data
   useEffect(() => {
     const loadBlogPosts = async () => {
       setBlogLoading(true);
       try {
-        console.log('📝 Fetching blog posts for homepage...');
+        console.log('📝 Fetching blog posts for homepage from API...');
         const currentLanguage = localStorage.getItem('i18nextLng') || 'en';
         
-        // Try to fetch from API
-        let apiPosts: any[] = [];
-        try {
-          apiPosts = await blogService.getAllBlogPosts(currentLanguage, 4);
-          console.log('📝 Blog posts API response:', apiPosts);
-        } catch (error: any) {
-          // Silently handle 404 or other API errors - blog posts are optional
-          if (error?.response?.status !== 404) {
-            console.error('Error loading blog posts from API:', error);
-          }
-        }
+        // Only fetch from API - no localStorage, no mock data
+        const apiPosts = await blogService.getAllBlogPosts(currentLanguage, 4);
+        console.log('📝 Blog posts API response:', apiPosts);
         
-        // Get locally created posts from localStorage
-        let localPosts: any[] = [];
-        try {
-          const storedPosts = localStorage.getItem('seahome_blog_posts');
-          if (storedPosts) {
-            localPosts = JSON.parse(storedPosts);
-            // Filter by current language and limit to 4
-            localPosts = localPosts
-              .filter((post: any) => post.language === currentLanguage)
-              .slice(0, 4);
-            console.log('📝 Local blog posts found:', localPosts.length);
-          }
-        } catch (error) {
-          console.error('Error loading local blog posts:', error);
-        }
-        
-        // Merge API posts and local posts, removing duplicates by _id
-        const allPosts = [...apiPosts, ...localPosts];
-        const uniquePosts = allPosts.filter((post, index, self) =>
-          index === self.findIndex((p) => p._id === post._id)
-        );
-        
-        // Sort by publishDate (newest first) and limit to 4
-        const sortedPosts = uniquePosts
-          .sort((a, b) => new Date(b.publishDate).getTime() - new Date(a.publishDate).getTime())
+        // Filter only published posts and sort by publishDate (newest first)
+        const publishedPosts = (apiPosts || [])
+          .filter((post: any) => post.status === 'published')
+          .sort((a: any, b: any) => {
+            const dateA = new Date(a.publishDate || a.createdAt || 0).getTime();
+            const dateB = new Date(b.publishDate || b.createdAt || 0).getTime();
+            return dateB - dateA;
+          })
           .slice(0, 4);
         
-        console.log('📝 Final blog posts for homepage:', sortedPosts.length);
-        setBlogPosts(sortedPosts);
+        console.log('📝 Final published blog posts for homepage:', publishedPosts.length);
+        setBlogPosts(publishedPosts);
       } catch (error: any) {
-        console.error('Error loading blog posts:', error);
+        // Silently handle 404 or other API errors - blog posts are optional
+        if (error?.response?.status !== 404) {
+          console.error('Error loading blog posts:', error);
+        }
         setBlogPosts([]);
       } finally {
         setBlogLoading(false);
@@ -4255,11 +4233,30 @@ out skel qt;`;
                         overflow: 'hidden'
                       }}
                       cover={
-                        <img 
-                          alt={post.title}
-                          src={post.image || 'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=400'}
-                          style={{ height: 200, objectFit: 'cover' }}
-                        />
+                        (post.media?.featuredImage || post.image) ? (
+                          <img 
+                            alt={post.title}
+                            src={post.media?.featuredImage || post.image}
+                            style={{ height: 200, objectFit: 'cover' }}
+                            onError={(e) => {
+                              // Hide image if it fails to load
+                              (e.target as HTMLImageElement).style.display = 'none';
+                            }}
+                          />
+                        ) : (
+                          <div style={{ 
+                            height: 200, 
+                            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            color: 'white',
+                            fontSize: '14px',
+                            fontWeight: 500
+                          }}>
+                            {post.title}
+                          </div>
+                        )
                       }
                     >
                       <div style={{ padding: '16px' }}>

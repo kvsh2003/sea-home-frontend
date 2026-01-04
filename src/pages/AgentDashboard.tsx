@@ -417,6 +417,9 @@ const AgentDashboard: React.FC = () => {
   const [submittingPropertyRequest, setSubmittingPropertyRequest] = useState(false);
   const [profileImage, setProfileImage] = useState<string | null>(null);
   const [uploadingProfileImage, setUploadingProfileImage] = useState(false);
+  const [profileModalVisible, setProfileModalVisible] = useState(false);
+  const [profileForm] = Form.useForm();
+  const [updatingProfile, setUpdatingProfile] = useState(false);
   
   // Notification states
   const [notifications, setNotifications] = useState<any[]>([]);
@@ -2067,6 +2070,37 @@ const AgentDashboard: React.FC = () => {
     </div>
   );
 
+  // Handle profile update
+  const handleUpdateProfile = async (values: any) => {
+    setUpdatingProfile(true);
+    try {
+      const profileData: any = {
+        name: values.name,
+        phone: values.phone,
+        bio: values.bio
+      };
+
+      const result = await agentService.updateAgentProfile(profileData);
+      
+      if (result.success) {
+        message.success('Profile updated successfully');
+        updateAgent({
+          name: values.name,
+          phone: values.phone
+        });
+        setProfileModalVisible(false);
+        profileForm.resetFields();
+      } else {
+        message.error(result.message || 'Failed to update profile');
+      }
+    } catch (error: any) {
+      console.error('Error updating profile:', error);
+      message.error('Failed to update profile');
+    } finally {
+      setUpdatingProfile(false);
+    }
+  };
+
   // Handle profile image upload
   const handleProfileImageUpload = async (file: File) => {
     setUploadingProfileImage(true);
@@ -2279,6 +2313,23 @@ const AgentDashboard: React.FC = () => {
           </div>
         </Link>
         <Space>
+          <Button 
+            type="text" 
+            icon={<UserOutlined />} 
+            size="large"
+            onClick={() => {
+              setProfileModalVisible(true);
+              profileForm.setFieldsValue({
+                name: agent?.name || '',
+                email: agent?.email || '',
+                phone: agent?.phone || '',
+                bio: (agent as any)?.bio || ''
+              });
+            }}
+            title="Profile"
+          >
+            Profile
+          </Button>
           <Button 
             type="text" 
             icon={<SettingOutlined />} 
@@ -3369,6 +3420,121 @@ const AgentDashboard: React.FC = () => {
                 setPropertyRequestModalVisible(false);
                 propertyRequestForm.resetFields();
               }}>
+                Cancel
+              </Button>
+            </Space>
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      {/* Profile Edit Modal */}
+      <Modal
+        title="Edit Profile"
+        open={profileModalVisible}
+        onCancel={() => {
+          setProfileModalVisible(false);
+          profileForm.resetFields();
+        }}
+        footer={null}
+        width={600}
+      >
+        <Form
+          form={profileForm}
+          layout="vertical"
+          onFinish={handleUpdateProfile}
+        >
+          <Form.Item label="Profile Image">
+            <div style={{ marginBottom: 16, textAlign: 'center' }}>
+              {profileImage ? (
+                <Avatar
+                  size={120}
+                  src={profileImage}
+                  style={{ marginBottom: 16 }}
+                />
+              ) : (
+                <Avatar
+                  size={120}
+                  style={{ backgroundColor: '#1890ff', marginBottom: 16 }}
+                >
+                  {agent?.name?.charAt(0)?.toUpperCase() || user?.name?.charAt(0)?.toUpperCase() || 'A'}
+                </Avatar>
+              )}
+              <Upload
+                name="avatar"
+                listType="picture-card"
+                showUploadList={false}
+                beforeUpload={(file) => {
+                  const isImage = file.type.startsWith('image/');
+                  if (!isImage) {
+                    message.error('You can only upload image files!');
+                    return false;
+                  }
+                  const isLt2M = file.size / 1024 / 1024 < 2;
+                  if (!isLt2M) {
+                    message.error('Image must be smaller than 2MB!');
+                    return false;
+                  }
+                  handleProfileImageUpload(file);
+                  return false;
+                }}
+                accept="image/*"
+              >
+                <div>
+                  {uploadingProfileImage ? (
+                    <LoadingOutlined />
+                  ) : (
+                    <CloudUploadOutlined />
+                  )}
+                  <div style={{ marginTop: 8 }}>Upload</div>
+                </div>
+              </Upload>
+            </div>
+          </Form.Item>
+
+          <Form.Item
+            label="Name"
+            name="name"
+            rules={[{ required: true, message: 'Please enter your name' }]}
+          >
+            <Input placeholder="Enter your name" />
+          </Form.Item>
+
+          <Form.Item
+            label="Email"
+            name="email"
+          >
+            <Input disabled placeholder="Email cannot be changed" />
+          </Form.Item>
+
+          <Form.Item
+            label="Phone"
+            name="phone"
+          >
+            <Input placeholder="Enter your phone number" />
+          </Form.Item>
+
+          <Form.Item
+            label="Bio"
+            name="bio"
+          >
+            <TextArea rows={4} placeholder="Tell us about yourself..." />
+          </Form.Item>
+
+          <Form.Item>
+            <Space>
+              <Button
+                type="primary"
+                htmlType="submit"
+                loading={updatingProfile}
+              >
+                Save Changes
+              </Button>
+              <Button
+                onClick={() => {
+                  setProfileModalVisible(false);
+                  profileForm.resetFields();
+                }}
+              >
                 Cancel
               </Button>
             </Space>

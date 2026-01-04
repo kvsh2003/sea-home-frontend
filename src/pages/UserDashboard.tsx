@@ -1279,7 +1279,12 @@ const UserDashboard: React.FC = () => {
           auth: {
             token: token
           },
-          transports: ['websocket', 'polling']
+          transports: ['websocket', 'polling'],
+          reconnection: true,
+          reconnectionDelay: 1000,
+          reconnectionDelayMax: 5000,
+          reconnectionAttempts: 5,
+          timeout: 20000
         });
         
         newSocket.on('connect', () => {
@@ -1294,7 +1299,31 @@ const UserDashboard: React.FC = () => {
         });
         
         newSocket.on('connect_error', (error) => {
-          console.error('❌ Socket.IO connection error:', error);
+          // Only log if it's not a transport error (which is common during initial connection)
+          if (error.message && !error.message.includes('websocket error') && !error.message.includes('TransportError')) {
+            console.error('❌ Socket.IO connection error:', error);
+          }
+          setSocketConnected(false);
+        });
+
+        newSocket.on('reconnect_attempt', () => {
+          console.log('🔄 Socket.IO reconnection attempt...');
+        });
+
+        newSocket.on('reconnect', (attemptNumber) => {
+          console.log(`✅ Socket.IO reconnected after ${attemptNumber} attempts`);
+          setSocketConnected(true);
+        });
+
+        newSocket.on('reconnect_error', (error) => {
+          // Suppress transport errors during reconnection
+          if (error.message && !error.message.includes('websocket error') && !error.message.includes('TransportError')) {
+            console.error('❌ Socket.IO reconnection error:', error);
+          }
+        });
+
+        newSocket.on('reconnect_failed', () => {
+          console.error('❌ Socket.IO reconnection failed after all attempts');
           setSocketConnected(false);
         });
         
