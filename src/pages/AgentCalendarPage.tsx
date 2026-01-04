@@ -248,20 +248,26 @@ const AgentCalendarPage: React.FC = () => {
           return;
         }
       } else {
-        // For other event types, just add to local state (or create via appropriate service)
-        const newEvent: CalendarEvent = {
-          id: Date.now().toString(),
+        // For other event types, create as a task so it persists
+        const taskData: Partial<import('../services/agentService').Task> = {
           title: values.title,
-          start: values.date.hour(values.startTime.hour()).minute(values.startTime.minute()),
-          end: values.date.hour(values.endTime.hour()).minute(values.endTime.minute()),
-          type: values.type,
-          color: values.type === 'appointment' ? '#1890ff' : values.type === 'meeting' ? '#52c41a' : values.type === 'property-view' ? '#fa8c16' : '#722ed1',
-          description: values.description,
-          clientName: values.clientName,
-          propertyAddress: values.propertyAddress
+          description: values.description || '',
+          type: values.type === 'meeting' ? 'meeting' as const : values.type === 'property-view' ? 'property-viewing' as const : 'other' as const,
+          priority: 'medium' as const,
+          status: 'pending' as const,
+          dueDate: values.date.format('YYYY-MM-DD'),
+          clientId: '',
+          clientName: values.clientName || ''
         };
-        setEvents([...events, newEvent]);
-        message.success('Event created successfully');
+        
+        const result = await agentService.addTask(taskData);
+        if (result.success) {
+          message.success('Event created successfully');
+          await loadCalendarEvents(); // Reload events to show the new one
+        } else {
+          message.error(result.message || 'Failed to create event');
+          return;
+        }
       }
       
       setEventModalVisible(false);
@@ -783,7 +789,7 @@ const AgentCalendarPage: React.FC = () => {
               const result = await agentService.addTask(taskData);
               if (result.success) {
                 message.success('Task created successfully');
-                loadCalendarEvents();
+                await loadCalendarEvents(); // Reload events to show the new task
                 setTaskModalVisible(false);
                 taskForm.resetFields();
               } else {
@@ -879,7 +885,7 @@ const AgentCalendarPage: React.FC = () => {
               const result = await visitRequestService.createVisitRequest(appointmentData);
               if (result.success) {
                 message.success('Appointment scheduled successfully');
-                loadCalendarEvents();
+                await loadCalendarEvents(); // Reload events to show the new appointment
                 setAppointmentModalVisible(false);
                 appointmentForm.resetFields();
               } else {
@@ -953,11 +959,27 @@ const AgentCalendarPage: React.FC = () => {
           layout="vertical"
           onFinish={async (values) => {
             try {
-              // Save memory notes (you can implement the API call here)
-              console.log('Memory Notes data:', values);
-              message.success('Memory notes saved successfully');
-              setMemoryNotesModalVisible(false);
-              memoryNotesForm.resetFields();
+              // Create memory notes as a task so it appears in calendar
+              const taskData: Partial<import('../services/agentService').Task> = {
+                title: values.title || 'Memory Note',
+                description: values.content || '',
+                type: 'other' as const,
+                priority: 'low' as const,
+                status: 'pending' as const,
+                dueDate: values.date.format('YYYY-MM-DD'),
+                clientId: '',
+                clientName: ''
+              };
+              
+              const result = await agentService.addTask(taskData);
+              if (result.success) {
+                message.success('Memory notes saved successfully');
+                await loadCalendarEvents(); // Reload events to show the new memory note
+                setMemoryNotesModalVisible(false);
+                memoryNotesForm.resetFields();
+              } else {
+                message.error(result.message || 'Failed to save memory notes');
+              }
             } catch (error) {
               console.error('Error saving memory notes:', error);
               message.error('Failed to save memory notes');
