@@ -665,7 +665,21 @@ const AgentCalendarPage: React.FC = () => {
                           flex: 1,
                           borderRight: '1px solid #e0e0e0',
                           position: 'relative',
-                          padding: '2px'
+                          padding: '2px',
+                          cursor: 'pointer',
+                          minHeight: 60
+                        }}
+                        onClick={() => {
+                          // Set selected date and time when clicking on a cell
+                          setSelectedDateTime({ date: day, hour });
+                          // Open create event modal by default, user can change type
+                          handleCreateEvent();
+                        }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.backgroundColor = '#f5f5f5';
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.backgroundColor = 'transparent';
                         }}
                       >
                         <div
