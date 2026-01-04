@@ -83,23 +83,28 @@ class BlogService {
     try {
       console.log('📝 Fetching all blog posts for admin...');
       
-      const params: any = {
-        sort: '-createdAt'
-      };
-      if (language) params.language = language;
-      if (limit) params.limit = limit;
+      // Build query string manually to ensure correct format
+      const queryParams = new URLSearchParams();
+      queryParams.append('sort', '-createdAt');
+      if (language) queryParams.append('language', language);
+      if (limit) queryParams.append('limit', limit.toString());
       
-      const response = await axios.get(`${API_BASE_URL}/blog-posts`, {
-        params,
+      const url = `${API_BASE_URL}/blog-posts?${queryParams.toString()}`;
+      console.log('📝 Request URL:', url);
+      
+      const response = await axios.get(url, {
         headers: this.getAuthHeaders()
       });
       
       console.log('✅ All blog posts fetched successfully:', response.data);
       // Handle both response formats: { success: true, data: ... } or direct array
       const posts = Array.isArray(response.data) ? response.data : (response.data.data || []);
+      console.log('✅ Parsed posts count:', posts.length);
       return posts;
     } catch (error: any) {
       console.error('❌ Error fetching all blog posts:', error);
+      console.error('❌ Error response:', error.response?.data);
+      console.error('❌ Error status:', error.response?.status);
       // Return empty array if API fails
       return [];
     }
