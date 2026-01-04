@@ -256,9 +256,17 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
               'Authorization': `Bearer ${token}`,
               'Content-Type': 'application/json',
             },
+          }).catch((fetchError: any) => {
+            // Silently handle connection errors (backend may not be running)
+            if (fetchError?.message?.includes('Failed to fetch') || 
+                fetchError?.message?.includes('ERR_CONNECTION_REFUSED') ||
+                fetchError?.message?.includes('NetworkError')) {
+              return null; // Return null to indicate connection failure
+            }
+            throw fetchError;
           });
 
-          if (profileResponse.ok) {
+          if (profileResponse && profileResponse.ok) {
             const profileData = await profileResponse.json();
             if (profileData.success && profileData.data) {
               // Use fresh profile data which includes seahomeEmail
@@ -289,8 +297,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
               return;
             }
           }
-        } catch (profileError) {
-          console.warn('⚠️ Failed to fetch user profile on page load, using cached data:', profileError);
+        } catch (profileError: any) {
+          // Only log if it's not a connection error (backend may not be running)
+          if (profileError?.message && 
+              !profileError.message.includes('Failed to fetch') && 
+              !profileError.message.includes('ERR_CONNECTION_REFUSED') &&
+              !profileError.message.includes('NetworkError')) {
+            console.warn('⚠️ Failed to fetch user profile on page load, using cached data:', profileError);
+          }
         }
         
         // Fallback to cached user data if profile fetch fails

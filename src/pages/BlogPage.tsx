@@ -30,6 +30,7 @@ import {
 } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
 import FooterComponent from '../components/Footer';
+import blogService from '../services/blogService';
 
 const { Title, Paragraph, Text } = Typography;
 const { Search } = Input;
@@ -67,19 +68,59 @@ const BlogPage: React.FC = () => {
   // Real blog data - will be fetched from API
   const [blogPosts, setBlogPosts] = useState<BlogPost[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   // Load blog posts from API
   useEffect(() => {
     const loadBlogPosts = async () => {
       try {
         setLoading(true);
-        // TODO: Replace with actual API call
-        // const response = await fetch('/api/blog-posts');
-        // const data = await response.json();
-        // setBlogPosts(data);
+        const currentLanguage = localStorage.getItem('i18nextLng') || 'en';
         
-        // For now, set empty array
-        setBlogPosts([]);
+        // Load from API (will return only published posts for non-admin users)
+        console.log('🔄 Loading blog posts from API...');
+        const apiPosts = await blogService.getAllBlogPosts(currentLanguage, 100);
+        console.log('📝 Received posts from API:', apiPosts.length);
+        
+        // Transform API posts to match the expected format
+        const transformedPosts: BlogPost[] = apiPosts.map((post: any) => ({
+          id: post._id || post.id,
+          title: post.title,
+          excerpt: post.excerpt || '',
+          content: post.content || '',
+          author: {
+            name: post.author?.name || 'Admin',
+            avatar: post.author?.avatar || '',
+            role: post.author?.role || 'admin'
+          },
+          category: post.category || 'Uncategorized',
+          tags: post.tags || [],
+          publishDate: post.publishDate || post.createdAt || new Date().toISOString(),
+          readTime: Math.ceil((post.content?.length || 0) / 1000) * 0.5,
+          views: post.analytics?.views || post.views || 0,
+          likes: post.analytics?.likes || post.likes || 0,
+          comments: post.analytics?.comments || post.comments || 0,
+          image: post.media?.featuredImage || post.image || '',
+          featured: post.featured || false,
+          status: post.status || 'published' // Ensure status is included
+        }));
+        
+        // Filter by language and ensure only published posts (double check)
+        const filteredPosts = transformedPosts.filter((post: any) => {
+          const isPublished = post.status === 'published' || !post.status; // Include if no status (assume published)
+          const matchesLanguage = !post.language || post.language === currentLanguage;
+          return isPublished && matchesLanguage;
+        });
+        
+        // Sort by publish date (newest first)
+        const sortedPosts = filteredPosts.sort((a: any, b: any) => {
+          const dateA = new Date(a.publishDate || a.createdAt || 0).getTime();
+          const dateB = new Date(b.publishDate || b.createdAt || 0).getTime();
+          return dateB - dateA;
+        });
+        
+        console.log('📝 Total blog posts loaded from API:', sortedPosts.length);
+        setBlogPosts(sortedPosts);
       } catch (error) {
         console.error('Error loading blog posts:', error);
         setBlogPosts([]);
@@ -89,6 +130,27 @@ const BlogPage: React.FC = () => {
     };
 
     loadBlogPosts();
+  }, [i18n.language, refreshKey]);
+
+  // Refresh posts when page becomes visible (user navigates back to this page)
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        setRefreshKey(prev => prev + 1);
+      }
+    };
+
+    const handleFocus = () => {
+      setRefreshKey(prev => prev + 1);
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('focus', handleFocus);
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('focus', handleFocus);
+    };
   }, []);
 
   const categories = [
@@ -102,7 +164,34 @@ const BlogPage: React.FC = () => {
   ];
 
   const featuredPosts = blogPosts.filter(post => post.featured);
-  const regularPosts = blogPosts.filter(post => !post.featured);
+  
+  // Latest News: ONLY show posts that have category exactly "News" or tag exactly "News"
+  const newsPosts = blogPosts.filter(post => {
+    const categoryIsNews = post.category?.toLowerCase().trim() === 'news';
+    const hasNewsTag = Array.isArray(post.tags) && post.tags.some(tag => 
+      typeof tag === 'string' && tag.toLowerCase().trim() === 'news'
+    );
+    return categoryIsNews || hasNewsTag;
+  });
+  
+  // Sort news posts by publish date (newest first) and take latest 3
+  const latestNewsPosts = newsPosts
+    .sort((a, b) => {
+      const dateA = new Date(a.publishDate || 0).getTime();
+      const dateB = new Date(b.publishDate || 0).getTime();
+      return dateB - dateA;
+    })
+    .slice(0, 3);
+  
+  console.log('📰 All Blog Posts:', blogPosts.length);
+  console.log('📰 Featured Posts:', featuredPosts.length);
+  console.log('📰 News Posts (category/tag contains "news"):', newsPosts.length);
+  console.log('📰 Latest News Posts to display:', latestNewsPosts.length);
+  console.log('📰 Latest News Posts data:', latestNewsPosts);
+  console.log('📰 Loading state:', loading);
+  console.log('📰 Will show Latest News section:', !loading && latestNewsPosts.length > 0);
+  
+  const regularPosts = blogPosts.filter(post => !post.featured && !newsPosts.includes(post));
 
   const filteredPosts = blogPosts.filter(post => {
     const matchesSearch = post.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -187,44 +276,77 @@ const BlogPage: React.FC = () => {
             <Title level={2} style={{ marginBottom: 32, textAlign: 'center' }}>
               {t('blog.featuredArticles')}
             </Title>
-            <Row gutter={[isMobile ? 16 : 32, isMobile ? 16 : 32]}>
-              {featuredPosts.map(post => (
-                <Col xs={24} lg={12} key={post.id}>
+            <Row gutter={[isMobile ? 16 : 24, isMobile ? 16 : 24]} justify="center">
+              {featuredPosts.slice(0, 3).map(post => (
+                <Col xs={24} sm={12} lg={8} key={post.id}>
                   <Card
                     hoverable
                     style={{ 
                       borderRadius: 16,
                       overflow: 'hidden',
                       boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
-                      border: 'none'
+                      border: 'none',
+                      height: '100%',
+                      display: 'flex',
+                      flexDirection: 'column'
                     }}
                     cover={
-                      <div style={{ height: isMobile ? 180 : 250, overflow: 'hidden' }}>
-                        <img
-                          alt={post.title}
-                          src={post.image}
-                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                        />
-                      </div>
+                      post.image && post.image.trim() !== '' ? (
+                        <div style={{ height: isMobile ? 180 : 200, overflow: 'hidden' }}>
+                          <img
+                            alt={post.title}
+                            src={post.image}
+                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                            onError={(e) => {
+                              const target = e.target as HTMLImageElement;
+                              target.style.display = 'none';
+                            }}
+                          />
+                        </div>
+                      ) : (
+                        <div style={{ 
+                          height: isMobile ? 180 : 200, 
+                          backgroundColor: '#f0f0f0',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          color: '#999'
+                        }}>
+                          No Image
+                        </div>
+                      )
                     }
+                    bodyStyle={{ flex: 1, display: 'flex', flexDirection: 'column' }}
                   >
-                    <div style={{ padding: '20px 0' }}>
+                    <div style={{ padding: '20px 0', display: 'flex', flexDirection: 'column', flex: 1 }}>
                       <Space style={{ marginBottom: 12 }}>
                         <Tag color="blue">{post.category}</Tag>
                         <Tag color="green">{t('blog.featured')}</Tag>
                       </Space>
                       
-                      <Title level={3} style={{ marginBottom: 12, fontSize: isMobile ? '1.1rem' : '1.3rem' }}>
+                      <Title level={3} style={{ marginBottom: 12, fontSize: isMobile ? '1.1rem' : '1.3rem', minHeight: isMobile ? '3em' : '3.5em' }}>
                         <Link to={`/blog/${post.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>
                           {post.title}
                         </Link>
                       </Title>
                       
-                      <Paragraph style={{ color: '#666', marginBottom: 16, fontSize: isMobile ? '0.95rem' : undefined }}>
+                      <Paragraph 
+                        style={{ 
+                          color: '#666', 
+                          marginBottom: 16, 
+                          fontSize: isMobile ? '0.95rem' : undefined,
+                          flex: 1,
+                          minHeight: '4em',
+                          overflow: 'hidden',
+                          display: '-webkit-box',
+                          WebkitLineClamp: 3,
+                          WebkitBoxOrient: 'vertical'
+                        }}
+                      >
                         {post.excerpt}
                       </Paragraph>
                       
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
                         <Space>
                           <Avatar size="small" icon={<UserOutlined />} />
                           <Text type="secondary">{post.author.name}</Text>
@@ -235,9 +357,9 @@ const BlogPage: React.FC = () => {
                         </Space>
                       </div>
                       
-                      <Divider style={{ margin: '16px 0' }} />
+                      <Divider style={{ margin: '12px 0' }} />
                       
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 'auto' }}>
                         <Space>
                           <EyeOutlined />
                           <Text type="secondary">{post.views} {t('blog.views')}</Text>
@@ -262,6 +384,114 @@ const BlogPage: React.FC = () => {
             <BookOutlined style={{ fontSize: '48px', color: '#d9d9d9', marginBottom: '16px' }} />
             <Title level={3} type="secondary">{t('blog.noFeaturedArticles')}</Title>
             <Paragraph type="secondary">{t('blog.checkBackLater')}</Paragraph>
+          </div>
+        )}
+
+        {/* Latest News Section - Always show if there are posts */}
+        {!loading && latestNewsPosts.length > 0 && (
+          <div style={{ marginBottom: 60 }}>
+            <Title level={2} style={{ marginBottom: 32, textAlign: 'center' }}>
+              {t('blog.newsArticles')}
+            </Title>
+            <Row gutter={[isMobile ? 16 : 24, isMobile ? 16 : 24]} justify="center">
+              {latestNewsPosts.map(post => (
+                <Col xs={24} sm={12} lg={8} key={post.id}>
+                  <Card
+                    hoverable
+                    style={{ 
+                      borderRadius: 16,
+                      overflow: 'hidden',
+                      boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
+                      border: 'none',
+                      height: '100%',
+                      display: 'flex',
+                      flexDirection: 'column'
+                    }}
+                    cover={
+                      post.image && post.image.trim() !== '' ? (
+                        <div style={{ height: isMobile ? 180 : 200, overflow: 'hidden' }}>
+                          <img
+                            alt={post.title}
+                            src={post.image}
+                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                            onError={(e) => {
+                              const target = e.target as HTMLImageElement;
+                              target.style.display = 'none';
+                            }}
+                          />
+                        </div>
+                      ) : (
+                        <div style={{ 
+                          height: isMobile ? 180 : 200, 
+                          backgroundColor: '#f0f0f0',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          color: '#999'
+                        }}>
+                          No Image
+                        </div>
+                      )
+                    }
+                    bodyStyle={{ flex: 1, display: 'flex', flexDirection: 'column' }}
+                  >
+                    <div style={{ padding: '20px 0', display: 'flex', flexDirection: 'column', flex: 1 }}>
+                      <Space style={{ marginBottom: 12 }}>
+                        <Tag color="red">{post.category}</Tag>
+                        <Tag color="orange">{t('blog.news')}</Tag>
+                      </Space>
+                      
+                      <Title level={3} style={{ marginBottom: 12, fontSize: isMobile ? '1.1rem' : '1.3rem', minHeight: isMobile ? '3em' : '3.5em' }}>
+                        <Link to={`/blog/${post.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>
+                          {post.title}
+                        </Link>
+                      </Title>
+                      
+                      <Paragraph 
+                        style={{ 
+                          color: '#666', 
+                          marginBottom: 16, 
+                          fontSize: isMobile ? '0.95rem' : undefined,
+                          flex: 1,
+                          minHeight: '4em',
+                          overflow: 'hidden',
+                          display: '-webkit-box',
+                          WebkitLineClamp: 3,
+                          WebkitBoxOrient: 'vertical'
+                        }}
+                      >
+                        {post.excerpt}
+                      </Paragraph>
+                      
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+                        <Space>
+                          <Avatar size="small" icon={<UserOutlined />} />
+                          <Text type="secondary">{post.author.name}</Text>
+                        </Space>
+                        <Space>
+                          <CalendarOutlined />
+                          <Text type="secondary">{formatDate(post.publishDate)}</Text>
+                        </Space>
+                      </div>
+                      
+                      <Divider style={{ margin: '12px 0' }} />
+                      
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 'auto' }}>
+                        <Space>
+                          <EyeOutlined />
+                          <Text type="secondary">{post.views} {t('blog.views')}</Text>
+                          <LikeOutlined />
+                          <Text type="secondary">{post.likes} {t('blog.likes')}</Text>
+                          <MessageOutlined />
+                          <Text type="secondary">{post.comments} {t('blog.comments')}</Text>
+                        </Space>
+                        <Text type="secondary">{post.readTime} {t('blog.minRead')}</Text>
+                      </div>
+                    </div>
+                  </Card>
+                </Col>
+              ))}
+            </Row>
           </div>
         )}
 
@@ -307,32 +537,64 @@ const BlogPage: React.FC = () => {
                         overflow: 'hidden',
                         boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
                         border: 'none',
-                        height: '100%'
+                        height: '100%',
+                        display: 'flex',
+                        flexDirection: 'column'
                       }}
                       cover={
-                        <div style={{ height: isMobile ? 160 : 200, overflow: 'hidden' }}>
-                          <img
-                            alt={post.title}
-                            src={post.image}
-                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                          />
-                        </div>
+                        post.image && post.image.trim() !== '' ? (
+                          <div style={{ height: isMobile ? 180 : 200, overflow: 'hidden' }}>
+                            <img
+                              alt={post.title}
+                              src={post.image}
+                              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                              onError={(e) => {
+                                const target = e.target as HTMLImageElement;
+                                target.style.display = 'none';
+                              }}
+                            />
+                          </div>
+                        ) : (
+                          <div style={{ 
+                            height: isMobile ? 180 : 200, 
+                            backgroundColor: '#f0f0f0',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            color: '#999'
+                          }}>
+                            No Image
+                          </div>
+                        )
                       }
+                      bodyStyle={{ flex: 1, display: 'flex', flexDirection: 'column' }}
                     >
-                      <div style={{ padding: '16px 0' }}>
+                      <div style={{ padding: '20px 0', display: 'flex', flexDirection: 'column', flex: 1 }}>
                         <Tag color="blue" style={{ marginBottom: 12 }}>{post.category}</Tag>
                         
-                        <Title level={4} style={{ marginBottom: 12, fontSize: isMobile ? '1rem' : '1.1rem' }}>
+                        <Title level={4} style={{ marginBottom: 12, fontSize: isMobile ? '1rem' : '1.1rem', minHeight: isMobile ? '3em' : '3.5em' }}>
                           <Link to={`/blog/${post.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>
                             {post.title}
                           </Link>
                         </Title>
                         
-                        <Paragraph style={{ color: '#666', marginBottom: 16, fontSize: isMobile ? '0.85rem' : '0.9rem' }}>
+                        <Paragraph 
+                          style={{ 
+                            color: '#666', 
+                            marginBottom: 16, 
+                            fontSize: isMobile ? '0.85rem' : '0.9rem',
+                            flex: 1,
+                            minHeight: '4em',
+                            overflow: 'hidden',
+                            display: '-webkit-box',
+                            WebkitLineClamp: 3,
+                            WebkitBoxOrient: 'vertical'
+                          }}
+                        >
                           {post.excerpt.length > 120 ? post.excerpt.substring(0, 120) + '...' : post.excerpt}
                         </Paragraph>
                         
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 'auto' }}>
                           <Space>
                             <Avatar size="small" icon={<UserOutlined />} />
                             <Text type="secondary" style={{ fontSize: isMobile ? '0.75rem' : '0.8rem' }}>{post.author.name}</Text>

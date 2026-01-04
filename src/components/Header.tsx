@@ -252,9 +252,15 @@ const Header: React.FC = () => {
         setNotifications([]);
       }
     } catch (error: any) {
-      // Silently handle 401 errors (user may not be authenticated)
+      // Silently handle connection errors and 401 errors
       if (error?.message?.includes('401') || error?.response?.status === 401) {
         // User is not authenticated, which is fine for public pages
+        setNotifications([]);
+      } else if (error?.message && 
+                 (error.message.includes('Failed to fetch') || 
+                  error.message.includes('ERR_CONNECTION_REFUSED') ||
+                  error.message.includes('NetworkError'))) {
+        // Backend is not available, silently set empty notifications
         setNotifications([]);
       } else {
         console.error('❌ Error loading notifications:', error);

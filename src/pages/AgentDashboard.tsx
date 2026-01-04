@@ -181,6 +181,7 @@ import {
   FileExclamationOutlined as FileExclamationIcon2
 } from '@ant-design/icons';
 import { useAgentAuth } from '../contexts/AgentAuthContext';
+import ApplicationTracking from '../components/ApplicationTracking';
 import apartmentService from '../services/apartmentService';
 import agentPropertyRequestService from '../services/agentPropertyRequestService';
 import agentService from '../services/agentService';
@@ -382,6 +383,8 @@ const AgentDashboard: React.FC = () => {
   const [propertyRequests, setPropertyRequests] = useState<PropertyRequest[]>([]);
   const [communications, setCommunications] = useState<Communication[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [applications, setApplications] = useState<any[]>([]);
+  const [loadingApplications, setLoadingApplications] = useState(false);
   const [agentStats, setAgentStats] = useState<AgentStats>({
     totalProperties: 0,
     activeClients: 0,
@@ -761,6 +764,31 @@ const AgentDashboard: React.FC = () => {
       const propertiesResponse = await agentApartmentService.getAllApartmentsForAgent();
       if (propertiesResponse.success) {
         setProperties(propertiesResponse.data || []);
+      }
+
+      // Load applications for tracking
+      const clientsResponse = await agentService.getAgentClients();
+      if (clientsResponse.success && clientsResponse.data) {
+        const allApplications: any[] = [];
+        for (const client of clientsResponse.data) {
+          try {
+            const response = await fetch(`${API_BASE_URL}/apartment-applications/user/${client._id}`, {
+              headers: {
+                'Authorization': `Bearer ${localStorage.getItem('seahome_token')}`,
+                'Content-Type': 'application/json'
+              }
+            });
+            if (response.ok) {
+              const data = await response.json();
+              if (data.success && data.data) {
+                allApplications.push(...(Array.isArray(data.data) ? data.data : [data.data]));
+              }
+            }
+          } catch (error) {
+            console.error(`Error loading applications for client ${client._id}:`, error);
+          }
+        }
+        setApplications(allApplications);
       }
 
     } catch (error) {
@@ -1803,6 +1831,83 @@ const AgentDashboard: React.FC = () => {
     </div>
   );
 
+  // Application Tracking tab
+  const renderApplicationTracking = () => (
+    <div>
+      <Card
+        title={
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <FileTextOutlined style={{ fontSize: 18, color: '#722ed1' }} />
+            <span style={{ fontSize: '16px', fontWeight: 700 }}>
+              Application Tracking
+            </span>
+          </div>
+        }
+        extra={
+          <Button 
+            icon={<ReloadOutlined />} 
+            onClick={async () => {
+              try {
+                setLoadingApplications(true);
+                const clientsResponse = await agentService.getAgentClients();
+                if (clientsResponse.success && clientsResponse.data) {
+                  const allApplications: any[] = [];
+                  for (const client of clientsResponse.data) {
+                    try {
+                      const response = await fetch(`${API_BASE_URL}/apartment-applications/user/${client._id}`, {
+                        headers: {
+                          'Authorization': `Bearer ${localStorage.getItem('seahome_token')}`,
+                          'Content-Type': 'application/json'
+                        }
+                      });
+                      if (response.ok) {
+                        const data = await response.json();
+                        if (data.success && data.data) {
+                          allApplications.push(...(Array.isArray(data.data) ? data.data : [data.data]));
+                        }
+                      }
+                    } catch (error) {
+                      console.error(`Error loading applications for client ${client._id}:`, error);
+                    }
+                  }
+                  setApplications(allApplications);
+                }
+              } catch (error) {
+                console.error('Error loading applications:', error);
+              } finally {
+                setLoadingApplications(false);
+              }
+            }}
+            loading={loadingApplications}
+          >
+            Refresh
+          </Button>
+        }
+      >
+        {loadingApplications ? (
+          <div style={{ textAlign: 'center', padding: '40px' }}>
+            <LoadingOutlined style={{ fontSize: 32 }} />
+            <div style={{ marginTop: 16 }}>Loading applications...</div>
+          </div>
+        ) : applications.length === 0 ? (
+          <Empty 
+            description="No applications found"
+            image={Empty.PRESENTED_IMAGE_SIMPLE}
+          />
+        ) : (
+          applications.map((application: any) => (
+            <ApplicationTracking
+              key={application._id}
+              application={application}
+              showDetails={true}
+              isAgent={true}
+            />
+          ))
+        )}
+      </Card>
+    </div>
+  );
+
   // Communications tab
   const renderCommunications = () => (
     <div>
@@ -2305,6 +2410,9 @@ const AgentDashboard: React.FC = () => {
               <Menu.Item key="communications" icon={<MessageOutlined />}>
                 Chat in Chat
               </Menu.Item>
+              <Menu.Item key="application-tracking" icon={<FileTextOutlined />}>
+                Application Tracking
+              </Menu.Item>
               <Menu.Item key="analytics" icon={<BarChartOutlined />}>
                 Analytics
               </Menu.Item>
@@ -2350,6 +2458,9 @@ const AgentDashboard: React.FC = () => {
             </TabPane>
             <TabPane tab="Chat in Chat" key="communications">
               {renderCommunications()}
+            </TabPane>
+            <TabPane tab="Application Tracking" key="application-tracking">
+              {renderApplicationTracking()}
             </TabPane>
             <TabPane tab="Analytics" key="analytics">
               {renderAnalytics()}

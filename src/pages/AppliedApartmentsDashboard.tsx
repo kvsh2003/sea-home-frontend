@@ -50,6 +50,7 @@ import {
 import { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
 import { apartmentApplicationAdminService, ApartmentApplication } from '../services/apartmentApplicationService';
+import ApplicationTracking from '../components/ApplicationTracking';
 
 const { Title, Text, Paragraph } = Typography;
 const { Header, Content } = Layout;
@@ -81,7 +82,8 @@ const AppliedApartmentsDashboard: React.FC = () => {
   // Load applications
   useEffect(() => {
     loadApplications();
-  }, [pagination.current, pagination.pageSize, filters]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pagination.current, pagination.pageSize, filters.status, filters.search, filters.sortBy, filters.sortOrder]);
 
   const loadApplications = async () => {
     try {
@@ -92,16 +94,40 @@ const AppliedApartmentsDashboard: React.FC = () => {
         ...filters
       });
 
-      if (response.success) {
+      // Handle different response structures
+      console.log('📋 Applications response:', response);
+      
+      if (response && response.success === true) {
+        const apps = response.data || [];
+        setApplications(Array.isArray(apps) ? apps : []);
+        setPagination(prev => ({
+          ...prev,
+          total: response.pagination?.total || (Array.isArray(apps) ? apps.length : 0)
+        }));
+      } else if (Array.isArray(response)) {
+        // If response is directly an array
+        setApplications(response);
+        setPagination(prev => ({
+          ...prev,
+          total: response.length
+        }));
+      } else if (response && response.data && Array.isArray(response.data)) {
+        // If response has data property
         setApplications(response.data);
         setPagination(prev => ({
           ...prev,
           total: response.pagination?.total || response.data.length
         }));
+      } else {
+        console.error('Unexpected response structure:', response);
+        message.warning('No applications found or unexpected response format');
+        setApplications([]);
       }
     } catch (error: any) {
-      message.error('Failed to load applications');
       console.error('Error loading applications:', error);
+      const errorMessage = error?.response?.data?.message || error?.message || 'Failed to load applications';
+      message.error(errorMessage);
+      setApplications([]);
     } finally {
       setLoading(false);
     }
@@ -285,21 +311,27 @@ const AppliedApartmentsDashboard: React.FC = () => {
     },
     {
       title: 'Nationality',
-      dataIndex: 'nationality',
       key: 'nationality',
-      render: (nationality) => nationality || '-',
+      render: (_: any, record: any) => {
+        const nationality = record.nationality || record.personalInfo?.nationality || '-';
+        return nationality;
+      },
     },
     {
       title: 'Company',
-      dataIndex: 'companyName',
       key: 'company',
-      render: (company) => company || '-',
+      render: (_: any, record: any) => {
+        const company = record.employmentInfo?.companyName || record.companyName || '-';
+        return company;
+      },
     },
     {
       title: 'Monthly Income',
-      dataIndex: 'monthlyIncome',
       key: 'income',
-      render: (income) => income ? `¥${income.toLocaleString()}` : '-',
+      render: (_: any, record: any) => {
+        const income = record.employmentInfo?.monthlySalary || record.monthlyIncome || record.monthlySalary;
+        return income ? `¥${Number(income).toLocaleString()}` : '-';
+      },
     },
     {
       title: 'Move-in Date',
@@ -391,7 +423,7 @@ const AppliedApartmentsDashboard: React.FC = () => {
         display: 'flex',
         alignItems: 'center'
       }}>
-        <Title level={3} style={{ color: 'white', margin: 0 }}>
+        <Title level={3} style={{ color: '#1890ff', margin: 0 }}>
           <FileTextOutlined style={{ marginRight: 12 }} />
           Applied Apartments Dashboard
         </Title>
@@ -513,6 +545,14 @@ const AppliedApartmentsDashboard: React.FC = () => {
       >
         {selectedApplication && (
           <div>
+            {/* Application Tracking */}
+            <ApplicationTracking
+              application={selectedApplication}
+              showDetails={true}
+              isAdmin={true}
+            />
+            <Divider />
+            
             <Card title="Personal Information" style={{ marginBottom: 16 }}>
               <Descriptions bordered column={2} size="small">
                 <Descriptions.Item label="Desired Move-In Date">
@@ -665,52 +705,13 @@ const AppliedApartmentsDashboard: React.FC = () => {
             </Card>
 
             <Card title="Documents">
-              <Descriptions bordered column={2} size="small">
-                <Descriptions.Item label="Resident Card">
-                  {((selectedApplication as any).documents?.residentCard?.length || 0) > 0 ? `${(selectedApplication as any).documents.residentCard.length} file(s)` : 'Not uploaded'}
-                </Descriptions.Item>
-                <Descriptions.Item label="School ID Card">
-                  {((selectedApplication as any).documents?.schoolIdCard?.length || 0) > 0 ? `${(selectedApplication as any).documents.schoolIdCard.length} file(s)` : 'Optional'}
-                </Descriptions.Item>
-                <Descriptions.Item label="Passport">
-                  {((selectedApplication as any).documents?.passport?.length || 0) > 0 ? `${(selectedApplication as any).documents.passport.length} file(s)` : 'Not uploaded'}
-                </Descriptions.Item>
-                <Descriptions.Item label="Bank Book">
-                  {((selectedApplication as any).documents?.bankBook?.length || 0) > 0 ? `${(selectedApplication as any).documents.bankBook.length} file(s)` : 'Not uploaded'}
-                </Descriptions.Item>
-                <Descriptions.Item label="Salary Sheets">
-                  {((selectedApplication as any).documents?.salarySheets?.length || 0) > 0 ? `${(selectedApplication as any).documents.salarySheets.length} file(s)` : 'Not uploaded'}
-                </Descriptions.Item>
-              </Descriptions>
-              <Divider />
-              <div>
-                {['residentCard','schoolIdCard','passport','bankBook','salarySheets'].map((key) => {
-                  const files = (selectedApplication as any).documents?.[key] || [];
-                  if (!files.length) return null;
-                  return (
-                    <Card key={key} size="small" style={{ marginBottom: 12 }} title={key}>
-                      {(files as any[]).map((f: any, idx: number) => {
-                        const fileName = f?.name || 'file';
-                        const fileUrl = f?.url;
-                        return (
-                          <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0' }}>
-                            <span>
-                              {fileUrl ? (
-                                <a href={fileUrl} target="_blank" rel="noopener noreferrer" download>
-                                  {fileName}
-                                </a>
-                              ) : (
-                                fileName
-                              )}
-                            </span>
-                            <span style={{ color: '#888' }}>{(f?.size ? (f.size/1024/1024).toFixed(2) + ' MB' : '')}</span>
-                          </div>
-                        );
-                      })}
-                    </Card>
-                  );
-                })}
-              </div>
+              <Alert
+                message="Documents Information"
+                description="Required documents will be sent by the applicant via email through the Seamail system after application submission."
+                type="info"
+                showIcon
+                style={{ marginBottom: 16 }}
+              />
             </Card>
           </div>
         )}

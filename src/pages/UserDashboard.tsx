@@ -377,6 +377,7 @@ import {
 import dayjs from 'dayjs';
 import apartmentService from '../services/apartmentService';
 import { apartmentApplicationService } from '../services/apartmentApplicationService';
+import ApplicationTracking from '../components/ApplicationTracking';
 import propertyRequestService from '../services/propertyRequestService';
 import housingRequestService from '../services/housingRequestService';
 
@@ -1736,8 +1737,43 @@ const UserDashboard: React.FC = () => {
   };
 
   const handleChangeSeaHomeEmail = () => {
+    // Check if email has already been changed
+    if (user?.seahomeEmailChanged) {
+      message.warning('You can only change your Seamail email once. Your current email is permanent and cannot be changed again.');
+      return;
+    }
     setChangeEmailModalVisible(true);
     changeEmailForm.resetFields();
+  };
+
+  // Check if email is available
+  const checkEmailAvailability = async (emailName: string): Promise<boolean> => {
+    if (!emailName || emailName.length < 3) {
+      return true; // Don't check if too short
+    }
+    
+    try {
+      const token = localStorage.getItem('seahome_token');
+      if (!token) return true;
+
+      const response = await fetch(`${API_BASE_URL}/users/check-seahome-email-availability`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ emailName }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        return data.available === true;
+      }
+      return false;
+    } catch (error) {
+      console.error('Error checking email availability:', error);
+      return true; // Allow on error to not block user
+    }
   };
 
   const handleChangeEmailSubmit = async (values: any) => {
@@ -1763,8 +1799,10 @@ const UserDashboard: React.FC = () => {
       if (response.ok) {
         const data = await response.json();
         message.success(`SeaHome email changed successfully! Your new email is: ${data.data.seahomeEmail}`);
+        message.warning('This is your one-time email change. Your email is now permanent and cannot be changed again.');
         updateUser({
-          seahomeEmail: data.data.seahomeEmail
+          seahomeEmail: data.data.seahomeEmail,
+          seahomeEmailChanged: data.data.seahomeEmailChanged || true
         });
         setChangeEmailModalVisible(false);
         
@@ -1778,7 +1816,19 @@ const UserDashboard: React.FC = () => {
       } else {
         const errorData = await response.json();
         if (response.status === 400) {
-          message.error(errorData.message || 'Email name is already in use');
+          const errorMessage = errorData.message || 'Email name is already in use or you have already changed your email once';
+          
+          // If the error is about email already in use, set it on the form field
+          if (errorMessage.includes('already in use')) {
+            changeEmailForm.setFields([
+              {
+                name: 'emailName',
+                errors: ['This email is already in use by another user. Please choose a different email name.']
+              }
+            ]);
+          } else {
+            message.error(errorMessage);
+          }
         } else if (response.status === 401) {
           message.error('Authentication required. Please log in again.');
         } else {
@@ -3351,17 +3401,30 @@ const UserDashboard: React.FC = () => {
                       </div>
                     }
                     extra={
-                      <Button 
-                        type="text" 
-                        icon={<EyeOutlined />}
-                        style={{ 
-                          color: '#1890ff',
-                          borderRadius: 8,
-                          fontWeight: 600
-                        }}
-                      >
-                        View All
-                      </Button>
+                      <Space>
+                        <Button 
+                          type="primary" 
+                          icon={<FileTextOutlined />}
+                          onClick={() => navigate('/track-applied-apartments')}
+                          style={{ 
+                            borderRadius: 8,
+                            fontWeight: 600
+                          }}
+                        >
+                          Track Applied Apartments
+                        </Button>
+                        <Button 
+                          type="text" 
+                          icon={<EyeOutlined />}
+                          style={{ 
+                            color: '#1890ff',
+                            borderRadius: 8,
+                            fontWeight: 600
+                          }}
+                        >
+                          View All
+                        </Button>
+                      </Space>
                     }
                     style={{ 
                       borderRadius: 20, 
@@ -3874,6 +3937,34 @@ const UserDashboard: React.FC = () => {
                   }}
                 />
               </Card>
+
+              {/* Property Application Tracking */}
+              {myApplications.length > 0 && (
+                <Card
+                  id="application-tracking-section"
+                  title={
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <FileTextOutlined style={{ fontSize: 18, color: '#722ed1' }} />
+                      <span style={{ fontSize: '16px', fontWeight: 700 }}>
+                        Property Application Tracking
+                      </span>
+                    </div>
+                  }
+                  style={{ 
+                    marginTop: 24,
+                    borderRadius: 8, 
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.1)' 
+                  }}
+                >
+                  {myApplications.map((application: any) => (
+                    <ApplicationTracking
+                      key={application._id}
+                      application={application}
+                      showDetails={true}
+                    />
+                  ))}
+                </Card>
+              )}
             </div>
           )}
 
@@ -4998,9 +5089,15 @@ const UserDashboard: React.FC = () => {
                               </Text>
                             </div>
                             <div style={{ marginTop: 8 }}>
-                              <Tag color="green" icon={<CheckCircleOutlined />} style={{ fontSize: '12px' }}>
-                                {t('userDashboard.communications.savedAndPersistent')}
-                              </Tag>
+                              {user?.seahomeEmailChanged ? (
+                                <Tag color="orange" icon={<LockOutlined />} style={{ fontSize: '12px' }}>
+                                  Permanent Email (Cannot be changed)
+                                </Tag>
+                              ) : (
+                                <Tag color="green" icon={<CheckCircleOutlined />} style={{ fontSize: '12px' }}>
+                                  {t('userDashboard.communications.savedAndPersistent')}
+                                </Tag>
+                              )}
                             </div>
                           </div>
                         ) : (
@@ -5047,6 +5144,15 @@ const UserDashboard: React.FC = () => {
                           >
                             Check My Email
                           </Button>
+                          {!user?.seahomeEmailChanged && (
+                            <Button 
+                              type="default"
+                              icon={<EditOutlined />}
+                              onClick={handleChangeSeaHomeEmail}
+                            >
+                              Change Email
+                            </Button>
+                          )}
                         </Space>
                       )}
                     </div>
@@ -5096,6 +5202,13 @@ const UserDashboard: React.FC = () => {
                   onFinish={handleChangeEmailSubmit}
                 >
                   <Alert
+                    message="Important: One-Time Email Change"
+                    description="You can only change your Seamail email once. After this change, your email will be permanent and cannot be changed again. Please choose carefully."
+                    type="warning"
+                    showIcon
+                    style={{ marginBottom: 16 }}
+                  />
+                  <Alert
                     message={t('userDashboard.communications.emailNameGuidelines')}
                     description={t('userDashboard.communications.emailNameGuidelinesDesc')}
                     type="info"
@@ -5119,6 +5232,18 @@ const UserDashboard: React.FC = () => {
                       { 
                         max: 20, 
                         message: t('userDashboard.communications.emailNameMaxLength')
+                      },
+                      {
+                        validator: async (_, value) => {
+                          if (!value || value.length < 3) {
+                            return Promise.resolve();
+                          }
+                          const isAvailable = await checkEmailAvailability(value);
+                          if (!isAvailable) {
+                            return Promise.reject(new Error('This email is already in use by another user. Please choose a different email name.'));
+                          }
+                          return Promise.resolve();
+                        }
                       }
                     ]}
                     extra={t('userDashboard.communications.emailNameExtra')}

@@ -333,8 +333,10 @@ const CurrencyConverter: React.FC<CurrencyConverterProps> = ({ style }) => {
       open={visible}
       onOpenChange={setVisible}
       overlayStyle={{ zIndex: 1001 }}
-      overlayInnerStyle={{ 
-        width: 320
+      styles={{ 
+        body: {
+          width: 320
+        }
       }}
     >
       {triggerButton}

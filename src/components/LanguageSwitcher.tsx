@@ -62,11 +62,8 @@ const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ style }) => {
           minWidth: 100,
           fontSize: '11px'
         }}
-        bordered={false}
-        dropdownStyle={{
-          borderRadius: '8px',
-          boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)'
-        }}
+        variant="borderless"
+        popupClassName="language-switcher-dropdown"
       >
         {languages.map((lang) => (
           <Option key={lang.code} value={lang.code}>

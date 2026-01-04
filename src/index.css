@@ -988,6 +988,12 @@ code {
   }
 }
 
+/* Language Switcher Dropdown Styles */
+.language-switcher-dropdown {
+  border-radius: 8px !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
+}
+
 /* Hero section responsive adjustments */
 @media (max-width: 768px) {
   .hero-title {

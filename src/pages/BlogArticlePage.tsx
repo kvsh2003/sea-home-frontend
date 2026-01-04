@@ -25,6 +25,7 @@ import {
   TagOutlined
 } from '@ant-design/icons';
 import Footer from '../components/Footer';
+import blogService from '../services/blogService';
 
 const { Title, Paragraph, Text } = Typography;
 
@@ -55,13 +56,77 @@ const BlogArticlePage: React.FC = () => {
   const screens = Grid.useBreakpoint();
   const isMobile = !screens.md;
 
-  // Load blog data from API
-  const [blogPosts, setBlogPosts] = useState<BlogPost[]>([]);
+  // Load blog post from API
+  const [post, setPost] = useState<BlogPost | null>(null);
+  const [loading, setLoading] = useState(true);
   
   useEffect(() => {
-    // TODO: Load real blog data from API
-    setBlogPosts([]);
-  }, []);
+    const loadBlogPost = async () => {
+      if (!id) {
+        setLoading(false);
+        return;
+      }
+
+      setLoading(true);
+      try {
+        console.log('🔄 Loading blog post from API:', id);
+        
+        // Try to load from API first
+        const apiPost = await blogService.getBlogPostById(id);
+        
+        if (apiPost) {
+          console.log('✅ Blog post loaded from API:', apiPost.title);
+          
+          // Type cast to access analytics property
+          const apiPostAny = apiPost as any;
+          
+          // Transform API post to match expected format
+          const transformedPost: BlogPost = {
+            id: apiPost._id || apiPost.id || id,
+            title: apiPost.title,
+            excerpt: apiPost.excerpt || '',
+            content: apiPost.content || '',
+            author: {
+              name: apiPost.author?.name || 'Admin',
+              avatar: apiPost.author?.avatar || '',
+              role: apiPost.author?.role || 'admin'
+            },
+            category: apiPost.category || 'Uncategorized',
+            tags: apiPost.tags || [],
+            publishDate: apiPost.publishDate || apiPost.createdAt || new Date().toISOString(),
+            readTime: Math.ceil((apiPost.content?.length || 0) / 1000) * 0.5,
+            views: apiPostAny.analytics?.views || apiPostAny.views || 0,
+            likes: apiPostAny.analytics?.likes || apiPostAny.likes || 0,
+            comments: apiPostAny.analytics?.comments || apiPostAny.comments || 0,
+            image: apiPostAny.media?.featuredImage || apiPostAny.image || '',
+            featured: apiPost.featured || false
+          };
+          
+          setPost(transformedPost);
+          setLoading(false);
+          return;
+        }
+        
+        // If API didn't return a post, check static posts as fallback
+        console.log('⚠️ Post not found in API, checking static posts');
+        const staticPost = staticBlogPosts.find(p => p.id === id);
+        if (staticPost) {
+          setPost(staticPost);
+        }
+      } catch (error) {
+        console.error('❌ Error loading blog post:', error);
+        // Fallback to static posts
+        const staticPost = staticBlogPosts.find(p => p.id === id);
+        if (staticPost) {
+          setPost(staticPost);
+        }
+      } finally {
+        setLoading(false);
+      }
+    };
+    
+    loadBlogPost();
+  }, [id]);
   
   const staticBlogPosts: BlogPost[] = [
     {
@@ -484,7 +549,27 @@ const BlogArticlePage: React.FC = () => {
     }
   ];
 
-  const post = staticBlogPosts.find(p => p.id === id);
+  // Debug: Log post data to check image
+  useEffect(() => {
+    if (post) {
+      console.log('📝 Blog post found:', {
+        id: post.id,
+        title: post.title,
+        image: post.image,
+        hasImage: !!post.image,
+        imageLength: post.image?.length,
+        contentLength: post.content?.length
+      });
+    }
+  }, [post]);
+
+  if (loading) {
+    return (
+      <div style={{ padding: '100px 20px', textAlign: 'center' }}>
+        <Title level={2}>{t('header.notifications.loading')}</Title>
+      </div>
+    );
+  }
 
   if (!post) {
     return (
@@ -562,18 +647,46 @@ const BlogArticlePage: React.FC = () => {
               </div>
 
               {/* Featured Image */}
-              <div style={{ marginBottom: 32 }}>
-                <img
-                  src={post.image}
-                  alt={post.title}
-                  style={{ 
-                    width: '100%', 
-                    height: isMobile ? 200 : 400, 
-                    objectFit: 'cover',
-                    borderRadius: 12
-                  }}
-                />
-              </div>
+              {post.image && post.image.trim() !== '' && (
+                <div style={{ marginBottom: 32 }}>
+                  <img
+                    src={post.image}
+                    alt={post.title}
+                    style={{ 
+                      width: '100%', 
+                      height: isMobile ? 200 : 400, 
+                      objectFit: 'cover',
+                      borderRadius: 12,
+                      backgroundColor: '#f0f0f0'
+                    }}
+                    onError={(e) => {
+                      // Fallback to placeholder if image fails to load
+                      const target = e.target as HTMLImageElement;
+                      console.error('Image failed to load:', post.image?.substring(0, 100));
+                      target.src = 'https://via.placeholder.com/800x400?text=No+Image+Available';
+                      target.style.display = 'none';
+                    }}
+                    onLoad={() => {
+                      console.log('✅ Image loaded successfully');
+                    }}
+                  />
+                </div>
+              )}
+              {(!post.image || post.image.trim() === '') && (
+                <div style={{ 
+                  marginBottom: 32, 
+                  width: '100%', 
+                  height: isMobile ? 200 : 400, 
+                  backgroundColor: '#f0f0f0',
+                  borderRadius: 12,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#999'
+                }}>
+                  {t('blogArticle.noFeaturedImage')}
+                </div>
+              )}
 
               {/* Article Content */}
               <div 
@@ -582,8 +695,17 @@ const BlogArticlePage: React.FC = () => {
                   lineHeight: 1.8,
                   color: '#333'
                 }}
-                dangerouslySetInnerHTML={{ __html: post.content }}
-              />
+              >
+                {post.content ? (
+                  typeof post.content === 'string' && (post.content.includes('<') || post.content.includes('&lt;')) ? (
+                    <div dangerouslySetInnerHTML={{ __html: post.content }} />
+                  ) : (
+                    <div style={{ whiteSpace: 'pre-wrap' }}>{post.content}</div>
+                  )
+                ) : (
+                  <Paragraph>{t('blogArticle.noContent') || 'No content available'}</Paragraph>
+                )}
+              </div>
 
               {/* Tags */}
               <div style={{ marginTop: 40 }}>

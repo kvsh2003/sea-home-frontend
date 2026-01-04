@@ -63,7 +63,8 @@ import {
   WarningOutlined,
   ShoppingOutlined,
   CheckOutlined,
-  CloseOutlined
+  CloseOutlined,
+  MailOutlined
 } from '@ant-design/icons';
 import userService from '../services/userService';
 import notificationService from '../services/notificationService';
@@ -1266,6 +1267,21 @@ const AdminDashboard: React.FC = () => {
               />
             </Badge>
           </Popover>
+          <Button 
+            type="text" 
+            icon={<MailOutlined />} 
+            size="large"
+            onClick={() => navigate('/admin/seamail')}
+            style={{
+              borderRadius: 8,
+              width: 48,
+              height: 48,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}
+            title="Seamail"
+          />
           <Button 
             type="text" 
             icon={<SettingOutlined />} 

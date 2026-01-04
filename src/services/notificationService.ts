@@ -29,7 +29,15 @@ class NotificationService {
       }
 
       return await response.json();
-    } catch (error) {
+    } catch (error: any) {
+      // Silently handle connection errors (backend may not be running)
+      if (error?.message && 
+          (error.message.includes('Failed to fetch') || 
+           error.message.includes('ERR_CONNECTION_REFUSED') ||
+           error.message.includes('NetworkError'))) {
+        // Backend is not available, return empty result
+        return { success: true, data: [] };
+      }
       console.error('Error fetching notifications:', error);
       throw error;
     }

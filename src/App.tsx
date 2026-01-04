@@ -1,6 +1,6 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
-import { ConfigProvider } from 'antd';
+import { ConfigProvider, App as AntApp } from 'antd';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { AuthProvider } from './contexts/AuthContext';
 import { AgentAuthProvider } from './contexts/AgentAuthContext';
@@ -36,6 +36,7 @@ import ApartmentInquiryDashboard from './pages/ApartmentInquiryDashboard';
 import AdminAgentDashboard from './pages/AdminAgentDashboard';
 import BlogPage from './pages/BlogPage';
 import UserDashboard from './pages/UserDashboard';
+import TrackAppliedApartmentsPage from './pages/TrackAppliedApartmentsPage';
 import PropertyListingPage from './pages/PropertyListingPage';
 import CompanyDashboard from './pages/CompanyDashboard';
 import NewsBlogDashboard from './pages/NewsBlogDashboard';
@@ -81,6 +82,7 @@ const ConditionalHeader: React.FC = () => {
     '/furniture-vendor/dashboard',
     '/ChatSpot',
     '/seamail',
+    '/admin/seamail',
     '/settings',
     '/application-form',
   ];
@@ -109,7 +111,8 @@ const App: React.FC = () => {
           },
         }}
       >
-        <AuthProvider>
+        <AntApp>
+          <AuthProvider>
           <AgentAuthProvider>
             <FurnitureVendorAuthProvider>
               <CartProvider>
@@ -138,6 +141,11 @@ const App: React.FC = () => {
                     <Route path="/admin/settings" element={
                       <AdminRoute>
                         <AdminSettingsPage />
+                      </AdminRoute>
+                    } />
+                    <Route path="/admin/seamail" element={
+                      <AdminRoute>
+                        <SeamailPage />
                       </AdminRoute>
                     } />
                     <Route path="/settings" element={
@@ -212,6 +220,11 @@ const App: React.FC = () => {
                     <Route path="/user-dashboard" element={
                       <ProtectedRoute>
                         <UserDashboard />
+                      </ProtectedRoute>
+                    } />
+                    <Route path="/track-applied-apartments" element={
+                      <ProtectedRoute>
+                        <TrackAppliedApartmentsPage />
                       </ProtectedRoute>
                     } />
                     <Route path="/list-property" element={
@@ -309,6 +322,7 @@ const App: React.FC = () => {
           </FurnitureVendorAuthProvider>
         </AgentAuthProvider>
       </AuthProvider>
+        </AntApp>
     </ConfigProvider>
     </GoogleOAuthProvider>
   );

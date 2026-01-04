@@ -3,33 +3,43 @@ import { API_BASE_URL } from '../config/api';
 
 // Blog post interface
 export interface BlogPost {
-  _id: string;
+  _id?: string;
+  id?: string;
   title: string;
   excerpt: string;
   content: string;
   author: {
+    id?: string;
     name: string;
-    avatar: string;
+    avatar?: string;
     role: string;
   };
   category: string;
   tags: string[];
-  publishDate: string;
-  readTime: number;
-  views: number;
-  likes: number;
-  comments: number;
-  featured: boolean;
-  image: string;
-  language: 'en' | 'ja';
-  seo: {
-    metaTitle: string;
-    metaDescription: string;
-    keywords: string[];
+  status?: 'draft' | 'published' | 'archived' | 'scheduled';
+  publishDate?: string;
+  scheduledDate?: string;
+  readTime?: number;
+  views?: number;
+  likes?: number;
+  comments?: number;
+  featured?: boolean;
+  image?: string;
+  media?: {
+    featuredImage?: string;
+    images?: string[];
+  };
+  language?: 'en' | 'ja' | 'zh' | 'ko' | 'ne' | 'my' | 'tl' | 'vi';
+  seo?: {
+    metaTitle?: string;
+    metaDescription?: string;
+    keywords?: string[];
     slug: string;
   };
-  createdAt: string;
-  updatedAt: string;
+  createdAt?: string;
+  updatedAt?: string;
+  template?: string;
+  relatedPosts?: string[];
 }
 
 // Blog service class
@@ -42,7 +52,7 @@ class BlogService {
     };
   }
 
-  // Get all blog posts (public)
+  // Get all blog posts (public - only published for non-admin users)
   async getAllBlogPosts(language: string = 'en', limit: number = 4): Promise<BlogPost[]> {
     try {
       console.log('📝 Fetching blog posts...');
@@ -51,9 +61,9 @@ class BlogService {
         params: {
           language,
           limit,
-          status: 'published',
           sort: '-publishDate'
-        }
+        },
+        headers: this.getAuthHeaders()
       });
       
       console.log('✅ Blog posts fetched successfully:', response.data);
@@ -63,6 +73,31 @@ class BlogService {
       if (error.response?.status !== 404) {
         console.error('❌ Error fetching blog posts:', error);
       }
+      // Return empty array if API fails
+      return [];
+    }
+  }
+
+  // Get all blog posts for admin (all statuses)
+  async getAllBlogPostsForAdmin(language?: string, limit?: number): Promise<any[]> {
+    try {
+      console.log('📝 Fetching all blog posts for admin...');
+      
+      const params: any = {
+        sort: '-createdAt'
+      };
+      if (language) params.language = language;
+      if (limit) params.limit = limit;
+      
+      const response = await axios.get(`${API_BASE_URL}/blog-posts`, {
+        params,
+        headers: this.getAuthHeaders()
+      });
+      
+      console.log('✅ All blog posts fetched successfully:', response.data);
+      return response.data;
+    } catch (error: any) {
+      console.error('❌ Error fetching all blog posts:', error);
       // Return empty array if API fails
       return [];
     }
@@ -154,7 +189,8 @@ class BlogService {
       });
       
       console.log('✅ Blog post created successfully:', response.data);
-      return response.data;
+      // Handle both response formats: { success: true, data: ... } or direct data
+      return response.data.data || response.data;
     } catch (error) {
       console.error('❌ Error creating blog post:', error);
       throw error;
@@ -171,9 +207,24 @@ class BlogService {
       });
       
       console.log('✅ Blog post updated successfully:', response.data);
-      return response.data;
-    } catch (error) {
+      // Handle both response formats: { success: true, data: ... } or direct data
+      return response.data.data || response.data;
+    } catch (error: any) {
       console.error('❌ Error updating blog post:', error);
+      // Check if it's a network error (backend not available)
+      const isNetworkError = error?.code === 'ERR_NETWORK' || 
+                            error?.message?.includes('Network Error') || 
+                            error?.message?.includes('Failed to fetch') ||
+                            error?.message?.includes('ERR_CONNECTION_REFUSED') ||
+                            !error?.response; // No response means network error
+      
+      if (isNetworkError) {
+        // Throw a special error that can be caught and handled
+        const networkError = new Error('Network Error');
+        (networkError as any).isNetworkError = true;
+        throw networkError;
+      }
+      // For other errors (400, 500, etc.), throw the original error
       throw error;
     }
   }
@@ -190,6 +241,29 @@ class BlogService {
       console.log('✅ Blog post deleted successfully');
     } catch (error) {
       console.error('❌ Error deleting blog post:', error);
+      throw error;
+    }
+  }
+
+  // Upload blog post featured image
+  async uploadBlogPostImage(file: File): Promise<string> {
+    try {
+      console.log('📷 Uploading blog post image:', file.name);
+      
+      const formData = new FormData();
+      formData.append('image', file);
+      
+      const response = await axios.post(`${API_BASE_URL}/blog-posts/upload-image`, formData, {
+        headers: {
+          ...this.getAuthHeaders(),
+          'Content-Type': 'multipart/form-data'
+        }
+      });
+      
+      console.log('✅ Blog post image uploaded successfully:', response.data.data.url);
+      return response.data.data.url;
+    } catch (error: any) {
+      console.error('❌ Error uploading blog post image:', error);
       throw error;
     }
   }

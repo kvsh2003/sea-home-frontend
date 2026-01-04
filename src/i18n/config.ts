@@ -270,6 +270,8 @@ const enTranslations: Record<string, any> = {
     featuredArticles: 'Featured Articles',
     featured: 'Featured',
     latestArticles: 'Latest Articles',
+    newsArticles: 'Latest News',
+    news: 'News',
     views: 'views',
     likes: 'likes',
     comments: 'comments',
@@ -289,6 +291,21 @@ const enTranslations: Record<string, any> = {
       by: 'By'
     },
     noPosts: 'No blog posts available'
+  },
+  blogArticle: {
+    home: 'Home',
+    blog: 'Blog',
+    featured: 'Featured',
+    minRead: 'min read',
+    views: 'views',
+    likes: 'likes',
+    comments: 'comments',
+    likeArticle: 'Like Article',
+    relatedArticles: 'Related Articles',
+    noFeaturedImage: 'No featured image available',
+    notFound: 'Blog Post Not Found',
+    notFoundMessage: 'The blog post you\'re looking for doesn\'t exist or has been removed.',
+    goBack: 'Go Back'
   },
   home: {
     searching: 'Searching...',
@@ -2150,6 +2167,8 @@ const jaTranslations: Record<string, any> = {
     featuredArticles: 'おすすめ記事',
     featured: 'おすすめ',
     latestArticles: '最新記事',
+    newsArticles: '最新ニュース',
+    news: 'ニュース',
     views: '閲覧数',
     likes: 'いいね',
     comments: 'コメント',
@@ -2169,6 +2188,21 @@ const jaTranslations: Record<string, any> = {
       by: '投稿者'
     },
     noPosts: 'ブログ投稿は利用できません'
+  },
+  blogArticle: {
+    home: 'ホーム',
+    blog: 'ブログ',
+    featured: 'おすすめ',
+    minRead: '分で読む',
+    views: '閲覧数',
+    likes: 'いいね',
+    comments: 'コメント',
+    likeArticle: '記事をいいね',
+    relatedArticles: '関連記事',
+    noFeaturedImage: 'おすすめ画像はありません',
+    notFound: 'ブログ投稿が見つかりません',
+    notFoundMessage: 'お探しのブログ投稿は存在しないか、削除されました。',
+    goBack: '戻る'
   },
   home: {
     searching: '検索中...',
@@ -4300,6 +4334,8 @@ const zhTranslations: Record<string, any> = {
     featuredArticles: '精选文章',
     featured: '精选',
     latestArticles: '最新文章',
+    newsArticles: '最新新闻',
+    news: '新闻',
     views: '浏览量',
     likes: '点赞',
     comments: '评论',
@@ -4319,6 +4355,21 @@ const zhTranslations: Record<string, any> = {
       by: '作者'
     },
     noPosts: '暂无博客文章'
+  },
+  blogArticle: {
+    home: '首页',
+    blog: '博客',
+    featured: '精选',
+    minRead: '分钟阅读',
+    views: '浏览量',
+    likes: '点赞',
+    comments: '评论',
+    likeArticle: '点赞文章',
+    relatedArticles: '相关文章',
+    noFeaturedImage: '无精选图片',
+    notFound: '博客文章未找到',
+    notFoundMessage: '您查找的博客文章不存在或已被删除。',
+    goBack: '返回'
   }
 };
 const koTranslations: Record<string, any> = enTranslations; // Korean - fallback to English

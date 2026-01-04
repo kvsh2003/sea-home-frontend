@@ -969,15 +969,50 @@ out skel qt;`;
       try {
         console.log('📝 Fetching blog posts for homepage...');
         const currentLanguage = localStorage.getItem('i18nextLng') || 'en';
-        const response = await blogService.getAllBlogPosts(currentLanguage, 4);
-        console.log('📝 Blog posts API response:', response);
-        setBlogPosts(response);
-      } catch (error: any) {
-        // Silently handle 404 or other API errors - blog posts are optional
-        if (error?.response?.status !== 404) {
-          console.error('Error loading blog posts:', error);
+        
+        // Try to fetch from API
+        let apiPosts: any[] = [];
+        try {
+          apiPosts = await blogService.getAllBlogPosts(currentLanguage, 4);
+          console.log('📝 Blog posts API response:', apiPosts);
+        } catch (error: any) {
+          // Silently handle 404 or other API errors - blog posts are optional
+          if (error?.response?.status !== 404) {
+            console.error('Error loading blog posts from API:', error);
+          }
         }
-        // Set empty array if API fails
+        
+        // Get locally created posts from localStorage
+        let localPosts: any[] = [];
+        try {
+          const storedPosts = localStorage.getItem('seahome_blog_posts');
+          if (storedPosts) {
+            localPosts = JSON.parse(storedPosts);
+            // Filter by current language and limit to 4
+            localPosts = localPosts
+              .filter((post: any) => post.language === currentLanguage)
+              .slice(0, 4);
+            console.log('📝 Local blog posts found:', localPosts.length);
+          }
+        } catch (error) {
+          console.error('Error loading local blog posts:', error);
+        }
+        
+        // Merge API posts and local posts, removing duplicates by _id
+        const allPosts = [...apiPosts, ...localPosts];
+        const uniquePosts = allPosts.filter((post, index, self) =>
+          index === self.findIndex((p) => p._id === post._id)
+        );
+        
+        // Sort by publishDate (newest first) and limit to 4
+        const sortedPosts = uniquePosts
+          .sort((a, b) => new Date(b.publishDate).getTime() - new Date(a.publishDate).getTime())
+          .slice(0, 4);
+        
+        console.log('📝 Final blog posts for homepage:', sortedPosts.length);
+        setBlogPosts(sortedPosts);
+      } catch (error: any) {
+        console.error('Error loading blog posts:', error);
         setBlogPosts([]);
       } finally {
         setBlogLoading(false);
@@ -4199,7 +4234,7 @@ out skel qt;`;
               maxWidth: '600px',
               margin: '0 auto 40px auto'
             }}>
-              {translate('blog.subtitle', 'Stay updated with the latest real estate news and insights')}
+              {translate('blog.subtitle', 'Expert insights, guides, and tips for living in Japan')}
             </Paragraph>
 
             {blogLoading ? (

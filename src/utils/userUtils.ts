@@ -11,6 +11,7 @@ export interface User {
   avatar?: string;
   seahomeEmail?: string;
   seahomeId?: string;
+  seahomeEmailChanged?: boolean;
   phone?: string;
   isVerified?: boolean;
 }

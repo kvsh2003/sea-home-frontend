@@ -370,28 +370,31 @@ class UserService {
   }
 
   // Create Seahome email
-  async createSeahomeEmail(userId: string, localPart: string) {
+  async createSeahomeEmail(userId: string, localPart?: string) {
     try {
       const token = getAuthToken();
       if (!token) {
         throw new Error('Authentication token not found');
       }
 
-      const response = await fetch(`${API_BASE_URL}/users/${userId}/seahome-email`, {
+      // Use the correct endpoint that matches the backend route
+      const response = await fetch(`${API_BASE_URL}/users/${userId}/generate-seahome-credentials`, {
         method: 'POST',
         headers: {
           ...this.getAuthHeaders(),
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ localPart }),
+        // Backend auto-generates the email, so we don't need to send localPart
+        // But we'll keep it in the function signature for backward compatibility
       });
 
       if (!response.ok) {
-        throw new Error('Failed to create Seahome email');
+        const errorData = await response.json().catch(() => ({ message: 'Failed to create Seahome email' }));
+        throw new Error(errorData.message || 'Failed to create Seahome email');
       }
 
       return await response.json();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error creating Seahome email:', error);
       throw error;
     }

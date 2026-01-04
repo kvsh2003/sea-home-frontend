@@ -21,13 +21,15 @@ import {
   Alert,
   Spin,
   Tag,
-  List
+  List,
+  Modal
 } from 'antd';
 import {
   UserOutlined,
   FileTextOutlined,
   UploadOutlined,
-  ArrowLeftOutlined
+  ArrowLeftOutlined,
+  EyeOutlined
 } from '@ant-design/icons';
 import type { Dayjs } from 'dayjs';
 import dayjs from 'dayjs';
@@ -205,6 +207,7 @@ interface ApplicationFormData {
     firstName: string;
     lastName: string;
     japaneseName: string;
+    japaneseNameKatakana: string;
     dateOfBirth: string;
     age: number;
     maritalStatus: 'single' | 'married' | 'divorced' | 'widowed';
@@ -280,6 +283,7 @@ const ApplicationFormPage: React.FC = () => {
   const [selectedInsuranceType, setSelectedInsuranceType] = useState<string>('');
   const [selectedIndustryCategory, setSelectedIndustryCategory] = useState<string>('');
   const [currentRentDisplay, setCurrentRentDisplay] = useState<string>('');
+  const [redirectModalVisible, setRedirectModalVisible] = useState(false);
 
   const [formData, setFormData] = useState<ApplicationFormData>({
     personalInfo: {
@@ -287,6 +291,7 @@ const ApplicationFormPage: React.FC = () => {
       firstName: '',
       lastName: '',
       japaneseName: '',
+      japaneseNameKatakana: '',
       dateOfBirth: '',
       age: 0,
       maritalStatus: 'single',
@@ -552,32 +557,68 @@ const ApplicationFormPage: React.FC = () => {
       title: 'Emergency Contact (Home Country)',
       icon: <UserOutlined />,
       content: 'emergencyContactHomeCountry'
-    },
-    {
-      title: 'Documents',
-      icon: <UploadOutlined />,
-      content: 'documents'
     }
   ];
 
   const handleNext = async () => {
-    try {
-      const values = await form.validateFields();
-      
-      // Update form data based on current step
-      const stepKey = steps[currentStep].content as keyof ApplicationFormData;
-      setFormData(prev => ({
+    // Save current step values without validation - allow navigation
+    const allValues = form.getFieldsValue();
+    
+    // Update form data - preserve all nested structures
+    const stepKey = steps[currentStep].content as keyof ApplicationFormData;
+    
+    // Extract only the relevant fields for the current step
+    let stepValues: any = {};
+    if (stepKey === 'personalInfo') {
+      // Personal info might be at top level or nested
+      stepValues = allValues.personalInfo || {
+        ...Object.keys(allValues).filter(k => !['employmentInfo', 'emergencyContactJapan', 'emergencyContactHomeCountry', 'documents'].includes(k))
+          .reduce((acc, k) => ({ ...acc, [k]: allValues[k] }), {})
+      };
+    } else if (stepKey === 'employmentInfo') {
+      // Employment fields are at top level, extract them
+      stepValues = allValues.employmentInfo || {
+        occupation: allValues.occupation,
+        companyName: allValues.companyName,
+        companyPhone: allValues.companyPhone,
+        companyAddress: allValues.companyAddress,
+        industryCategory: allValues.industryCategory,
+        otherIndustryCategory: allValues.otherIndustryCategory,
+        department: allValues.department,
+        monthlySalary: allValues.monthlySalary,
+        yearlySalary: allValues.yearlySalary,
+        yearsAtCompany: allValues.yearsAtCompany,
+      };
+    } else if (stepKey === 'emergencyContactJapan') {
+      stepValues = allValues.emergencyContactJapan || {};
+    } else if (stepKey === 'emergencyContactHomeCountry') {
+      stepValues = allValues.emergencyContactHomeCountry || {};
+    }
+    
+    // Update form data, preserving all nested structures
+    setFormData(prev => {
+      const updated = {
         ...prev,
-        [stepKey]: values
-      }));
-
-      if (currentStep < steps.length - 1) {
-        setCurrentStep(currentStep + 1);
-      } else {
-        await handleSubmit();
+        [stepKey]: stepValues,
+      };
+      
+      // Always preserve emergency contact values if they exist in form (even if not on that step)
+      if (allValues.emergencyContactJapan) {
+        updated.emergencyContactJapan = allValues.emergencyContactJapan;
       }
-    } catch (error) {
-      console.error('Validation failed:', error);
+      if (allValues.emergencyContactHomeCountry) {
+        updated.emergencyContactHomeCountry = allValues.emergencyContactHomeCountry;
+      }
+      
+      return updated;
+    });
+    
+    // Move to next step without validation
+    if (currentStep < steps.length - 1) {
+      setCurrentStep(currentStep + 1);
+    } else {
+      // If on last step, trigger submit which will validate everything
+      await handleSubmit();
     }
   };
 
@@ -589,36 +630,126 @@ const ApplicationFormPage: React.FC = () => {
     try {
       setLoading(true);
       
-      // Get current step values and merge with accumulated formData across steps
-      let formValues;
+      // First, save current step values
+      const currentStepValues = form.getFieldsValue();
+      const currentStepKey = steps[currentStep].content as keyof ApplicationFormData;
+      const merged = { ...formData, [currentStepKey]: currentStepValues } as ApplicationFormData;
+      setFormData(merged);
+      
+      // Now validate ALL steps - validate the entire form
       try {
-        formValues = await form.validateFields();
-        console.log('✅ Form validation passed');
-        const currentStepKey = steps[currentStep].content as keyof ApplicationFormData;
-        const merged = { ...formData, [currentStepKey]: formValues } as ApplicationFormData;
-        console.log('📋 Merged form data for submission:', merged);
+        // Validate current step first
+        await form.validateFields();
         
-        // Replace formData with merged for subsequent usage
-        setFormData(merged);
+        // Get current form values
+        const currentFormValues = form.getFieldsValue();
         
-        // Use merged for building payloads
-        var allFormValues: any = {
-          ...merged.personalInfo,
-          ...merged.employmentInfo,
-          emergencyContactJapan: merged.emergencyContactJapan,
-          emergencyContactHomeCountry: merged.emergencyContactHomeCountry,
-          documents: merged.documents,
+        // Priority: merged state (formData) > current form values
+        // merged state contains all values saved from previous steps
+        const personalInfo = merged.personalInfo || currentFormValues.personalInfo || {};
+        // Employment fields can be nested under employmentInfo OR at top level of form
+        const employmentInfo = merged.employmentInfo || currentFormValues.employmentInfo || {
+          occupation: currentFormValues.occupation,
+          companyName: currentFormValues.companyName,
+          monthlySalary: currentFormValues.monthlySalary,
         };
+        // Get emergency contact values from multiple sources
+        const emergencyContactJapan = merged.emergencyContactJapan || currentFormValues.emergencyContactJapan || {};
+        const emergencyContactHomeCountry = merged.emergencyContactHomeCountry || currentFormValues.emergencyContactHomeCountry || {};
+        
+        // Also check direct form values using getFieldValue for nested fields
+        const emergencyContactJapanName = emergencyContactJapan.name || form.getFieldValue(['emergencyContactJapan', 'name']);
+        const emergencyContactJapanPhone = emergencyContactJapan.phone || form.getFieldValue(['emergencyContactJapan', 'phone']);
+        const emergencyContactJapanAddress = emergencyContactJapan.address || form.getFieldValue(['emergencyContactJapan', 'address']);
+        
+        const emergencyContactHomeCountryName = emergencyContactHomeCountry.name || form.getFieldValue(['emergencyContactHomeCountry', 'name']);
+        const emergencyContactHomeCountryPhone = emergencyContactHomeCountry.phone || form.getFieldValue(['emergencyContactHomeCountry', 'phone']);
+        const emergencyContactHomeCountryAddress = emergencyContactHomeCountry.address || form.getFieldValue(['emergencyContactHomeCountry', 'address']);
+        
+        // Debug: Log employment info values
+        console.log('🔍 Employment Info Debug:', {
+          merged: merged,
+          employmentInfo: employmentInfo,
+          currentFormValues: currentFormValues,
+          occupation: employmentInfo.occupation || currentFormValues.occupation,
+          companyName: employmentInfo.companyName || currentFormValues.companyName,
+          monthlySalary: employmentInfo.monthlySalary || currentFormValues.monthlySalary,
+        });
+        
+        // Check required fields from all steps
+        const requiredFields = [
+          // Personal Info - check merged first, then form values, then top-level
+          { field: 'firstName', value: personalInfo.firstName || currentFormValues.firstName, step: 'Personal Information' },
+          { field: 'lastName', value: personalInfo.lastName || currentFormValues.lastName, step: 'Personal Information' },
+          { field: 'japaneseNameKatakana', value: personalInfo.japaneseNameKatakana || currentFormValues.japaneseNameKatakana, step: 'Personal Information' },
+          { field: 'dateOfBirth', value: personalInfo.dateOfBirth || currentFormValues.dateOfBirth, step: 'Personal Information' },
+          { field: 'phone', value: personalInfo.phone || currentFormValues.phone, step: 'Personal Information' },
+          { field: 'email', value: personalInfo.email || currentFormValues.email, step: 'Personal Information' },
+          { field: 'currentAddress', value: personalInfo.currentAddress || currentFormValues.currentAddress, step: 'Personal Information' },
+          { field: 'currentHomeType', value: personalInfo.currentHomeType || currentFormValues.currentHomeType, step: 'Personal Information' },
+          { field: 'insuranceType', value: personalInfo.insuranceType || currentFormValues.insuranceType, step: 'Personal Information' },
+          // Employment Info - check both nested and top-level (form fields are at top level)
+          { field: 'occupation', value: employmentInfo.occupation || currentFormValues.occupation, step: 'Employment Information' },
+          { field: 'companyName', value: employmentInfo.companyName || currentFormValues.companyName, step: 'Employment Information' },
+          { field: 'monthlySalary', value: employmentInfo.monthlySalary || currentFormValues.monthlySalary, step: 'Employment Information' },
+          // Emergency Contact Japan - check all sources
+          { field: 'emergencyContactJapan.name', value: emergencyContactJapanName, step: 'Emergency Contact (Japan)' },
+          { field: 'emergencyContactJapan.phone', value: emergencyContactJapanPhone, step: 'Emergency Contact (Japan)' },
+          { field: 'emergencyContactJapan.address', value: emergencyContactJapanAddress, step: 'Emergency Contact (Japan)' },
+          // Emergency Contact Home Country - check all sources
+          { field: 'emergencyContactHomeCountry.name', value: emergencyContactHomeCountryName, step: 'Emergency Contact (Home Country)' },
+          { field: 'emergencyContactHomeCountry.phone', value: emergencyContactHomeCountryPhone, step: 'Emergency Contact (Home Country)' },
+          { field: 'emergencyContactHomeCountry.address', value: emergencyContactHomeCountryAddress, step: 'Emergency Contact (Home Country)' },
+        ];
+        
+        // Debug: Log emergency contact values
+        console.log('🔍 Validation Debug:', {
+          merged: merged,
+          emergencyContactJapan: emergencyContactJapan,
+          emergencyContactHomeCountry: emergencyContactHomeCountry,
+          currentFormValues: currentFormValues,
+          emergencyContactJapanName,
+          emergencyContactJapanPhone,
+          emergencyContactJapanAddress,
+          emergencyContactHomeCountryName,
+          emergencyContactHomeCountryPhone,
+          emergencyContactHomeCountryAddress,
+          formValues: form.getFieldsValue()
+        });
+        
+        const missingFields = requiredFields.filter(f => {
+          // Check if value is empty or just whitespace
+          if (!f.value) return true;
+          if (typeof f.value === 'string' && f.value.trim() === '') return true;
+          // Check if it's a Dayjs object (date fields) - they're valid if they exist
+          if (f.value && typeof f.value === 'object' && 'format' in f.value) return false;
+          return false;
+        });
+        
+        if (missingFields.length > 0) {
+          console.log('❌ Missing fields:', missingFields);
+          const missingSteps = Array.from(new Set(missingFields.map(f => f.step)));
+          message.error(`Please fill in all required fields. Missing fields in: ${missingSteps.join(', ')}`);
+          setLoading(false);
+          return;
+        }
+        
+        console.log('✅ All required fields validated');
       } catch (validationError: any) {
         console.error('❌ Form validation failed:', validationError);
-        console.log('❌ Validation error details:', validationError.errorFields);
-        console.log('❌ Error fields:', validationError.errorFields?.map((field: any) => field.name));
-        
-        
         message.error('Please fill in all required fields correctly. Check the form for highlighted errors.');
         setLoading(false);
         return;
       }
+      
+      // Use form values for building payloads (most up-to-date)
+      const finalFormValues = form.getFieldsValue();
+      var allFormValues: any = {
+        ...(finalFormValues.personalInfo || merged.personalInfo || {}),
+        ...(finalFormValues.employmentInfo || merged.employmentInfo || {}),
+        emergencyContactJapan: finalFormValues.emergencyContactJapan || merged.emergencyContactJapan || {},
+        emergencyContactHomeCountry: finalFormValues.emergencyContactHomeCountry || merged.emergencyContactHomeCountry || {},
+      };
       
       // Get apartment ID from URL
       const params = new URLSearchParams(location.search);
@@ -631,20 +762,10 @@ const ApplicationFormPage: React.FC = () => {
       }
       
       // Prepare application data with proper structure
-      // Normalize documents to simple metadata arrays
-      const rawDocs = allFormValues.documents || {};
-      const serialize = (arr: any[]) => Array.isArray(arr) ? arr.map((f: any) => ({
-        name: f.name,
-        size: f.size,
-        type: f.type,
-        uid: f.uid,
-        status: f.status,
-        url: (f.response && (f.response.url || f.response.path)) || f.url || undefined
-      })) : [];
 
       // Normalize nested emergency contact shapes from the form across steps
-      const emergencyJapanSrc: any = (formData as any).emergencyContactJapan;
-      const emergencyHomeSrc: any = (formData as any).emergencyContactHomeCountry;
+      const emergencyJapanSrc: any = merged.emergencyContactJapan;
+      const emergencyHomeSrc: any = merged.emergencyContactHomeCountry;
       const emergencyContactJapanNormalized: any = emergencyJapanSrc?.emergencyContactJapan || emergencyJapanSrc || allFormValues.emergencyContactJapan || {};
       const emergencyContactHomeNormalized: any = emergencyHomeSrc?.emergencyContactHomeCountry || emergencyHomeSrc || allFormValues.emergencyContactHomeCountry || {};
 
@@ -699,13 +820,6 @@ const ApplicationFormPage: React.FC = () => {
           address: emergencyContactHomeNormalized?.address || '',
           relationship: emergencyContactHomeNormalized?.relationship || '',
           phone: emergencyContactHomeNormalized?.phone || ''
-        },
-        documents: {
-          residentCard: serialize(rawDocs.residentCard),
-          schoolIdCard: serialize(rawDocs.schoolIdCard),
-          passport: serialize(rawDocs.passport),
-          bankBook: serialize(rawDocs.bankBook),
-          salarySheets: serialize(rawDocs.salarySheets)
         }
       };
       
@@ -730,12 +844,10 @@ const ApplicationFormPage: React.FC = () => {
       console.log('🔍 Debugging applicant name extraction:');
       console.log('allFormValues.firstName:', allFormValues.firstName);
       console.log('allFormValues.lastName:', allFormValues.lastName);
-      console.log('formValues.firstName:', formValues.firstName);
-      console.log('formValues.lastName:', formValues.lastName);
       
       // Try multiple sources for the name
-      const firstName = allFormValues.firstName || formValues.firstName || '';
-      const lastName = allFormValues.lastName || formValues.lastName || '';
+      const firstName = allFormValues.firstName || '';
+      const lastName = allFormValues.lastName || '';
       const fullName = `${firstName} ${lastName}`.trim();
       
       console.log('🔍 Extracted names:');
@@ -746,8 +858,8 @@ const ApplicationFormPage: React.FC = () => {
       const transformedData = {
         // Personal Information
         applicantName: fullName || 'Anonymous',
-        email: allFormValues.email || formValues.email || 'no-email@seahome.net',
-        phone: allFormValues.phone || formValues.phone || 'Not provided',
+        email: allFormValues.email || 'no-email@seahome.net',
+        phone: allFormValues.phone || 'Not provided',
         dateOfBirth: allFormValues.dateOfBirth?.format?.('YYYY-MM-DD') || allFormValues.dateOfBirth || '1990-01-01',
         nationality: allFormValues.nationality || 'Unknown',
         passportNumber: allFormValues.passportNumber || '',
@@ -834,12 +946,10 @@ const ApplicationFormPage: React.FC = () => {
       if (result.success) {
         const applicationId = result.data?._id || result.data?.applicationId;
         if (applicationId) {
-          message.success(`Application submitted successfully! Your application ID is: ${applicationId}`);
           console.log('Application ID:', applicationId);
-        } else {
-          message.success('Application submitted successfully!');
         }
-        navigate('/ChatSpot');
+        // Show modal to redirect to chat
+        setRedirectModalVisible(true);
       } else {
         console.error('Application submission failed:', result);
         message.error(result.message || 'Failed to submit application. Please try again.');
@@ -936,6 +1046,7 @@ const ApplicationFormPage: React.FC = () => {
             <Form.Item
               name="japaneseNameKatakana"
               label="Japanese Name in Katakana"
+              rules={[{ required: true, message: 'Please enter your Japanese name in Katakana' }]}
             >
               <Input placeholder="Enter your Japanese name in Katakana" />
             </Form.Item>
@@ -1137,7 +1248,6 @@ const ApplicationFormPage: React.FC = () => {
                 onChange={(value) => setSelectedInsuranceType(value)}
               >
                 <Option value="shakaiHoken">{t('applicationForm.insuranceTypes.shakaiHoken')}</Option>
-                <Option value="kenkoHoken">{t('applicationForm.insuranceTypes.kenkoHoken')}</Option>
                 <Option value="koseiNenkinHoken">{t('applicationForm.insuranceTypes.koseiNenkinHoken')}</Option>
                 <Option value="koyoHoken">{t('applicationForm.insuranceTypes.koyoHoken')}</Option>
                 <Option value="rosaiHoken">{t('applicationForm.insuranceTypes.rosaiHoken')}</Option>
@@ -1166,18 +1276,20 @@ const ApplicationFormPage: React.FC = () => {
       <Title level={4}>Employment Information</Title>
       <Row gutter={16}>
         <Col span={12}>
-                      <Form.Item
-              name="occupation"
-              label="Occupation"
-            >
+          <Form.Item
+            name="occupation"
+            label="Occupation"
+            rules={[{ required: true, message: 'Please enter your occupation' }]}
+          >
             <Input placeholder="Enter your occupation" />
           </Form.Item>
         </Col>
         <Col span={12}>
-                      <Form.Item
-              name="companyName"
-              label="Company Name"
-            >
+          <Form.Item
+            name="companyName"
+            label="Company Name"
+            rules={[{ required: true, message: 'Please enter your company name' }]}
+          >
             <Input placeholder="Enter your company name" />
           </Form.Item>
         </Col>
@@ -1240,7 +1352,7 @@ const ApplicationFormPage: React.FC = () => {
           <Form.Item
             name="monthlySalary"
             label="Monthly Salary (¥)"
-            rules={[{ required: false, message: 'Please enter your monthly salary' }]}
+            rules={[{ required: true, message: 'Please enter your monthly salary' }]}
           >
             <Input type="number" placeholder="Enter monthly salary" />
           </Form.Item>
@@ -1275,6 +1387,7 @@ const ApplicationFormPage: React.FC = () => {
           <Form.Item
             name={['emergencyContactJapan', 'name']}
             label="Emergency Contact Name"
+            rules={[{ required: true, message: 'Please enter emergency contact name' }]}
           >
             <Input placeholder="Enter contact name" />
           </Form.Item>
@@ -1312,6 +1425,7 @@ const ApplicationFormPage: React.FC = () => {
           <Form.Item
             name={['emergencyContactJapan', 'address']}
             label="Address"
+            rules={[{ required: true, message: 'Please enter emergency contact address' }]}
           >
             <TextArea rows={2} placeholder="Enter address" />
           </Form.Item>
@@ -1328,6 +1442,7 @@ const ApplicationFormPage: React.FC = () => {
           <Form.Item
             name={['emergencyContactJapan', 'phone']}
             label="Phone Number"
+            rules={[{ required: true, message: 'Please enter emergency contact phone number' }]}
           >
             <Input placeholder="Enter phone number" />
           </Form.Item>
@@ -1344,6 +1459,7 @@ const ApplicationFormPage: React.FC = () => {
           <Form.Item
             name={['emergencyContactHomeCountry', 'name']}
             label="Emergency Contact Name"
+            rules={[{ required: true, message: 'Please enter emergency contact name' }]}
           >
             <Input placeholder="Enter contact name" />
           </Form.Item>
@@ -1381,6 +1497,7 @@ const ApplicationFormPage: React.FC = () => {
           <Form.Item
             name={['emergencyContactHomeCountry', 'address']}
             label="Address"
+            rules={[{ required: true, message: 'Please enter emergency contact address' }]}
           >
             <TextArea rows={2} placeholder="Enter address" />
           </Form.Item>
@@ -1397,6 +1514,7 @@ const ApplicationFormPage: React.FC = () => {
           <Form.Item
             name={['emergencyContactHomeCountry', 'phone']}
             label="Phone Number"
+            rules={[{ required: true, message: 'Please enter emergency contact phone number' }]}
           >
             <Input placeholder="Enter phone number" />
           </Form.Item>
@@ -1405,296 +1523,8 @@ const ApplicationFormPage: React.FC = () => {
     </div>
   );
 
-  const renderDocuments = () => {
-    const documents = form.getFieldValue('documents') || {};
-    
-    return (
-      <div>
-        <Title level={4}>Required Documents</Title>
-        
-        {/* Upload Section */}
-        <Row gutter={16}>
-          <Col span={12}>
-            <Form.Item
-              name={['documents', 'residentCard']}
-              label="Resident Card (Copy)"
-              rules={[{ required: false, message: 'Please upload your resident card copy' }]}
-            >
-              <Upload
-                multiple
-                beforeUpload={() => false}
-                accept=".pdf,.jpg,.jpeg,.png"
-                fileList={documents.residentCard || []}
-                onChange={(info) => {
-                  form.setFieldsValue({
-                    documents: {
-                      ...form.getFieldValue('documents'),
-                      residentCard: info.fileList
-                    }
-                  });
-                }}
-                onRemove={(file) => {
-                  const currentFiles = documents.residentCard || [];
-                  const updatedFiles = currentFiles.filter((f: any) => f.uid !== file.uid);
-                  form.setFieldsValue({
-                    documents: {
-                      ...form.getFieldValue('documents'),
-                      residentCard: updatedFiles
-                    }
-                  });
-                }}
-              >
-                <Button icon={<UploadOutlined />}>Upload Resident Card</Button>
-              </Upload>
-              <Text type="secondary">Copy of your resident card (e.g., Alien Registration Card)</Text>
-            </Form.Item>
-          </Col>
-          <Col span={12}>
-            <Form.Item
-              name={['documents', 'schoolIdCard']}
-              label="School ID Card (if applicable)"
-            >
-              <Upload
-                multiple
-                beforeUpload={() => false}
-                accept=".pdf,.jpg,.jpeg,.png"
-                fileList={documents.schoolIdCard || []}
-                onChange={(info) => {
-                  form.setFieldsValue({
-                    documents: {
-                      ...form.getFieldValue('documents'),
-                      schoolIdCard: info.fileList
-                    }
-                  });
-                }}
-                onRemove={(file) => {
-                  const currentFiles = documents.schoolIdCard || [];
-                  const updatedFiles = currentFiles.filter((f: any) => f.uid !== file.uid);
-                  form.setFieldsValue({
-                    documents: {
-                      ...form.getFieldValue('documents'),
-                      schoolIdCard: updatedFiles
-                    }
-                  });
-                }}
-              >
-                <Button icon={<UploadOutlined />}>Upload School ID Card</Button>
-              </Upload>
-              <Text type="secondary">Copy of your school ID card (if you are a student)</Text>
-            </Form.Item>
-          </Col>
-          <Col span={12}>
-            <Form.Item
-              name={['documents', 'passport']}
-              label="Passport (Copy)"
-              rules={[{ required: false, message: 'Please upload your passport copy' }]}
-            >
-              <Upload
-                multiple
-                beforeUpload={() => false}
-                accept=".pdf,.jpg,.jpeg,.png"
-                fileList={documents.passport || []}
-                onChange={(info) => {
-                  form.setFieldsValue({
-                    documents: {
-                      ...form.getFieldValue('documents'),
-                      passport: info.fileList
-                    }
-                  });
-                }}
-                onRemove={(file) => {
-                  const currentFiles = documents.passport || [];
-                  const updatedFiles = currentFiles.filter((f: any) => f.uid !== file.uid);
-                  form.setFieldsValue({
-                    documents: {
-                      ...form.getFieldValue('documents'),
-                      passport: updatedFiles
-                    }
-                  });
-                }}
-              >
-                <Button icon={<UploadOutlined />}>Upload Passport</Button>
-              </Upload>
-              <Text type="secondary">Copy of your passport (pages 1-4 and 5-8)</Text>
-            </Form.Item>
-          </Col>
-          <Col span={12}>
-            <Form.Item
-              name={['documents', 'bankBook']}
-              label="Bank Book (Last 3 Months)"
-              rules={[{ required: false, message: 'Please upload your bank book' }]}
-            >
-              <Upload
-                multiple
-                beforeUpload={() => false}
-                accept=".pdf,.jpg,.jpeg,.png"
-                fileList={documents.bankBook || []}
-                onChange={(info) => {
-                  form.setFieldsValue({
-                    documents: {
-                      ...form.getFieldValue('documents'),
-                      bankBook: info.fileList
-                    }
-                  });
-                }}
-                onRemove={(file) => {
-                  const currentFiles = documents.bankBook || [];
-                  const updatedFiles = currentFiles.filter((f: any) => f.uid !== file.uid);
-                  form.setFieldsValue({
-                    documents: {
-                      ...form.getFieldValue('documents'),
-                      bankBook: updatedFiles
-                    }
-                  });
-                }}
-              >
-                <Button icon={<UploadOutlined />}>Upload Bank Book</Button>
-              </Upload>
-              <Text type="secondary">Last 3 months of bank statements or bank book</Text>
-            </Form.Item>
-          </Col>
-          <Col span={12}>
-            <Form.Item
-              name={['documents', 'salarySheets']}
-              label="Salary Sheets (Last 3 Months)"
-              rules={[{ required: false, message: 'Please upload your salary sheets' }]}
-            >
-              <Upload
-                multiple
-                beforeUpload={() => false}
-                accept=".pdf,.jpg,.jpeg,.png"
-                fileList={documents.salarySheets || []}
-                onChange={(info) => {
-                  form.setFieldsValue({
-                    documents: {
-                      ...form.getFieldValue('documents'),
-                      salarySheets: info.fileList
-                    }
-                  });
-                }}
-                onRemove={(file) => {
-                  const currentFiles = documents.salarySheets || [];
-                  const updatedFiles = currentFiles.filter((f: any) => f.uid !== file.uid);
-                  form.setFieldsValue({
-                    documents: {
-                      ...form.getFieldValue('documents'),
-                      salarySheets: updatedFiles
-                    }
-                  });
-                }}
-              >
-                <Button icon={<UploadOutlined />}>Upload Salary Sheets</Button>
-              </Upload>
-              <Text type="secondary">Last 3 months of salary sheets or employment letter</Text>
-            </Form.Item>
-          </Col>
-        </Row>
-
-        {/* Uploaded Documents Summary */}
-        <div style={{ marginTop: 32 }}>
-          <Title level={5} style={{ marginBottom: 16, color: '#52c41a' }}>
-            📄 Uploaded Documents Summary
-          </Title>
-          <Row gutter={16}>
-            <Col span={8}>
-              <Card size="small" style={{ backgroundColor: documents.residentCard?.length > 0 ? '#f6ffed' : '#fff2f0' }}>
-                <div style={{ textAlign: 'center' }}>
-                  <Text strong>Resident Card</Text>
-                  <br />
-                  <Tag color={documents.residentCard?.length > 0 ? 'green' : 'red'}>
-                    {documents.residentCard?.length > 0 ? `${documents.residentCard.length} file(s)` : 'Not uploaded'}
-                  </Tag>
-                </div>
-              </Card>
-            </Col>
-            <Col span={8}>
-              <Card size="small" style={{ backgroundColor: documents.schoolIdCard?.length > 0 ? '#f6ffed' : '#fff7e6' }}>
-                <div style={{ textAlign: 'center' }}>
-                  <Text strong>School ID Card</Text>
-                  <br />
-                  <Tag color={documents.schoolIdCard?.length > 0 ? 'green' : 'orange'}>
-                    {documents.schoolIdCard?.length > 0 ? `${documents.schoolIdCard.length} file(s)` : 'Optional'}
-                  </Tag>
-                </div>
-              </Card>
-            </Col>
-            <Col span={8}>
-              <Card size="small" style={{ backgroundColor: documents.passport?.length > 0 ? '#f6ffed' : '#fff2f0' }}>
-                <div style={{ textAlign: 'center' }}>
-                  <Text strong>Passport</Text>
-                  <br />
-                  <Tag color={documents.passport?.length > 0 ? 'green' : 'red'}>
-                    {documents.passport?.length > 0 ? `${documents.passport.length} file(s)` : 'Not uploaded'}
-                  </Tag>
-                </div>
-              </Card>
-            </Col>
-            <Col span={8}>
-              <Card size="small" style={{ backgroundColor: documents.bankBook?.length > 0 ? '#f6ffed' : '#fff2f0' }}>
-                <div style={{ textAlign: 'center' }}>
-                  <Text strong>Bank Book</Text>
-                  <br />
-                  <Tag color={documents.bankBook?.length > 0 ? 'green' : 'red'}>
-                    {documents.bankBook?.length > 0 ? `${documents.bankBook.length} file(s)` : 'Not uploaded'}
-                  </Tag>
-                </div>
-              </Card>
-            </Col>
-            <Col span={8}>
-              <Card size="small" style={{ backgroundColor: documents.salarySheets?.length > 0 ? '#f6ffed' : '#fff2f0' }}>
-                <div style={{ textAlign: 'center' }}>
-                  <Text strong>Salary Sheets</Text>
-                  <br />
-                  <Tag color={documents.salarySheets?.length > 0 ? 'green' : 'red'}>
-                    {documents.salarySheets?.length > 0 ? `${documents.salarySheets.length} file(s)` : 'Not uploaded'}
-                  </Tag>
-                </div>
-              </Card>
-            </Col>
-          </Row>
-        </div>
-
-        {/* Document Details */}
-        {Object.keys(documents).some(key => Array.isArray(documents[key]) && documents[key].length > 0) && (
-          <div style={{ marginTop: 24 }}>
-            <Title level={5} style={{ marginBottom: 16, color: '#1890ff' }}>
-              📋 Document Details
-            </Title>
-            <Row gutter={16}>
-              {Object.entries(documents).map(([docType, files]) => {
-                if (!Array.isArray(files) || files.length === 0) return null;
-                
-                return (
-                  <Col span={24} key={docType} style={{ marginBottom: 16 }}>
-                    <Card size="small" title={docType.charAt(0).toUpperCase() + docType.slice(1).replace(/([A-Z])/g, ' $1')}>
-                      <List
-                        size="small"
-                        dataSource={files}
-                        renderItem={(file: any) => (
-                          <List.Item>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-                              <div>
-                                <Text strong>{file.name}</Text>
-                                <br />
-                                <Text type="secondary">
-                                  Size: {(file.size / 1024 / 1024).toFixed(2)} MB • Type: {file.type || 'Unknown'}
-                                </Text>
-                              </div>
-                              <Tag color="blue">{file.status}</Tag>
-                            </div>
-                          </List.Item>
-                        )}
-                      />
-                    </Card>
-                  </Col>
-                );
-              })}
-            </Row>
-          </div>
-        )}
-      </div>
-    );
-  };
+  // Removed renderDocuments function - documents section removed
+  // Documents are now sent via Chat in Chat after application submission
 
   const renderStepContent = () => {
     const stepKey = steps[currentStep].content;
@@ -1708,8 +1538,6 @@ const ApplicationFormPage: React.FC = () => {
         return renderEmergencyContactJapan();
       case 'emergencyContactHomeCountry':
         return renderEmergencyContactHomeCountry();
-      case 'documents':
-        return renderDocuments();
       default:
         return null;
     }
@@ -1794,19 +1622,6 @@ const ApplicationFormPage: React.FC = () => {
               {/* Navigation Buttons */}
               <div style={{ marginTop: 24, textAlign: 'right' }}>
                 <Space>
-                                <Button 
-                onClick={() => {
-                  const values = form.getFieldsValue();
-                  console.log('🔍 Manual form check:', values);
-                  console.log('🔍 Form field names:', Object.keys(values));
-                  console.log('🔍 firstName from manual check:', values.firstName);
-                  console.log('🔍 lastName from manual check:', values.lastName);
-                  console.log('🔍 email from manual check:', values.email);
-                }}
-                style={{ marginRight: 8 }}
-              >
-                Debug Form
-              </Button>
                   {currentStep > 0 && (
                     <Button onClick={handlePrev}>
                       Previous
@@ -1828,13 +1643,59 @@ const ApplicationFormPage: React.FC = () => {
           {/* Information Alert */}
           <Alert
             message="Application Information"
-            description="Please ensure all information provided is accurate and complete. Incomplete applications may delay the approval process. All required documents must be uploaded before submission."
+            description="Please ensure all information provided is accurate and complete. Incomplete applications may delay the approval process. After submission, you will be redirected to Chat in Chat to send your required documents."
             type="info"
             showIcon
             style={{ marginTop: 24 }}
           />
         </div>
       </Content>
+
+      {/* Redirect Modal */}
+      <Modal
+        title="Application Submitted Successfully!"
+        open={redirectModalVisible}
+        onOk={() => {
+          setRedirectModalVisible(false);
+          navigate('/seamail', { 
+            state: { 
+              message: `Please send the following required documents to SeaHome Admin via Seamail System:\n\n• Resident Card (Copy) - Copy of your resident card (e.g., Alien Registration Card)\n• School ID Card (if applicable) - Copy of your school ID card (if you are a student)\n• Passport (Copy) - Copy of your passport (pages 1-4 and 5-8)\n• Bank Book (Last 3 Months) - Last 3 months of bank statements or bank book\n• Salary Sheets (Last 3 Months) - Last 3 months of salary sheets or employment letter`
+            } 
+          });
+        }}
+        onCancel={() => {
+          setRedirectModalVisible(false);
+          navigate('/seamail');
+        }}
+        okText="Go to Seamail"
+        cancelText="Close"
+        width={600}
+      >
+        <div style={{ padding: '20px 0' }}>
+          <Alert
+            message="Next Step: Send Required Documents"
+            description={
+              <div>
+                <p style={{ marginBottom: 16 }}>
+                  Your application has been submitted successfully! Please send the following required documents to SeaHome Admin via Seamail System:
+                </p>
+                <ul style={{ marginLeft: 20, marginBottom: 16 }}>
+                  <li><strong>Resident Card (Copy)</strong> - Copy of your resident card (e.g., Alien Registration Card)</li>
+                  <li><strong>School ID Card (if applicable)</strong> - Copy of your school ID card (if you are a student)</li>
+                  <li><strong>Passport (Copy)</strong> - Copy of your passport (pages 1-4 and 5-8)</li>
+                  <li><strong>Bank Book (Last 3 Months)</strong> - Last 3 months of bank statements or bank book</li>
+                  <li><strong>Salary Sheets (Last 3 Months)</strong> - Last 3 months of salary sheets or employment letter</li>
+                </ul>
+                <p style={{ marginBottom: 0 }}>
+                  Click "Go to Seamail" to open the Seamail page and send your documents.
+                </p>
+              </div>
+            }
+            type="info"
+            showIcon
+          />
+        </div>
+      </Modal>
     </Layout>
   );
 };

@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card, Typography, Form, Input, Button, Row, Col, Divider, Space, message, Tag, Grid, Alert } from 'antd';
+import { Card, Typography, Form, Input, Button, Row, Col, Divider, Space, message, Tag, Grid, Alert, Modal } from 'antd';
 import userService from '../services/userService';
 import { useAuth } from '../contexts/AuthContext';
+import { API_BASE_URL } from '../config/api';
 
 const { Title, Paragraph, Text } = Typography;
 
@@ -20,9 +21,12 @@ const AdminSettingsPage: React.FC = () => {
   const [profileForm] = Form.useForm();
   const [passwordForm] = Form.useForm();
   const [emailForm] = Form.useForm();
+  const [changeEmailForm] = Form.useForm();
   const [loadingProfile, setLoadingProfile] = useState(false);
   const [loadingPassword, setLoadingPassword] = useState(false);
   const [loadingSeahomeEmail, setLoadingSeahomeEmail] = useState(false);
+  const [changingEmail, setChangingEmail] = useState(false);
+  const [changeEmailModalVisible, setChangeEmailModalVisible] = useState(false);
   const screens = Grid.useBreakpoint();
   const isMobile = !screens.md;
 
@@ -61,20 +65,150 @@ const AdminSettingsPage: React.FC = () => {
     }
   };
 
+  // Handle change SeaHome email
+  const handleChangeSeaHomeEmail = () => {
+    // Check if email has already been changed
+    if (user?.seahomeEmailChanged) {
+      message.warning('You can only change your Seamail email once. Your current email is permanent and cannot be changed again.');
+      return;
+    }
+    if (!user?.seahomeEmail) {
+      message.warning('You must create a SeaHome email first before changing it.');
+      return;
+    }
+    setChangeEmailModalVisible(true);
+    changeEmailForm.resetFields();
+  };
+
+  // Check if email is available
+  const checkEmailAvailability = async (emailName: string): Promise<boolean> => {
+    if (!emailName || emailName.length < 3) {
+      return true; // Don't check if too short
+    }
+    
+    try {
+      const token = localStorage.getItem('seahome_token');
+      if (!token) return true;
+
+      const response = await fetch(`${API_BASE_URL}/users/check-seahome-email-availability`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ emailName }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        return data.available === true;
+      }
+      return false;
+    } catch (error) {
+      console.error('Error checking email availability:', error);
+      return true; // Allow on error to not block user
+    }
+  };
+
+  const handleChangeEmailSubmit = async (values: any) => {
+    if (!user?.id) {
+      message.error('User information not loaded');
+      return;
+    }
+
+    setChangingEmail(true);
+    try {
+      const token = localStorage.getItem('seahome_token');
+      if (!token) {
+        message.error('Authentication required. Please log in again.');
+        return;
+      }
+
+      const response = await fetch(`${API_BASE_URL}/users/${user.id}/change-seahome-email`, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          newEmailName: values.emailName
+        }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        message.success(`SeaHome email changed successfully! Your new email is: ${data.data.seahomeEmail}`);
+        message.warning('This is your one-time email change. Your email is now permanent and cannot be changed again.');
+        setChangeEmailModalVisible(false);
+        // Refresh the page to update user data
+        setTimeout(() => {
+          window.location.reload();
+        }, 1000);
+      } else {
+        const errorData = await response.json();
+        if (response.status === 400) {
+          const errorMessage = errorData.message || 'Email name is already in use or you have already changed your email once';
+          
+          // If the error is about email already in use, set it on the form field
+          if (errorMessage.includes('already in use')) {
+            changeEmailForm.setFields([
+              {
+                name: 'emailName',
+                errors: ['This email is already in use by another user. Please choose a different email name.']
+              }
+            ]);
+          } else {
+            message.error(errorMessage);
+          }
+        } else if (response.status === 401) {
+          message.error('Authentication required. Please log in again.');
+        } else {
+          message.error('Failed to change SeaHome email. Please try again.');
+        }
+      }
+    } catch (error) {
+      console.error('Error changing SeaHome email:', error);
+      message.error('Failed to change SeaHome email. Please try again.');
+    } finally {
+      setChangingEmail(false);
+    }
+  };
+
   const handleCreateSeahomeEmail = async (values: any) => {
     if (!user?.id) {
       message.error(translate('adminSettings.seahomeEmail.userNotLoaded', 'User information not loaded'));
       return;
     }
+    
+    // Check if user already has a seahome email
+    if (user?.seahomeEmail) {
+      message.info(translate('adminSettings.seahomeEmail.alreadyExists', `You already have a SeaHome email: ${user.seahomeEmail}`));
+      return;
+    }
+    
     setLoadingSeahomeEmail(true);
     try {
-      const localPart = values.localPart.toLowerCase().replace(/[^a-z0-9._-]/g, '');
+      console.log('Creating SeaHome email for user:', user.id);
+      // Backend auto-generates the email, so localPart is optional
+      const localPart = values?.localPart ? values.localPart.toLowerCase().replace(/[^a-z0-9._-]/g, '') : undefined;
+      console.log('Calling userService.createSeahomeEmail with:', { userId: user.id, localPart });
       const res = await userService.createSeahomeEmail(user.id, localPart);
+      console.log('Response from createSeahomeEmail:', res);
+      
       if (res?.success) {
-        message.success(translate('adminSettings.seahomeEmail.createSuccess', `Seahome email ${res.email} created successfully`));
+        const email = res.data?.seahomeEmail || res.seahomeEmail;
+        message.success(translate('adminSettings.seahomeEmail.createSuccess', `Seahome email ${email} created successfully`));
+        // Refresh user data instead of reloading the page
+        setTimeout(() => {
+          window.location.reload();
+        }, 1000);
       } else {
         message.error(res?.message || translate('adminSettings.seahomeEmail.createError', 'Failed to create Seahome email'));
       }
+    } catch (error: any) {
+      console.error('Error creating Seahome email:', error);
+      const errorMessage = error?.message || error?.response?.data?.message || translate('adminSettings.seahomeEmail.createError', 'Failed to create Seahome email');
+      message.error(errorMessage);
     } finally {
       setLoadingSeahomeEmail(false);
     }
@@ -122,19 +256,83 @@ const AdminSettingsPage: React.FC = () => {
         <Row gutter={[isMobile ? 16 : 24, isMobile ? 16 : 24]}> 
           <Col xs={24} lg={12}>
             <Card style={{ borderRadius: 12 }} title={translate('adminSettings.seahomeEmail.title', 'Seahome Email')}>
-              <Alert type="warning" showIcon style={{ marginBottom: 12 }} message={translate('adminSettings.seahomeEmail.warning', 'This email will be used for official communications')} />
-              <Paragraph>
-                {translate('adminSettings.seahomeEmail.description', 'Create your professional email address')} <Text code>@seahomenet.com</Text>.
-              </Paragraph>
-              <Form layout="vertical" form={emailForm} onFinish={handleCreateSeahomeEmail}>
-                <Form.Item label={translate('adminSettings.seahomeEmail.localPart', 'Email Address')} name="localPart" rules={[{ required: true, message: translate('adminSettings.seahomeEmail.enterLocalPart', 'Please enter the email address part') }, { pattern: /^[a-z0-9._-]{3,30}$/, message: translate('adminSettings.seahomeEmail.localPartPattern', 'Email part must be 3-30 characters, lowercase letters, numbers, dots, underscores, or hyphens only') }]}>
-                  <Input addonAfter="@seahomenet.com" placeholder={translate('adminSettings.seahomeEmail.localPartPlaceholder', 'username')} />
-                </Form.Item>
-                <Space>
-                  <Button type="primary" htmlType="submit" loading={loadingSeahomeEmail}>{translate('adminSettings.seahomeEmail.createEmail', 'Create Email')}</Button>
-                  <Tag color="blue">{translate('adminSettings.seahomeEmail.info', 'Professional email')}</Tag>
-                </Space>
-              </Form>
+              {user?.seahomeEmail ? (
+                <div>
+                  <Alert 
+                    type="success" 
+                    showIcon 
+                    style={{ marginBottom: 12 }} 
+                    message={translate('adminSettings.seahomeEmail.hasEmail', 'Your SeaHome email is already created')} 
+                  />
+                  <Paragraph>
+                    <Text strong>{translate('adminSettings.seahomeEmail.yourEmail', 'Your SeaHome Email')}: </Text>
+                    <Text code style={{ fontSize: '16px' }}>{user.seahomeEmail}</Text>
+                    {user.seahomeEmailChanged && (
+                      <Tag color="red" style={{ marginLeft: 8 }}>Permanent Email (Cannot be changed)</Tag>
+                    )}
+                  </Paragraph>
+                  {!user.seahomeEmailChanged && (
+                    <Space style={{ marginTop: 12 }}>
+                      <Button 
+                        type="default" 
+                        onClick={handleChangeSeaHomeEmail}
+                      >
+                        {translate('adminSettings.seahomeEmail.changeEmail', 'Change Email')}
+                      </Button>
+                      <Text type="secondary" style={{ fontSize: '12px' }}>
+                        {translate('adminSettings.seahomeEmail.oneTimeChange', 'You can only change your email once')}
+                      </Text>
+                    </Space>
+                  )}
+                </div>
+              ) : (
+                <>
+                  <Alert type="warning" showIcon style={{ marginBottom: 12 }} message={translate('adminSettings.seahomeEmail.warning', 'This email will be used for official communications')} />
+                  <Paragraph>
+                    {translate('adminSettings.seahomeEmail.description', 'Create your professional email address. The email will be auto-generated based on your name')} <Text code>@seahomenet.com</Text>.
+                  </Paragraph>
+                  <Form layout="vertical" form={emailForm} onFinish={handleCreateSeahomeEmail}>
+                    <Form.Item 
+                      label={translate('adminSettings.seahomeEmail.localPart', 'Email Address (Optional)')} 
+                      name="localPart" 
+                      rules={[
+                        { 
+                          validator: (_, value) => {
+                            if (!value || value.trim() === '') {
+                              return Promise.resolve();
+                            }
+                            if (!/^[a-z0-9._-]{3,30}$/.test(value)) {
+                              return Promise.reject(new Error(translate('adminSettings.seahomeEmail.localPartPattern', 'Email part must be 3-30 characters, lowercase letters, numbers, dots, underscores, or hyphens only')));
+                            }
+                            return Promise.resolve();
+                          }
+                        }
+                      ]}
+                      help={translate('adminSettings.seahomeEmail.optionalHelp', 'Leave empty to auto-generate based on your name')}
+                    >
+                      <Input addonAfter="@seahomenet.com" placeholder={translate('adminSettings.seahomeEmail.localPartPlaceholder', 'username (optional)')} />
+                    </Form.Item>
+                    <Space>
+                      <Button 
+                        type="primary" 
+                        loading={loadingSeahomeEmail}
+                        onClick={async () => {
+                          try {
+                            const values = await emailForm.validateFields().catch(() => ({}));
+                            await handleCreateSeahomeEmail(values);
+                          } catch (error) {
+                            // If validation fails, still try to submit with empty values
+                            await handleCreateSeahomeEmail({});
+                          }
+                        }}
+                      >
+                        {translate('adminSettings.seahomeEmail.createEmail', 'Create Email')}
+                      </Button>
+                      <Tag color="blue">{translate('adminSettings.seahomeEmail.info', 'Professional email')}</Tag>
+                    </Space>
+                  </Form>
+                </>
+              )}
             </Card>
           </Col>
           <Col xs={24} lg={12}>
@@ -157,6 +355,76 @@ const AdminSettingsPage: React.FC = () => {
           </Col>
         </Row>
       </div>
+
+      {/* Change Email Modal */}
+      <Modal
+        title={translate('adminSettings.seahomeEmail.changeEmailTitle', 'Change SeaHome Email')}
+        open={changeEmailModalVisible}
+        onCancel={() => {
+          setChangeEmailModalVisible(false);
+          changeEmailForm.resetFields();
+        }}
+        footer={null}
+        width={500}
+      >
+        <Alert
+          type="warning"
+          showIcon
+          message={translate('adminSettings.seahomeEmail.changeWarning', 'One-Time Change')}
+          description={translate('adminSettings.seahomeEmail.changeWarningDesc', 'You can only change your SeaHome email once. After this change, your email will be permanent and cannot be changed again.')}
+          style={{ marginBottom: 20 }}
+        />
+        <Form
+          form={changeEmailForm}
+          layout="vertical"
+          onFinish={handleChangeEmailSubmit}
+        >
+          <Form.Item
+            label={translate('adminSettings.seahomeEmail.newEmailName', 'New Email Name')}
+            name="emailName"
+            rules={[
+              { required: true, message: translate('adminSettings.seahomeEmail.enterEmailName', 'Please enter the email name') },
+              { pattern: /^[a-z0-9.]{3,20}$/, message: translate('adminSettings.seahomeEmail.emailNamePattern', 'Email name must be 3-20 characters, lowercase letters, numbers, and dots only') },
+              {
+                validator: async (_, value) => {
+                  if (!value || value.length < 3) {
+                    return Promise.resolve();
+                  }
+                  const available = await checkEmailAvailability(value);
+                  if (!available) {
+                    return Promise.reject(new Error('This email is already in use by another user. Please choose a different email name.'));
+                  }
+                  return Promise.resolve();
+                }
+              }
+            ]}
+            help={translate('adminSettings.seahomeEmail.emailNameHelp', 'Enter the part before @seahomenet.com (e.g., "john.doe" for john.doe@seahomenet.com)')}
+          >
+            <Input
+              addonAfter="@seahomenet.com"
+              placeholder={translate('adminSettings.seahomeEmail.emailNamePlaceholder', 'Enter email name')}
+              onChange={(e) => {
+                // Convert to lowercase and remove invalid characters
+                const value = e.target.value.toLowerCase().replace(/[^a-z0-9.]/g, '');
+                changeEmailForm.setFieldsValue({ emailName: value });
+              }}
+            />
+          </Form.Item>
+          <Form.Item>
+            <Space>
+              <Button type="primary" htmlType="submit" loading={changingEmail}>
+                {translate('adminSettings.seahomeEmail.changeButton', 'Change Email')}
+              </Button>
+              <Button onClick={() => {
+                setChangeEmailModalVisible(false);
+                changeEmailForm.resetFields();
+              }}>
+                {translate('adminSettings.seahomeEmail.cancel', 'Cancel')}
+              </Button>
+            </Space>
+          </Form.Item>
+        </Form>
+      </Modal>
     </div>
   );
 };
