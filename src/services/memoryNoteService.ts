@@ -16,14 +16,29 @@ export interface MemoryNote {
 
 class MemoryNoteService {
   private getAuthHeaders() {
-    // Use same token retrieval as agent service for consistency
-    const token = localStorage.getItem('seahome_agent_token') || localStorage.getItem('seahome_token') || localStorage.getItem('seahome_user_token');
+    // Check all possible token locations - agents can login through different systems
+    const agentToken = localStorage.getItem('seahome_agent_token');
+    const regularToken = localStorage.getItem('seahome_token');
+    const userToken = localStorage.getItem('seahome_user_token');
+    
+    // Prefer agent token, but fall back to regular token if agent token doesn't exist
+    const token = agentToken || regularToken || userToken;
+    
     if (!token) {
       console.warn('⚠️ No authentication token found for memory note service');
       return {
         'Content-Type': 'application/json'
       };
     }
+    
+    console.log('🔑 Memory Note Service - Token found:', {
+      hasAgentToken: !!agentToken,
+      hasRegularToken: !!regularToken,
+      hasUserToken: !!userToken,
+      usingToken: agentToken ? 'agent' : regularToken ? 'regular' : 'user',
+      tokenLength: token.length
+    });
+    
     return {
       'Authorization': `Bearer ${token}`,
       'Content-Type': 'application/json'
@@ -79,11 +94,20 @@ class MemoryNoteService {
         data: error.response?.data
       });
       
-      // If token is invalid/expired, suggest re-login
+      // If token is invalid/expired, provide helpful error message
       if (error.response?.status === 401) {
-        const token = localStorage.getItem('seahome_agent_token') || localStorage.getItem('seahome_token');
+        const token = localStorage.getItem('seahome_agent_token') || localStorage.getItem('seahome_token') || localStorage.getItem('seahome_user_token');
         if (token) {
           console.warn('⚠️ Token exists but is invalid/expired. User may need to log in again.');
+          return {
+            success: false,
+            message: 'Your session has expired. Please log out and log back in to continue.'
+          };
+        } else {
+          return {
+            success: false,
+            message: 'You are not logged in. Please log in to create memory notes.'
+          };
         }
       }
       

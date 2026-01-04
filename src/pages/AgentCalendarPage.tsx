@@ -1147,7 +1147,11 @@ const AgentCalendarPage: React.FC = () => {
           onFinish={async (values) => {
             try {
               // Check if user is authenticated before creating
-              const token = localStorage.getItem('seahome_agent_token') || localStorage.getItem('seahome_token');
+              const agentToken = localStorage.getItem('seahome_agent_token');
+              const regularToken = localStorage.getItem('seahome_token');
+              const userToken = localStorage.getItem('seahome_user_token');
+              const token = agentToken || regularToken || userToken;
+              
               if (!token) {
                 message.error('You are not logged in. Please log in again.');
                 return;
@@ -1184,7 +1188,29 @@ const AgentCalendarPage: React.FC = () => {
                 message.success('Memory notes saved successfully to MongoDB');
                 await loadCalendarEvents(); // Reload events from API
               } else {
-                message.error('Failed to save memory notes: ' + (result.message || 'Unknown error'));
+                const errorMsg = result.message || 'Unknown error';
+                message.error('Failed to save memory notes: ' + errorMsg);
+                
+                // If session expired, suggest logging out and back in
+                if (errorMsg.includes('expired') || errorMsg.includes('session') || errorMsg.includes('Invalid or expired token')) {
+                  setTimeout(() => {
+                    Modal.confirm({
+                      title: 'Session Expired',
+                      content: 'Your session has expired. Would you like to log out and log back in?',
+                      okText: 'Log Out',
+                      cancelText: 'Cancel',
+                      onOk: () => {
+                        // Clear all auth data
+                        localStorage.removeItem('seahome_agent_token');
+                        localStorage.removeItem('seahome_token');
+                        localStorage.removeItem('seahome_user_token');
+                        localStorage.removeItem('seahome_agent');
+                        localStorage.removeItem('seahome_user');
+                        window.location.href = '/login';
+                      }
+                    });
+                  }, 1000);
+                }
               }
               
               setMemoryNotesModalVisible(false);
