@@ -425,6 +425,13 @@ const NewsBlogDashboard: React.FC = () => {
       const blogService = (await import('../services/blogService')).default;
       const allPosts = await blogService.getAllBlogPostsForAdmin(); // Get all posts (all statuses)
       console.log('📝 Reloaded posts from MongoDB:', allPosts.length);
+      console.log('📝 Posts data:', allPosts);
+      
+      if (!Array.isArray(allPosts)) {
+        console.error('❌ Invalid response format from API:', allPosts);
+        message.error('Failed to reload posts: Invalid response from server');
+        return;
+      }
       
       // Convert MongoDB format to local format
       const convertedPosts: BlogPost[] = allPosts.map((post: any) => ({
@@ -467,9 +474,17 @@ const NewsBlogDashboard: React.FC = () => {
         relatedPosts: post.relatedPosts || []
       }));
       
+      console.log('✅ Converted posts:', convertedPosts.length);
       setPosts(convertedPosts);
-    } catch (error) {
-      console.error('Error reloading posts from MongoDB:', error);
+      console.log('✅ Posts state updated successfully');
+    } catch (error: any) {
+      console.error('❌ Error reloading posts from MongoDB:', error);
+      console.error('❌ Error details:', {
+        message: error.message,
+        response: error.response?.data,
+        status: error.response?.status
+      });
+      message.error('Failed to reload posts: ' + (error.response?.data?.message || error.message || 'Unknown error'));
     }
   };
 
@@ -705,14 +720,11 @@ const NewsBlogDashboard: React.FC = () => {
           const savedPost = await blogService.createBlogPost(postData);
           console.log('✅ Draft saved to MongoDB:', savedPost);
           
-          // Create local post with MongoDB ID
-          const newPost = createNewPost(values, 'draft');
-          // MongoDB returns _id, convert to id for local use
-          const savedPostAny = savedPost as any;
-          newPost.id = savedPostAny._id?.toString() || savedPostAny.id || newPost.id;
-        const updatedPosts = [newPost, ...posts];
-        setPosts(updatedPosts);
-        await reloadPostsFromMongoDB(); // Reload from MongoDB to get the actual saved post
+          // Wait a bit to ensure database has committed the transaction
+          await new Promise(resolve => setTimeout(resolve, 500));
+          
+          // Reload from MongoDB to get the actual saved post with all fields
+          await reloadPostsFromMongoDB();
         
         message.success('Draft saved successfully and saved to database!');
         } catch (apiError: any) {
@@ -975,14 +987,11 @@ const NewsBlogDashboard: React.FC = () => {
           const savedPost = await blogService.createBlogPost(postData);
           console.log('✅ Scheduled post saved to MongoDB:', savedPost);
           
-          // Create local post with MongoDB ID
-          const newPost = createNewPost(values, 'scheduled', scheduledDate);
-          // MongoDB returns _id, convert to id for local use
-          const savedPostAny = savedPost as any;
-          newPost.id = savedPostAny._id?.toString() || savedPostAny.id || newPost.id;
-          const updatedPosts = [newPost, ...posts];
-          setPosts(updatedPosts);
-          await reloadPostsFromMongoDB(); // Reload from MongoDB to get the actual saved post
+          // Wait a bit to ensure database has committed the transaction
+          await new Promise(resolve => setTimeout(resolve, 500));
+          
+          // Reload from MongoDB to get the actual saved post with all fields
+          await reloadPostsFromMongoDB();
           
           message.success(`Post scheduled for ${scheduledDate.format('YYYY-MM-DD HH:mm')} and saved to database!`);
         } catch (apiError: any) {
@@ -1240,14 +1249,11 @@ const NewsBlogDashboard: React.FC = () => {
           const savedPost = await blogService.createBlogPost(postData);
           console.log('✅ Post saved to MongoDB:', savedPost);
           
-          // Create local post with MongoDB ID
-          const newPost = createNewPost(values, 'published');
-          // MongoDB returns _id, convert to id for local use
-          const savedPostAny = savedPost as any;
-          newPost.id = savedPostAny._id?.toString() || savedPostAny.id || newPost.id;
-          const updatedPosts = [newPost, ...posts];
-          setPosts(updatedPosts);
-          await reloadPostsFromMongoDB(); // Reload from MongoDB to get the actual saved post
+          // Wait a bit to ensure database has committed the transaction
+          await new Promise(resolve => setTimeout(resolve, 500));
+          
+          // Reload from MongoDB to get the actual saved post with all fields
+          await reloadPostsFromMongoDB();
           
           message.success('Post published successfully and saved to database!');
         } catch (apiError: any) {
