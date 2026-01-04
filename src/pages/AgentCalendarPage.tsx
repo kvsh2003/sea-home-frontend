@@ -291,7 +291,7 @@ const AgentCalendarPage: React.FC = () => {
         // Add to calendar immediately
         const taskDataAny = result.data as any;
         const newEvent: CalendarEvent = {
-          id: taskDataAny?._id || taskDataAny?.id || `event-${Date.now()}`,
+          id: taskDataAny?._id || `event-${Date.now()}`,
           title: values.title,
           start: eventDate.hour(startTime.hour()).minute(startTime.minute()),
           end: eventDate.hour(endTime.hour()).minute(endTime.minute()),
