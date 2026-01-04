@@ -108,7 +108,9 @@ const AgentCalendarPage: React.FC = () => {
       try {
         const propertyRequestsResponse = await agentPropertyRequestService.getAllPropertyRequests();
         if (propertyRequestsResponse.success && propertyRequestsResponse.data) {
-          propertyRequestsResponse.data.forEach((request: any) => {
+          const data = propertyRequestsResponse.data;
+          const propertyRequestsArray = Array.isArray(data.propertyRequests) ? data.propertyRequests : [];
+          propertyRequestsArray.forEach((request: any) => {
             if (request.moveInDate) {
               const moveInDate = dayjs(request.moveInDate);
               calendarEvents.push({

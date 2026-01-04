@@ -719,23 +719,38 @@ const AgentDashboard: React.FC = () => {
       }
 
       // Load property requests scoped to this agent
-      const agentPropertyRequestsResponse = await agentPropertyRequestService.getAllPropertyRequests();
+      try {
+        const agentPropertyRequestsResponse = await agentPropertyRequestService.getAllPropertyRequests();
 
-      if (agentPropertyRequestsResponse.success) {
-        const regularRequests = (agentPropertyRequestsResponse.data?.propertyRequests || []).map((req: PropertyRequest) => ({
-          ...req,
-          requestType: 'regular' as const
-        }));
-        const homepageRequests = (agentPropertyRequestsResponse.data?.homepagePropertyRequests || []).map((req: PropertyRequest) => ({
-          ...req,
-          requestType: 'homepage' as const
-        }));
-        const combinedRequests = [...regularRequests, ...homepageRequests];
-        console.log('📋 Agent scoped property requests:', combinedRequests.length);
-        setPropertyRequests(combinedRequests);
-      } else {
-        console.warn('⚠️ Unable to load agent property requests:', agentPropertyRequestsResponse.message);
-        setPropertyRequests([]);
+        if (agentPropertyRequestsResponse.success && agentPropertyRequestsResponse.data) {
+          // Ensure data structure is correct
+          const data = agentPropertyRequestsResponse.data;
+          const propertyRequestsArray = Array.isArray(data.propertyRequests) ? data.propertyRequests : [];
+          const homepagePropertyRequestsArray = Array.isArray(data.homepagePropertyRequests) ? data.homepagePropertyRequests : [];
+          
+          const regularRequests = propertyRequestsArray.map((req: PropertyRequest) => ({
+            ...req,
+            requestType: 'regular' as const
+          }));
+          const homepageRequests = homepagePropertyRequestsArray.map((req: PropertyRequest) => ({
+            ...req,
+            requestType: 'homepage' as const
+          }));
+          const combinedRequests = [...regularRequests, ...homepageRequests];
+          console.log('📋 Agent scoped property requests:', combinedRequests.length);
+          setPropertyRequests(combinedRequests);
+        } else {
+          console.warn('⚠️ Unable to load agent property requests:', agentPropertyRequestsResponse.message);
+          setPropertyRequests([]);
+        }
+      } catch (error: any) {
+        console.error('Error loading property requests:', error);
+        // If data is not in expected format, try to handle it
+        if (error?.data && Array.isArray(error.data)) {
+          setPropertyRequests(error.data);
+        } else {
+          setPropertyRequests([]);
+        }
       }
 
       // Load agent tasks (handle 404 gracefully)
