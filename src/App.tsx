@@ -128,7 +128,6 @@ const App: React.FC = () => {
                   <CartWrapper />
                   <Routes>
                     <Route path="/" element={<HomePage />} />
-                    <Route path="/login" element={<LoginPage />} />
                     <Route path="/properties" element={<PropertyListPage />} />
                     <Route path="/property/:id" element={<PropertyDetailPage />} />
                     <Route path="/agents" element={<FindAgentPage />} />
