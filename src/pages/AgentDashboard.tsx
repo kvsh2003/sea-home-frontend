@@ -338,14 +338,17 @@ interface Task {
   _id: string;
   title: string;
   description: string;
-  type: 'follow-up' | 'meeting' | 'property-viewing' | 'documentation' | 'other';
+  type: 'follow-up' | 'meeting' | 'property-viewing' | 'documentation' | 'other' | 'event' | 'appointment';
   priority: 'low' | 'medium' | 'high' | 'urgent';
   status: 'pending' | 'in-progress' | 'completed' | 'overdue';
   dueDate: string;
+  startTime?: string;
+  endTime?: string;
   clientId: string;
   clientName: string;
   propertyId?: string;
   propertyTitle?: string;
+  propertyAddress?: string;
   assignedTo: string;
   createdAt: string;
   updatedAt: string;
