@@ -62,6 +62,7 @@ interface CalendarEvent {
   description?: string;
   clientName?: string;
   propertyAddress?: string;
+  memoryNoteId?: string; // ID of the memory note if this is a memory note
 }
 
 const AgentCalendarPage: React.FC = () => {
@@ -74,6 +75,8 @@ const AgentCalendarPage: React.FC = () => {
   const [taskModalVisible, setTaskModalVisible] = useState(false);
   const [appointmentModalVisible, setAppointmentModalVisible] = useState(false);
   const [memoryNotesModalVisible, setMemoryNotesModalVisible] = useState(false);
+  const [viewMemoryNoteModalVisible, setViewMemoryNoteModalVisible] = useState(false);
+  const [selectedMemoryNote, setSelectedMemoryNote] = useState<any>(null);
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
   const [form] = Form.useForm();
   const [taskForm] = Form.useForm();
@@ -225,7 +228,8 @@ const AgentCalendarPage: React.FC = () => {
                 end: noteDate.hour(hour + 1).minute(minute),
                 type: 'task',
                 color: '#722ed1',
-                description: note.content || ''
+                description: note.content || '',
+                memoryNoteId: note._id || note.id // Store the memory note ID
               });
             }
           });
@@ -744,9 +748,42 @@ const AgentCalendarPage: React.FC = () => {
                                   overflow: 'hidden',
                                   zIndex: 5
                                 }}
-                                onClick={() => {
-                                  setSelectedEvent(event);
-                                  setEventModalVisible(true);
+                                onClick={async () => {
+                                  // Check if this is a memory note
+                                  if (event.id.startsWith('memory-note-') || event.memoryNoteId) {
+                                    // Fetch the full memory note details
+                                    try {
+                                      const noteId = event.memoryNoteId || event.id.replace('memory-note-', '');
+                                      const notesResponse = await memoryNoteService.getMemoryNotes();
+                                      if (notesResponse.success && notesResponse.data) {
+                                        const note = notesResponse.data.find((n: any) => 
+                                          (n._id === noteId) || (n.id === noteId) || 
+                                          (`memory-note-${n._id}` === event.id) || 
+                                          (`memory-note-${n.id}` === event.id)
+                                        );
+                                        if (note) {
+                                          setSelectedMemoryNote(note);
+                                          setViewMemoryNoteModalVisible(true);
+                                          return;
+                                        }
+                                      }
+                                    } catch (error) {
+                                      console.error('Error fetching memory note:', error);
+                                    }
+                                    // Fallback: show basic info
+                                    setSelectedMemoryNote({
+                                      _id: event.memoryNoteId || event.id.replace('memory-note-', ''),
+                                      title: event.title,
+                                      content: event.description || '',
+                                      date: event.start.format('YYYY-MM-DD'),
+                                      time: event.start.format('HH:mm')
+                                    });
+                                    setViewMemoryNoteModalVisible(true);
+                                  } else {
+                                    // Regular event - open event edit modal
+                                    setSelectedEvent(event);
+                                    setEventModalVisible(true);
+                                  }
                                 }}
                               >
                                 <div style={{ fontWeight: 500 }}>{event.title}</div>
@@ -1267,6 +1304,102 @@ const AgentCalendarPage: React.FC = () => {
             <Input placeholder="Enter tags separated by commas" />
           </Form.Item>
         </Form>
+      </Modal>
+
+      {/* View Memory Note Modal */}
+      <Modal
+        title="Memory Note"
+        open={viewMemoryNoteModalVisible}
+        onCancel={() => {
+          setViewMemoryNoteModalVisible(false);
+          setSelectedMemoryNote(null);
+        }}
+        footer={[
+          <Button key="close" onClick={() => {
+            setViewMemoryNoteModalVisible(false);
+            setSelectedMemoryNote(null);
+          }}>
+            Close
+          </Button>,
+          <Button 
+            key="edit" 
+            type="primary"
+            onClick={async () => {
+              // Close view modal and open edit modal
+              setViewMemoryNoteModalVisible(false);
+              if (selectedMemoryNote) {
+                // Pre-fill the form with existing data
+                memoryNotesForm.setFieldsValue({
+                  title: selectedMemoryNote.title,
+                  content: selectedMemoryNote.content,
+                  date: selectedMemoryNote.date ? dayjs(selectedMemoryNote.date) : dayjs(),
+                  time: selectedMemoryNote.time ? dayjs(selectedMemoryNote.time, 'HH:mm') : dayjs().hour(14).minute(0),
+                  tags: selectedMemoryNote.tags ? (Array.isArray(selectedMemoryNote.tags) ? selectedMemoryNote.tags.join(', ') : selectedMemoryNote.tags) : ''
+                });
+                setMemoryNotesModalVisible(true);
+              }
+            }}
+          >
+            Edit
+          </Button>
+        ]}
+        width={600}
+      >
+        {selectedMemoryNote && (
+          <div>
+            <div style={{ marginBottom: 16 }}>
+              <Text strong style={{ fontSize: 18 }}>{selectedMemoryNote.title}</Text>
+            </div>
+            
+            <div style={{ marginBottom: 16 }}>
+              <Space>
+                <CalendarOutlined />
+                <Text type="secondary">
+                  {selectedMemoryNote.date ? dayjs(selectedMemoryNote.date).format('MMMM DD, YYYY') : 'No date'}
+                </Text>
+                {selectedMemoryNote.time && (
+                  <>
+                    <Divider type="vertical" />
+                    <Text type="secondary">
+                      {dayjs(selectedMemoryNote.time, 'HH:mm').format('h:mm A')}
+                    </Text>
+                  </>
+                )}
+              </Space>
+            </div>
+
+            <Divider />
+
+            <div style={{ marginBottom: 16 }}>
+              <Text strong>Content:</Text>
+              <div style={{ 
+                marginTop: 8, 
+                padding: 12, 
+                background: '#f5f5f5', 
+                borderRadius: 4,
+                whiteSpace: 'pre-wrap',
+                minHeight: 100
+              }}>
+                {selectedMemoryNote.content || 'No content'}
+              </div>
+            </div>
+
+            {selectedMemoryNote.tags && selectedMemoryNote.tags.length > 0 && (
+              <div style={{ marginTop: 16 }}>
+                <Text strong>Tags:</Text>
+                <div style={{ marginTop: 8 }}>
+                  {Array.isArray(selectedMemoryNote.tags) ? (
+                    selectedMemoryNote.tags.map((tag: string, index: number) => (
+                      <Badge key={index} count={tag} style={{ backgroundColor: '#722ed1', marginRight: 8 }} />
+                    ))
+                  ) : (
+                    <Badge count={selectedMemoryNote.tags} style={{ backgroundColor: '#722ed1' }} />
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </Modal>
     </Layout>
   );
