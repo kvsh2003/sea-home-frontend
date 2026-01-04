@@ -213,9 +213,16 @@ const AgentCalendarPage: React.FC = () => {
       try {
         const memoryNotesResponse = await memoryNoteService.getMemoryNotes();
         if (memoryNotesResponse.success && memoryNotesResponse.data && Array.isArray(memoryNotesResponse.data)) {
+          console.log('📝 Loading memory notes from API:', memoryNotesResponse.data.length);
           memoryNotesResponse.data.forEach((note: any) => {
             if (note.date) {
+              // Parse date properly - handle both string and Date objects
               const noteDate = dayjs(note.date);
+              if (!noteDate.isValid()) {
+                console.warn('⚠️ Invalid date for memory note:', note.date, note._id);
+                return;
+              }
+              
               // Use time from note if available, otherwise default to 14:00
               let hour = 14, minute = 0;
               if (note.time) {
@@ -223,18 +230,32 @@ const AgentCalendarPage: React.FC = () => {
                 hour = parseInt(timeParts[0]) || 14;
                 minute = parseInt(timeParts[1]) || 0;
               }
+              
+              // Create dayjs objects for start and end times (clone to avoid mutation)
+              const startTime = noteDate.clone().hour(hour).minute(minute).second(0).millisecond(0);
+              const endTime = startTime.clone().add(1, 'hour');
+              
               calendarEvents.push({
                 id: `memory-note-${note._id || note.id || Date.now()}`,
                 title: note.title || 'Memory Note',
-                start: noteDate.hour(hour).minute(minute),
-                end: noteDate.hour(hour + 1).minute(minute),
+                start: startTime,
+                end: endTime,
                 type: 'task',
                 color: '#722ed1',
                 description: note.content || '',
                 memoryNoteId: note._id || note.id // Store the memory note ID
               });
+              
+              console.log('✅ Loaded memory note:', {
+                id: note._id,
+                title: note.title,
+                date: noteDate.format('YYYY-MM-DD'),
+                time: `${hour}:${minute}`,
+                start: startTime.format('YYYY-MM-DD HH:mm')
+              });
             }
           });
+          console.log(`✅ Total memory notes loaded: ${memoryNotesResponse.data.length}`);
         }
       } catch (error) {
         console.error('Error loading memory notes:', error);
@@ -1208,25 +1229,56 @@ const AgentCalendarPage: React.FC = () => {
               console.log('📝 Submitting memory note:', noteData);
               const result = await memoryNoteService.createMemoryNote(noteData);
               
-              // Add to calendar immediately
-              const noteDate = values.date || dayjs();
-              const noteTime = values.time || dayjs().hour(14).minute(0);
-              const noteDataAny = result.data as any;
-              const newEvent: CalendarEvent = {
-                id: `memory-note-${noteDataAny?._id || noteDataAny?.id || Date.now()}`,
-                title: values.title || 'Memory Note',
-                start: noteDate.hour(noteTime.hour()).minute(noteTime.minute()),
-                end: noteDate.hour(noteTime.hour() + 1).minute(noteTime.minute()),
-                type: 'task',
-                color: '#722ed1',
-                description: values.content || '',
-                memoryNoteId: noteDataAny?._id || noteDataAny?.id // Store the memory note ID
-              };
-              setEvents(prev => [...prev, newEvent]);
-              
               if (result.success) {
                 message.success('Memory notes saved successfully to MongoDB');
-                await loadCalendarEvents(); // Reload events from API
+                
+                // Add to calendar immediately with proper date handling
+                const noteDate = values.date || dayjs();
+                const noteTime = values.time || dayjs().hour(14).minute(0);
+                const noteDataAny = result.data as any;
+                
+                // Create dayjs objects for start and end times (clone to avoid mutation)
+                const startTime = noteDate.clone().hour(noteTime.hour()).minute(noteTime.minute()).second(0).millisecond(0);
+                const endTime = startTime.clone().add(1, 'hour');
+                
+                const newEvent: CalendarEvent = {
+                  id: `memory-note-${noteDataAny?._id || noteDataAny?.id || Date.now()}`,
+                  title: values.title || 'Memory Note',
+                  start: startTime,
+                  end: endTime,
+                  type: 'task',
+                  color: '#722ed1',
+                  description: values.content || '',
+                  memoryNoteId: noteDataAny?._id || noteDataAny?.id // Store the memory note ID
+                };
+                
+                console.log('✅ Adding memory note to calendar:', {
+                  id: newEvent.id,
+                  title: newEvent.title,
+                  start: newEvent.start.format('YYYY-MM-DD HH:mm'),
+                  end: newEvent.end.format('YYYY-MM-DD HH:mm'),
+                  date: noteDate.format('YYYY-MM-DD'),
+                  time: noteTime.format('HH:mm')
+                });
+                
+                // Add immediately to calendar
+                setEvents(prev => {
+                  // Check if event already exists (avoid duplicates)
+                  const exists = prev.some(e => e.id === newEvent.id || (e.memoryNoteId && e.memoryNoteId === newEvent.memoryNoteId));
+                  if (!exists) {
+                    console.log('✅ Memory note added to events array. Total events:', prev.length + 1);
+                    return [...prev, newEvent];
+                  }
+                  console.log('⚠️ Memory note already exists in events array');
+                  return prev;
+                });
+                
+                // Reload events from API after a short delay to ensure database is updated
+                // This will merge with the immediate addition (duplicates are handled in loadCalendarEvents)
+                setTimeout(async () => {
+                  console.log('🔄 Reloading calendar events after memory note creation...');
+                  await loadCalendarEvents();
+                }, 500);
               } else {
                 const errorMsg = result.message || 'Unknown error';
                 message.error('Failed to save memory notes: ' + errorMsg);
