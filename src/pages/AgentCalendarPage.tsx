@@ -1073,7 +1073,7 @@ const AgentCalendarPage: React.FC = () => {
                 title: values.title,
                 content: values.content,
                 date: values.date.format('YYYY-MM-DD'),
-                tags: values.tags ? (typeof values.tags === 'string' ? values.tags.split(',').map(t => t.trim()) : values.tags) : []
+                tags: values.tags ? (typeof values.tags === 'string' ? values.tags.split(',').map((t: string) => t.trim()) : values.tags) : []
               };
               
               const result = await memoryNoteService.createMemoryNote(noteData);
