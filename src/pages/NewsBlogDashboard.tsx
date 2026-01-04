@@ -64,7 +64,9 @@ import {
   FilterOutlined,
   DownloadOutlined,
   ImportOutlined,
-  ExportOutlined
+  ExportOutlined,
+  ArrowLeftOutlined,
+  HomeOutlined
 } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import dayjs from 'dayjs';
@@ -1951,9 +1953,24 @@ const NewsBlogDashboard: React.FC = () => {
           alignItems: 'center',
           justifyContent: 'space-between'
         }}>
-          <Title level={3} style={{ margin: 0 }}>
-            {menuItems.find(item => item.key === selectedMenu)?.label}
-          </Title>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+            <Button 
+              icon={<ArrowLeftOutlined />} 
+              onClick={() => navigate(-1)}
+              style={{ marginRight: 8 }}
+            >
+              Back
+            </Button>
+            <Button 
+              icon={<HomeOutlined />} 
+              onClick={() => navigate('/')}
+            >
+              Home
+            </Button>
+            <Title level={3} style={{ margin: 0, marginLeft: 16 }}>
+              {menuItems.find(item => item.key === selectedMenu)?.label}
+            </Title>
+          </div>
           <Space>
             <Button icon={<SearchOutlined />}>Search</Button>
             <Button icon={<FilterOutlined />}>Filter</Button>
