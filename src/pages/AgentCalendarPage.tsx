@@ -359,6 +359,7 @@ const AgentCalendarPage: React.FC = () => {
       
       setEventModalVisible(false);
       form.resetFields();
+      setSelectedDateTime(null); // Clear selected date/time after creating
     } catch (error) {
       console.error('Error creating event:', error);
       message.error('Failed to create event');
