@@ -184,6 +184,30 @@ const AgentCalendarPage: React.FC = () => {
         console.error('Error loading visit requests:', error);
       }
 
+      // Load memory notes
+      try {
+        const memoryNotesResponse = await memoryNoteService.getMemoryNotes();
+        if (memoryNotesResponse.success && memoryNotesResponse.data && Array.isArray(memoryNotesResponse.data)) {
+          memoryNotesResponse.data.forEach((note: any) => {
+            if (note.date) {
+              const noteDate = dayjs(note.date);
+              calendarEvents.push({
+                id: `memory-note-${note._id || note.id || Date.now()}`,
+                title: note.title || 'Memory Note',
+                start: noteDate.hour(14).minute(0),
+                end: noteDate.hour(15).minute(0),
+                type: 'task',
+                color: '#722ed1',
+                description: note.content || ''
+              });
+            }
+          });
+        }
+      } catch (error) {
+        console.error('Error loading memory notes:', error);
+        // Continue even if memory notes fail to load
+      }
+
       setEvents(calendarEvents);
     } catch (error) {
       console.error('Error loading calendar events:', error);
