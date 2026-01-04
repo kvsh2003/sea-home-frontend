@@ -668,12 +668,19 @@ const AgentCalendarPage: React.FC = () => {
                           padding: '2px'
                         }}
                       >
-                        {dayEvents.map((event) => {
-                          const position = getEventPosition(event, hour);
-                          return (
-                            <Popover
-                              key={event.id}
-                              content={
+                        <div
+                          onClick={(e) => {
+                            // Stop event propagation to prevent triggering cell click when clicking on events
+                            e.stopPropagation();
+                          }}
+                          style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 10 }}
+                        >
+                          {dayEvents.map((event) => {
+                            const position = getEventPosition(event, hour);
+                            return (
+                              <Popover
+                                key={event.id}
+                                content={
                                 <div style={{ maxWidth: 250 }}>
                                   <Text strong>{event.title}</Text>
                                   {event.clientName && (
