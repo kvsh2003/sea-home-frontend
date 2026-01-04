@@ -85,8 +85,8 @@ const AgentCalendarPage: React.FC = () => {
   const weekEnd = currentDate.endOf('week');
   const weekDays = Array.from({ length: 7 }, (_, i) => weekStart.add(i, 'day'));
 
-  // Generate time slots (1 PM to 11 PM)
-  const timeSlots = Array.from({ length: 11 }, (_, i) => i + 13); // 13 = 1 PM, 23 = 11 PM
+  // Generate time slots (all 24 hours: 12 AM to 11 PM)
+  const timeSlots = Array.from({ length: 24 }, (_, i) => i); // 0 = 12 AM, 23 = 11 PM
 
   const [loading, setLoading] = useState(false);
 
