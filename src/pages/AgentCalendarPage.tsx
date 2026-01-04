@@ -227,6 +227,10 @@ const AgentCalendarPage: React.FC = () => {
 
   const handleEventSubmit = async (values: any) => {
     try {
+      const eventDate = values.date || dayjs();
+      const startTime = values.startTime || dayjs().hour(14).minute(0);
+      const endTime = values.endTime || dayjs().hour(15).minute(0);
+      
       // Create task if it's a task type
       if (values.type === 'task') {
         const taskData: Partial<import('../services/agentService').Task> = {
@@ -235,18 +239,32 @@ const AgentCalendarPage: React.FC = () => {
           type: 'other' as const,
           priority: 'medium' as const,
           status: 'pending' as const,
-          dueDate: values.date.format('YYYY-MM-DD'),
+          dueDate: eventDate.format('YYYY-MM-DD'),
           clientId: '',
           clientName: values.clientName || ''
         };
         
         const result = await agentService.addTask(taskData);
+        
+        // Add to calendar immediately
+        const newEvent: CalendarEvent = {
+          id: result.data?._id || result.data?.id || `event-${Date.now()}`,
+          title: values.title,
+          start: eventDate.hour(startTime.hour()).minute(startTime.minute()),
+          end: eventDate.hour(endTime.hour()).minute(endTime.minute()),
+          type: 'task',
+          color: '#722ed1',
+          description: values.description,
+          clientName: values.clientName,
+          propertyAddress: values.propertyAddress
+        };
+        setEvents(prev => [...prev, newEvent]);
+        
         if (result.success) {
           message.success('Task created successfully');
-          loadCalendarEvents(); // Reload events
+          await loadCalendarEvents(); // Reload events from API
         } else {
-          message.error(result.message || 'Failed to create task');
-          return;
+          message.warning('Task saved locally. ' + (result.message || 'Backend unavailable'));
         }
       } else {
         // For other event types, create as a task so it persists
@@ -256,18 +274,38 @@ const AgentCalendarPage: React.FC = () => {
           type: values.type === 'meeting' ? 'meeting' as const : values.type === 'property-view' ? 'property-viewing' as const : 'other' as const,
           priority: 'medium' as const,
           status: 'pending' as const,
-          dueDate: values.date.format('YYYY-MM-DD'),
+          dueDate: eventDate.format('YYYY-MM-DD'),
           clientId: '',
           clientName: values.clientName || ''
         };
         
         const result = await agentService.addTask(taskData);
+        
+        // Determine color based on type
+        let color = '#722ed1';
+        if (values.type === 'meeting') color = '#52c41a';
+        else if (values.type === 'property-view') color = '#1890ff';
+        else if (values.type === 'appointment') color = '#fa8c16';
+        
+        // Add to calendar immediately
+        const newEvent: CalendarEvent = {
+          id: result.data?._id || result.data?.id || `event-${Date.now()}`,
+          title: values.title,
+          start: eventDate.hour(startTime.hour()).minute(startTime.minute()),
+          end: eventDate.hour(endTime.hour()).minute(endTime.minute()),
+          type: values.type === 'property-view' ? 'property-view' : values.type === 'meeting' ? 'meeting' : 'appointment',
+          color: color,
+          description: values.description,
+          clientName: values.clientName,
+          propertyAddress: values.propertyAddress
+        };
+        setEvents(prev => [...prev, newEvent]);
+        
         if (result.success) {
           message.success('Event created successfully');
-          await loadCalendarEvents(); // Reload events to show the new one
+          await loadCalendarEvents(); // Reload events from API
         } else {
-          message.error(result.message || 'Failed to create event');
-          return;
+          message.warning('Event saved locally. ' + (result.message || 'Backend unavailable'));
         }
       }
       
@@ -788,14 +826,35 @@ const AgentCalendarPage: React.FC = () => {
               };
               
               const result = await agentService.addTask(taskData);
+              
+              // Add to calendar immediately
+              const dueDate = values.dueDate ? dayjs(values.dueDate) : dayjs();
+              let color = '#722ed1';
+              if (values.type === 'meeting') color = '#52c41a';
+              else if (values.type === 'property-viewing') color = '#1890ff';
+              else if (values.type === 'follow-up') color = '#fa8c16';
+              
+              const newEvent: CalendarEvent = {
+                id: result.data?._id || result.data?.id || `task-${Date.now()}`,
+                title: values.title,
+                start: dueDate.hour(14).minute(0),
+                end: dueDate.hour(15).minute(0),
+                type: values.type === 'property-viewing' ? 'property-view' : values.type === 'meeting' ? 'meeting' : 'task',
+                color: color,
+                description: values.description,
+                clientName: values.clientName || ''
+              };
+              setEvents(prev => [...prev, newEvent]);
+              
               if (result.success) {
                 message.success('Task created successfully');
-                await loadCalendarEvents(); // Reload events to show the new task
-                setTaskModalVisible(false);
-                taskForm.resetFields();
+                await loadCalendarEvents(); // Reload events from API
               } else {
-                message.error(result.message || 'Failed to create task');
+                message.warning('Task saved locally. ' + (result.message || 'Backend unavailable'));
               }
+              
+              setTaskModalVisible(false);
+              taskForm.resetFields();
             } catch (error) {
               console.error('Error creating task:', error);
               message.error('Failed to create task');
@@ -884,14 +943,35 @@ const AgentCalendarPage: React.FC = () => {
               };
               
               const result = await visitRequestService.createVisitRequest(appointmentData);
+              
+              // Add to calendar immediately
+              const visitDate = values.date || dayjs();
+              const timeParts = values.startTime ? values.startTime.format('HH:mm').split(':') : [14, 0];
+              const hour = parseInt(timeParts[0]) || 14;
+              const minute = parseInt(timeParts[1]) || 0;
+              
+              const newEvent: CalendarEvent = {
+                id: result.data?._id || result.data?.id || `appointment-${Date.now()}`,
+                title: values.title || `Property Visit - ${values.apartmentTitle || 'Property'}`,
+                start: visitDate.hour(hour).minute(minute),
+                end: visitDate.hour(hour + 1).minute(minute),
+                type: 'property-view',
+                color: '#1890ff',
+                clientName: values.clientName || 'Client',
+                propertyAddress: values.propertyAddress || values.apartmentLocation || '',
+                description: values.description || ''
+              };
+              setEvents(prev => [...prev, newEvent]);
+              
               if (result.success) {
                 message.success('Appointment scheduled successfully');
-                await loadCalendarEvents(); // Reload events to show the new appointment
-                setAppointmentModalVisible(false);
-                appointmentForm.resetFields();
+                await loadCalendarEvents(); // Reload events from API
               } else {
-                message.error(result.message || 'Failed to schedule appointment');
+                message.warning('Appointment saved locally. ' + (result.message || 'Backend unavailable'));
               }
+              
+              setAppointmentModalVisible(false);
+              appointmentForm.resetFields();
             } catch (error) {
               console.error('Error creating appointment:', error);
               message.error('Failed to schedule appointment');
@@ -973,14 +1053,29 @@ const AgentCalendarPage: React.FC = () => {
               };
               
               const result = await agentService.addTask(taskData);
+              
+              // Add to calendar immediately
+              const noteDate = values.date || dayjs();
+              const newEvent: CalendarEvent = {
+                id: result.data?._id || result.data?.id || `memory-note-${Date.now()}`,
+                title: values.title || 'Memory Note',
+                start: noteDate.hour(14).minute(0),
+                end: noteDate.hour(15).minute(0),
+                type: 'task',
+                color: '#722ed1',
+                description: values.content || ''
+              };
+              setEvents(prev => [...prev, newEvent]);
+              
               if (result.success) {
                 message.success('Memory notes saved successfully');
-                await loadCalendarEvents(); // Reload events to show the new memory note
-                setMemoryNotesModalVisible(false);
-                memoryNotesForm.resetFields();
+                await loadCalendarEvents(); // Reload events from API
               } else {
-                message.error(result.message || 'Failed to save memory notes');
+                message.warning('Memory notes saved locally. ' + (result.message || 'Backend unavailable'));
               }
+              
+              setMemoryNotesModalVisible(false);
+              memoryNotesForm.resetFields();
             } catch (error) {
               console.error('Error saving memory notes:', error);
               message.error('Failed to save memory notes');
