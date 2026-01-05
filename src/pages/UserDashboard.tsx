@@ -2460,7 +2460,7 @@ const UserDashboard: React.FC = () => {
         <Header
           style={{
             background: '#fff',
-            padding: isMobile ? '0 16px' : '0 24px',
+            padding: isMobile ? '0 12px' : '0 24px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -2468,11 +2468,22 @@ const UserDashboard: React.FC = () => {
             height: isMobile ? '64px' : '88px',
             position: 'sticky',
             top: 0,
-            zIndex: 999
+            zIndex: 999,
+            width: '100%',
+            overflow: 'visible'
           }}
         >
           {/* Left Side: Mobile Menu Toggle, Back Button, and Home Button */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? '8px' : '12px' }}>
+          <div style={{ 
+            display: 'flex', 
+            alignItems: 'center', 
+            gap: isMobile ? '8px' : '12px',
+            flex: isMobile ? '0 0 auto' : 'none',
+            minWidth: isMobile ? 'auto' : 'none',
+            position: 'relative',
+            zIndex: 10,
+            overflow: 'visible'
+          }}>
             {/* Mobile Menu Toggle - Hamburger Button */}
             {isMobile && (
               <Button
@@ -2498,41 +2509,63 @@ const UserDashboard: React.FC = () => {
               />
             )}
 
-            {/* Back Button */}
+            {/* Back Button - Always Visible */}
             <Button
               type="default"
-              icon={<LeftOutlined />}
-              onClick={() => navigate(-1)}
+              icon={<LeftOutlined style={{ 
+                fontSize: isMobile ? '18px' : '16px',
+                color: isMobile ? '#1890ff' : '#fff',
+                fontWeight: 'bold'
+              }} />}
+              onClick={() => {
+                if (window.history.length > 1) {
+                  navigate(-1);
+                } else {
+                  navigate('/');
+                }
+              }}
               aria-label="Go back"
               className="dashboard-nav-button"
+              data-mobile-nav="true"
               style={{
                 fontSize: isMobile ? '18px' : '16px',
-                height: isMobile ? 40 : 42,
-                width: isMobile ? 40 : 'auto',
+                height: isMobile ? 44 : 42,
+                width: isMobile ? 44 : 'auto',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                borderRadius: isMobile ? '8px' : '10px',
-                border: isMobile ? '1px solid #d9d9d9' : 'none',
-                boxShadow: isMobile ? '0 2px 4px rgba(0,0,0,0.1)' : '0 2px 8px rgba(102, 126, 234, 0.15)',
+                borderRadius: isMobile ? '10px' : '10px',
+                border: isMobile ? '2px solid #1890ff' : 'none',
+                boxShadow: isMobile ? '0 2px 8px rgba(24, 144, 255, 0.2)' : '0 2px 8px rgba(102, 126, 234, 0.15)',
                 background: isMobile ? '#fff' : 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                color: isMobile ? '#000' : '#fff',
+                color: isMobile ? '#1890ff' : '#fff',
                 padding: isMobile ? '0' : '0 20px',
-                fontWeight: isMobile ? '400' : '500',
+                fontWeight: isMobile ? '600' : '500',
                 transition: 'all 0.3s ease',
                 flexShrink: 0,
-                minWidth: isMobile ? 40 : 'auto'
+                minWidth: isMobile ? 44 : 'auto',
+                cursor: 'pointer',
+                position: 'relative',
+                zIndex: 1
               }}
               onMouseEnter={(e) => {
                 if (!isMobile) {
                   e.currentTarget.style.transform = 'translateY(-2px)';
                   e.currentTarget.style.boxShadow = '0 4px 12px rgba(102, 126, 234, 0.25)';
+                } else {
+                  e.currentTarget.style.background = '#e6f7ff';
+                  e.currentTarget.style.borderColor = '#40a9ff';
+                  e.currentTarget.style.transform = 'scale(0.98)';
                 }
               }}
               onMouseLeave={(e) => {
                 if (!isMobile) {
                   e.currentTarget.style.transform = 'translateY(0)';
                   e.currentTarget.style.boxShadow = '0 2px 8px rgba(102, 126, 234, 0.15)';
+                } else {
+                  e.currentTarget.style.background = '#fff';
+                  e.currentTarget.style.borderColor = '#1890ff';
+                  e.currentTarget.style.transform = 'scale(1)';
                 }
               }}
             >
@@ -2546,34 +2579,42 @@ const UserDashboard: React.FC = () => {
               onClick={() => navigate('/')}
               aria-label="Go to home page"
               className="dashboard-nav-button"
+              data-mobile-nav="true"
               style={{
-                fontSize: isMobile ? '18px' : '16px',
-                height: isMobile ? 40 : 42,
-                width: isMobile ? 40 : 'auto',
+                fontSize: isMobile ? '20px' : '16px',
+                height: isMobile ? 44 : 42,
+                width: isMobile ? 44 : 'auto',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                borderRadius: isMobile ? '8px' : '10px',
-                border: isMobile ? '1px solid #d9d9d9' : 'none',
-                boxShadow: isMobile ? '0 2px 4px rgba(0,0,0,0.1)' : '0 2px 8px rgba(102, 126, 234, 0.15)',
-                background: isMobile ? '#fff' : 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                color: isMobile ? '#000' : '#fff',
+                borderRadius: isMobile ? '10px' : '10px',
+                border: isMobile ? '1px solid #e8e8e8' : 'none',
+                boxShadow: isMobile ? '0 2px 6px rgba(0,0,0,0.12)' : '0 2px 8px rgba(102, 126, 234, 0.15)',
+                background: isMobile ? '#f8f9fa' : 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                color: isMobile ? '#333' : '#fff',
                 padding: isMobile ? '0' : '0 20px',
-                fontWeight: isMobile ? '400' : '500',
+                fontWeight: isMobile ? '500' : '500',
                 transition: 'all 0.3s ease',
                 flexShrink: 0,
-                minWidth: isMobile ? 40 : 'auto'
+                minWidth: isMobile ? 44 : 'auto',
+                cursor: 'pointer'
               }}
               onMouseEnter={(e) => {
                 if (!isMobile) {
                   e.currentTarget.style.transform = 'translateY(-2px)';
                   e.currentTarget.style.boxShadow = '0 4px 12px rgba(102, 126, 234, 0.25)';
+                } else {
+                  e.currentTarget.style.background = '#e9ecef';
+                  e.currentTarget.style.transform = 'scale(0.98)';
                 }
               }}
               onMouseLeave={(e) => {
                 if (!isMobile) {
                   e.currentTarget.style.transform = 'translateY(0)';
                   e.currentTarget.style.boxShadow = '0 2px 8px rgba(102, 126, 234, 0.15)';
+                } else {
+                  e.currentTarget.style.background = '#f8f9fa';
+                  e.currentTarget.style.transform = 'scale(1)';
                 }
               }}
             >
@@ -2582,7 +2623,14 @@ const UserDashboard: React.FC = () => {
           </div>
 
           {/* Right Side: User Info and Avatar */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? '8px' : '16px', flex: 1, justifyContent: 'flex-end' }}>
+          <div style={{ 
+            display: 'flex', 
+            alignItems: 'center', 
+            gap: isMobile ? '8px' : '16px', 
+            flex: isMobile ? '0 0 auto' : 1, 
+            justifyContent: 'flex-end',
+            flexShrink: 0
+          }}>
             {!isMobile && (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
                 {user?.seahomeEmail && (
@@ -2604,7 +2652,11 @@ const UserDashboard: React.FC = () => {
             <Avatar
               size={isMobile ? 'default' : 'large'}
               src={user?.avatar}
-              style={{ backgroundColor: '#1890ff' }}
+              style={{ 
+                backgroundColor: '#1890ff',
+                flexShrink: 0,
+                cursor: 'pointer'
+              }}
             >
               {user?.name?.charAt(0)?.toUpperCase() || 'U'}
             </Avatar>
@@ -3408,57 +3460,100 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24}>
                   <Card
                     title={
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                      <div style={{ 
+                        display: 'flex', 
+                        alignItems: 'center', 
+                        gap: isMobile ? 8 : 12,
+                        flexWrap: isMobile ? 'wrap' : 'nowrap'
+                      }}>
                         <div style={{
-                          width: 40,
-                          height: 40,
+                          width: isMobile ? 32 : 40,
+                          height: isMobile ? 32 : 40,
                           borderRadius: 12,
                           background: 'linear-gradient(135deg, #52c41a 0%, #73d13d 100%)',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          boxShadow: '0 4px 12px rgba(82, 196, 26, 0.3)'
+                          boxShadow: '0 4px 12px rgba(82, 196, 26, 0.3)',
+                          flexShrink: 0
                         }}>
-                          <HomeOutlined style={{ color: 'white', fontSize: 20 }} />
+                          <HomeOutlined style={{ color: 'white', fontSize: isMobile ? 16 : 20 }} />
                         </div>
-                        <div>
-                          <div style={{ fontSize: '18px', fontWeight: 700, color: '#262626' }}>
-                            My Properties Overview
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <div style={{ 
+                            fontSize: isMobile ? '14px' : '18px', 
+                            fontWeight: 700, 
+                            color: '#262626',
+                            lineHeight: 1.2
+                          }}>
+                            {isMobile ? 'My Properties' : 'My Properties Overview'}
                           </div>
-                          <Text type="secondary" style={{ fontSize: '12px' }}>Manage and view all your properties</Text>
+                          {!isMobile && (
+                            <Text type="secondary" style={{ fontSize: '12px' }}>Manage and view all your properties</Text>
+                          )}
                         </div>
                       </div>
                     }
                     extra={
-                      <Space>
+                      <Space 
+                        wrap={isMobile}
+                        size={isMobile ? 'small' : 'middle'}
+                        style={{ 
+                          width: isMobile ? '100%' : 'auto',
+                          justifyContent: isMobile ? 'flex-end' : 'flex-start'
+                        }}
+                      >
                         <Button 
                           type="primary" 
                           icon={<FileTextOutlined />}
                           onClick={() => navigate('/track-applied-apartments')}
+                          size={isMobile ? 'small' : 'middle'}
                           style={{ 
                             borderRadius: 8,
-                            fontWeight: 600
+                            fontWeight: 600,
+                            fontSize: isMobile ? '12px' : '14px',
+                            height: isMobile ? '32px' : 'auto',
+                            padding: isMobile ? '0 12px' : '0 20px',
+                            whiteSpace: isMobile ? 'nowrap' : 'normal'
                           }}
                         >
-                          Track Applied Apartments
+                          {isMobile ? (
+                            <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                              <FileTextOutlined />
+                              <span>Track</span>
+                            </span>
+                          ) : (
+                            'Track Applied Apartments'
+                          )}
                         </Button>
                         <Button 
                           type="text" 
                           icon={<EyeOutlined />}
+                          size={isMobile ? 'small' : 'middle'}
                           style={{ 
                             color: '#1890ff',
                             borderRadius: 8,
-                            fontWeight: 600
+                            fontWeight: 600,
+                            fontSize: isMobile ? '12px' : '14px',
+                            height: isMobile ? '32px' : 'auto',
+                            padding: isMobile ? '0 8px' : '0 16px'
                           }}
                         >
-                          View All
+                          {isMobile ? <EyeOutlined /> : 'View All'}
                         </Button>
                       </Space>
                     }
                     style={{ 
-                      borderRadius: 20, 
+                      borderRadius: isMobile ? 16 : 20, 
                       boxShadow: '0 4px 24px rgba(0,0,0,0.08)',
                       border: 'none'
+                    }}
+                    headStyle={{
+                      padding: isMobile ? '16px' : '24px',
+                      borderBottom: '1px solid #f0f0f0'
+                    }}
+                    bodyStyle={{
+                      padding: isMobile ? '16px' : '24px'
                     }}
                   >
                     {properties.length > 0 ? (

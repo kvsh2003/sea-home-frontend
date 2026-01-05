@@ -46,9 +46,16 @@ code {
     display: none !important;
   }
   
-  /* Hide desktop buttons on mobile, but keep mobile menu button */
-  .ant-layout-header .ant-btn:not([data-mobile-menu]) {
+  /* Hide desktop buttons on mobile, but keep mobile menu button and navigation buttons */
+  .ant-layout-header .ant-btn:not([data-mobile-menu]):not([data-mobile-nav]) {
     display: none !important;
+  }
+  
+  /* Ensure navigation buttons are visible on mobile */
+  .ant-layout-header .ant-btn[data-mobile-nav] {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
   }
   
   /* Hide desktop dropdowns on mobile */
@@ -830,6 +837,16 @@ code {
   /* Ensure hamburger button is always visible on mobile */
   .user-dashboard .ant-layout-header .ant-btn[aria-label*="menu"],
   .user-dashboard .ant-layout-header button:has(.anticon-menu) {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    position: relative !important;
+    z-index: 1 !important;
+  }
+  
+  /* Ensure back button and navigation buttons are always visible on mobile */
+  .user-dashboard .ant-layout-header .ant-btn[data-mobile-nav],
+  .user-dashboard .ant-layout-header .dashboard-nav-button {
     display: flex !important;
     visibility: visible !important;
     opacity: 1 !important;
