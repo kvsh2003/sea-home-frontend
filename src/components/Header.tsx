@@ -455,8 +455,8 @@ const Header: React.FC = () => {
         } else if (loggedInUser?.role === 'furniture_vendor') {
           window.location.href = '/furniture-vendor/dashboard';
         } else {
-          // Fallback to user dashboard if role is not recognized
-          window.location.href = '/user-dashboard';
+          // Redirect regular users to home page
+          window.location.href = '/';
         }
       }, 500);
     } else {
@@ -499,7 +499,8 @@ const Header: React.FC = () => {
             } else if (userRole === 'furniture_vendor') {
               navigate('/furniture-vendor/dashboard');
             } else {
-              navigate('/user-dashboard');
+              // Redirect regular users to home page
+              navigate('/');
             }
           }, 500);
         } else {
