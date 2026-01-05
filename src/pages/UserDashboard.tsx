@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { io, Socket } from 'socket.io-client';
 import { useNavigate } from 'react-router-dom';
@@ -587,6 +587,11 @@ const UserDashboard: React.FC = () => {
   const [workWithUsModalVisible, setWorkWithUsModalVisible] = useState(false);
   const [workWithUsForm] = Form.useForm();
   const [propertyRequests, setPropertyRequests] = useState<PropertyRequest[]>([]);
+  
+  // Property requests filter and sort state
+  const [propertyRequestSearchTerm, setPropertyRequestSearchTerm] = useState('');
+  const [propertyRequestStatusFilter, setPropertyRequestStatusFilter] = useState<string>('');
+  const [propertyRequestSortBy, setPropertyRequestSortBy] = useState<string>('date');
   
   // Lent apartments and applications state
   const [lentApartments, setLentApartments] = useState<any[]>([]);
@@ -1686,6 +1691,52 @@ const UserDashboard: React.FC = () => {
       return () => clearInterval(timer);
     }
   }, [autoRefresh, refreshInterval]);
+
+  // Filter and sort property requests
+  const filteredAndSortedPropertyRequests = useMemo(() => {
+    let filtered = [...propertyRequests];
+
+    // Apply search filter
+    if (propertyRequestSearchTerm) {
+      const searchLower = propertyRequestSearchTerm.toLowerCase();
+      filtered = filtered.filter(request => 
+        (request.customerName?.toLowerCase().includes(searchLower)) ||
+        (request.customerEmail?.toLowerCase().includes(searchLower)) ||
+        (request.city?.toLowerCase().includes(searchLower)) ||
+        (request.stationName?.toLowerCase().includes(searchLower)) ||
+        (request.layout?.toLowerCase().includes(searchLower)) ||
+        (request.visaType?.toLowerCase().includes(searchLower))
+      );
+    }
+
+    // Apply status filter
+    if (propertyRequestStatusFilter) {
+      filtered = filtered.filter(request => request.status === propertyRequestStatusFilter);
+    }
+
+    // Apply sorting
+    filtered.sort((a, b) => {
+      switch (propertyRequestSortBy) {
+        case 'date':
+          return new Date(b.requestDate || b.createdAt).getTime() - new Date(a.requestDate || a.createdAt).getTime();
+        case 'status':
+          const statusOrder: Record<string, number> = {
+            'pending': 1,
+            'in_progress': 2,
+            'assigned': 3,
+            'completed': 4,
+            'cancelled': 5
+          };
+          return (statusOrder[a.status] || 99) - (statusOrder[b.status] || 99);
+        case 'city':
+          return (a.city || '').localeCompare(b.city || '');
+        default:
+          return 0;
+      }
+    });
+
+    return filtered;
+  }, [propertyRequests, propertyRequestSearchTerm, propertyRequestStatusFilter, propertyRequestSortBy]);
 
   const handleWorkWithUsSubmit = (values: any) => {
     console.log('Work with us form values:', values);
@@ -5730,17 +5781,25 @@ const UserDashboard: React.FC = () => {
                     placeholder="Search property requests..."
                     style={{ borderRadius: 6 }}
                     size={isMobile ? 'small' : 'middle'}
+                    value={propertyRequestSearchTerm}
+                    onChange={(e) => setPropertyRequestSearchTerm(e.target.value)}
+                    onSearch={(value) => setPropertyRequestSearchTerm(value)}
+                    allowClear
+                    enterButton={<SearchOutlined />}
                   />
                 </Col>
                 <Col xs={24} sm={12} md={4} lg={4}>
                   <Select
-                    placeholder={t('userDashboard.properties.filterByStatus')}
+                    placeholder="Filter by status"
                     style={{ width: '100%', borderRadius: 6 }}
                     size={isMobile ? 'small' : 'middle'}
+                    value={propertyRequestStatusFilter || undefined}
+                    onChange={(value) => setPropertyRequestStatusFilter(value || '')}
+                    allowClear
                   >
-                    <Option value="all">All Status</Option>
                     <Option value="pending">Pending</Option>
                     <Option value="in_progress">In Progress</Option>
+                    <Option value="assigned">Assigned</Option>
                     <Option value="completed">Completed</Option>
                     <Option value="cancelled">Cancelled</Option>
                   </Select>
@@ -5750,8 +5809,10 @@ const UserDashboard: React.FC = () => {
                     placeholder="Sort by"
                     style={{ width: '100%', borderRadius: 6 }}
                     size={isMobile ? 'small' : 'middle'}
+                    value={propertyRequestSortBy}
+                    onChange={(value) => setPropertyRequestSortBy(value)}
                   >
-                    <Option value="date">Date</Option>
+                    <Option value="date">Date (Newest)</Option>
                     <Option value="status">Status</Option>
                     <Option value="city">City</Option>
                   </Select>
@@ -5767,15 +5828,6 @@ const UserDashboard: React.FC = () => {
                       block={isMobile}
                     >
                       New Request
-                    </Button>
-                    <Button
-                      icon={<ReloadOutlined />}
-                      style={{ borderRadius: 6, fontWeight: '500' }}
-                      onClick={handleRefreshPropertyRequests}
-                      size={isMobile ? 'small' : 'middle'}
-                      block={isMobile}
-                    >
-                      Refresh
                     </Button>
                     <Tooltip title="Toggle auto-refresh">
                       <Button
@@ -5803,18 +5855,6 @@ const UserDashboard: React.FC = () => {
                         </Button>
                       </Tooltip>
                     )}
-                    <Tooltip title="Force reload from server">
-                      <Button
-                        icon={<ReloadOutlined />}
-                        type="dashed"
-                        style={{ borderRadius: 6, fontWeight: '500' }}
-                        onClick={handleForceReload}
-                        size={isMobile ? 'small' : 'middle'}
-                        block={isMobile}
-                      >
-                        Force Reload
-                      </Button>
-                    </Tooltip>
                   </Space>
                 </Col>
               </Row>
@@ -5912,56 +5952,6 @@ const UserDashboard: React.FC = () => {
                       </Space>
                     }
                   >
-                    {propertyRequests.length === 0 ? (
-                      <div style={{ 
-                        textAlign: 'center', 
-                        padding: '40px 20px',
-                        background: '#fafafa',
-                        borderRadius: '8px',
-                        border: '2px dashed #d9d9d9'
-                      }}>
-                        <FileTextOutlined style={{ 
-                          fontSize: '48px', 
-                          color: '#d9d9d9', 
-                          marginBottom: '16px' 
-                        }} />
-                        <div style={{ 
-                          fontSize: '18px', 
-                          fontWeight: 'bold', 
-                          color: '#666',
-                          marginBottom: '8px'
-                        }}>
-                          No Property Requests Found
-                        </div>
-                        <div style={{ 
-                          fontSize: '14px', 
-                          color: '#999',
-                          marginBottom: '20px'
-                        }}>
-                          {!isUserAuthenticated(user) ? 
-                            'Please log in to view your property requests, or submit a new request from the homepage.' :
-                            'You haven\'t submitted any property requests yet. Submit your first request from the homepage!'
-                          }
-                        </div>
-                        <Space>
-                          <Button 
-                            type="primary" 
-                            icon={<PlusOutlined />}
-                            onClick={() => window.location.href = '/'}
-                          >
-                            Submit New Request
-                          </Button>
-                          {!isUserAuthenticated(user) && (
-                            <Button 
-                              icon={<UserOutlined />}
-                              onClick={() => window.location.href = '/login'}
-                            >
-                              Log In
-                            </Button>
-                          )}
-                        </Space>
-                      </div>
-                    ) : (
                     <Table
                       scroll={isMobile ? { x: 'max-content' } : undefined}
                       size={isMobile ? 'small' : 'middle'}
@@ -6191,7 +6181,7 @@ const UserDashboard: React.FC = () => {
                           )
                         }
                       ]}
-                      dataSource={propertyRequests}
+                      dataSource={filteredAndSortedPropertyRequests}
                       rowKey="_id"
                       pagination={{
                         pageSize: 10,
@@ -6200,32 +6190,9 @@ const UserDashboard: React.FC = () => {
                         showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} requests`,
                       }}
                     />
-                    )}
                   </Card>
                 </Col>
               </Row>
-
-              {/* Empty State */}
-              {propertyRequests.length === 0 && (
-                <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)', textAlign: 'center', padding: 48 }}>
-                  <FileTextOutlined style={{ fontSize: 64, color: '#d9d9d9', marginBottom: 16 }} />
-                  <Title level={4} style={{ color: '#8c8c8c', marginBottom: 8 }}>
-                    No Property Requests Yet
-                  </Title>
-                  <Text type="secondary" style={{ marginBottom: 24 }}>
-                    Start your property search by submitting a request from the homepage.
-                  </Text>
-                  <Button
-                    type="primary"
-                    icon={<PlusOutlined />}
-                    size="large"
-                    style={{ borderRadius: 6, fontWeight: '500' }}
-                    onClick={() => window.location.href = '/'}
-                  >
-                    Submit New Request
-                  </Button>
-                </Card>
-              )}
             </div>
           )}
 
