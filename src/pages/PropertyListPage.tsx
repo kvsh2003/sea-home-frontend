@@ -21,18 +21,22 @@ import PropertyCard from '../components/PropertyCard';
 import Footer from '../components/Footer';
 import { SearchFilters, ApartmentType, Property, PropertyType, VisaType } from '../types/Property';
 import apartmentService, { Apartment } from '../services/apartmentService';
+import { apartmentApplicationService } from '../services/apartmentApplicationService';
+import { useAuth } from '../contexts/AuthContext';
 
 const { Title, Text } = Typography;
 const { Option } = Select;
 
 const PropertyListPage: React.FC = () => {
   const { t, i18n } = useTranslation();
+  const { user, isAuthenticated } = useAuth();
   const [filters, setFilters] = useState<SearchFilters>({});
   const [allProperties, setAllProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [sortOrder, setSortOrder] = useState<string>('newest');
   const [searchKeyword, setSearchKeyword] = useState<string>('');
+  const [appliedApartmentIds, setAppliedApartmentIds] = useState<Set<string>>(new Set());
 
   // Helper function to handle missing translations
   // This function is recreated when 't' changes (when language changes)
@@ -168,6 +172,50 @@ const PropertyListPage: React.FC = () => {
     await fetchApartments();
     setRefreshing(false);
   }, [fetchApartments]);
+
+  // Load user applications to check which apartments are applied
+  useEffect(() => {
+    const loadUserApplications = async () => {
+      if (!isAuthenticated || !user) {
+        setAppliedApartmentIds(new Set());
+        return;
+      }
+
+      try {
+        const response = await apartmentApplicationService.getMyApplications();
+        if (response.success && response.data) {
+          const applications = Array.isArray(response.data) ? response.data : [response.data];
+          // Extract apartment IDs from applications
+          // Applications have 'apartment' field (ObjectId reference) which might be populated or just an ID
+          const appliedIds = new Set<string>();
+          applications.forEach((app: any) => {
+            // Check for apartment field (could be ObjectId or populated object)
+            if (app.apartment) {
+              const apartmentId = typeof app.apartment === 'object' && app.apartment._id 
+                ? app.apartment._id.toString() 
+                : app.apartment.toString();
+              appliedIds.add(apartmentId);
+            }
+            // Also check for apartmentId (in case it's stored differently)
+            if (app.apartmentId) {
+              appliedIds.add(app.apartmentId.toString());
+            }
+            // Check for propertyId (alternative field name)
+            if (app.propertyId) {
+              appliedIds.add(app.propertyId.toString());
+            }
+          });
+          setAppliedApartmentIds(appliedIds);
+        }
+      } catch (error) {
+        console.error('Error loading user applications:', error);
+        // Don't show error to user - just silently fail
+        setAppliedApartmentIds(new Set());
+      }
+    };
+
+    loadUserApplications();
+  }, [isAuthenticated, user]);
 
   // Initial load
   useEffect(() => {
@@ -775,7 +823,10 @@ const PropertyListPage: React.FC = () => {
               <Row gutter={[16, 16]}>
                 {filteredProperties.map(property => (
                   <Col xs={24} sm={12} md={8} lg={8} xl={8} key={`${property.id}-${i18n.language}`}>
-                    <PropertyCard property={property} />
+                    <PropertyCard 
+                      property={property} 
+                      isApplied={appliedApartmentIds.has(property.id)}
+                    />
                   </Col>
                 ))}
               </Row>

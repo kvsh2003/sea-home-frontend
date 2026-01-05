@@ -32,9 +32,10 @@ interface PropertyCardProps {
   property: Property;
   compact?: boolean;
   featured?: boolean; // For Featured Properties section
+  isApplied?: boolean; // Whether user has applied for this apartment
 }
 
-const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, featured = false }) => {
+const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, featured = false, isApplied = false }) => {
   const { t } = useTranslation();
   const { formatPrice } = useCurrency();
   const [isFavorite, setIsFavorite] = useState(false);
@@ -210,7 +211,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
 
   return (
     <Card
-      hoverable
+      hoverable={!isApplied}
       className="property-card"
       style={{ 
         height: '100%', 
@@ -218,9 +219,11 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
         flexDirection: 'column',
         borderRadius: 12,
         border: 'none',
-        boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
+        boxShadow: isApplied ? '0 4px 20px rgba(0,0,0,0.3)' : '0 4px 20px rgba(0,0,0,0.1)',
         overflow: 'hidden',
-        transition: 'all 0.3s ease'
+        transition: 'all 0.3s ease',
+        backgroundColor: isApplied ? '#2c2c2c' : '#ffffff',
+        opacity: isApplied ? 0.85 : 1
       }}
       cover={
         <div style={{ height: compact ? 140 : 180, overflow: 'hidden', position: 'relative' }}>
@@ -230,22 +233,43 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
             style={{ width: '100%', height: '100%', objectFit: 'cover' }}
           />
           
-          {/* FEATURED Tag - Top Left */}
-          <div style={{
-            position: 'absolute',
-            top: compact ? 6 : 8,
-            left: compact ? 6 : 8,
-            background: '#52c41a',
-            color: 'white',
-            padding: compact ? '2px 5px' : '3px 6px',
-            borderRadius: '4px',
-            fontSize: compact ? '9px' : '10px',
-            fontWeight: 'bold',
-            textTransform: 'uppercase',
-            zIndex: 2
-          }}>
-            {translate('propertyCard.featured', 'Featured')}
-          </div>
+          {/* APPLIED Tag - Top Left (if applied) */}
+          {isApplied && (
+            <div style={{
+              position: 'absolute',
+              top: compact ? 6 : 8,
+              left: compact ? 6 : 8,
+              background: '#1890ff',
+              color: 'white',
+              padding: compact ? '2px 5px' : '3px 6px',
+              borderRadius: '4px',
+              fontSize: compact ? '9px' : '10px',
+              fontWeight: 'bold',
+              textTransform: 'uppercase',
+              zIndex: 2
+            }}>
+              {translate('propertyCard.applied', 'Applied')}
+            </div>
+          )}
+
+          {/* FEATURED Tag - Top Left (if not applied) */}
+          {!isApplied && (
+            <div style={{
+              position: 'absolute',
+              top: compact ? 6 : 8,
+              left: compact ? 6 : 8,
+              background: '#52c41a',
+              color: 'white',
+              padding: compact ? '2px 5px' : '3px 6px',
+              borderRadius: '4px',
+              fontSize: compact ? '9px' : '10px',
+              fontWeight: 'bold',
+              textTransform: 'uppercase',
+              zIndex: 2
+            }}>
+              {translate('propertyCard.featured', 'Featured')}
+            </div>
+          )}
 
           {/* FOR RENT/FOR SALE Tag - Below FEATURED */}
           <div style={{
@@ -359,7 +383,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
         margin: '0 0 6px 0', 
         fontSize: compact ? '0.9rem' : '1rem',
         fontWeight: 'bold',
-        color: '#333',
+        color: isApplied ? '#ffffff' : '#333',
         lineHeight: '1.3'
       }}>
         {property.title || translate('propertyCard.untitledProperty', 'Untitled Property')}
@@ -367,7 +391,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
 
       {/* Address/Location */}
       <Text style={{ 
-        color: '#666', 
+        color: isApplied ? '#cccccc' : '#666', 
         fontSize: compact ? '11px' : '12px',
         marginBottom: compact ? '8px' : '12px',
         display: 'block'
@@ -383,22 +407,22 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
         marginBottom: compact ? '8px' : '12px'
       }}>
         <Space>
-          <HomeOutlined style={{ color: '#666', fontSize: compact ? '12px' : '14px' }} />
-          <Text style={{ color: '#666', fontSize: compact ? '11px' : '12px', fontWeight: '500' }}>
+          <HomeOutlined style={{ color: isApplied ? '#cccccc' : '#666', fontSize: compact ? '12px' : '14px' }} />
+          <Text style={{ color: isApplied ? '#cccccc' : '#666', fontSize: compact ? '11px' : '12px', fontWeight: '500' }}>
             {property.bedrooms || 1}
           </Text>
         </Space>
         
         <Space>
-          <UserOutlined style={{ color: '#666', fontSize: compact ? '12px' : '14px' }} />
-          <Text style={{ color: '#666', fontSize: compact ? '11px' : '12px', fontWeight: '500' }}>
+          <UserOutlined style={{ color: isApplied ? '#cccccc' : '#666', fontSize: compact ? '12px' : '14px' }} />
+          <Text style={{ color: isApplied ? '#cccccc' : '#666', fontSize: compact ? '11px' : '12px', fontWeight: '500' }}>
             {property.bathrooms || 1}
           </Text>
         </Space>
         
         <Space>
-          <AreaChartOutlined style={{ color: '#666', fontSize: compact ? '12px' : '14px' }} />
-          <Text style={{ color: '#666', fontSize: compact ? '11px' : '12px', fontWeight: '500' }}>
+          <AreaChartOutlined style={{ color: isApplied ? '#cccccc' : '#666', fontSize: compact ? '12px' : '14px' }} />
+          <Text style={{ color: isApplied ? '#cccccc' : '#666', fontSize: compact ? '11px' : '12px', fontWeight: '500' }}>
             {property.size || 0} {property.sizeUnit || 'sq m'}
           </Text>
         </Space>
@@ -425,14 +449,14 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
             <Text style={{ 
               fontSize: compact ? '11px' : '12px', 
               fontWeight: '500',
-              color: '#333',
+              color: isApplied ? '#ffffff' : '#333',
               display: 'block'
             }}>
               {translate('propertyCard.seahomeAgent', 'SeaHome Agent')}
             </Text>
             <Text style={{ 
               fontSize: compact ? '10px' : '11px', 
-              color: '#666',
+              color: isApplied ? '#cccccc' : '#666',
               display: 'block'
             }}>
               {translate('propertyCard.professional', 'Professional')}
@@ -475,7 +499,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
              type={featured ? "default" : "primary"}
              style={{ 
                width: featured ? 'auto' : '100%',
-               background: featured ? '#ffffff' : 'linear-gradient(135deg, #dc2626 0%, #ef4444 100%)',
+               background: featured ? '#ffffff' : (isApplied ? '#1890ff' : 'linear-gradient(135deg, #dc2626 0%, #ef4444 100%)'),
                color: featured ? '#000000' : '#ffffff',
                border: featured ? '1px solid #dc2626' : 'none',
                borderRadius: '6px',
@@ -489,25 +513,27 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
              {translate('propertyCard.viewDetails', 'View Details')}
            </Button>
          </Link>
-         <Link to={`/application-form?propertyId=${property.id}`}>
-           <Button 
-             type={featured ? "default" : "primary"}
-             style={{ 
-               width: featured ? 'auto' : '100%',
-               background: featured ? 'linear-gradient(135deg, #dc2626 0%, #ef4444 100%)' : 'linear-gradient(135deg, #dc2626 0%, #ef4444 100%)',
-               color: '#ffffff',
-               border: featured ? 'none' : 'none',
-               borderRadius: '6px',
-               height: featured ? (compact ? '28px' : '30px') : (compact ? '32px' : '36px'),
-               fontSize: compact ? '12px' : '13px',
-               fontWeight: '500',
-               padding: featured ? '0 16px' : undefined,
-               boxShadow: featured ? '0 0 10px rgba(220, 38, 38, 0.5), 0 0 20px rgba(220, 38, 38, 0.3)' : 'none'
-             }}
-           >
-             {translate('propertyCard.applyNow', 'Apply Now')}
-           </Button>
-         </Link>
+         {!isApplied && (
+           <Link to={`/application-form?propertyId=${property.id}`}>
+             <Button 
+               type={featured ? "default" : "primary"}
+               style={{ 
+                 width: featured ? 'auto' : '100%',
+                 background: featured ? 'linear-gradient(135deg, #dc2626 0%, #ef4444 100%)' : 'linear-gradient(135deg, #dc2626 0%, #ef4444 100%)',
+                 color: '#ffffff',
+                 border: featured ? 'none' : 'none',
+                 borderRadius: '6px',
+                 height: featured ? (compact ? '28px' : '30px') : (compact ? '32px' : '36px'),
+                 fontSize: compact ? '12px' : '13px',
+                 fontWeight: '500',
+                 padding: featured ? '0 16px' : undefined,
+                 boxShadow: featured ? '0 0 10px rgba(220, 38, 38, 0.5), 0 0 20px rgba(220, 38, 38, 0.3)' : 'none'
+               }}
+             >
+               {translate('propertyCard.applyNow', 'Apply Now')}
+             </Button>
+           </Link>
+         )}
        </div>
      </Card>
   );
