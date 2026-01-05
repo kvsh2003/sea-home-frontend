@@ -305,6 +305,29 @@ const AppliedApartmentsDashboard: React.FC = () => {
       },
     },
     {
+      title: 'Apartment',
+      key: 'apartment',
+      render: (_: any, record: any) => {
+        const apartment = record.apartment;
+        if (!apartment) {
+          return <Text type="secondary">-</Text>;
+        }
+        const apartmentName = typeof apartment === 'object' ? apartment.title : 'Unknown';
+        const apartmentLocation = typeof apartment === 'object' ? apartment.location : '';
+        return (
+          <div>
+            <div style={{ fontWeight: 'bold' }}>
+              <HomeOutlined style={{ marginRight: 4, color: '#1890ff' }} />
+              {apartmentName}
+            </div>
+            {apartmentLocation && (
+              <Text type="secondary" style={{ fontSize: '12px' }}>{apartmentLocation}</Text>
+            )}
+          </div>
+        );
+      },
+    },
+    {
       title: 'Phone',
       key: 'phone',
       render: (_: any, record: any) => record.phone || record.personalInfo?.phone || '-',
@@ -699,6 +722,42 @@ const AppliedApartmentsDashboard: React.FC = () => {
                     <Descriptions.Item label="Address" span={2}>{contact.address || '-'}</Descriptions.Item>
                     <Descriptions.Item label="Relationship">{contact.relationship || '-'}</Descriptions.Item>
                     <Descriptions.Item label="Phone Number">{contact.phone || '-'}</Descriptions.Item>
+                  </Descriptions>
+                );
+              })()}
+            </Card>
+
+            <Card title="Apartment Information" style={{ marginBottom: 16 }}>
+              {(() => {
+                const app: any = selectedApplication;
+                const apartment = app.apartment;
+                if (!apartment) {
+                  return <Alert message="Apartment information not available" type="warning" />;
+                }
+                const apt = typeof apartment === 'object' ? apartment : {};
+                return (
+                  <Descriptions bordered column={2} size="small">
+                    <Descriptions.Item label="Apartment Name" span={2}>
+                      <Text strong>{apt.title || '-'}</Text>
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Location">
+                      {apt.location || '-'}
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Address">
+                      {apt.propertyAddress || '-'}
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Layout">
+                      {apt.layout || '-'}
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Area">
+                      {apt.area ? `${apt.area} sqm` : '-'}
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Monthly Rent">
+                      {apt.rent ? `¥${Number(apt.rent).toLocaleString()}` : '-'}
+                    </Descriptions.Item>
+                    <Descriptions.Item label="Description" span={2}>
+                      {apt.description || '-'}
+                    </Descriptions.Item>
                   </Descriptions>
                 );
               })()}

@@ -28,6 +28,7 @@ export interface Property {
   contactInfo: ContactInfo;
   createdAt: string;
   updatedAt: string;
+  status?: 'active' | 'applied' | 'sold' | 'rejected';
 }
 
 export type PropertyType = 

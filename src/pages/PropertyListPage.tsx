@@ -101,7 +101,8 @@ const PropertyListPage: React.FC = () => {
         phone: apiApartment.contactPhone || '+81-3-1234-5678'
       },
       createdAt: apiApartment.createdAt,
-      updatedAt: apiApartment.updatedAt
+      updatedAt: apiApartment.updatedAt,
+      status: apiApartment.status as 'active' | 'applied' | 'sold' | 'rejected'
     };
     return convertedProperty;
   }, [translate]);

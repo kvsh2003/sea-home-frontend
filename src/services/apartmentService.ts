@@ -41,6 +41,7 @@ export interface ApartmentData {
   contactPhone?: string;
   googleMapsUrl?: string; // optional but backend supports it
   additionalDetails?: string; // optional additional details about the property
+  status?: 'active' | 'rejected' | 'applied' | 'sold';
 }
 
 
@@ -87,7 +88,7 @@ export interface Apartment {
   rentItems: RentItem[];
   initialCostItems: RentItem[];
   company: Company | string;
-  status: 'active' | 'rejected';
+  status: 'active' | 'rejected' | 'applied' | 'sold';
   contactEmail?: string;
   contactPhone?: string;
   agentName?: string;

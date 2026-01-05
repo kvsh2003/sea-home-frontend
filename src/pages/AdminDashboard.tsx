@@ -33,7 +33,9 @@ import {
   Popconfirm,
   Popover,
   Empty,
-  Spin
+  Spin,
+  Input,
+  Select
 } from 'antd';
 import { 
   HomeOutlined, 
@@ -64,7 +66,9 @@ import {
   ShoppingOutlined,
   CheckOutlined,
   CloseOutlined,
-  MailOutlined
+  MailOutlined,
+  SearchOutlined,
+  FilterOutlined
 } from '@ant-design/icons';
 import userService from '../services/userService';
 import notificationService from '../services/notificationService';
@@ -75,6 +79,8 @@ import communicationService from '../services/communicationService';
 
 const { Title, Text } = Typography;
 const { Header, Content, Sider } = Layout;
+const { Search } = Input;
+const { Option } = Select;
 const AGENT_TASKS_STORAGE_KEY = 'seahome_agent_tasks';
 
 // Interface definitions moved outside the component
@@ -128,7 +134,7 @@ interface Property {
     name: string;
     email: string;
   };
-  status: 'active' | 'rejected';
+  status: 'active' | 'rejected' | 'applied' | 'sold';
   createdAt: string;
   updatedAt: string;
   // Computed fields for display
@@ -153,6 +159,8 @@ const AdminDashboard: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [properties, setProperties] = useState<Property[]>([]);
   const [selectedProperty, setSelectedProperty] = useState<Property | null>(null);
+  const [propertySearchTerm, setPropertySearchTerm] = useState<string>('');
+  const [propertySortOrder, setPropertySortOrder] = useState<string>('newest');
   const [propertyModalVisible, setPropertyModalVisible] = useState(false);
   const [furniture, setFurniture] = useState<Furniture[]>([]);
   const [furnitureLoading, setFurnitureLoading] = useState(false);
@@ -547,6 +555,10 @@ const AdminDashboard: React.FC = () => {
     switch (status) {
       case 'active':
         return 'green';
+      case 'applied':
+        return 'blue';
+      case 'sold':
+        return 'purple';
       case 'pending':
         return 'orange';
       case 'inactive':
@@ -592,10 +604,30 @@ const AdminDashboard: React.FC = () => {
     ));
   };
 
-  const handleUpdateStatus = (propertyId: string, newStatus: Property['status']) => {
-    setProperties(properties.map(p => 
-      p._id === propertyId ? { ...p, status: newStatus } : p
-    ));
+  const handleUpdateStatus = async (propertyId: string, newStatus: Property['status']) => {
+    try {
+      setLoading(true);
+      // Update via API
+      const result = await apartmentService.updateApartment(propertyId, { status: newStatus });
+      
+      if (result?.success !== false) {
+        // Update local state
+        setProperties(properties.map(p => 
+          p._id === propertyId ? { ...p, status: newStatus } : p
+        ));
+        message.success(t('adminDashboard.statusUpdated', 'Property status updated successfully'));
+      } else {
+        throw new Error(result?.message || 'Update failed');
+      }
+    } catch (error: any) {
+      console.error('Error updating property status:', error);
+      const errorMessage = error?.response?.data?.message || error?.message || t('adminDashboard.statusUpdateFailed', 'Failed to update property status');
+      message.error(errorMessage);
+      // Reload properties to get the correct status
+      await fetchProperties();
+    } finally {
+      setLoading(false);
+    }
   };
 
   // Furniture handlers
@@ -746,10 +778,18 @@ const AdminDashboard: React.FC = () => {
       title: 'Status',
       dataIndex: 'status',
       key: 'status',
-      render: (status: string) => (
-        <Tag color={getPropertyStatusColor(status || 'active')}>
-          {status ? status.charAt(0).toUpperCase() + status.slice(1) : t('adminDashboard.notAvailable', 'N/A')}
-        </Tag>
+      render: (status: string, record: Property) => (
+        <Select
+          value={status || 'active'}
+          onChange={(value) => handleUpdateStatus(record._id, value as Property['status'])}
+          style={{ width: 130 }}
+          size="small"
+        >
+          <Option value="active">Active</Option>
+          <Option value="applied">Applied</Option>
+          <Option value="sold">Sold</Option>
+          <Option value="rejected">Rejected</Option>
+        </Select>
       )
     },
     {
@@ -1691,8 +1731,80 @@ const AdminDashboard: React.FC = () => {
                         border: '1px solid rgba(255,255,255,0.2)'
                       }}
                     >
+                      {/* Search and Filter Bar */}
+                      <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
+                        <Col xs={24} sm={12} md={12} lg={12}>
+                          <Search
+                            placeholder={t('adminDashboard.searchProperties', 'Search apartments by title, location, layout...')}
+                            allowClear
+                            enterButton={<SearchOutlined />}
+                            size="large"
+                            value={propertySearchTerm}
+                            onChange={(e) => setPropertySearchTerm(e.target.value)}
+                            onSearch={(value) => setPropertySearchTerm(value)}
+                            style={{ width: '100%' }}
+                          />
+                        </Col>
+                        <Col xs={24} sm={12} md={12} lg={12}>
+                          <Select
+                            placeholder={t('adminDashboard.sortProperties', 'Sort Properties')}
+                            size="large"
+                            value={propertySortOrder}
+                            onChange={(value) => setPropertySortOrder(value)}
+                            style={{ width: '100%' }}
+                            suffixIcon={<FilterOutlined />}
+                          >
+                            <Option value="newest">{t('adminDashboard.sort.newest', 'Newest First')}</Option>
+                            <Option value="oldest">{t('adminDashboard.sort.oldest', 'Oldest First')}</Option>
+                            <Option value="rent-low">{t('adminDashboard.sort.rentLowToHigh', 'Rent: Low to High')}</Option>
+                            <Option value="rent-high">{t('adminDashboard.sort.rentHighToLow', 'Rent: High to Low')}</Option>
+                          </Select>
+                        </Col>
+                      </Row>
+
                       <Table
-                        dataSource={properties}
+                        dataSource={(() => {
+                          // Filter properties based on search term
+                          let filtered = properties.filter(property => {
+                            if (!propertySearchTerm || propertySearchTerm.trim() === '') {
+                              return true;
+                            }
+                            const searchLower = propertySearchTerm.toLowerCase();
+                            return (
+                              property.title?.toLowerCase().includes(searchLower) ||
+                              property.location?.toLowerCase().includes(searchLower) ||
+                              property.layout?.toLowerCase().includes(searchLower) ||
+                              property.description?.toLowerCase().includes(searchLower) ||
+                              property.company?.name?.toLowerCase().includes(searchLower)
+                            );
+                          });
+
+                          // Sort properties based on selected sort order
+                          filtered = [...filtered].sort((a, b) => {
+                            switch (propertySortOrder) {
+                              case 'newest':
+                                const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+                                const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+                                return dateB - dateA; // Newest first (descending)
+                              
+                              case 'oldest':
+                                const dateAOld = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+                                const dateBOld = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+                                return dateAOld - dateBOld; // Oldest first (ascending)
+                              
+                              case 'rent-low':
+                                return (a.rent || 0) - (b.rent || 0); // Low to high
+                              
+                              case 'rent-high':
+                                return (b.rent || 0) - (a.rent || 0); // High to low
+                              
+                              default:
+                                return 0;
+                            }
+                          });
+
+                          return filtered;
+                        })()}
                         columns={propertyColumns}
                         rowKey="_id"
                         pagination={{

@@ -39,6 +39,13 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
   const { t } = useTranslation();
   const { formatPrice } = useCurrency();
   const [isFavorite, setIsFavorite] = useState(false);
+  
+  // Check if property is applied (either user applied or status is 'applied')
+  const isPropertyApplied = isApplied || property.status === 'applied';
+  // Check if property is sold
+  const isPropertySold = property.status === 'sold';
+  // Check if property should be disabled (applied or sold)
+  const isPropertyDisabled = isPropertyApplied || isPropertySold;
 
   // Helper function to handle missing translations
   const translate = (key: string, fallback: string): string => {
@@ -211,7 +218,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
 
   return (
     <Card
-      hoverable={!isApplied}
+      hoverable={!isPropertyDisabled}
       className="property-card"
       style={{ 
         height: '100%', 
@@ -219,22 +226,71 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
         flexDirection: 'column',
         borderRadius: 12,
         border: 'none',
-        boxShadow: isApplied ? '0 4px 20px rgba(0,0,0,0.3)' : '0 4px 20px rgba(0,0,0,0.1)',
+        boxShadow: isPropertyDisabled ? '0 4px 20px rgba(0,0,0,0.3)' : '0 4px 20px rgba(0,0,0,0.1)',
         overflow: 'hidden',
         transition: 'all 0.3s ease',
-        backgroundColor: isApplied ? '#2c2c2c' : '#ffffff',
-        opacity: isApplied ? 0.85 : 1
+        backgroundColor: isPropertySold ? '#8b0000' : isPropertyApplied ? '#2c2c2c' : '#ffffff',
+        opacity: isPropertyDisabled ? 0.85 : 1,
+        position: 'relative'
       }}
       cover={
         <div style={{ height: compact ? 140 : 180, overflow: 'hidden', position: 'relative' }}>
           <img
             alt={property.title || 'Property'}
             src={property.images[0] || 'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=400'}
-            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+            style={{ 
+              width: '100%', 
+              height: '100%', 
+              objectFit: 'cover',
+              filter: isPropertySold ? 'grayscale(100%) brightness(0.5)' : 'none'
+            }}
           />
           
-          {/* APPLIED Tag - Top Left (if applied) */}
-          {isApplied && (
+          {/* SOLD Overlay - Big text in the middle */}
+          {isPropertySold && (
+            <div style={{
+              position: 'absolute',
+              top: '50%',
+              left: '50%',
+              transform: 'translate(-50%, -50%)',
+              background: 'rgba(255, 0, 0, 0.9)',
+              color: 'white',
+              padding: compact ? '12px 24px' : '16px 32px',
+              borderRadius: '8px',
+              fontSize: compact ? '24px' : '32px',
+              fontWeight: 'bold',
+              textTransform: 'uppercase',
+              letterSpacing: '4px',
+              zIndex: 10,
+              boxShadow: '0 4px 20px rgba(0,0,0,0.5)',
+              border: '3px solid white'
+            }}>
+              {translate('propertyCard.sold', 'SOLD')}
+            </div>
+          )}
+          
+          {/* Status Tag - Top Left (shows property status: applied, sold, rejected) */}
+          {(property.status && property.status !== 'active') && (
+            <div style={{
+              position: 'absolute',
+              top: compact ? 6 : 8,
+              left: compact ? 6 : 8,
+              background: property.status === 'applied' ? '#1890ff' : property.status === 'sold' ? '#722ed1' : '#ff4d4f',
+              color: 'white',
+              padding: compact ? '2px 5px' : '3px 6px',
+              borderRadius: '4px',
+              fontSize: compact ? '9px' : '10px',
+              fontWeight: 'bold',
+              textTransform: 'uppercase',
+              zIndex: 2
+            }}>
+              {property.status === 'applied' ? translate('propertyCard.applied', 'Applied') :
+               property.status === 'sold' ? translate('propertyCard.sold', 'Sold') :
+               property.status === 'rejected' ? translate('propertyCard.rejected', 'Rejected') : ''}
+            </div>
+          )}
+          {/* APPLIED Tag - Top Left (if user has applied but property status is active) */}
+          {isApplied && (!property.status || property.status === 'active') && (
             <div style={{
               position: 'absolute',
               top: compact ? 6 : 8,
@@ -252,8 +308,8 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
             </div>
           )}
 
-          {/* FEATURED Tag - Top Left (if not applied) */}
-          {!isApplied && (
+          {/* FEATURED Tag - Top Left (if not applied and status is active) */}
+          {!isPropertyApplied && (!property.status || property.status === 'active') && (
             <div style={{
               position: 'absolute',
               top: compact ? 6 : 8,
@@ -383,7 +439,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
         margin: '0 0 6px 0', 
         fontSize: compact ? '0.9rem' : '1rem',
         fontWeight: 'bold',
-        color: isApplied ? '#ffffff' : '#333',
+        color: isPropertyDisabled ? '#ffffff' : '#333',
         lineHeight: '1.3'
       }}>
         {property.title || translate('propertyCard.untitledProperty', 'Untitled Property')}
@@ -391,7 +447,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
 
       {/* Address/Location */}
       <Text style={{ 
-        color: isApplied ? '#cccccc' : '#666', 
+        color: isPropertyDisabled ? '#cccccc' : '#666', 
         fontSize: compact ? '11px' : '12px',
         marginBottom: compact ? '8px' : '12px',
         display: 'block'
@@ -407,22 +463,22 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
         marginBottom: compact ? '8px' : '12px'
       }}>
         <Space>
-          <HomeOutlined style={{ color: isApplied ? '#cccccc' : '#666', fontSize: compact ? '12px' : '14px' }} />
-          <Text style={{ color: isApplied ? '#cccccc' : '#666', fontSize: compact ? '11px' : '12px', fontWeight: '500' }}>
+          <HomeOutlined style={{ color: isPropertyDisabled ? '#cccccc' : '#666', fontSize: compact ? '12px' : '14px' }} />
+          <Text style={{ color: isPropertyDisabled ? '#cccccc' : '#666', fontSize: compact ? '11px' : '12px', fontWeight: '500' }}>
             {property.bedrooms || 1}
           </Text>
         </Space>
         
         <Space>
-          <UserOutlined style={{ color: isApplied ? '#cccccc' : '#666', fontSize: compact ? '12px' : '14px' }} />
-          <Text style={{ color: isApplied ? '#cccccc' : '#666', fontSize: compact ? '11px' : '12px', fontWeight: '500' }}>
+          <UserOutlined style={{ color: isPropertyDisabled ? '#cccccc' : '#666', fontSize: compact ? '12px' : '14px' }} />
+          <Text style={{ color: isPropertyDisabled ? '#cccccc' : '#666', fontSize: compact ? '11px' : '12px', fontWeight: '500' }}>
             {property.bathrooms || 1}
           </Text>
         </Space>
         
         <Space>
-          <AreaChartOutlined style={{ color: isApplied ? '#cccccc' : '#666', fontSize: compact ? '12px' : '14px' }} />
-          <Text style={{ color: isApplied ? '#cccccc' : '#666', fontSize: compact ? '11px' : '12px', fontWeight: '500' }}>
+          <AreaChartOutlined style={{ color: isPropertyDisabled ? '#cccccc' : '#666', fontSize: compact ? '12px' : '14px' }} />
+          <Text style={{ color: isPropertyDisabled ? '#cccccc' : '#666', fontSize: compact ? '11px' : '12px', fontWeight: '500' }}>
             {property.size || 0} {property.sizeUnit || 'sq m'}
           </Text>
         </Space>
@@ -449,14 +505,14 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
             <Text style={{ 
               fontSize: compact ? '11px' : '12px', 
               fontWeight: '500',
-              color: isApplied ? '#ffffff' : '#333',
+              color: isPropertyDisabled ? '#ffffff' : '#333',
               display: 'block'
             }}>
               {translate('propertyCard.seahomeAgent', 'SeaHome Agent')}
             </Text>
             <Text style={{ 
               fontSize: compact ? '10px' : '11px', 
-              color: isApplied ? '#cccccc' : '#666',
+              color: isPropertyDisabled ? '#cccccc' : '#666',
               display: 'block'
             }}>
               {translate('propertyCard.professional', 'Professional')}
@@ -499,7 +555,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
              type={featured ? "default" : "primary"}
              style={{ 
                width: featured ? 'auto' : '100%',
-               background: featured ? '#ffffff' : (isApplied ? '#1890ff' : 'linear-gradient(135deg, #dc2626 0%, #ef4444 100%)'),
+               background: featured ? '#ffffff' : (isPropertyDisabled ? '#1890ff' : 'linear-gradient(135deg, #dc2626 0%, #ef4444 100%)'),
                color: featured ? '#000000' : '#ffffff',
                border: featured ? '1px solid #dc2626' : 'none',
                borderRadius: '6px',
@@ -513,7 +569,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
              {translate('propertyCard.viewDetails', 'View Details')}
            </Button>
          </Link>
-         {!isApplied && (
+         {!isPropertyDisabled && (
            <Link to={`/application-form?propertyId=${property.id}`}>
              <Button 
                type={featured ? "default" : "primary"}

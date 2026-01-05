@@ -137,7 +137,7 @@ const SeamailPage: React.FC = () => {
       // Pre-fill the compose form with the message
       setComposeDrawerVisible(true);
       composeForm.setFieldsValue({
-        to: 'admin@seahome.net', // SeaHome Admin email
+        to: 'info@seahomenet.com', // SeaHome Info email
         subject: 'Required Documents for Application',
         message: location.state.message
       });
