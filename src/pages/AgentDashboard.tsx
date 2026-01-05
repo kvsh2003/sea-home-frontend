@@ -698,15 +698,27 @@ const AgentDashboard: React.FC = () => {
           });
         } else {
           console.warn('⚠️ Failed to load clients:', clientsResponse.message);
-          // Only set empty array if we don't have any clients yet
-          // This prevents clearing the list if API fails but we already have clients
-          setClients(prevClients => prevClients.length > 0 ? prevClients : []);
+          // CRITICAL: Always preserve existing clients when API fails
+          // This prevents clearing the list when API returns errors (like 500)
+          setClients(prevClients => {
+            if (prevClients.length > 0) {
+              console.log(`🛡️ Preserving ${prevClients.length} existing clients despite API failure`);
+              return prevClients;
+            }
+            return [];
+          });
         }
       } catch (error: any) {
         console.error('❌ Error loading clients:', error);
-        // Only set empty array if we don't have any clients yet
-        // This prevents clearing the list if API fails but we already have clients
-        setClients(prevClients => prevClients.length > 0 ? prevClients : []);
+        // CRITICAL: Always preserve existing clients when API throws errors (like 500)
+        // This is especially important in production where API might fail
+        setClients(prevClients => {
+          if (prevClients.length > 0) {
+            console.log(`🛡️ Preserving ${prevClients.length} existing clients despite API error:`, error.message || error);
+            return prevClients;
+          }
+          return [];
+        });
       }
 
       // Load all agents, admins, and users (excluding companies)
@@ -2929,6 +2941,7 @@ const AgentDashboard: React.FC = () => {
                       );
                     }
                     // Add new client at the beginning of the list
+                    console.log('✅ Added new client to state:', newClientData.name, newClientData.email);
                     return [newClientData, ...prevClients];
                   });
                   
@@ -2941,12 +2954,16 @@ const AgentDashboard: React.FC = () => {
                   setClientViewModalVisible(true);
                   
                   // Reload clients list in background with a small delay to ensure database consistency
+                  // NOTE: If API fails (e.g., 500 error in production), the newly added client
+                  // will remain in state due to our error handling in loadDashboardData()
                   setTimeout(() => {
                     loadDashboardData().catch(err => {
-                      console.error('Error reloading dashboard data:', err);
-                      // If reload fails, the client is already in the state, so it's okay
+                      console.error('⚠️ Error reloading dashboard data after adding client:', err);
+                      console.log('✅ Newly added client remains in state despite reload failure');
+                      // The client is already in the state, so it will remain visible
+                      // This is especially important in production where API might return 500 errors
                     });
-                  }, 1000); // 1 second delay to ensure database commit
+                  }, 2000); // Increased delay to 2 seconds for production database consistency
                 } catch (displayError: any) {
                   console.error('Error displaying client details:', displayError);
                   message.warning('Client created successfully, but there was an error displaying details. Please refresh the clients list.');
@@ -2989,11 +3006,13 @@ const AgentDashboard: React.FC = () => {
                   });
                   
                   // Reload with delay
+                  // NOTE: If API fails, the client will remain in state
                   setTimeout(() => {
                     loadDashboardData().catch(err => {
-                      console.error('Error reloading dashboard data:', err);
+                      console.error('⚠️ Error reloading dashboard data after adding client:', err);
+                      console.log('✅ Newly added client remains in state despite reload failure');
                     });
-                  }, 1000);
+                  }, 2000); // Increased delay for production database consistency
                 }
               } else {
                 // Check if authentication is required
