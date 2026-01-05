@@ -153,6 +153,26 @@ export const apartmentApplicationAdminService = {
     return response.data;
   },
 
+  // Update application tracking stage (admin only)
+  updateApplicationTracking: async (
+    applicationId: string, 
+    trackingStage: string,
+    movingDate?: string,
+    contractStartDate?: string,
+    managementCompanyStatus?: string,
+    guaranteeCompanyStatus?: string
+  ) => {
+    const api = createAxiosInstance();
+    const response = await api.put(`/apartment-applications/${applicationId}/tracking`, {
+      trackingStage,
+      movingDate,
+      contractStartDate,
+      managementCompanyStatus,
+      guaranteeCompanyStatus
+    });
+    return response.data;
+  },
+
   // Delete application (admin only)
   deleteApplication: async (applicationId: string) => {
     const api = createAxiosInstance();

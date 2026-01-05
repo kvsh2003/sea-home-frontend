@@ -1,5 +1,5 @@
-import React from 'react';
-import { Card, Timeline, Tag, Typography, Space, Progress, Row, Col, Divider, Button, Tooltip } from 'antd';
+import React, { useState } from 'react';
+import { Card, Timeline, Tag, Typography, Space, Progress, Row, Col, Divider, Button, Tooltip, Select, Modal, Form, DatePicker, message } from 'antd';
 import {
   FileTextOutlined,
   ClockCircleOutlined,
@@ -9,16 +9,19 @@ import {
   KeyOutlined,
   HomeOutlined,
   DownloadOutlined,
-  ExclamationCircleOutlined
+  ExclamationCircleOutlined,
+  EditOutlined
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 
 const { Text, Title } = Typography;
+const { Option } = Select;
 
 interface ApplicationTrackingProps {
   application: any;
   showDetails?: boolean;
   onUpdateStatus?: (applicationId: string, status: string) => void;
+  onUpdateTracking?: (applicationId: string, trackingStage: string, movingDate?: string, contractStartDate?: string) => Promise<void>;
   isAdmin?: boolean;
   isAgent?: boolean;
 }
@@ -27,9 +30,14 @@ const ApplicationTracking: React.FC<ApplicationTrackingProps> = ({
   application,
   showDetails = true,
   onUpdateStatus,
+  onUpdateTracking,
   isAdmin = false,
   isAgent = false
 }) => {
+  // Hooks must be called before any early returns
+  const [trackingModalVisible, setTrackingModalVisible] = useState(false);
+  const [form] = Form.useForm();
+
   if (!application) return null;
 
   const trackingStage = application.trackingStage || 'application_taken';
@@ -94,6 +102,25 @@ const ApplicationTracking: React.FC<ApplicationTrackingProps> = ({
   // Calculate progress percentage
   const progressPercentage = ((currentStageIndex + 1) / stages.length) * 100;
 
+  // Handle tracking update
+  const handleUpdateTracking = async (values: any) => {
+    if (!onUpdateTracking || !application) return;
+    
+    try {
+      await onUpdateTracking(
+        application._id,
+        values.trackingStage,
+        values.movingDate ? values.movingDate.format('YYYY-MM-DD') : undefined,
+        values.contractStartDate ? values.contractStartDate.format('YYYY-MM-DD') : undefined
+      );
+      setTrackingModalVisible(false);
+      form.resetFields();
+      message.success('Tracking stage updated successfully');
+    } catch (error) {
+      message.error('Failed to update tracking stage');
+    }
+  };
+
   // Get status color
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -112,9 +139,10 @@ const ApplicationTracking: React.FC<ApplicationTrackingProps> = ({
   };
 
   return (
+    <>
     <Card
       title={
-        <div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <Space>
             <HomeOutlined />
             <Text strong>{apartment?.title || 'Apartment Application'}</Text>
@@ -122,6 +150,22 @@ const ApplicationTracking: React.FC<ApplicationTrackingProps> = ({
               {application.status?.replace('_', ' ').toUpperCase() || 'PENDING'}
             </Tag>
           </Space>
+          {isAdmin && onUpdateTracking && (
+            <Button
+              type="primary"
+              icon={<EditOutlined />}
+              onClick={() => {
+                form.setFieldsValue({
+                  trackingStage: trackingStage,
+                  movingDate: application.movingDate ? dayjs(application.movingDate) : undefined,
+                  contractStartDate: application.contractStartDate ? dayjs(application.contractStartDate) : undefined
+                });
+                setTrackingModalVisible(true);
+              }}
+            >
+              Update Tracking
+            </Button>
+          )}
         </div>
       }
       style={{ marginBottom: 16 }}
@@ -370,6 +414,77 @@ const ApplicationTracking: React.FC<ApplicationTrackingProps> = ({
         </>
       )}
     </Card>
+
+    {/* Update Tracking Modal */}
+    {isAdmin && onUpdateTracking && (
+      <Modal
+        title="Update Application Tracking"
+        open={trackingModalVisible}
+        onCancel={() => {
+          setTrackingModalVisible(false);
+          form.resetFields();
+        }}
+        footer={null}
+        width={600}
+      >
+        <Form
+          form={form}
+          layout="vertical"
+          onFinish={handleUpdateTracking}
+        >
+          <Form.Item
+            name="trackingStage"
+            label="Current Stage"
+            rules={[{ required: true, message: 'Please select a tracking stage' }]}
+          >
+            <Select placeholder="Select tracking stage" size="large">
+              {stages.map(stage => (
+                <Option key={stage.key} value={stage.key}>
+                  {stage.label} - {stage.description}
+                </Option>
+              ))}
+            </Select>
+          </Form.Item>
+
+          <Form.Item
+            name="movingDate"
+            label="Moving Date (Optional)"
+          >
+            <DatePicker 
+              style={{ width: '100%' }} 
+              size="large"
+              format="YYYY-MM-DD"
+            />
+          </Form.Item>
+
+          <Form.Item
+            name="contractStartDate"
+            label="Contract Start Date (Optional)"
+          >
+            <DatePicker 
+              style={{ width: '100%' }} 
+              size="large"
+              format="YYYY-MM-DD"
+            />
+          </Form.Item>
+
+          <Form.Item style={{ marginBottom: 0, textAlign: 'right' }}>
+            <Space>
+              <Button onClick={() => {
+                setTrackingModalVisible(false);
+                form.resetFields();
+              }}>
+                Cancel
+              </Button>
+              <Button type="primary" htmlType="submit">
+                Update Tracking
+              </Button>
+            </Space>
+          </Form.Item>
+        </Form>
+      </Modal>
+    )}
+    </>
   );
 };
 

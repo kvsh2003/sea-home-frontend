@@ -174,10 +174,52 @@ const AppliedApartmentsDashboard: React.FC = () => {
         message.success('Application status updated successfully');
         setStatusModalVisible(false);
         loadApplications();
+        // Reload selected application to show updated data
+        if (selectedApplication._id) {
+          const updatedApp = await apartmentApplicationAdminService.getApplicationById(selectedApplication._id);
+          if (updatedApp.success && updatedApp.data) {
+            setSelectedApplication(updatedApp.data as any);
+          }
+        }
       }
     } catch (error: any) {
       message.error('Failed to update application status');
       console.error('Error updating status:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleUpdateTracking = async (
+    applicationId: string,
+    trackingStage: string,
+    movingDate?: string,
+    contractStartDate?: string
+  ) => {
+    try {
+      setLoading(true);
+      const response = await apartmentApplicationAdminService.updateApplicationTracking(
+        applicationId,
+        trackingStage,
+        movingDate,
+        contractStartDate
+      );
+
+      if (response.success) {
+        message.success('Tracking stage updated successfully');
+        loadApplications();
+        // Reload selected application to show updated data
+        if (selectedApplication && selectedApplication._id === applicationId) {
+          const updatedApp = await apartmentApplicationAdminService.getApplicationById(applicationId);
+          if (updatedApp.success && updatedApp.data) {
+            setSelectedApplication(updatedApp.data as any);
+          }
+        }
+      }
+    } catch (error: any) {
+      message.error('Failed to update tracking stage');
+      console.error('Error updating tracking:', error);
+      throw error;
     } finally {
       setLoading(false);
     }
@@ -573,6 +615,7 @@ const AppliedApartmentsDashboard: React.FC = () => {
               application={selectedApplication}
               showDetails={true}
               isAdmin={true}
+              onUpdateTracking={handleUpdateTracking}
             />
             <Divider />
             
