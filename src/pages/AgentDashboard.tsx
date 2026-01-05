@@ -671,7 +671,31 @@ const AgentDashboard: React.FC = () => {
         if (clientsResponse.success) {
           const clientsData = clientsResponse.data || [];
           console.log(`✅ Loaded ${clientsData.length} clients from API`);
-          setClients(clientsData);
+          // Merge API clients with existing clients to preserve newly added clients
+          setClients(prevClients => {
+            // Merge: add API clients, but keep existing clients that aren't in API response yet
+            const mergedClients = [...clientsData];
+            prevClients.forEach(client => {
+              const existsInApi = clientsData.some(apiClient => 
+                apiClient._id === client._id || apiClient.email === client.email
+              );
+              // If client exists in prevClients but not in API response, keep it
+              // This preserves newly added clients that haven't been returned by API yet
+              if (!existsInApi && (client._id || client.email)) {
+                mergedClients.push(client);
+              }
+            });
+            
+            // Remove duplicates based on _id or email
+            const uniqueClients = mergedClients.filter((client, index, self) => 
+              index === self.findIndex(c => 
+                (c._id && client._id && c._id === client._id) || 
+                (c.email && client.email && c.email === client.email)
+              )
+            );
+            
+            return uniqueClients;
+          });
         } else {
           console.warn('⚠️ Failed to load clients:', clientsResponse.message);
           // Only set empty array if we don't have any clients yet
