@@ -6425,49 +6425,6 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} lg={8}>
                   <Space direction="vertical" style={{ width: '100%' }} size="middle">
                     <Card
-                      title="Withdrawal History"
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    >
-                      <List
-                        size="small"
-                        dataSource={withdrawals.slice(0, 5)}
-                        renderItem={(withdrawal) => (
-                          <List.Item>
-                            <List.Item.Meta
-                              title={
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                  <Text strong style={{ fontSize: 12 }}>¥{withdrawal.amount.toLocaleString()}</Text>
-                                  <Tag
-                                    color={
-                                      withdrawal.status === 'completed' ? 'green' :
-                                      withdrawal.status === 'processing' ? 'blue' :
-                                      withdrawal.status === 'pending' ? 'orange' :
-                                      'red'
-                                    }
-                                    style={{ borderRadius: 4, fontSize: 10 }}
-                                  >
-                                    {withdrawal.status.charAt(0).toUpperCase() + withdrawal.status.slice(1)}
-                                  </Tag>
-                                </div>
-                              }
-                              description={
-                                <div>
-                                  <Text type="secondary" style={{ fontSize: 11 }}>
-                                    {withdrawal.method.toUpperCase()} • {dayjs(withdrawal.date).format('MMM DD')}
-                                  </Text>
-                                  <br />
-                                  <Text type="secondary" style={{ fontSize: 11 }}>
-                                    {withdrawal.accountDetails}
-                                  </Text>
-                                </div>
-                              }
-                            />
-                          </List.Item>
-                        )}
-                      />
-                    </Card>
-
-                    <Card
                       title="Quick Actions"
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
@@ -6500,6 +6457,12 @@ const UserDashboard: React.FC = () => {
                         >
                           View Rewards
                         </Button>
+                        <Button
+                          icon={<HistoryOutlined />}
+                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
+                        >
+                          Withdrawal History
+                        </Button>
                       </Space>
                     </Card>
 
@@ -6510,15 +6473,15 @@ const UserDashboard: React.FC = () => {
                       <Space direction="vertical" style={{ width: '100%' }} size="small">
                         <div style={{ display: 'flex', alignItems: 'center' }}>
                           <CheckCircleOutlined style={{ color: '#52c41a', marginRight: 8 }} />
-                          <Text style={{ fontSize: 12 }}>Introduce friends to earn ¥10,000 per successful rental</Text>
+                          <Text style={{ fontSize: 12 }}>Introduce friends to earn ¥5,000 per successful rental</Text>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center' }}>
                           <CheckCircleOutlined style={{ color: '#52c41a', marginRight: 8 }} />
-                          <Text style={{ fontSize: 12 }}>Get ¥5,000 bonus for 3+ introductions in a month</Text>
+                          <Text style={{ fontSize: 12 }}>Get ¥10,000 for 3+ introductions in a month</Text>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center' }}>
                           <CheckCircleOutlined style={{ color: '#52c41a', marginRight: 8 }} />
-                          <Text style={{ fontSize: 12 }}>Withdraw anytime with multiple payment options</Text>
+                          <Text style={{ fontSize: 12 }}>If you are able to introduce more than 5+ introductions per month, you will get ¥15,000 per each introduction. Withdraw anytime with multiple payment options</Text>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center' }}>
                           <CheckCircleOutlined style={{ color: '#52c41a', marginRight: 8 }} />
@@ -6899,47 +6862,6 @@ const UserDashboard: React.FC = () => {
                     style={{ borderRadius: 6 }}
                   />
                 </Col>
-                <Col xs={24} sm={12} md={4}>
-                  <Select
-                    placeholder="Filter by priority"
-                    style={{ width: '100%', borderRadius: 6 }}
-                  >
-                    <Option value="all">All Priorities</Option>
-                    <Option value="urgent">Urgent</Option>
-                    <Option value="high">High</Option>
-                    <Option value="medium">Medium</Option>
-                    <Option value="low">Low</Option>
-                  </Select>
-                </Col>
-                <Col xs={24} sm={12} md={4}>
-                  <Select
-                    placeholder={t('userDashboard.properties.filterByStatus')}
-                    style={{ width: '100%', borderRadius: 6 }}
-                  >
-                    <Option value="all">All Status</Option>
-                    <Option value="open">Open</Option>
-                    <Option value="in_progress">In Progress</Option>
-                    <Option value="completed">Completed</Option>
-                    <Option value="cancelled">Cancelled</Option>
-                  </Select>
-                </Col>
-                <Col xs={24} sm={12} md={8}>
-                  <Space size="middle">
-                    <Button
-                      icon={<PlusOutlined />}
-                      type="primary"
-                      style={{ borderRadius: 6, fontWeight: '500' }}
-                    >
-                      New Request
-                    </Button>
-                    <Button
-                      icon={<ReloadOutlined />}
-                      style={{ borderRadius: 6, fontWeight: '500' }}
-                    >
-                      Refresh
-                    </Button>
-                  </Space>
-                </Col>
               </Row>
 
               {/* Maintenance Content */}
@@ -7074,29 +6996,6 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} lg={8}>
                   <Space direction="vertical" style={{ width: '100%' }} size="middle">
                     <Card
-                      title="Maintenance Overview"
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    >
-                      <Space direction="vertical" style={{ width: '100%' }} size="middle">
-                        <Statistic
-                          title="Open Requests"
-                          value={maintenanceRequests.filter(r => r.status === 'open').length}
-                          valueStyle={{ color: '#faad14' }}
-                        />
-                        <Statistic
-                          title="In Progress"
-                          value={maintenanceRequests.filter(r => r.status === 'in_progress').length}
-                          valueStyle={{ color: '#1890ff' }}
-                        />
-                        <Statistic
-                          title="Completed This Month"
-                          value={maintenanceRequests.filter(r => r.status === 'completed' && dayjs(r.createdAt).isAfter(dayjs().startOf('month'))).length}
-                          valueStyle={{ color: '#52c41a' }}
-                        />
-                      </Space>
-                    </Card>
-
-                    <Card
                       title="Quick Actions"
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
@@ -7121,42 +7020,6 @@ const UserDashboard: React.FC = () => {
                           Schedule Inspection
                         </Button>
                       </Space>
-                    </Card>
-
-                    <Card
-                      title="Recent Requests"
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    >
-                      <List
-                        size="small"
-                        dataSource={maintenanceRequests.slice(0, 3)}
-                        renderItem={(request) => (
-                          <List.Item>
-                            <List.Item.Meta
-                              title={<Text strong style={{ fontSize: 12 }}>{request.title}</Text>}
-                              description={
-                                <div>
-                                  <Text type="secondary" style={{ fontSize: 11 }}>
-                                    {request.propertyName}
-                                  </Text>
-                                  <br />
-                                  <Tag
-                                    color={
-                                      request.priority === 'urgent' ? 'red' :
-                                      request.priority === 'high' ? 'orange' :
-                                      request.priority === 'medium' ? 'blue' :
-                                      'green'
-                                    }
-                                    style={{ borderRadius: 2 }}
-                                  >
-                                    {request.priority}
-                                  </Tag>
-                                </div>
-                              }
-                            />
-                          </List.Item>
-                        )}
-                      />
                     </Card>
                   </Space>
                 </Col>
@@ -7349,29 +7212,6 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} lg={8}>
                   <Space direction="vertical" style={{ width: '100%' }} size="middle">
                     <Card
-                      title="Document Overview"
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    >
-                      <Space direction="vertical" style={{ width: '100%' }} size="middle">
-                        <Statistic
-                          title="Total Documents"
-                          value={documents.length}
-                          valueStyle={{ color: '#1890ff' }}
-                        />
-                        <Statistic
-                          title="Active Documents"
-                          value={documents.filter(d => d.status === 'active').length}
-                          valueStyle={{ color: '#52c41a' }}
-                        />
-                        <Statistic
-                          title="Expired Documents"
-                          value={documents.filter(d => d.status === 'expired').length}
-                          valueStyle={{ color: '#ff4d4f' }}
-                        />
-                      </Space>
-                    </Card>
-
-                    <Card
                       title="Quick Actions"
                       style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
@@ -7396,32 +7236,6 @@ const UserDashboard: React.FC = () => {
                           Cloud Backup
                         </Button>
                       </Space>
-                    </Card>
-
-                    <Card
-                      title="Recent Uploads"
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    >
-                      <List
-                        size="small"
-                        dataSource={documents.slice(0, 3)}
-                        renderItem={(document) => (
-                          <List.Item>
-                            <List.Item.Meta
-                              avatar={<FileTextOutlined style={{ color: '#1890ff' }} />}
-                              title={<Text strong style={{ fontSize: 12 }}>{document.name}</Text>}
-                              description={
-                                <Text type="secondary" style={{ fontSize: 11 }}>
-                                  {dayjs(document.uploadedAt).format('MMM DD')} • {document.size}
-                                </Text>
-                              }
-                            />
-                            <Button size="small" icon={<DownloadOutlined />} style={{ borderRadius: 4 }}>
-                              Download
-                            </Button>
-                          </List.Item>
-                        )}
-                      />
                     </Card>
                   </Space>
                 </Col>
