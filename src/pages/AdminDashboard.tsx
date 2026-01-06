@@ -1529,16 +1529,16 @@ const AdminDashboard: React.FC = () => {
                               value={metric.value}
                               prefix={
                                 <div style={{ 
-                                  width: 48, 
-                                  height: 48, 
+                                  width: isMobile ? 36 : 48, 
+                                  height: isMobile ? 36 : 48, 
                                   borderRadius: 12, 
                                   background: `${metric.color}15`, 
                                   display: 'flex', 
                                   alignItems: 'center', 
                                   justifyContent: 'center',
-                                  marginRight: 12
+                                  marginRight: isMobile ? 8 : 12
                                                                  }}>
-                                   <div style={{ color: metric.color, fontSize: 20 }}>
+                                   <div style={{ color: metric.color, fontSize: isMobile ? 16 : 20 }}>
                                      {metric.prefix}
                                    </div>
                                  </div>
@@ -1546,7 +1546,7 @@ const AdminDashboard: React.FC = () => {
                               suffix={metric.suffix}
                               valueStyle={{ 
                                 color: metric.color, 
-                                fontSize: 28, 
+                                fontSize: isMobile ? 20 : 28, 
                                 fontWeight: 'bold',
                                 marginTop: 8
                               }}
@@ -1631,7 +1631,7 @@ const AdminDashboard: React.FC = () => {
                           title={
                             <Space>
                               <BellOutlined style={{ color: '#1890ff' }} />
-                              <span style={{ fontWeight: 600, fontSize: 16 }}>Recent Activity</span>
+                              <span style={{ fontWeight: 600, fontSize: isMobile ? 14 : 16 }}>Recent Activity</span>
                             </Space>
                           }
                           style={{ 
@@ -1695,28 +1695,28 @@ const AdminDashboard: React.FC = () => {
                             border: '1px solid rgba(255,255,255,0.2)'
                           }}
                         >
-                          <Row gutter={[24, 24]}>
-                            <Col xs={24} sm={12} md={6}>
-                              <div style={{ textAlign: 'center', padding: '20px' }}>
-                                <Title level={2} style={{ color: '#1890ff', margin: 0 }}>{totalApartments.toLocaleString()}</Title>
-                                <Text type="secondary">{t('adminDashboard.totalApartments', 'Total Apartments')}</Text>
+                          <Row gutter={isMobile ? [8, 8] : [24, 24]}>
+                            <Col xs={12} sm={12} md={6}>
+                              <div style={{ textAlign: 'center', padding: isMobile ? '12px' : '20px' }}>
+                                <Title level={isMobile ? 3 : 2} style={{ color: '#1890ff', margin: 0, fontSize: isMobile ? 18 : 24 }}>{totalApartments.toLocaleString()}</Title>
+                                <Text type="secondary" style={{ fontSize: isMobile ? 11 : 14 }}>{t('adminDashboard.totalApartments', 'Total Apartments')}</Text>
                               </div>
                             </Col>
-                            <Col xs={24} sm={12} md={6}>
-                              <div style={{ textAlign: 'center', padding: '20px' }}>
-                                <Title level={2} style={{ color: '#52c41a', margin: 0 }}>{properties.filter(p => p.status === 'active').length.toLocaleString()}</Title>
-                                <Text type="secondary">{t('adminDashboard.activeListings', 'Active Listings')}</Text>
+                            <Col xs={12} sm={12} md={6}>
+                              <div style={{ textAlign: 'center', padding: isMobile ? '12px' : '20px' }}>
+                                <Title level={isMobile ? 3 : 2} style={{ color: '#52c41a', margin: 0, fontSize: isMobile ? 18 : 24 }}>{properties.filter(p => p.status === 'active').length.toLocaleString()}</Title>
+                                <Text type="secondary" style={{ fontSize: isMobile ? 11 : 14 }}>{t('adminDashboard.activeListings', 'Active Listings')}</Text>
                               </div>
                             </Col>
-                            <Col xs={24} sm={12} md={6}>
-                              <div style={{ textAlign: 'center', padding: '20px' }}>
-                                <Title level={2} style={{ color: '#faad14', margin: 0 }}>{newInquiriesCount.toLocaleString()}</Title>
-                                <Text type="secondary">{t('adminDashboard.pendingInquiries', 'Pending Inquiries')}</Text>
+                            <Col xs={12} sm={12} md={6}>
+                              <div style={{ textAlign: 'center', padding: isMobile ? '12px' : '20px' }}>
+                                <Title level={isMobile ? 3 : 2} style={{ color: '#faad14', margin: 0, fontSize: isMobile ? 18 : 24 }}>{newInquiriesCount.toLocaleString()}</Title>
+                                <Text type="secondary" style={{ fontSize: isMobile ? 11 : 14 }}>{t('adminDashboard.pendingInquiries', 'Pending Inquiries')}</Text>
                               </div>
                             </Col>
-                            <Col xs={24} sm={12} md={6}>
-                              <div style={{ textAlign: 'center', padding: '20px' }}>
-                                <Title level={2} style={{ color: '#722ed1', margin: 0 }}>
+                            <Col xs={12} sm={12} md={6}>
+                              <div style={{ textAlign: 'center', padding: isMobile ? '12px' : '20px' }}>
+                                <Title level={isMobile ? 3 : 2} style={{ color: '#722ed1', margin: 0, fontSize: isMobile ? 18 : 24 }}>
                                   {monthlyRevenueYen >= 1000000 
                                     ? `¥${(monthlyRevenueYen / 1000000).toFixed(1)}M`
                                     : monthlyRevenueYen >= 1000
@@ -1724,7 +1724,7 @@ const AdminDashboard: React.FC = () => {
                                     : `¥${monthlyRevenueYen.toLocaleString()}`
                                   }
                                 </Title>
-                                <Text type="secondary">{t('adminDashboard.monthlyRevenue', 'Monthly Revenue')}</Text>
+                                <Text type="secondary" style={{ fontSize: isMobile ? 11 : 14 }}>{t('adminDashboard.monthlyRevenue', 'Monthly Revenue')}</Text>
                               </div>
                             </Col>
                           </Row>
@@ -2023,7 +2023,7 @@ const AdminDashboard: React.FC = () => {
                               border: '1px solid rgba(250, 173, 20, 0.2)'
                             }}
                           >
-                            <Descriptions column={2} size="small">
+                            <Descriptions column={isMobile ? 1 : 2} size="small">
                               <Descriptions.Item label={t('adminDashboard.loginTime', 'Login Time')}>
                                 <Text>{new Date().toLocaleString()}</Text>
                               </Descriptions.Item>
@@ -2262,20 +2262,21 @@ const AdminDashboard: React.FC = () => {
             {t('adminDashboard.editProperty', 'Edit Property')}
           </Button>
         ]}
-        width={800}
+        width={isMobile ? '95vw' : 800}
         centered
+        style={{ maxWidth: isMobile ? '95vw' : 800 }}
       >
         {selectedProperty && (
           <div>
             {/* Property Images */}
-            <div style={{ marginBottom: 24 }}>
+            <div style={{ marginBottom: isMobile ? 16 : 24 }}>
               <Image.PreviewGroup>
-                <div style={{ display: 'flex', gap: 8, overflowX: 'auto' }}>
+                <div style={{ display: 'flex', gap: isMobile ? 4 : 8, overflowX: 'auto' }}>
                   {selectedProperty.images.map((image, index) => (
                     <Image
                       key={index}
-                      width={120}
-                      height={80}
+                      width={isMobile ? 80 : 120}
+                      height={isMobile ? 60 : 80}
                       src={image}
                       style={{ objectFit: 'cover', borderRadius: 4 }}
                     />
@@ -2285,7 +2286,7 @@ const AdminDashboard: React.FC = () => {
             </div>
 
             {/* Property Information */}
-            <Descriptions title={t('adminDashboard.propertyInformation', 'Property Information')} bordered column={2}>
+            <Descriptions title={t('adminDashboard.propertyInformation', 'Property Information')} bordered column={isMobile ? 1 : 2}>
               <Descriptions.Item label={t('adminDashboard.title', 'Title')} span={2}>
                 {selectedProperty.title}
               </Descriptions.Item>
@@ -2337,7 +2338,7 @@ const AdminDashboard: React.FC = () => {
             </Descriptions>
 
             {/* Company Information */}
-            <Descriptions title={t('adminDashboard.companyInformation', 'Company Information')} bordered column={2} style={{ marginTop: 24 }}>
+            <Descriptions title={t('adminDashboard.companyInformation', 'Company Information')} bordered column={isMobile ? 1 : 2} style={{ marginTop: isMobile ? 16 : 24 }}>
               <Descriptions.Item label={t('adminDashboard.companyName', 'Company Name')}>
                 {typeof selectedProperty.company === 'object' && selectedProperty.company !== null
                   ? selectedProperty.company.name
@@ -2353,7 +2354,7 @@ const AdminDashboard: React.FC = () => {
             </Descriptions>
 
             {/* Dates */}
-            <Descriptions title={t('adminDashboard.timeline', 'Timeline')} bordered column={2} style={{ marginTop: 24 }}>
+            <Descriptions title={t('adminDashboard.timeline', 'Timeline')} bordered column={isMobile ? 1 : 2} style={{ marginTop: isMobile ? 16 : 24 }}>
               <Descriptions.Item label={t('adminDashboard.created', 'Created')}>
                 {selectedProperty.createdAt}
               </Descriptions.Item>
@@ -2380,21 +2381,22 @@ const AdminDashboard: React.FC = () => {
             {t('adminDashboard.close', 'Close')}
           </Button>
         ]}
-        width={800}
+        width={isMobile ? '95vw' : 800}
         centered
+        style={{ maxWidth: isMobile ? '95vw' : 800 }}
       >
         {selectedFurniture && (
           <div>
             {/* Furniture Images */}
             {selectedFurniture.images && selectedFurniture.images.length > 0 && (
-              <div style={{ marginBottom: 24 }}>
+              <div style={{ marginBottom: isMobile ? 16 : 24 }}>
                 <Image.PreviewGroup>
-                  <div style={{ display: 'flex', gap: 8, overflowX: 'auto' }}>
+                  <div style={{ display: 'flex', gap: isMobile ? 4 : 8, overflowX: 'auto' }}>
                     {selectedFurniture.images.map((image, index) => (
                       <Image
                         key={index}
-                        width={120}
-                        height={80}
+                        width={isMobile ? 80 : 120}
+                        height={isMobile ? 60 : 80}
                         src={image}
                         style={{ objectFit: 'cover', borderRadius: 4 }}
                       />
@@ -2405,7 +2407,7 @@ const AdminDashboard: React.FC = () => {
             )}
 
             {/* Furniture Information */}
-            <Descriptions title={t('adminDashboard.furnitureInformation', 'Furniture Information')} bordered column={2}>
+            <Descriptions title={t('adminDashboard.furnitureInformation', 'Furniture Information')} bordered column={isMobile ? 1 : 2}>
               <Descriptions.Item label={t('adminDashboard.name', 'Name')} span={2}>
                 {selectedFurniture.name}
               </Descriptions.Item>

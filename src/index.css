@@ -1642,6 +1642,292 @@ code {
   }
 }
 
+/* Admin Dashboard Mobile Responsive Styles */
+@media (max-width: 768px) {
+  .admin-dashboard {
+    overflow-x: hidden;
+  }
+
+  .admin-dashboard .ant-layout-content {
+    margin: 0 !important;
+    padding: 8px !important;
+    width: 100% !important;
+  }
+
+  .admin-dashboard .ant-tabs {
+    font-size: 12px !important;
+  }
+
+  .admin-dashboard .ant-tabs-tab {
+    font-size: 12px !important;
+    padding: 8px 12px !important;
+    min-height: 40px !important;
+  }
+
+  .admin-dashboard .ant-tabs-nav-wrap {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+
+  .admin-dashboard .ant-tabs-nav-list {
+    flex-wrap: nowrap !important;
+  }
+
+  .admin-dashboard .ant-tabs-nav-operations {
+    display: none !important;
+  }
+
+  .admin-dashboard .ant-card {
+    margin-bottom: 12px !important;
+    border-radius: 8px !important;
+  }
+
+  .admin-dashboard .ant-card-head {
+    padding: 12px 16px !important;
+    min-height: 48px !important;
+  }
+
+  .admin-dashboard .ant-card-head-title {
+    font-size: 14px !important;
+    padding: 0 !important;
+  }
+
+  .admin-dashboard .ant-card-body {
+    padding: 12px !important;
+  }
+
+  .admin-dashboard .ant-card-extra {
+    padding: 0 !important;
+  }
+
+  .admin-dashboard .ant-statistic-title {
+    font-size: 12px !important;
+    margin-bottom: 4px !important;
+  }
+
+  .admin-dashboard .ant-statistic-content {
+    font-size: 18px !important;
+  }
+
+  .admin-dashboard .ant-statistic-content-value {
+    font-size: 18px !important;
+  }
+
+  .admin-dashboard .ant-table {
+    font-size: 11px !important;
+  }
+
+  .admin-dashboard .ant-table-thead > tr > th {
+    padding: 8px 4px !important;
+    font-size: 10px !important;
+    white-space: nowrap;
+  }
+
+  .admin-dashboard .ant-table-tbody > tr > td {
+    padding: 8px 4px !important;
+    font-size: 10px !important;
+  }
+
+  .admin-dashboard .ant-btn {
+    height: 32px !important;
+    padding: 0 12px !important;
+    font-size: 12px !important;
+    min-height: 32px !important;
+  }
+
+  .admin-dashboard .ant-btn-sm {
+    height: 24px !important;
+    padding: 0 8px !important;
+    font-size: 10px !important;
+  }
+
+  .admin-dashboard .ant-input,
+  .admin-dashboard .ant-select {
+    font-size: 12px !important;
+    height: 32px !important;
+  }
+
+  .admin-dashboard .ant-input-search-button {
+    height: 32px !important;
+  }
+
+  .admin-dashboard .ant-space {
+    gap: 8px !important;
+  }
+
+  .admin-dashboard .ant-tag {
+    font-size: 10px !important;
+    padding: 2px 6px !important;
+    margin: 2px !important;
+  }
+
+  .admin-dashboard .ant-avatar {
+    width: 24px !important;
+    height: 24px !important;
+    font-size: 10px !important;
+  }
+
+  .admin-dashboard .ant-list-item {
+    padding: 8px 0 !important;
+  }
+
+  .admin-dashboard .ant-list-item-meta-title {
+    font-size: 12px !important;
+  }
+
+  .admin-dashboard .ant-list-item-meta-description {
+    font-size: 11px !important;
+  }
+
+  .admin-dashboard .ant-descriptions-item-label {
+    font-size: 11px !important;
+    padding: 8px 12px !important;
+  }
+
+  .admin-dashboard .ant-descriptions-item-content {
+    font-size: 11px !important;
+    padding: 8px 12px !important;
+  }
+
+  .admin-dashboard .ant-modal {
+    max-width: 95vw !important;
+    margin: 10px !important;
+  }
+
+  .admin-dashboard .ant-modal-content {
+    padding: 16px !important;
+  }
+
+  .admin-dashboard .ant-modal-header {
+    padding: 12px 16px !important;
+  }
+
+  .admin-dashboard .ant-modal-title {
+    font-size: 14px !important;
+  }
+
+  .admin-dashboard .ant-modal-body {
+    padding: 16px !important;
+    max-height: calc(100vh - 120px) !important;
+    overflow-y: auto !important;
+  }
+
+  .admin-dashboard .ant-modal-footer {
+    padding: 12px 16px !important;
+  }
+
+  .admin-dashboard .ant-drawer {
+    width: 95vw !important;
+  }
+
+  .admin-dashboard .ant-popover-inner-content {
+    padding: 12px !important;
+  }
+
+  .admin-dashboard .ant-image {
+    width: 80px !important;
+    height: 60px !important;
+  }
+
+  .admin-dashboard .ant-row {
+    margin-left: -4px !important;
+    margin-right: -4px !important;
+  }
+
+  .admin-dashboard .ant-col {
+    padding-left: 4px !important;
+    padding-right: 4px !important;
+  }
+
+  .admin-dashboard .ant-typography {
+    font-size: 12px !important;
+  }
+
+  .admin-dashboard h1.ant-typography,
+  .admin-dashboard .ant-typography h1 {
+    font-size: 20px !important;
+  }
+
+  .admin-dashboard h2.ant-typography,
+  .admin-dashboard .ant-typography h2 {
+    font-size: 18px !important;
+  }
+
+  .admin-dashboard h3.ant-typography,
+  .admin-dashboard .ant-typography h3 {
+    font-size: 16px !important;
+  }
+
+  .admin-dashboard h4.ant-typography,
+  .admin-dashboard .ant-typography h4 {
+    font-size: 14px !important;
+  }
+
+  .admin-dashboard h5.ant-typography,
+  .admin-dashboard .ant-typography h5 {
+    font-size: 12px !important;
+  }
+
+  /* Remove gaps on mobile */
+  .admin-dashboard .ant-layout {
+    margin: 0 !important;
+  }
+
+  /* Make sure notification popover is mobile-friendly */
+  .admin-dashboard .ant-popover {
+    max-width: 90vw !important;
+  }
+
+  /* Ensure proper spacing for mobile cards */
+  .admin-dashboard .ant-card + .ant-card {
+    margin-top: 12px !important;
+  }
+}
+
+/* Extra small devices (phones, less than 576px) */
+@media (max-width: 575px) {
+  .admin-dashboard .ant-tabs-tab {
+    font-size: 10px !important;
+    padding: 6px 8px !important;
+  }
+
+  .admin-dashboard .ant-statistic-title {
+    font-size: 10px !important;
+  }
+
+  .admin-dashboard .ant-statistic-content {
+    font-size: 16px !important;
+  }
+
+  .admin-dashboard .ant-table {
+    font-size: 10px !important;
+  }
+
+  .admin-dashboard .ant-table-thead > tr > th {
+    padding: 6px 2px !important;
+    font-size: 9px !important;
+  }
+
+  .admin-dashboard .ant-table-tbody > tr > td {
+    padding: 6px 2px !important;
+    font-size: 9px !important;
+  }
+
+  .admin-dashboard .ant-btn {
+    height: 28px !important;
+    padding: 0 8px !important;
+    font-size: 11px !important;
+  }
+
+  .admin-dashboard .ant-card-head {
+    padding: 8px 12px !important;
+  }
+
+  .admin-dashboard .ant-card-body {
+    padding: 8px !important;
+  }
+}
+
 /* Support Agent Dashboard Desktop Styles */
 .support-agent-dashboard .ant-layout-header {
   padding: 0 32px !important;
