@@ -94,6 +94,7 @@ import {
   CustomerServiceOutlined,
   FileTextOutlined,
   BellOutlined,
+  MenuOutlined,
   HeartOutlined,
   LikeOutlined,
   DislikeOutlined,
@@ -431,6 +432,7 @@ const AgentDashboard: React.FC = () => {
   const [notificationPopoverVisible, setNotificationPopoverVisible] = useState(false);
   const [notificationPage, setNotificationPage] = useState(1);
   const [notificationLimit] = useState(20);
+  const [mobileMenuVisible, setMobileMenuVisible] = useState(false);
 
   // Initialize profile image from agent or user
   useEffect(() => {
@@ -1926,7 +1928,7 @@ const AgentDashboard: React.FC = () => {
         <Col xs={24} lg={12}>
           <Card title="Performance Metrics" extra={<Button type="link">View Details</Button>}>
             <Row gutter={[16, 16]}>
-              <Col span={12}>
+              <Col xs={24} sm={12}>
                 <Statistic
                   title="Monthly Revenue"
                   value={agentStats.monthlyRevenue}
@@ -1935,7 +1937,7 @@ const AgentDashboard: React.FC = () => {
                   valueStyle={{ color: '#52c41a' }}
                 />
               </Col>
-              <Col span={12}>
+              <Col xs={24} sm={12}>
                 <Statistic
                   title="Conversion Rate"
                   value={agentStats.conversionRate * 100}
@@ -1943,7 +1945,7 @@ const AgentDashboard: React.FC = () => {
                   valueStyle={{ color: '#1890ff' }}
                 />
               </Col>
-              <Col span={12}>
+              <Col xs={24} sm={12}>
                 <Statistic
                   title="Avg Response Time"
                   value={agentStats.averageResponseTime}
@@ -1951,7 +1953,7 @@ const AgentDashboard: React.FC = () => {
                   valueStyle={{ color: '#faad14' }}
                 />
               </Col>
-              <Col span={12}>
+              <Col xs={24} sm={12}>
                 <Statistic
                   title="Client Satisfaction"
                   value={agentStats.clientSatisfaction}
@@ -2047,6 +2049,8 @@ const AgentDashboard: React.FC = () => {
           rowKey="_id"
           loading={loading}
           pagination={{ pageSize: 10 }}
+          scroll={{ x: 'max-content' }}
+          size={isMobile ? 'small' : 'middle'}
         />
       </Card>
     </div>
@@ -2058,16 +2062,21 @@ const AgentDashboard: React.FC = () => {
       <Card
         title="Property Requests"
         extra={
-          <Space>
+          <Space size={isMobile ? "small" : "middle"}>
             <Button 
               type="primary" 
               icon={<PlusOutlined />} 
               onClick={() => setPropertyRequestModalVisible(true)}
+              size={isMobile ? "small" : "middle"}
             >
-              Create Property Request
+              {isMobile ? "Create" : "Create Property Request"}
             </Button>
-            <Button icon={<ReloadOutlined />} onClick={loadDashboardData}>
-              Refresh
+            <Button 
+              icon={<ReloadOutlined />} 
+              onClick={loadDashboardData}
+              size={isMobile ? "small" : "middle"}
+            >
+              {isMobile ? "" : "Refresh"}
             </Button>
           </Space>
         }
@@ -2078,6 +2087,8 @@ const AgentDashboard: React.FC = () => {
           rowKey="_id"
           loading={loadingPropertyRequests}
           pagination={{ pageSize: 10 }}
+          scroll={{ x: 'max-content' }}
+          size={isMobile ? 'small' : 'middle'}
         />
       </Card>
     </div>
@@ -2089,12 +2100,20 @@ const AgentDashboard: React.FC = () => {
       <Card
         title="My Clients"
         extra={
-          <Space>
-            <Button icon={<PlusOutlined />} type="primary" onClick={() => setClientModalVisible(true)}>
-              Add Client
+          <Space size={isMobile ? "small" : "middle"}>
+            <Button 
+              icon={<PlusOutlined />} 
+              type="primary" 
+              onClick={() => setClientModalVisible(true)}
+              size={isMobile ? "small" : "middle"}
+            >
+              {isMobile ? "Add" : "Add Client"}
             </Button>
-            <Button icon={<ExportOutlined />}>
-              Export
+            <Button 
+              icon={<ExportOutlined />}
+              size={isMobile ? "small" : "middle"}
+            >
+              {isMobile ? "" : "Export"}
             </Button>
           </Space>
         }
@@ -2105,6 +2124,8 @@ const AgentDashboard: React.FC = () => {
           rowKey="_id"
           loading={loading}
           pagination={{ pageSize: 10 }}
+          scroll={{ x: 'max-content' }}
+          size={isMobile ? 'small' : 'middle'}
         />
       </Card>
     </div>
@@ -2129,6 +2150,8 @@ const AgentDashboard: React.FC = () => {
           rowKey="_id"
           loading={loading}
           pagination={{ pageSize: 10 }}
+          scroll={{ x: 'max-content' }}
+          size={isMobile ? 'small' : 'middle'}
         />
       </Card>
     </div>
@@ -2695,7 +2718,7 @@ const AgentDashboard: React.FC = () => {
           />
           <Popover
             content={
-              <div style={{ width: 360, maxHeight: 500, overflowY: 'auto' }}>
+              <div style={{ width: isMobile ? '90vw' : 360, maxHeight: 500, overflowY: 'auto' }}>
                 <div style={{ 
                   display: 'flex', 
                   justifyContent: 'space-between', 
@@ -2791,11 +2814,11 @@ const AgentDashboard: React.FC = () => {
               <Button 
                 type="text" 
                 icon={<BellOutlined />} 
-                size="large" 
+                size={isMobile ? "middle" : "large"}
                 style={{ 
                   borderRadius: 8,
-                  width: 48,
-                  height: 48,
+                  width: isMobile ? 40 : 48,
+                  height: isMobile ? 40 : 48,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center'
@@ -2803,48 +2826,124 @@ const AgentDashboard: React.FC = () => {
               />
             </Badge>
           </Popover>
-          <Text strong>{agent?.name || user?.name}</Text>
+          {!isMobile && <Text strong>{agent?.name || user?.name}</Text>}
         </Space>
       </Header>
 
       <Layout>
-        <Sider width={250} style={{ background: '#fff', margin: '24px 0 24px 24px', borderRadius: 8 }}>
-          <div style={{ padding: '24px 16px' }}>
-            <Title level={4} style={{ marginBottom: 24 }}>Navigation</Title>
-            <Menu
-              mode="inline"
-              selectedKeys={[activeTab]}
-              style={{ border: 'none' }}
-              onClick={({ key }) => setActiveTab(key)}
-            >
-              <Menu.Item key="overview" icon={<HomeOutlined />}>
-                Overview
-              </Menu.Item>
-              <Menu.Item key="properties" icon={<HomeOutlined />}>
-                Properties
-              </Menu.Item>
-              <Menu.Item key="property-requests" icon={<FileTextOutlined />}>
-                Property Requests
-              </Menu.Item>
-              <Menu.Item key="clients" icon={<UserOutlined />}>
-                Clients
-              </Menu.Item>
-              <Menu.Item key="tasks" icon={<CalendarOutlined />}>
-                Tasks
-              </Menu.Item>
-              <Menu.Item key="communications" icon={<MessageOutlined />}>
-                Chat in Chat
-              </Menu.Item>
-              <Menu.Item key="application-tracking" icon={<FileTextOutlined />}>
-                Application Tracking
-              </Menu.Item>
-              <Menu.Item key="analytics" icon={<BarChartOutlined />}>
-                Analytics
-              </Menu.Item>
-            </Menu>
+        {/* Desktop Sidebar */}
+        {!isMobile && (
+          <Sider 
+            width={250} 
+            style={{ 
+              background: '#fff', 
+              margin: '24px 0 24px 24px', 
+              borderRadius: 8 
+            }}
+          >
+            <div style={{ padding: '24px 16px' }}>
+              <Title level={4} style={{ marginBottom: 24 }}>Navigation</Title>
+              <Menu
+                mode="inline"
+                selectedKeys={[activeTab]}
+                style={{ border: 'none' }}
+                onClick={({ key }) => setActiveTab(key)}
+              >
+                <Menu.Item key="overview" icon={<HomeOutlined />}>
+                  Overview
+                </Menu.Item>
+                <Menu.Item key="properties" icon={<HomeOutlined />}>
+                  Properties
+                </Menu.Item>
+                <Menu.Item key="property-requests" icon={<FileTextOutlined />}>
+                  Property Requests
+                </Menu.Item>
+                <Menu.Item key="clients" icon={<UserOutlined />}>
+                  Clients
+                </Menu.Item>
+                <Menu.Item key="tasks" icon={<CalendarOutlined />}>
+                  Tasks
+                </Menu.Item>
+                <Menu.Item key="communications" icon={<MessageOutlined />}>
+                  Chat in Chat
+                </Menu.Item>
+                <Menu.Item key="application-tracking" icon={<FileTextOutlined />}>
+                  Application Tracking
+                </Menu.Item>
+                <Menu.Item key="analytics" icon={<BarChartOutlined />}>
+                  Analytics
+                </Menu.Item>
+              </Menu>
 
-            <Divider />
+              <Divider />
 
+              <Title level={5} style={{ marginBottom: 16 }}>Quick Stats</Title>
+              <div style={{ marginBottom: 16 }}>
+                <Text type="secondary">Properties</Text>
+                <br />
+                <Text strong>{agentStats.totalProperties}</Text>
+              </div>
+              <div style={{ marginBottom: 16 }}>
+                <Text type="secondary">Active Clients</Text>
+                <br />
+                <Text strong>{agentStats.activeClients}</Text>
+              </div>
+              <div style={{ marginBottom: 16 }}>
+                <Text type="secondary">Pending Tasks</Text>
+                <br />
+                <Text strong>{tasks.filter(t => t.status === 'pending').length}</Text>
+              </div>
+            </div>
+          </Sider>
+        )}
+
+        {/* Mobile Drawer Menu */}
+        <Drawer
+          title="Navigation"
+          placement="left"
+          onClose={() => setMobileMenuVisible(false)}
+          open={mobileMenuVisible}
+          width={280}
+          bodyStyle={{ padding: 0 }}
+        >
+          <Menu
+            mode="inline"
+            selectedKeys={[activeTab]}
+            style={{ border: 'none' }}
+            onClick={({ key }) => {
+              setActiveTab(key);
+              setMobileMenuVisible(false);
+            }}
+          >
+            <Menu.Item key="overview" icon={<HomeOutlined />}>
+              Overview
+            </Menu.Item>
+            <Menu.Item key="properties" icon={<HomeOutlined />}>
+              Properties
+            </Menu.Item>
+            <Menu.Item key="property-requests" icon={<FileTextOutlined />}>
+              Property Requests
+            </Menu.Item>
+            <Menu.Item key="clients" icon={<UserOutlined />}>
+              Clients
+            </Menu.Item>
+            <Menu.Item key="tasks" icon={<CalendarOutlined />}>
+              Tasks
+            </Menu.Item>
+            <Menu.Item key="communications" icon={<MessageOutlined />}>
+              Chat in Chat
+            </Menu.Item>
+            <Menu.Item key="application-tracking" icon={<FileTextOutlined />}>
+              Application Tracking
+            </Menu.Item>
+            <Menu.Item key="analytics" icon={<BarChartOutlined />}>
+              Analytics
+            </Menu.Item>
+          </Menu>
+
+          <Divider />
+
+          <div style={{ padding: '16px' }}>
             <Title level={5} style={{ marginBottom: 16 }}>Quick Stats</Title>
             <div style={{ marginBottom: 16 }}>
               <Text type="secondary">Properties</Text>
@@ -2862,10 +2961,20 @@ const AgentDashboard: React.FC = () => {
               <Text strong>{tasks.filter(t => t.status === 'pending').length}</Text>
             </div>
           </div>
-        </Sider>
+        </Drawer>
 
-        <Content style={{ margin: '24px 24px 24px 0', padding: '24px', background: '#fff', borderRadius: 8 }}>
-          <Tabs activeKey={activeTab} onChange={setActiveTab} type="card">
+        <Content style={{ 
+          margin: isMobile ? '16px' : '24px 24px 24px 0', 
+          padding: isMobile ? '16px' : '24px', 
+          background: '#fff', 
+          borderRadius: 8 
+        }}>
+          <Tabs 
+            activeKey={activeTab} 
+            onChange={setActiveTab} 
+            type={isMobile ? "line" : "card"}
+            style={{ fontSize: isMobile ? '12px' : '14px' }}
+          >
             <TabPane tab="Overview" key="overview">
               {renderOverview()}
             </TabPane>
@@ -3922,7 +4031,7 @@ const AgentDashboard: React.FC = () => {
                     </Row>
 
                     <Row gutter={24}>
-                      <Col span={12}>
+                      <Col xs={24} sm={12}>
                         <Form.Item
                           label="Name"
                           name="name"
@@ -3931,7 +4040,7 @@ const AgentDashboard: React.FC = () => {
                           <Input placeholder="Enter your name" size="large" />
                         </Form.Item>
                       </Col>
-                      <Col span={12}>
+                      <Col xs={24} sm={12}>
                         <Form.Item
                           label="Email"
                           name="email"
@@ -3942,7 +4051,7 @@ const AgentDashboard: React.FC = () => {
                     </Row>
 
                     <Row gutter={24}>
-                      <Col span={12}>
+                      <Col xs={24} sm={12}>
                         <Form.Item
                           label="Phone"
                           name="phone"
@@ -3950,7 +4059,7 @@ const AgentDashboard: React.FC = () => {
                           <Input placeholder="Enter your phone number" size="large" />
                         </Form.Item>
                       </Col>
-                      <Col span={12}>
+                      <Col xs={24} sm={12}>
                         <Form.Item
                           label="Position/Title"
                           name="position"
@@ -3961,7 +4070,7 @@ const AgentDashboard: React.FC = () => {
                     </Row>
 
                     <Row gutter={24}>
-                      <Col span={12}>
+                      <Col xs={24} sm={12}>
                         <Form.Item
                           label="Location"
                           name="location"
@@ -3969,7 +4078,7 @@ const AgentDashboard: React.FC = () => {
                           <Input placeholder="e.g., Tokyo, Japan" size="large" />
                         </Form.Item>
                       </Col>
-                      <Col span={12}>
+                      <Col xs={24} sm={12}>
                         <Form.Item
                           label="Region"
                           name="region"
@@ -4053,7 +4162,7 @@ const AgentDashboard: React.FC = () => {
                 children: (
                   <div>
                     <Row gutter={24}>
-                      <Col span={12}>
+                      <Col xs={24} sm={12}>
                         <Form.Item
                           label="Properties Sold"
                           name="propertiesSold"
@@ -4066,7 +4175,7 @@ const AgentDashboard: React.FC = () => {
                           />
                         </Form.Item>
                       </Col>
-                      <Col span={12}>
+                      <Col xs={24} sm={12}>
                         <Form.Item
                           label="Happy Clients"
                           name="happyClients"
@@ -4082,7 +4191,7 @@ const AgentDashboard: React.FC = () => {
                     </Row>
 
                     <Row gutter={24}>
-                      <Col span={12}>
+                      <Col xs={24} sm={12}>
                         <Form.Item
                           label="Success Rate (%)"
                           name="successRate"
@@ -4096,7 +4205,7 @@ const AgentDashboard: React.FC = () => {
                           />
                         </Form.Item>
                       </Col>
-                      <Col span={12}>
+                      <Col xs={24} sm={12}>
                         <Form.Item
                           label="Rating"
                           name="rating"
