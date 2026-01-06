@@ -755,9 +755,9 @@ const Header: React.FC = () => {
               {isAuthenticated && (
                 <Badge 
                   count={notifications.filter(n => n.status === 'unread').length}
-                  size="small"
+                  size={isMobile ? "small" : "small"}
                   style={{ 
-                    fontSize: '11px', 
+                    fontSize: isMobile ? '10px' : '11px', 
                     fontWeight: 'bold',
                     background: 'linear-gradient(135deg, #ff6b6b 0%, #ff8e53 100%)',
                     boxShadow: '0 2px 8px rgba(255, 107, 107, 0.4)'
@@ -765,60 +765,132 @@ const Header: React.FC = () => {
                 >
                   <Popover
                     content={
-                      <div style={{ width: 350, maxHeight: 400, overflow: 'auto' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, paddingBottom: 8, borderBottom: '1px solid #f0f0f0' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                            <Text strong>{t('header.notifications.title') || 'Notifications'}</Text>
-                            <Badge count={notifications.length} size="small" style={{ backgroundColor: '#dc2626' }} />
+                      <div style={{ 
+                        width: isMobile ? '90vw' : 350, 
+                        maxWidth: isMobile ? '90vw' : 350,
+                        maxHeight: isMobile ? '70vh' : 400, 
+                        overflow: 'auto' 
+                      }}>
+                        <div style={{ 
+                          display: 'flex', 
+                          justifyContent: 'space-between', 
+                          alignItems: isMobile ? 'flex-start' : 'center', 
+                          marginBottom: isMobile ? 8 : 12, 
+                          paddingBottom: isMobile ? 6 : 8, 
+                          borderBottom: '1px solid #f0f0f0',
+                          flexDirection: isMobile ? 'column' : 'row',
+                          gap: isMobile ? 8 : 0
+                        }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? 6 : 8 }}>
+                            <Text strong style={{ fontSize: isMobile ? '14px' : '16px' }}>
+                              {t('header.notifications.title') || 'Notifications'}
+                            </Text>
+                            <Badge count={notifications.length} size="small" style={{ backgroundColor: '#dc2626', fontSize: isMobile ? '10px' : '11px' }} />
                           </div>
-                          <div style={{ display: 'flex', gap: 4 }}>
-                            <Button type="link" size="small" onClick={loadNotifications} style={{ padding: 0, height: 'auto', fontSize: '11px' }} loading={loadingNotifications}>
+                          <div style={{ display: 'flex', gap: isMobile ? 8 : 4, flexWrap: 'wrap' }}>
+                            <Button 
+                              type="link" 
+                              size={isMobile ? "middle" : "small"} 
+                              onClick={loadNotifications} 
+                              style={{ 
+                                padding: isMobile ? '4px 8px' : 0, 
+                                height: isMobile ? 'auto' : 'auto', 
+                                fontSize: isMobile ? '12px' : '11px',
+                                minHeight: isMobile ? '32px' : 'auto'
+                              }} 
+                              loading={loadingNotifications}
+                            >
                               {t('header.notifications.refresh') || 'Refresh'}
                             </Button>
                             {notifications.filter(n => n.status === 'unread').length > 0 && (
-                              <Button type="link" size="small" onClick={markAllAsRead} style={{ padding: 0, height: 'auto', fontSize: '11px' }}>
+                              <Button 
+                                type="link" 
+                                size={isMobile ? "middle" : "small"} 
+                                onClick={markAllAsRead} 
+                                style={{ 
+                                  padding: isMobile ? '4px 8px' : 0, 
+                                  height: isMobile ? 'auto' : 'auto', 
+                                  fontSize: isMobile ? '12px' : '11px',
+                                  minHeight: isMobile ? '32px' : 'auto'
+                                }}
+                              >
                                 {t('header.notifications.markAllRead') || 'Mark all as read'}
                               </Button>
                             )}
                           </div>
                         </div>
                         {loadingNotifications ? (
-                          <div style={{ textAlign: 'center', padding: '20px', color: '#999' }}>
-                            <div>{t('header.notifications.loading') || 'Loading...'}</div>
+                          <div style={{ textAlign: 'center', padding: isMobile ? '16px' : '20px', color: '#999' }}>
+                            <div style={{ fontSize: isMobile ? '13px' : '14px' }}>
+                              {t('header.notifications.loading') || 'Loading...'}
+                            </div>
                           </div>
                         ) : notifications.length === 0 ? (
-                          <div style={{ textAlign: 'center', padding: '20px', color: '#999' }}>
-                            <Bell size={24} strokeWidth={2} style={{ marginBottom: 8 }} />
-                            <div>{t('header.notifications.noNotifications') || 'No notifications'}</div>
+                          <div style={{ textAlign: 'center', padding: isMobile ? '16px' : '20px', color: '#999' }}>
+                            <Bell size={isMobile ? 20 : 24} strokeWidth={2} style={{ marginBottom: 8 }} />
+                            <div style={{ fontSize: isMobile ? '13px' : '14px' }}>
+                              {t('header.notifications.noNotifications') || 'No notifications'}
+                            </div>
                           </div>
                         ) : (
-                          <div style={{ maxHeight: '400px', overflow: 'auto' }}>
+                          <div style={{ maxHeight: isMobile ? '60vh' : '400px', overflow: 'auto' }}>
                             <List
-                              size="small"
+                              size={isMobile ? "small" : "small"}
                               dataSource={notifications}
                               renderItem={(notification) => (
                                 <List.Item
-                                  style={{ padding: '12px 8px', cursor: 'pointer', backgroundColor: notification.status === 'read' ? 'transparent' : '#f6ffed', borderRadius: 6, marginBottom: 6, border: notification.status === 'read' ? '1px solid #f0f0f0' : '1px solid #d9f7be', transition: 'all 0.2s ease' }}
+                                  style={{ 
+                                    padding: isMobile ? '10px 6px' : '12px 8px', 
+                                    cursor: 'pointer', 
+                                    backgroundColor: notification.status === 'read' ? 'transparent' : '#f6ffed', 
+                                    borderRadius: 6, 
+                                    marginBottom: isMobile ? 4 : 6, 
+                                    border: notification.status === 'read' ? '1px solid #f0f0f0' : '1px solid #d9f7be', 
+                                    transition: 'all 0.2s ease',
+                                    minHeight: isMobile ? '60px' : 'auto'
+                                  }}
                                   onClick={() => handleNotificationClick(notification)}
-                                  onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = notification.status === 'read' ? '#fafafa' : '#f6ffed'; }}
-                                  onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = notification.status === 'read' ? 'transparent' : '#f6ffed'; }}
+                                  onMouseEnter={(e) => { if (!isMobile) e.currentTarget.style.backgroundColor = notification.status === 'read' ? '#fafafa' : '#f6ffed'; }}
+                                  onMouseLeave={(e) => { if (!isMobile) e.currentTarget.style.backgroundColor = notification.status === 'read' ? 'transparent' : '#f6ffed'; }}
                                 >
                                   <List.Item.Meta
-                                    avatar={<div style={{ width: 10, height: 10, borderRadius: '50%', backgroundColor: notification.status === 'read' ? 'transparent' : '#52c41a', marginTop: 8, border: notification.status === 'read' ? '1px solid #d9d9d9' : 'none' }} />}
+                                    avatar={<div style={{ 
+                                      width: isMobile ? 8 : 10, 
+                                      height: isMobile ? 8 : 10, 
+                                      borderRadius: '50%', 
+                                      backgroundColor: notification.status === 'read' ? 'transparent' : '#52c41a', 
+                                      marginTop: isMobile ? 6 : 8, 
+                                      border: notification.status === 'read' ? '1px solid #d9d9d9' : 'none' 
+                                    }} />}
                                     title={
-                                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 4 }}>
-                                        <Text strong={notification.status !== 'read'} style={{ fontSize: '14px', color: notification.status === 'read' ? '#666' : '#000', lineHeight: '1.4' }}>
+                                      <div style={{ 
+                                        display: 'flex', 
+                                        justifyContent: 'space-between', 
+                                        alignItems: 'flex-start', 
+                                        marginBottom: isMobile ? 2 : 4,
+                                        flexWrap: 'wrap',
+                                        gap: isMobile ? 4 : 0
+                                      }}>
+                                        <Text 
+                                          strong={notification.status !== 'read'} 
+                                          style={{ 
+                                            fontSize: isMobile ? '13px' : '14px', 
+                                            color: notification.status === 'read' ? '#666' : '#000', 
+                                            lineHeight: '1.4',
+                                            flex: isMobile ? '1 1 100%' : 'none'
+                                          }}
+                                        >
                                           {notification.title}
                                         </Text>
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? 2 : 4, flexWrap: 'wrap' }}>
                                           <Tag 
                                             color={notification.type === 'communication' ? 'blue' : notification.type === 'property_request' ? 'green' : notification.type === 'email' ? 'purple' : 'orange'}
-                                            style={{ fontSize: '10px', margin: 0 }}
+                                            style={{ fontSize: isMobile ? '9px' : '10px', margin: 0, padding: isMobile ? '0 4px' : undefined }}
                                           >
                                             {notification.type}
                                           </Tag>
                                           {notification.priority === 'high' && (
-                                            <Tag color="red" style={{ fontSize: '10px', margin: 0 }}>
+                                            <Tag color="red" style={{ fontSize: isMobile ? '9px' : '10px', margin: 0, padding: isMobile ? '0 4px' : undefined }}>
                                               HIGH
                                             </Tag>
                                           )}
@@ -827,21 +899,62 @@ const Header: React.FC = () => {
                                     }
                                     description={
                                       <div>
-                                        <Text type="secondary" style={{ fontSize: '13px', color: notification.status === 'read' ? '#999' : '#666', lineHeight: '1.4', display: 'block', marginBottom: 6 }}>
+                                        <Text 
+                                          type="secondary" 
+                                          style={{ 
+                                            fontSize: isMobile ? '12px' : '13px', 
+                                            color: notification.status === 'read' ? '#999' : '#666', 
+                                            lineHeight: '1.4', 
+                                            display: 'block', 
+                                            marginBottom: isMobile ? 4 : 6 
+                                          }}
+                                        >
                                           {notification.message}
                                         </Text>
-                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                          <Text type="secondary" style={{ fontSize: '11px' }}>
-                                            {new Date(notification.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                                        <div style={{ 
+                                          display: 'flex', 
+                                          justifyContent: 'space-between', 
+                                          alignItems: 'center',
+                                          flexWrap: 'wrap',
+                                          gap: isMobile ? 4 : 0
+                                        }}>
+                                          <Text type="secondary" style={{ fontSize: isMobile ? '10px' : '11px' }}>
+                                            {new Date(notification.createdAt).toLocaleDateString('en-US', { 
+                                              year: 'numeric', 
+                                              month: isMobile ? 'short' : 'short', 
+                                              day: 'numeric', 
+                                              hour: isMobile ? undefined : '2-digit', 
+                                              minute: isMobile ? undefined : '2-digit' 
+                                            })}
                                           </Text>
-                                          <div style={{ display: 'flex', gap: 4 }}>
+                                          <div style={{ display: 'flex', gap: isMobile ? 8 : 4 }}>
                                             {notification.type === 'communication' && (
-                                              <Button type="link" size="small" style={{ padding: 0, height: 'auto', fontSize: '11px', color: '#dc2626' }}>
+                                              <Button 
+                                                type="link" 
+                                                size={isMobile ? "middle" : "small"} 
+                                                style={{ 
+                                                  padding: isMobile ? '4px 8px' : 0, 
+                                                  height: isMobile ? 'auto' : 'auto', 
+                                                  fontSize: isMobile ? '12px' : '11px', 
+                                                  color: '#dc2626',
+                                                  minHeight: isMobile ? '32px' : 'auto'
+                                                }}
+                                              >
                                                 {t('header.notifications.viewMessage') || 'View Message'}
                                               </Button>
                                             )}
                                             {notification.type === 'property_request' && (
-                                              <Button type="link" size="small" style={{ padding: 0, height: 'auto', fontSize: '11px', color: '#52c41a' }}>
+                                              <Button 
+                                                type="link" 
+                                                size={isMobile ? "middle" : "small"} 
+                                                style={{ 
+                                                  padding: isMobile ? '4px 8px' : 0, 
+                                                  height: isMobile ? 'auto' : 'auto', 
+                                                  fontSize: isMobile ? '12px' : '11px', 
+                                                  color: '#52c41a',
+                                                  minHeight: isMobile ? '32px' : 'auto'
+                                                }}
+                                              >
                                                 {t('header.notifications.viewRequest') || 'View Request'}
                                               </Button>
                                             )}
@@ -854,8 +967,8 @@ const Header: React.FC = () => {
                               )}
                             />
                             {notifications.length > 10 && (
-                              <div style={{ textAlign: 'center', padding: '12px', borderTop: '1px solid #f0f0f0', marginTop: '8px' }}>
-                                <Text type="secondary" style={{ fontSize: '12px' }}>
+                              <div style={{ textAlign: 'center', padding: isMobile ? '10px' : '12px', borderTop: '1px solid #f0f0f0', marginTop: '8px' }}>
+                                <Text type="secondary" style={{ fontSize: isMobile ? '11px' : '12px' }}>
                                   {t('header.notifications.showing', { count: notifications.length }) || `Showing ${notifications.length} notifications`}
                                 </Text>
                               </div>
@@ -864,19 +977,23 @@ const Header: React.FC = () => {
                         )}
                       </div>
                     }
-                    placement="bottomRight"
+                    placement={isMobile ? "bottom" : "bottomRight"}
                     trigger="click"
                     open={notificationsVisible}
                     onOpenChange={setNotificationsVisible}
+                    overlayStyle={{
+                      width: isMobile ? '90vw' : undefined,
+                      maxWidth: isMobile ? '90vw' : undefined
+                    }}
                   >
                     <Button 
                       type="text" 
-                      icon={<Bell size={18} strokeWidth={2.5} color="#dc2626" />} 
-                      size="small"
+                      icon={<Bell size={isMobile ? 16 : 18} strokeWidth={2.5} color="#dc2626" />} 
+                      size={isMobile ? "small" : "small"}
                       style={{ 
                         borderRadius: '10px', 
-                        width: '36px', 
-                        height: '36px', 
+                        width: isMobile ? '32px' : '36px', 
+                        height: isMobile ? '32px' : '36px', 
                         display: 'flex', 
                         alignItems: 'center', 
                         justifyContent: 'center', 
@@ -887,12 +1004,16 @@ const Header: React.FC = () => {
                         transition: 'all 0.3s ease'
                       }}
                       onMouseEnter={(e) => {
-                        e.currentTarget.style.background = 'rgba(102, 126, 234, 0.2)';
-                        e.currentTarget.style.transform = 'translateY(-2px) scale(1.05) rotate(-10deg)';
+                        if (!isMobile) {
+                          e.currentTarget.style.background = 'rgba(102, 126, 234, 0.2)';
+                          e.currentTarget.style.transform = 'translateY(-2px) scale(1.05) rotate(-10deg)';
+                        }
                       }}
                       onMouseLeave={(e) => {
-                        e.currentTarget.style.background = 'rgba(102, 126, 234, 0.1)';
-                        e.currentTarget.style.transform = 'translateY(0) scale(1) rotate(0deg)';
+                        if (!isMobile) {
+                          e.currentTarget.style.background = 'rgba(102, 126, 234, 0.1)';
+                          e.currentTarget.style.transform = 'translateY(0) scale(1) rotate(0deg)';
+                        }
                       }}
                     />
                   </Popover>
