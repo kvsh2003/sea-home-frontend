@@ -2657,33 +2657,42 @@ out skel qt;`;
 
             {/* Partner Companies Grid */}
             <Row gutter={[isMobile ? 16 : 24, isMobile ? 16 : 24]} justify="center">
-              {['VillageHouse', 'Leopalace', 'Athome', 'Seahome', 'United Homes', 'SUUMO'].map((company, index) => (
+              {[
+                { name: 'VillageHouse', image: '/Untitled design (18).png' },
+                { name: 'Leopalace', image: '/Untitled design (19).png' },
+                { name: 'Athome', image: '/Untitled design (20).png' },
+                { name: 'Seahome', image: '/Untitled design (21).png' },
+                { name: 'United Homes', image: '/Untitled design (22).png' },
+                { name: 'SUUMO', image: '/Untitled design (23).png' }
+              ].map((company, index) => (
                 <Col 
                   xs={12} 
-                  sm={8} 
+                  sm={12} 
                   md={8} 
                   lg={4} 
                   key={index}
                   style={{ 
                     display: 'flex', 
                     justifyContent: 'center',
-                    alignItems: 'center'
+                    alignItems: 'center',
+                    marginBottom: isMobile ? '16px' : '0'
                   }}
                 >
                   <div style={{
                     width: '100%',
-                    maxWidth: '180px',
-                    height: isMobile ? '80px' : '100px',
+                    maxWidth: isMobile ? '280px' : '400px',
+                    height: isMobile ? '140px' : '180px',
                     background: '#ffffff',
                     borderRadius: '12px',
                     boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    padding: isMobile ? '12px' : '16px',
+                    padding: isMobile ? '20px' : '30px',
                     transition: 'all 0.3s ease',
                     border: '1px solid #f0f0f0',
-                    cursor: 'pointer'
+                    cursor: 'pointer',
+                    overflow: 'hidden'
                   }}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.transform = 'translateY(-4px)';
@@ -2696,15 +2705,17 @@ out skel qt;`;
                     e.currentTarget.style.borderColor = '#f0f0f0';
                   }}
                   >
-                    <Text style={{
-                      fontSize: isMobile ? '14px' : '16px',
-                      fontWeight: 600,
-                      color: '#1a1a1a',
-                      textAlign: 'center',
-                      lineHeight: '1.4'
-                    }}>
-                      {company}
-                    </Text>
+                    <img 
+                      src={company.image} 
+                      alt={company.name}
+                      style={{
+                        width: isMobile ? '120%' : '180%',
+                        height: isMobile ? '120%' : '180%',
+                        maxWidth: 'none',
+                        maxHeight: 'none',
+                        objectFit: 'contain'
+                      }}
+                    />
                   </div>
                 </Col>
               ))}
