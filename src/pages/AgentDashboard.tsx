@@ -675,6 +675,34 @@ const AgentDashboard: React.FC = () => {
     return () => clearInterval(interval);
   }, [notificationPage, notificationLimit]);
 
+  // Load clients from localStorage on mount
+  useEffect(() => {
+    try {
+      const storedClients = localStorage.getItem(AGENT_CLIENTS_STORAGE_KEY);
+      if (storedClients) {
+        const parsedClients = JSON.parse(storedClients);
+        if (Array.isArray(parsedClients) && parsedClients.length > 0) {
+          console.log(`💾 Loaded ${parsedClients.length} clients from localStorage`);
+          setClients(parsedClients);
+        }
+      }
+    } catch (error) {
+      console.error('Error loading clients from localStorage:', error);
+    }
+  }, []);
+
+  // Save clients to localStorage whenever they change
+  useEffect(() => {
+    if (clients.length > 0) {
+      try {
+        localStorage.setItem(AGENT_CLIENTS_STORAGE_KEY, JSON.stringify(clients));
+        console.log(`💾 Saved ${clients.length} clients to localStorage`);
+      } catch (error) {
+        console.error('Error saving clients to localStorage:', error);
+      }
+    }
+  }, [clients]);
+
   const loadDashboardData = async () => {
     setLoading(true);
     try {
@@ -714,10 +742,27 @@ const AgentDashboard: React.FC = () => {
           // CRITICAL: If API returns 0 clients but we have local clients, preserve local clients
           // This prevents clearing clients when API hasn't indexed them yet
           setClients(prevClients => {
+            // Load from localStorage as fallback if prevClients is empty (after refresh)
+            let localClients = prevClients;
+            if (localClients.length === 0) {
+              try {
+                const storedClients = localStorage.getItem(AGENT_CLIENTS_STORAGE_KEY);
+                if (storedClients) {
+                  const parsedClients = JSON.parse(storedClients);
+                  if (Array.isArray(parsedClients) && parsedClients.length > 0) {
+                    console.log(`💾 Restored ${parsedClients.length} clients from localStorage after refresh`);
+                    localClients = parsedClients;
+                  }
+                }
+              } catch (error) {
+                console.error('Error loading clients from localStorage:', error);
+              }
+            }
+            
             // If API returns 0 and we have local clients, keep local clients
-            if (clientsData.length === 0 && prevClients.length > 0) {
-              console.log(`🛡️ API returned 0 clients but we have ${prevClients.length} local clients - preserving local clients`);
-              return prevClients;
+            if (clientsData.length === 0 && localClients.length > 0) {
+              console.log(`🛡️ API returned 0 clients but we have ${localClients.length} local clients - preserving local clients`);
+              return localClients;
             }
             
             // Create a map of API clients by ID and email for quick lookup
