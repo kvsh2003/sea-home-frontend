@@ -2058,7 +2058,8 @@ const AdminDashboard: React.FC = () => {
                           showQuickJumper: true,
                           showTotal: (total, range) => t('adminDashboard.propertiesTotal', '{{range0}}-{{range1}} of {{total}} properties', { range0: range[0], range1: range[1], total }),
                         }}
-                        scroll={{ x: 1200 }}
+                        scroll={{ x: 'max-content' }}
+                        size={isMobile ? 'small' : 'middle'}
                         loading={loading}
                       />
                     </Card>
@@ -2124,7 +2125,8 @@ const AdminDashboard: React.FC = () => {
                           showQuickJumper: true,
                           showTotal: (total, range) => t('adminDashboard.furnitureTotal', '{{range0}}-{{range1}} of {{total}} furniture items', { range0: range[0], range1: range[1], total }),
                         }}
-                        scroll={{ x: 1200 }}
+                        scroll={{ x: 'max-content' }}
+                        size={isMobile ? 'small' : 'middle'}
                         loading={furnitureLoading}
                       />
                     </Card>
@@ -2440,7 +2442,8 @@ const AdminDashboard: React.FC = () => {
                           showQuickJumper: true,
                           showTotal: (total, range) => t('adminDashboard.visitRequestsTotal', '{{range0}}-{{range1}} of {{total}} visit requests', { range0: range[0], range1: range[1], total }),
                         }}
-                        scroll={{ x: 1200 }}
+                        scroll={{ x: 'max-content' }}
+                        size={isMobile ? 'small' : 'middle'}
                         loading={visitRequestsLoading}
                       />
                     </Card>
