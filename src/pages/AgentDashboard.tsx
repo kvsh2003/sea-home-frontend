@@ -2671,56 +2671,28 @@ const AgentDashboard: React.FC = () => {
 
   return (
     <Layout className="agent-dashboard" style={{ minHeight: '100vh', background: '#f0f2f5' }}>
-      <Header style={{ 
+      {/* Use the same Header component as home page */}
+      <Header />
+      
+      {/* Agent Dashboard Header Bar - Shows below main navigation */}
+      <div style={{ 
         background: '#fff', 
-        padding: isMobile ? '12px 16px' : '12px 24px', 
+        padding: isMobile ? '8px 12px' : '12px 24px', 
         boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        height: 'auto',
-        minHeight: '64px',
-        marginTop: 0,
-        position: 'relative',
-        zIndex: 10
+        marginTop: isMobile ? '0' : '64px', // No gap on mobile, account for fixed header on desktop
+        position: 'sticky',
+        top: isMobile ? '56px' : '64px',
+        zIndex: 999
       }}>
-        <Link to="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '14px' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', paddingTop: '0px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <img 
-                src="/logo-image.png" 
-                alt="SeaHome Net Logo" 
-                style={{ 
-                  height: '34px'
-                }}
-              />
-              <span 
-                style={{ 
-                  fontSize: '1.4rem', 
-                  fontWeight: '700',
-                  letterSpacing: '0.5px',
-                  color: '#1890ff',
-                  fontFamily: '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-                  lineHeight: 1.2
-                }}
-              >
-                SeaHome Net
-              </span>
-            </div>
-            <div 
-              style={{
-                fontSize: '11px',
-                color: '#8c8c8c',
-                fontWeight: '500',
-                letterSpacing: '0.2px',
-                marginLeft: '46px'
-              }}
-            >
-              Agent Dashboard
-            </div>
-          </div>
-        </Link>
-        <Space>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <Text strong style={{ fontSize: isMobile ? '16px' : '18px', color: '#1890ff' }}>
+            Agent Dashboard
+          </Text>
+        </div>
+        <Space size={isMobile ? "small" : "middle"}>
           <Button 
             type="text" 
             icon={<UserOutlined />} 
@@ -2882,7 +2854,7 @@ const AgentDashboard: React.FC = () => {
           </Popover>
           {!isMobile && <Text strong>{agent?.name || user?.name}</Text>}
         </Space>
-      </Header>
+      </div>
 
       <Layout>
         {/* Desktop Sidebar */}
