@@ -49,7 +49,7 @@ import {
 } from '@ant-design/icons';
 import type { Dayjs as DayjsType } from 'dayjs';
 
-const { Header, Content, Sider } = Layout;
+const { Header: AntHeader, Content, Sider } = Layout;
 const { Title, Text } = Typography;
 const { Option } = Select;
 const { TextArea } = Input;
