@@ -593,11 +593,14 @@ const AgentDashboard: React.FC = () => {
     return () => window.removeEventListener('resize', checkIsMobile);
   }, []);
 
-  // Load data on component mount
+  // Load data on component mount and when agent changes (after login)
   useEffect(() => {
-    loadDashboardData();
-    fetchNotifications();
-  }, []);
+    // Only load data if agent is available
+    if (agent || user) {
+      loadDashboardData();
+      fetchNotifications();
+    }
+  }, [agent, user]);
 
   // Fetch notifications from backend API
   const fetchNotifications = async () => {
@@ -671,52 +674,37 @@ const AgentDashboard: React.FC = () => {
         if (clientsResponse.success) {
           const clientsData = clientsResponse.data || [];
           console.log(`✅ Loaded ${clientsData.length} clients from API`);
-          // Merge API clients with existing clients to preserve newly added clients
-          setClients(prevClients => {
-            // Merge: add API clients, but keep existing clients that aren't in API response yet
-            const mergedClients = [...clientsData];
-            prevClients.forEach(client => {
-              const existsInApi = clientsData.some(apiClient => 
-                apiClient._id === client._id || apiClient.email === client.email
-              );
-              // If client exists in prevClients but not in API response, keep it
-              // This preserves newly added clients that haven't been returned by API yet
-              if (!existsInApi && (client._id || client.email)) {
-                mergedClients.push(client);
-              }
-            });
-            
-            // Remove duplicates based on _id or email
-            const uniqueClients = mergedClients.filter((client, index, self) => 
-              index === self.findIndex(c => 
-                (c._id && client._id && c._id === client._id) || 
-                (c.email && client.email && c.email === client.email)
-              )
-            );
-            
-            return uniqueClients;
-          });
+          
+          // Always replace clients with API data to ensure persistence after logout/login
+          // The API is the source of truth - clients are stored in the database
+          setClients(clientsData);
+          
+          console.log(`✅ Clients list updated with ${clientsData.length} clients from database`);
         } else {
           console.warn('⚠️ Failed to load clients:', clientsResponse.message);
-          // CRITICAL: Always preserve existing clients when API fails
-          // This prevents clearing the list when API returns errors (like 500)
+          // Only preserve existing clients if we have them AND the API failed
+          // This prevents clearing the list when API returns errors during active session
           setClients(prevClients => {
             if (prevClients.length > 0) {
               console.log(`🛡️ Preserving ${prevClients.length} existing clients despite API failure`);
               return prevClients;
             }
+            // If no existing clients, clear the list (fresh load after login)
+            console.log('⚠️ No existing clients to preserve, clearing list');
             return [];
           });
         }
       } catch (error: any) {
         console.error('❌ Error loading clients:', error);
-        // CRITICAL: Always preserve existing clients when API throws errors (like 500)
-        // This is especially important in production where API might fail
+        // Only preserve existing clients if we have them AND the API throws errors
+        // This prevents clearing the list when API throws errors during active session
         setClients(prevClients => {
           if (prevClients.length > 0) {
             console.log(`🛡️ Preserving ${prevClients.length} existing clients despite API error:`, error.message || error);
             return prevClients;
           }
+          // If no existing clients, clear the list (fresh load after login)
+          console.log('⚠️ No existing clients to preserve, clearing list');
           return [];
         });
       }
