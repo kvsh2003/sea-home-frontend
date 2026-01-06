@@ -599,8 +599,8 @@ const AgentDashboard: React.FC = () => {
     // Add a small delay to ensure agent context is fully initialized
     if (agent || user) {
       console.log('🔄 Loading dashboard data for agent:', { 
-        agentId: agent?.id || agent?._id, 
-        userId: user?.id || user?._id,
+        agentId: agent?.id || agent?.agentId, 
+        userId: user?._id || user?.id,
         hasAgent: !!agent,
         hasUser: !!user 
       });
@@ -689,7 +689,7 @@ const AgentDashboard: React.FC = () => {
           apiUrl: `${process.env.REACT_APP_API_URL || 'default'}/agent/clients`,
           hasAgentToken: !!localStorage.getItem('seahome_agent_token'),
           hasRegularToken: !!localStorage.getItem('seahome_token'),
-          agentId: agent?.id || agent?._id || user?.id || user?._id
+          agentId: agent?.id || agent?.agentId || user?._id || user?.id
         });
         
         const clientsResponse = await agentService.getAgentClients();
