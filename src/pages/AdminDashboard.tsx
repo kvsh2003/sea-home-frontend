@@ -1832,7 +1832,7 @@ const AdminDashboard: React.FC = () => {
                       )}
                     </Card>
 
-                    <Row gutter={[24, 24]}>
+                    <Row gutter={isMobile ? [8, 8] : [24, 24]}>
                       {/* Recent Activity */}
                       <Col xs={24} lg={16}>
                         <Card 
