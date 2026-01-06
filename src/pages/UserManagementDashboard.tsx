@@ -260,6 +260,7 @@ const UserManagementDashboard: React.FC = () => {
     {
       title: translate("userManagement.table.user", "User"),
       key: "user",
+      width: isMobile ? 180 : undefined,
       render: (record: User) => (
         <Space>
           <Avatar size={isMobile ? 32 : 40} icon={<UserOutlined />} />
@@ -519,6 +520,8 @@ const UserManagementDashboard: React.FC = () => {
     {
       title: translate("userManagement.table.actions", "Actions"),
       key: "actions",
+      width: isMobile ? 120 : undefined,
+      ...(isMobile ? { fixed: 'right' as const } : {}),
       render: (record: User) => (
         <Space size={isMobile ? "small" : "middle"}>
           <Tooltip title={translate("userManagement.actions.viewDetails", "View Details")}>
@@ -1322,7 +1325,10 @@ const UserManagementDashboard: React.FC = () => {
                       showTotal: (total, range) =>
                         `${range[0]}-${range[1]} of ${total} users`,
                       size: isMobile ? "small" : "default",
+                      simple: isMobile,
                     }}
+                    scroll={{ x: 'max-content' }}
+                    size={isMobile ? "small" : "middle"}
                   />
                 </Card>
               ),
@@ -1537,9 +1543,12 @@ const UserManagementDashboard: React.FC = () => {
                         showQuickJumper: !isMobile,
                         showTotal: (total, range) =>
                           `${range[0]}-${range[1]} of ${total} pending agents`,
-                        size: isMobile ? "small" : "default",
-                      }}
-                    />
+                      size: isMobile ? "small" : "default",
+                      simple: isMobile,
+                    }}
+                    scroll={{ x: 'max-content' }}
+                    size={isMobile ? "small" : "middle"}
+                  />
                   </Card>
 
                   {/* Approved Agents Table */}
@@ -2048,12 +2057,17 @@ const UserManagementDashboard: React.FC = () => {
             setSelectedUser(null);
           }}
           footer={null}
-          width={800}
+          width={isMobile ? '95vw' : 800}
+          styles={{
+            body: {
+              padding: isMobile ? '16px' : '24px'
+            }
+          }}
         >
           {isCreating ? (
             <Form form={createForm} layout="vertical" onFinish={handleCreateUser}>
               <Row gutter={[16, 16]}>
-                <Col span={12}>
+                <Col xs={24} sm={12}>
                   <Form.Item
                     label={translate("userManagement.form.name", "Name")}
                     name="name"
@@ -2064,7 +2078,7 @@ const UserManagementDashboard: React.FC = () => {
                     <Input placeholder={translate("userManagement.form.namePlaceholder", "Enter user name")} />
                   </Form.Item>
                 </Col>
-                <Col span={12}>
+                <Col xs={24} sm={12}>
                   <Form.Item
                     label={translate("userManagement.form.email", "Email")}
                     name="email"
@@ -2073,10 +2087,10 @@ const UserManagementDashboard: React.FC = () => {
                       { type: "email", message: translate("userManagement.form.emailInvalid", "Please enter a valid email") },
                     ]}
                   >
-                    <Input placeholder={translate("userManagement.form.emailPlaceholder", "Enter email address")} />
+                    <Input placeholder={translate("userManagement.form.emailPlaceholder", "Enter email address")} size={isMobile ? "middle" : "large"} />
                   </Form.Item>
                 </Col>
-                <Col span={12}>
+                <Col xs={24} sm={12}>
                   <Form.Item
                     label={translate("userManagement.form.password", "Password")}
                     name="password"
@@ -2085,10 +2099,10 @@ const UserManagementDashboard: React.FC = () => {
                       { min: 6, message: translate("userManagement.form.passwordMinLength", "Password must be at least 6 characters") },
                     ]}
                   >
-                    <Input.Password placeholder={translate("userManagement.form.passwordPlaceholder", "Enter password")} />
+                    <Input.Password placeholder={translate("userManagement.form.passwordPlaceholder", "Enter password")} size={isMobile ? "middle" : "large"} />
                   </Form.Item>
                 </Col>
-                <Col span={12}>
+                <Col xs={24} sm={12}>
                   <Form.Item
                     label={translate("userManagement.form.role", "Role")}
                     name="role"
@@ -2096,7 +2110,7 @@ const UserManagementDashboard: React.FC = () => {
                       { required: true, message: translate("userManagement.form.roleRequired", "Please select a role") },
                     ]}
                   >
-                    <Select placeholder={translate("userManagement.form.selectRole", "Select role")}>
+                    <Select placeholder={translate("userManagement.form.selectRole", "Select role")} size={isMobile ? "middle" : "large"}>
                       <Option value="admin">{translate("userManagement.roles.admin", "Admin")}</Option>
                       <Option value="company">{translate("userManagement.roles.company", "Company")}</Option>
                       <Option value="user">{translate("userManagement.roles.user", "User")}</Option>
@@ -2105,20 +2119,20 @@ const UserManagementDashboard: React.FC = () => {
                     </Select>
                   </Form.Item>
                 </Col>
-                <Col span={12}>
+                <Col xs={24} sm={12}>
                   <Form.Item
                     label={translate("userManagement.form.phone", "Phone Number")}
                     name="phone"
                   >
-                    <Input placeholder={translate("userManagement.form.phonePlaceholder", "Optional")} />
+                    <Input placeholder={translate("userManagement.form.phonePlaceholder", "Optional")} size={isMobile ? "middle" : "large"} />
                   </Form.Item>
                 </Col>
-                <Col span={12}>
+                <Col xs={24} sm={12}>
                   <Form.Item
                     label={translate("userManagement.form.visaType", "Visa Type")}
                     name="visaType"
                   >
-                    <Input placeholder={translate("userManagement.form.visaTypePlaceholder", "Optional")} />
+                    <Input placeholder={translate("userManagement.form.visaTypePlaceholder", "Optional")} size={isMobile ? "middle" : "large"} />
                   </Form.Item>
                 </Col>
                 <Col span={24}>
@@ -2134,15 +2148,15 @@ const UserManagementDashboard: React.FC = () => {
                 </Col>
               </Row>
               <Form.Item>
-                <Space>
-                  <Button type="primary" htmlType="submit" loading={isSubmitting}>
+                <Space direction={isMobile ? "vertical" : "horizontal"} style={{ width: "100%" }}>
+                  <Button type="primary" htmlType="submit" loading={isSubmitting} block={isMobile} size={isMobile ? "middle" : "large"}>
                     {translate("userManagement.createUser", "Create User")}
                   </Button>
                   <Button onClick={() => {
                     setUserModalVisible(false);
                     setIsCreating(false);
                     createForm.resetFields();
-                  }}>
+                  }} block={isMobile} size={isMobile ? "middle" : "large"}>
                     {translate("userManagement.cancel", "Cancel")}
                   </Button>
                 </Space>
@@ -2151,7 +2165,7 @@ const UserManagementDashboard: React.FC = () => {
           ) : selectedUser ? (
             <Form form={editForm} layout="vertical" onFinish={handleUpdateUser}>
               <Row gutter={[16, 16]}>
-                <Col span={12}>
+                <Col xs={24} sm={12}>
                   <Form.Item
                     label={translate("userManagement.form.name", "Name")}
                     name="name"
@@ -2159,10 +2173,10 @@ const UserManagementDashboard: React.FC = () => {
                       { required: true, message: translate("userManagement.form.nameRequired", "Please enter user name") },
                     ]}
                   >
-                    <Input />
+                    <Input size={isMobile ? "middle" : "large"} />
                   </Form.Item>
                 </Col>
-                <Col span={12}>
+                <Col xs={24} sm={12}>
                   <Form.Item
                     label={translate("userManagement.form.email", "Email")}
                     name="email"
@@ -2171,10 +2185,10 @@ const UserManagementDashboard: React.FC = () => {
                       { type: "email", message: translate("userManagement.form.emailInvalid", "Please enter a valid email") },
                     ]}
                   >
-                    <Input />
+                    <Input size={isMobile ? "middle" : "large"} />
                   </Form.Item>
                 </Col>
-                <Col span={12}>
+                <Col xs={24} sm={12}>
                   <Form.Item
                     label={translate("userManagement.form.role", "Role")}
                     name="role"
@@ -2182,7 +2196,7 @@ const UserManagementDashboard: React.FC = () => {
                       { required: true, message: translate("userManagement.form.roleRequired", "Please select a role") },
                     ]}
                   >
-                    <Select>
+                    <Select size={isMobile ? "middle" : "large"}>
                       <Option value="admin">{translate("userManagement.roles.admin", "Admin")}</Option>
                       <Option value="company">{translate("userManagement.roles.company", "Company")}</Option>
                       <Option value="user">{translate("userManagement.roles.user", "User")}</Option>
@@ -2191,20 +2205,20 @@ const UserManagementDashboard: React.FC = () => {
                     </Select>
                   </Form.Item>
                 </Col>
-                <Col span={12}>
+                <Col xs={24} sm={12}>
                   <Form.Item label={translate("userManagement.form.visaType", "Visa Type")} name="visaType">
-                    <Input placeholder={translate("userManagement.form.visaTypePlaceholder", "Optional")} />
+                    <Input placeholder={translate("userManagement.form.visaTypePlaceholder", "Optional")} size={isMobile ? "middle" : "large"} />
                   </Form.Item>
                 </Col>
-                <Col span={12}>
+                <Col xs={24} sm={12}>
                   <Form.Item label={translate("userManagement.form.phone", "Phone Number")} name="phone">
-                    <Input placeholder={translate("userManagement.form.phonePlaceholder", "Optional")} />
+                    <Input placeholder={translate("userManagement.form.phonePlaceholder", "Optional")} size={isMobile ? "middle" : "large"} />
                   </Form.Item>
                 </Col>
               </Row>
               <Form.Item>
-                <Space>
-                  <Button type="primary" htmlType="submit" loading={isSubmitting}>
+                <Space direction={isMobile ? "vertical" : "horizontal"} style={{ width: "100%" }}>
+                  <Button type="primary" htmlType="submit" loading={isSubmitting} block={isMobile} size={isMobile ? "middle" : "large"}>
                     {translate("userManagement.saveChanges", "Save Changes")}
                   </Button>
                   <Button onClick={() => {
@@ -2212,7 +2226,7 @@ const UserManagementDashboard: React.FC = () => {
                     setIsCreating(false);
                     editForm.resetFields();
                     setSelectedUser(null);
-                  }}>
+                  }} block={isMobile} size={isMobile ? "middle" : "large"}>
                     {translate("userManagement.cancel", "Cancel")}
                   </Button>
                 </Space>
@@ -2233,16 +2247,20 @@ const UserManagementDashboard: React.FC = () => {
             <div>
               <Card size="small" style={{ marginBottom: 16 }}>
                 <Row gutter={[16, 16]}>
-                  <Col span={8}>
-                    <Avatar size={80} icon={<UserOutlined />} />
+                  <Col xs={24} sm={8}>
+                    <div style={{ textAlign: isMobile ? 'center' : 'left' }}>
+                      <Avatar size={isMobile ? 64 : 80} icon={<UserOutlined />} />
+                    </div>
                   </Col>
-                  <Col span={16}>
-                    <Title level={4}>{selectedUser?.name || "Unknown"}</Title>
-                    <Text type="secondary">
+                  <Col xs={24} sm={16}>
+                    <Title level={4} style={{ fontSize: isMobile ? '18px' : '20px', textAlign: isMobile ? 'center' : 'left' }}>
+                      {selectedUser?.name || "Unknown"}
+                    </Title>
+                    <Text type="secondary" style={{ fontSize: isMobile ? '12px' : '14px', display: 'block', textAlign: isMobile ? 'center' : 'left' }}>
                       {selectedUser?.email || "No email"}
                     </Text>
                     <br />
-                    <Space style={{ marginTop: 8 }}>
+                    <Space style={{ marginTop: 8, justifyContent: isMobile ? 'center' : 'flex-start', width: '100%' }} wrap>
                       <Tag
                         color={
                           selectedUser?.role === "admin"
@@ -2253,10 +2271,11 @@ const UserManagementDashboard: React.FC = () => {
                             ? "purple"
                             : "green"
                         }
+                        style={{ fontSize: isMobile ? '11px' : '12px' }}
                       >
                         {selectedUser?.role?.toUpperCase() || "USER"}
                       </Tag>
-                      <Tag color={selectedUser?.isVerified ? "green" : "red"}>
+                      <Tag color={selectedUser?.isVerified ? "green" : "red"} style={{ fontSize: isMobile ? '11px' : '12px' }}>
                         {selectedUser?.isVerified ? "VERIFIED" : "UNVERIFIED"}
                       </Tag>
                     </Space>
@@ -2265,17 +2284,17 @@ const UserManagementDashboard: React.FC = () => {
               </Card>
 
               <Card size="small" style={{ marginBottom: 16 }}>
-                <Title level={5}>Contact Information</Title>
-                <Space direction="vertical" style={{ width: "100%" }}>
-                  <Text>
+                <Title level={5} style={{ fontSize: isMobile ? '14px' : '16px' }}>Contact Information</Title>
+                <Space direction="vertical" style={{ width: "100%" }} size={isMobile ? "small" : "middle"}>
+                  <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>
                     <MailOutlined /> {selectedUser?.email || "No email"}
                   </Text>
                   {selectedUser?.phone && (
-                    <Text>
+                    <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>
                       <PhoneOutlined /> {selectedUser.phone}
                     </Text>
                   )}
-                  <Text>
+                  <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>
                     <CalendarOutlined /> Member since{" "}
                     {selectedUser?.createdAt
                       ? new Date(selectedUser.createdAt).toLocaleDateString()
@@ -2285,9 +2304,9 @@ const UserManagementDashboard: React.FC = () => {
               </Card>
 
               <Card size="small" style={{ marginBottom: 16 }}>
-                <Title level={5}>Account Information</Title>
+                <Title level={5} style={{ fontSize: isMobile ? '14px' : '16px' }}>Account Information</Title>
                 <Row gutter={[16, 16]}>
-                  <Col span={12}>
+                  <Col xs={24} sm={12}>
                     <Statistic
                       title="Account Created"
                       value={
@@ -2298,9 +2317,10 @@ const UserManagementDashboard: React.FC = () => {
                           : "Unknown"
                       }
                       prefix={<CalendarOutlined />}
+                      valueStyle={{ fontSize: isMobile ? '14px' : '16px' }}
                     />
                   </Col>
-                  <Col span={12}>
+                  <Col xs={24} sm={12}>
                     <Statistic
                       title="Last Updated"
                       value={
@@ -2311,25 +2331,26 @@ const UserManagementDashboard: React.FC = () => {
                           : "Unknown"
                       }
                       prefix={<CalendarOutlined />}
+                      valueStyle={{ fontSize: isMobile ? '14px' : '16px' }}
                     />
                   </Col>
                 </Row>
               </Card>
 
               <Card size="small" style={{ marginBottom: 16 }}>
-                <Title level={5}>User Details</Title>
-                <Space direction="vertical" style={{ width: "100%" }}>
-                  <Text>
+                <Title level={5} style={{ fontSize: isMobile ? '14px' : '16px' }}>User Details</Title>
+                <Space direction="vertical" style={{ width: "100%" }} size={isMobile ? "small" : "middle"}>
+                  <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>
                     Role: {selectedUser?.role?.toUpperCase() || "USER"}
                   </Text>
-                  <Text>Email: {selectedUser?.email || "No email"}</Text>
+                  <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>Email: {selectedUser?.email || "No email"}</Text>
                   {selectedUser?.phone && (
-                    <Text>Phone: {selectedUser.phone}</Text>
+                    <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>Phone: {selectedUser.phone}</Text>
                   )}
                   {selectedUser?.visaType && (
-                    <Text>Visa Type: {selectedUser.visaType}</Text>
+                    <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>Visa Type: {selectedUser.visaType}</Text>
                   )}
-                  <Text>
+                  <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>
                     Verification:{" "}
                     {selectedUser?.isVerified ? "Verified" : "Unverified"}
                   </Text>
@@ -2423,21 +2444,22 @@ const UserManagementDashboard: React.FC = () => {
               )}
 
               <Card size="small">
-                <Title level={5}>Quick Actions</Title>
-                <Space direction="vertical" style={{ width: "100%" }}>
-                  <Button icon={<MailOutlined />} block>
+                <Title level={5} style={{ fontSize: isMobile ? '14px' : '16px' }}>Quick Actions</Title>
+                <Space direction="vertical" style={{ width: "100%" }} size={isMobile ? "small" : "middle"}>
+                  <Button icon={<MailOutlined />} block size={isMobile ? "small" : "middle"}>
                     Send Email
                   </Button>
-                  <Button icon={<SettingOutlined />} block>
+                  <Button icon={<SettingOutlined />} block size={isMobile ? "small" : "middle"}>
                     Reset Password
                   </Button>
-                  <Button icon={<KeyOutlined />} block>
+                  <Button icon={<KeyOutlined />} block size={isMobile ? "small" : "middle"}>
                     Manage Permissions
                   </Button>
                   {selectedUser?.role === 'agent' && (
                     <Button
                       icon={<TeamOutlined />}
                       block
+                      size={isMobile ? "small" : "middle"}
                       onClick={() => {
                         // Navigate to agent dashboard
                         navigate(`/agent-dashboard`);
@@ -2451,6 +2473,7 @@ const UserManagementDashboard: React.FC = () => {
                       icon={<SafetyCertificateOutlined />}
                       block
                       type="primary"
+                      size={isMobile ? "small" : "middle"}
                       onClick={() => {
                         handleVerifyUser(selectedUser?._id || "");
                         setUserDrawerVisible(false);
