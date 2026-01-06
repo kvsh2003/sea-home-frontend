@@ -57,6 +57,9 @@ import {
   ShopOutlined,
 } from "@ant-design/icons";
 import userService from "../services/userService";
+import { useNavigate } from "react-router-dom";
+import { API_BASE_URL } from "../config/api";
+import { getAuthToken } from "../config/environment";
 
 const { Title, Text, Paragraph } = Typography;
 const { Header, Content } = Layout;
@@ -102,6 +105,7 @@ interface ActivityLog {
 
 const UserManagementDashboard: React.FC = () => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   
   // Helper function to get translation with fallback
   const translate = (key: string, fallback: string): string => {
@@ -114,6 +118,8 @@ const UserManagementDashboard: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [agentMap, setAgentMap] = useState<Map<string, { name: string; email: string }>>(new Map());
+  const [agentClients, setAgentClients] = useState<User[]>([]);
+  const [loadingAgentClients, setLoadingAgentClients] = useState(false);
   const [userModalVisible, setUserModalVisible] = useState(false);
   const [userDrawerVisible, setUserDrawerVisible] = useState(false);
   const [bulkSelected, setBulkSelected] = useState<string[]>([]);
@@ -292,8 +298,23 @@ const UserManagementDashboard: React.FC = () => {
           const agentInfo = agentMap.get(record.createdByAgent);
           if (agentInfo) {
             return (
-              <Tooltip title={`Created by agent: ${agentInfo.email}`}>
-                <Tag color="purple" icon={<SafetyCertificateOutlined />} style={{ fontSize: isMobile ? "10px" : "12px" }}>
+              <Tooltip title={`Click to view agent: ${agentInfo.email}`}>
+                <Tag 
+                  color="purple" 
+                  icon={<SafetyCertificateOutlined />} 
+                  style={{ 
+                    fontSize: isMobile ? "10px" : "12px",
+                    cursor: "pointer"
+                  }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    // Find and view the agent user
+                    const agentUser = users.find(u => u._id === record.createdByAgent);
+                    if (agentUser) {
+                      handleViewUser(agentUser);
+                    }
+                  }}
+                >
                   {agentInfo.name}
                 </Tag>
               </Tooltip>
@@ -550,9 +571,66 @@ const UserManagementDashboard: React.FC = () => {
   ];
 
   // Handler functions
-  const handleViewUser = (user: User) => {
+  const handleViewUser = async (user: User) => {
     setSelectedUser(user);
     setUserDrawerVisible(true);
+    
+    // If viewing an agent, load their clients
+    if (user.role === 'agent') {
+      await loadAgentClients(user._id);
+    } else {
+      setAgentClients([]);
+    }
+  };
+
+  // Load clients created by a specific agent (for admin view)
+  const loadAgentClients = async (agentId: string) => {
+    try {
+      setLoadingAgentClients(true);
+      const token = getAuthToken();
+      if (!token) {
+        console.error('No auth token found');
+        return;
+      }
+
+      const response = await fetch(`${API_BASE_URL}/agent/admin/clients/${agentId}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        if (data.success && data.data) {
+          // Convert client data to User format for display
+          const clientsAsUsers: User[] = data.data.map((client: any) => ({
+            _id: client._id,
+            name: client.name,
+            email: client.email,
+            phone: client.phone,
+            role: 'user' as const,
+            visaType: client.visaType,
+            isVerified: true,
+            createdAt: client.createdAt,
+            updatedAt: client.updatedAt,
+            createdByAgent: agentId,
+          }));
+          setAgentClients(clientsAsUsers);
+          console.log(`✅ Loaded ${clientsAsUsers.length} clients for agent ${agentId}`);
+        } else {
+          setAgentClients([]);
+        }
+      } else {
+        console.error('Failed to load agent clients:', response.statusText);
+        setAgentClients([]);
+      }
+    } catch (error) {
+      console.error('Error loading agent clients:', error);
+      setAgentClients([]);
+    } finally {
+      setLoadingAgentClients(false);
+    }
   };
 
   const handleAddNewUser = () => {
@@ -2258,6 +2336,92 @@ const UserManagementDashboard: React.FC = () => {
                 </Space>
               </Card>
 
+              {/* Agent Clients Section - Only show if viewing an agent */}
+              {selectedUser?.role === 'agent' && (
+                <Card 
+                  size="small" 
+                  style={{ marginBottom: 16 }}
+                  title={
+                    <Space>
+                      <TeamOutlined />
+                      <span>Clients Created by Agent</span>
+                      <Badge count={agentClients.length} showZero />
+                    </Space>
+                  }
+                  extra={
+                    <Button
+                      type="link"
+                      size="small"
+                      onClick={() => {
+                        // Navigate to agent dashboard view (if route exists)
+                        // Or open agent dashboard in new tab
+                        const agentDashboardUrl = `/agent-dashboard?agentId=${selectedUser._id}`;
+                        window.open(agentDashboardUrl, '_blank');
+                      }}
+                    >
+                      View Agent Dashboard
+                    </Button>
+                  }
+                >
+                  {loadingAgentClients ? (
+                    <Spin tip="Loading clients..." />
+                  ) : agentClients.length > 0 ? (
+                    <List
+                      size="small"
+                      dataSource={agentClients}
+                      renderItem={(client) => (
+                        <List.Item>
+                          <List.Item.Meta
+                            avatar={<Avatar icon={<UserOutlined />} />}
+                            title={
+                              <Space>
+                                <Text strong>{client.name}</Text>
+                                {client.isVerified && (
+                                  <Tag color="green" icon={<CheckCircleOutlined />} size="small">
+                                    Verified
+                                  </Tag>
+                                )}
+                              </Space>
+                            }
+                            description={
+                              <Space direction="vertical" size={0}>
+                                <Text type="secondary" style={{ fontSize: '12px' }}>
+                                  {client.email}
+                                </Text>
+                                {client.phone && (
+                                  <Text type="secondary" style={{ fontSize: '12px' }}>
+                                    {client.phone}
+                                  </Text>
+                                )}
+                                {client.visaType && (
+                                  <Tag size="small">{client.visaType}</Tag>
+                                )}
+                              </Space>
+                            }
+                          />
+                          <Button
+                            type="link"
+                            size="small"
+                            icon={<EyeOutlined />}
+                            onClick={() => {
+                              // Find and view this client user
+                              const clientUser = users.find(u => u._id === client._id);
+                              if (clientUser) {
+                                handleViewUser(clientUser);
+                              }
+                            }}
+                          >
+                            View
+                          </Button>
+                        </List.Item>
+                      )}
+                    />
+                  ) : (
+                    <Text type="secondary">No clients created by this agent yet.</Text>
+                  )}
+                </Card>
+              )}
+
               <Card size="small">
                 <Title level={5}>Quick Actions</Title>
                 <Space direction="vertical" style={{ width: "100%" }}>
@@ -2270,6 +2434,18 @@ const UserManagementDashboard: React.FC = () => {
                   <Button icon={<KeyOutlined />} block>
                     Manage Permissions
                   </Button>
+                  {selectedUser?.role === 'agent' && (
+                    <Button
+                      icon={<TeamOutlined />}
+                      block
+                      onClick={() => {
+                        // Navigate to agent dashboard
+                        navigate(`/agent-dashboard`);
+                      }}
+                    >
+                      View Agent Dashboard
+                    </Button>
+                  )}
                   {!selectedUser?.isVerified && (
                     <Button
                       icon={<SafetyCertificateOutlined />}
