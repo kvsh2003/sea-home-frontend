@@ -366,6 +366,7 @@ interface AgentStats {
 }
 
 const AGENT_TASKS_STORAGE_KEY = 'seahome_agent_tasks';
+const AGENT_CLIENTS_STORAGE_KEY = 'seahome_agent_clients';
 
 const AgentDashboard: React.FC = () => {
   const navigate = useNavigate();
@@ -734,7 +735,7 @@ const AgentDashboard: React.FC = () => {
             // 1. Newly created clients haven't been indexed yet
             // 2. API returns fewer clients than we have locally
             // 3. Database query fails but client was created successfully
-            prevClients.forEach(localClient => {
+            localClients.forEach(localClient => {
               const existsInApi = apiClientMap.has(localClient._id) || 
                                  apiClientMap.has(localClient.email);
               const isRecentlyCreated = (localClient._id && recentlyCreatedClientsRef.current.has(localClient._id)) ||
@@ -758,7 +759,7 @@ const AgentDashboard: React.FC = () => {
               )
             );
             
-            console.log(`✅ Merged: ${prevClients.length} local + ${clientsData.length} API = ${uniqueClients.length} total clients`);
+            console.log(`✅ Merged: ${localClients.length} local + ${clientsData.length} API = ${uniqueClients.length} total clients`);
             return uniqueClients;
           });
           
