@@ -596,9 +596,24 @@ const AgentDashboard: React.FC = () => {
   // Load data on component mount and when agent changes (after login)
   useEffect(() => {
     // Only load data if agent is available
+    // Add a small delay to ensure agent context is fully initialized
     if (agent || user) {
-      loadDashboardData();
-      fetchNotifications();
+      console.log('🔄 Loading dashboard data for agent:', { 
+        agentId: agent?.id || agent?._id, 
+        userId: user?.id || user?._id,
+        hasAgent: !!agent,
+        hasUser: !!user 
+      });
+      
+      // Use setTimeout to ensure state is stable before loading
+      const loadTimer = setTimeout(() => {
+        loadDashboardData();
+        fetchNotifications();
+      }, 100);
+      
+      return () => clearTimeout(loadTimer);
+    } else {
+      console.log('⏳ Waiting for agent/user to be available...');
     }
   }, [agent, user]);
 
@@ -670,7 +685,21 @@ const AgentDashboard: React.FC = () => {
 
       // Load agent clients first (needed for filtering property requests)
       try {
+        console.log('📡 Fetching clients from API...', {
+          apiUrl: `${process.env.REACT_APP_API_URL || 'default'}/agent/clients`,
+          hasAgentToken: !!localStorage.getItem('seahome_agent_token'),
+          hasRegularToken: !!localStorage.getItem('seahome_token'),
+          agentId: agent?.id || agent?._id || user?.id || user?._id
+        });
+        
         const clientsResponse = await agentService.getAgentClients();
+        
+        console.log('📡 API Response:', {
+          success: clientsResponse.success,
+          clientCount: clientsResponse.data?.length || 0,
+          message: clientsResponse.message
+        });
+        
         if (clientsResponse.success) {
           const clientsData = clientsResponse.data || [];
           console.log(`✅ Loaded ${clientsData.length} clients from API`);
@@ -680,8 +709,19 @@ const AgentDashboard: React.FC = () => {
           setClients(clientsData);
           
           console.log(`✅ Clients list updated with ${clientsData.length} clients from database`);
+          
+          // Log client details for debugging
+          if (clientsData.length > 0) {
+            console.log('📋 Client details:', clientsData.map(c => ({ 
+              id: c._id, 
+              name: c.name, 
+              email: c.email 
+            })));
+          }
         } else {
           console.warn('⚠️ Failed to load clients:', clientsResponse.message);
+          console.warn('⚠️ Response details:', clientsResponse);
+          
           // Only preserve existing clients if we have them AND the API failed
           // This prevents clearing the list when API returns errors during active session
           setClients(prevClients => {
@@ -696,6 +736,13 @@ const AgentDashboard: React.FC = () => {
         }
       } catch (error: any) {
         console.error('❌ Error loading clients:', error);
+        console.error('❌ Error details:', {
+          message: error.message,
+          response: error.response?.data,
+          status: error.response?.status,
+          stack: error.stack
+        });
+        
         // Only preserve existing clients if we have them AND the API throws errors
         // This prevents clearing the list when API throws errors during active session
         setClients(prevClients => {
