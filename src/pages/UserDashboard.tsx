@@ -6199,7 +6199,7 @@ const UserDashboard: React.FC = () => {
           {selectedMenu === 'earnings' && (
             <div>
               {/* Earnings Header */}
-              <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
+              <Row gutter={[12, 12]} style={{ marginBottom: 12 }}>
                 <Col xs={24} sm={12} md={8}>
                   <Search
                     placeholder="Search earnings..."
@@ -6232,15 +6232,6 @@ const UserDashboard: React.FC = () => {
                 <Col xs={24} sm={12} md={8}>
                   <Space size="middle">
                     <Button
-                      icon={<GiftOutlined />}
-                      type="primary"
-                      onClick={() => setWithdrawalModalVisible(true)}
-                      disabled={availableBalance <= 0}
-                      style={{ borderRadius: 6, fontWeight: '500', backgroundColor: '#d4af37', borderColor: '#d4af37' }}
-                    >
-                      Withdraw Earnings
-                    </Button>
-                    <Button
                       icon={<DownloadOutlined />}
                       style={{ borderRadius: 6, fontWeight: '500' }}
                     >
@@ -6251,55 +6242,56 @@ const UserDashboard: React.FC = () => {
               </Row>
 
               {/* Earnings Statistics */}
-              <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
+              <Row gutter={[12, 12]} style={{ marginBottom: 12 }}>
                 <Col xs={24} sm={12} md={6}>
-                  <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
+                  <Card bodyStyle={{ padding: '12px 16px' }} style={{ borderRadius: 6, boxShadow: '0 2px 4px rgba(0,0,0,0.08)' }}>
                     <Statistic
-                      title="Total Earnings"
+                      title={<span style={{ fontSize: '12px' }}>Total Earnings</span>}
                       value={totalEarnings}
-                      valueStyle={{ color: '#52c41a' }}
-                      prefix={<GiftOutlined />}
+                      valueStyle={{ color: '#52c41a', fontSize: '18px' }}
+                      prefix={<GiftOutlined style={{ fontSize: '14px' }} />}
                     />
                   </Card>
                 </Col>
                 <Col xs={24} sm={12} md={6}>
-                  <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
+                  <Card bodyStyle={{ padding: '12px 16px' }} style={{ borderRadius: 6, boxShadow: '0 2px 4px rgba(0,0,0,0.08)' }}>
                     <Statistic
-                      title="Available Balance"
+                      title={<span style={{ fontSize: '12px' }}>Available Balance</span>}
                       value={availableBalance}
-                      valueStyle={{ color: '#1890ff' }}
-                      prefix={<WalletOutlined />}
+                      valueStyle={{ color: '#1890ff', fontSize: '18px' }}
+                      prefix={<WalletOutlined style={{ fontSize: '14px' }} />}
                     />
                   </Card>
                 </Col>
                 <Col xs={24} sm={12} md={6}>
-                  <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
+                  <Card bodyStyle={{ padding: '12px 16px' }} style={{ borderRadius: 6, boxShadow: '0 2px 4px rgba(0,0,0,0.08)' }}>
                     <Statistic
-                      title="Pending Earnings"
+                      title={<span style={{ fontSize: '12px' }}>Pending Earnings</span>}
                       value={totalPending}
-                      valueStyle={{ color: '#faad14' }}
-                      prefix={<ClockCircleOutlined />}
+                      valueStyle={{ color: '#faad14', fontSize: '18px' }}
+                      prefix={<ClockCircleOutlined style={{ fontSize: '14px' }} />}
                     />
                   </Card>
                 </Col>
                 <Col xs={24} sm={12} md={6}>
-                  <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
+                  <Card bodyStyle={{ padding: '12px 16px' }} style={{ borderRadius: 6, boxShadow: '0 2px 4px rgba(0,0,0,0.08)' }}>
                     <Statistic
-                      title="Total Withdrawn"
+                      title={<span style={{ fontSize: '12px' }}>Total Withdrawn</span>}
                       value={totalWithdrawn}
-                      valueStyle={{ color: '#722ed1' }}
-                      prefix={<BankOutlined />}
+                      valueStyle={{ color: '#722ed1', fontSize: '18px' }}
+                      prefix={<BankOutlined style={{ fontSize: '14px' }} />}
                     />
                   </Card>
                 </Col>
               </Row>
 
               {/* Earnings Content */}
-              <Row gutter={[16, 16]}>
+              <Row gutter={[12, 12]}>
                 <Col xs={24} lg={16}>
                   <Card
-                    title="Earnings History"
-                    style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
+                    title={<span style={{ fontSize: '14px' }}>Earnings History</span>}
+                    bodyStyle={{ padding: '12px' }}
+                    style={{ borderRadius: 6, boxShadow: '0 2px 4px rgba(0,0,0,0.08)' }}
                     extra={
                       <Space>
                         <Text type="secondary">Total: {earnings.length} earnings</Text>
@@ -6308,11 +6300,13 @@ const UserDashboard: React.FC = () => {
                     }
                   >
                     <Table
+                      size="small"
                       columns={[
                         {
                           title: 'Type',
                           dataIndex: 'type',
                           key: 'type',
+                          width: 100,
                           render: (type: string) => (
                             <Tag
                               color={
@@ -6321,7 +6315,7 @@ const UserDashboard: React.FC = () => {
                                 type === 'bonus' ? 'orange' :
                                 'purple'
                               }
-                              style={{ borderRadius: 4 }}
+                              style={{ borderRadius: 4, fontSize: '11px' }}
                             >
                               {type.charAt(0).toUpperCase() + type.slice(1)}
                             </Tag>
@@ -6331,8 +6325,9 @@ const UserDashboard: React.FC = () => {
                           title: 'Amount',
                           dataIndex: 'amount',
                           key: 'amount',
+                          width: 120,
                           render: (amount: number) => (
-                            <Text strong style={{ fontSize: 16, color: '#52c41a' }}>¥{amount.toLocaleString()}</Text>
+                            <Text strong style={{ fontSize: 13, color: '#52c41a' }}>¥{amount.toLocaleString()}</Text>
                           )
                         },
                         {
@@ -6423,21 +6418,24 @@ const UserDashboard: React.FC = () => {
                 </Col>
 
                 <Col xs={24} lg={8}>
-                  <Space direction="vertical" style={{ width: '100%' }} size="middle">
+                  <Space direction="vertical" style={{ width: '100%' }} size="small">
                     <Card
-                      title="Quick Actions"
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
+                      title={<span style={{ fontSize: '14px' }}>Quick Actions</span>}
+                      bodyStyle={{ padding: '12px' }}
+                      style={{ borderRadius: 6, boxShadow: '0 2px 4px rgba(0,0,0,0.08)' }}
                     >
-                      <Space direction="vertical" style={{ width: '100%' }} size="middle">
+                      <Space direction="vertical" style={{ width: '100%' }} size="small">
                         <Button
                           icon={<GiftOutlined />}
                           type="primary"
                           onClick={() => setWithdrawalModalVisible(true)}
                           disabled={availableBalance <= 0}
+                          size="small"
                           style={{ 
                             width: '100%', 
-                            borderRadius: 6, 
-                            fontWeight: '500',
+                            borderRadius: 4, 
+                            fontWeight: '500', 
+                            fontSize: '12px',
                             backgroundColor: '#d4af37',
                             borderColor: '#d4af37'
                           }}
@@ -6447,19 +6445,22 @@ const UserDashboard: React.FC = () => {
                         <Button
                           icon={<UserAddOutlined />}
                           onClick={() => setIntroduceModalVisible(true)}
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
+                          size="small"
+                          style={{ width: '100%', borderRadius: 4, fontWeight: '500', fontSize: '12px' }}
                         >
                           Introduce Friends
                         </Button>
                         <Button
                           icon={<TrophyOutlined />}
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
+                          size="small"
+                          style={{ width: '100%', borderRadius: 4, fontWeight: '500', fontSize: '12px' }}
                         >
                           View Rewards
                         </Button>
                         <Button
                           icon={<HistoryOutlined />}
-                          style={{ width: '100%', borderRadius: 6, fontWeight: '500' }}
+                          size="small"
+                          style={{ width: '100%', borderRadius: 4, fontWeight: '500', fontSize: '12px' }}
                         >
                           Withdrawal History
                         </Button>
@@ -6467,25 +6468,26 @@ const UserDashboard: React.FC = () => {
                     </Card>
 
                     <Card
-                      title="Earnings Tips"
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
+                      title={<span style={{ fontSize: '14px' }}>Earnings Tips</span>}
+                      bodyStyle={{ padding: '12px' }}
+                      style={{ borderRadius: 6, boxShadow: '0 2px 4px rgba(0,0,0,0.08)' }}
                     >
-                      <Space direction="vertical" style={{ width: '100%' }} size="small">
-                        <div style={{ display: 'flex', alignItems: 'center' }}>
-                          <CheckCircleOutlined style={{ color: '#52c41a', marginRight: 8 }} />
-                          <Text style={{ fontSize: 12 }}>Introduce friends to earn ¥5,000 per successful rental</Text>
+                      <Space direction="vertical" style={{ width: '100%' }} size={4}>
+                        <div style={{ display: 'flex', alignItems: 'flex-start' }}>
+                          <CheckCircleOutlined style={{ color: '#52c41a', marginRight: 6, fontSize: '11px', marginTop: 2 }} />
+                          <Text style={{ fontSize: 11, lineHeight: '1.4' }}>Introduce friends to earn ¥5,000 per successful rental</Text>
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center' }}>
-                          <CheckCircleOutlined style={{ color: '#52c41a', marginRight: 8 }} />
-                          <Text style={{ fontSize: 12 }}>Get ¥10,000 for 3+ introductions in a month</Text>
+                        <div style={{ display: 'flex', alignItems: 'flex-start' }}>
+                          <CheckCircleOutlined style={{ color: '#52c41a', marginRight: 6, fontSize: '11px', marginTop: 2 }} />
+                          <Text style={{ fontSize: 11, lineHeight: '1.4' }}>Get ¥10,000 for 3+ introductions in a month</Text>
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center' }}>
-                          <CheckCircleOutlined style={{ color: '#52c41a', marginRight: 8 }} />
-                          <Text style={{ fontSize: 12 }}>If you are able to introduce more than 5+ introductions per month, you will get ¥15,000 per each introduction. Withdraw anytime with multiple payment options</Text>
+                        <div style={{ display: 'flex', alignItems: 'flex-start' }}>
+                          <CheckCircleOutlined style={{ color: '#52c41a', marginRight: 6, fontSize: '11px', marginTop: 2 }} />
+                          <Text style={{ fontSize: 11, lineHeight: '1.4' }}>If you are able to introduce more than 5+ introductions per month, you will get ¥15,000 per each introduction. Withdraw anytime with multiple payment options</Text>
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center' }}>
-                          <CheckCircleOutlined style={{ color: '#52c41a', marginRight: 8 }} />
-                          <Text style={{ fontSize: 12 }}>Earnings are processed within 24-48 hours</Text>
+                        <div style={{ display: 'flex', alignItems: 'flex-start' }}>
+                          <CheckCircleOutlined style={{ color: '#52c41a', marginRight: 6, fontSize: '11px', marginTop: 2 }} />
+                          <Text style={{ fontSize: 11, lineHeight: '1.4' }}>Earnings are processed within 24-48 hours</Text>
                         </div>
                       </Space>
                     </Card>

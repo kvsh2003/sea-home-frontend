@@ -52,8 +52,8 @@ const AgentSignupPage: React.FC = () => {
       message.success('Email verified. Welcome!');
       navigate('/agent-dashboard');
     } else {
-      message.success('Email verified. Please log in.');
-      navigate('/agent-login');
+      message.success('Email verified. Please sign up again.');
+      navigate('/agent-signup');
     }
   };
 
@@ -221,9 +221,9 @@ const AgentSignupPage: React.FC = () => {
         <div style={{ textAlign: 'center' }}>
           <Text type="secondary">
             {t('agentSignup.haveAccount')}{' '}
-            <Link to="/agent-login" style={{ color: '#1890ff', fontWeight: '600' }}>
-              {t('agentSignup.signInHere')}
-            </Link>
+            <Text style={{ color: '#1890ff', fontWeight: '600' }}>
+              Please contact support to access your account.
+            </Text>
           </Text>
         </div>
 

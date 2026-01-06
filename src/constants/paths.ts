@@ -26,7 +26,6 @@ export const paths = {
   verifyEmail: '/verify-email',
   
   // Agent
-  agentLogin: '/agent-login',
   agentSignup: '/agent-signup',
   agentDashboard: '/agent-dashboard',
   
@@ -65,6 +64,9 @@ export const paths = {
 };
 
 export default paths;
+
+
+
 
 
 

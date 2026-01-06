@@ -45,7 +45,6 @@ import ApplicationFormPage from './pages/ApplicationFormPage';
 import CompanyApplicationView from './pages/CompanyApplicationView';
 import AgentProfilePage from './pages/AgentProfilePage';
 import AgentDashboard from './pages/AgentDashboard';
-import AgentLoginPage from './pages/AgentLoginPage';
 import AgentSignupPage from './pages/AgentSignupPage';
 import AgentCalendarPage from './pages/AgentCalendarPage';
 import BuyNewHousePage from './pages/BuyNewHousePage';
@@ -262,7 +261,6 @@ const App: React.FC = () => {
                         <CompanyApplicationView />
                       </ProtectedRoute>
                     } />
-                    <Route path="/agent-login" element={<AgentLoginPage />} />
                     <Route path="/agent-signup" element={<AgentSignupPage />} />
                     <Route path="/agent-dashboard" element={
                       <AgentProtectedRoute>

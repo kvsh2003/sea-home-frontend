@@ -3018,10 +3018,10 @@ const AgentDashboard: React.FC = () => {
                 // Check if authentication is required
                 if (result.requiresReauth) {
                   message.error(result.message || 'Your session has expired. Please log in again.');
-                  // Redirect to login after a short delay
+                  // Redirect to signup after a short delay
                   setTimeout(() => {
                     agentLogout();
-                    navigate('/agent-login');
+                    navigate('/agent-signup');
                   }, 2000);
                 } else {
                   message.error(result.message || 'Failed to create client account');
@@ -3034,7 +3034,7 @@ const AgentDashboard: React.FC = () => {
                 message.error('Your session has expired. Please log in again.');
                 setTimeout(() => {
                   agentLogout();
-                  navigate('/agent-login');
+                  navigate('/agent-signup');
                 }, 2000);
               } else {
                 message.error(error.message || 'Failed to create client account');
