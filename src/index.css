@@ -1642,6 +1642,39 @@ code {
   }
 }
 
+/* Mobile Drawer Scrollable Fix */
+@media (max-width: 768px) {
+  .ant-drawer-body {
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+    height: calc(100vh - 55px) !important;
+    max-height: calc(100vh - 55px) !important;
+    padding: 16px !important;
+  }
+  
+  .ant-drawer-content-wrapper {
+    height: 100vh !important;
+    max-height: 100vh !important;
+  }
+  
+  .ant-drawer-content {
+    height: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+  
+  .ant-drawer-header {
+    flex-shrink: 0 !important;
+  }
+  
+  .ant-drawer-body {
+    flex: 1 !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+  }
+}
+
 /* Admin Dashboard Mobile Responsive Styles */
 @media (max-width: 768px) {
   .admin-dashboard {

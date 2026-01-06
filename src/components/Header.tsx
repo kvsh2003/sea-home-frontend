@@ -1070,8 +1070,27 @@ const Header: React.FC = () => {
         onClose={closeMobileMenu}
         open={mobileMenuVisible}
         width={280}
-        styles={{ body: { padding: '16px' } }}
+        styles={{ 
+          body: { 
+            padding: '0',
+            overflow: 'hidden',
+            height: '100%',
+            display: 'flex',
+            flexDirection: 'column'
+          },
+          wrapper: {
+            height: '100vh'
+          }
+        }}
       >
+        <div style={{ 
+          overflowY: 'auto', 
+          overflowX: 'hidden',
+          height: '100%',
+          padding: '16px',
+          WebkitOverflowScrolling: 'touch',
+          flex: 1
+        }}>
         <Menu
           mode="vertical"
           selectedKeys={[location.pathname]}
@@ -1389,6 +1408,7 @@ const Header: React.FC = () => {
             </Button>
           </div>
         )}
+        </div>
       </Drawer>
 
       {/* Auth Modal */}
