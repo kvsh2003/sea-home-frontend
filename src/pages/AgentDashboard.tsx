@@ -1690,14 +1690,64 @@ const AgentDashboard: React.FC = () => {
                 const result = await agentService.removeClient(record._id);
                 if (result.success) {
                   message.success('Client removed from dashboard successfully');
+                  // Remove from local state immediately
+                  setClients(prevClients => {
+                    const updated = prevClients.filter(c => c._id !== record._id && c.email !== record.email);
+                    console.log(`🗑️ Removed client ${record.name} from local state`);
+                    return updated;
+                  });
                   // Reload clients list
                   loadDashboardData();
                 } else {
-                  message.error(result.message || 'Failed to remove client');
+                  // If client not found (404), it was likely deleted by admin
+                  if (result.message?.includes('not found') || result.message?.includes('Client not found')) {
+                    message.warning('This client was already deleted. Removing from your dashboard...');
+                    // Remove from local state and localStorage
+                    setClients(prevClients => {
+                      const updated = prevClients.filter(c => c._id !== record._id && c.email !== record.email);
+                      console.log(`🗑️ Removed deleted client ${record.name} from local state`);
+                      return updated;
+                    });
+                    // Clean up localStorage
+                    try {
+                      const storedClients = localStorage.getItem(AGENT_CLIENTS_STORAGE_KEY);
+                      if (storedClients) {
+                        const parsedClients = JSON.parse(storedClients);
+                        const filtered = parsedClients.filter((c: Client) => c._id !== record._id && c.email !== record.email);
+                        localStorage.setItem(AGENT_CLIENTS_STORAGE_KEY, JSON.stringify(filtered));
+                      }
+                    } catch (error) {
+                      console.error('Error cleaning up localStorage:', error);
+                    }
+                  } else {
+                    message.error(result.message || 'Failed to remove client');
+                  }
                 }
               } catch (error: any) {
                 console.error('Error removing client:', error);
-                message.error(error.message || 'Failed to remove client');
+                // Handle 404 error (client already deleted)
+                if (error.response?.status === 404 || error.message?.includes('404') || error.message?.includes('not found')) {
+                  message.warning('This client was already deleted. Removing from your dashboard...');
+                  // Remove from local state and localStorage
+                  setClients(prevClients => {
+                    const updated = prevClients.filter(c => c._id !== record._id && c.email !== record.email);
+                    console.log(`🗑️ Removed deleted client ${record.name} from local state`);
+                    return updated;
+                  });
+                  // Clean up localStorage
+                  try {
+                    const storedClients = localStorage.getItem(AGENT_CLIENTS_STORAGE_KEY);
+                    if (storedClients) {
+                      const parsedClients = JSON.parse(storedClients);
+                      const filtered = parsedClients.filter((c: Client) => c._id !== record._id && c.email !== record.email);
+                      localStorage.setItem(AGENT_CLIENTS_STORAGE_KEY, JSON.stringify(filtered));
+                    }
+                  } catch (localError) {
+                    console.error('Error cleaning up localStorage:', localError);
+                  }
+                } else {
+                  message.error(error.message || 'Failed to remove client');
+                }
               } finally {
                 setLoading(false);
               }

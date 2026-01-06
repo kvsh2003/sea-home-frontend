@@ -227,7 +227,23 @@ class AgentService {
       });
       return response.data;
     } catch (error: any) {
-      console.error('Error removing client:', error);
+      // Enhanced error logging
+      console.error('Error removing client:', {
+        clientId,
+        status: error.response?.status,
+        statusText: error.response?.statusText,
+        message: error.response?.data?.message,
+        fullError: error
+      });
+      
+      // Return specific message for 404 (client not found - likely deleted by admin)
+      if (error.response?.status === 404) {
+        return {
+          success: false,
+          message: 'Client not found - may have been deleted by admin'
+        };
+      }
+      
       return {
         success: false,
         message: error.response?.data?.message || 'Failed to remove client'
