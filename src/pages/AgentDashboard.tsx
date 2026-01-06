@@ -819,8 +819,19 @@ const AgentDashboard: React.FC = () => {
               )
             );
             
-            console.log(`✅ Merged: ${localClients.length} local + ${clientsData.length} API = ${uniqueClients.length} total clients`);
-            return uniqueClients;
+            // Final filter: Remove any clients that might have deletedAt field set
+            // (though API should already filter these, this is a safety check)
+            const activeClients = uniqueClients.filter(client => {
+              // If client has deletedAt field and it's not null, exclude it
+              if ((client as any).deletedAt) {
+                console.log(`🗑️ Filtering out deleted client: ${client.name} (${client.email})`);
+                return false;
+              }
+              return true;
+            });
+            
+            console.log(`✅ Merged: ${localClients.length} local + ${clientsData.length} API = ${activeClients.length} total active clients`);
+            return activeClients;
           });
           
           // Log client details for debugging
