@@ -2990,12 +2990,12 @@ const AgentDashboard: React.FC = () => {
         </Drawer>
 
         <Content style={{ 
-          margin: isMobile ? '8px' : '24px 24px 24px 0', 
+          margin: isMobile ? '0' : '24px 24px 24px 0', 
           padding: isMobile ? '12px' : '24px', 
           background: '#fff', 
           borderRadius: isMobile ? 0 : 8,
           minHeight: isMobile ? 'calc(100vh - 120px)' : 'calc(100vh - 128px)', // Account for both headers
-          marginTop: isMobile ? '8px' : '24px'
+          marginTop: isMobile ? '0' : '24px'
         }}>
           <Tabs 
             activeKey={activeTab} 
