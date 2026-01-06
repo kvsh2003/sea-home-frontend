@@ -2626,7 +2626,7 @@ const AgentDashboard: React.FC = () => {
     <Layout className="agent-dashboard" style={{ minHeight: '100vh', background: '#f0f2f5' }}>
       <Header style={{ 
         background: '#fff', 
-        padding: '12px 24px', 
+        padding: isMobile ? '12px 16px' : '12px 24px', 
         boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
         display: 'flex',
         alignItems: 'center',
@@ -2677,7 +2677,7 @@ const AgentDashboard: React.FC = () => {
           <Button 
             type="text" 
             icon={<UserOutlined />} 
-            size="large"
+            size={isMobile ? "middle" : "large"}
             onClick={() => {
               setProfileModalVisible(true);
               const agentData = agent as any;
@@ -2706,15 +2706,22 @@ const AgentDashboard: React.FC = () => {
               });
             }}
             title="Profile"
+            style={{
+              display: isMobile ? 'none' : 'inline-flex'
+            }}
           >
-            Profile
+            {isMobile ? '' : 'Profile'}
           </Button>
           <Button 
             type="text" 
             icon={<SettingOutlined />} 
-            size="large"
+            size={isMobile ? "middle" : "large"}
             onClick={() => setActiveTab('settings')}
             title="Settings"
+            style={{
+              width: isMobile ? 40 : 48,
+              height: isMobile ? 40 : 48
+            }}
           />
           <Popover
             content={
