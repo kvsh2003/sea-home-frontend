@@ -1389,12 +1389,13 @@ code {
 
 /* Agent Dashboard Mobile Responsive Styles */
 @media (max-width: 768px) {
+  /* Account for fixed header from Header component */
+  .agent-dashboard {
+    padding-top: 56px !important;
+  }
+
   .agent-dashboard .ant-layout-header {
-    padding: 0 12px !important;
-    height: 56px !important;
-    position: sticky !important;
-    top: 0 !important;
-    z-index: 1000 !important;
+    display: none !important; /* Hide duplicate header, using Header component instead */
   }
 
   .agent-dashboard .ant-layout-header .ant-typography {

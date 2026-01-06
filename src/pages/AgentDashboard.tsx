@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import Header from '../components/Header';
 import dayjs, { Dayjs } from 'dayjs';
 import {
   Layout,
@@ -3021,7 +3022,8 @@ const AgentDashboard: React.FC = () => {
           padding: isMobile ? '12px' : '24px', 
           background: '#fff', 
           borderRadius: isMobile ? 0 : 8,
-          minHeight: isMobile ? 'calc(100vh - 64px)' : 'auto'
+          minHeight: isMobile ? 'calc(100vh - 120px)' : 'calc(100vh - 128px)', // Account for both headers
+          marginTop: isMobile ? '8px' : '24px'
         }}>
           <Tabs 
             activeKey={activeTab} 
