@@ -72,7 +72,9 @@ import {
   MailOutlined,
   SearchOutlined,
   FilterOutlined,
-  MenuOutlined
+  MenuOutlined,
+  LogoutOutlined,
+  DashboardOutlined
 } from '@ant-design/icons';
 import userService from '../services/userService';
 import notificationService from '../services/notificationService';
@@ -149,7 +151,7 @@ interface Property {
 
 const AdminDashboard: React.FC = () => {
   const { t } = useTranslation();
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
   
   // Helper function to get translation with fallback
@@ -1392,61 +1394,58 @@ const AdminDashboard: React.FC = () => {
         {/* Mobile Sidebar Drawer */}
         {isMobile && (
           <Drawer
-            title="Quick Actions"
+            title="Menu"
             placement="left"
             onClose={() => setSidebarVisible(false)}
             open={sidebarVisible}
             width={280}
             bodyStyle={{ padding: '16px' }}
           >
-            <div style={{ display: 'grid', gap: 16 }}>
-              {quickActions.map((action, index) => (
-                <Card
-                  key={index}
-                  hoverable
-                  style={{ 
-                    borderRadius: 12,
-                    border: 'none',
-                    boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
-                    background: 'linear-gradient(135deg, rgba(255,255,255,0.9), rgba(255,255,255,0.7))',
-                    backdropFilter: 'blur(10px)',
-                    cursor: 'pointer',
-                    transition: 'all 0.3s ease'
-                  }}
-                  styles={{
-                    body: {
-                      padding: '16px'
-                    }
-                  }}
-                  onClick={() => {
-                    action.action();
-                    setSidebarVisible(false);
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', marginBottom: 8 }}>
-                    <div style={{ 
-                      width: 32, 
-                      height: 32, 
-                      borderRadius: 8, 
-                      background: action.color, 
-                      display: 'flex', 
-                      alignItems: 'center', 
-                      justifyContent: 'center',
-                      marginRight: 12
-                    }}>
-                      <div style={{ color: '#fff', fontSize: 16 }}>
-                        {action.icon}
-                      </div>
-                    </div>
-                    <Title level={5} style={{ margin: 0, color: '#1f1f1f', fontSize: '14px' }}>
-                      {action.title}
-                    </Title>
-                  </div>
-                  <Text type="secondary" style={{ fontSize: 11, lineHeight: 1.4 }}>
-                    {action.description}
-                  </Text>
-                </Card>
-              ))}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <Button
+                type="default"
+                icon={<DashboardOutlined />}
+                size="large"
+                block
+                style={{ 
+                  height: 48,
+                  borderRadius: 8,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'flex-start',
+                  fontSize: 16,
+                  fontWeight: 500
+                }}
+                onClick={() => {
+                  setSidebarVisible(false);
+                  // Already on dashboard, just close the drawer
+                }}
+              >
+                Dashboard
+              </Button>
+              <Button
+                type="default"
+                danger
+                icon={<LogoutOutlined />}
+                size="large"
+                block
+                style={{ 
+                  height: 48,
+                  borderRadius: 8,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'flex-start',
+                  fontSize: 16,
+                  fontWeight: 500
+                }}
+                onClick={() => {
+                  logout();
+                  navigate('/');
+                  setSidebarVisible(false);
+                }}
+              >
+                Logout
+              </Button>
             </div>
           </Drawer>
         )}
