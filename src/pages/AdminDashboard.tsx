@@ -1153,14 +1153,29 @@ const AdminDashboard: React.FC = () => {
           )}
           <Popover
             content={
-              <div style={{ width: isMobile ? '90vw' : 360, maxHeight: 500, overflowY: 'auto' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, paddingBottom: 8, borderBottom: '1px solid #f0f0f0' }}>
+              <div style={{ 
+                width: isMobile ? '90vw' : 360, 
+                maxWidth: isMobile ? '90vw' : 360,
+                maxHeight: isMobile ? '70vh' : 500, 
+                overflowY: 'auto',
+                WebkitOverflowScrolling: 'touch'
+              }}>
+                <div style={{ 
+                  display: 'flex', 
+                  justifyContent: 'space-between', 
+                  alignItems: isMobile ? 'flex-start' : 'center', 
+                  marginBottom: isMobile ? 8 : 12, 
+                  paddingBottom: isMobile ? 6 : 8, 
+                  borderBottom: '1px solid #f0f0f0',
+                  flexDirection: isMobile ? 'column' : 'row',
+                  gap: isMobile ? 8 : 0
+                }}>
                   <div>
-                    <Title level={5} style={{ margin: 0 }}>
+                    <Title level={5} style={{ margin: 0, fontSize: isMobile ? '16px' : '18px' }}>
                       {t('adminDashboard.notifications.title', 'Notifications')}
                     </Title>
                     {totalNotifications > 0 && (
-                      <Text type="secondary" style={{ fontSize: '12px', display: 'block' }}>
+                      <Text type="secondary" style={{ fontSize: isMobile ? '11px' : '12px', display: 'block', marginTop: isMobile ? 2 : 4 }}>
                         {notifications.length} of {totalNotifications} shown
                       </Text>
                     )}
@@ -1168,7 +1183,7 @@ const AdminDashboard: React.FC = () => {
                   {notifications.length > 0 && (
                     <Button 
                       type="link" 
-                      size="small"
+                      size={isMobile ? "middle" : "small"}
                       onClick={async () => {
                         try {
                           await notificationService.markAllAsRead();
@@ -1179,21 +1194,28 @@ const AdminDashboard: React.FC = () => {
                           message.error('Failed to mark all as read');
                         }
                       }}
+                      style={{
+                        padding: isMobile ? '4px 8px' : undefined,
+                        minHeight: isMobile ? '32px' : 'auto',
+                        fontSize: isMobile ? '12px' : undefined
+                      }}
                     >
                       {t('adminDashboard.notifications.markAllRead', 'Mark all read')}
                     </Button>
                   )}
                 </div>
                 {notificationsLoading ? (
-                  <div style={{ textAlign: 'center', padding: '20px' }}>
-                    <Spin />
+                  <div style={{ textAlign: 'center', padding: isMobile ? '16px' : '20px' }}>
+                    <Spin size={isMobile ? 'small' : 'default'} />
                   </div>
                 ) : notifications.length === 0 ? (
                   <Empty 
                     description={
                       <div>
-                        <div>{t('adminDashboard.notifications.noNotifications', 'No notifications')}</div>
-                        <div style={{ fontSize: '12px', color: '#999', marginTop: 8 }}>
+                        <div style={{ fontSize: isMobile ? '13px' : '14px' }}>
+                          {t('adminDashboard.notifications.noNotifications', 'No notifications')}
+                        </div>
+                        <div style={{ fontSize: isMobile ? '11px' : '12px', color: '#999', marginTop: 8 }}>
                           {totalNotifications > 0 
                             ? `Total: ${totalNotifications} (all are read)`
                             : 'Notifications will appear here when users submit property requests'
@@ -1202,17 +1224,21 @@ const AdminDashboard: React.FC = () => {
                       </div>
                     }
                     image={Empty.PRESENTED_IMAGE_SIMPLE}
+                    imageStyle={{ height: isMobile ? 60 : 80 }}
                   />
                 ) : (
                   <List
                     dataSource={notifications}
+                    size={isMobile ? "small" : "default"}
                     renderItem={(item: any) => (
                       <List.Item
                         style={{ 
                           cursor: 'pointer',
-                          padding: '12px',
+                          padding: isMobile ? '10px 8px' : '12px',
                           backgroundColor: item.unread ? '#f0f7ff' : 'transparent',
-                          borderLeft: item.unread ? '3px solid #1890ff' : 'none'
+                          borderLeft: item.unread ? '3px solid #1890ff' : 'none',
+                          minHeight: isMobile ? '70px' : 'auto',
+                          marginBottom: isMobile ? 4 : 0
                         }}
                         onClick={async () => {
                           // Mark as read if unread
@@ -1237,6 +1263,7 @@ const AdminDashboard: React.FC = () => {
                         <List.Item.Meta
                           avatar={
                             <Avatar 
+                              size={isMobile ? 32 : 40}
                               style={{ 
                                 backgroundColor: 
                                   item.type === 'property_request' ? '#1890ff' :
@@ -1255,18 +1282,37 @@ const AdminDashboard: React.FC = () => {
                             />
                           }
                           title={
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                              <Text strong style={{ fontSize: '14px' }}>{item.title}</Text>
-                              {item.unread && <Badge status="processing" />}
+                            <div style={{ 
+                              display: 'flex', 
+                              justifyContent: 'space-between', 
+                              alignItems: 'center',
+                              flexWrap: isMobile ? 'wrap' : 'nowrap',
+                              gap: isMobile ? 4 : 0
+                            }}>
+                              <Text strong style={{ fontSize: isMobile ? '13px' : '14px', lineHeight: '1.4' }}>
+                                {item.title}
+                              </Text>
+                              {item.unread && <Badge status="processing" size={isMobile ? "small" : "default"} />}
                             </div>
                           }
                           description={
                             <div>
-                              <Text type="secondary" style={{ fontSize: '12px', display: 'block', marginBottom: 4 }}>
+                              <Text type="secondary" style={{ 
+                                fontSize: isMobile ? '11px' : '12px', 
+                                display: 'block', 
+                                marginBottom: isMobile ? 2 : 4,
+                                lineHeight: '1.4'
+                              }}>
                                 {item.message}
                               </Text>
-                              <Text type="secondary" style={{ fontSize: '11px' }}>
-                                {new Date(item.timestamp).toLocaleString()}
+                              <Text type="secondary" style={{ fontSize: isMobile ? '10px' : '11px' }}>
+                                {new Date(item.timestamp).toLocaleString('en-US', {
+                                  year: 'numeric',
+                                  month: isMobile ? 'short' : 'short',
+                                  day: 'numeric',
+                                  hour: isMobile ? undefined : '2-digit',
+                                  minute: isMobile ? undefined : '2-digit'
+                                })}
                               </Text>
                             </div>
                           }
@@ -1281,7 +1327,11 @@ const AdminDashboard: React.FC = () => {
             trigger="click"
             open={notificationPopoverVisible}
             onOpenChange={setNotificationPopoverVisible}
-            placement="bottomRight"
+            placement={isMobile ? "bottom" : "bottomRight"}
+            overlayStyle={{
+              width: isMobile ? '90vw' : undefined,
+              maxWidth: isMobile ? '90vw' : undefined
+            }}
           >
             <Badge count={notifications.filter((n: any) => n.unread).length} size="small">
               <Button 
