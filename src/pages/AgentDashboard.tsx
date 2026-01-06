@@ -983,13 +983,26 @@ const AgentDashboard: React.FC = () => {
                   allApplications.push(...clientApplications);
                 }
               }
-            } else if (response.status === 404 || response.status === 403) {
-              // Endpoint doesn't exist or no permission - silently skip
-              console.log(`⚠️ Cannot fetch applications for client ${client._id} (${response.status})`);
+            } else {
+              // Log detailed error information for debugging
+              const errorText = await response.text().catch(() => 'No error details');
+              console.error(`❌ Failed to fetch applications for client ${client._id}:`, {
+                status: response.status,
+                statusText: response.statusText,
+                url: `${API_BASE_URL}/apartment-applications`,
+                error: errorText
+              });
             }
-          } catch (error) {
-            // Silently handle errors - don't show to user
-            console.log(`⚠️ Error loading applications for client ${client._id}:`, error);
+          } catch (error: any) {
+            // Log detailed error information for debugging
+            console.error(`❌ Error loading applications for client ${client._id}:`, {
+              message: error.message,
+              stack: error.stack,
+              url: `${API_BASE_URL}/apartment-applications`,
+              clientId: client._id,
+              clientName: client.name,
+              clientEmail: client.email
+            });
           }
         }
         setApplications(allApplications);
@@ -2079,13 +2092,26 @@ const AgentDashboard: React.FC = () => {
                             allApplications.push(...clientApplications);
                           }
                         }
-                      } else if (response.status === 404 || response.status === 403) {
-                        // Endpoint doesn't exist or no permission - silently skip
-                        console.log(`⚠️ Cannot fetch applications for client ${client._id} (${response.status})`);
+                      } else {
+                        // Log detailed error information for debugging
+                        const errorText = await response.text().catch(() => 'No error details');
+                        console.error(`❌ Failed to fetch applications for client ${client._id}:`, {
+                          status: response.status,
+                          statusText: response.statusText,
+                          url: `${API_BASE_URL}/apartment-applications`,
+                          error: errorText
+                        });
                       }
-                    } catch (error) {
-                      // Silently handle errors - don't show to user
-                      console.log(`⚠️ Error loading applications for client ${client._id}:`, error);
+                    } catch (error: any) {
+                      // Log detailed error information for debugging
+                      console.error(`❌ Error loading applications for client ${client._id}:`, {
+                        message: error.message,
+                        stack: error.stack,
+                        url: `${API_BASE_URL}/apartment-applications`,
+                        clientId: client._id,
+                        clientName: client.name,
+                        clientEmail: client.email
+                      });
                     }
                   }
                   setApplications(allApplications);

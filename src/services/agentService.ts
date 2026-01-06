@@ -127,7 +127,20 @@ class AgentService {
       });
       return response.data;
     } catch (error: any) {
-      console.error('Error fetching agent clients:', error);
+      // Enhanced error logging for debugging
+      console.error('❌ Error fetching agent clients:', {
+        message: error.message,
+        response: {
+          status: error.response?.status,
+          statusText: error.response?.statusText,
+          data: error.response?.data
+        },
+        request: {
+          url: `${API_BASE_URL}/agent/clients`,
+          headers: this.getAuthHeaders()
+        },
+        fullError: error
+      });
       return {
         success: false,
         message: error.response?.data?.message || 'Failed to fetch clients'
