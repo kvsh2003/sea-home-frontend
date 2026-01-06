@@ -682,6 +682,8 @@ const AgentDashboard: React.FC = () => {
       if (storedClients) {
         const parsedClients = JSON.parse(storedClients);
         if (Array.isArray(parsedClients) && parsedClients.length > 0) {
+          // Filter out any clients that might have been deleted
+          // We'll verify against API when it loads
           console.log(`💾 Loaded ${parsedClients.length} clients from localStorage`);
           setClients(parsedClients);
         }
@@ -773,25 +775,38 @@ const AgentDashboard: React.FC = () => {
             });
             
             // Start with API clients (these are the source of truth from database)
+            // API already filters out deleted users (deletedAt: null)
             const merged = [...clientsData];
             
-            // Always preserve local clients that aren't in API response
-            // This handles cases where:
-            // 1. Newly created clients haven't been indexed yet
-            // 2. API returns fewer clients than we have locally
-            // 3. Database query fails but client was created successfully
-            localClients.forEach(localClient => {
+            // Filter out deleted clients from local storage
+            // If a client exists in API, use API data (which excludes deleted users)
+            // If a client doesn't exist in API but is in localStorage, check if it was recently created
+            const activeLocalClients = localClients.filter(localClient => {
               const existsInApi = apiClientMap.has(localClient._id) || 
                                  apiClientMap.has(localClient.email);
+              
+              // If client exists in API, it's active (API filters deletedAt: null)
+              if (existsInApi) {
+                return false; // Don't add, API already has it
+              }
+              
+              // If client doesn't exist in API, only preserve if recently created
               const isRecentlyCreated = (localClient._id && recentlyCreatedClientsRef.current.has(localClient._id)) ||
                                        (localClient.email && recentlyCreatedClientsRef.current.has(localClient.email));
               
-              if (!existsInApi && (localClient._id || localClient.email)) {
-                if (isRecentlyCreated) {
-                  console.log(`🛡️ Preserving recently created client: ${localClient.name} (${localClient.email})`);
-                } else {
-                  console.log(`➕ Preserving local client not yet in API: ${localClient.name} (${localClient.email})`);
-                }
+              // If not recently created and not in API, it was likely deleted
+              if (!isRecentlyCreated) {
+                console.log(`🗑️ Removing deleted client from local storage: ${localClient.name} (${localClient.email})`);
+                return false;
+              }
+              
+              return true; // Keep recently created clients
+            });
+            
+            // Add active local clients that aren't in API (recently created)
+            activeLocalClients.forEach(localClient => {
+              if (localClient._id || localClient.email) {
+                console.log(`🛡️ Preserving recently created client: ${localClient.name} (${localClient.email})`);
                 merged.push(localClient);
               }
             });
