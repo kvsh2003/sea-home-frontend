@@ -461,53 +461,100 @@ const AgentCalendarPage: React.FC = () => {
 
   return (
     <Layout style={{ minHeight: '100vh', background: '#fff' }}>
-      {/* Top Navigation Bar */}
-      <Header
+      {/* Use the same Header component as home page */}
+      <Header />
+      
+      {/* Calendar Navigation Bar */}
+      <div
         style={{
           background: '#fff',
           borderBottom: '1px solid #e0e0e0',
-          padding: '0 16px',
+          padding: isMobile ? '8px 12px' : '0 16px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          height: 64
+          height: isMobile ? 'auto' : 64,
+          minHeight: isMobile ? 56 : 64,
+          marginTop: isMobile ? '56px' : '64px',
+          position: 'sticky',
+          top: isMobile ? '56px' : '64px',
+          zIndex: 999,
+          flexWrap: isMobile ? 'wrap' : 'nowrap',
+          gap: isMobile ? '8px' : '0'
         }}
       >
-        <Space>
-          <Button type="text" icon={<MenuOutlined />} />
-          <Space>
-            <CalendarOutlined style={{ fontSize: 20, color: '#1a73e8' }} />
-            <Title level={4} style={{ margin: 0, color: '#202124' }}>Calendar</Title>
+        <Space size={isMobile ? 'small' : 'middle'} wrap={isMobile}>
+          {isMobile && (
+            <Button 
+              type="text" 
+              icon={<MenuOutlined />} 
+              onClick={() => setSidebarVisible(true)}
+              size="small"
+            />
+          )}
+          <Space size={isMobile ? 'small' : 'middle'}>
+            <CalendarOutlined style={{ fontSize: isMobile ? 16 : 20, color: '#1a73e8' }} />
+            <Title level={isMobile ? 5 : 4} style={{ margin: 0, color: '#202124', fontSize: isMobile ? '14px' : '20px' }}>
+              {isMobile ? 'Calendar' : 'Calendar'}
+            </Title>
           </Space>
         </Space>
 
-        <Space>
-          <Button onClick={handleToday}>Today</Button>
-          <Button icon={<LeftOutlined />} onClick={handlePrevWeek} />
-          <Button icon={<RightOutlined />} onClick={handleNextWeek} />
-          <Text strong style={{ minWidth: 200, textAlign: 'center' }}>
-            {weekStart.format('MMM YYYY')} – {weekEnd.format('MMM YYYY')}
-          </Text>
-        </Space>
+        {!isMobile && (
+          <Space>
+            <Button onClick={handleToday} size="small">Today</Button>
+            <Button icon={<LeftOutlined />} onClick={handlePrevWeek} size="small" />
+            <Button icon={<RightOutlined />} onClick={handleNextWeek} size="small" />
+            <Text strong style={{ minWidth: 200, textAlign: 'center', fontSize: '14px' }}>
+              {weekStart.format('MMM YYYY')} – {weekEnd.format('MMM YYYY')}
+            </Text>
+          </Space>
+        )}
 
-        <Space>
-          <Button type="text" icon={<SearchOutlined />} />
-          <Button type="text" icon={<QuestionCircleOutlined />} />
-          <Button type="text" icon={<SettingOutlined />} />
-          <Select
-            value={viewMode}
-            onChange={setViewMode}
-            style={{ width: 100 }}
-          >
-            <Option value="day">Day</Option>
-            <Option value="week">Week</Option>
-            <Option value="month">Month</Option>
-          </Select>
-          <Button type="text" icon={<CalendarOutlined />} />
-          <Button type="text" icon={<CheckOutlined />} />
-          <Button type="text" icon={<UserOutlined />} />
-        </Space>
-      </Header>
+        {isMobile ? (
+          <Space size="small" wrap>
+            <Button onClick={handleToday} size="small">Today</Button>
+            <Button icon={<LeftOutlined />} onClick={handlePrevWeek} size="small" />
+            <Button icon={<RightOutlined />} onClick={handleNextWeek} size="small" />
+            <Select
+              value={viewMode}
+              onChange={setViewMode}
+              size="small"
+              style={{ width: 80 }}
+            >
+              <Option value="day">Day</Option>
+              <Option value="week">Week</Option>
+              <Option value="month">Month</Option>
+            </Select>
+          </Space>
+        ) : (
+          <Space>
+            <Button type="text" icon={<SearchOutlined />} />
+            <Button type="text" icon={<QuestionCircleOutlined />} />
+            <Button type="text" icon={<SettingOutlined />} />
+            <Select
+              value={viewMode}
+              onChange={setViewMode}
+              style={{ width: 100 }}
+            >
+              <Option value="day">Day</Option>
+              <Option value="week">Week</Option>
+              <Option value="month">Month</Option>
+            </Select>
+            <Button type="text" icon={<CalendarOutlined />} />
+            <Button type="text" icon={<CheckOutlined />} />
+            <Button type="text" icon={<UserOutlined />} />
+          </Space>
+        )}
+        
+        {isMobile && (
+          <div style={{ width: '100%', textAlign: 'center', marginTop: '4px' }}>
+            <Text strong style={{ fontSize: '12px' }}>
+              {weekStart.format('MMM YYYY')} – {weekEnd.format('MMM YYYY')}
+            </Text>
+          </div>
+        )}
+      </div>
 
       <Layout>
         {/* Left Sidebar - Desktop */}
@@ -661,6 +708,171 @@ const AgentCalendarPage: React.FC = () => {
             </div>
           </div>
         </Sider>
+        )}
+
+        {/* Mobile Sidebar Drawer */}
+        {isMobile && (
+          <Drawer
+            title="Calendar Options"
+            placement="left"
+            onClose={() => setSidebarVisible(false)}
+            open={sidebarVisible}
+            width={280}
+            bodyStyle={{ padding: '16px' }}
+          >
+            <Dropdown
+              menu={{
+                items: [
+                  {
+                    key: 'event',
+                    label: 'Event',
+                    icon: <CalendarOutlined />,
+                    onClick: () => {
+                      handleCreateEvent();
+                      setSidebarVisible(false);
+                    }
+                  },
+                  {
+                    key: 'task',
+                    label: 'Task',
+                    icon: <CheckOutlined />,
+                    onClick: () => {
+                      handleCreateTask();
+                      setSidebarVisible(false);
+                    }
+                  },
+                  {
+                    key: 'appointment',
+                    label: 'Appointment schedule',
+                    icon: <CalendarOutlined />,
+                    onClick: () => {
+                      handleCreateAppointment();
+                      setSidebarVisible(false);
+                    }
+                  },
+                  {
+                    key: 'memory-notes',
+                    label: 'Memory Notes',
+                    icon: <BookOutlined />,
+                    onClick: () => {
+                      handleCreateMemoryNotes();
+                      setSidebarVisible(false);
+                    }
+                  }
+                ]
+              }}
+              trigger={['click']}
+              placement="bottomLeft"
+            >
+              <Button
+                type="primary"
+                icon={<PlusOutlined />}
+                block
+                size="large"
+                style={{ marginBottom: 16 }}
+              >
+                Create
+              </Button>
+            </Dropdown>
+
+            <Card
+              title={currentDate.format('MMMM YYYY')}
+              size="small"
+              style={{ marginBottom: 16 }}
+            >
+              <Calendar
+                fullscreen={false}
+                value={currentDate}
+                onSelect={(date) => {
+                  setCurrentDate(date);
+                }}
+                headerRender={({ value, onChange }) => {
+                  const year = value.year();
+                  const month = value.month();
+                  const monthOptions = [];
+                  const yearOptions = [];
+
+                  for (let i = 0; i < 12; i++) {
+                    const monthDate = value.clone().month(i);
+                    monthOptions.push(
+                      <Option key={i} value={i}>
+                        {monthDate.format('MMM')}
+                      </Option>
+                    );
+                  }
+
+                  for (let i = year - 5; i <= year + 5; i++) {
+                    yearOptions.push(
+                      <Option key={i} value={i}>
+                        {i}
+                      </Option>
+                    );
+                  }
+
+                  return (
+                    <div style={{ padding: '4px 8px', display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                      <Select
+                        size="small"
+                        value={year}
+                        onChange={(newYear) => {
+                          const newValue = value.clone().year(newYear);
+                          onChange(newValue);
+                        }}
+                        style={{ flex: 1, fontSize: 12 }}
+                      >
+                        {yearOptions}
+                      </Select>
+                      <Select
+                        size="small"
+                        value={month}
+                        onChange={(newMonth) => {
+                          const newValue = value.clone().month(newMonth);
+                          onChange(newValue);
+                        }}
+                        style={{ flex: 1, fontSize: 12 }}
+                      >
+                        {monthOptions}
+                      </Select>
+                    </div>
+                  );
+                }}
+                style={{ border: 'none' }}
+              />
+            </Card>
+
+            <Input
+              placeholder="Search for people"
+              prefix={<SearchOutlined />}
+              style={{ marginBottom: 16 }}
+              size="small"
+            />
+
+            <div style={{ marginBottom: 16 }}>
+              <Text strong style={{ fontSize: '14px' }}>My calendars</Text>
+              <div style={{ marginTop: 8 }}>
+                <Space>
+                  <div style={{ width: 12, height: 12, borderRadius: 2, background: '#1a73e8' }} />
+                  <Checkbox defaultChecked />
+                  <Text style={{ fontSize: '12px' }}>Agent Calendar</Text>
+                </Space>
+              </div>
+              <div style={{ marginTop: 8 }}>
+                <Space>
+                  <div style={{ width: 12, height: 12, borderRadius: 2, background: '#52c41a' }} />
+                  <Checkbox defaultChecked />
+                  <Text style={{ fontSize: '12px' }}>Appointments</Text>
+                </Space>
+              </div>
+              <div style={{ marginTop: 8 }}>
+                <Space>
+                  <div style={{ width: 12, height: 12, borderRadius: 2, background: '#fa8c16' }} />
+                  <Checkbox defaultChecked />
+                  <Text style={{ fontSize: '12px' }}>Property Views</Text>
+                </Space>
+              </div>
+            </div>
+          </Drawer>
+        )}
 
         {/* Main Calendar Content */}
         <Content style={{ background: '#fff', overflow: 'auto' }}>
