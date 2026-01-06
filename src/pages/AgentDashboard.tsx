@@ -803,6 +803,16 @@ const AgentDashboard: React.FC = () => {
               return true; // Keep recently created clients
             });
             
+            // Clean up localStorage to remove deleted clients
+            if (activeLocalClients.length !== localClients.length) {
+              try {
+                localStorage.setItem(AGENT_CLIENTS_STORAGE_KEY, JSON.stringify(activeLocalClients));
+                console.log(`💾 Cleaned up localStorage: Removed ${localClients.length - activeLocalClients.length} deleted clients`);
+              } catch (error) {
+                console.error('Error cleaning up localStorage:', error);
+              }
+            }
+            
             // Add active local clients that aren't in API (recently created)
             activeLocalClients.forEach(localClient => {
               if (localClient._id || localClient.email) {
