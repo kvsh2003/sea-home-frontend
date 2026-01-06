@@ -6,6 +6,7 @@ import apartmentService from '../services/apartmentService';
 import { furnitureService, Furniture } from '../services/furnitureService';
 import visitRequestService, { VisitRequest } from '../services/visitRequestService';
 import { useAuth } from '../contexts/AuthContext';
+import Header from '../components/Header';
 import { 
   Layout, 
   Row, 
@@ -35,7 +36,9 @@ import {
   Empty,
   Spin,
   Input,
-  Select
+  Select,
+  Drawer,
+  Menu
 } from 'antd';
 import { 
   HomeOutlined, 
@@ -68,7 +71,8 @@ import {
   CloseOutlined,
   MailOutlined,
   SearchOutlined,
-  FilterOutlined
+  FilterOutlined,
+  MenuOutlined
 } from '@ant-design/icons';
 import userService from '../services/userService';
 import notificationService from '../services/notificationService';
@@ -78,7 +82,7 @@ import { apartmentApplicationAdminService } from '../services/apartmentApplicati
 import communicationService from '../services/communicationService';
 
 const { Title, Text } = Typography;
-const { Header, Content, Sider } = Layout;
+const { Header: AntHeader, Content, Sider } = Layout;
 const { Search } = Input;
 const { Option } = Select;
 const AGENT_TASKS_STORAGE_KEY = 'seahome_agent_tasks';
@@ -173,6 +177,19 @@ const AdminDashboard: React.FC = () => {
   // Notification state
   const [notifications, setNotifications] = useState<any[]>([]);
   const [notificationsLoading, setNotificationsLoading] = useState(false);
+  
+  // Mobile detection
+  const [isMobile, setIsMobile] = useState(false);
+  const [sidebarVisible, setSidebarVisible] = useState(false);
+  
+  useEffect(() => {
+    const checkIsMobile = () => {
+      setIsMobile(window.innerWidth <= 768);
+    };
+    checkIsMobile();
+    window.addEventListener('resize', checkIsMobile);
+    return () => window.removeEventListener('resize', checkIsMobile);
+  }, []);
   const [notificationPopoverVisible, setNotificationPopoverVisible] = useState(false);
   const [notificationPage, setNotificationPage] = useState(1);
   const [notificationLimit] = useState(50);
@@ -1042,44 +1059,269 @@ const AdminDashboard: React.FC = () => {
 
   return (
     <Layout className="admin-dashboard" style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }}>
-      <style>
-        {`
-          .admin-dashboard .ant-layout-header {
-            position: fixed !important;
-            top: 0;
-            left: 0;
-            right: 0;
-            z-index: 1000 !important;
-            width: 100% !important;
-            height: 80px !important;
-            display: flex !important;
-            align-items: center !important;
-            justify-content: space-between !important;
-            padding: 0 32px !important;
-          }
-          .admin-dashboard .ant-layout-content {
-            margin-top: 80px !important;
-            padding-top: 0 !important;
-          }
-          .admin-dashboard .ant-layout-header a {
-            display: flex !important;
-            align-items: center !important;
-            height: 100% !important;
-            text-decoration: none !important;
-          }
-          .admin-dashboard .ant-layout-header img {
-            display: block !important;
-            height: 32px !important;
-            width: auto !important;
-            object-fit: contain !important;
-          }
-          .admin-dashboard .ant-layout-header .ant-space {
-            display: flex !important;
-            align-items: center !important;
-          }
-        `}
-      </style>
-      <Header style={{ 
+      {/* Use the same Header component as home page */}
+      <Header />
+      
+      {/* Admin Dashboard Header Bar */}
+      <div style={{
+        background: 'rgba(255, 255, 255, 0.95)', 
+        boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
+        backdropFilter: 'blur(10px)',
+        borderBottom: '1px solid rgba(255,255,255,0.2)',
+        padding: isMobile ? '8px 12px' : '12px 24px',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        marginTop: isMobile ? '56px' : '64px',
+        position: 'sticky',
+        top: isMobile ? '56px' : '64px',
+        zIndex: 999,
+        flexWrap: isMobile ? 'wrap' : 'nowrap',
+        gap: isMobile ? '8px' : '0'
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          {isMobile && (
+            <Button 
+              type="text" 
+              icon={<MenuOutlined />} 
+              onClick={() => setSidebarVisible(true)}
+              size="small"
+            />
+          )}
+          <Text strong style={{ fontSize: isMobile ? '16px' : '18px', color: '#667eea' }}>
+            {t('adminDashboard.title', 'Admin Dashboard')}
+          </Text>
+        </div>
+        <Space size={isMobile ? 'small' : 'large'} wrap={isMobile}>
+          {!isMobile && (
+            <Button 
+              type="primary"
+              icon={<PlusOutlined />}
+              onClick={() => navigate('/list-property')}
+              style={{ 
+                borderRadius: 8,
+                background: 'linear-gradient(135deg, #52c41a, #73d13d)',
+                border: 'none',
+                boxShadow: '0 4px 12px rgba(82, 196, 26, 0.3)',
+                height: 40,
+                fontWeight: 600
+              }}
+            >
+              {t('adminDashboard.listNewApartment', 'List New Apartment')}
+            </Button>
+          )}
+          {isMobile && (
+            <Button 
+              type="primary"
+              icon={<PlusOutlined />}
+              onClick={() => navigate('/list-property')}
+              size="small"
+              style={{ 
+                borderRadius: 8,
+                background: 'linear-gradient(135deg, #52c41a, #73d13d)',
+                border: 'none',
+                boxShadow: '0 4px 12px rgba(82, 196, 26, 0.3)',
+                fontWeight: 600
+              }}
+            >
+              {isMobile ? 'List' : t('adminDashboard.listNewApartment', 'List New Apartment')}
+            </Button>
+          )}
+          <Popover
+            content={
+              <div style={{ width: isMobile ? '90vw' : 360, maxHeight: 500, overflowY: 'auto' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, paddingBottom: 8, borderBottom: '1px solid #f0f0f0' }}>
+                  <div>
+                    <Title level={5} style={{ margin: 0 }}>
+                      {t('adminDashboard.notifications.title', 'Notifications')}
+                    </Title>
+                    {totalNotifications > 0 && (
+                      <Text type="secondary" style={{ fontSize: '12px', display: 'block' }}>
+                        {notifications.length} of {totalNotifications} shown
+                      </Text>
+                    )}
+                  </div>
+                  {notifications.length > 0 && (
+                    <Button 
+                      type="link" 
+                      size="small"
+                      onClick={async () => {
+                        try {
+                          await notificationService.markAllAsRead();
+                          message.success('All notifications marked as read');
+                          fetchNotifications(); // Refresh to get updated status
+                        } catch (error) {
+                          console.error('Error marking all as read:', error);
+                          message.error('Failed to mark all as read');
+                        }
+                      }}
+                    >
+                      {t('adminDashboard.notifications.markAllRead', 'Mark all read')}
+                    </Button>
+                  )}
+                </div>
+                {notificationsLoading ? (
+                  <div style={{ textAlign: 'center', padding: '20px' }}>
+                    <Spin />
+                  </div>
+                ) : notifications.length === 0 ? (
+                  <Empty 
+                    description={
+                      <div>
+                        <div>{t('adminDashboard.notifications.noNotifications', 'No notifications')}</div>
+                        <div style={{ fontSize: '12px', color: '#999', marginTop: 8 }}>
+                          {totalNotifications > 0 
+                            ? `Total: ${totalNotifications} (all are read)`
+                            : 'Notifications will appear here when users submit property requests'
+                          }
+                        </div>
+                      </div>
+                    }
+                    image={Empty.PRESENTED_IMAGE_SIMPLE}
+                  />
+                ) : (
+                  <List
+                    dataSource={notifications}
+                    renderItem={(item: any) => (
+                      <List.Item
+                        style={{ 
+                          cursor: 'pointer',
+                          padding: '12px',
+                          backgroundColor: item.unread ? '#f0f7ff' : 'transparent',
+                          borderLeft: item.unread ? '3px solid #1890ff' : 'none'
+                        }}
+                        onClick={async () => {
+                          // Mark as read if unread
+                          if (item.unread && item._id) {
+                            try {
+                              await notificationService.markAsRead(item._id);
+                              // Update local state immediately for better UX
+                              setNotifications(notifications.map(n => 
+                                n._id === item._id ? { ...n, unread: false, status: 'read' } : n
+                              ));
+                            } catch (error) {
+                              console.error('Error marking notification as read:', error);
+                            }
+                          }
+                          
+                          if (item.link) {
+                            navigate(item.link);
+                            setNotificationPopoverVisible(false);
+                          }
+                        }}
+                      >
+                        <List.Item.Meta
+                          avatar={
+                            <Avatar 
+                              style={{ 
+                                backgroundColor: 
+                                  item.type === 'property_request' ? '#1890ff' :
+                                  item.type === 'visit_request' ? '#52c41a' :
+                                  item.type === 'application' ? '#faad14' :
+                                  item.type === 'inquiry' ? '#722ed1' :
+                                  '#13c2c2'
+                              }}
+                              icon={
+                                item.type === 'property_request' ? <HomeOutlined /> :
+                                item.type === 'visit_request' ? <CalendarOutlined /> :
+                                item.type === 'application' ? <FileAddOutlined /> :
+                                item.type === 'inquiry' ? <MessageOutlined /> :
+                                <MessageOutlined />
+                              }
+                            />
+                          }
+                          title={
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                              <Text strong style={{ fontSize: '14px' }}>{item.title}</Text>
+                              {item.unread && <Badge status="processing" />}
+                            </div>
+                          }
+                          description={
+                            <div>
+                              <Text type="secondary" style={{ fontSize: '12px', display: 'block', marginBottom: 4 }}>
+                                {item.message}
+                              </Text>
+                              <Text type="secondary" style={{ fontSize: '11px' }}>
+                                {new Date(item.timestamp).toLocaleString()}
+                              </Text>
+                            </div>
+                          }
+                        />
+                      </List.Item>
+                    )}
+                  />
+                )}
+              </div>
+            }
+            title={null}
+            trigger="click"
+            open={notificationPopoverVisible}
+            onOpenChange={setNotificationPopoverVisible}
+            placement="bottomRight"
+          >
+            <Badge count={notifications.filter((n: any) => n.unread).length} size="small">
+              <Button 
+                type="text" 
+                icon={<BellOutlined />} 
+                size={isMobile ? "middle" : "large"}
+                style={{ 
+                  borderRadius: 8,
+                  width: isMobile ? 40 : 48,
+                  height: isMobile ? 40 : 48,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}
+              />
+            </Badge>
+          </Popover>
+          <Button 
+            type="text" 
+            icon={<MailOutlined />} 
+            size={isMobile ? "middle" : "large"}
+            onClick={() => navigate('/admin/seamail')}
+            style={{
+              borderRadius: 8,
+              width: isMobile ? 40 : 48,
+              height: isMobile ? 40 : 48,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}
+            title="Seamail"
+          />
+          <Button 
+            type="text" 
+            icon={<SettingOutlined />} 
+            size={isMobile ? "middle" : "large"}
+            onClick={() => navigate('/admin/settings')}
+            style={{
+              borderRadius: 8,
+              width: isMobile ? 40 : 48,
+              height: isMobile ? 40 : 48,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}
+          />
+          {!isMobile && (
+            <Avatar 
+              size="large" 
+              src={user?.avatar}
+              style={{ 
+                background: 'linear-gradient(135deg, #1890ff, #722ed1)',
+                border: '2px solid rgba(255,255,255,0.3)'
+              }}
+            >
+              {user?.name?.charAt(0)?.toUpperCase() || 'A'}
+            </Avatar>
+          )}
+        </Space>
+      </div>
+
+      <Layout style={{ padding: isMobile ? '8px' : '24px', background: 'transparent', marginTop: isMobile ? '0' : '0' }}>
+        {!isMobile && (
+          <Sider width={300} style={{ 
         background: 'rgba(255, 255, 255, 0.95)', 
         boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
         backdropFilter: 'blur(10px)',
@@ -1419,21 +1661,22 @@ const AdminDashboard: React.FC = () => {
 
         <Content style={{ 
           background: 'rgba(255, 255, 255, 0.95)', 
-          borderRadius: 16, 
+          borderRadius: isMobile ? 8 : 16, 
           boxShadow: '0 8px 32px rgba(0,0,0,0.1)',
           backdropFilter: 'blur(10px)',
           border: '1px solid rgba(255,255,255,0.2)',
           padding: 0,
-          overflow: 'hidden'
+          overflow: 'hidden',
+          marginLeft: isMobile ? 0 : 24
         }}>
           <Tabs
             defaultActiveKey="overview"
-            style={{ padding: '24px' }}
+            style={{ padding: isMobile ? '12px' : '24px' }}
             tabBarStyle={{ 
-              marginBottom: 24,
+              marginBottom: isMobile ? 12 : 24,
               background: 'rgba(255,255,255,0.8)',
               borderRadius: 12,
-              padding: '8px',
+              padding: isMobile ? '4px' : '8px',
               backdropFilter: 'blur(10px)'
             }}
             items={[
@@ -1454,9 +1697,9 @@ const AdminDashboard: React.FC = () => {
                   <div style={{ padding: '0 8px' }}>
 
                     {/* Dashboard Metrics */}
-                    <Row gutter={[24, 24]} style={{ marginBottom: 32 }}>
+                    <Row gutter={isMobile ? [8, 8] : [24, 24]} style={{ marginBottom: isMobile ? 16 : 32 }}>
                       {dashboardMetrics.map((metric, index) => (
-                        <Col xs={24} sm={12} lg={6} key={index}>
+                        <Col xs={12} sm={12} lg={6} key={index}>
                           <Card 
                             style={{ 
                               borderRadius: 16, 
@@ -1763,6 +2006,8 @@ const AdminDashboard: React.FC = () => {
                       </Row>
 
                       <Table
+                        scroll={{ x: 'max-content' }}
+                        size={isMobile ? 'small' : 'middle'}
                         dataSource={(() => {
                           // Filter properties based on search term
                           let filtered = properties.filter(property => {
