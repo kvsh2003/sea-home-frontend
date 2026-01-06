@@ -210,7 +210,7 @@ import {
 } from 'recharts';
 
 const { Title, Text, Paragraph } = Typography;
-const { Header, Content, Sider } = Layout;
+const { Header: AntHeader, Content, Sider } = Layout;
 const { RangePicker } = DatePicker;
 const { Option } = Select;
 const { Search, TextArea } = Input;
