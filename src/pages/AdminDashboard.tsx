@@ -744,16 +744,23 @@ const AdminDashboard: React.FC = () => {
       title: t('adminDashboard.table.property', 'Property'),
       dataIndex: 'title',
       key: 'title',
+      width: isMobile ? 200 : undefined,
       render: (text: string, record: Property) => (
         <div style={{ display: 'flex', alignItems: 'center' }}>
           <img 
             src={record.images?.[0] || 'https://via.placeholder.com/60x40?text=No+Image'} 
             alt={text} 
-            style={{ width: 60, height: 40, objectFit: 'cover', borderRadius: 4, marginRight: 12 }}
+            style={{ 
+              width: isMobile ? 40 : 60, 
+              height: isMobile ? 30 : 40, 
+              objectFit: 'cover', 
+              borderRadius: 4, 
+              marginRight: isMobile ? 8 : 12 
+            }}
           />
           <div>
-            <div style={{ fontWeight: 'bold' }}>{text}</div>
-            <div style={{ fontSize: '12px', color: '#666' }}>
+            <div style={{ fontWeight: 'bold', fontSize: isMobile ? '12px' : '14px' }}>{text}</div>
+            <div style={{ fontSize: isMobile ? '10px' : '12px', color: '#666' }}>
               {record.location || t('adminDashboard.notAvailable', 'N/A')}
             </div>
           </div>
@@ -764,10 +771,12 @@ const AdminDashboard: React.FC = () => {
       title: t('adminDashboard.table.company', 'Company'),
       dataIndex: 'company',
       key: 'company',
+      width: isMobile ? 150 : undefined,
+      ...(isMobile ? {} : { responsive: ['md'] as any }),
       render: (company: Property['company']) => (
         <div>
-          <div style={{ fontWeight: 'bold' }}>{company?.name || t('adminDashboard.notAvailable', 'N/A')}</div>
-          <div style={{ fontSize: '12px', color: '#666' }}>{company?.email || t('adminDashboard.notAvailable', 'N/A')}</div>
+          <div style={{ fontWeight: 'bold', fontSize: isMobile ? '12px' : '14px' }}>{company?.name || t('adminDashboard.notAvailable', 'N/A')}</div>
+          <div style={{ fontSize: isMobile ? '10px' : '12px', color: '#666' }}>{company?.email || t('adminDashboard.notAvailable', 'N/A')}</div>
         </div>
       )
     },
@@ -775,8 +784,9 @@ const AdminDashboard: React.FC = () => {
       title: t('adminDashboard.table.rent', 'Rent'),
       dataIndex: 'rent',
       key: 'rent',
+      width: isMobile ? 100 : undefined,
       render: (rent: number, record: Property) => (
-        <span style={{ fontWeight: 'bold', color: '#1890ff' }}>
+        <span style={{ fontWeight: 'bold', color: '#1890ff', fontSize: isMobile ? '12px' : '14px' }}>
           ¥{rent ? rent.toLocaleString() : t('adminDashboard.notAvailable', 'N/A')}
         </span>
       )
@@ -785,24 +795,29 @@ const AdminDashboard: React.FC = () => {
       title: t('adminDashboard.table.layout', 'Layout'),
       dataIndex: 'layout',
       key: 'layout',
-      render: (layout: string) => <span>{layout || t('adminDashboard.notAvailable', 'N/A')}</span>
+      width: isMobile ? 80 : undefined,
+      ...(isMobile ? {} : { responsive: ['sm'] as any }),
+      render: (layout: string) => <span style={{ fontSize: isMobile ? '12px' : '14px' }}>{layout || t('adminDashboard.notAvailable', 'N/A')}</span>
     },
     {
       title: t('adminDashboard.table.size', 'Size'),
       dataIndex: 'area',
       key: 'area',
-      render: (area: number) => <span>{area ? `${area} sqm` : t('adminDashboard.notAvailable', 'N/A')}</span>
+      width: isMobile ? 80 : undefined,
+      ...(isMobile ? {} : { responsive: ['sm'] as any }),
+      render: (area: number) => <span style={{ fontSize: isMobile ? '12px' : '14px' }}>{area ? `${area} sqm` : t('adminDashboard.notAvailable', 'N/A')}</span>
     },
     {
       title: 'Status',
       dataIndex: 'status',
       key: 'status',
+      width: isMobile ? 100 : undefined,
       render: (status: string, record: Property) => (
         <Select
           value={status || 'active'}
           onChange={(value) => handleUpdateStatus(record._id, value as Property['status'])}
-          style={{ width: 130 }}
-          size="small"
+          style={{ width: isMobile ? 100 : 130 }}
+          size={isMobile ? 'small' : 'small'}
         >
           <Option value="active">Active</Option>
           <Option value="applied">Applied</Option>
@@ -815,8 +830,10 @@ const AdminDashboard: React.FC = () => {
       title: t('adminDashboard.table.featured', 'Featured'),
       dataIndex: 'isFeatured',
       key: 'isFeatured',
+      width: isMobile ? 80 : undefined,
+      ...(isMobile ? {} : { responsive: ['md'] as any }),
       render: (isFeatured: boolean) => (
-        <Tag color={isFeatured ? 'green' : 'default'}>
+        <Tag color={isFeatured ? 'green' : 'default'} style={{ fontSize: isMobile ? '11px' : '12px' }}>
           {isFeatured ? t('adminDashboard.yes', 'Yes') : t('adminDashboard.no', 'No')}
         </Tag>
       )
@@ -824,22 +841,26 @@ const AdminDashboard: React.FC = () => {
     {
       title: t('adminDashboard.table.actions', 'Actions'),
       key: 'actions',
+      width: isMobile ? 120 : undefined,
+      ...(isMobile ? { fixed: 'right' as const } : {}),
       render: (_: any, record: Property) => (
-        <Space>
+        <Space size={isMobile ? 'small' : 'middle'} wrap={isMobile}>
           <Button 
             type="link" 
             icon={<EyeOutlined />} 
-            size="small"
+            size={isMobile ? 'small' : 'small'}
             onClick={() => handleViewProperty(record)}
+            style={{ padding: isMobile ? '0 4px' : undefined, fontSize: isMobile ? '11px' : undefined }}
           >
-            {t('adminDashboard.actions.view', 'View')}
+            {!isMobile && t('adminDashboard.actions.view', 'View')}
           </Button>
           <Button 
             type="link" 
             icon={<EditOutlined />} 
-            size="small"
+            size={isMobile ? 'small' : 'small'}
+            style={{ padding: isMobile ? '0 4px' : undefined, fontSize: isMobile ? '11px' : undefined }}
           >
-            {t('adminDashboard.actions.edit', 'Edit')}
+            {!isMobile && t('adminDashboard.actions.edit', 'Edit')}
           </Button>
           <Popconfirm 
             title={t('adminDashboard.deleteConfirm', 'Delete this apartment?')}
@@ -852,10 +873,11 @@ const AdminDashboard: React.FC = () => {
             <Button 
               type="link" 
               icon={<DeleteOutlined />} 
-              size="small" 
+              size={isMobile ? 'small' : 'small'} 
               danger
+              style={{ padding: isMobile ? '0 4px' : undefined, fontSize: isMobile ? '11px' : undefined }}
             >
-              {t('adminDashboard.actions.delete', 'Delete')}
+              {!isMobile && t('adminDashboard.actions.delete', 'Delete')}
             </Button>
           </Popconfirm>
         </Space>
@@ -1815,22 +1837,22 @@ const AdminDashboard: React.FC = () => {
                     >
                       {/* Search and Filter Bar */}
                       <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
-                        <Col xs={24} sm={12} md={12} lg={12}>
+                        <Col xs={24} sm={24} md={12} lg={12}>
                           <Search
                             placeholder={t('adminDashboard.searchProperties', 'Search apartments by title, location, layout...')}
                             allowClear
                             enterButton={<SearchOutlined />}
-                            size="large"
+                            size={isMobile ? 'middle' : 'large'}
                             value={propertySearchTerm}
                             onChange={(e) => setPropertySearchTerm(e.target.value)}
                             onSearch={(value) => setPropertySearchTerm(value)}
                             style={{ width: '100%' }}
                           />
                         </Col>
-                        <Col xs={24} sm={12} md={12} lg={12}>
+                        <Col xs={24} sm={24} md={12} lg={12}>
                           <Select
                             placeholder={t('adminDashboard.sortProperties', 'Sort Properties')}
-                            size="large"
+                            size={isMobile ? 'middle' : 'large'}
                             value={propertySortOrder}
                             onChange={(value) => setPropertySortOrder(value)}
                             style={{ width: '100%' }}
@@ -1890,13 +1912,16 @@ const AdminDashboard: React.FC = () => {
                         columns={propertyColumns}
                         rowKey="_id"
                         pagination={{
-                          pageSize: 10,
-                          showSizeChanger: true,
-                          showQuickJumper: true,
+                          pageSize: isMobile ? 5 : 10,
+                          showSizeChanger: !isMobile,
+                          showQuickJumper: !isMobile,
                           showTotal: (total, range) => t('adminDashboard.propertiesTotal', '{{range0}}-{{range1}} of {{total}} properties', { range0: range[0], range1: range[1], total }),
+                          simple: isMobile,
+                          pageSizeOptions: isMobile ? undefined : ['5', '10', '20', '50']
                         }}
                         size={isMobile ? 'small' : 'middle'}
                         loading={loading}
+                        scroll={{ x: 'max-content' }}
                       />
                     </Card>
                   </div>
