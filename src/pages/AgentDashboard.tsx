@@ -3034,16 +3034,17 @@ const AgentDashboard: React.FC = () => {
                     agentService.getAgentClients().then(clientsResponse => {
                       if (clientsResponse.success && clientsResponse.data && clientsResponse.data.length > 0) {
                         // Only update if API returns clients (database has indexed them)
-                        console.log(`✅ API now has ${clientsResponse.data.length} clients, updating...`);
+                        const apiClients = clientsResponse.data;
+                        console.log(`✅ API now has ${apiClients.length} clients, updating...`);
                         setClients(prevClients => {
                           // Merge API clients with local clients
                           const apiClientMap = new Map();
-                          clientsResponse.data.forEach((client: Client) => {
+                          apiClients.forEach((client: Client) => {
                             if (client._id) apiClientMap.set(client._id, client);
                             if (client.email) apiClientMap.set(client.email, client);
                           });
                           
-                          const merged = [...clientsResponse.data];
+                          const merged = [...apiClients];
                           prevClients.forEach(localClient => {
                             const existsInApi = apiClientMap.has(localClient._id) || apiClientMap.has(localClient.email);
                             if (!existsInApi && (localClient._id || localClient.email)) {
