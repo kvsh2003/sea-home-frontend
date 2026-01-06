@@ -707,48 +707,43 @@ const AgentDashboard: React.FC = () => {
           const clientsData = clientsResponse.data || [];
           console.log(`✅ Loaded ${clientsData.length} clients from API`);
           
-          // Smart merge: Replace with API data, but preserve any clients that exist locally
-          // but not in API (e.g., newly created clients that haven't been indexed yet)
+          // CRITICAL: Always merge to preserve newly created clients
+          // Even if API returns 0 clients, preserve local clients
           setClients(prevClients => {
-            // If we have more clients locally than API returned, merge them
-            if (prevClients.length > clientsData.length) {
-              console.log(`🔄 Merging: ${prevClients.length} local clients with ${clientsData.length} API clients`);
-              
-              // Create a map of API clients by ID and email
-              const apiClientMap = new Map();
-              clientsData.forEach(client => {
-                if (client._id) apiClientMap.set(client._id, client);
-                if (client.email) apiClientMap.set(client.email, client);
-              });
-              
-              // Start with API clients
-              const merged = [...clientsData];
-              
-              // Add local clients that aren't in API response (newly created, not yet indexed)
-              prevClients.forEach(localClient => {
-                const existsInApi = apiClientMap.has(localClient._id) || 
-                                   apiClientMap.has(localClient.email);
-                if (!existsInApi && (localClient._id || localClient.email)) {
-                  console.log(`➕ Preserving local client not yet in API: ${localClient.name} (${localClient.email})`);
-                  merged.push(localClient);
-                }
-              });
-              
-              // Remove duplicates
-              const uniqueClients = merged.filter((client, index, self) => 
-                index === self.findIndex(c => 
-                  (c._id && client._id && c._id === client._id) || 
-                  (c.email && client.email && c.email === client.email)
-                )
-              );
-              
-              console.log(`✅ Merged to ${uniqueClients.length} total clients`);
-              return uniqueClients;
-            } else {
-              // If API has same or more clients, use API data (normal case)
-              console.log(`✅ Using API data: ${clientsData.length} clients`);
-              return clientsData;
-            }
+            // Create a map of API clients by ID and email for quick lookup
+            const apiClientMap = new Map();
+            clientsData.forEach(client => {
+              if (client._id) apiClientMap.set(client._id, client);
+              if (client.email) apiClientMap.set(client.email, client);
+            });
+            
+            // Start with API clients (these are the source of truth from database)
+            const merged = [...clientsData];
+            
+            // Always preserve local clients that aren't in API response
+            // This handles cases where:
+            // 1. Newly created clients haven't been indexed yet
+            // 2. API returns 0 clients but we have local clients
+            // 3. Database query fails but client was created successfully
+            prevClients.forEach(localClient => {
+              const existsInApi = apiClientMap.has(localClient._id) || 
+                                 apiClientMap.has(localClient.email);
+              if (!existsInApi && (localClient._id || localClient.email)) {
+                console.log(`➕ Preserving local client not yet in API: ${localClient.name} (${localClient.email})`);
+                merged.push(localClient);
+              }
+            });
+            
+            // Remove duplicates based on _id or email
+            const uniqueClients = merged.filter((client, index, self) => 
+              index === self.findIndex(c => 
+                (c._id && client._id && c._id === client._id) || 
+                (c.email && client.email && c.email === client.email)
+              )
+            );
+            
+            console.log(`✅ Merged: ${prevClients.length} local + ${clientsData.length} API = ${uniqueClients.length} total clients`);
+            return uniqueClients;
           });
           
           // Log client details for debugging
@@ -3031,15 +3026,47 @@ const AgentDashboard: React.FC = () => {
                   
                   // Reload clients list in background with a longer delay to ensure database consistency
                   // CRITICAL: Use smart merge to preserve newly created clients
+                  // Skip reload if API is returning 0 clients (likely indexing delay or query issue)
                   setTimeout(() => {
-                    console.log(`🔄 Reloading clients after 3 seconds delay...`);
+                    console.log(`🔄 Reloading clients after 5 seconds delay...`);
                     
-                    loadDashboardData().catch(err => {
-                      console.error('⚠️ Error reloading dashboard data after adding client:', err);
+                    // Only reload clients, not the entire dashboard to avoid clearing state
+                    agentService.getAgentClients().then(clientsResponse => {
+                      if (clientsResponse.success && clientsResponse.data && clientsResponse.data.length > 0) {
+                        // Only update if API returns clients (database has indexed them)
+                        console.log(`✅ API now has ${clientsResponse.data.length} clients, updating...`);
+                        setClients(prevClients => {
+                          // Merge API clients with local clients
+                          const apiClientMap = new Map();
+                          clientsResponse.data.forEach((client: Client) => {
+                            if (client._id) apiClientMap.set(client._id, client);
+                            if (client.email) apiClientMap.set(client.email, client);
+                          });
+                          
+                          const merged = [...clientsResponse.data];
+                          prevClients.forEach(localClient => {
+                            const existsInApi = apiClientMap.has(localClient._id) || apiClientMap.has(localClient.email);
+                            if (!existsInApi && (localClient._id || localClient.email)) {
+                              merged.push(localClient);
+                            }
+                          });
+                          
+                          return merged.filter((client, index, self) => 
+                            index === self.findIndex(c => 
+                              (c._id && client._id && c._id === client._id) || 
+                              (c.email && client.email && c.email === client.email)
+                            )
+                          );
+                        });
+                      } else {
+                        console.log(`⚠️ API still returns ${clientsResponse.data?.length || 0} clients, preserving local clients`);
+                        // Don't update - keep local clients
+                      }
+                    }).catch(err => {
+                      console.error('⚠️ Error reloading clients after adding client:', err);
                       console.log('✅ Newly added client remains in state despite reload failure');
-                      // The client is already in the state, so it will remain visible
                     });
-                  }, 3000); // Increased delay to 3 seconds for production database consistency
+                  }, 5000); // Increased delay to 5 seconds for production database consistency
                 } catch (displayError: any) {
                   console.error('Error displaying client details:', displayError);
                   message.warning('Client created successfully, but there was an error displaying details. Please refresh the clients list.');
