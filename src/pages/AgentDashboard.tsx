@@ -962,7 +962,9 @@ const AgentDashboard: React.FC = () => {
         const allApplications: any[] = [];
         for (const client of clientsResponse.data) {
           try {
-            const response = await fetch(`${API_BASE_URL}/apartment-applications/user/${client._id}`, {
+            // Use the /apartment-applications endpoint and filter by user
+            // The endpoint doesn't support /user/:userId, so we fetch all and filter
+            const response = await fetch(`${API_BASE_URL}/apartment-applications`, {
               headers: {
                 'Authorization': `Bearer ${localStorage.getItem('seahome_token')}`,
                 'Content-Type': 'application/json'
@@ -971,11 +973,23 @@ const AgentDashboard: React.FC = () => {
             if (response.ok) {
               const data = await response.json();
               if (data.success && data.data) {
-                allApplications.push(...(Array.isArray(data.data) ? data.data : [data.data]));
+                const applications = Array.isArray(data.data) ? data.data : [data.data];
+                // Filter applications for this specific client
+                const clientApplications = applications.filter((app: any) => {
+                  const appUserId = app.user?._id || app.user || app.userId;
+                  return appUserId && appUserId.toString() === client._id.toString();
+                });
+                if (clientApplications.length > 0) {
+                  allApplications.push(...clientApplications);
+                }
               }
+            } else if (response.status === 404 || response.status === 403) {
+              // Endpoint doesn't exist or no permission - silently skip
+              console.log(`⚠️ Cannot fetch applications for client ${client._id} (${response.status})`);
             }
           } catch (error) {
-            console.error(`Error loading applications for client ${client._id}:`, error);
+            // Silently handle errors - don't show to user
+            console.log(`⚠️ Error loading applications for client ${client._id}:`, error);
           }
         }
         setApplications(allApplications);
@@ -2044,7 +2058,9 @@ const AgentDashboard: React.FC = () => {
                   const allApplications: any[] = [];
                   for (const client of clientsResponse.data) {
                     try {
-                      const response = await fetch(`${API_BASE_URL}/apartment-applications/user/${client._id}`, {
+                      // Use the /apartment-applications endpoint and filter by user
+                      // The endpoint doesn't support /user/:userId, so we fetch all and filter
+                      const response = await fetch(`${API_BASE_URL}/apartment-applications`, {
                         headers: {
                           'Authorization': `Bearer ${localStorage.getItem('seahome_token')}`,
                           'Content-Type': 'application/json'
@@ -2053,11 +2069,23 @@ const AgentDashboard: React.FC = () => {
                       if (response.ok) {
                         const data = await response.json();
                         if (data.success && data.data) {
-                          allApplications.push(...(Array.isArray(data.data) ? data.data : [data.data]));
+                          const applications = Array.isArray(data.data) ? data.data : [data.data];
+                          // Filter applications for this specific client
+                          const clientApplications = applications.filter((app: any) => {
+                            const appUserId = app.user?._id || app.user || app.userId;
+                            return appUserId && appUserId.toString() === client._id.toString();
+                          });
+                          if (clientApplications.length > 0) {
+                            allApplications.push(...clientApplications);
+                          }
                         }
+                      } else if (response.status === 404 || response.status === 403) {
+                        // Endpoint doesn't exist or no permission - silently skip
+                        console.log(`⚠️ Cannot fetch applications for client ${client._id} (${response.status})`);
                       }
                     } catch (error) {
-                      console.error(`Error loading applications for client ${client._id}:`, error);
+                      // Silently handle errors - don't show to user
+                      console.log(`⚠️ Error loading applications for client ${client._id}:`, error);
                     }
                   }
                   setApplications(allApplications);
