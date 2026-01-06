@@ -55,3 +55,6 @@ You need to add the authorized redirect URIs in Google Cloud Console.
 - **Development URL**: `http://localhost:3000`
 - **Azure Static Web App URL**: `https://ambitious-ground-0534e6700.1.azurestaticapps.net`
 
+
+
+
