@@ -1353,7 +1353,8 @@ const enTranslations: Record<string, any> = {
     },
     properties: {
       title: 'My Properties',
-      total: 'Total: {{count}} properties',
+      total: 'Total: {count} properties',
+      // eslint-disable-next-line no-template-curly-in-string
       value: 'Value: ${{value}}',
       filterByType: 'Filter by type',
       filterByStatus: 'Filter by status',
@@ -3250,7 +3251,8 @@ const jaTranslations: Record<string, any> = {
     },
     properties: {
       title: 'マイ物件',
-      total: '合計: {{count}}件の物件',
+      total: '合計: {count}件の物件',
+      // eslint-disable-next-line no-template-curly-in-string
       value: '価値: ${{value}}',
       filterByType: 'タイプでフィルター',
       filterByStatus: 'ステータスでフィルター',

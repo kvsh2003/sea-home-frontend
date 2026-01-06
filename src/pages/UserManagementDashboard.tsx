@@ -2377,7 +2377,7 @@ const UserManagementDashboard: React.FC = () => {
                               <Space>
                                 <Text strong>{client.name}</Text>
                                 {client.isVerified && (
-                                  <Tag color="green" icon={<CheckCircleOutlined />} size="small">
+                                  <Tag color="green" icon={<CheckCircleOutlined />}>
                                     Verified
                                   </Tag>
                                 )}
@@ -2394,7 +2394,7 @@ const UserManagementDashboard: React.FC = () => {
                                   </Text>
                                 )}
                                 {client.visaType && (
-                                  <Tag size="small">{client.visaType}</Tag>
+                                  <Tag>{client.visaType}</Tag>
                                 )}
                               </Space>
                             }
