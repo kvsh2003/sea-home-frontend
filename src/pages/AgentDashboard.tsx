@@ -685,11 +685,14 @@ const AgentDashboard: React.FC = () => {
 
       // Load agent clients first (needed for filtering property requests)
       try {
+        const currentAgentId = agent?.id || agent?.agentId || user?._id || user?.id;
         console.log('📡 Fetching clients from API...', {
           apiUrl: `${process.env.REACT_APP_API_URL || 'default'}/agent/clients`,
           hasAgentToken: !!localStorage.getItem('seahome_agent_token'),
           hasRegularToken: !!localStorage.getItem('seahome_token'),
-          agentId: agent?.id || agent?.agentId || user?._id || user?.id
+          agentId: currentAgentId,
+          agentObject: agent ? { id: agent.id, agentId: agent.agentId } : null,
+          userObject: user ? { _id: user._id, id: user.id } : null
         });
         
         const clientsResponse = await agentService.getAgentClients();
@@ -704,11 +707,49 @@ const AgentDashboard: React.FC = () => {
           const clientsData = clientsResponse.data || [];
           console.log(`✅ Loaded ${clientsData.length} clients from API`);
           
-          // Always replace clients with API data to ensure persistence after logout/login
-          // The API is the source of truth - clients are stored in the database
-          setClients(clientsData);
-          
-          console.log(`✅ Clients list updated with ${clientsData.length} clients from database`);
+          // Smart merge: Replace with API data, but preserve any clients that exist locally
+          // but not in API (e.g., newly created clients that haven't been indexed yet)
+          setClients(prevClients => {
+            // If we have more clients locally than API returned, merge them
+            if (prevClients.length > clientsData.length) {
+              console.log(`🔄 Merging: ${prevClients.length} local clients with ${clientsData.length} API clients`);
+              
+              // Create a map of API clients by ID and email
+              const apiClientMap = new Map();
+              clientsData.forEach(client => {
+                if (client._id) apiClientMap.set(client._id, client);
+                if (client.email) apiClientMap.set(client.email, client);
+              });
+              
+              // Start with API clients
+              const merged = [...clientsData];
+              
+              // Add local clients that aren't in API response (newly created, not yet indexed)
+              prevClients.forEach(localClient => {
+                const existsInApi = apiClientMap.has(localClient._id) || 
+                                   apiClientMap.has(localClient.email);
+                if (!existsInApi && (localClient._id || localClient.email)) {
+                  console.log(`➕ Preserving local client not yet in API: ${localClient.name} (${localClient.email})`);
+                  merged.push(localClient);
+                }
+              });
+              
+              // Remove duplicates
+              const uniqueClients = merged.filter((client, index, self) => 
+                index === self.findIndex(c => 
+                  (c._id && client._id && c._id === client._id) || 
+                  (c.email && client.email && c.email === client.email)
+                )
+              );
+              
+              console.log(`✅ Merged to ${uniqueClients.length} total clients`);
+              return uniqueClients;
+            } else {
+              // If API has same or more clients, use API data (normal case)
+              console.log(`✅ Using API data: ${clientsData.length} clients`);
+              return clientsData;
+            }
+          });
           
           // Log client details for debugging
           if (clientsData.length > 0) {
@@ -2988,17 +3029,17 @@ const AgentDashboard: React.FC = () => {
                   setSelectedClient(newClientData);
                   setClientViewModalVisible(true);
                   
-                  // Reload clients list in background with a small delay to ensure database consistency
-                  // NOTE: If API fails (e.g., 500 error in production), the newly added client
-                  // will remain in state due to our error handling in loadDashboardData()
+                  // Reload clients list in background with a longer delay to ensure database consistency
+                  // CRITICAL: Use smart merge to preserve newly created clients
                   setTimeout(() => {
+                    console.log(`🔄 Reloading clients after 3 seconds delay...`);
+                    
                     loadDashboardData().catch(err => {
                       console.error('⚠️ Error reloading dashboard data after adding client:', err);
                       console.log('✅ Newly added client remains in state despite reload failure');
                       // The client is already in the state, so it will remain visible
-                      // This is especially important in production where API might return 500 errors
                     });
-                  }, 2000); // Increased delay to 2 seconds for production database consistency
+                  }, 3000); // Increased delay to 3 seconds for production database consistency
                 } catch (displayError: any) {
                   console.error('Error displaying client details:', displayError);
                   message.warning('Client created successfully, but there was an error displaying details. Please refresh the clients list.');
