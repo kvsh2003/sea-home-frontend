@@ -73,6 +73,7 @@ interface User {
   phone?: string;
   isVerified?: boolean;
   agentId?: string;
+  createdByAgent?: string; // Agent ID who created this user
   createdAt: string;
   updatedAt: string;
   deletedAt?: string;
@@ -112,6 +113,7 @@ const UserManagementDashboard: React.FC = () => {
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  const [agentMap, setAgentMap] = useState<Map<string, { name: string; email: string }>>(new Map());
   const [userModalVisible, setUserModalVisible] = useState(false);
   const [userDrawerVisible, setUserDrawerVisible] = useState(false);
   const [bulkSelected, setBulkSelected] = useState<string[]>([]);
@@ -159,6 +161,41 @@ const UserManagementDashboard: React.FC = () => {
 
   // No mock data - use real API data only
 
+  // Load agent information for users created by agents
+  const loadAgentInfo = (allUsers: User[]) => {
+    try {
+      // Extract unique agent IDs from users who have createdByAgent
+      const agentIds = new Set<string>();
+      allUsers.forEach(user => {
+        if (user.createdByAgent) {
+          agentIds.add(user.createdByAgent);
+        }
+      });
+
+      if (agentIds.size === 0) {
+        setAgentMap(new Map());
+        return; // No agents to find
+      }
+
+      // Find agents from the already loaded users array
+      const agentInfoMap = new Map<string, { name: string; email: string }>();
+      
+      allUsers.forEach((user: User) => {
+        if (user.role === 'agent' && agentIds.has(user._id)) {
+          agentInfoMap.set(user._id, {
+            name: user.name,
+            email: user.email
+          });
+        }
+      });
+
+      setAgentMap(agentInfoMap);
+      console.log(`✅ Loaded agent info for ${agentInfoMap.size} agents`);
+    } catch (error) {
+      console.error('Error loading agent info:', error);
+    }
+  };
+
   // Load users function
   const loadUsers = async () => {
     try {
@@ -167,6 +204,9 @@ const UserManagementDashboard: React.FC = () => {
       if (response.success && response.data) {
         console.log(`Loaded ${response.data.length} users from API`);
         setUsers(response.data);
+        
+        // Load agent information for users created by agents (use already loaded users)
+        loadAgentInfo(response.data);
       } else {
         console.log("No users found in response");
         setUsers([]);
@@ -242,6 +282,37 @@ const UserManagementDashboard: React.FC = () => {
           </div>
         </Space>
       ),
+    },
+    {
+      title: translate("userManagement.table.agent", "Agent"),
+      key: "agent",
+      responsive: ["md" as const],
+      render: (_: any, record: User) => {
+        if (record.createdByAgent) {
+          const agentInfo = agentMap.get(record.createdByAgent);
+          if (agentInfo) {
+            return (
+              <Tooltip title={`Created by agent: ${agentInfo.email}`}>
+                <Tag color="purple" icon={<SafetyCertificateOutlined />} style={{ fontSize: isMobile ? "10px" : "12px" }}>
+                  {agentInfo.name}
+                </Tag>
+              </Tooltip>
+            );
+          } else {
+            // Agent info not loaded yet or agent not found
+            return (
+              <Text type="secondary" style={{ fontSize: isMobile ? "10px" : "12px" }}>
+                Loading...
+              </Text>
+            );
+          }
+        }
+        return (
+          <Text type="secondary" style={{ fontSize: isMobile ? "10px" : "12px" }}>
+            -
+          </Text>
+        );
+      },
     },
     {
       title: translate("userManagement.table.role", "Role"),
