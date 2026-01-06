@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -378,6 +378,9 @@ const AgentDashboard: React.FC = () => {
   const [selectedDateRange, setSelectedDateRange] = useState<[string, string]>(['2024-01-01', '2024-12-31']);
   const [isMobile, setIsMobile] = useState(false);
   
+  // Ref to track recently created clients (to prevent them from being cleared)
+  const recentlyCreatedClientsRef = useRef<Set<string>>(new Set());
+  
   // Data states
   const [properties, setProperties] = useState<Property[]>([]);
   const [propertySearchTerm, setPropertySearchTerm] = useState('');
@@ -707,9 +710,15 @@ const AgentDashboard: React.FC = () => {
           const clientsData = clientsResponse.data || [];
           console.log(`✅ Loaded ${clientsData.length} clients from API`);
           
-          // CRITICAL: Always merge to preserve newly created clients
-          // Even if API returns 0 clients, preserve local clients
+          // CRITICAL: If API returns 0 clients but we have local clients, preserve local clients
+          // This prevents clearing clients when API hasn't indexed them yet
           setClients(prevClients => {
+            // If API returns 0 and we have local clients, keep local clients
+            if (clientsData.length === 0 && prevClients.length > 0) {
+              console.log(`🛡️ API returned 0 clients but we have ${prevClients.length} local clients - preserving local clients`);
+              return prevClients;
+            }
+            
             // Create a map of API clients by ID and email for quick lookup
             const apiClientMap = new Map();
             clientsData.forEach(client => {
@@ -723,13 +732,20 @@ const AgentDashboard: React.FC = () => {
             // Always preserve local clients that aren't in API response
             // This handles cases where:
             // 1. Newly created clients haven't been indexed yet
-            // 2. API returns 0 clients but we have local clients
+            // 2. API returns fewer clients than we have locally
             // 3. Database query fails but client was created successfully
             prevClients.forEach(localClient => {
               const existsInApi = apiClientMap.has(localClient._id) || 
                                  apiClientMap.has(localClient.email);
+              const isRecentlyCreated = (localClient._id && recentlyCreatedClientsRef.current.has(localClient._id)) ||
+                                       (localClient.email && recentlyCreatedClientsRef.current.has(localClient.email));
+              
               if (!existsInApi && (localClient._id || localClient.email)) {
-                console.log(`➕ Preserving local client not yet in API: ${localClient.name} (${localClient.email})`);
+                if (isRecentlyCreated) {
+                  console.log(`🛡️ Preserving recently created client: ${localClient.name} (${localClient.email})`);
+                } else {
+                  console.log(`➕ Preserving local client not yet in API: ${localClient.name} (${localClient.email})`);
+                }
                 merged.push(localClient);
               }
             });
@@ -3013,6 +3029,22 @@ const AgentDashboard: React.FC = () => {
                     }
                     // Add new client at the beginning of the list
                     console.log('✅ Added new client to state:', newClientData.name, newClientData.email);
+                    
+                    // Track this client as recently created (prevent it from being cleared)
+                    if (newClientData._id) {
+                      recentlyCreatedClientsRef.current.add(newClientData._id);
+                      // Remove from tracking after 30 seconds (enough time for database indexing)
+                      setTimeout(() => {
+                        recentlyCreatedClientsRef.current.delete(newClientData._id);
+                      }, 30000);
+                    }
+                    if (newClientData.email) {
+                      recentlyCreatedClientsRef.current.add(newClientData.email);
+                      setTimeout(() => {
+                        recentlyCreatedClientsRef.current.delete(newClientData.email);
+                      }, 30000);
+                    }
+                    
                     return [newClientData, ...prevClients];
                   });
                   
