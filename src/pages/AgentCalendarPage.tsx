@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAgentAuth } from '../contexts/AgentAuthContext';
+import Header from '../components/Header';
 import dayjs from 'dayjs';
 import agentService from '../services/agentService';
 import agentPropertyRequestService from '../services/agentPropertyRequestService';
@@ -26,7 +27,8 @@ import {
   Divider,
   Checkbox,
   Calendar,
-  Dropdown
+  Dropdown,
+  Drawer
 } from 'antd';
 import {
   MenuOutlined,
@@ -83,6 +85,19 @@ const AgentCalendarPage: React.FC = () => {
   const [appointmentForm] = Form.useForm();
   const [memoryNotesForm] = Form.useForm();
   const [selectedDateTime, setSelectedDateTime] = useState<{ date: DayjsType; hour: number } | null>(null);
+  
+  // Mobile detection
+  const [isMobile, setIsMobile] = useState(false);
+  const [sidebarVisible, setSidebarVisible] = useState(false);
+  
+  useEffect(() => {
+    const checkIsMobile = () => {
+      setIsMobile(window.innerWidth <= 768);
+    };
+    checkIsMobile();
+    window.addEventListener('resize', checkIsMobile);
+    return () => window.removeEventListener('resize', checkIsMobile);
+  }, []);
 
   // Get start and end of current week
   const weekStart = currentDate.startOf('week');
@@ -495,15 +510,16 @@ const AgentCalendarPage: React.FC = () => {
       </Header>
 
       <Layout>
-        {/* Left Sidebar */}
-        <Sider
-          width={280}
-          style={{
-            background: '#fff',
-            borderRight: '1px solid #e0e0e0',
-            padding: '16px'
-          }}
-        >
+        {/* Left Sidebar - Desktop */}
+        {!isMobile && (
+          <Sider
+            width={280}
+            style={{
+              background: '#fff',
+              borderRight: '1px solid #e0e0e0',
+              padding: '16px'
+            }}
+          >
           <Dropdown
             menu={{
               items: [
@@ -648,34 +664,50 @@ const AgentCalendarPage: React.FC = () => {
 
         {/* Main Calendar Content */}
         <Content style={{ background: '#fff', overflow: 'auto' }}>
-          <div style={{ padding: '16px' }}>
+          <div style={{ padding: isMobile ? '8px' : '16px' }}>
             {/* Week Header */}
-            <div style={{ display: 'flex', borderBottom: '1px solid #e0e0e0', position: 'sticky', top: 0, background: '#fff', zIndex: 10 }}>
-              <div style={{ width: 80, padding: '8px', borderRight: '1px solid #e0e0e0' }}>
-                <Text type="secondary" style={{ fontSize: 12 }}>GMT+09</Text>
+            <div style={{ 
+              display: 'flex', 
+              borderBottom: '1px solid #e0e0e0', 
+              position: 'sticky', 
+              top: 0, 
+              background: '#fff', 
+              zIndex: 10,
+              overflowX: isMobile ? 'auto' : 'visible',
+              minWidth: isMobile ? '600px' : 'auto'
+            }}>
+              <div style={{ 
+                width: isMobile ? 60 : 80, 
+                padding: isMobile ? '4px' : '8px', 
+                borderRight: '1px solid #e0e0e0',
+                flexShrink: 0
+              }}>
+                <Text type="secondary" style={{ fontSize: isMobile ? 10 : 12 }}>GMT+09</Text>
               </div>
               {weekDays.map((day, index) => (
                 <div
                   key={index}
                   style={{
                     flex: 1,
-                    padding: '8px',
+                    minWidth: isMobile ? 80 : 'auto',
+                    padding: isMobile ? '4px' : '8px',
                     borderRight: '1px solid #e0e0e0',
-                    textAlign: 'center'
+                    textAlign: 'center',
+                    flexShrink: 0
                   }}
                 >
-                  <div style={{ fontSize: 11, color: '#5f6368', marginBottom: 4 }}>
+                  <div style={{ fontSize: isMobile ? 9 : 11, color: '#5f6368', marginBottom: 4 }}>
                     {day.format('ddd').toUpperCase()}
                   </div>
                   <div
                     style={{
-                      fontSize: 22,
+                      fontSize: isMobile ? 16 : 22,
                       fontWeight: day.isSame(dayjs(), 'day') ? 'bold' : 'normal',
                       color: day.isSame(dayjs(), 'day') ? '#1a73e8' : '#202124',
                       background: day.isSame(dayjs(), 'day') ? '#e8f0fe' : 'transparent',
                       borderRadius: '50%',
-                      width: 36,
-                      height: 36,
+                      width: isMobile ? 28 : 36,
+                      height: isMobile ? 28 : 36,
                       display: 'inline-flex',
                       alignItems: 'center',
                       justifyContent: 'center'
@@ -688,18 +720,27 @@ const AgentCalendarPage: React.FC = () => {
             </div>
 
             {/* Time Slots Grid */}
-            <div style={{ position: 'relative' }}>
+            <div style={{ 
+              position: 'relative',
+              overflowX: isMobile ? 'auto' : 'visible',
+              minWidth: isMobile ? '600px' : 'auto'
+            }}>
               {timeSlots.map((hour) => (
-                <div key={hour} style={{ display: 'flex', minHeight: 60, borderBottom: '1px solid #e0e0e0' }}>
+                <div key={hour} style={{ 
+                  display: 'flex', 
+                  minHeight: isMobile ? 50 : 60, 
+                  borderBottom: '1px solid #e0e0e0' 
+                }}>
                   {/* Time Label */}
                   <div
                     style={{
-                      width: 80,
-                      padding: '8px',
+                      width: isMobile ? 60 : 80,
+                      padding: isMobile ? '4px' : '8px',
                       borderRight: '1px solid #e0e0e0',
                       textAlign: 'right',
-                      fontSize: 12,
-                      color: '#5f6368'
+                      fontSize: isMobile ? 10 : 12,
+                      color: '#5f6368',
+                      flexShrink: 0
                     }}
                   >
                     {formatTime(hour)}
@@ -713,11 +754,13 @@ const AgentCalendarPage: React.FC = () => {
                         key={dayIndex}
                         style={{
                           flex: 1,
+                          minWidth: isMobile ? 80 : 'auto',
                           borderRight: '1px solid #e0e0e0',
                           position: 'relative',
-                          padding: '2px',
+                          padding: isMobile ? '1px' : '2px',
                           cursor: 'pointer',
-                          minHeight: 60
+                          minHeight: isMobile ? 50 : 60,
+                          flexShrink: 0
                         }}
                         onClick={() => {
                           // Set selected date and time when clicking on a cell
@@ -778,9 +821,9 @@ const AgentCalendarPage: React.FC = () => {
                                   right: 0,
                                   background: event.color,
                                   color: '#fff',
-                                  padding: '4px 8px',
+                                  padding: isMobile ? '2px 4px' : '4px 8px',
                                   borderRadius: 4,
-                                  fontSize: 12,
+                                  fontSize: isMobile ? 10 : 12,
                                   cursor: 'pointer',
                                   overflow: 'hidden',
                                   zIndex: 5
@@ -823,8 +866,10 @@ const AgentCalendarPage: React.FC = () => {
                                   }
                                 }}
                               >
-                                <div style={{ fontWeight: 500 }}>{event.title}</div>
-                                {event.clientName && (
+                                <div style={{ fontWeight: 500, fontSize: isMobile ? '10px' : '12px' }}>
+                                  {isMobile ? event.title.substring(0, 15) + (event.title.length > 15 ? '...' : '') : event.title}
+                                </div>
+                                {event.clientName && !isMobile && (
                                   <div style={{ fontSize: 11, opacity: 0.9 }}>{event.clientName}</div>
                                 )}
                               </div>
@@ -878,7 +923,8 @@ const AgentCalendarPage: React.FC = () => {
           form.resetFields();
         }}
         onOk={() => form.submit()}
-        width={600}
+        width={isMobile ? '95%' : 600}
+        style={{ top: isMobile ? 20 : undefined }}
       >
         <Form
           form={form}
@@ -960,7 +1006,8 @@ const AgentCalendarPage: React.FC = () => {
           taskForm.resetFields();
         }}
         onOk={() => taskForm.submit()}
-        width={600}
+        width={isMobile ? '95%' : 600}
+        style={{ top: isMobile ? 20 : undefined }}
       >
         <Form
           form={taskForm}
@@ -1086,7 +1133,8 @@ const AgentCalendarPage: React.FC = () => {
           appointmentForm.resetFields();
         }}
         onOk={() => appointmentForm.submit()}
-        width={600}
+        width={isMobile ? '95%' : 600}
+        style={{ top: isMobile ? 20 : undefined }}
       >
         <Form
           form={appointmentForm}
@@ -1221,7 +1269,8 @@ const AgentCalendarPage: React.FC = () => {
           memoryNotesForm.resetFields();
         }}
         onOk={() => memoryNotesForm.submit()}
-        width={600}
+        width={isMobile ? '95%' : 600}
+        style={{ top: isMobile ? 20 : undefined }}
       >
         <Form
           form={memoryNotesForm}
@@ -1419,7 +1468,8 @@ const AgentCalendarPage: React.FC = () => {
             Edit
           </Button>
         ]}
-        width={600}
+        width={isMobile ? '95%' : 600}
+        style={{ top: isMobile ? 20 : undefined }}
       >
         {selectedMemoryNote && (
           <div>
