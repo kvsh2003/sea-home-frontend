@@ -1096,7 +1096,7 @@ const AdminDashboard: React.FC = () => {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        marginTop: isMobile ? '56px' : '64px',
+        marginTop: '0',
         position: 'sticky',
         top: isMobile ? '56px' : '64px',
         zIndex: 999,
