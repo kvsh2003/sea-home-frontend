@@ -1037,33 +1037,6 @@ const Header: React.FC = () => {
                           '/user-dashboard'
                         }>{translate('header.userMenu.dashboard', 'Dashboard')}</Link>
                       },
-                      ...(user?.role === 'admin' ? [
-                        {
-                          key: 'admin-users',
-                          icon: <UsersRound size={16} strokeWidth={2} />,
-                          label: <Link to="/admin/users">{translate('header.userMenu.userManagement', 'User Management')}</Link>
-                        },
-                        {
-                          key: 'admin-support',
-                          icon: <HeadphonesIcon size={16} strokeWidth={2} />,
-                          label: <Link to="/admin/support-agent">{translate('header.userMenu.supportAgent', 'Support Agent')}</Link>
-                        },
-                        {
-                          key: 'admin-analytics',
-                          icon: <TrendingUp size={16} strokeWidth={2} />,
-                          label: <Link to="/admin/analytics-financial">{translate('header.userMenu.analyticsFinancial', 'Analytics & Financial')}</Link>
-                        },
-                        {
-                          key: 'admin-inquiries',
-                          icon: <ClipboardList size={16} strokeWidth={2} />,
-                          label: <Link to="/admin/apartments-inquiries">{translate('header.userMenu.apartmentInquiries', 'Apartment Inquiries')}</Link>
-                        },
-                        {
-                          key: 'admin-agents',
-                          icon: <Users size={16} strokeWidth={2} />,
-                          label: <Link to="/admin/agent-management">{translate('header.userMenu.agentManagement', 'Agent Management')}</Link>
-                        }
-                      ] : []),
                       {
                         key: 'settings',
                         icon: <Settings size={16} strokeWidth={2} />,
@@ -1413,38 +1386,6 @@ const Header: React.FC = () => {
                 {translate('header.userMenu.adminPanelDesc', 'Manage your platform')}
               </div>
             </div>
-            <Button 
-              type="default" 
-              size="large" 
-              style={{ width: '100%', marginBottom: '8px' }} 
-              onClick={() => { closeMobileMenu(); window.location.href = '/admin/users'; }}
-            >
-              {translate('header.userMenu.userManagement', 'User Management')}
-            </Button>
-            <Button 
-              type="default" 
-              size="large" 
-              style={{ width: '100%', marginBottom: '8px' }} 
-              onClick={() => { closeMobileMenu(); window.location.href = '/admin/support-agent'; }}
-            >
-              {translate('header.userMenu.supportAgent', 'Support Agent')}
-            </Button>
-            <Button 
-              type="default" 
-              size="large" 
-              style={{ width: '100%', marginBottom: '8px' }} 
-              onClick={() => { closeMobileMenu(); window.location.href = '/admin/analytics-financial'; }}
-            >
-              {translate('header.userMenu.analyticsFinancial', 'Analytics & Financial')}
-            </Button>
-            <Button 
-              type="default" 
-              size="large" 
-              style={{ width: '100%', marginBottom: '8px' }} 
-              onClick={() => { closeMobileMenu(); window.location.href = '/admin/apartments-inquiries'; }}
-            >
-              {translate('header.userMenu.apartmentInquiries', 'Apartment Inquiries')}
-            </Button>
             <Button 
               type="default" 
               size="large" 
