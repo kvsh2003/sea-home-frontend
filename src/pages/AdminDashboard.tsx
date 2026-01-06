@@ -1399,53 +1399,101 @@ const AdminDashboard: React.FC = () => {
             onClose={() => setSidebarVisible(false)}
             open={sidebarVisible}
             width={280}
-            bodyStyle={{ padding: '16px' }}
+            styles={{ 
+              body: { 
+                padding: '0',
+                overflow: 'hidden',
+                height: '100%',
+                display: 'flex',
+                flexDirection: 'column'
+              },
+              wrapper: {
+                height: '100vh'
+              }
+            }}
           >
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <Button
-                type="default"
-                icon={<DashboardOutlined />}
-                size="large"
-                block
-                style={{ 
-                  height: 48,
-                  borderRadius: 8,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'flex-start',
-                  fontSize: 16,
-                  fontWeight: 500
-                }}
-                onClick={() => {
-                  setSidebarVisible(false);
-                  // Already on dashboard, just close the drawer
-                }}
-              >
-                Dashboard
-              </Button>
-              <Button
-                type="default"
-                danger
-                icon={<LogoutOutlined />}
-                size="large"
-                block
-                style={{ 
-                  height: 48,
-                  borderRadius: 8,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'flex-start',
-                  fontSize: 16,
-                  fontWeight: 500
-                }}
-                onClick={() => {
-                  logout();
-                  navigate('/');
-                  setSidebarVisible(false);
-                }}
-              >
-                Logout
-              </Button>
+            <div style={{ 
+              overflowY: 'auto', 
+              overflowX: 'hidden',
+              height: '100%',
+              padding: '16px',
+              WebkitOverflowScrolling: 'touch',
+              flex: 1
+            }}>
+              <div style={{ display: 'grid', gap: 12 }}>
+                {quickActions.map((action, index) => (
+                  <Card
+                    key={index}
+                    hoverable
+                    style={{ 
+                      borderRadius: 12,
+                      border: 'none',
+                      boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
+                      background: 'linear-gradient(135deg, rgba(255,255,255,0.9), rgba(255,255,255,0.7))',
+                      backdropFilter: 'blur(10px)',
+                      cursor: 'pointer',
+                      transition: 'all 0.3s ease'
+                    }}
+                    styles={{
+                      body: {
+                        padding: '16px'
+                      }
+                    }}
+                    onClick={() => {
+                      action.action();
+                      setSidebarVisible(false);
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', marginBottom: 8 }}>
+                      <div style={{ 
+                        width: 32, 
+                        height: 32, 
+                        borderRadius: 8, 
+                        background: action.color, 
+                        display: 'flex', 
+                        alignItems: 'center', 
+                        justifyContent: 'center',
+                        marginRight: 12
+                      }}>
+                        <div style={{ color: '#fff', fontSize: 16 }}>
+                          {action.icon}
+                        </div>
+                      </div>
+                      <Title level={5} style={{ margin: 0, color: '#1f1f1f', fontSize: '14px' }}>
+                        {action.title}
+                      </Title>
+                    </div>
+                    <Text type="secondary" style={{ fontSize: 11, lineHeight: 1.4 }}>
+                      {action.description}
+                    </Text>
+                  </Card>
+                ))}
+              </div>
+              <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <Button
+                  type="default"
+                  danger
+                  icon={<LogoutOutlined />}
+                  size="large"
+                  block
+                  style={{ 
+                    height: 48,
+                    borderRadius: 8,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'flex-start',
+                    fontSize: 16,
+                    fontWeight: 500
+                  }}
+                  onClick={() => {
+                    logout();
+                    navigate('/');
+                    setSidebarVisible(false);
+                  }}
+                >
+                  Logout
+                </Button>
+              </div>
             </div>
           </Drawer>
         )}
