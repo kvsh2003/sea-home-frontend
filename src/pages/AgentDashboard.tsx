@@ -1880,53 +1880,93 @@ const AgentDashboard: React.FC = () => {
   const renderOverview = () => (
     <div>
       {/* Stats Cards */}
-      <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
-        <Col xs={24} sm={12} lg={6}>
-          <Card>
+      <Row gutter={isMobile ? [8, 8] : [16, 16]} style={{ marginBottom: isMobile ? 16 : 24 }}>
+        <Col xs={12} sm={12} lg={6}>
+          <Card 
+            size="small"
+            style={{ 
+              marginBottom: isMobile ? 0 : 'auto',
+              textAlign: isMobile ? 'center' : 'left'
+            }}
+          >
             <Statistic
-              title="Total Properties"
+              title={<span style={{ fontSize: isMobile ? '11px' : '14px' }}>Total Properties</span>}
               value={agentStats.totalProperties}
-              prefix={<HomeOutlined />}
-              valueStyle={{ color: '#1890ff' }}
+              prefix={<HomeOutlined style={{ fontSize: isMobile ? '16px' : '20px' }} />}
+              valueStyle={{ 
+                color: '#1890ff',
+                fontSize: isMobile ? '20px' : '24px'
+              }}
             />
           </Card>
         </Col>
-        <Col xs={24} sm={12} lg={6}>
-          <Card>
+        <Col xs={12} sm={12} lg={6}>
+          <Card 
+            size="small"
+            style={{ 
+              marginBottom: isMobile ? 0 : 'auto',
+              textAlign: isMobile ? 'center' : 'left'
+            }}
+          >
             <Statistic
-              title="Active Clients"
+              title={<span style={{ fontSize: isMobile ? '11px' : '14px' }}>Active Clients</span>}
               value={agentStats.activeClients}
-              prefix={<UserOutlined />}
-              valueStyle={{ color: '#52c41a' }}
+              prefix={<UserOutlined style={{ fontSize: isMobile ? '16px' : '20px' }} />}
+              valueStyle={{ 
+                color: '#52c41a',
+                fontSize: isMobile ? '20px' : '24px'
+              }}
             />
           </Card>
         </Col>
-        <Col xs={24} sm={12} lg={6}>
-          <Card>
+        <Col xs={12} sm={12} lg={6}>
+          <Card 
+            size="small"
+            style={{ 
+              marginBottom: isMobile ? 0 : 'auto',
+              textAlign: isMobile ? 'center' : 'left'
+            }}
+          >
             <Statistic
-              title="Pending Requests"
+              title={<span style={{ fontSize: isMobile ? '11px' : '14px' }}>Pending Requests</span>}
               value={agentStats.pendingRequests}
-              prefix={<ClockCircleOutlined />}
-              valueStyle={{ color: '#faad14' }}
+              prefix={<ClockCircleOutlined style={{ fontSize: isMobile ? '16px' : '20px' }} />}
+              valueStyle={{ 
+                color: '#faad14',
+                fontSize: isMobile ? '20px' : '24px'
+              }}
             />
           </Card>
         </Col>
-        <Col xs={24} sm={12} lg={6}>
-          <Card>
+        <Col xs={12} sm={12} lg={6}>
+          <Card 
+            size="small"
+            style={{ 
+              marginBottom: isMobile ? 0 : 'auto',
+              textAlign: isMobile ? 'center' : 'left'
+            }}
+          >
             <Statistic
-              title="Completed Deals"
+              title={<span style={{ fontSize: isMobile ? '11px' : '14px' }}>Completed Deals</span>}
               value={agentStats.completedDeals}
-              prefix={<CheckCircleOutlined />}
-              valueStyle={{ color: '#52c41a' }}
+              prefix={<CheckCircleOutlined style={{ fontSize: isMobile ? '16px' : '20px' }} />}
+              valueStyle={{ 
+                color: '#52c41a',
+                fontSize: isMobile ? '20px' : '24px'
+              }}
             />
           </Card>
         </Col>
       </Row>
 
       {/* Performance Metrics */}
-      <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
+      <Row gutter={isMobile ? [8, 8] : [16, 16]} style={{ marginBottom: isMobile ? 16 : 24 }}>
         <Col xs={24} lg={12}>
-          <Card title="Performance Metrics" extra={<Button type="link">View Details</Button>}>
+          <Card 
+            title={<span style={{ fontSize: isMobile ? '14px' : '16px' }}>Performance Metrics</span>} 
+            extra={!isMobile && <Button type="link" size="small">View Details</Button>}
+            size={isMobile ? "small" : "default"}
+          >
             <Row gutter={[16, 16]}>
               <Col xs={24} sm={12}>
                 <Statistic
@@ -2060,9 +2100,9 @@ const AgentDashboard: React.FC = () => {
   const renderPropertyRequests = () => (
     <div>
       <Card
-        title="Property Requests"
+        title={<span style={{ fontSize: isMobile ? '14px' : '16px' }}>Property Requests</span>}
         extra={
-          <Space size={isMobile ? "small" : "middle"}>
+          <Space size={isMobile ? "small" : "middle"} wrap>
             <Button 
               type="primary" 
               icon={<PlusOutlined />} 
@@ -2071,15 +2111,18 @@ const AgentDashboard: React.FC = () => {
             >
               {isMobile ? "Create" : "Create Property Request"}
             </Button>
-            <Button 
-              icon={<ReloadOutlined />} 
-              onClick={loadDashboardData}
-              size={isMobile ? "small" : "middle"}
-            >
-              {isMobile ? "" : "Refresh"}
-            </Button>
+            {!isMobile && (
+              <Button 
+                icon={<ReloadOutlined />} 
+                onClick={loadDashboardData}
+                size="middle"
+              >
+                Refresh
+              </Button>
+            )}
           </Space>
         }
+        size={isMobile ? "small" : "default"}
       >
         <Table
           columns={propertyRequestColumns}
@@ -2098,9 +2141,9 @@ const AgentDashboard: React.FC = () => {
   const renderClients = () => (
     <div>
       <Card
-        title="My Clients"
+        title={<span style={{ fontSize: isMobile ? '14px' : '16px' }}>My Clients</span>}
         extra={
-          <Space size={isMobile ? "small" : "middle"}>
+          <Space size={isMobile ? "small" : "middle"} wrap>
             <Button 
               icon={<PlusOutlined />} 
               type="primary" 
@@ -2109,14 +2152,17 @@ const AgentDashboard: React.FC = () => {
             >
               {isMobile ? "Add" : "Add Client"}
             </Button>
-            <Button 
-              icon={<ExportOutlined />}
-              size={isMobile ? "small" : "middle"}
-            >
-              {isMobile ? "" : "Export"}
-            </Button>
+            {!isMobile && (
+              <Button 
+                icon={<ExportOutlined />}
+                size="middle"
+              >
+                Export
+              </Button>
+            )}
           </Space>
         }
+        size={isMobile ? "small" : "default"}
       >
         <Table
           columns={clientColumns}
@@ -2971,45 +3017,70 @@ const AgentDashboard: React.FC = () => {
         </Drawer>
 
         <Content style={{ 
-          margin: isMobile ? '16px' : '24px 24px 24px 0', 
-          padding: isMobile ? '16px' : '24px', 
+          margin: isMobile ? '8px' : '24px 24px 24px 0', 
+          padding: isMobile ? '12px' : '24px', 
           background: '#fff', 
-          borderRadius: 8 
+          borderRadius: isMobile ? 0 : 8,
+          minHeight: isMobile ? 'calc(100vh - 64px)' : 'auto'
         }}>
           <Tabs 
             activeKey={activeTab} 
             onChange={setActiveTab} 
             type={isMobile ? "line" : "card"}
             style={{ fontSize: isMobile ? '12px' : '14px' }}
-          >
-            <TabPane tab="Overview" key="overview">
-              {renderOverview()}
-            </TabPane>
-            <TabPane tab="Properties" key="properties">
-              {renderProperties()}
-            </TabPane>
-            <TabPane tab="Property Requests" key="property-requests">
-              {renderPropertyRequests()}
-            </TabPane>
-            <TabPane tab="Clients" key="clients">
-              {renderClients()}
-            </TabPane>
-            <TabPane tab="Tasks" key="tasks">
-              {renderTasks()}
-            </TabPane>
-            <TabPane tab="Chat in Chat" key="communications">
-              {renderCommunications()}
-            </TabPane>
-            <TabPane tab="Application Tracking" key="application-tracking">
-              {renderApplicationTracking()}
-            </TabPane>
-            <TabPane tab="Analytics" key="analytics">
-              {renderAnalytics()}
-            </TabPane>
-            <TabPane tab="Settings" key="settings">
-              {renderSettings()}
-            </TabPane>
-          </Tabs>
+            tabBarStyle={{
+              marginBottom: isMobile ? 12 : 24,
+              padding: isMobile ? '0 8px' : '0'
+            }}
+            moreIcon={isMobile ? <MenuOutlined /> : undefined}
+            items={[
+              {
+                key: 'overview',
+                label: 'Overview',
+                children: renderOverview()
+              },
+              {
+                key: 'properties',
+                label: 'Properties',
+                children: renderProperties()
+              },
+              {
+                key: 'property-requests',
+                label: isMobile ? 'Requests' : 'Property Requests',
+                children: renderPropertyRequests()
+              },
+              {
+                key: 'clients',
+                label: 'Clients',
+                children: renderClients()
+              },
+              {
+                key: 'tasks',
+                label: 'Tasks',
+                children: renderTasks()
+              },
+              {
+                key: 'communications',
+                label: isMobile ? 'Chat' : 'Chat in Chat',
+                children: renderCommunications()
+              },
+              {
+                key: 'application-tracking',
+                label: isMobile ? 'Applications' : 'Application Tracking',
+                children: renderApplicationTracking()
+              },
+              {
+                key: 'analytics',
+                label: 'Analytics',
+                children: renderAnalytics()
+              },
+              {
+                key: 'settings',
+                label: 'Settings',
+                children: renderSettings()
+              }
+            ]}
+          />
         </Content>
       </Layout>
 
