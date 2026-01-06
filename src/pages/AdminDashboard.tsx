@@ -1322,277 +1322,6 @@ const AdminDashboard: React.FC = () => {
       <Layout style={{ padding: isMobile ? '8px' : '24px', background: 'transparent', marginTop: isMobile ? '0' : '0' }}>
         {!isMobile && (
           <Sider width={300} style={{ 
-        background: 'rgba(255, 255, 255, 0.95)', 
-        boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
-        backdropFilter: 'blur(10px)',
-        borderBottom: '1px solid rgba(255,255,255,0.2)'
-      }}>
-        <Link to="/" style={{ 
-          textDecoration: 'none', 
-          display: 'flex', 
-          alignItems: 'center', 
-          height: '100%',
-          padding: '12px 0'
-        }}>
-          <div style={{ 
-            display: 'flex', 
-            alignItems: 'center', 
-            gap: '12px'
-          }}>
-            <img 
-              src="/logo-image.png" 
-              alt="SeaHome Net Logo" 
-              style={{ 
-                height: '32px',
-                width: 'auto',
-                objectFit: 'contain'
-              }}
-            />
-            <div style={{ 
-              display: 'flex', 
-              flexDirection: 'column',
-              alignItems: 'flex-start',
-              gap: '2px'
-            }}>
-              <span 
-                style={{ 
-                  fontSize: '1.3rem', 
-                  fontWeight: '700',
-                  letterSpacing: '0.5px',
-                  color: '#667eea',
-                  fontFamily: '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-                  lineHeight: 1,
-                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                  WebkitBackgroundClip: 'text',
-                  WebkitTextFillColor: 'transparent',
-                  backgroundClip: 'text'
-                }}
-              >
-                SeaHome Net
-              </span>
-              <span 
-                style={{
-                  fontSize: '10px',
-                  color: '#8c8c8c',
-                  fontWeight: '500',
-                  letterSpacing: '0.5px',
-                  textTransform: 'uppercase',
-                  lineHeight: 1
-                }}
-              >
-                {t('adminDashboard.title', 'Admin Dashboard')}
-              </span>
-            </div>
-          </div>
-        </Link>
-        <Space size="large">
-          <Button 
-            type="primary"
-            icon={<PlusOutlined />}
-            onClick={() => navigate('/list-property')}
-            style={{ 
-              borderRadius: 8,
-              background: 'linear-gradient(135deg, #52c41a, #73d13d)',
-              border: 'none',
-              boxShadow: '0 4px 12px rgba(82, 196, 26, 0.3)',
-              height: 40,
-              fontWeight: 600
-            }}
-          >
-            {t('adminDashboard.listNewApartment', 'List New Apartment')}
-          </Button>
-          <Popover
-            content={
-              <div style={{ width: 360, maxHeight: 500, overflowY: 'auto' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, paddingBottom: 8, borderBottom: '1px solid #f0f0f0' }}>
-                  <div>
-                    <Title level={5} style={{ margin: 0 }}>
-                      {t('adminDashboard.notifications.title', 'Notifications')}
-                    </Title>
-                    {totalNotifications > 0 && (
-                      <Text type="secondary" style={{ fontSize: '12px', display: 'block' }}>
-                        {notifications.length} of {totalNotifications} shown
-                      </Text>
-                    )}
-                  </div>
-                  {notifications.length > 0 && (
-                    <Button 
-                      type="link" 
-                      size="small"
-                      onClick={async () => {
-                        try {
-                          await notificationService.markAllAsRead();
-                          message.success('All notifications marked as read');
-                          fetchNotifications(); // Refresh to get updated status
-                        } catch (error) {
-                          console.error('Error marking all as read:', error);
-                          message.error('Failed to mark all as read');
-                        }
-                      }}
-                    >
-                      {t('adminDashboard.notifications.markAllRead', 'Mark all read')}
-                    </Button>
-                  )}
-                </div>
-                {notificationsLoading ? (
-                  <div style={{ textAlign: 'center', padding: '20px' }}>
-                    <Spin />
-                  </div>
-                ) : notifications.length === 0 ? (
-                  <Empty 
-                    description={
-                      <div>
-                        <div>{t('adminDashboard.notifications.noNotifications', 'No notifications')}</div>
-                        <div style={{ fontSize: '12px', color: '#999', marginTop: 8 }}>
-                          {totalNotifications > 0 
-                            ? `Total: ${totalNotifications} (all are read)`
-                            : 'Notifications will appear here when users submit property requests'
-                          }
-                        </div>
-                      </div>
-                    }
-                    image={Empty.PRESENTED_IMAGE_SIMPLE}
-                  />
-                ) : (
-                  <List
-                    dataSource={notifications}
-                    renderItem={(item: any) => (
-                      <List.Item
-                        style={{ 
-                          cursor: 'pointer',
-                          padding: '12px',
-                          backgroundColor: item.unread ? '#f0f7ff' : 'transparent',
-                          borderLeft: item.unread ? '3px solid #1890ff' : 'none'
-                        }}
-                        onClick={async () => {
-                          // Mark as read if unread
-                          if (item.unread && item._id) {
-                            try {
-                              await notificationService.markAsRead(item._id);
-                              // Update local state immediately for better UX
-                              setNotifications(notifications.map(n => 
-                                n._id === item._id ? { ...n, unread: false, status: 'read' } : n
-                              ));
-                            } catch (error) {
-                              console.error('Error marking notification as read:', error);
-                            }
-                          }
-                          
-                          if (item.link) {
-                            navigate(item.link);
-                            setNotificationPopoverVisible(false);
-                          }
-                        }}
-                      >
-                        <List.Item.Meta
-                          avatar={
-                            <Avatar 
-                              style={{ 
-                                backgroundColor: 
-                                  item.type === 'property_request' ? '#1890ff' :
-                                  item.type === 'visit_request' ? '#52c41a' :
-                                  item.type === 'application' ? '#faad14' :
-                                  item.type === 'inquiry' ? '#722ed1' :
-                                  '#13c2c2'
-                              }}
-                              icon={
-                                item.type === 'property_request' ? <HomeOutlined /> :
-                                item.type === 'visit_request' ? <CalendarOutlined /> :
-                                item.type === 'application' ? <FileAddOutlined /> :
-                                item.type === 'inquiry' ? <MessageOutlined /> :
-                                <MessageOutlined />
-                              }
-                            />
-                          }
-                          title={
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                              <Text strong style={{ fontSize: '14px' }}>{item.title}</Text>
-                              {item.unread && <Badge status="processing" />}
-                            </div>
-                          }
-                          description={
-                            <div>
-                              <Text type="secondary" style={{ fontSize: '12px', display: 'block', marginBottom: 4 }}>
-                                {item.message}
-                              </Text>
-                              <Text type="secondary" style={{ fontSize: '11px' }}>
-                                {new Date(item.timestamp).toLocaleString()}
-                              </Text>
-                            </div>
-                          }
-                        />
-                      </List.Item>
-                    )}
-                  />
-                )}
-              </div>
-            }
-            title={null}
-            trigger="click"
-            open={notificationPopoverVisible}
-            onOpenChange={setNotificationPopoverVisible}
-            placement="bottomRight"
-          >
-            <Badge count={notifications.filter((n: any) => n.unread).length} size="small">
-              <Button 
-                type="text" 
-                icon={<BellOutlined />} 
-                size="large" 
-                style={{ 
-                  borderRadius: 8,
-                  width: 48,
-                  height: 48,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center'
-                }}
-              />
-            </Badge>
-          </Popover>
-          <Button 
-            type="text" 
-            icon={<MailOutlined />} 
-            size="large"
-            onClick={() => navigate('/admin/seamail')}
-            style={{
-              borderRadius: 8,
-              width: 48,
-              height: 48,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center'
-            }}
-            title="Seamail"
-          />
-          <Button 
-            type="text" 
-            icon={<SettingOutlined />} 
-            size="large"
-            onClick={() => navigate('/admin/settings')}
-            style={{
-              borderRadius: 8,
-              width: 48,
-              height: 48,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center'
-            }}
-          />
-          <Avatar 
-            size="large" 
-            src={user?.avatar}
-            style={{ 
-              background: 'linear-gradient(135deg, #1890ff, #722ed1)',
-              border: '2px solid rgba(255,255,255,0.3)'
-            }}
-          >
-            {user?.name?.charAt(0)?.toUpperCase() || 'A'}
-          </Avatar>
-        </Space>
-      </Header>
-
-      <Layout style={{ padding: '24px', background: 'transparent' }}>
-        <Sider width={300} style={{ 
           background: 'rgba(255, 255, 255, 0.95)', 
           borderRadius: 16, 
           boxShadow: '0 8px 32px rgba(0,0,0,0.1)',
@@ -1658,6 +1387,69 @@ const AdminDashboard: React.FC = () => {
             </div>
           </div>
         </Sider>
+        )}
+
+        {/* Mobile Sidebar Drawer */}
+        {isMobile && (
+          <Drawer
+            title="Quick Actions"
+            placement="left"
+            onClose={() => setSidebarVisible(false)}
+            open={sidebarVisible}
+            width={280}
+            bodyStyle={{ padding: '16px' }}
+          >
+            <div style={{ display: 'grid', gap: 16 }}>
+              {quickActions.map((action, index) => (
+                <Card
+                  key={index}
+                  hoverable
+                  style={{ 
+                    borderRadius: 12,
+                    border: 'none',
+                    boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
+                    background: 'linear-gradient(135deg, rgba(255,255,255,0.9), rgba(255,255,255,0.7))',
+                    backdropFilter: 'blur(10px)',
+                    cursor: 'pointer',
+                    transition: 'all 0.3s ease'
+                  }}
+                  styles={{
+                    body: {
+                      padding: '16px'
+                    }
+                  }}
+                  onClick={() => {
+                    action.action();
+                    setSidebarVisible(false);
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', marginBottom: 8 }}>
+                    <div style={{ 
+                      width: 32, 
+                      height: 32, 
+                      borderRadius: 8, 
+                      background: action.color, 
+                      display: 'flex', 
+                      alignItems: 'center', 
+                      justifyContent: 'center',
+                      marginRight: 12
+                    }}>
+                      <div style={{ color: '#fff', fontSize: 16 }}>
+                        {action.icon}
+                      </div>
+                    </div>
+                    <Title level={5} style={{ margin: 0, color: '#1f1f1f', fontSize: '14px' }}>
+                      {action.title}
+                    </Title>
+                  </div>
+                  <Text type="secondary" style={{ fontSize: 11, lineHeight: 1.4 }}>
+                    {action.description}
+                  </Text>
+                </Card>
+              ))}
+            </div>
+          </Drawer>
+        )}
 
         <Content style={{ 
           background: 'rgba(255, 255, 255, 0.95)', 
@@ -2006,8 +1798,6 @@ const AdminDashboard: React.FC = () => {
                       </Row>
 
                       <Table
-                        scroll={{ x: 'max-content' }}
-                        size={isMobile ? 'small' : 'middle'}
                         dataSource={(() => {
                           // Filter properties based on search term
                           let filtered = properties.filter(property => {
@@ -2058,7 +1848,6 @@ const AdminDashboard: React.FC = () => {
                           showQuickJumper: true,
                           showTotal: (total, range) => t('adminDashboard.propertiesTotal', '{{range0}}-{{range1}} of {{total}} properties', { range0: range[0], range1: range[1], total }),
                         }}
-                        scroll={{ x: 'max-content' }}
                         size={isMobile ? 'small' : 'middle'}
                         loading={loading}
                       />
