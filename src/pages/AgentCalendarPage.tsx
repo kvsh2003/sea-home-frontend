@@ -475,7 +475,7 @@ const AgentCalendarPage: React.FC = () => {
           justifyContent: 'space-between',
           height: isMobile ? 'auto' : 64,
           minHeight: isMobile ? 56 : 64,
-          marginTop: isMobile ? '56px' : '64px',
+          marginTop: isMobile ? '0' : '64px', // No gap on mobile
           position: 'sticky',
           top: isMobile ? '56px' : '64px',
           zIndex: 999,
