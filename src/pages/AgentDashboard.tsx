@@ -434,6 +434,12 @@ const AgentDashboard: React.FC = () => {
   const [notificationPage, setNotificationPage] = useState(1);
   const [notificationLimit] = useState(20);
   const [mobileMenuVisible, setMobileMenuVisible] = useState(false);
+  const [settingsDrawerVisible, setSettingsDrawerVisible] = useState(false);
+  const [settingsForm] = Form.useForm();
+  const [preferencesForm] = Form.useForm();
+  const [passwordForm] = Form.useForm();
+  const [savingSettings, setSavingSettings] = useState(false);
+  const [changingPassword, setChangingPassword] = useState(false);
 
   // Initialize profile image from agent or user
   useEffect(() => {
@@ -2569,105 +2575,517 @@ const AgentDashboard: React.FC = () => {
     }
   };
 
-  // Settings tab
-  const renderSettings = () => (
-    <div>
-      <Row gutter={[16, 16]}>
-        <Col xs={24} lg={12}>
-          <Card title="Profile Settings">
-            <Form layout="vertical">
-              <Form.Item label="Profile Image">
-                <div style={{ marginBottom: 16 }}>
-                  {profileImage ? (
-                    <div style={{ marginBottom: 16, textAlign: 'center' }}>
-                      <Avatar
-                        size={120}
-                        src={profileImage}
-                        style={{ marginBottom: 16 }}
-                      />
-                    </div>
-                  ) : (
-                    <div style={{ marginBottom: 16, textAlign: 'center' }}>
-                      <Avatar
-                        size={120}
-                        style={{ backgroundColor: '#1890ff', marginBottom: 16 }}
-                      >
-                        {agent?.name?.charAt(0)?.toUpperCase() || user?.name?.charAt(0)?.toUpperCase() || 'A'}
-                      </Avatar>
-                    </div>
-                  )}
-                  <Upload
-                    name="avatar"
-                    listType="picture-card"
-                    showUploadList={false}
-                    beforeUpload={(file) => {
-                      const isImage = file.type.startsWith('image/');
-                      if (!isImage) {
-                        message.error('You can only upload image files!');
+  // Load preferences from server
+  useEffect(() => {
+    const loadPreferences = async () => {
+      if (!settingsDrawerVisible) return;
+      
+      try {
+        const token = localStorage.getItem('seahome_agent_token') || localStorage.getItem('seahome_token');
+        if (!token) return;
+
+        const response = await fetch(`${API_BASE_URL}/agent/preferences`, {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+          },
+        });
+
+        if (response.ok) {
+          const result = await response.json();
+          if (result.success && result.data) {
+            preferencesForm.setFieldsValue({
+              notifications: result.data.notifications !== false,
+              emailNotifications: result.data.emailNotifications !== false,
+              smsNotifications: result.data.smsNotifications === true,
+              language: result.data.language || 'en',
+            });
+          }
+        }
+      } catch (error) {
+        console.error('Error loading preferences:', error);
+        // Use defaults if loading fails
+      }
+    };
+
+    loadPreferences();
+  }, [settingsDrawerVisible, preferencesForm]);
+
+  // Handle save profile settings
+  const handleSaveProfile = async () => {
+    try {
+      const values = await settingsForm.validateFields();
+      setSavingSettings(true);
+      
+      const token = localStorage.getItem('seahome_agent_token') || localStorage.getItem('seahome_token');
+      if (!token) {
+        message.error('Authentication required. Please log in again.');
+        return;
+      }
+
+      // Process specializations, languages, and certifications from comma-separated strings
+      const specializations = values.specializations 
+        ? values.specializations.split(',').map((s: string) => s.trim()).filter((s: string) => s)
+        : [];
+      const languages = values.languages 
+        ? values.languages.split(',').map((l: string) => l.trim()).filter((l: string) => l)
+        : [];
+      const certifications = values.certifications 
+        ? values.certifications.split(',').map((c: string) => c.trim()).filter((c: string) => c)
+        : [];
+
+      const response = await fetch(`${API_BASE_URL}/agent/profile`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          name: values.name,
+          email: values.email,
+          phone: values.phone,
+          bio: values.bio,
+          position: values.position,
+          location: values.location,
+          region: values.region,
+          specializations: specializations,
+          languages: languages,
+          certifications: certifications,
+          stats: {
+            yearsExperience: values.yearsExperience || 0,
+            propertiesSold: values.propertiesSold || 0,
+            happyClients: values.happyClients || 0,
+            successRate: values.successRate || 0,
+          },
+          rating: values.rating || 0,
+        }),
+      });
+
+      const result = await response.json();
+      if (result.success) {
+        message.success('Profile updated successfully');
+        updateAgent(result.data);
+      } else {
+        message.error(result.message || 'Failed to update profile');
+      }
+    } catch (error: any) {
+      if (error.errorFields) {
+        return; // Form validation errors
+      }
+      console.error('Error saving profile:', error);
+      message.error('Failed to save profile settings');
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
+  // Handle change password
+  const handleChangePassword = async () => {
+    try {
+      const values = await passwordForm.validateFields();
+      setChangingPassword(true);
+      
+      const token = localStorage.getItem('seahome_agent_token') || localStorage.getItem('seahome_token');
+      if (!token) {
+        message.error('Authentication required. Please log in again.');
+        return;
+      }
+
+      const response = await fetch(`${API_BASE_URL}/users/change-password`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          currentPassword: values.currentPassword,
+          newPassword: values.newPassword,
+        }),
+      });
+
+      const result = await response.json();
+      if (result.success) {
+        message.success('Password changed successfully');
+        passwordForm.resetFields();
+      } else {
+        message.error(result.message || 'Failed to change password');
+      }
+    } catch (error: any) {
+      if (error.errorFields) {
+        return; // Form validation errors
+      }
+      console.error('Error changing password:', error);
+      message.error('Failed to change password');
+    } finally {
+      setChangingPassword(false);
+    }
+  };
+
+  // Handle save preferences
+  const handleSavePreferences = async () => {
+    try {
+      const values = await preferencesForm.validateFields();
+      setSavingSettings(true);
+      
+      const token = localStorage.getItem('seahome_agent_token') || localStorage.getItem('seahome_token');
+      if (!token) {
+        message.error('Authentication required. Please log in again.');
+        return;
+      }
+
+      const response = await fetch(`${API_BASE_URL}/agent/preferences`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          notifications: values.notifications,
+          emailNotifications: values.emailNotifications,
+          smsNotifications: values.smsNotifications,
+          language: values.language,
+        }),
+      });
+
+      const result = await response.json();
+      if (result.success) {
+        message.success('Preferences saved successfully');
+      } else {
+        message.error(result.message || 'Failed to save preferences');
+      }
+    } catch (error: any) {
+      if (error.errorFields) {
+        return; // Form validation errors
+      }
+      console.error('Error saving preferences:', error);
+      message.error('Failed to save preferences');
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
+  // Settings content
+  const renderSettings = () => {
+    const agentData = agent as any;
+    
+    return (
+      <div style={{ padding: isMobile ? '12px' : '24px' }}>
+        <Row gutter={[isMobile ? 12 : 16, isMobile ? 12 : 16]}>
+          <Col xs={24} sm={24} md={24} lg={12}>
+            <Card 
+              title={<span style={{ fontSize: isMobile ? '14px' : '16px' }}>Profile Settings</span>}
+              style={{ marginBottom: isMobile ? 12 : 0 }}
+              bodyStyle={{ padding: isMobile ? '12px' : '24px' }}
+            >
+              <Form 
+                form={settingsForm}
+                layout="vertical"
+                initialValues={{
+                  name: agent?.name || '',
+                  email: agent?.email || '',
+                  phone: agent?.phone || '',
+                  bio: agentData?.bio || '',
+                  position: agentData?.position || 'Real Estate Agent',
+                  location: agentData?.location || 'Japan',
+                  region: agentData?.region || '',
+                  specializations: Array.isArray(agentData?.specializations) 
+                    ? agentData.specializations.join(', ') 
+                    : agentData?.specializations || '',
+                  languages: Array.isArray(agentData?.languages) 
+                    ? agentData.languages.join(', ') 
+                    : agentData?.languages || '',
+                  certifications: Array.isArray(agentData?.certifications) 
+                    ? agentData.certifications.join(', ') 
+                    : agentData?.certifications || '',
+                  yearsExperience: agentData?.stats?.yearsExperience || agentData?.yearsExperience || 0,
+                  propertiesSold: agentData?.stats?.propertiesSold || agentData?.propertiesSold || 0,
+                  happyClients: agentData?.stats?.happyClients || agentData?.happyClients || 0,
+                  successRate: agentData?.stats?.successRate || agentData?.successRate || 0,
+                  rating: agentData?.rating || 0,
+                }}
+              >
+                <Form.Item label={<span style={{ fontSize: isMobile ? '13px' : '14px' }}>Profile Image</span>}>
+                  <div style={{ marginBottom: isMobile ? 12 : 16 }}>
+                    {profileImage ? (
+                      <div style={{ marginBottom: isMobile ? 12 : 16, textAlign: 'center' }}>
+                        <Avatar
+                          size={isMobile ? 80 : 120}
+                          src={profileImage}
+                          style={{ marginBottom: isMobile ? 12 : 16 }}
+                        />
+                      </div>
+                    ) : (
+                      <div style={{ marginBottom: isMobile ? 12 : 16, textAlign: 'center' }}>
+                        <Avatar
+                          size={isMobile ? 80 : 120}
+                          style={{ backgroundColor: '#1890ff', marginBottom: isMobile ? 12 : 16 }}
+                        >
+                          {agent?.name?.charAt(0)?.toUpperCase() || user?.name?.charAt(0)?.toUpperCase() || 'A'}
+                        </Avatar>
+                      </div>
+                    )}
+                    <Upload
+                      name="avatar"
+                      listType="picture-card"
+                      showUploadList={false}
+                      beforeUpload={(file) => {
+                        const isImage = file.type.startsWith('image/');
+                        if (!isImage) {
+                          message.error('You can only upload image files!');
+                          return false;
+                        }
+                        const isLt2M = file.size / 1024 / 1024 < 2;
+                        if (!isLt2M) {
+                          message.error('Image must be smaller than 2MB!');
+                          return false;
+                        }
+                        handleProfileImageUpload(file);
                         return false;
+                      }}
+                      accept="image/*"
+                    >
+                      <div>
+                        {uploadingProfileImage ? (
+                          <LoadingOutlined />
+                        ) : (
+                          <CloudUploadOutlined />
+                        )}
+                        <div style={{ marginTop: 8 }}>Upload</div>
+                      </div>
+                    </Upload>
+                  </div>
+                </Form.Item>
+                <Form.Item 
+                  label={<span style={{ fontSize: isMobile ? '13px' : '14px' }}>Name</span>}
+                  name="name"
+                  rules={[{ required: true, message: 'Please enter your name' }]}
+                >
+                  <Input size={isMobile ? 'middle' : 'large'} />
+                </Form.Item>
+                <Form.Item 
+                  label={<span style={{ fontSize: isMobile ? '13px' : '14px' }}>Email</span>}
+                  name="email"
+                  rules={[
+                    { required: true, message: 'Please enter your email' },
+                    { type: 'email', message: 'Please enter a valid email' }
+                  ]}
+                >
+                  <Input size={isMobile ? 'middle' : 'large'} />
+                </Form.Item>
+                <Form.Item label={<span style={{ fontSize: isMobile ? '13px' : '14px' }}>Phone</span>} name="phone">
+                  <Input size={isMobile ? 'middle' : 'large'} />
+                </Form.Item>
+                <Form.Item label={<span style={{ fontSize: isMobile ? '13px' : '14px' }}>Position</span>} name="position">
+                  <Input placeholder="e.g., Real Estate Agent" size={isMobile ? 'middle' : 'large'} />
+                </Form.Item>
+                <Form.Item label={<span style={{ fontSize: isMobile ? '13px' : '14px' }}>Location</span>} name="location">
+                  <Input placeholder="e.g., Japan" size={isMobile ? 'middle' : 'large'} />
+                </Form.Item>
+                <Form.Item label={<span style={{ fontSize: isMobile ? '13px' : '14px' }}>Region</span>} name="region">
+                  <Input placeholder="e.g., Tokyo, Osaka" size={isMobile ? 'middle' : 'large'} />
+                </Form.Item>
+                <Form.Item label={<span style={{ fontSize: isMobile ? '13px' : '14px' }}>Bio</span>} name="bio">
+                  <TextArea rows={isMobile ? 3 : 4} placeholder="Tell us about yourself..." style={{ fontSize: isMobile ? '14px' : '16px' }} />
+                </Form.Item>
+                <Form.Item 
+                  label={<span style={{ fontSize: isMobile ? '13px' : '14px' }}>Specializations</span>}
+                  name="specializations"
+                  tooltip={isMobile ? undefined : "Enter comma-separated values (e.g., Residential, Commercial, Luxury)"}
+                >
+                  <TextArea rows={isMobile ? 2 : 2} placeholder="e.g., Residential, Commercial, Luxury" style={{ fontSize: isMobile ? '14px' : '16px' }} />
+                </Form.Item>
+                <Form.Item 
+                  label={<span style={{ fontSize: isMobile ? '13px' : '14px' }}>Languages</span>}
+                  name="languages"
+                  tooltip={isMobile ? undefined : "Enter comma-separated values (e.g., English, Japanese, Chinese)"}
+                >
+                  <TextArea rows={isMobile ? 2 : 2} placeholder="e.g., English, Japanese, Chinese" style={{ fontSize: isMobile ? '14px' : '16px' }} />
+                </Form.Item>
+                <Form.Item 
+                  label={<span style={{ fontSize: isMobile ? '13px' : '14px' }}>Certifications</span>}
+                  name="certifications"
+                  tooltip={isMobile ? undefined : "Enter comma-separated values (e.g., REALTOR, Broker License)"}
+                >
+                  <TextArea rows={isMobile ? 2 : 2} placeholder="e.g., REALTOR, Broker License" style={{ fontSize: isMobile ? '14px' : '16px' }} />
+                </Form.Item>
+                <Divider orientation={isMobile ? undefined : "left"} style={{ marginTop: isMobile ? 16 : 24, marginBottom: isMobile ? 12 : 16, fontSize: isMobile ? '13px' : '14px' }}>
+                  Statistics
+                </Divider>
+                <Row gutter={isMobile ? 8 : 16}>
+                  <Col xs={24} sm={12}>
+                    <Form.Item label={<span style={{ fontSize: isMobile ? '12px' : '14px' }}>Years of Experience</span>} name="yearsExperience">
+                      <InputNumber min={0} max={50} style={{ width: '100%' }} size={isMobile ? 'middle' : 'large'} />
+                    </Form.Item>
+                  </Col>
+                  <Col xs={24} sm={12}>
+                    <Form.Item label={<span style={{ fontSize: isMobile ? '12px' : '14px' }}>Properties Sold</span>} name="propertiesSold">
+                      <InputNumber min={0} style={{ width: '100%' }} size={isMobile ? 'middle' : 'large'} />
+                    </Form.Item>
+                  </Col>
+                </Row>
+                <Row gutter={isMobile ? 8 : 16}>
+                  <Col xs={24} sm={12}>
+                    <Form.Item label={<span style={{ fontSize: isMobile ? '12px' : '14px' }}>Happy Clients</span>} name="happyClients">
+                      <InputNumber min={0} style={{ width: '100%' }} size={isMobile ? 'middle' : 'large'} />
+                    </Form.Item>
+                  </Col>
+                  <Col xs={24} sm={12}>
+                    <Form.Item label={<span style={{ fontSize: isMobile ? '12px' : '14px' }}>Success Rate (%)</span>} name="successRate">
+                      <InputNumber min={0} max={100} style={{ width: '100%' }} size={isMobile ? 'middle' : 'large'} />
+                    </Form.Item>
+                  </Col>
+                </Row>
+                <Form.Item label={<span style={{ fontSize: isMobile ? '13px' : '14px' }}>Rating</span>} name="rating">
+                  <InputNumber min={0} max={5} step={0.1} style={{ width: '100%' }} size={isMobile ? 'middle' : 'large'} />
+                </Form.Item>
+                <Button 
+                  type="primary" 
+                  onClick={handleSaveProfile}
+                  loading={savingSettings}
+                  block
+                  size={isMobile ? 'middle' : 'large'}
+                  style={{ marginTop: isMobile ? 12 : 16, fontSize: isMobile ? '14px' : '16px' }}
+                >
+                  Save Changes
+                </Button>
+              </Form>
+            </Card>
+          </Col>
+        <Col xs={24} sm={24} md={24} lg={12}>
+          <Card 
+            title={<span style={{ fontSize: isMobile ? '14px' : '16px' }}>Account Information</span>} 
+            style={{ marginBottom: isMobile ? 12 : 16 }}
+            bodyStyle={{ padding: isMobile ? '12px' : '24px' }}
+          >
+            <Descriptions column={1} bordered size={isMobile ? 'small' : 'default'}>
+              <Descriptions.Item label={<span style={{ fontSize: isMobile ? '12px' : '14px' }}>Email</span>}>
+                <Text copyable style={{ fontSize: isMobile ? '13px' : '14px' }}>
+                  {agent?.email || user?.email || 'N/A'}
+                </Text>
+              </Descriptions.Item>
+              <Descriptions.Item label={<span style={{ fontSize: isMobile ? '12px' : '14px' }}>Agent ID</span>}>
+                <Text code copyable style={{ fontSize: isMobile ? '11px' : '12px' }}>
+                  {(agent as any)?._id || agent?.id || (agent as any)?.agentId || (user as any)?._id || (user as any)?.id || 'N/A'}
+                </Text>
+              </Descriptions.Item>
+            </Descriptions>
+          </Card>
+
+          <Card 
+            title={<span style={{ fontSize: isMobile ? '14px' : '16px' }}>Change Password</span>}
+            bodyStyle={{ padding: isMobile ? '12px' : '24px' }}
+          >
+            <Form 
+              form={passwordForm}
+              layout="vertical"
+              onFinish={handleChangePassword}
+            >
+              <Form.Item 
+                label={<span style={{ fontSize: isMobile ? '13px' : '14px' }}>Current Password</span>}
+                name="currentPassword"
+                rules={[{ required: true, message: 'Please enter your current password' }]}
+              >
+                <Input.Password placeholder="Enter current password" size={isMobile ? 'middle' : 'large'} />
+              </Form.Item>
+              <Form.Item 
+                label={<span style={{ fontSize: isMobile ? '13px' : '14px' }}>New Password</span>}
+                name="newPassword"
+                rules={[
+                  { required: true, message: 'Please enter a new password' },
+                  { min: 6, message: 'Password must be at least 6 characters' }
+                ]}
+              >
+                <Input.Password placeholder="Enter new password" size={isMobile ? 'middle' : 'large'} />
+              </Form.Item>
+              <Form.Item 
+                label={<span style={{ fontSize: isMobile ? '13px' : '14px' }}>Confirm New Password</span>}
+                name="confirmPassword"
+                dependencies={['newPassword']}
+                rules={[
+                  { required: true, message: 'Please confirm your new password' },
+                  ({ getFieldValue }) => ({
+                    validator(_, value) {
+                      if (!value || getFieldValue('newPassword') === value) {
+                        return Promise.resolve();
                       }
-                      const isLt2M = file.size / 1024 / 1024 < 2;
-                      if (!isLt2M) {
-                        message.error('Image must be smaller than 2MB!');
-                        return false;
-                      }
-                      handleProfileImageUpload(file);
-                      return false;
-                    }}
-                    accept="image/*"
-                  >
-                    <div>
-                      {uploadingProfileImage ? (
-                        <LoadingOutlined />
-                      ) : (
-                        <CloudUploadOutlined />
-                      )}
-                      <div style={{ marginTop: 8 }}>Upload</div>
-                    </div>
-                  </Upload>
-                </div>
+                      return Promise.reject(new Error('The two passwords do not match!'));
+                    },
+                  }),
+                ]}
+              >
+                <Input.Password placeholder="Confirm new password" size={isMobile ? 'middle' : 'large'} />
               </Form.Item>
-              <Form.Item label="Name">
-                <Input defaultValue={agent?.name} />
-              </Form.Item>
-              <Form.Item label="Email">
-                <Input defaultValue={agent?.email} />
-              </Form.Item>
-              <Form.Item label="Phone">
-                <Input />
-              </Form.Item>
-              <Form.Item label="Bio">
-                <TextArea rows={4} />
-              </Form.Item>
-              <Button type="primary">Save Changes</Button>
+              <Button 
+                type="primary" 
+                htmlType="submit"
+                loading={changingPassword}
+                block
+                size={isMobile ? 'middle' : 'large'}
+                style={{ fontSize: isMobile ? '14px' : '16px' }}
+              >
+                Change Password
+              </Button>
             </Form>
           </Card>
-        </Col>
-        <Col xs={24} lg={12}>
-          <Card title="Preferences">
-            <Form layout="vertical">
-              <Form.Item label="Notifications">
-                <Switch defaultChecked />
+
+          <Card 
+            title={<span style={{ fontSize: isMobile ? '14px' : '16px' }}>Preferences</span>} 
+            style={{ marginTop: isMobile ? 12 : 16 }}
+            bodyStyle={{ padding: isMobile ? '12px' : '24px' }}
+          >
+            <Form 
+              form={preferencesForm}
+              layout="vertical"
+              initialValues={{
+                notifications: true,
+                emailNotifications: true,
+                smsNotifications: false,
+                language: 'en',
+              }}
+            >
+              <Form.Item 
+                label={<span style={{ fontSize: isMobile ? '13px' : '14px' }}>Notifications</span>}
+                name="notifications" 
+                valuePropName="checked"
+              >
+                <Switch size={isMobile ? 'small' : 'default'} />
               </Form.Item>
-              <Form.Item label="Email Notifications">
-                <Switch defaultChecked />
+              <Form.Item 
+                label={<span style={{ fontSize: isMobile ? '13px' : '14px' }}>Email Notifications</span>}
+                name="emailNotifications" 
+                valuePropName="checked"
+              >
+                <Switch size={isMobile ? 'small' : 'default'} />
               </Form.Item>
-              <Form.Item label="SMS Notifications">
-                <Switch />
+              <Form.Item 
+                label={<span style={{ fontSize: isMobile ? '13px' : '14px' }}>SMS Notifications</span>}
+                name="smsNotifications" 
+                valuePropName="checked"
+              >
+                <Switch size={isMobile ? 'small' : 'default'} />
               </Form.Item>
-              <Form.Item label="Language">
-                <Select defaultValue="en">
+              <Form.Item label={<span style={{ fontSize: isMobile ? '13px' : '14px' }}>Language</span>} name="language">
+                <Select size={isMobile ? 'middle' : 'large'}>
                   <Option value="en">English</Option>
                   <Option value="ja">Japanese</Option>
                 </Select>
               </Form.Item>
-              <Button type="primary">Save Preferences</Button>
+              <Button 
+                type="primary" 
+                onClick={handleSavePreferences}
+                loading={savingSettings}
+                block
+                size={isMobile ? 'middle' : 'large'}
+                style={{ fontSize: isMobile ? '14px' : '16px' }}
+              >
+                Save Preferences
+              </Button>
             </Form>
           </Card>
         </Col>
       </Row>
     </div>
-  );
+    );
+  };
 
   return (
     <Layout className="agent-dashboard" style={{ minHeight: '100vh', background: '#f0f2f5' }}>
@@ -2735,7 +3153,34 @@ const AgentDashboard: React.FC = () => {
             type="text" 
             icon={<SettingOutlined />} 
             size={isMobile ? "middle" : "large"}
-            onClick={() => setActiveTab('settings')}
+            onClick={() => {
+              setSettingsDrawerVisible(true);
+              // Initialize form values when opening with all agent data
+              const agentData = agent as any;
+              settingsForm.setFieldsValue({
+                name: agent?.name || '',
+                email: agent?.email || '',
+                phone: agent?.phone || '',
+                bio: agentData?.bio || '',
+                position: agentData?.position || 'Real Estate Agent',
+                location: agentData?.location || 'Japan',
+                region: agentData?.region || '',
+                specializations: Array.isArray(agentData?.specializations) 
+                  ? agentData.specializations.join(', ') 
+                  : agentData?.specializations || '',
+                languages: Array.isArray(agentData?.languages) 
+                  ? agentData.languages.join(', ') 
+                  : agentData?.languages || '',
+                certifications: Array.isArray(agentData?.certifications) 
+                  ? agentData.certifications.join(', ') 
+                  : agentData?.certifications || '',
+                yearsExperience: agentData?.stats?.yearsExperience || agentData?.yearsExperience || 0,
+                propertiesSold: agentData?.stats?.propertiesSold || agentData?.propertiesSold || 0,
+                happyClients: agentData?.stats?.happyClients || agentData?.happyClients || 0,
+                successRate: agentData?.stats?.successRate || agentData?.successRate || 0,
+                rating: agentData?.rating || 0,
+              });
+            }}
             title="Settings"
             style={{
               width: isMobile ? 40 : 48,
@@ -2989,6 +3434,19 @@ const AgentDashboard: React.FC = () => {
           </div>
         </Drawer>
 
+        {/* Settings Drawer */}
+        <Drawer
+          title={<span style={{ fontSize: isMobile ? '16px' : '18px', fontWeight: 600 }}>Settings</span>}
+          placement="right"
+          onClose={() => setSettingsDrawerVisible(false)}
+          open={settingsDrawerVisible}
+          width={isMobile ? '100%' : 800}
+          bodyStyle={{ padding: 0 }}
+          style={{ zIndex: 1001 }}
+        >
+          {renderSettings()}
+        </Drawer>
+
         <Content style={{ 
           margin: isMobile ? '0' : '24px 24px 24px 0', 
           padding: isMobile ? '12px' : '24px', 
@@ -3047,11 +3505,6 @@ const AgentDashboard: React.FC = () => {
                 key: 'analytics',
                 label: 'Analytics',
                 children: renderAnalytics()
-              },
-              {
-                key: 'settings',
-                label: 'Settings',
-                children: renderSettings()
               }
             ]}
           />
@@ -3066,23 +3519,25 @@ const AgentDashboard: React.FC = () => {
         open={requestDetailVisible}
         width={600}
       >
-        {selectedRequest && (
-          <div>
-            <Card size="small" style={{ marginBottom: 16 }}>
-              <Row gutter={[16, 16]}>
-                <Col span={24}>
-                  <Title level={4}>{selectedRequest.customerName}</Title>
-                  <Text type="secondary">{selectedRequest.customerEmail}</Text>
+        {selectedRequest && (() => {
+          const request = selectedRequest;
+          return (
+            <div>
+              <Card size="small" style={{ marginBottom: 16 }}>
+                <Row gutter={[16, 16]}>
+                  <Col span={24}>
+                    <Title level={4}>{request.customerName}</Title>
+                    <Text type="secondary">{request.customerEmail}</Text>
                   <br />
                   <Space style={{ marginTop: 8 }}>
                     <Tag color={
-                      selectedRequest.status === 'pending' ? 'blue' : 
-                      selectedRequest.status === 'in-progress' ? 'orange' : 
-                      selectedRequest.status === 'completed' ? 'green' : 'red'
+                      request.status === 'pending' ? 'blue' : 
+                      request.status === 'in-progress' ? 'orange' : 
+                      request.status === 'completed' ? 'green' : 'red'
                     }>
-                      {selectedRequest.status?.replace('-', ' ').charAt(0).toUpperCase() + selectedRequest.status?.slice(1) || 'Pending'}
+                      {request.status?.replace('-', ' ').charAt(0).toUpperCase() + request.status?.slice(1) || 'Pending'}
                     </Tag>
-                    {selectedRequest.assignedAgent && (
+                    {request.assignedAgent && (
                       <Tag color="green">Assigned</Tag>
                     )}
                   </Space>
@@ -3093,65 +3548,65 @@ const AgentDashboard: React.FC = () => {
             <Card size="small" style={{ marginBottom: 16 }}>
               <Title level={5}>Requirements</Title>
               <Space direction="vertical" style={{ width: '100%' }}>
-                <Text><EnvironmentOutlined /> <strong>Area / City:</strong> {selectedRequest.city || 'N/A'}</Text>
-                {selectedRequest.stationName && (
-                  <Text><EnvironmentOutlined /> <strong>Stations:</strong> {selectedRequest.stationName}</Text>
+                <Text><EnvironmentOutlined /> <strong>Area / City:</strong> {request.city || 'N/A'}</Text>
+                {request.stationName && (
+                  <Text><EnvironmentOutlined /> <strong>Stations:</strong> {request.stationName}</Text>
                 )}
-                <Text><DollarOutlined /> <strong>Rent Budget (Japanese Yen):</strong> ¥{selectedRequest.rentBudget || '0'}</Text>
-                {selectedRequest.initialCost && (
-                  <Text><DollarOutlined /> <strong>Initial Cost Budget Maximum (Japanese Yen):</strong> ¥{selectedRequest.initialCost}</Text>
+                <Text><DollarOutlined /> <strong>Rent Budget (Japanese Yen):</strong> ¥{request.rentBudget || '0'}</Text>
+                {request.initialCost && (
+                  <Text><DollarOutlined /> <strong>Initial Cost Budget Maximum (Japanese Yen):</strong> ¥{request.initialCost}</Text>
                 )}
-                <Text><strong>Number of Residents:</strong> {selectedRequest.residents || 'N/A'}</Text>
-                {selectedRequest.residents === 'alone' ? (
+                <Text><strong>Number of Residents:</strong> {request.residents || 'N/A'}</Text>
+                {request.residents === 'alone' ? (
                   <Text><strong>Number of Persons:</strong> 1</Text>
-                ) : (selectedRequest.residents === 'family' || selectedRequest.residents === 'friends') && selectedRequest.numberOfPersons ? (
-                  <Text><strong>Number of Persons:</strong> {selectedRequest.numberOfPersons}</Text>
-                ) : selectedRequest.residents === 'couple' ? (
+                ) : (request.residents === 'family' || request.residents === 'friends') && request.numberOfPersons ? (
+                  <Text><strong>Number of Persons:</strong> {request.numberOfPersons}</Text>
+                ) : request.residents === 'couple' ? (
                   <Text><strong>Number of Persons:</strong> 2</Text>
                 ) : null}
-                <Text><CalendarOutlined /> <strong>Move-in Date:</strong> {selectedRequest.moveInDate ? new Date(selectedRequest.moveInDate).toLocaleDateString() : 'N/A'}</Text>
-                {selectedRequest.layout && (
-                  <Text><strong>Layout (Number of Rooms):</strong> {selectedRequest.layout}</Text>
+                <Text><CalendarOutlined /> <strong>Move-in Date:</strong> {request.moveInDate ? new Date(request.moveInDate).toLocaleDateString() : 'N/A'}</Text>
+                {request.layout && (
+                  <Text><strong>Layout (Number of Rooms):</strong> {request.layout}</Text>
                 )}
-                {selectedRequest.japaneseLevel && (
-                  <Text><strong>Japanese Language Ability:</strong> {selectedRequest.japaneseLevel}</Text>
+                {request.japaneseLevel && (
+                  <Text><strong>Japanese Language Ability:</strong> {request.japaneseLevel}</Text>
                 )}
-                {selectedRequest.visaType && (
-                  <Text><strong>Visa Type:</strong> {selectedRequest.visaType}</Text>
+                {request.visaType && (
+                  <Text><strong>Visa Type:</strong> {request.visaType}</Text>
                 )}
-                {selectedRequest.hasChildrenUnder10 && (
-                  <Text><strong>Children Under 10:</strong> {selectedRequest.hasChildrenUnder10 === 'yes' ? 'Yes' : 'No'}</Text>
+                {request.hasChildrenUnder10 && (
+                  <Text><strong>Children Under 10:</strong> {request.hasChildrenUnder10 === 'yes' ? 'Yes' : 'No'}</Text>
                 )}
               </Space>
             </Card>
 
             <Card size="small" style={{ marginBottom: 16 }}>
               <Title level={5}>Additional Notes</Title>
-              <Text>{selectedRequest.additionalNotes || 'No additional notes provided.'}</Text>
+              <Text>{request.additionalNotes || 'No additional notes provided.'}</Text>
             </Card>
 
             <Card size="small">
               <Title level={5}>Actions</Title>
               <Space direction="vertical" style={{ width: '100%' }}>
-                {!selectedRequest.assignedAgent ? (
+                {!request.assignedAgent ? (
                   <Button 
                     type="primary" 
                     block
                     icon={<TrophyOutlined />}
                     onClick={() => {
-                      handleGetBusiness(selectedRequest);
+                      handleGetBusiness(request);
                       setRequestDetailVisible(false);
                     }}
                   >
                     Get Business
                   </Button>
-                ) : selectedRequest.assignedAgent === agent?.id ? (
+                ) : request.assignedAgent === agent?.id ? (
                   <Button 
                     type="primary" 
                     block
                     icon={<MessageOutlined />}
                     onClick={() => {
-                      handleStartChat(selectedRequest);
+                      handleStartChat(request);
                       setRequestDetailVisible(false);
                     }}
                   >
@@ -3168,7 +3623,8 @@ const AgentDashboard: React.FC = () => {
               </Space>
             </Card>
           </div>
-        )}
+          );
+        })()}
       </Drawer>
 
       {/* Client View Modal */}
@@ -3233,68 +3689,71 @@ const AgentDashboard: React.FC = () => {
         ]}
         width={700}
       >
-        {selectedClient && (
-          <div>
-            <Alert
-              message="Client Account Created"
-              description={`${selectedClient.name} has been successfully created and is now visible on the website. The client can log in using their email and password.`}
-              type="success"
-              showIcon
-              style={{ marginBottom: 16 }}
-            />
-            <Card size="small" style={{ marginBottom: 16 }}>
-              <Title level={4}>Client Information</Title>
-              <Descriptions column={1} bordered>
-                <Descriptions.Item label="User ID">
-                  <Text code copyable style={{ fontSize: '14px' }}>
-                    {selectedClient._id}
+        {selectedClient && (() => {
+          const client = selectedClient;
+          return (
+            <div>
+              <Alert
+                message="Client Account Created"
+                description={`${client.name} has been successfully created and is now visible on the website. The client can log in using their email and password.`}
+                type="success"
+                showIcon
+                style={{ marginBottom: 16 }}
+              />
+              <Card size="small" style={{ marginBottom: 16 }}>
+                <Title level={4}>Client Information</Title>
+                <Descriptions column={1} bordered>
+                  <Descriptions.Item label="User ID">
+                    <Text code copyable style={{ fontSize: '14px' }}>
+                      {client._id}
+                    </Text>
+                  </Descriptions.Item>
+                  <Descriptions.Item label="Name">
+                    <Text strong style={{ fontSize: '16px' }}>{client.name}</Text>
+                  </Descriptions.Item>
+                  <Descriptions.Item label="Email">
+                    <Text copyable>{client.email}</Text>
+                  </Descriptions.Item>
+                  <Descriptions.Item label="Phone">
+                    <Text>{client.phone || <Text type="secondary">Not provided</Text>}</Text>
+                  </Descriptions.Item>
+                  <Descriptions.Item label="Visa Type">
+                    <Text>{client.visaType || <Text type="secondary">Not specified</Text>}</Text>
+                  </Descriptions.Item>
+                  <Descriptions.Item label="Status">
+                    <Tag 
+                      color={
+                        client.status === 'pending' ? 'orange' :
+                        client.status === 'in-progress' ? 'blue' :
+                        client.status === 'done' ? 'green' : 'default'
+                      }
+                      icon={getStatusIcon(client.status)}
+                    >
+                      {client.status ? client.status.replace('-', ' ').charAt(0).toUpperCase() + client.status.slice(1) : 'Pending'}
+                    </Tag>
+                  </Descriptions.Item>
+                  <Descriptions.Item label="Account Created">
+                    <Text>{client.createdAt ? new Date(client.createdAt).toLocaleString() : 'Just now'}</Text>
+                  </Descriptions.Item>
+                  <Descriptions.Item label="Last Contact">
+                    <Text type="secondary">
+                      {client.lastContact ? new Date(client.lastContact).toLocaleString() : 'No contact yet'}
+                    </Text>
+                  </Descriptions.Item>
+                </Descriptions>
+              </Card>
+              <Card size="small" title="Account Access">
+                <Space direction="vertical" style={{ width: '100%' }}>
+                  <Text strong>Login Credentials:</Text>
+                  <Text>Email: <Text code>{client.email}</Text></Text>
+                  <Text type="secondary" style={{ fontSize: '12px' }}>
+                    The client can log in using their email and the password you set during account creation.
                   </Text>
-                </Descriptions.Item>
-                <Descriptions.Item label="Name">
-                  <Text strong style={{ fontSize: '16px' }}>{selectedClient.name}</Text>
-                </Descriptions.Item>
-                <Descriptions.Item label="Email">
-                  <Text copyable>{selectedClient.email}</Text>
-                </Descriptions.Item>
-                <Descriptions.Item label="Phone">
-                  <Text>{selectedClient.phone || <Text type="secondary">Not provided</Text>}</Text>
-                </Descriptions.Item>
-                <Descriptions.Item label="Visa Type">
-                  <Text>{selectedClient.visaType || <Text type="secondary">Not specified</Text>}</Text>
-                </Descriptions.Item>
-                <Descriptions.Item label="Status">
-                  <Tag 
-                    color={
-                      selectedClient.status === 'pending' ? 'orange' :
-                      selectedClient.status === 'in-progress' ? 'blue' :
-                      selectedClient.status === 'done' ? 'green' : 'default'
-                    }
-                    icon={getStatusIcon(selectedClient.status)}
-                  >
-                    {selectedClient.status ? selectedClient.status.replace('-', ' ').charAt(0).toUpperCase() + selectedClient.status.slice(1) : 'Pending'}
-                  </Tag>
-                </Descriptions.Item>
-                <Descriptions.Item label="Account Created">
-                  <Text>{selectedClient.createdAt ? new Date(selectedClient.createdAt).toLocaleString() : 'Just now'}</Text>
-                </Descriptions.Item>
-                <Descriptions.Item label="Last Contact">
-                  <Text type="secondary">
-                    {selectedClient.lastContact ? new Date(selectedClient.lastContact).toLocaleString() : 'No contact yet'}
-                  </Text>
-                </Descriptions.Item>
-              </Descriptions>
-            </Card>
-            <Card size="small" title="Account Access">
-              <Space direction="vertical" style={{ width: '100%' }}>
-                <Text strong>Login Credentials:</Text>
-                <Text>Email: <Text code>{selectedClient.email}</Text></Text>
-                <Text type="secondary" style={{ fontSize: '12px' }}>
-                  The client can log in using their email and the password you set during account creation.
-                </Text>
-              </Space>
-            </Card>
-          </div>
-        )}
+                </Space>
+              </Card>
+            </div>
+          );
+        })()}
       </Modal>
 
       {/* Modals */}
