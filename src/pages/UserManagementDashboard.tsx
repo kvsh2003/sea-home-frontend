@@ -266,14 +266,14 @@ const UserManagementDashboard: React.FC = () => {
           <Avatar size={isMobile ? 32 : 40} icon={<UserOutlined />} />
           <div>
             <Text strong style={{ fontSize: isMobile ? "12px" : "14px" }}>
-              {record?.name || "Unknown"}
+              {record?.name || translate("userManagement.unknown", "Unknown")}
             </Text>
             <br />
             <Text
               type="secondary"
               style={{ fontSize: isMobile ? "10px" : "12px" }}
             >
-              {record?.email || "No email"}
+              {record?.email || translate("userManagement.noEmail", "No email")}
             </Text>
             {record?.phone && (
               <>
@@ -712,7 +712,7 @@ const UserManagementDashboard: React.FC = () => {
         message.success(
           translate(
             "userManagement.messages.roleUpdateSuccess",
-            `User role updated from ${oldRole} to ${newRole}. User remains verified.`
+            translate("userManagement.messages.roleUpdateSuccess", `User role updated from ${oldRole} to ${newRole}. User remains verified.`)
           )
         );
       } else {
@@ -759,7 +759,7 @@ const UserManagementDashboard: React.FC = () => {
             )
           );
           message.success(
-            `User role updated to ${values.role}. User remains verified.`
+            translate("userManagement.messages.roleUpdateTo", `User role updated to ${values.role}. User remains verified.`)
           );
         }
       } else {
@@ -772,7 +772,7 @@ const UserManagementDashboard: React.FC = () => {
               user._id === selectedUser._id ? { ...user, ...values } : user
             )
           );
-          message.success("User updated successfully");
+          message.success(translate("userManagement.messages.updateSuccess", "User updated successfully"));
         }
       }
 
@@ -836,7 +836,7 @@ const UserManagementDashboard: React.FC = () => {
   const handleBulkDelete = () => {
     setUsers(users.filter((user) => !bulkSelected.includes(user._id)));
     setBulkSelected([]);
-    message.success(`${bulkSelected.length} users deleted successfully`);
+    message.success(translate("userManagement.messages.bulkDeleteSuccess", `${bulkSelected.length} users deleted successfully`));
   };
 
   const handleBulkVerify = async () => {
@@ -846,7 +846,7 @@ const UserManagementDashboard: React.FC = () => {
       );
 
       if (unverifiedUsers.length === 0) {
-        message.warning("No unverified users selected");
+        message.warning(translate("userManagement.messages.noUnverifiedSelected", "No unverified users selected"));
         return;
       }
 
@@ -865,10 +865,10 @@ const UserManagementDashboard: React.FC = () => {
       );
 
       setBulkSelected([]);
-      message.success(`${unverifiedUsers.length} users verified successfully`);
+      message.success(translate("userManagement.messages.bulkVerifySuccess", `${unverifiedUsers.length} users verified successfully`));
     } catch (error) {
       console.error("Error bulk verifying users:", error);
-      message.error("Failed to verify some users. Please try again.");
+      message.error(translate("userManagement.messages.bulkVerifyError", "Failed to verify some users. Please try again."));
     }
   };
 
@@ -1005,8 +1005,8 @@ const UserManagementDashboard: React.FC = () => {
       <Layout style={{ minHeight: "100vh", background: "#f0f2f5" }}>
         <Content style={{ padding: "24px", textAlign: "center" }}>
           <Card>
-            <Title level={3}>Loading User Management Dashboard...</Title>
-            <Text>Please wait while we load the user data.</Text>
+          <Title level={3}>{translate("userManagement.loading", "Loading User Management Dashboard...")}</Title>
+          <Text>{translate("userManagement.loadingMessage", "Please wait while we load the user data.")}</Text>
           </Card>
         </Content>
       </Layout>
@@ -1323,7 +1323,7 @@ const UserManagementDashboard: React.FC = () => {
                       showSizeChanger: !isMobile,
                       showQuickJumper: !isMobile,
                       showTotal: (total, range) =>
-                        `${range[0]}-${range[1]} of ${total} users`,
+                        t("userManagement.table.usersTotal", { range0: range[0], range1: range[1], total }) || `${range[0]}-${range[1]} of ${total} users`,
                       size: isMobile ? "small" : "default",
                       simple: isMobile,
                     }}
@@ -1344,8 +1344,8 @@ const UserManagementDashboard: React.FC = () => {
               children: (
                 <Card>
                   <Alert
-                    message="Agent Approval Management"
-                    description="Review and approve pending agent registrations. Agents must be approved before they can access the dashboard."
+                    message={translate("userManagement.agentApprovalManagement", "Agent Approval Management")}
+                    description={translate("userManagement.agentApprovalDescription", "Review and approve pending agent registrations. Agents must be approved before they can access the dashboard.")}
                     type="info"
                     showIcon
                     style={{ marginBottom: 24 }}
@@ -1356,7 +1356,7 @@ const UserManagementDashboard: React.FC = () => {
                     <Col xs={12} sm={6}>
                       <Card size="small">
                         <Statistic
-                          title="Pending Agents"
+                          title={translate("userManagement.stats.pendingAgents", "Pending Agents")}
                           value={
                             users?.filter(
                               (u) => u.role === "agent" && !u.isVerified
@@ -1373,7 +1373,7 @@ const UserManagementDashboard: React.FC = () => {
                     <Col xs={12} sm={6}>
                       <Card size="small">
                         <Statistic
-                          title="Approved Agents"
+                          title={translate("userManagement.stats.approvedAgents", "Approved Agents")}
                           value={
                             users?.filter(
                               (u) => u.role === "agent" && u.isVerified
@@ -1390,7 +1390,7 @@ const UserManagementDashboard: React.FC = () => {
                     <Col xs={12} sm={6}>
                       <Card size="small">
                         <Statistic
-                          title="Total Agents"
+                          title={translate("userManagement.stats.totalAgents", "Total Agents")}
                           value={
                             users?.filter((u) => u.role === "agent")?.length ||
                             0
@@ -1406,7 +1406,7 @@ const UserManagementDashboard: React.FC = () => {
                     <Col xs={12} sm={6}>
                       <Card size="small">
                         <Statistic
-                          title="Approval Rate"
+                          title={translate("userManagement.stats.approvalRate", "Approval Rate")}
                           value={
                             users?.filter((u) => u.role === "agent")?.length > 0
                               ? Math.round(
@@ -1432,7 +1432,7 @@ const UserManagementDashboard: React.FC = () => {
 
                   {/* Pending Agents Table */}
                   <Card
-                    title="Pending Agent Approvals"
+                    title={translate("userManagement.pendingAgentApprovals", "Pending Agent Approvals")}
                     extra={
                       <Space>
                         <Button
@@ -1446,7 +1446,7 @@ const UserManagementDashboard: React.FC = () => {
                             if (pendingAgents.length > 0) {
                               handleBulkVerify();
                             } else {
-                              message.info("No pending agents to approve");
+                              message.info(translate("userManagement.messages.noPendingAgents", "No pending agents to approve"));
                             }
                           }}
                           disabled={
@@ -1455,7 +1455,7 @@ const UserManagementDashboard: React.FC = () => {
                             )?.length === 0
                           }
                         >
-                          Approve All Pending
+                          {translate("userManagement.approveAllPending", "Approve All Pending")}
                         </Button>
                       </Space>
                     }
@@ -1468,7 +1468,7 @@ const UserManagementDashboard: React.FC = () => {
                       }
                       columns={[
                         {
-                          title: "Agent",
+                          title: translate("userManagement.table.agent", "Agent"),
                           key: "agent",
                           render: (_, record) => (
                             <Space>
@@ -1492,29 +1492,29 @@ const UserManagementDashboard: React.FC = () => {
                           ),
                         },
                         {
-                          title: "Phone",
+                          title: translate("userManagement.table.phone", "Phone"),
                           dataIndex: "phone",
                           key: "phone",
                           render: (phone) =>
-                            phone || <Text type="secondary">Not provided</Text>,
+                            phone || <Text type="secondary">{translate("userManagement.notProvided", "Not provided")}</Text>,
                         },
                         {
-                          title: "Registration Date",
+                          title: translate("userManagement.table.registrationDate", "Registration Date"),
                           dataIndex: "createdAt",
                           key: "createdAt",
                           render: (date) => new Date(date).toLocaleDateString(),
                         },
                         {
-                          title: "Status",
+                          title: translate("userManagement.status", "Status"),
                           key: "status",
                           render: (_, record) => (
                             <Tag color="orange" icon={<ClockCircleOutlined />}>
-                              Pending Approval
+                              {translate("userManagement.pendingApproval", "Pending Approval")}
                             </Tag>
                           ),
                         },
                         {
-                          title: "Actions",
+                          title: translate("userManagement.table.actions", "Actions"),
                           key: "actions",
                           render: (_, record) => (
                             <Space>
@@ -1524,14 +1524,14 @@ const UserManagementDashboard: React.FC = () => {
                                 icon={<CheckCircleOutlined />}
                                 onClick={() => handleVerifyUser(record._id)}
                               >
-                                Approve
+                                {translate("userManagement.approve", "Approve")}
                               </Button>
                               <Button
                                 size="small"
                                 icon={<EyeOutlined />}
                                 onClick={() => handleViewUser(record)}
                               >
-                                View
+                                {translate("userManagement.actions.view", "View")}
                               </Button>
                             </Space>
                           ),
@@ -1542,7 +1542,7 @@ const UserManagementDashboard: React.FC = () => {
                         showSizeChanger: !isMobile,
                         showQuickJumper: !isMobile,
                         showTotal: (total, range) =>
-                          `${range[0]}-${range[1]} of ${total} pending agents`,
+                          t("userManagement.table.pendingAgentsTotal", { range0: range[0], range1: range[1], total }) || `${range[0]}-${range[1]} of ${total} pending agents`,
                       size: isMobile ? "small" : "default",
                       simple: isMobile,
                     }}
@@ -1552,7 +1552,7 @@ const UserManagementDashboard: React.FC = () => {
                   </Card>
 
                   {/* Approved Agents Table */}
-                  <Card title="Approved Agents" style={{ marginTop: 24 }}>
+                  <Card title={translate("userManagement.approvedAgents", "Approved Agents")} style={{ marginTop: 24 }}>
                     <Table
                       dataSource={
                         users?.filter(
@@ -1561,7 +1561,7 @@ const UserManagementDashboard: React.FC = () => {
                       }
                       columns={[
                         {
-                          title: "Agent",
+                          title: translate("userManagement.table.agent", "Agent"),
                           key: "agent",
                           render: (_, record) => (
                             <Space>
@@ -1585,14 +1585,14 @@ const UserManagementDashboard: React.FC = () => {
                           ),
                         },
                         {
-                          title: "Phone",
+                          title: translate("userManagement.table.phone", "Phone"),
                           dataIndex: "phone",
                           key: "phone",
                           render: (phone) =>
-                            phone || <Text type="secondary">Not provided</Text>,
+                            phone || <Text type="secondary">{translate("userManagement.notProvided", "Not provided")}</Text>,
                         },
                         {
-                          title: "Approval Date",
+                          title: translate("userManagement.table.approvalDate", "Approval Date"),
                           dataIndex: "updatedAt",
                           key: "updatedAt",
                           render: (date) => new Date(date).toLocaleDateString(),
@@ -1602,12 +1602,12 @@ const UserManagementDashboard: React.FC = () => {
                           key: "status",
                           render: (_, record) => (
                             <Tag color="green" icon={<CheckCircleOutlined />}>
-                              Approved
+                              {translate("userManagement.approved", "Approved")}
                             </Tag>
                           ),
                         },
                         {
-                          title: "Actions",
+                          title: translate("userManagement.table.actions", "Actions"),
                           key: "actions",
                           render: (_, record) => (
                             <Space>
@@ -1616,7 +1616,7 @@ const UserManagementDashboard: React.FC = () => {
                                 icon={<EyeOutlined />}
                                 onClick={() => handleViewUser(record)}
                               >
-                                View
+                                {translate("userManagement.actions.view", "View")}
                               </Button>
                             </Space>
                           ),
@@ -1627,7 +1627,7 @@ const UserManagementDashboard: React.FC = () => {
                         showSizeChanger: !isMobile,
                         showQuickJumper: !isMobile,
                         showTotal: (total, range) =>
-                          `${range[0]}-${range[1]} of ${total} approved agents`,
+                          t("userManagement.table.approvedAgentsTotal", { range0: range[0], range1: range[1], total }) || `${range[0]}-${range[1]} of ${total} approved agents`,
                         size: isMobile ? "small" : "default",
                       }}
                     />
@@ -1649,14 +1649,14 @@ const UserManagementDashboard: React.FC = () => {
                     {/* Real-time Statistics */}
                     <Col xs={24} lg={16}>
                       <Card
-                        title="📊 Real-time User Analytics"
+                        title={translate("userManagement.analytics.realTime", "📊 Real-time User Analytics")}
                         extra={
                           <Button
                             icon={<ReloadOutlined />}
                             size="small"
                             onClick={calculateAnalytics}
                           >
-                            Refresh
+                            {translate("userManagement.refresh", "Refresh")}
                           </Button>
                         }
                       >
@@ -1673,7 +1673,7 @@ const UserManagementDashboard: React.FC = () => {
                               <Statistic
                                 title={
                                   <span style={{ color: "white" }}>
-                                    New Users (This Month)
+                                    {translate("userManagement.analytics.newUsersThisMonth", "New Users (This Month)")}
                                   </span>
                                 }
                                 value={
@@ -1699,7 +1699,7 @@ const UserManagementDashboard: React.FC = () => {
                               <Statistic
                                 title={
                                   <span style={{ color: "white" }}>
-                                    Active Users
+                                    {translate("userManagement.analytics.activeUsers", "Active Users")}
                                   </span>
                                 }
                                 value={analyticsData.userActivity.activeUsers}
@@ -1723,7 +1723,7 @@ const UserManagementDashboard: React.FC = () => {
                               <Statistic
                                 title={
                                   <span style={{ color: "white" }}>
-                                    Verification Rate
+                                    {translate("userManagement.analytics.verificationRate", "Verification Rate")}
                                   </span>
                                 }
                                 value={
@@ -1750,7 +1750,7 @@ const UserManagementDashboard: React.FC = () => {
                               <Statistic
                                 title={
                                   <span style={{ color: "white" }}>
-                                    Avg/Month
+                                    {translate("userManagement.analytics.avgPerMonth", "Avg/Month")}
                                   </span>
                                 }
                                 value={
@@ -1771,8 +1771,8 @@ const UserManagementDashboard: React.FC = () => {
                     {/* User Growth Chart */}
                     <Col xs={24} lg={8}>
                       <Card
-                        title="📈 User Growth (Starting This Month)"
-                        extra={<Tag color="green">Website Launch</Tag>}
+                        title={translate("userManagement.analytics.userGrowth", "📈 User Growth (Starting This Month)")}
+                        extra={<Tag color="green">{translate("userManagement.websiteLaunch", "Website Launch")}</Tag>}
                       >
                         <div style={{ height: 200 }}>
                           {analyticsData.monthlyGrowth.length > 0 ? (
@@ -1796,13 +1796,13 @@ const UserManagementDashboard: React.FC = () => {
                                       >
                                         <Text strong>{item.month}</Text>
                                         {item.isCurrentMonth && (
-                                          <Tag color="green">Current</Tag>
+                                          <Tag color="green">{translate("userManagement.current", "Current")}</Tag>
                                         )}
                                         {item.isFutureMonth && (
                                           <Tag color="orange">Future</Tag>
                                         )}
                                       </div>
-                                      <Text>{item.users} users</Text>
+                                      <Text>{item.users} {translate("userManagement.users", "users")}</Text>
                                     </div>
                                     <Progress
                                       percent={Math.round(
@@ -1829,7 +1829,7 @@ const UserManagementDashboard: React.FC = () => {
                                         type="secondary"
                                         style={{ fontSize: "10px" }}
                                       >
-                                        Projected growth
+                                        {translate("userManagement.projectedGrowth", "Projected growth")}
                                       </Text>
                                     )}
                                   </div>
@@ -1855,10 +1855,10 @@ const UserManagementDashboard: React.FC = () => {
                     {/* Recent Users */}
                     <Col xs={24} lg={12}>
                       <Card
-                        title="🆕 Recent Users"
+                        title={translate("userManagement.analytics.recentUsers", "🆕 Recent Users")}
                         extra={
                           <Button type="link" size="small">
-                            View All
+                            {translate("userManagement.viewAll", "View All")}
                           </Button>
                         }
                       >
@@ -1906,7 +1906,7 @@ const UserManagementDashboard: React.FC = () => {
                                       type="secondary"
                                       style={{ fontSize: "12px" }}
                                     >
-                                      Joined {user.daysSinceCreated} days ago
+                                      {translate("userManagement.joinedDaysAgo", `Joined ${user.daysSinceCreated} days ago`)}
                                     </Text>
                                   </div>
                                 }
@@ -1920,10 +1920,10 @@ const UserManagementDashboard: React.FC = () => {
                     {/* User Activity Timeline */}
                     <Col xs={24} lg={12}>
                       <Card
-                        title="⏰ Recent Activity"
+                        title={translate("userManagement.analytics.recentActivity", "⏰ Recent Activity")}
                         extra={
                           <Button type="link" size="small">
-                            View All
+                            {translate("userManagement.viewAll", "View All")}
                           </Button>
                         }
                       >
@@ -1966,12 +1966,12 @@ const UserManagementDashboard: React.FC = () => {
                     {/* Role Distribution */}
                     <Col xs={24}>
                       <Card
-                        title="👥 Role Distribution"
+                        title={translate("userManagement.analytics.roleDistribution", "👥 Role Distribution")}
                         extra={
                           <Space>
-                            <Tag color="red">Admin: {roleStats.admin}</Tag>
-                            <Tag color="blue">Company: {roleStats.company}</Tag>
-                            <Tag color="green">User: {roleStats.user}</Tag>
+                            <Tag color="red">{translate("userManagement.roles.admin", "Admin")}: {roleStats.admin}</Tag>
+                            <Tag color="blue">{translate("userManagement.roles.company", "Company")}: {roleStats.company}</Tag>
+                            <Tag color="green">{translate("userManagement.roles.user", "User")}: {roleStats.user}</Tag>
                           </Space>
                         }
                       >
@@ -1992,7 +1992,7 @@ const UserManagementDashboard: React.FC = () => {
                                 format={() => roleStats.admin}
                               />
                               <div style={{ marginTop: 8 }}>
-                                <Text strong>Admins</Text>
+                                <Text strong>{translate("userManagement.stats.admins", "Admins")}</Text>
                               </div>
                             </Card>
                           </Col>
@@ -2012,7 +2012,7 @@ const UserManagementDashboard: React.FC = () => {
                                 format={() => roleStats.company}
                               />
                               <div style={{ marginTop: 8 }}>
-                                <Text strong>Companies</Text>
+                                <Text strong>{translate("userManagement.stats.companies", "Companies")}</Text>
                               </div>
                             </Card>
                           </Col>
@@ -2031,7 +2031,7 @@ const UserManagementDashboard: React.FC = () => {
                                 format={() => roleStats.user}
                               />
                               <div style={{ marginTop: 8 }}>
-                                <Text strong>Users</Text>
+                                <Text strong>{translate("userManagement.stats.users", "Users")}</Text>
                               </div>
                             </Card>
                           </Col>
@@ -2237,7 +2237,7 @@ const UserManagementDashboard: React.FC = () => {
 
         {/* User Detail Drawer */}
         <Drawer
-          title="User Details"
+          title={translate("userManagement.userDetails", "User Details")}
           placement="right"
           width={600}
           open={userDrawerVisible}
@@ -2254,10 +2254,10 @@ const UserManagementDashboard: React.FC = () => {
                   </Col>
                   <Col xs={24} sm={16}>
                     <Title level={4} style={{ fontSize: isMobile ? '18px' : '20px', textAlign: isMobile ? 'center' : 'left' }}>
-                      {selectedUser?.name || "Unknown"}
+                      {selectedUser?.name || translate("userManagement.unknown", "Unknown")}
                     </Title>
                     <Text type="secondary" style={{ fontSize: isMobile ? '12px' : '14px', display: 'block', textAlign: isMobile ? 'center' : 'left' }}>
-                      {selectedUser?.email || "No email"}
+                      {selectedUser?.email || translate("userManagement.noEmail", "No email")}
                     </Text>
                     <br />
                     <Space style={{ marginTop: 8, justifyContent: isMobile ? 'center' : 'flex-start', width: '100%' }} wrap>
@@ -2273,10 +2273,10 @@ const UserManagementDashboard: React.FC = () => {
                         }
                         style={{ fontSize: isMobile ? '11px' : '12px' }}
                       >
-                        {selectedUser?.role?.toUpperCase() || "USER"}
+                        {translate(`userManagement.roles.${selectedUser?.role}`, selectedUser?.role?.toUpperCase() || "USER")}
                       </Tag>
                       <Tag color={selectedUser?.isVerified ? "green" : "red"} style={{ fontSize: isMobile ? '11px' : '12px' }}>
-                        {selectedUser?.isVerified ? "VERIFIED" : "UNVERIFIED"}
+                        {selectedUser?.isVerified ? translate("userManagement.verified", "Verified") : translate("userManagement.unverified", "Unverified")}
                       </Tag>
                     </Space>
                   </Col>
@@ -2284,10 +2284,10 @@ const UserManagementDashboard: React.FC = () => {
               </Card>
 
               <Card size="small" style={{ marginBottom: 16 }}>
-                <Title level={5} style={{ fontSize: isMobile ? '14px' : '16px' }}>Contact Information</Title>
+                <Title level={5} style={{ fontSize: isMobile ? '14px' : '16px' }}>{translate("userManagement.contactInformation", "Contact Information")}</Title>
                 <Space direction="vertical" style={{ width: "100%" }} size={isMobile ? "small" : "middle"}>
                   <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>
-                    <MailOutlined /> {selectedUser?.email || "No email"}
+                    <MailOutlined /> {selectedUser?.email || translate("userManagement.noEmail", "No email")}
                   </Text>
                   {selectedUser?.phone && (
                     <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>
@@ -2295,26 +2295,26 @@ const UserManagementDashboard: React.FC = () => {
                     </Text>
                   )}
                   <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>
-                    <CalendarOutlined /> Member since{" "}
+                    <CalendarOutlined /> {translate("userManagement.memberSince", "Member since")}{" "}
                     {selectedUser?.createdAt
                       ? new Date(selectedUser.createdAt).toLocaleDateString()
-                      : "Unknown"}
+                      : translate("userManagement.unknown", "Unknown")}
                   </Text>
                 </Space>
               </Card>
 
               <Card size="small" style={{ marginBottom: 16 }}>
-                <Title level={5} style={{ fontSize: isMobile ? '14px' : '16px' }}>Account Information</Title>
+                <Title level={5} style={{ fontSize: isMobile ? '14px' : '16px' }}>{translate("userManagement.accountInformation", "Account Information")}</Title>
                 <Row gutter={[16, 16]}>
                   <Col xs={24} sm={12}>
                     <Statistic
-                      title="Account Created"
+                      title={translate("userManagement.accountCreated", "Account Created")}
                       value={
                         selectedUser?.createdAt
                           ? new Date(
                               selectedUser.createdAt
                             ).toLocaleDateString()
-                          : "Unknown"
+                          : translate("userManagement.unknown", "Unknown")
                       }
                       prefix={<CalendarOutlined />}
                       valueStyle={{ fontSize: isMobile ? '14px' : '16px' }}
@@ -2322,13 +2322,13 @@ const UserManagementDashboard: React.FC = () => {
                   </Col>
                   <Col xs={24} sm={12}>
                     <Statistic
-                      title="Last Updated"
+                      title={translate("userManagement.lastUpdated", "Last Updated")}
                       value={
                         selectedUser?.updatedAt
                           ? new Date(
                               selectedUser.updatedAt
                             ).toLocaleDateString()
-                          : "Unknown"
+                          : translate("userManagement.unknown", "Unknown")
                       }
                       prefix={<CalendarOutlined />}
                       valueStyle={{ fontSize: isMobile ? '14px' : '16px' }}
@@ -2338,21 +2338,21 @@ const UserManagementDashboard: React.FC = () => {
               </Card>
 
               <Card size="small" style={{ marginBottom: 16 }}>
-                <Title level={5} style={{ fontSize: isMobile ? '14px' : '16px' }}>User Details</Title>
+                <Title level={5} style={{ fontSize: isMobile ? '14px' : '16px' }}>{translate("userManagement.userDetails", "User Details")}</Title>
                 <Space direction="vertical" style={{ width: "100%" }} size={isMobile ? "small" : "middle"}>
                   <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>
-                    Role: {selectedUser?.role?.toUpperCase() || "USER"}
+                    {translate("userManagement.role", "Role")}: {translate(`userManagement.roles.${selectedUser?.role}`, selectedUser?.role?.toUpperCase() || "USER")}
                   </Text>
-                  <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>Email: {selectedUser?.email || "No email"}</Text>
+                  <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>{translate("userManagement.email", "Email")}: {selectedUser?.email || translate("userManagement.noEmail", "No email")}</Text>
                   {selectedUser?.phone && (
-                    <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>Phone: {selectedUser.phone}</Text>
+                    <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>{translate("userManagement.phone", "Phone")}: {selectedUser.phone}</Text>
                   )}
                   {selectedUser?.visaType && (
-                    <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>Visa Type: {selectedUser.visaType}</Text>
+                    <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>{translate("userManagement.visaType", "Visa Type")}: {selectedUser.visaType}</Text>
                   )}
                   <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>
-                    Verification:{" "}
-                    {selectedUser?.isVerified ? "Verified" : "Unverified"}
+                    {translate("userManagement.verification", "Verification")}:{" "}
+                    {selectedUser?.isVerified ? translate("userManagement.verified", "Verified") : translate("userManagement.unverified", "Unverified")}
                   </Text>
                 </Space>
               </Card>
@@ -2365,7 +2365,7 @@ const UserManagementDashboard: React.FC = () => {
                   title={
                     <Space>
                       <TeamOutlined />
-                      <span>Clients Created by Agent</span>
+                      <span>{translate("userManagement.clientsCreatedByAgent", "Clients Created by Agent")}</span>
                       <Badge count={agentClients.length} showZero />
                     </Space>
                   }
@@ -2380,12 +2380,12 @@ const UserManagementDashboard: React.FC = () => {
                         window.open(agentDashboardUrl, '_blank');
                       }}
                     >
-                      View Agent Dashboard
+                      {translate("userManagement.viewAgentDashboard", "View Agent Dashboard")}
                     </Button>
                   }
                 >
                   {loadingAgentClients ? (
-                    <Spin tip="Loading clients..." />
+                    <Spin tip={translate("userManagement.loadingClients", "Loading clients...")} />
                   ) : agentClients.length > 0 ? (
                     <List
                       size="small"
@@ -2399,7 +2399,7 @@ const UserManagementDashboard: React.FC = () => {
                                 <Text strong>{client.name}</Text>
                                 {client.isVerified && (
                                   <Tag color="green" icon={<CheckCircleOutlined />}>
-                                    Verified
+                                    {translate("userManagement.verified", "Verified")}
                                   </Tag>
                                 )}
                               </Space>
@@ -2432,28 +2432,28 @@ const UserManagementDashboard: React.FC = () => {
                               }
                             }}
                           >
-                            View
+                            {translate("userManagement.actions.view", "View")}
                           </Button>
                         </List.Item>
                       )}
                     />
                   ) : (
-                    <Text type="secondary">No clients created by this agent yet.</Text>
+                    <Text type="secondary">{translate("userManagement.noClientsCreated", "No clients created by this agent yet.")}</Text>
                   )}
                 </Card>
               )}
 
               <Card size="small">
-                <Title level={5} style={{ fontSize: isMobile ? '14px' : '16px' }}>Quick Actions</Title>
+                <Title level={5} style={{ fontSize: isMobile ? '14px' : '16px' }}>{translate("userManagement.quickActions", "Quick Actions")}</Title>
                 <Space direction="vertical" style={{ width: "100%" }} size={isMobile ? "small" : "middle"}>
                   <Button icon={<MailOutlined />} block size={isMobile ? "small" : "middle"}>
-                    Send Email
+                    {translate("userManagement.sendEmail", "Send Email")}
                   </Button>
                   <Button icon={<SettingOutlined />} block size={isMobile ? "small" : "middle"}>
-                    Reset Password
+                    {translate("userManagement.resetPassword", "Reset Password")}
                   </Button>
                   <Button icon={<KeyOutlined />} block size={isMobile ? "small" : "middle"}>
-                    Manage Permissions
+                    {translate("userManagement.managePermissions", "Manage Permissions")}
                   </Button>
                   {selectedUser?.role === 'agent' && (
                     <Button
@@ -2465,7 +2465,7 @@ const UserManagementDashboard: React.FC = () => {
                         navigate(`/agent-dashboard`);
                       }}
                     >
-                      View Agent Dashboard
+                      {translate("userManagement.viewAgentDashboard", "View Agent Dashboard")}
                     </Button>
                   )}
                   {!selectedUser?.isVerified && (
@@ -2479,7 +2479,7 @@ const UserManagementDashboard: React.FC = () => {
                         setUserDrawerVisible(false);
                       }}
                     >
-                      Verify Account
+                      {translate("userManagement.verifyAccount", "Verify Account")}
                     </Button>
                   )}
                 </Space>

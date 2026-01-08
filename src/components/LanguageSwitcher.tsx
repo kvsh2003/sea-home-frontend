@@ -17,7 +17,9 @@ const languages = [
   { code: 'ne', name: 'Nepali', nativeName: 'नेपाली' },
   { code: 'my', name: 'Burmese', nativeName: 'မြန်မာ' },
   { code: 'tl', name: 'Tagalog', nativeName: 'Tagalog' },
-  { code: 'vi', name: 'Vietnamese', nativeName: 'Tiếng Việt' }
+  { code: 'vi', name: 'Vietnamese', nativeName: 'Tiếng Việt' },
+  { code: 'hi', name: 'Hindi', nativeName: 'हिन्दी' },
+  { code: 'si', name: 'Sinhala', nativeName: 'සිංහල' }
 ];
 
 const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ style }) => {

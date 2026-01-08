@@ -442,7 +442,7 @@ const AdminDashboard: React.FC = () => {
           if (data.type === 'property_request_created') {
             // Refresh notifications to get the new one from the backend
             fetchNotifications();
-            message.info(`New property request from ${data.customerName || 'User'}`);
+            message.info(t('adminDashboard.newPropertyRequestFrom', 'New property request from {{name}}', { name: data.customerName || t('adminDashboard.user', 'User') }));
           }
         });
 
@@ -547,26 +547,26 @@ const AdminDashboard: React.FC = () => {
   const getStatusTag = (status: string) => {
     switch (status) {
       case 'completed':
-        return <Tag color="green" icon={<CheckCircleOutlined />}>Completed</Tag>;
+        return <Tag color="green" icon={<CheckCircleOutlined />}>{t('adminDashboard.completed', 'Completed')}</Tag>;
       case 'pending':
-        return <Tag color="orange" icon={<ClockCircleOutlined />}>Pending</Tag>;
+        return <Tag color="orange" icon={<ClockCircleOutlined />}>{t('adminDashboard.pending', 'Pending')}</Tag>;
       case 'failed':
-        return <Tag color="red" icon={<ExclamationCircleOutlined />}>Failed</Tag>;
+        return <Tag color="red" icon={<ExclamationCircleOutlined />}>{t('adminDashboard.failed', 'Failed')}</Tag>;
       default:
-        return <Tag>Unknown</Tag>;
+        return <Tag>{t('adminDashboard.unknown', 'Unknown')}</Tag>;
     }
   };
 
   const getHealthStatus = (status: string) => {
     switch (status) {
       case 'good':
-        return <Badge status="success" text="Good" />;
+        return <Badge status="success" text={t('adminDashboard.good', 'Good')} />;
       case 'warning':
-        return <Badge status="warning" text="Warning" />;
+        return <Badge status="warning" text={t('adminDashboard.warning', 'Warning')} />;
       case 'critical':
-        return <Badge status="error" text="Critical" />;
+        return <Badge status="error" text={t('adminDashboard.critical', 'Critical')} />;
       default:
-        return <Badge status="default" text="Unknown" />;
+        return <Badge status="default" text={t('adminDashboard.unknown', 'Unknown')} />;
     }
   };
 
@@ -600,7 +600,7 @@ const AdminDashboard: React.FC = () => {
       const result = await apartmentService.deleteApartment(propertyId);
       
       if (result?.success !== false) {
-        message.success('Apartment deleted successfully');
+        message.success(t('adminDashboard.apartmentDeletedSuccess', 'Apartment deleted successfully'));
         // Reload properties from server to ensure consistency
         await fetchProperties();
       } else {
@@ -608,7 +608,7 @@ const AdminDashboard: React.FC = () => {
       }
     } catch (error: any) {
       console.error('Error deleting apartment:', error);
-      const errorMessage = error?.response?.data?.message || error?.message || 'Failed to delete apartment';
+      const errorMessage = error?.response?.data?.message || error?.message || t('adminDashboard.failedToDeleteApartment', 'Failed to delete apartment');
       message.error(errorMessage);
       // Even if deletion fails, reload to ensure we have the latest data
       await fetchProperties();
@@ -657,7 +657,7 @@ const AdminDashboard: React.FC = () => {
 
   const handleEditFurniture = (furnitureItem: Furniture) => {
     // Navigate to furniture edit page or open edit modal
-    message.info('Edit functionality coming soon');
+    message.info(t('adminDashboard.editFunctionalityComingSoon', 'Edit functionality coming soon'));
     // TODO: Implement edit functionality
   };
 
@@ -687,7 +687,7 @@ const AdminDashboard: React.FC = () => {
       const result = await furnitureService.deleteFurniture(furnitureId);
       
       if (result?.success !== false) {
-        message.success('Furniture deleted successfully');
+        message.success(t('adminDashboard.furnitureDeletedSuccess', 'Furniture deleted successfully'));
         // Reload furniture from server
         await fetchFurniture();
       } else {
@@ -695,7 +695,7 @@ const AdminDashboard: React.FC = () => {
       }
     } catch (error: any) {
       console.error('Error deleting furniture:', error);
-      const errorMessage = error?.response?.data?.message || error?.message || 'Failed to delete furniture';
+      const errorMessage = error?.response?.data?.message || error?.message || t('adminDashboard.failedToDeleteFurniture', 'Failed to delete furniture');
       message.error(errorMessage);
       // Even if deletion fails, reload to ensure we have the latest data
       await fetchFurniture();
@@ -805,10 +805,10 @@ const AdminDashboard: React.FC = () => {
       key: 'area',
       width: isMobile ? 80 : undefined,
       ...(isMobile ? {} : { responsive: ['sm'] as any }),
-      render: (area: number) => <span style={{ fontSize: isMobile ? '12px' : '14px' }}>{area ? `${area} sqm` : t('adminDashboard.notAvailable', 'N/A')}</span>
+      render: (area: number) => <span style={{ fontSize: isMobile ? '12px' : '14px' }}>{area ? `${area} ${t('adminDashboard.sqm', 'sqm')}` : t('adminDashboard.notAvailable', 'N/A')}</span>
     },
     {
-      title: 'Status',
+      title: t('adminDashboard.status', 'Status'),
       dataIndex: 'status',
       key: 'status',
       width: isMobile ? 100 : undefined,
@@ -819,10 +819,10 @@ const AdminDashboard: React.FC = () => {
           style={{ width: isMobile ? 100 : 130 }}
           size={isMobile ? 'small' : 'small'}
         >
-          <Option value="active">Active</Option>
-          <Option value="applied">Applied</Option>
-          <Option value="sold">Sold</Option>
-          <Option value="rejected">Rejected</Option>
+          <Option value="active">{t('adminDashboard.active', 'Active')}</Option>
+          <Option value="applied">{t('adminDashboard.applied', 'Applied')}</Option>
+          <Option value="sold">{t('adminDashboard.sold', 'Sold')}</Option>
+          <Option value="rejected">{t('adminDashboard.rejected', 'Rejected')}</Option>
         </Select>
       )
     },
@@ -947,7 +947,7 @@ const AdminDashboard: React.FC = () => {
       )
     },
     {
-      title: 'Status',
+      title: t('adminDashboard.status', 'Status'),
       dataIndex: 'status',
       key: 'status',
       render: (status: string) => {
@@ -994,7 +994,7 @@ const AdminDashboard: React.FC = () => {
             {t('adminDashboard.actions.edit', 'Edit')}
           </Button>
           <Popconfirm
-            title={t('adminDashboard.deleteConfirm', 'Delete this furniture?')}
+            title={t('adminDashboard.deleteFurnitureConfirm', 'Delete this furniture?')}
             description={t('adminDashboard.deleteDescription', 'This action cannot be undone.')}
             okText={t('adminDashboard.delete', 'Delete')}
             okType="danger"
@@ -1148,7 +1148,7 @@ const AdminDashboard: React.FC = () => {
                 fontWeight: 600
               }}
             >
-              {isMobile ? 'List' : t('adminDashboard.listNewApartment', 'List New Apartment')}
+              {isMobile ? t('adminDashboard.list', 'List') : t('adminDashboard.listNewApartment', 'List New Apartment')}
             </Button>
           )}
           <Popover
@@ -1176,7 +1176,7 @@ const AdminDashboard: React.FC = () => {
                     </Title>
                     {totalNotifications > 0 && (
                       <Text type="secondary" style={{ fontSize: isMobile ? '11px' : '12px', display: 'block', marginTop: isMobile ? 2 : 4 }}>
-                        {notifications.length} of {totalNotifications} shown
+                        {t('adminDashboard.notifications.ofShown', '{{count}} of {{total}} shown', { count: notifications.length, total: totalNotifications })}
                       </Text>
                     )}
                   </div>
@@ -1187,11 +1187,11 @@ const AdminDashboard: React.FC = () => {
                       onClick={async () => {
                         try {
                           await notificationService.markAllAsRead();
-                          message.success('All notifications marked as read');
+                          message.success(t('adminDashboard.notifications.allMarkedRead', 'All notifications marked as read'));
                           fetchNotifications(); // Refresh to get updated status
                         } catch (error) {
                           console.error('Error marking all as read:', error);
-                          message.error('Failed to mark all as read');
+                          message.error(t('adminDashboard.notifications.failedToMarkAllRead', 'Failed to mark all as read'));
                         }
                       }}
                       style={{
@@ -1217,8 +1217,8 @@ const AdminDashboard: React.FC = () => {
                         </div>
                         <div style={{ fontSize: isMobile ? '11px' : '12px', color: '#999', marginTop: 8 }}>
                           {totalNotifications > 0 
-                            ? `Total: ${totalNotifications} (all are read)`
-                            : 'Notifications will appear here when users submit property requests'
+                            ? t('adminDashboard.notifications.totalAllRead', 'Total: {{total}} (all are read)', { total: totalNotifications })
+                            : t('adminDashboard.notifications.willAppear', 'Notifications will appear here when users submit property requests')
                           }
                         </div>
                       </div>
@@ -1362,7 +1362,7 @@ const AdminDashboard: React.FC = () => {
               alignItems: 'center',
               justifyContent: 'center'
             }}
-            title="Seamail"
+            title={t('adminDashboard.seamail', 'Seamail')}
           />
           <Button 
             type="text" 
@@ -1466,7 +1466,7 @@ const AdminDashboard: React.FC = () => {
         {/* Mobile Sidebar Drawer */}
         {isMobile && (
           <Drawer
-            title="Menu"
+            title={t('adminDashboard.menu', 'Menu')}
             placement="left"
             onClose={() => setSidebarVisible(false)}
             open={sidebarVisible}
@@ -1563,7 +1563,7 @@ const AdminDashboard: React.FC = () => {
                     setSidebarVisible(false);
                   }}
                 >
-                  Logout
+                  {t('adminDashboard.logout', 'Logout')}
                 </Button>
               </div>
             </div>
@@ -1750,7 +1750,7 @@ const AdminDashboard: React.FC = () => {
                           title={
                             <Space>
                               <BellOutlined style={{ color: '#1890ff' }} />
-                              <span style={{ fontWeight: 600, fontSize: isMobile ? 14 : 16 }}>Recent Activity</span>
+                              <span style={{ fontWeight: 600, fontSize: isMobile ? 14 : 16 }}>{t('adminDashboard.recentActivity', 'Recent Activity')}</span>
                             </Space>
                           }
                           style={{ 
@@ -1762,7 +1762,7 @@ const AdminDashboard: React.FC = () => {
                           }}
                           extra={
                             <Button type="link" style={{ color: '#1890ff', fontWeight: 500 }}>
-                              View All
+                              {t('adminDashboard.viewAll', 'View All')}
                             </Button>
                           }
                         >
@@ -1782,7 +1782,7 @@ const AdminDashboard: React.FC = () => {
                                   }
                                   description={
                                     <Space direction="vertical" size={0}>
-                                      <Text type="secondary">by {item.user}</Text>
+                                      <Text type="secondary">{t('adminDashboard.by', 'by')} {item.user}</Text>
                                       <Text type="secondary" style={{ fontSize: 12 }}>
                                         {item.timestamp}
                                       </Text>
@@ -2252,7 +2252,7 @@ const AdminDashboard: React.FC = () => {
                             )
                           },
                           {
-                            title: 'Status',
+                            title: t('adminDashboard.status', 'Status'),
                             dataIndex: 'status',
                             key: 'status',
                             render: (status: string) => {
@@ -2262,9 +2262,15 @@ const AdminDashboard: React.FC = () => {
                                 cancelled: 'red',
                                 completed: 'blue'
                               };
+                              const statusTranslations: { [key: string]: string } = {
+                                pending: t('adminDashboard.pending', 'Pending'),
+                                confirmed: t('adminDashboard.confirmed', 'Confirmed'),
+                                cancelled: t('adminDashboard.cancelled', 'Cancelled'),
+                                completed: t('adminDashboard.completed', 'Completed')
+                              };
                               return (
                                 <Tag color={colors[status] || 'default'}>
-                                  {status.charAt(0).toUpperCase() + status.slice(1)}
+                                  {statusTranslations[status] || status.charAt(0).toUpperCase() + status.slice(1)}
                                 </Tag>
                               );
                             }
@@ -2286,7 +2292,7 @@ const AdminDashboard: React.FC = () => {
                             )
                           },
                           {
-                            title: 'Actions',
+                            title: t('adminDashboard.table.actions', 'Actions'),
                             key: 'actions',
                             render: (_, record: VisitRequest) => (
                               <Space>
@@ -2409,7 +2415,7 @@ const AdminDashboard: React.FC = () => {
 
             {/* Property Information */}
             <Descriptions title={t('adminDashboard.propertyInformation', 'Property Information')} bordered column={isMobile ? 1 : 2}>
-              <Descriptions.Item label={t('adminDashboard.title', 'Title')} span={2}>
+              <Descriptions.Item label={t('adminDashboard.propertyTitle', 'Title')} span={2}>
                 {selectedProperty.title}
               </Descriptions.Item>
               <Descriptions.Item label={t('adminDashboard.description', 'Description')} span={2}>
@@ -2425,11 +2431,11 @@ const AdminDashboard: React.FC = () => {
                 {selectedProperty.layout}
               </Descriptions.Item>
               <Descriptions.Item label={t('adminDashboard.size', 'Size')}>
-                {selectedProperty.size} sqm
+                {selectedProperty.size} {t('adminDashboard.sqm', 'sqm')}
               </Descriptions.Item>
               <Descriptions.Item label={t('adminDashboard.status', 'Status')}>
                 <Tag color={getPropertyStatusColor(selectedProperty.status)}>
-                  {selectedProperty.status.charAt(0).toUpperCase() + selectedProperty.status.slice(1)}
+                  {t(`adminDashboard.${selectedProperty.status}`, selectedProperty.status.charAt(0).toUpperCase() + selectedProperty.status.slice(1))}
                 </Tag>
               </Descriptions.Item>
               <Descriptions.Item label={t('adminDashboard.featured', 'Featured')}>
@@ -2466,12 +2472,12 @@ const AdminDashboard: React.FC = () => {
                   ? selectedProperty.company.name
                   : typeof selectedProperty.company === 'string'
                   ? selectedProperty.company
-                  : 'SeaHome Net'}
+                  : t('app.name', 'SeaHome Net')}
               </Descriptions.Item>
               <Descriptions.Item label={t('adminDashboard.email', 'Email')}>
                 {typeof selectedProperty.company === 'object' && selectedProperty.company !== null
                   ? selectedProperty.company.email
-                  : 'info@seahome.com'}
+                  : t('adminDashboard.defaultEmail', 'info@seahome.com')}
               </Descriptions.Item>
             </Descriptions>
 
@@ -2551,7 +2557,7 @@ const AdminDashboard: React.FC = () => {
                   selectedFurniture.status === 'inactive' ? 'orange' :
                   selectedFurniture.status === 'out_of_stock' ? 'red' : 'gray'
                 }>
-                  {selectedFurniture.status.replace('_', ' ').toUpperCase()}
+                  {t(`adminDashboard.furnitureStatus.${selectedFurniture.status}`, selectedFurniture.status.replace('_', ' ').toUpperCase())}
                 </Tag>
               </Descriptions.Item>
               <Descriptions.Item label={t('adminDashboard.sku', 'SKU')}>
@@ -2560,7 +2566,7 @@ const AdminDashboard: React.FC = () => {
               <Descriptions.Item label={t('adminDashboard.rating', 'Rating')}>
                 <Space>
                   <StarOutlined style={{ color: '#faad14' }} />
-                  <span>{selectedFurniture.rating.toFixed(1)} ({selectedFurniture.reviewCount} reviews)</span>
+                  <span>{selectedFurniture.rating.toFixed(1)} ({selectedFurniture.reviewCount} {t('adminDashboard.reviews', 'reviews')})</span>
                 </Space>
               </Descriptions.Item>
               {selectedFurniture.vendor && (
@@ -2569,7 +2575,7 @@ const AdminDashboard: React.FC = () => {
                     {selectedFurniture.vendor.companyName}
                   </Descriptions.Item>
                   <Descriptions.Item label={t('adminDashboard.email', 'Email')}>
-                    {selectedFurniture.vendor.email || 'N/A'}
+                    {selectedFurniture.vendor.email || t('adminDashboard.notAvailable', 'N/A')}
                   </Descriptions.Item>
                 </>
               )}

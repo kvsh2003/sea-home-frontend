@@ -380,6 +380,7 @@ import { apartmentApplicationService } from '../services/apartmentApplicationSer
 import ApplicationTracking from '../components/ApplicationTracking';
 import propertyRequestService from '../services/propertyRequestService';
 import housingRequestService from '../services/housingRequestService';
+import feedbackService from '../services/feedbackService';
 
 import { API_BASE_URL } from '../config/api';
 
@@ -586,6 +587,9 @@ const UserDashboard: React.FC = () => {
   const [withdrawalForm] = Form.useForm();
   const [workWithUsModalVisible, setWorkWithUsModalVisible] = useState(false);
   const [workWithUsForm] = Form.useForm();
+  const [commentModalVisible, setCommentModalVisible] = useState(false);
+  const [commentForm] = Form.useForm();
+  const [submittingComment, setSubmittingComment] = useState(false);
   const [propertyRequests, setPropertyRequests] = useState<PropertyRequest[]>([]);
   
   // Property requests filter and sort state
@@ -1513,6 +1517,42 @@ const UserDashboard: React.FC = () => {
 
   const handleWorkWithUsClick = () => {
     setWorkWithUsModalVisible(true);
+  };
+
+  const handleCommentSubmit = async (values: any) => {
+    if (!user) {
+      message.error('Please log in to submit feedback');
+      return;
+    }
+
+    try {
+      setSubmittingComment(true);
+      const userId = getUserId(user) || user._id || '';
+      const result = await feedbackService.submitFeedback(
+        {
+          subject: values.subject,
+          message: values.message,
+          category: values.category || 'general',
+          rating: values.rating
+        },
+        userId,
+        user.name || user.email || 'User',
+        user.email || ''
+      );
+
+      if (result.success) {
+        message.success('Thank you for your feedback! We appreciate your input.');
+        setCommentModalVisible(false);
+        commentForm.resetFields();
+      } else {
+        message.error(result.message || 'Failed to submit feedback. Please try again.');
+      }
+    } catch (error: any) {
+      console.error('Error submitting comment:', error);
+      message.error('Failed to submit feedback. Please try again.');
+    } finally {
+      setSubmittingComment(false);
+    }
   };
 
   // Manual refresh function for property requests
@@ -2673,7 +2713,7 @@ const UserDashboard: React.FC = () => {
             </Button>
           </div>
 
-          {/* Right Side: User Info and Avatar */}
+          {/* Right Side: Comment Button, User Info and Avatar */}
           <div style={{ 
             display: 'flex', 
             alignItems: 'center', 
@@ -2682,6 +2722,53 @@ const UserDashboard: React.FC = () => {
             justifyContent: 'flex-end',
             flexShrink: 0
           }}>
+            {/* Comment/Feedback Button */}
+            <Button
+              type="default"
+              icon={<CommentOutlined />}
+              onClick={() => setCommentModalVisible(true)}
+              aria-label="Add comment or feedback"
+              style={{
+                fontSize: isMobile ? '18px' : '16px',
+                height: isMobile ? 44 : 42,
+                width: isMobile ? 44 : 'auto',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderRadius: isMobile ? '10px' : '10px',
+                border: isMobile ? '1px solid #e8e8e8' : 'none',
+                boxShadow: isMobile ? '0 2px 6px rgba(0,0,0,0.12)' : '0 2px 8px rgba(220, 38, 38, 0.15)',
+                background: isMobile ? '#fff' : 'linear-gradient(135deg, #dc2626 0%, #ef4444 100%)',
+                color: isMobile ? '#dc2626' : '#fff',
+                padding: isMobile ? '0' : '0 20px',
+                fontWeight: isMobile ? '500' : '500',
+                transition: 'all 0.3s ease',
+                flexShrink: 0,
+                minWidth: isMobile ? 44 : 'auto',
+                cursor: 'pointer'
+              }}
+              onMouseEnter={(e) => {
+                if (!isMobile) {
+                  e.currentTarget.style.transform = 'translateY(-2px)';
+                  e.currentTarget.style.boxShadow = '0 4px 12px rgba(220, 38, 38, 0.25)';
+                } else {
+                  e.currentTarget.style.background = '#fef2f2';
+                  e.currentTarget.style.transform = 'scale(0.98)';
+                }
+              }}
+              onMouseLeave={(e) => {
+                if (!isMobile) {
+                  e.currentTarget.style.transform = 'translateY(0)';
+                  e.currentTarget.style.boxShadow = '0 2px 8px rgba(220, 38, 38, 0.15)';
+                } else {
+                  e.currentTarget.style.background = '#fff';
+                  e.currentTarget.style.transform = 'scale(1)';
+                }
+              }}
+            >
+              {!isMobile && <span style={{ marginLeft: '8px', fontSize: '14px' }}>Feedback</span>}
+            </Button>
+
             {!isMobile && (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
                 {user?.seahomeEmail && (
@@ -8160,6 +8247,119 @@ const UserDashboard: React.FC = () => {
                     }}
                   >
                     Submit Application
+                  </Button>
+                </Space>
+              </div>
+            </Form>
+          </Modal>
+
+          {/* Comment/Feedback Modal */}
+          <Modal
+            title={
+              <div style={{ textAlign: 'center' }}>
+                <CommentOutlined style={{ fontSize: 24, color: '#dc2626', marginRight: 8 }} />
+                <span style={{ fontSize: 18, fontWeight: '600', color: '#dc2626' }}>
+                  Share Your Feedback
+                </span>
+              </div>
+            }
+            open={commentModalVisible}
+            onCancel={() => {
+              setCommentModalVisible(false);
+              commentForm.resetFields();
+            }}
+            footer={null}
+            width={600}
+            centered
+            style={{ borderRadius: 12 }}
+          >
+            <div style={{ marginBottom: 24 }}>
+              <Alert
+                message="We Value Your Opinion"
+                description="Your feedback helps us improve our service. Please share your thoughts, suggestions, or report any issues you've encountered."
+                type="info"
+                showIcon
+                style={{ borderRadius: 8, marginBottom: 16 }}
+              />
+            </div>
+
+            <Form
+              form={commentForm}
+              layout="vertical"
+              onFinish={handleCommentSubmit}
+            >
+              <Form.Item
+                label="Subject"
+                name="subject"
+                rules={[{ required: true, message: 'Please enter a subject' }]}
+              >
+                <Input placeholder="Brief description of your feedback" />
+              </Form.Item>
+
+              <Form.Item
+                label="Category"
+                name="category"
+                initialValue="general"
+              >
+                <Select placeholder="Select category">
+                  <Option value="general">General Feedback</Option>
+                  <Option value="compliment">Compliment</Option>
+                  <Option value="suggestion">Suggestion</Option>
+                  <Option value="bug_report">Bug Report</Option>
+                  <Option value="complaint">Complaint</Option>
+                  <Option value="feature_request">Feature Request</Option>
+                </Select>
+              </Form.Item>
+
+              <Form.Item
+                label="Rating (Optional)"
+                name="rating"
+                help="Rate your overall experience with our service"
+              >
+                <Rate allowHalf />
+              </Form.Item>
+
+              <Form.Item
+                label="Your Feedback"
+                name="message"
+                rules={[
+                  { required: true, message: 'Please enter your feedback' },
+                  { min: 10, message: 'Please provide at least 10 characters' }
+                ]}
+              >
+                <Input.TextArea 
+                  rows={6} 
+                  placeholder="Please share your thoughts, suggestions, or report any issues. Your feedback is valuable to us!"
+                  showCount
+                  maxLength={1000}
+                />
+              </Form.Item>
+
+              <div style={{ textAlign: 'center', marginTop: 24 }}>
+                <Space size="middle">
+                  <Button
+                    onClick={() => {
+                      setCommentModalVisible(false);
+                      commentForm.resetFields();
+                    }}
+                    style={{ borderRadius: 6 }}
+                    disabled={submittingComment}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="primary"
+                    htmlType="submit"
+                    icon={<CommentOutlined />}
+                    loading={submittingComment}
+                    style={{ 
+                      borderRadius: 6, 
+                      backgroundColor: '#dc2626', 
+                      borderColor: '#dc2626',
+                      fontWeight: '500'
+                    }}
+                  >
+                    Submit Feedback
                   </Button>
                 </Space>
               </div>

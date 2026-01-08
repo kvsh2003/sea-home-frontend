@@ -45,7 +45,6 @@ export const paths = {
   admin: '/admin',
   adminUsers: '/admin/users',
   adminFurniture: '/admin/furniture',
-  adminSupportAgent: '/admin/support-agent',
   adminAnalytics: '/admin/analytics-financial',
   adminInquiries: '/admin/apartments-inquiries',
   adminPropertyRequests: '/admin/homepage-property-requests',
