@@ -460,7 +460,8 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
         display: 'flex', 
         alignItems: 'center', 
         gap: compact ? '12px' : '16px',
-        marginBottom: compact ? '8px' : '12px'
+        marginBottom: compact ? '8px' : '12px',
+        flexWrap: 'wrap'
       }}>
         <Space>
           <HomeOutlined style={{ color: isPropertyDisabled ? '#cccccc' : '#666', fontSize: compact ? '12px' : '14px' }} />
@@ -482,6 +483,21 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
             {property.size || 0} {property.sizeUnit || 'sq m'}
           </Text>
         </Space>
+        
+        {/* Property Layout */}
+        {(property.apartmentType || (property as any).layout) && (
+          <Tag 
+            color={isPropertyDisabled ? 'default' : 'blue'}
+            style={{ 
+              margin: 0,
+              fontSize: compact ? '11px' : '12px',
+              padding: compact ? '2px 6px' : '2px 8px',
+              border: isPropertyDisabled ? '1px solid #cccccc' : undefined
+            }}
+          >
+            Layout: {property.apartmentType || (property as any).layout || 'N/A'}
+          </Tag>
+        )}
       </div>
 
       {/* Separator Line */}
