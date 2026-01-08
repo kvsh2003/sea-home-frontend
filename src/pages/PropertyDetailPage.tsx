@@ -2754,22 +2754,22 @@ const PropertyDetailPage: React.FC = () => {
                   (option?.children as unknown as string)?.toLowerCase().includes(input.toLowerCase())
                 }
               >
-                <Option value="WiFi">WiFi</Option>
-                <Option value="Air Conditioning">Air Conditioning</Option>
-                <Option value="Heating">Heating</Option>
-                <Option value="Kitchen">Kitchen</Option>
-                <Option value="Washing Machine">Washing Machine</Option>
-                <Option value="Dryer">Dryer</Option>
-                <Option value="Dishwasher">Dishwasher</Option>
-                <Option value="Microwave">Microwave</Option>
-                <Option value="Refrigerator">Refrigerator</Option>
-                <Option value="Oven">Oven</Option>
-                <Option value="Balcony">Balcony</Option>
-                <Option value="Garden">Garden</Option>
-                <Option value="Parking">Parking</Option>
-                <Option value="Bicycle Storage">Bicycle Storage</Option>
-                <Option value="Elevator">Elevator</Option>
-                <Option value="Security System">Security System</Option>
+                <Option value="WiFi">{t('formOptions.amenities.wifi', 'WiFi')}</Option>
+                <Option value="Air Conditioning">{t('formOptions.amenities.airConditioning', 'Air Conditioning')}</Option>
+                <Option value="Heating">{t('formOptions.amenities.heating', 'Heating')}</Option>
+                <Option value="Kitchen">{t('formOptions.amenities.kitchen', 'Kitchen')}</Option>
+                <Option value="Washing Machine">{t('formOptions.amenities.washingMachine', 'Washing Machine')}</Option>
+                <Option value="Dryer">{t('formOptions.amenities.dryer', 'Dryer')}</Option>
+                <Option value="Dishwasher">{t('formOptions.amenities.dishwasher', 'Dishwasher')}</Option>
+                <Option value="Microwave">{t('formOptions.amenities.microwave', 'Microwave')}</Option>
+                <Option value="Refrigerator">{t('formOptions.amenities.refrigerator', 'Refrigerator')}</Option>
+                <Option value="Oven">{t('formOptions.amenities.oven', 'Oven')}</Option>
+                <Option value="Balcony">{t('formOptions.amenities.balcony', 'Balcony')}</Option>
+                <Option value="Garden">{t('formOptions.amenities.garden', 'Garden')}</Option>
+                <Option value="Parking">{t('formOptions.parking.available', 'Parking')}</Option>
+                <Option value="Bicycle Storage">{t('formOptions.amenities.bicycleStorage', 'Bicycle Storage')}</Option>
+                <Option value="Elevator">{t('formOptions.amenities.elevator', 'Elevator')}</Option>
+                <Option value="Security System">{t('formOptions.amenities.securitySystem', 'Security System')}</Option>
                 <Option value="Intercom">Intercom</Option>
                 <Option value="Built-in Wardrobe">Built-in Wardrobe</Option>
                 <Option value="Walk-in Closet">Walk-in Closet</Option>
@@ -2818,43 +2818,47 @@ const PropertyDetailPage: React.FC = () => {
               <Text type="secondary" style={{ marginRight: 8 }}>Quick add:</Text>
               <Space wrap>
                 {[
-                  'WiFi',
-                  'Air Conditioning',
-                  'Heating',
-                  'Kitchen',
-                  'Washing Machine',
-                  'Dryer',
-                  'Parking',
-                  'Balcony',
-                  'Garden',
-                  'Pool',
-                  'Gym',
-                  'Elevator',
-                  'Security System',
-                  'Furnished',
-                  'Pet Friendly',
-                  'Wheelchair Accessible',
-                  'Convenience Store Nearby',
-                  'Train Station Nearby',
-                  'Supermarket Nearby',
-                  'Gas Bill Free',
-                  'Water Bill Free',
-                  'Electricity Bill Free'
-                ].map((amenity) => (
+                  { value: 'WiFi', label: t('formOptions.amenities.wifi', 'WiFi') },
+                  { value: 'Air Conditioning', label: t('formOptions.amenities.airConditioning', 'Air Conditioning') },
+                  { value: 'Heating', label: t('formOptions.amenities.heating', 'Heating') },
+                  { value: 'Kitchen', label: t('formOptions.amenities.kitchen', 'Kitchen') },
+                  { value: 'Washing Machine', label: t('formOptions.amenities.washingMachine', 'Washing Machine') },
+                  { value: 'Dryer', label: t('formOptions.amenities.dryer', 'Dryer') },
+                  { value: 'Parking', label: t('formOptions.parking.available', 'Parking') },
+                  { value: 'Balcony', label: t('formOptions.amenities.balcony', 'Balcony') },
+                  { value: 'Garden', label: t('formOptions.amenities.garden', 'Garden') },
+                  { value: 'Pool', label: t('formOptions.amenities.pool', 'Pool') },
+                  { value: 'Gym', label: t('formOptions.amenities.gym', 'Gym') },
+                  { value: 'Elevator', label: t('formOptions.amenities.elevator', 'Elevator') },
+                  { value: 'Security System', label: t('formOptions.amenities.securitySystem', 'Security System') },
+                  { value: 'Furnished', label: t('formOptions.furnishing.furnished', 'Furnished') },
+                  { value: 'Pet Friendly', label: t('formOptions.petPolicy.allowed', 'Pet Friendly') },
+                  { value: 'Wheelchair Accessible', label: t('formOptions.amenities.wheelchairAccessible', 'Wheelchair Accessible') },
+                  { value: 'Convenience Store Nearby', label: t('formOptions.amenities.convenienceStoreNearby', 'Convenience Store Nearby') },
+                  { value: 'Train Station Nearby', label: t('formOptions.amenities.trainStationNearby', 'Train Station Nearby') },
+                  { value: 'Supermarket Nearby', label: t('formOptions.amenities.supermarketNearby', 'Supermarket Nearby') },
+                  { value: 'Gas Bill Free', label: t('formOptions.amenities.gasBillFree', 'Gas Bill Free') },
+                  { value: 'Water Bill Free', label: t('formOptions.amenities.waterBillFree', 'Water Bill Free') },
+                  { value: 'Electricity Bill Free', label: t('formOptions.amenities.electricityBillFree', 'Electricity Bill Free') }
+                ].map((amenity) => {
+                  const amenityValue = typeof amenity === 'string' ? amenity : amenity.value;
+                  const amenityLabel = typeof amenity === 'string' ? amenity : amenity.label;
+                  return (
                   <Button
-                    key={amenity}
+                    key={amenityValue}
                     size="small"
                     type="link"
                     onClick={() => {
-                      if (!editableAmenities.includes(amenity)) {
-                        setEditableAmenities([...editableAmenities, amenity]);
+                      if (!editableAmenities.includes(amenityValue)) {
+                        setEditableAmenities([...editableAmenities, amenityValue]);
                       }
                     }}
-                    disabled={editableAmenities.includes(amenity)}
+                    disabled={editableAmenities.includes(amenityValue)}
                   >
-                    + {amenity}
+                    + {amenityLabel}
                   </Button>
-                ))}
+                  );
+                })}
               </Space>
             </div>
           </div>

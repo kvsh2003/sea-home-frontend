@@ -1574,11 +1574,11 @@ const PropertyListingPage: React.FC = () => {
                 </Col>
                 <Col xs={24} md={12}>
                   <Form.Item
-                    label="Train Line (optional)"
+                    label={t('requestPanel.trainLineOptional')}
                     style={{ marginBottom: 8 }}
                   >
                     <Input
-                      placeholder="e.g., JR Yamanote Line"
+                      placeholder={t('requestPanel.trainLinePlaceholder')}
                       value={station.line}
                       onChange={(e) => handleStationChange(index, 'line', e.target.value)}
                       size="large"
@@ -1589,35 +1589,35 @@ const PropertyListingPage: React.FC = () => {
               <Row gutter={16}>
                 <Col xs={24} md={12}>
                   <Form.Item
-                    label="Distance (km)"
+                    label={t('requestPanel.distanceKm')}
                     style={{ marginBottom: 8 }}
                   >
                     <InputNumber
-                      placeholder="0.5"
+                      placeholder={t('requestPanel.distancePlaceholder')}
                       min={0}
                       step={0.1}
                       value={station.distance}
                       onChange={(value) => handleStationChange(index, 'distance', value || 0)}
                       style={{ width: '100%' }}
                       size="large"
-                      addonAfter="km"
+                      addonAfter={t('requestPanel.km')}
                     />
                   </Form.Item>
                 </Col>
                 <Col xs={24} md={12}>
                   <Form.Item
-                    label="Walking Time (minutes)"
+                    label={t('requestPanel.walkingTimeMinutes')}
                     style={{ marginBottom: 8 }}
                   >
                     <InputNumber
-                      placeholder="5"
+                      placeholder={t('requestPanel.walkingTimePlaceholder')}
                       min={0}
                       max={120}
                       value={station.walkingTime}
                       onChange={(value) => handleStationChange(index, 'walkingTime', value || 0)}
                       style={{ width: '100%' }}
                       size="large"
-                      addonAfter="min"
+                      addonAfter={t('requestPanel.min')}
                     />
                   </Form.Item>
                 </Col>
@@ -1632,7 +1632,7 @@ const PropertyListingPage: React.FC = () => {
               icon={<PlusOutlined />}
               style={{ width: '100%', marginTop: 8 }}
             >
-              Add Station
+              {t('requestPanel.addStation')}
             </Button>
           )}
         </Form.Item>

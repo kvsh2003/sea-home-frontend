@@ -333,6 +333,10 @@ const enTranslations: Record<string, any> = {
       imageAlt: 'Real Estate Agent Service',
       imageCaption: 'Professional Real Estate Services Across Japan',
       scrollDown: 'Scroll down to submit your property request'
+    },
+    partnerCompanies: {
+      title: 'Our Partner Companies',
+      subtitle: 'Working With Us'
     }
   },
   requestPanel: {
@@ -361,6 +365,8 @@ const enTranslations: Record<string, any> = {
     phoneNumber: 'Phone Number',
     whatsAppAvailable: 'WhatsApp Available',
     nearestStationsIn: 'Nearest stations in {{city}}',
+    nearestStations: 'Nearest Stations',
+    stationsCount: '{{count}}/10 stations',
     loadingStations: 'Loading stations...',
     searchStations: 'Search stations...',
     noStationsFoundForSearch: 'No stations found matching "{{query}}"',
@@ -372,6 +378,20 @@ const enTranslations: Record<string, any> = {
     tryDifferentCity: 'Try a different city',
     submitButton: 'Submit Request',
     loginToRequest: 'Login to Submit Request',
+    stationName: 'Station Name',
+    stationNameExample: 'e.g., Shibuya Station',
+    trainLine: 'Train Line',
+    trainLineOptional: 'Train Line (optional)',
+    trainLinePlaceholder: 'e.g., JR Yamanote Line',
+    distance: 'Distance',
+    distanceKm: 'Distance (km)',
+    distancePlaceholder: '0.5',
+    km: 'km',
+    walkingTime: 'Walking Time',
+    walkingTimeMinutes: 'Walking Time (minutes)',
+    walkingTimePlaceholder: '5',
+    min: 'min',
+    addStation: 'Add Station',
     residentsOptions: {
       alone: 'Alone',
       family: 'Family',
@@ -400,7 +420,8 @@ const enTranslations: Record<string, any> = {
     searchButton: 'Search Properties',
     loading: 'Loading properties...',
     noProperties: 'No properties found',
-    browseAll: 'Browse All Properties'
+    browseAll: 'Browse All Properties',
+    viewAll: 'View All Properties'
   },
   formOptions: {
     rentBudget: {
@@ -517,11 +538,11 @@ const enTranslations: Record<string, any> = {
       japanese: 'Japanese'
     },
     distanceToStation: {
-      '0to5': '0-5 km',
-      '5to10': '5-10 km',
-      '10to15': '10-15 km',
-      '15to20': '15-20 km',
-      '20plus': '20+ km'
+      '0to5': '0-5 minutes',
+      '5to10': '5-10 minutes',
+      '10to15': '10-15 minutes',
+      '15to20': '15-20 minutes',
+      '20plus': '20+ minutes'
     },
     buildingAge: {
       '0to5': '0-5 years',
@@ -575,6 +596,34 @@ const enTranslations: Record<string, any> = {
   },
   units: {
     sqm: 'sqm'
+  },
+  propertyCard: {
+    forRent: 'For Rent',
+    forSale: 'For Sale',
+    perMonth: 'per month',
+    perSqft: 'per sqft',
+    featured: 'Featured',
+    sold: 'SOLD',
+    layout: 'Layout',
+    seahomeAgent: 'SeaHome Agent',
+    professional: 'Professional',
+    locationTBD: 'Location TBD',
+    checkOutProperty: 'Check out this property: {{title}} - ¥{{price}} in {{location}}',
+    linkCopied: 'Link copied to clipboard',
+    failedToCopy: 'Failed to copy link',
+    sharingCancelled: 'Sharing cancelled',
+    shareVia: 'Share via...',
+    copyLink: 'Copy Link',
+    shareOnFacebook: 'Share on Facebook',
+    shareOnTwitter: 'Share on Twitter',
+    shareOnLinkedIn: 'Share on LinkedIn',
+    shareOnWhatsApp: 'Share on WhatsApp',
+    addedToFavorites: 'Added to favorites',
+    failedToAdd: 'Failed to add to favorites',
+    removedFromFavorites: 'Removed from favorites',
+    failedToRemove: 'Failed to remove from favorites',
+    viewDetails: 'View Details',
+    applyNow: 'Apply Now'
   },
   common: {
     clearAll: 'Clear All',
@@ -939,6 +988,7 @@ const enTranslations: Record<string, any> = {
     quickLinks: 'Quick Links',
     properties: 'Properties',
     home: 'Home',
+    about: 'About',
     contactUs: 'Contact Us',
     blog: 'Blog',
     findAgent: 'Find Agent',
@@ -2402,6 +2452,10 @@ const jaTranslations: Record<string, any> = {
       imageAlt: '不動産エージェントサービス',
       imageCaption: '日本全国のプロフェッショナルな不動産サービス',
       scrollDown: '下にスクロールして物件リクエストを送信'
+    },
+    partnerCompanies: {
+      title: 'パートナー企業',
+      subtitle: '私たちと一緒に働く'
     }
   },
   requestPanel: {
@@ -2430,6 +2484,8 @@ const jaTranslations: Record<string, any> = {
     phoneNumber: '電話番号',
     whatsAppAvailable: 'WhatsApp利用可能',
     nearestStationsIn: '{{city}}の最寄り駅',
+    nearestStations: '最寄り駅',
+    stationsCount: '{{count}}/10 駅',
     loadingStations: '駅を読み込み中...',
     searchStations: '駅を検索...',
     noStationsFoundForSearch: '「{{query}}」に一致する駅が見つかりません',
@@ -2438,9 +2494,23 @@ const jaTranslations: Record<string, any> = {
     cancel: 'キャンセル',
     selectedStations: '選択された駅 ({{count}})',
     noStationsFound: '駅が見つかりません',
-    tryDifferentCity: '別の都市をお試しください',
+    tryDifferentCity: '別の都市を試してください',
     submitButton: 'リクエストを送信',
-    loginToRequest: 'ログインしてリクエストを送信',
+    loginToRequest: 'リクエストを送信するにはログインしてください',
+    stationName: '駅名',
+    stationNameExample: '例: 渋谷駅',
+    trainLine: '路線',
+    trainLineOptional: '路線（任意）',
+    trainLinePlaceholder: '例: JR山手線',
+    distance: '距離',
+    distanceKm: '距離（km）',
+    distancePlaceholder: '0.5',
+    km: 'km',
+    walkingTime: '徒歩時間',
+    walkingTimeMinutes: '徒歩時間（分）',
+    walkingTimePlaceholder: '5',
+    min: '分',
+    addStation: '駅を追加',
     residentsOptions: {
       alone: '一人',
       family: '家族',
@@ -2469,7 +2539,8 @@ const jaTranslations: Record<string, any> = {
     searchButton: '物件を検索',
     loading: '物件を読み込み中...',
     noProperties: '物件が見つかりません',
-    browseAll: 'すべての物件を見る'
+    browseAll: 'すべての物件を見る',
+    viewAll: 'すべての物件を表示'
   },
   formOptions: {
     rentBudget: {
@@ -2586,11 +2657,11 @@ const jaTranslations: Record<string, any> = {
       japanese: '日本人'
     },
     distanceToStation: {
-      '0to5': '0-5 km',
-      '5to10': '5-10 km',
-      '10to15': '10-15 km',
-      '15to20': '15-20 km',
-      '20plus': '20+ km'
+      '0to5': '0-5 minutes',
+      '5to10': '5-10 minutes',
+      '10to15': '10-15 minutes',
+      '15to20': '15-20 minutes',
+      '20plus': '20+ minutes'
     },
     buildingAge: {
       '0to5': '0-5年',
@@ -2644,6 +2715,34 @@ const jaTranslations: Record<string, any> = {
   },
   units: {
     sqm: '㎡'
+  },
+  propertyCard: {
+    forRent: '賃貸',
+    forSale: '売却',
+    perMonth: '月額',
+    perSqft: '平方フィートあたり',
+    featured: 'おすすめ',
+    sold: '売却済み',
+    layout: '間取り',
+    seahomeAgent: 'SeaHome エージェント',
+    professional: 'プロフェッショナル',
+    locationTBD: '場所未定',
+    checkOutProperty: 'この物件をチェック: {{title}} - ¥{{price}} 場所: {{location}}',
+    linkCopied: 'リンクをクリップボードにコピーしました',
+    failedToCopy: 'リンクのコピーに失敗しました',
+    sharingCancelled: '共有がキャンセルされました',
+    shareVia: '共有方法...',
+    copyLink: 'リンクをコピー',
+    shareOnFacebook: 'Facebookで共有',
+    shareOnTwitter: 'Twitterで共有',
+    shareOnLinkedIn: 'LinkedInで共有',
+    shareOnWhatsApp: 'WhatsAppで共有',
+    addedToFavorites: 'お気に入りに追加しました',
+    failedToAdd: 'お気に入りへの追加に失敗しました',
+    removedFromFavorites: 'お気に入りから削除しました',
+    failedToRemove: 'お気に入りからの削除に失敗しました',
+    viewDetails: '詳細を見る',
+    applyNow: '今すぐ申し込む'
   },
   common: {
     clearAll: 'すべてクリア',
@@ -3008,6 +3107,7 @@ const jaTranslations: Record<string, any> = {
     quickLinks: 'クイックリンク',
     properties: '物件',
     home: 'ホーム',
+    about: 'について',
     contactUs: 'お問い合わせ',
     blog: 'ブログ',
     findAgent: 'エージェントを探す',
@@ -4482,6 +4582,10 @@ const zhTranslations: Record<string, any> = {
       imageAlt: '房地产经纪人服务',
       imageCaption: '日本专业房地产服务',
       scrollDown: '向下滚动提交您的房产请求'
+    },
+    partnerCompanies: {
+      title: '我们的合作伙伴公司',
+      subtitle: '与我们合作'
     }
   },
   requestPanel: {
@@ -4510,6 +4614,9 @@ const zhTranslations: Record<string, any> = {
     phoneNumber: '电话号码',
     whatsAppAvailable: '可使用 WhatsApp',
     nearestStationsIn: '{{city}} 的最近车站',
+    nearestStations: '最近车站',
+    stationsCount: '{{count}}/10 车站',
+    availableSocialMedia: '此联系号码可用的社交媒体',
     loadingStations: '加载车站中...',
     searchStations: '搜索车站...',
     noStationsFoundForSearch: '未找到匹配 "{{query}}" 的车站',
@@ -4521,6 +4628,20 @@ const zhTranslations: Record<string, any> = {
     tryDifferentCity: '尝试其他城市',
     submitButton: '提交请求',
     loginToRequest: '登录以提交请求',
+    stationName: '车站名称',
+    stationNameExample: '例如：涩谷站',
+    trainLine: '线路',
+    trainLineOptional: '线路（可选）',
+    trainLinePlaceholder: '例如：JR山手线',
+    distance: '距离',
+    distanceKm: '距离（公里）',
+    distancePlaceholder: '0.5',
+    km: '公里',
+    walkingTime: '步行时间',
+    walkingTimeMinutes: '步行时间（分钟）',
+    walkingTimePlaceholder: '5',
+    min: '分钟',
+    addStation: '添加车站',
     residentsOptions: {
       alone: '独自',
       family: '家庭',
@@ -4550,6 +4671,7 @@ const zhTranslations: Record<string, any> = {
     loading: '加载房产中...',
     noProperties: '未找到房产',
     browseAll: '浏览所有房产',
+    viewAll: '查看所有房产',
     filterTitle: '优化您的搜索'
   },
   furniture: {
@@ -4608,6 +4730,34 @@ const zhTranslations: Record<string, any> = {
     browseButton: '浏览房产',
     contactButton: '联系我们'
   },
+  propertyCard: {
+    forRent: '出租',
+    forSale: '出售',
+    perMonth: '每月',
+    perSqft: '每平方英尺',
+    featured: '精选',
+    sold: '已售',
+    layout: '布局',
+    seahomeAgent: 'SeaHome 经纪人',
+    professional: '专业',
+    locationTBD: '位置待定',
+    checkOutProperty: '查看此房产：{{title}} - ¥{{price}} 位于 {{location}}',
+    linkCopied: '链接已复制到剪贴板',
+    failedToCopy: '复制链接失败',
+    sharingCancelled: '分享已取消',
+    shareVia: '通过...分享',
+    copyLink: '复制链接',
+    shareOnFacebook: '在 Facebook 上分享',
+    shareOnTwitter: '在 Twitter 上分享',
+    shareOnLinkedIn: '在 LinkedIn 上分享',
+    shareOnWhatsApp: '在 WhatsApp 上分享',
+    addedToFavorites: '已添加到收藏',
+    failedToAdd: '添加到收藏失败',
+    removedFromFavorites: '已从收藏中移除',
+    failedToRemove: '从收藏中移除失败',
+    viewDetails: '查看详情',
+    applyNow: '立即申请'
+  },
   placeholders: {
     selectMoveInDate: '选择入住日期',
     selectLayout: '选择布局',
@@ -4629,6 +4779,7 @@ const zhTranslations: Record<string, any> = {
     searchByKeyword: '按关键词搜索',
     propertyType: '房产类型',
     prefecture: '都道府县',
+    selectSocialMedia: '选择社交媒体',
     minPrice: '最低价格',
     maxPrice: '最高价格',
     minArea: '最小面积',
@@ -4758,11 +4909,11 @@ const zhTranslations: Record<string, any> = {
       japanese: '日本人'
     },
     distanceToStation: {
-      '0to5': '0-5 公里',
-      '5to10': '5-10 公里',
-      '10to15': '10-15 公里',
-      '15to20': '15-20 公里',
-      '20plus': '20+ 公里'
+      '0to5': '0-5 分钟',
+      '5to10': '5-10 分钟',
+      '10to15': '10-15 分钟',
+      '15to20': '15-20 分钟',
+      '20plus': '20+ 分钟'
     },
     buildingAge: {
       '0to5': '0-5 年',
@@ -4942,10 +5093,1319 @@ const zhTranslations: Record<string, any> = {
     notFound: '博客文章未找到',
     notFoundMessage: '您查找的博客文章不存在或已被删除。',
     goBack: '返回'
+  },
+  footer: {
+    companyName: 'Seahomenet',
+    companyDescription: '您在寻找日本梦想之家的值得信赖的合作伙伴。我们提供全面的房地产服务和多语言支持。',
+    followUs: '在社交媒体上关注我们',
+    quickLinks: '快速链接',
+    properties: '房产',
+    home: '首页',
+    about: '关于',
+    contactUs: '联系我们',
+    blog: '博客',
+    findAgent: '寻找经纪人',
+    furniture: '家具',
+    contactInfo: '联系信息',
+    phoneNumber: '电话号码',
+    emailAddress: '电子邮件地址',
+    officeAddress: '办公室地址',
+    officeAddressText: '〒237-0064 神奈川県横須賀市追浜町2-6 1F',
+    newsletterTitle: '订阅我们的新闻通讯',
+    emailPlaceholder: '输入您的电子邮件',
+    subscribeButton: '订阅',
+    copyright: '© {{year}} SeaHome Net. 保留所有权利。',
+    privacyPolicy: '隐私政策',
+    termsOfService: '服务条款',
+    madeWithLove: '用 ❤️ 制作',
+    poweredBy: '技术支持',
+    poweredByCompany: 'Kaishi Innovations.com'
   }
 };
-const koTranslations: Record<string, any> = enTranslations; // Korean - fallback to English
-const neTranslations: Record<string, any> = enTranslations; // Nepali - fallback to English
+// Korean translations
+const koTranslations: Record<string, any> = {
+  ...enTranslations, // Start with English as base
+  app: {
+    name: 'SeaHome Net',
+    tagline: '일본에서 꿈의 집',
+    logoAlt: 'SeaHome Net 로고'
+  },
+  hero: {
+    title: 'SeaHome Net:',
+    titleHighlight: '일본에서 꿈의 집으로 가는',
+    titleEnd: '게이트웨이',
+    subtitle: '다국어 플랫폼, 전문가 가이드, 신뢰할 수 있는 부동산 파트너와 함께 일본 전역에서 원활한 부동산 발견을 경험하세요',
+    searchPlaceholder: '부동산, 위치 또는 키워드 검색...',
+    forForeigners: '외국인을 위한',
+    multilingual: '다국어 지원',
+    topPartners: '최고 파트너'
+  },
+  header: {
+    menu: {
+      properties: '부동산',
+      furniture: '가구',
+      findAgents: '에이전트 찾기',
+      blog: '블로그'
+    },
+    auth: {
+      signup: '회원가입',
+      login: '로그인',
+      myDashboard: '내 대시보드',
+      logout: '로그아웃',
+      agentLogin: '에이전트 로그인'
+    },
+    notifications: {
+      title: '알림',
+      refresh: '새로고침',
+      markAllRead: '모두 읽음으로 표시',
+      allMarkedRead: '모든 알림이 읽음으로 표시되었습니다',
+      markError: '알림 읽음 표시 실패',
+      loading: '로딩 중...',
+      noNotifications: '알림 없음',
+      viewMessage: '메시지 보기',
+      viewRequest: '요청 보기',
+      showing: '{{count}}개의 알림 표시 중',
+      moreNotifications: '{{count}}개의 알림 더'
+    },
+    authModal: {
+      title: 'SeaHome Net에 오신 것을 환영합니다',
+      subtitle: '일본에서 꿈의 집',
+      signupTab: '회원가입',
+      loginTab: '로그인',
+      continueWithGoogle: 'Google로 계속',
+      continueWithLinkedIn: 'LinkedIn으로 계속',
+      orSignupEmail: '또는 이메일로 가입',
+      orLoginEmail: '또는 이메일로 로그인',
+      fullName: '전체 이름',
+      enterFullName: '전체 이름을 입력하세요',
+      fullNamePlaceholder: '전체 이름 입력',
+      email: '이메일',
+      enterEmail: '이메일을 입력하세요',
+      validEmail: '유효한 이메일 주소를 입력하세요',
+      emailPlaceholder: '이메일 입력',
+      loginEmailPlaceholder: '이메일 입력',
+      password: '비밀번호',
+      enterPassword: '비밀번호를 입력하세요',
+      passwordMinLength: '비밀번호는 최소 6자 이상이어야 합니다',
+      passwordPlaceholder: '비밀번호 입력',
+      loginPasswordPlaceholder: '비밀번호 입력',
+      confirmPassword: '비밀번호 확인',
+      confirmPasswordRequired: '비밀번호를 확인하세요',
+      passwordsNotMatch: '비밀번호가 일치하지 않습니다',
+      confirmPasswordPlaceholder: '비밀번호 확인',
+      mustAgree: '약관 및 개인정보 보호정책에 동의해야 합니다',
+      agreement: '{terms} 및 {privacy}에 동의합니다',
+      terms: '약관',
+      privacy: '개인정보 보호정책',
+      createAccount: '계정 만들기',
+      forgotPassword: '비밀번호를 잊으셨나요?',
+      termsOfService: '서비스 약관',
+      privacyPolicy: '개인정보 보호정책',
+      termsFooter: '계속하면 {terms} 및 {privacy}에 동의한 것으로 간주됩니다'
+    }
+  },
+  home: {
+    searching: '검색 중...',
+    noPropertiesFound: '부동산을 찾을 수 없습니다',
+    contactUs: '문의하기',
+    untitledProperty: '제목 없는 부동산',
+    locationTbd: '위치 미정',
+    layoutTbd: '레이아웃 미정',
+    cancel: '취소',
+    sendMessage: '메시지 보내기',
+    yourMessageSent: '메시지가 전송되었습니다! 곧 연락드리겠습니다.',
+    requestSent: '부동산 요청이 팀에 전송되었습니다! 24시간 이내에 매칭되는 부동산으로 연락드리겠습니다.',
+    requestFailed: '요청 실패. 다시 시도하거나 지원팀에 문의하세요.',
+    failedToLoadProperties: '부동산 로드 실패',
+    failedToLoadPrefectures: '도도부현 로드 실패. 페이지를 새로고침하세요.',
+    failedToLoadCities: '시/구 로드 실패. 페이지를 새로고침하세요.',
+    failedToLoadStations: '역 로드 실패. 다시 시도하세요.',
+    invalidStationData: '유효하지 않은 역 데이터가 감지되었습니다. 페이지를 새로고침하세요.',
+    pleaseFillRequiredFields: '필수 필드를 입력하세요: {{fields}}',
+    requestFailedConnection: '요청 실패. 연결을 확인하고 다시 시도하세요.',
+    agentService: {
+      title: '일본에서 완벽한 아파트 찾기',
+      description: '에이전트가 필요한 곳 어디서나 일본의 아파트를 찾거나 아래 부동산 요청 섹션을 사용하여 회사에 직접 요청하여 일본에서 가치 있는 주거 공간을 찾을 수 있습니다. 경험이 풍부한 부동산 에이전트가 일본 임대 시장을 쉽게 탐색할 수 있도록 도와드립니다.',
+      contactAgents: '에이전트와 연락',
+      imageAlt: '부동산 에이전트 서비스',
+      imageCaption: '일본 전역의 전문 부동산 서비스',
+      scrollDown: '아래로 스크롤하여 부동산 요청 제출'
+    },
+    partnerCompanies: {
+      title: '파트너 회사',
+      subtitle: '함께 일하기'
+    }
+  },
+  requestPanel: {
+    title: '부동산 요청 제출',
+    subtitle: '원하는 것을 알려주시면 완벽한 집을 찾아드리겠습니다',
+    yourName: '귀하의 이름',
+    yourEmail: '귀하의 이메일',
+    customerName: '고객 이름',
+    customerUserId: '고객 사용자 ID',
+    userIdNotMatched: '사용자 ID가 사용자와 일치하지 않습니다',
+    applicationLocation: '신청 위치',
+    livesInJapan: '일본 거주',
+    livesInForeignCountry: '여전히 해외 거주',
+    rentBudget: '임대 예산',
+    initialCost: '초기 비용',
+    residents: '거주자',
+    numberOfPersons: '인원 수',
+    childrenUnder10: '10세 미만 아동',
+    moveInDate: '입주 날짜',
+    layout: '레이아웃',
+    japaneseLevel: '일본어 수준',
+    visaType: '비자 유형',
+    prefecture: '도도부현',
+    additionalNotes: '추가 사항',
+    countryCode: '국가 코드',
+    phoneNumber: '전화번호',
+    whatsAppAvailable: 'WhatsApp 사용 가능',
+    nearestStationsIn: '{{city}}의 가장 가까운 역',
+    nearestStations: '가장 가까운 역',
+    stationsCount: '{{count}}/10 역',
+    availableSocialMedia: '이 연락처 번호에서 사용 가능한 소셜 미디어',
+    loadingStations: '역 로딩 중...',
+    searchStations: '역 검색...',
+    noStationsFoundForSearch: '"{{query}}"와 일치하는 역을 찾을 수 없습니다',
+    otherStation: '기타 역',
+    add: '추가',
+    cancel: '취소',
+    selectedStations: '선택된 역 ({{count}})',
+    noStationsFound: '역을 찾을 수 없습니다',
+    tryDifferentCity: '다른 도시 시도',
+    submitButton: '요청 제출',
+    loginToRequest: '요청을 제출하려면 로그인하세요',
+    stationName: '역 이름',
+    stationNameExample: '예: 시부야역',
+    trainLine: '노선',
+    trainLineOptional: '노선 (선택사항)',
+    trainLinePlaceholder: '예: JR 야마노테선',
+    distance: '거리',
+    distanceKm: '거리 (km)',
+    distancePlaceholder: '0.5',
+    km: 'km',
+    walkingTime: '도보 시간',
+    walkingTimeMinutes: '도보 시간 (분)',
+    walkingTimePlaceholder: '5',
+    min: '분',
+    addStation: '역 추가',
+    residentsOptions: {
+      alone: '혼자',
+      family: '가족',
+      friends: '친구',
+      couple: '부부'
+    },
+    childrenOptions: {
+      yes: '예',
+      no: '아니오'
+    },
+    japaneseLevelOptions: {
+      none: '없음',
+      basic: '기초',
+      conversational: '회화',
+      fluent: '유창함',
+      native: '원어민'
+    },
+    whatsAppOptions: {
+      yes: '예',
+      no: '아니오'
+    }
+  },
+  featuredProperties: {
+    title: '추천 부동산',
+    subtitle: '엄선된 프리미엄 부동산 컬렉션을 발견하세요',
+    searchButton: '부동산 검색',
+    loading: '부동산 로딩 중...',
+    noProperties: '부동산을 찾을 수 없습니다',
+    browseAll: '모든 부동산 보기',
+    viewAll: '모든 부동산 보기',
+    filterTitle: '검색 정제'
+  },
+  furniture: {
+    title: '가구',
+    subtitle: '집을 위한 프리미엄 가구를 발견하세요',
+    loading: '가구 로딩 중...',
+    new: '신제품',
+    featured: '추천',
+    bestSeller: '베스트셀러',
+    viewDetails: '자세히 보기',
+    viewAll: '모든 가구 보기',
+    categories: {
+      beds: '침대',
+      tables: '테이블',
+      chairs: '의자',
+      sofas: '소파',
+      storage: '수납',
+      lighting: '조명',
+      decor: '장식'
+    }
+  },
+  services: {
+    title: '서비스',
+    subtitle: '모든 요구사항을 위한 포괄적인 부동산 솔루션',
+    buy: {
+      badge: '구매',
+      title: '집 구매',
+      description: '전문가 가이드와 광범위한 부동산 목록으로 꿈의 집을 찾으세요.',
+      button: '지금 구매'
+    },
+    rent: {
+      badge: '임대',
+      title: '집 임대',
+      description: '라이프스타일과 예산에 맞는 임대 부동산을 발견하세요.',
+      button: '지금 임대'
+    },
+    manage: {
+      badge: '관리',
+      title: '부동산 관리',
+      description: '전문 부동산 관리 서비스로 투자를 극대화하세요.',
+      button: '더 알아보기'
+    }
+  },
+  agents: {
+    title: '부동산 에이전트 만나기',
+    subtitle: '경험이 풍부한 에이전트가 완벽한 부동산을 찾는 데 도움을 드립니다',
+    viewProfile: '프로필 보기'
+  },
+  apartmentLayouts: {
+    title: '아파트 레이아웃',
+    subtitle: '일본 아파트 레이아웃 이해하기',
+    japanStandard: '일본 표준',
+    layouts: {
+      '1R': {
+        label: '1R',
+        desc: '거실과 침실 공간이 결합된 원룸, 보통 작은 주방 공간이 있습니다.'
+      },
+      '1K': {
+        label: '1K',
+        desc: '방 하나와 독립 주방. 주방이 거실/침실 공간과 분리되어 있습니다.'
+      },
+      '1DK': {
+        label: '1DK',
+        desc: '방 하나와 식당 주방. DK 공간이 더 커서 식사에 사용할 수 있습니다.'
+      },
+      '1LDK': {
+        label: '1LDK',
+        desc: '침실 하나와 거실, 식당, 주방. 커플이나 소규모 가족에 적합합니다.'
+      },
+      '2K': {
+        label: '2K',
+        desc: '방 두 개와 독립 주방. 룸메이트나 소규모 가족에 적합합니다.'
+      },
+      '2DK': {
+        label: '2DK',
+        desc: '방 두 개와 식당 주방. 더 많은 식사 및 거실 공간.'
+      },
+      '2LDK': {
+        label: '2LDK',
+        desc: '침실 두 개와 거실, 식당, 주방. 소규모 가족에 적합합니다.'
+      },
+      '3K': {
+        label: '3K',
+        desc: '방 세 개와 독립 주방. 아이가 있는 가족에게 매우 적합합니다.'
+      },
+      '3DK': {
+        label: '3DK',
+        desc: '방 세 개와 식당 주방. 가족을 위한 넓은 레이아웃.'
+      },
+      '3LDK': {
+        label: '3LDK',
+        desc: '침실 세 개와 거실, 식당, 주방. 더 큰 가족에 적합합니다.'
+      },
+      '4LDK': {
+        label: '4LDK',
+        desc: '침실 네 개와 거실, 식당, 주방. 대가족에 적합합니다.'
+      },
+      '5KPlus': {
+        label: '5K+',
+        desc: '방 다섯 개 이상과 주방. 여러 침실이 있는 럭셔리 아파트.'
+      }
+    }
+  },
+  blog: {
+    title: 'SeaHome Net 블로그',
+    subtitle: '전문가 인사이트, 가이드 및 일본 생활 팁',
+    searchPlaceholder: '기사, 주제 또는 키워드 검색...',
+    allCategories: '모든 카테고리',
+    rentalGuide: '임대 가이드',
+    studentHousing: '학생 주거',
+    legalGuide: '법률 가이드',
+    locationGuide: '위치 가이드',
+    lifestyle: '라이프스타일',
+    utilities: '공공 시설',
+    featuredArticles: '추천 기사',
+    featured: '추천',
+    latestArticles: '최신 기사',
+    newsArticles: '최신 뉴스',
+    news: '뉴스',
+    views: '조회수',
+    likes: '좋아요',
+    comments: '댓글',
+    minRead: '분 읽기',
+    min: '분',
+    noFeaturedArticles: '추천 기사 없음',
+    checkBackLater: '나중에 추천 콘텐츠를 확인하세요.',
+    loadingArticles: '기사 로딩 중...',
+    pleaseWait: '최신 콘텐츠를 가져오는 동안 기다려주세요.',
+    noArticlesYet: '아직 기사 없음',
+    workingOnContent: '멋진 콘텐츠를 만들고 있습니다. 나중에 다시 확인해주세요!',
+    subscribeForUpdates: '업데이트 구독',
+    paginationArticles: '기사',
+    paginationOf: '의',
+    readMore: '더 읽기',
+    posts: {
+      by: '작성자'
+    },
+    noPosts: '블로그 게시물 없음'
+  },
+  blogArticle: {
+    home: '홈',
+    blog: '블로그',
+    featured: '추천',
+    minRead: '분 읽기',
+    views: '조회수',
+    likes: '좋아요',
+    comments: '댓글',
+    likeArticle: '기사 좋아요',
+    relatedArticles: '관련 기사',
+    noFeaturedImage: '추천 이미지 없음',
+    notFound: '블로그 게시물을 찾을 수 없습니다',
+    notFoundMessage: '찾고 있는 블로그 게시물이 존재하지 않거나 삭제되었습니다.',
+    goBack: '돌아가기'
+  },
+  testimonials: {
+    title: '고객 후기',
+    subtitle: '만족한 고객의 후기를 읽어보세요',
+    noTestimonials: '아직 후기 없음'
+  },
+  faq: {
+    title: '자주 묻는 질문',
+    subtitle: '서비스에 대한 일반적인 질문에 대한 답변 찾기',
+    questions: {
+      search: {
+        q: '부동산을 어떻게 검색하나요?',
+        a: '페이지 상단의 검색창을 사용하여 부동산을 검색할 수 있습니다. 위치, 가격, 크기 및 기타 조건으로 필터링하여 완벽한 집을 찾으세요.'
+      },
+      documents: {
+        q: '임대에 필요한 서류는 무엇인가요?',
+        a: '일반적으로 신분증, 소득 증명, 고용 증명 및 보증인이 필요합니다. 에이전트가 특정 요구사항을 안내해드립니다.'
+      },
+      fees: {
+        q: '임대와 관련된 비용은 무엇인가요?',
+        a: '일반적인 비용에는 보증금, 계약금, 중개 수수료 및 보험료가 포함됩니다. 금액은 부동산과 집주인에 따라 다릅니다. 에이전트가 자세한 내역을 제공해드립니다.'
+      },
+      viewings: {
+        q: '집 구경을 예약할 수 있나요?',
+        a: '네! 에이전트에게 연락하여 집 구경을 예약하세요. 주말과 저녁을 포함하여 편리한 시간에 집 구경을 예약할 수 있습니다.'
+      },
+      support: {
+        q: '다국어 지원을 제공하나요?',
+        a: '네, 영어와 일본어를 포함한 다국어 지원을 제공합니다. 국제 에이전트가 여러 언어에 능통하여 도움을 드립니다.'
+      }
+    }
+  },
+  cta: {
+    title: '꿈의 집을 찾을 준비가 되셨나요?',
+    subtitle: '오늘 부동산 검색을 시작하거나 전문 에이전트와 연락하세요',
+    browseButton: '부동산 둘러보기',
+    contactButton: '문의하기'
+  },
+  placeholders: {
+    selectMoveInDate: '입주 날짜 선택',
+    selectLayout: '레이아웃 선택',
+    selectJapaneseLevel: '일본어 수준 선택',
+    selectVisaType: '비자 유형 선택',
+    selectPrefecture: '도도부현 선택',
+    cityWard: '시 / 구',
+    selectCityOrWard: '시 또는 구 선택',
+    selectNumberOfPersons: '인원 수 선택',
+    doYouHaveChildrenUnder10: '10세 미만의 자녀가 있으신가요?',
+    additionalRequirements: '추가 요구사항 또는 메모',
+    enterYourPhoneNumber: '전화번호 입력',
+    isWhatsAppAvailable: 'WhatsApp을 사용할 수 있나요?',
+    typeStationName: '역 이름 입력',
+    enterYourName: '이름 입력',
+    enterYourEmail: '이메일 입력',
+    customerName: '고객 이름 입력',
+    customerUserId: '고객 사용자 ID 입력',
+    searchByKeyword: '키워드로 검색',
+    propertyType: '부동산 유형',
+    prefecture: '도도부현',
+    selectSocialMedia: '소셜 미디어 선택',
+    minPrice: '최소 가격',
+    maxPrice: '최대 가격',
+    minArea: '최소 면적',
+    maxArea: '최대 면적',
+    bedrooms: '침실',
+    floorLevel: '층',
+    parking: '주차',
+    furnishing: '가구',
+    petPolicy: '반려동물 정책',
+    visaTypes: '비자 유형',
+    distanceToStation: '역까지 거리',
+    buildingAge: '건물 연령',
+    viewType: '전망 유형',
+    enterNearestStations: '가장 가까운 역 입력 (쉼표 또는 줄바꿈으로 구분, 최대 10개)'
+  },
+  formOptions: {
+    rentBudget: {
+      below30000: '¥30,000 미만',
+      '30000to40000': '¥30,000 - ¥40,000',
+      '40000to50000': '¥40,000 - ¥50,000',
+      '50000to60000': '¥50,000 - ¥60,000',
+      '60000to70000': '¥60,000 - ¥70,000',
+      '70000to80000': '¥70,000 - ¥80,000',
+      '80000to100000': '¥80,000 - ¥100,000',
+      '100000to120000': '¥100,000 - ¥120,000',
+      '120000to150000': '¥120,000 - ¥150,000',
+      above150000: '¥150,000 이상'
+    },
+    initialCost: {
+      below100000: '¥100,000 미만',
+      '100000to150000': '¥100,000 - ¥150,000',
+      '150000to200000': '¥150,000 - ¥200,000',
+      '200000to250000': '¥200,000 - ¥250,000',
+      '250000to300000': '¥250,000 - ¥300,000',
+      '300000to400000': '¥300,000 - ¥400,000',
+      '400000to500000': '¥400,000 - ¥500,000',
+      above500000: '¥500,000 이상'
+    },
+    layouts: {
+      '1R': '1R',
+      '1K': '1K',
+      '1DK': '1DK',
+      '1LDK': '1LDK',
+      '2K': '2K',
+      '2DK': '2DK',
+      '2LDK': '2LDK',
+      '3K': '3K',
+      '3DK': '3DK',
+      '3LDK': '3LDK',
+      '4LDK': '4LDK',
+      '5KPlus': '5K+'
+    },
+    propertyTypes: {
+      apartment: '아파트',
+      house: '주택',
+      condo: '콘도',
+      villa: '빌라',
+      studio: '스튜디오',
+      penthouse: '펜트하우스'
+    },
+    residents: {
+      alone: '혼자',
+      family: '가족',
+      friends: '친구',
+      couple: '부부'
+    },
+    japaneseLevels: {
+      none: '없음',
+      basic: '기초',
+      conversational: '회화',
+      fluent: '유창함',
+      native: '원어민'
+    },
+    visaTypes: {
+      all: '전체',
+      student: '학생',
+      work: '취업',
+      spouse: '배우자',
+      permanent: '영주',
+      tourist: '관광',
+      other: '기타'
+    },
+    amenities: {
+      essential: '필수',
+      airConditioning: '에어컨',
+      heating: '난방',
+      wifi: 'WiFi',
+      balcony: '발코니',
+      elevator: '엘리베이터',
+      securitySystem: '보안 시스템',
+      kitchenAppliances: '주방 가전',
+      refrigerator: '냉장고',
+      microwave: '전자레인지',
+      dishwasher: '식기세척기',
+      oven: '오븐',
+      washingMachine: '세탁기',
+      dryer: '건조기',
+      luxuryFeatures: '고급 시설',
+      pool: '수영장',
+      gym: '체육관',
+      sauna: '사우나',
+      garden: '정원',
+      concierge: '컨시어지',
+      doorman: '도어맨'
+    },
+    distanceToStation: {
+      '0to5': '0-5분',
+      '5to10': '5-10분',
+      '10to15': '10-15분',
+      '15to20': '15-20분',
+      '20plus': '20분 이상'
+    },
+    buildingAge: {
+      '0to5': '0-5년',
+      '5to10': '5-10년',
+      '10to20': '10-20년',
+      '20to30': '20-30년',
+      '30plus': '30년 이상'
+    },
+    viewType: {
+      city: '도시 전망',
+      ocean: '바다 전망',
+      mountain: '산 전망',
+      garden: '정원 전망',
+      park: '공원 전망'
+    },
+    parkingOptions: {
+      available: '가능',
+      notAvailable: '불가능',
+      paid: '유료'
+    },
+    furnishingOptions: {
+      furnished: '가구 있음',
+      unfurnished: '가구 없음',
+      partiallyFurnished: '부분 가구'
+    },
+    petPolicyOptions: {
+      allowed: '허용',
+      notAllowed: '불허',
+      negotiable: '협상 가능'
+    },
+    floorLevels: {
+      ground: '1층',
+      low: '낮은 층 (2-3층)',
+      mid: '중간 층 (4-7층)',
+      high: '높은 층 (8층 이상)',
+      penthouse: '펜트하우스'
+    },
+    buildingAges: {
+      new: '신축 (5년 이하)',
+      recent: '최근 (5-10년)',
+      moderate: '보통 (10-20년)',
+      old: '오래됨 (20년 이상)'
+    },
+    viewTypes: {
+      city: '도시 전망',
+      ocean: '바다 전망',
+      mountain: '산 전망',
+      garden: '정원 전망',
+      park: '공원 전망'
+    }
+  },
+  units: {
+    sqm: '㎡'
+  },
+  propertyCard: {
+    forRent: '임대',
+    forSale: '매매',
+    perMonth: '월',
+    perSqft: '평방피트당',
+    featured: '추천',
+    sold: '매각됨',
+    layout: '레이아웃',
+    seahomeAgent: 'SeaHome 에이전트',
+    professional: '전문가',
+    locationTBD: '위치 미정',
+    checkOutProperty: '이 부동산 확인: {{title}} - ¥{{price}} 위치: {{location}}',
+    linkCopied: '링크가 클립보드에 복사되었습니다',
+    failedToCopy: '링크 복사 실패',
+    sharingCancelled: '공유 취소됨',
+    shareVia: '공유 방법...',
+    copyLink: '링크 복사',
+    shareOnFacebook: 'Facebook에서 공유',
+    shareOnTwitter: 'Twitter에서 공유',
+    shareOnLinkedIn: 'LinkedIn에서 공유',
+    shareOnWhatsApp: 'WhatsApp에서 공유',
+    addedToFavorites: '즐겨찾기에 추가됨',
+    failedToAdd: '즐겨찾기에 추가 실패',
+    removedFromFavorites: '즐겨찾기에서 제거됨',
+    failedToRemove: '즐겨찾기에서 제거 실패',
+    viewDetails: '자세히 보기',
+    applyNow: '지금 신청'
+  },
+  common: {
+    clearAll: '모두 지우기',
+    loading: '로딩 중...',
+    noDataAvailable: '사용 가능한 데이터 없음',
+    loadingPrefectures: '도도부현 로딩 중...',
+    noPrefecturesAvailable: '사용 가능한 도도부현 없음',
+    loadingCities: '시 로딩 중...',
+    noCitiesAvailable: '사용 가능한 시 없음',
+    noCitiesFoundForPrefecture: '이 도도부현에 대한 시를 찾을 수 없습니다'
+  },
+  footer: {
+    companyName: 'Seahomenet',
+    companyDescription: '일본에서 꿈의 집을 찾는 신뢰할 수 있는 파트너. 다국어 지원을 갖춘 포괄적인 부동산 서비스를 제공합니다.',
+    followUs: '소셜 미디어에서 팔로우하세요',
+    quickLinks: '빠른 링크',
+    properties: '부동산',
+    home: '홈',
+    about: '소개',
+    contactUs: '문의하기',
+    blog: '블로그',
+    findAgent: '에이전트 찾기',
+    furniture: '가구',
+    contactInfo: '연락처 정보',
+    phoneNumber: '전화번호',
+    emailAddress: '이메일 주소',
+    officeAddress: '사무실 주소',
+    officeAddressText: '〒237-0064 神奈川県横須賀市追浜町2-6 1F',
+    newsletterTitle: '뉴스레터 구독',
+    emailPlaceholder: '이메일 입력',
+    subscribeButton: '구독',
+    copyright: '© {{year}} SeaHome Net. 모든 권리 보유.',
+    privacyPolicy: '개인정보 보호정책',
+    termsOfService: '서비스 약관',
+    madeWithLove: '❤️로 제작',
+    poweredBy: '제공',
+    poweredByCompany: 'Kaishi Innovations.com'
+  }
+};
+// Nepali translations
+const neTranslations: Record<string, any> = {
+  ...enTranslations, // Start with English as base
+  app: {
+    name: 'SeaHome Net',
+    tagline: 'जापानमा तपाईंको सपनाको घर',
+    logoAlt: 'SeaHome Net लोगो'
+  },
+  hero: {
+    title: 'SeaHome Net:',
+    titleHighlight: 'जापानमा सपनाको घरको',
+    titleEnd: 'गेटवे',
+    subtitle: 'हाम्रो बहुभाषिक प्लेटफर्म, विशेषज्ञ मार्गदर्शन, र विश्वसनीय रियल एस्टेट साझेदारहरूको साथ जापानभरि निर्बाध सम्पत्ति खोजी अनुभव गर्नुहोस्',
+    searchPlaceholder: 'सम्पत्ति, स्थान, वा कीवर्ड खोज्नुहोस्...',
+    forForeigners: 'विदेशीहरूको लागि',
+    multilingual: 'बहुभाषिक समर्थन',
+    topPartners: 'शीर्ष साझेदारहरू'
+  },
+  header: {
+    menu: {
+      properties: 'सम्पत्तिहरू',
+      furniture: 'फर्निचर',
+      findAgents: 'एजेन्टहरू फेला पार्नुहोस्',
+      blog: 'ब्लग'
+    },
+    auth: {
+      signup: 'साइन अप',
+      login: 'लगइन',
+      myDashboard: 'मेरो ड्यासबोर्ड',
+      logout: 'लगआउट',
+      agentLogin: 'एजेन्ट लगइन'
+    },
+    notifications: {
+      title: 'सूचनाहरू',
+      refresh: 'रिफ्रेस',
+      markAllRead: 'सबै पढेको रूपमा चिन्ह लगाउनुहोस्',
+      allMarkedRead: 'सबै सूचनाहरू पढेको रूपमा चिन्ह लगाइयो',
+      markError: 'सूचना पढेको रूपमा चिन्ह लगाउन असफल',
+      loading: 'लोड हुँदै...',
+      noNotifications: 'सूचना छैन',
+      viewMessage: 'सन्देश हेर्नुहोस्',
+      viewRequest: 'अनुरोध हेर्नुहोस्',
+      showing: '{{count}} वटा सूचनाहरू देखाइरहेको',
+      moreNotifications: '{{count}} वटा थप सूचनाहरू'
+    },
+    authModal: {
+      title: 'SeaHome Net मा स्वागत छ',
+      subtitle: 'जापानमा तपाईंको सपनाको घर',
+      signupTab: 'साइन अप',
+      loginTab: 'लगइन',
+      continueWithGoogle: 'Google को साथ जारी राख्नुहोस्',
+      continueWithLinkedIn: 'LinkedIn को साथ जारी राख्नुहोस्',
+      orSignupEmail: 'वा इमेलको साथ साइन अप',
+      orLoginEmail: 'वा इमेलको साथ लगइन',
+      fullName: 'पूरा नाम',
+      enterFullName: 'कृपया आफ्नो पूरा नाम प्रविष्ट गर्नुहोस्',
+      fullNamePlaceholder: 'पूरा नाम प्रविष्ट गर्नुहोस्',
+      email: 'इमेल',
+      enterEmail: 'कृपया आफ्नो इमेल प्रविष्ट गर्नुहोस्',
+      validEmail: 'कृपया वैध इमेल ठेगाना प्रविष्ट गर्नुहोस्',
+      emailPlaceholder: 'इमेल प्रविष्ट गर्नुहोस्',
+      loginEmailPlaceholder: 'इमेल प्रविष्ट गर्नुहोस्',
+      password: 'पासवर्ड',
+      enterPassword: 'कृपया आफ्नो पासवर्ड प्रविष्ट गर्नुहोस्',
+      passwordMinLength: 'पासवर्ड कम्तिमा ६ वर्णको हुनुपर्छ',
+      passwordPlaceholder: 'पासवर्ड प्रविष्ट गर्नुहोस्',
+      loginPasswordPlaceholder: 'पासवर्ड प्रविष्ट गर्नुहोस्',
+      confirmPassword: 'पासवर्ड पुष्टि गर्नुहोस्',
+      confirmPasswordRequired: 'कृपया आफ्नो पासवर्ड पुष्टि गर्नुहोस्',
+      passwordsNotMatch: 'पासवर्डहरू मेल खाँदैनन्',
+      confirmPasswordPlaceholder: 'पासवर्ड पुष्टि गर्नुहोस्',
+      mustAgree: 'तपाईंले सर्तहरू र गोपनीयता नीतिमा सहमत हुनुपर्छ',
+      agreement: 'म {terms} र {privacy} मा सहमत छु',
+      terms: 'सर्तहरू',
+      privacy: 'गोपनीयता नीति',
+      createAccount: 'खाता सिर्जना गर्नुहोस्',
+      forgotPassword: 'पासवर्ड बिर्सनुभयो?',
+      termsOfService: 'सेवा सर्तहरू',
+      privacyPolicy: 'गोपनीयता नीति',
+      termsFooter: 'जारी राखेर, तपाईं हाम्रो {terms} र {privacy} मा सहमत हुनुहुन्छ'
+    }
+  },
+  home: {
+    searching: 'खोजी हुँदै...',
+    noPropertiesFound: 'सम्पत्ति फेला परेन',
+    contactUs: 'हामीलाई सम्पर्क गर्नुहोस्',
+    untitledProperty: 'शीर्षक नभएको सम्पत्ति',
+    locationTbd: 'स्थान निर्धारण हुन बाँकी',
+    layoutTbd: 'लेआउट निर्धारण हुन बाँकी',
+    cancel: 'रद्द गर्नुहोस्',
+    sendMessage: 'सन्देश पठाउनुहोस्',
+    yourMessageSent: 'तपाईंको सन्देश पठाइयो! हामी छिट्टै सम्पर्क गर्नेछौं।',
+    requestSent: 'तपाईंको सम्पत्ति अनुरोध हाम्रो टिममा पठाइयो! हामी २४ घण्टाभित्र मिल्दो सम्पत्तिहरूको साथ सम्पर्क गर्नेछौं।',
+    requestFailed: 'अनुरोध असफल भयो। कृपया पुनः प्रयास गर्नुहोस् वा समर्थनलाई सम्पर्क गर्नुहोस्।',
+    failedToLoadProperties: 'सम्पत्ति लोड गर्न असफल',
+    failedToLoadPrefectures: 'प्रान्तहरू लोड गर्न असफल। कृपया पृष्ठ रिफ्रेस गर्नुहोस्।',
+    failedToLoadCities: 'शहर/वार्डहरू लोड गर्न असफल। कृपया पृष्ठ रिफ्रेस गर्नुहोस्।',
+    failedToLoadStations: 'स्टेशनहरू लोड गर्न असफल। कृपया पुनः प्रयास गर्नुहोस्।',
+    invalidStationData: 'अवैध स्टेशन डाटा पत्ता लाग्यो। कृपया पृष्ठ रिफ्रेस गर्नुहोस्।',
+    pleaseFillRequiredFields: 'कृपया आवश्यक फिल्डहरू भर्नुहोस्: {{fields}}',
+    requestFailedConnection: 'अनुरोध असफल भयो। कृपया आफ्नो कनेक्सन जाँच गर्नुहोस् र पुनः प्रयास गर्नुहोस्।',
+    agentService: {
+      title: 'जापानमा तपाईंको उत्तम अपार्टमेन्ट फेला पार्नुहोस्',
+      description: 'एजेन्टले तपाईंलाई चाहिने जापानको कुनै पनि ठाउँमा अपार्टमेन्ट फेला पार्न वा तलको सम्पत्ति अनुरोध खण्ड प्रयोग गरेर हाम्रो कम्पनीहरूलाई प्रत्यक्ष रूपमा अनुरोध गरेर जापानमा मूल्यवान बसोबास ठाउँ फेला पार्नुहोस्। हाम्रा अनुभवी रियल एस्टेट एजेन्टहरूले तपाईंलाई जापानी भाडा बजार सजिलैसँग नेभिगेट गर्न मद्दत गर्न तयार छन्।',
+      contactAgents: 'एजेन्टहरूसँग सम्पर्क गर्नुहोस्',
+      imageAlt: 'रियल एस्टेट एजेन्ट सेवा',
+      imageCaption: 'जापानभरि पेशेवर रियल एस्टेट सेवाहरू',
+      scrollDown: 'तल स्क्रोल गरेर आफ्नो सम्पत्ति अनुरोध पेश गर्नुहोस्'
+    },
+    partnerCompanies: {
+      title: 'हाम्रा साझेदार कम्पनीहरू',
+      subtitle: 'हामीसँग काम गर्नुहोस्'
+    }
+  },
+  requestPanel: {
+    title: 'आफ्नो सम्पत्ति अनुरोध पेश गर्नुहोस्',
+    subtitle: 'तपाईंले के खोजिरहनुभएको छ भन्नुहोस्, हामीले तपाईंको लागि उत्तम घर फेला पार्नेछौं',
+    yourName: 'तपाईंको नाम',
+    yourEmail: 'तपाईंको इमेल',
+    customerName: 'ग्राहकको नाम',
+    customerUserId: 'ग्राहक प्रयोगकर्ता ID',
+    userIdNotMatched: 'प्रयोगकर्ता ID प्रयोगकर्तासँग मेल खाँदैन',
+    applicationLocation: 'तपाईं कहाँबाट आवेदन गर्दै हुनुहुन्छ',
+    livesInJapan: 'जापानमा बस्छ',
+    livesInForeignCountry: 'अझै विदेशमा बस्छ',
+    rentBudget: 'भाडा बजेट',
+    initialCost: 'प्रारम्भिक लागत',
+    residents: 'बासिन्दाहरू',
+    numberOfPersons: 'व्यक्तिहरूको संख्या',
+    childrenUnder10: '१० वर्ष मुनिका बच्चाहरू',
+    moveInDate: 'बसाइँ सरेको मिति',
+    layout: 'लेआउट',
+    japaneseLevel: 'जापानी भाषा स्तर',
+    visaType: 'भिसा प्रकार',
+    prefecture: 'प्रान्त',
+    additionalNotes: 'थप टिप्पणीहरू',
+    countryCode: 'देश कोड',
+    phoneNumber: 'फोन नम्बर',
+    whatsAppAvailable: 'WhatsApp उपलब्ध',
+    nearestStationsIn: '{{city}} को नजिकको स्टेशनहरू',
+    nearestStations: 'नजिकको स्टेशनहरू',
+    stationsCount: '{{count}}/१० स्टेशन',
+    availableSocialMedia: 'यो सम्पर्क नम्बरमा उपलब्ध सामाजिक मिडिया',
+    loadingStations: 'स्टेशनहरू लोड हुँदै...',
+    searchStations: 'स्टेशन खोज्नुहोस्...',
+    noStationsFoundForSearch: '"{{query}}" सँग मेल खाने स्टेशन फेला परेन',
+    otherStation: 'अन्य स्टेशन',
+    add: 'थप्नुहोस्',
+    cancel: 'रद्द गर्नुहोस्',
+    selectedStations: 'छानिएको स्टेशनहरू ({{count}})',
+    noStationsFound: 'स्टेशन फेला परेन',
+    tryDifferentCity: 'बिभिन्न शहर प्रयास गर्नुहोस्',
+    submitButton: 'अनुरोध पेश गर्नुहोस्',
+    loginToRequest: 'अनुरोध पेश गर्न लगइन गर्नुहोस्',
+    stationName: 'स्टेशन नाम',
+    stationNameExample: 'उदाहरण: शिबुया स्टेशन',
+    trainLine: 'रेल लाइन',
+    trainLineOptional: 'रेल लाइन (वैकल्पिक)',
+    trainLinePlaceholder: 'उदाहरण: JR यामानोटे लाइन',
+    distance: 'दूरी',
+    distanceKm: 'दूरी (km)',
+    distancePlaceholder: '०.५',
+    km: 'km',
+    walkingTime: 'हिड्ने समय',
+    walkingTimeMinutes: 'हिड्ने समय (मिनेट)',
+    walkingTimePlaceholder: '५',
+    min: 'मिनेट',
+    addStation: 'स्टेशन थप्नुहोस्',
+    residentsOptions: {
+      alone: 'एक्लै',
+      family: 'परिवार',
+      friends: 'साथीहरू',
+      couple: 'दम्पती'
+    },
+    childrenOptions: {
+      yes: 'हो',
+      no: 'होइन'
+    },
+    japaneseLevelOptions: {
+      none: 'कुनै पनि छैन',
+      basic: 'आधारभूत',
+      conversational: 'कुराकानी',
+      fluent: 'धाराप्रवाह',
+      native: 'मातृभाषी'
+    },
+    whatsAppOptions: {
+      yes: 'हो',
+      no: 'होइन'
+    }
+  },
+  featuredProperties: {
+    title: 'विशेष सम्पत्तिहरू',
+    subtitle: 'हाम्रो सावधानीपूर्वक छानिएको प्रिमियम सम्पत्तिहरूको संग्रह फेला पार्नुहोस्',
+    searchButton: 'सम्पत्ति खोज्नुहोस्',
+    loading: 'सम्पत्तिहरू लोड हुँदै...',
+    noProperties: 'सम्पत्ति फेला परेन',
+    browseAll: 'सबै सम्पत्तिहरू हेर्नुहोस्',
+    viewAll: 'सबै सम्पत्तिहरू हेर्नुहोस्',
+    filterTitle: 'आफ्नो खोज परिष्कृत गर्नुहोस्'
+  },
+  furniture: {
+    title: 'फर्निचर',
+    subtitle: 'तपाईंको घरको लागि प्रिमियम फर्निचर फेला पार्नुहोस्',
+    loading: 'फर्निचर लोड हुँदै...',
+    new: 'नयाँ',
+    featured: 'विशेष',
+    bestSeller: 'सर्वश्रेष्ठ विक्रेता',
+    viewDetails: 'विवरण हेर्नुहोस्',
+    viewAll: 'सबै फर्निचर हेर्नुहोस्',
+    categories: {
+      beds: 'ओछ्यानहरू',
+      tables: 'टेबलहरू',
+      chairs: 'कुर्सीहरू',
+      sofas: 'सोफाहरू',
+      storage: 'भण्डारण',
+      lighting: 'प्रकाश',
+      decor: 'सजावट'
+    }
+  },
+  services: {
+    title: 'हाम्रा सेवाहरू',
+    subtitle: 'तपाईंको सबै आवश्यकताहरूको लागि व्यापक रियल एस्टेट समाधानहरू',
+    buy: {
+      badge: 'किन्नुहोस्',
+      title: 'घर किन्नुहोस्',
+      description: 'हाम्रो विशेषज्ञ मार्गदर्शन र व्यापक सम्पत्ति सूचीहरूको साथ तपाईंको सपनाको घर फेला पार्नुहोस्।',
+      button: 'अहिले किन्नुहोस्'
+    },
+    rent: {
+      badge: 'भाडामा',
+      title: 'घर भाडामा लिनुहोस्',
+      description: 'तपाईंको जीवनशैली र बजेटसँग मेल खाने भाडा सम्पत्तिहरू फेला पार्नुहोस्।',
+      button: 'अहिले भाडामा लिनुहोस्'
+    },
+    manage: {
+      badge: 'व्यवस्थापन',
+      title: 'सम्पत्ति व्यवस्थापन',
+      description: 'पेशेवर सम्पत्ति व्यवस्थापन सेवाहरूले तपाईंको लगानीलाई अधिकतम बनाउनुहोस्।',
+      button: 'थप जान्नुहोस्'
+    }
+  },
+  agents: {
+    title: 'हाम्रा रियल एस्टेट एजेन्टहरूसँग भेटघाट गर्नुहोस्',
+    subtitle: 'हाम्रा अनुभवी एजेन्टहरूले तपाईंलाई उत्तम सम्पत्ति फेला पार्न मद्दत गर्न तयार छन्',
+    viewProfile: 'प्रोफाइल हेर्नुहोस्'
+  },
+  apartmentLayouts: {
+    title: 'अपार्टमेन्ट लेआउटहरू',
+    subtitle: 'जापानी अपार्टमेन्ट लेआउटहरू बुझ्नुहोस्',
+    japanStandard: 'जापानी मानक',
+    layouts: {
+      '1R': {
+        label: '1R',
+        desc: 'एक कक्ष जुन बसाइँ र निद्रा ठाउँ संयुक्त छ, सामान्यतया सानो भान्छा क्षेत्रको साथ।'
+      },
+      '1K': {
+        label: '1K',
+        desc: 'एक कक्ष र स्वतन्त्र भान्छा। भान्छा बसाइँ/निद्रा क्षेत्रबाट अलग छ।'
+      },
+      '1DK': {
+        label: '1DK',
+        desc: 'एक कक्ष र भोजन कक्ष भान्छा। DK क्षेत्र ठूलो छ र खानाको लागि प्रयोग गर्न सकिन्छ।'
+      },
+      '1LDK': {
+        label: '1LDK',
+        desc: 'एक बेडरूम र बसाइँ, भोजन कक्ष, र भान्छा। जोडी वा सानो परिवारको लागि उपयुक्त।'
+      },
+      '2K': {
+        label: '2K',
+        desc: 'दुई कक्ष र स्वतन्त्र भान्छा। रूममेट वा सानो परिवारको लागि उपयुक्त।'
+      },
+      '2DK': {
+        label: '2DK',
+        desc: 'दुई कक्ष र भोजन कक्ष भान्छा। बढी खाना र बसाइँ ठाउँ।'
+      },
+      '2LDK': {
+        label: '2LDK',
+        desc: 'दुई बेडरूम र बसाइँ, भोजन कक्ष, र भान्छा। सानो परिवारको लागि उपयुक्त।'
+      },
+      '3K': {
+        label: '3K',
+        desc: 'तीन कक्ष र स्वतन्त्र भान्छा। बच्चाहरू भएको परिवारको लागि धेरै उपयुक्त।'
+      },
+      '3DK': {
+        label: '3DK',
+        desc: 'तीन कक्ष र भोजन कक्ष भान्छा। परिवारको लागि विशाल लेआउट।'
+      },
+      '3LDK': {
+        label: '3LDK',
+        desc: 'तीन बेडरूम र बसाइँ, भोजन कक्ष, र भान्छा। ठूलो परिवारको लागि उपयुक्त।'
+      },
+      '4LDK': {
+        label: '4LDK',
+        desc: 'चार बेडरूम र बसाइँ, भोजन कक्ष, र भान्छा। ठूलो परिवारको लागि उपयुक्त।'
+      },
+      '5KPlus': {
+        label: '5K+',
+        desc: 'पाँच वा बढी कक्ष र भान्छा। धेरै बेडरूम भएको लग्जरी अपार्टमेन्ट।'
+      }
+    }
+  },
+  blog: {
+    title: 'SeaHome Net ब्लग',
+    subtitle: 'विशेषज्ञ अन्तर्दृष्टि, गाइडहरू, र जापानमा बस्ने सुझावहरू',
+    searchPlaceholder: 'लेख, विषय, वा कीवर्ड खोज्नुहोस्...',
+    allCategories: 'सबै श्रेणीहरू',
+    rentalGuide: 'भाडा गाइड',
+    studentHousing: 'विद्यार्थी आवास',
+    legalGuide: 'कानूनी गाइड',
+    locationGuide: 'स्थान गाइड',
+    lifestyle: 'जीवनशैली',
+    utilities: 'उपयोगिताहरू',
+    featuredArticles: 'विशेष लेखहरू',
+    featured: 'विशेष',
+    latestArticles: 'नवीनतम लेखहरू',
+    newsArticles: 'नवीनतम समाचार',
+    news: 'समाचार',
+    views: 'हेराइहरू',
+    likes: 'मन पराइहरू',
+    comments: 'टिप्पणीहरू',
+    minRead: 'मिनेट पढाइ',
+    min: 'मिनेट',
+    noFeaturedArticles: 'कुनै विशेष लेख छैन',
+    checkBackLater: 'कृपया पछि विशेष सामग्री जाँच गर्नुहोस्।',
+    loadingArticles: 'लेखहरू लोड हुँदै...',
+    pleaseWait: 'कृपया प्रतीक्षा गर्नुहोस्, हामी नवीनतम सामग्री प्राप्त गर्दैछौं।',
+    noArticlesYet: 'अझै लेखहरू छैनन्',
+    workingOnContent: 'हामी तपाईंको लागि राम्रो सामग्री सिर्जना गर्दैछौं। कृपया पछि फेरि जाँच गर्नुहोस्!',
+    subscribeForUpdates: 'अपडेटहरूको लागि सदस्यता लिनुहोस्',
+    paginationArticles: 'लेखहरू',
+    paginationOf: 'को',
+    readMore: 'थप पढ्नुहोस्',
+    posts: {
+      by: 'लेखक'
+    },
+    noPosts: 'कुनै ब्लग पोस्ट छैन'
+  },
+  blogArticle: {
+    home: 'घर',
+    blog: 'ब्लग',
+    featured: 'विशेष',
+    minRead: 'मिनेट पढाइ',
+    views: 'हेराइहरू',
+    likes: 'मन पराइहरू',
+    comments: 'टिप्पणीहरू',
+    likeArticle: 'लेख मन पराउनुहोस्',
+    relatedArticles: 'सम्बन्धित लेखहरू',
+    noFeaturedImage: 'कुनै विशेष छवि छैन',
+    notFound: 'ब्लग पोस्ट फेला परेन',
+    notFoundMessage: 'तपाईंले खोजिरहनुभएको ब्लग पोस्ट अवस्थित छैन वा मेटाइएको छ।',
+    goBack: 'फिर्ता जानुहोस्'
+  },
+  testimonials: {
+    title: 'ग्राहक समीक्षाहरू',
+    subtitle: 'हाम्रा सन्तुष्ट ग्राहकहरूको समीक्षाहरू पढ्नुहोस्',
+    noTestimonials: 'अझै समीक्षा छैन'
+  },
+  faq: {
+    title: 'बारम्बार सोधिने प्रश्नहरू',
+    subtitle: 'हाम्रा सेवाहरूको बारेमा सामान्य प्रश्नहरूको उत्तरहरू फेला पार्नुहोस्',
+    questions: {
+      search: {
+        q: 'मैले सम्पत्ति कसरी खोज्न सक्छु?',
+        a: 'तपाईं पृष्ठको शीर्षमा खोज पट्टी प्रयोग गरेर सम्पत्ति खोज्न सक्नुहुन्छ। स्थान, मूल्य, आकार, र अन्य अवस्थाहरूद्वारा फिल्टर गरेर तपाईंको उत्तम घर फेला पार्नुहोस्।'
+      },
+      documents: {
+        q: 'भाडामा लिनको लागि के कागजातहरू चाहिन्छ?',
+        a: 'सामान्यतया, तपाईंलाई पहिचान कागजात, आम्दानी प्रमाण, रोजगार प्रमाण, र ग्यारेन्टर चाहिन्छ। हाम्रा एजेन्टहरूले तपाईंलाई विशिष्ट आवश्यकताहरूमा मार्गदर्शन गर्नेछन्।'
+      },
+      fees: {
+        q: 'भाडामा लिनसँग सम्बन्धित के शुल्कहरू छन्?',
+        a: 'सामान्य शुल्कहरूमा जमानत, उपहार, दलाल शुल्क, र बीमा शुल्क समावेश छ। रकम सम्पत्ति र मालिक अनुसार फरक हुन्छ। हाम्रा एजेन्टहरूले विस्तृत विवरण प्रदान गर्नेछन्।'
+      },
+      viewings: {
+        q: 'मैले घर हेर्ने व्यवस्था गर्न सक्छु?',
+        a: 'हो! हाम्रा एजेन्टहरूलाई सम्पर्क गरेर घर हेर्ने व्यवस्था गर्नुहोस्। हामी तपाईंको सुविधाको समयमा, सप्ताहान्त र साँझ समावेश गरेर घर हेर्ने व्यवस्था गर्न सक्छौं।'
+      },
+      support: {
+        q: 'तपाईंले बहुभाषिक समर्थन प्रदान गर्नुहुन्छ?',
+        a: 'हो, हामी अङ्ग्रेजी र जापानी सहित बहुभाषिक समर्थन प्रदान गर्छौं। हाम्रा अन्तर्राष्ट्रिय एजेन्टहरू धेरै भाषाहरूमा निपुण छन् र तपाईंलाई मद्दत गर्न सक्छन्।'
+      }
+    }
+  },
+  cta: {
+    title: 'तपाईंको सपनाको घर फेला पार्न तयार हुनुहुन्छ?',
+    subtitle: 'आज आफ्नो सम्पत्ति खोजी सुरु गर्नुहोस् वा हाम्रा पेशेवर एजेन्टहरूसँग सम्पर्क गर्नुहोस्',
+    browseButton: 'सम्पत्तिहरू हेर्नुहोस्',
+    contactButton: 'हामीलाई सम्पर्क गर्नुहोस्'
+  },
+  placeholders: {
+    selectMoveInDate: 'बसाइँ सरेको मिति छान्नुहोस्',
+    selectLayout: 'लेआउट छान्नुहोस्',
+    selectJapaneseLevel: 'जापानी स्तर छान्नुहोस्',
+    selectVisaType: 'भिसा प्रकार छान्नुहोस्',
+    selectPrefecture: 'प्रान्त छान्नुहोस्',
+    cityWard: 'शहर / वार्ड',
+    selectCityOrWard: 'शहर वा वार्ड छान्नुहोस्',
+    selectNumberOfPersons: 'व्यक्तिहरूको संख्या छान्नुहोस्',
+    doYouHaveChildrenUnder10: 'तपाईंसँग १० वर्ष मुनिका बच्चाहरू छन्?',
+    additionalRequirements: 'थप आवश्यकताहरू वा टिप्पणीहरू',
+    enterYourPhoneNumber: 'आफ्नो फोन नम्बर प्रविष्ट गर्नुहोस्',
+    isWhatsAppAvailable: 'WhatsApp उपलब्ध छ?',
+    typeStationName: 'स्टेशन नाम टाइप गर्नुहोस्',
+    enterYourName: 'आफ्नो नाम प्रविष्ट गर्नुहोस्',
+    enterYourEmail: 'आफ्नो इमेल प्रविष्ट गर्नुहोस्',
+    customerName: 'ग्राहकको नाम प्रविष्ट गर्नुहोस्',
+    customerUserId: 'ग्राहक प्रयोगकर्ता ID प्रविष्ट गर्नुहोस्',
+    searchByKeyword: 'कीवर्डद्वारा खोज्नुहोस्',
+    propertyType: 'सम्पत्ति प्रकार',
+    prefecture: 'प्रान्त',
+    selectSocialMedia: 'सामाजिक मिडिया छान्नुहोस्',
+    minPrice: 'न्यूनतम मूल्य',
+    maxPrice: 'अधिकतम मूल्य',
+    minArea: 'न्यूनतम क्षेत्र',
+    maxArea: 'अधिकतम क्षेत्र',
+    bedrooms: 'बेडरूम',
+    floorLevel: 'तल',
+    parking: 'पार्किङ',
+    furnishing: 'फर्निचर',
+    petPolicy: 'पाल्तु जनावर नीति',
+    visaTypes: 'भिसा प्रकारहरू',
+    distanceToStation: 'स्टेशनको दूरी',
+    buildingAge: 'भवन उमेर',
+    viewType: 'दृश्य प्रकार',
+    enterNearestStations: 'नजिकको स्टेशनहरू प्रविष्ट गर्नुहोस् (अल्पविराम वा लाइनले छुट्याइएको, अधिकतम १०)'
+  },
+  formOptions: {
+    rentBudget: {
+      below30000: '¥३०,००० मुनि',
+      '30000to40000': '¥३०,००० - ¥४०,०००',
+      '40000to50000': '¥४०,००० - ¥५०,०००',
+      '50000to60000': '¥५०,००० - ¥६०,०००',
+      '60000to70000': '¥६०,००० - ¥७०,०००',
+      '70000to80000': '¥७०,००० - ¥८०,०००',
+      '80000to100000': '¥८०,००० - ¥१००,०००',
+      '100000to120000': '¥१००,००० - ¥१२०,०००',
+      '120000to150000': '¥१२०,००० - ¥१५०,०००',
+      above150000: '¥१५०,००० माथि'
+    },
+    initialCost: {
+      below100000: '¥१००,००० मुनि',
+      '100000to150000': '¥१००,००० - ¥१५०,०००',
+      '150000to200000': '¥१५०,००० - ¥२००,०००',
+      '200000to250000': '¥२००,००० - ¥२५०,०००',
+      '250000to300000': '¥२५०,००० - ¥३००,०००',
+      '300000to400000': '¥३००,००० - ¥४००,०००',
+      '400000to500000': '¥४००,००० - ¥५००,०००',
+      above500000: '¥५००,००० माथि'
+    },
+    layouts: {
+      '1R': '1R',
+      '1K': '1K',
+      '1DK': '1DK',
+      '1LDK': '1LDK',
+      '2K': '2K',
+      '2DK': '2DK',
+      '2LDK': '2LDK',
+      '3K': '3K',
+      '3DK': '3DK',
+      '3LDK': '3LDK',
+      '4LDK': '4LDK',
+      '5KPlus': '5K+'
+    },
+    propertyTypes: {
+      apartment: 'अपार्टमेन्ट',
+      house: 'घर',
+      condo: 'कन्डो',
+      villa: 'भिल्ला',
+      studio: 'स्टुडियो',
+      penthouse: 'पेन्टहाउस'
+    },
+    residents: {
+      alone: 'एक्लै',
+      family: 'परिवार',
+      friends: 'साथीहरू',
+      couple: 'दम्पती'
+    },
+    japaneseLevels: {
+      none: 'कुनै पनि छैन',
+      basic: 'आधारभूत',
+      conversational: 'कुराकानी',
+      fluent: 'धाराप्रवाह',
+      native: 'मातृभाषी'
+    },
+    visaTypes: {
+      all: 'सबै',
+      student: 'विद्यार्थी',
+      work: 'काम',
+      spouse: 'पत्नी/पति',
+      permanent: 'स्थायी',
+      tourist: 'पर्यटक',
+      other: 'अन्य'
+    },
+    amenities: {
+      essential: 'आवश्यक',
+      airConditioning: 'एयर कन्डिशनिङ',
+      heating: 'तापक्रम',
+      wifi: 'WiFi',
+      balcony: 'बाल्कनी',
+      elevator: 'लिफ्ट',
+      securitySystem: 'सुरक्षा प्रणाली',
+      kitchenAppliances: 'भान्छा उपकरणहरू',
+      refrigerator: 'रेफ्रिजरेटर',
+      microwave: 'माइक्रोवेभ',
+      dishwasher: 'डिशवासर',
+      oven: 'ओभन',
+      washingMachine: 'धुलाई मेसिन',
+      dryer: 'ड्रायर',
+      luxuryFeatures: 'लग्जरी सुविधाहरू',
+      pool: 'पूल',
+      gym: 'जिम',
+      sauna: 'साउना',
+      garden: 'बगैंचा',
+      concierge: 'कन्सिएर्ज',
+      doorman: 'दरवाजा रक्षक'
+    },
+    distanceToStation: {
+      '0to5': '०-५ मिनेट',
+      '5to10': '५-१० मिनेट',
+      '10to15': '१०-१५ मिनेट',
+      '15to20': '१५-२० मिनेट',
+      '20plus': '२०+ मिनेट'
+    },
+    buildingAge: {
+      '0to5': '०-५ वर्ष',
+      '5to10': '५-१० वर्ष',
+      '10to20': '१०-२० वर्ष',
+      '20to30': '२०-३० वर्ष',
+      '30plus': '३०+ वर्ष'
+    },
+    viewType: {
+      city: 'शहर दृश्य',
+      ocean: 'सागर दृश्य',
+      mountain: 'पर्वत दृश्य',
+      garden: 'बगैंचा दृश्य',
+      park: 'पार्क दृश्य'
+    },
+    parkingOptions: {
+      available: 'उपलब्ध',
+      notAvailable: 'उपलब्ध छैन',
+      paid: 'भुक्तानी'
+    },
+    furnishingOptions: {
+      furnished: 'फर्निचर सहित',
+      unfurnished: 'फर्निचर बिना',
+      partiallyFurnished: 'आंशिक रूपमा फर्निचर सहित'
+    },
+    petPolicyOptions: {
+      allowed: 'अनुमति',
+      notAllowed: 'अनुमति छैन',
+      negotiable: 'बार्ता गर्न सकिन्छ'
+    },
+    floorLevels: {
+      ground: 'ग्राउन्ड फ्लोर',
+      low: 'तल्लो तल (२-३ तल)',
+      mid: 'मध्य तल (४-७ तल)',
+      high: 'उच्च तल (८ तल माथि)',
+      penthouse: 'पेन्टहाउस'
+    },
+    buildingAges: {
+      new: 'नयाँ (५ वर्ष मुनि)',
+      recent: 'हालैको (५-१० वर्ष)',
+      moderate: 'मध्यम (१०-२० वर्ष)',
+      old: 'पुरानो (२० वर्ष माथि)'
+    },
+    viewTypes: {
+      city: 'शहर दृश्य',
+      ocean: 'सागर दृश्य',
+      mountain: 'पर्वत दृश्य',
+      garden: 'बगैंचा दृश्य',
+      park: 'पार्क दृश्य'
+    }
+  },
+  units: {
+    sqm: 'वर्ग मिटर'
+  },
+  propertyCard: {
+    forRent: 'भाडामा',
+    forSale: 'बिक्री',
+    perMonth: 'प्रति महिना',
+    perSqft: 'प्रति वर्ग फिट',
+    featured: 'विशेष',
+    sold: 'बिक्री भयो',
+    layout: 'लेआउट',
+    seahomeAgent: 'SeaHome एजेन्ट',
+    professional: 'पेशेवर',
+    locationTBD: 'स्थान निर्धारण हुन बाँकी',
+    checkOutProperty: 'यो सम्पत्ति जाँच गर्नुहोस्: {{title}} - ¥{{price}} स्थान: {{location}}',
+    linkCopied: 'लिङ्क क्लिपबोर्डमा प्रतिलिपि गरियो',
+    failedToCopy: 'लिङ्क प्रतिलिपि गर्न असफल',
+    sharingCancelled: 'साझेदारी रद्द गरियो',
+    shareVia: 'मार्फत साझेदारी गर्नुहोस्...',
+    copyLink: 'लिङ्क प्रतिलिपि गर्नुहोस्',
+    shareOnFacebook: 'Facebook मा साझेदारी गर्नुहोस्',
+    shareOnTwitter: 'Twitter मा साझेदारी गर्नुहोस्',
+    shareOnLinkedIn: 'LinkedIn मा साझेदारी गर्नुहोस्',
+    shareOnWhatsApp: 'WhatsApp मा साझेदारी गर्नुहोस्',
+    addedToFavorites: 'मनपराइहरूमा थपियो',
+    failedToAdd: 'मनपराइहरूमा थप्न असफल',
+    removedFromFavorites: 'मनपराइहरूबाट हटाइयो',
+    failedToRemove: 'मनपराइहरूबाट हटाउन असफल',
+    viewDetails: 'विवरण हेर्नुहोस्',
+    applyNow: 'अहिले आवेदन गर्नुहोस्'
+  },
+  common: {
+    clearAll: 'सबै सफा गर्नुहोस्',
+    loading: 'लोड हुँदै...',
+    noDataAvailable: 'कुनै डाटा उपलब्ध छैन',
+    loadingPrefectures: 'प्रान्तहरू लोड हुँदै...',
+    noPrefecturesAvailable: 'कुनै प्रान्त उपलब्ध छैन',
+    loadingCities: 'शहरहरू लोड हुँदै...',
+    noCitiesAvailable: 'कुनै शहर उपलब्ध छैन',
+    noCitiesFoundForPrefecture: 'यो प्रान्तको लागि कुनै शहर फेला परेन'
+  },
+  footer: {
+    companyName: 'Seahomenet',
+    companyDescription: 'जापानमा तपाईंको सपनाको घर फेला पार्न विश्वसनीय साझेदार। हामी बहुभाषिक समर्थनको साथ व्यापक रियल एस्टेट सेवाहरू प्रदान गर्छौं।',
+    followUs: 'सामाजिक मिडियामा हामीलाई फलो गर्नुहोस्',
+    quickLinks: 'छिटो लिङ्कहरू',
+    properties: 'सम्पत्तिहरू',
+    home: 'घर',
+    about: 'बारेमा',
+    contactUs: 'हामीलाई सम्पर्क गर्नुहोस्',
+    blog: 'ब्लग',
+    findAgent: 'एजेन्ट फेला पार्नुहोस्',
+    furniture: 'फर्निचर',
+    contactInfo: 'सम्पर्क जानकारी',
+    phoneNumber: 'फोन नम्बर',
+    emailAddress: 'इमेल ठेगाना',
+    officeAddress: 'कार्यालय ठेगाना',
+    officeAddressText: '〒237-0064 神奈川県横須賀市追浜町2-6 1F',
+    newsletterTitle: 'हाम्रो न्यूजलेटर सदस्यता लिनुहोस्',
+    emailPlaceholder: 'आफ्नो इमेल प्रविष्ट गर्नुहोस्',
+    subscribeButton: 'सदस्यता लिनुहोस्',
+    copyright: '© {{year}} SeaHome Net. सबै अधिकार सुरक्षित।',
+    privacyPolicy: 'गोपनीयता नीति',
+    termsOfService: 'सेवा सर्तहरू',
+    madeWithLove: '❤️ को साथ बनाइयो',
+    poweredBy: 'द्वारा संचालित',
+    poweredByCompany: 'Kaishi Innovations.com'
+  }
+};
 const myTranslations: Record<string, any> = enTranslations; // Burmese - fallback to English
 const tlTranslations: Record<string, any> = enTranslations; // Tagalog - fallback to English
 const viTranslations: Record<string, any> = enTranslations; // Vietnamese - fallback to English

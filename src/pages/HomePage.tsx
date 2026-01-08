@@ -2373,7 +2373,7 @@ out skel qt;`;
                           <span>
                             {(() => {
                               const stations = (searchFilters.stationName || '').split(/[,\n]/).filter(s => s.trim().length > 0);
-                              return `${stations.length}/10 stations`;
+                              return t('requestPanel.stationsCount', { count: stations.length }) || `${stations.length}/10 stations`;
                             })()}
                           </span>
                           <EnvironmentOutlined style={{ color: '#13c2c2', fontSize: '14px' }} />

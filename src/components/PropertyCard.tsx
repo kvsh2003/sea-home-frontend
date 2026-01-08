@@ -495,7 +495,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
               border: isPropertyDisabled ? '1px solid #cccccc' : undefined
             }}
           >
-            Layout: {property.apartmentType || (property as any).layout || 'N/A'}
+            {translate('propertyCard.layout', 'Layout')}: {property.apartmentType || (property as any).layout || 'N/A'}
           </Tag>
         )}
       </div>
