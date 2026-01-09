@@ -578,6 +578,7 @@ const UserDashboard: React.FC = () => {
 
   const [favourites, setFavourites] = useState<FavoriteProperty[]>([]);
   const [loading, setLoading] = useState(false);
+  const [userFeedback, setUserFeedback] = useState<any[]>([]);
 
   const [introduceModalVisible, setIntroduceModalVisible] = useState(false);
   const [introduceForm] = Form.useForm();
@@ -823,6 +824,22 @@ const UserDashboard: React.FC = () => {
       // ignore if URLSearchParams not available
     }
   }, []);
+
+  // Load user feedback
+  const loadUserFeedback = () => {
+    if (user) {
+      const userId = getUserId(user) || user._id || '';
+      const feedback = feedbackService.getUserFeedback(userId);
+      setUserFeedback(feedback);
+    }
+  };
+
+  // Load feedback when feedback-reviews menu is selected
+  useEffect(() => {
+    if (selectedMenu === 'feedback-reviews' && user) {
+      loadUserFeedback();
+    }
+  }, [selectedMenu, user]);
 
   // Load payments when payments menu is selected
   useEffect(() => {
@@ -1544,6 +1561,8 @@ const UserDashboard: React.FC = () => {
         message.success('Thank you for your feedback! We appreciate your input.');
         setCommentModalVisible(false);
         commentForm.resetFields();
+        // Refresh feedback list
+        loadUserFeedback();
       } else {
         message.error(result.message || 'Failed to submit feedback. Please try again.');
       }
@@ -2458,6 +2477,11 @@ const UserDashboard: React.FC = () => {
           key: 'profile',
           icon: <UserOutlined />,
           label: t('userDashboard.menu.profile')
+        },
+        {
+          key: 'feedback-reviews',
+          icon: <StarOutlined />,
+          label: t('userDashboard.menu.feedbackReviews', 'Feedback & Reviews')
         }
       ]
     }
@@ -2789,7 +2813,7 @@ const UserDashboard: React.FC = () => {
             )}
             <Avatar
               size={isMobile ? 'default' : 'large'}
-              src={user?.avatar}
+              src={user?.avatar && user.avatar.trim() !== '' ? user.avatar : undefined}
               style={{ 
                 backgroundColor: '#1890ff',
                 flexShrink: 0,
@@ -7487,7 +7511,7 @@ const UserDashboard: React.FC = () => {
                           <div style={{ position: 'relative', display: 'inline-block' }}>
                             <Avatar
                               size={120}
-                              src={user?.avatar}
+                              src={user?.avatar && user.avatar.trim() !== '' ? user.avatar : undefined}
                               style={{ 
                                 marginBottom: 16, 
                                 backgroundColor: '#1890ff',
@@ -7724,6 +7748,147 @@ const UserDashboard: React.FC = () => {
                   </Space>
                 </Col>
               </Row>
+            </div>
+          )}
+
+          {selectedMenu === 'feedback-reviews' && (
+            <div>
+              <Card
+                style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)', marginBottom: 24 }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', marginBottom: 24 }}>
+                  <StarOutlined style={{ fontSize: 24, color: '#faad14', marginRight: 12 }} />
+                  <Title level={2} style={{ margin: 0 }}>
+                    {t('userDashboard.feedbackReviews.title', 'Feedback & Reviews')}
+                  </Title>
+                </div>
+                <Paragraph style={{ fontSize: 16, color: '#666', marginBottom: 24 }}>
+                  {t('userDashboard.feedbackReviews.description', 'Share your experience with SeaHome Net. Your feedback helps us improve our services and helps other users make informed decisions.')}
+                </Paragraph>
+              </Card>
+
+              <Row gutter={[16, 16]}>
+                <Col xs={24} lg={12}>
+                  <Card
+                    title={
+                      <div style={{ display: 'flex', alignItems: 'center' }}>
+                        <CommentOutlined style={{ marginRight: 8, color: '#1890ff' }} />
+                        {t('userDashboard.feedbackReviews.submitFeedback', 'Submit Feedback')}
+                      </div>
+                    }
+                    style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)', height: '100%' }}
+                  >
+                    <Paragraph style={{ marginBottom: 16 }}>
+                      {t('userDashboard.feedbackReviews.submitDescription', 'Have a suggestion, found a bug, or want to share your thoughts? We\'d love to hear from you!')}
+                    </Paragraph>
+                    <Button
+                      type="primary"
+                      icon={<CommentOutlined />}
+                      onClick={() => setCommentModalVisible(true)}
+                      size="large"
+                      style={{ width: '100%', borderRadius: 6 }}
+                    >
+                      {t('userDashboard.feedbackReviews.submitFeedbackButton', 'Submit Feedback')}
+                    </Button>
+                  </Card>
+                </Col>
+
+                <Col xs={24} lg={12}>
+                  <Card
+                    title={
+                      <div style={{ display: 'flex', alignItems: 'center' }}>
+                        <StarOutlined style={{ marginRight: 8, color: '#faad14' }} />
+                        {t('userDashboard.feedbackReviews.writeReview', 'Write a Review')}
+                      </div>
+                    }
+                    style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)', height: '100%' }}
+                  >
+                    <Paragraph style={{ marginBottom: 16 }}>
+                      {t('userDashboard.feedbackReviews.reviewDescription', 'Share your experience with our platform. Help others discover the best properties in Japan!')}
+                    </Paragraph>
+                    <Button
+                      type="default"
+                      icon={<StarOutlined />}
+                      size="large"
+                      style={{ width: '100%', borderRadius: 6, borderColor: '#faad14', color: '#faad14' }}
+                    >
+                      {t('userDashboard.feedbackReviews.writeReviewButton', 'Write Review')}
+                    </Button>
+                  </Card>
+                </Col>
+              </Row>
+
+              <Card
+                title={
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <div style={{ display: 'flex', alignItems: 'center' }}>
+                      <FileTextOutlined style={{ marginRight: 8, color: '#52c41a' }} />
+                      {t('userDashboard.feedbackReviews.myFeedback', 'My Feedback History')}
+                    </div>
+                    <Button
+                      icon={<ReloadOutlined />}
+                      onClick={loadUserFeedback}
+                      size="small"
+                    >
+                      {t('userDashboard.feedbackReviews.refresh', 'Refresh')}
+                    </Button>
+                  </div>
+                }
+                style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)', marginTop: 24 }}
+              >
+                {userFeedback.length === 0 ? (
+                  <Empty
+                    description={t('userDashboard.feedbackReviews.noFeedback', 'No feedback submitted yet. Be the first to share your thoughts!')}
+                    image={Empty.PRESENTED_IMAGE_SIMPLE}
+                  />
+                ) : (
+                  <List
+                    dataSource={userFeedback}
+                    renderItem={(feedback: any) => (
+                      <List.Item
+                        style={{
+                          border: '1px solid #f0f0f0',
+                          borderRadius: 8,
+                          marginBottom: 16,
+                          padding: 16,
+                          background: '#fff'
+                        }}
+                      >
+                        <List.Item.Meta
+                          avatar={
+                            <Avatar style={{ backgroundColor: '#1890ff' }}>
+                              {feedback.userName?.charAt(0)?.toUpperCase() || 'U'}
+                            </Avatar>
+                          }
+                          title={
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                              <Text strong>{feedback.subject || t('userDashboard.feedbackReviews.noSubject', 'No Subject')}</Text>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                {feedback.rating && (
+                                  <Rate disabled defaultValue={feedback.rating} style={{ fontSize: 14 }} />
+                                )}
+                                <Tag color={feedback.category === 'compliment' ? 'green' : feedback.category === 'complaint' ? 'red' : 'blue'}>
+                                  {feedback.category || 'general'}
+                                </Tag>
+                              </div>
+                            </div>
+                          }
+                          description={
+                            <div>
+                              <Paragraph style={{ marginBottom: 8, color: '#666' }}>
+                                {feedback.message}
+                              </Paragraph>
+                              <Text type="secondary" style={{ fontSize: 12 }}>
+                                {dayjs(feedback.timestamp).format('YYYY-MM-DD HH:mm')}
+                              </Text>
+                            </div>
+                          }
+                        />
+                      </List.Item>
+                    )}
+                  />
+                )}
+              </Card>
             </div>
           )}
 

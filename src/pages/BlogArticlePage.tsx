@@ -26,6 +26,7 @@ import {
 } from '@ant-design/icons';
 import Footer from '../components/Footer';
 import blogService from '../services/blogService';
+import { updateSEO, addStructuredData, generatePropertyStructuredData } from '../utils/seo';
 
 const { Title, Paragraph, Text } = Typography;
 
@@ -563,6 +564,31 @@ const BlogArticlePage: React.FC = () => {
     }
   }, [post]);
 
+  // Update SEO meta tags when post loads
+  useEffect(() => {
+    if (post) {
+      // Get translated values - ensure we get the actual translated text, not the key
+      const blogLabel = t('blogArticle.blog', 'Blog');
+      const blogTitle = post.title || blogLabel;
+      const blogDescription = post.excerpt || post.content?.substring(0, 160) || t('blog.subtitle', 'Expert insights, guides, and tips for living in Japan');
+      const blogImage = post.image || `${window.location.origin}/images/seahome-og-image.jpg`;
+      const blogUrl = `${window.location.origin}/blog/${post.id}`;
+
+      // Update SEO with translated values (not keys)
+      updateSEO({
+        title: `${blogTitle} - ${blogLabel} | SeaHome Net`,
+        description: blogDescription,
+        image: blogImage,
+        url: blogUrl,
+        type: 'article',
+        keywords: post.tags?.join(', ') || 'Japan apartments, real estate, living in Japan'
+      });
+
+      // Update document title with translated value
+      document.title = `${blogTitle} - ${blogLabel} | SeaHome Net`;
+    }
+  }, [post, t]);
+
   if (loading) {
     return (
       <div style={{ padding: '100px 20px', textAlign: 'center' }}>
@@ -574,10 +600,10 @@ const BlogArticlePage: React.FC = () => {
   if (!post) {
     return (
       <div style={{ padding: '100px 20px', textAlign: 'center' }}>
-        <Title level={2}>{t('blogArticle.notFound')}</Title>
-        <Paragraph>{t('blogArticle.notFoundMessage')}</Paragraph>
+        <Title level={2}>{t('blogArticle.notFound', 'Blog Post Not Found')}</Title>
+        <Paragraph>{t('blogArticle.notFoundMessage', 'The blog post you\'re looking for doesn\'t exist or has been removed.')}</Paragraph>
         <Button type="primary" onClick={() => window.history.back()}>
-          {t('blogArticle.goBack')}
+          {t('blogArticle.goBack', 'Go Back')}
         </Button>
       </div>
     );
@@ -599,10 +625,10 @@ const BlogArticlePage: React.FC = () => {
         <Breadcrumb
           items={[
             {
-              title: <Link to="/">{t('blogArticle.home')}</Link>,
+              title: <Link to="/">{t('blogArticle.home', 'Home')}</Link>,
             },
             {
-              title: <Link to="/blog">{t('blogArticle.blog')}</Link>,
+              title: <Link to="/blog">{t('blogArticle.blog', 'Blog')}</Link>,
             },
             {
               title: post.title,
@@ -621,7 +647,7 @@ const BlogArticlePage: React.FC = () => {
               <div style={{ marginBottom: 32 }}>
                 <Space style={{ marginBottom: 16 }}>
                   <Tag color="blue">{post.category}</Tag>
-                  {post.featured && <Tag color="green">{t('blogArticle.featured')}</Tag>}
+                  {post.featured && <Tag color="green">{t('blogArticle.featured', 'Featured')}</Tag>}
                 </Space>
                 
                 <Title level={1} style={{ marginBottom: 16, fontSize: isMobile ? '1.6rem' : '2.2rem', lineHeight: 1.3 }}>
@@ -641,7 +667,7 @@ const BlogArticlePage: React.FC = () => {
                     <CalendarOutlined />
                     <Text type="secondary">{formatDate(post.publishDate)}</Text>
                     <ClockCircleOutlined />
-                    <Text type="secondary">{post.readTime} {t('blogArticle.minRead')}</Text>
+                    <Text type="secondary">{post.readTime} {t('blogArticle.minRead', 'min read')}</Text>
                   </Space>
                 </div>
               </div>
@@ -684,7 +710,7 @@ const BlogArticlePage: React.FC = () => {
                   justifyContent: 'center',
                   color: '#999'
                 }}>
-                  {t('blogArticle.noFeaturedImage')}
+                  {t('blogArticle.noFeaturedImage', 'No featured image available')}
                 </div>
               )}
 
@@ -703,7 +729,7 @@ const BlogArticlePage: React.FC = () => {
                     <div style={{ whiteSpace: 'pre-wrap' }}>{post.content}</div>
                   )
                 ) : (
-                  <Paragraph>{t('blogArticle.noContent') || 'No content available'}</Paragraph>
+                  <Paragraph>{t('blogArticle.noContent', 'No content available')}</Paragraph>
                 )}
               </div>
 
@@ -725,19 +751,19 @@ const BlogArticlePage: React.FC = () => {
                 <Space size={isMobile ? 'middle' : 'large'}>
                   <Space>
                     <EyeOutlined />
-                    <Text type="secondary">{post.views} {t('blogArticle.views')}</Text>
+                    <Text type="secondary">{post.views} {t('blogArticle.views', 'views')}</Text>
                   </Space>
                   <Space>
                     <LikeOutlined />
-                    <Text type="secondary">{post.likes} {t('blogArticle.likes')}</Text>
+                    <Text type="secondary">{post.likes} {t('blogArticle.likes', 'likes')}</Text>
                   </Space>
                   <Space>
                     <MessageOutlined />
-                    <Text type="secondary">{post.comments} {t('blogArticle.comments')}</Text>
+                    <Text type="secondary">{post.comments} {t('blogArticle.comments', 'comments')}</Text>
                   </Space>
                 </Space>
                 <Button type="primary" icon={<LikeOutlined />}>
-                  {t('blogArticle.likeArticle')}
+                  {t('blogArticle.likeArticle', 'Like Article')}
                 </Button>
               </div>
             </Card>
@@ -757,7 +783,7 @@ const BlogArticlePage: React.FC = () => {
 
               {/* Related Articles */}
               <Card 
-                title={t('blogArticle.relatedArticles')} 
+                title={t('blogArticle.relatedArticles', 'Related Articles')} 
                 style={{ borderRadius: 16, border: 'none', boxShadow: '0 4px 20px rgba(0,0,0,0.1)' }}
               >
                 {staticBlogPosts

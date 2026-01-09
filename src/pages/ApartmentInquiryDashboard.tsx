@@ -136,6 +136,7 @@ interface Communication {
 }
 
 const ApartmentInquiryDashboard: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const { user, isAuthenticated, loading: authLoading } = useAuth();
@@ -245,7 +246,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
         console.log('⚠️ Property requests require authentication');
       } else {
         handleAuthError(error);
-        message.error('Failed to load property requests. Please check your connection and try again.');
+        message.error(t('apartmentInquiries.failedToLoadRequests', 'Failed to load property requests. Please check your connection and try again.'));
       }
     } finally {
       setLoading(false);
@@ -264,7 +265,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
         
         // Check if re-authentication is required
         if (response.requiresReauth) {
-          message.error('Your session has expired. Please log in again.');
+          message.error(t('apartmentInquiries.sessionExpired', 'Your session has expired. Please log in again.'));
           // Don't reload, let AdminRoute handle the redirect
           return;
         }
@@ -273,7 +274,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
         if (response.message?.includes('401') || response.message?.includes('Unauthorized')) {
           console.log('⚠️ Appointments require authentication');
         } else {
-          message.error(`Failed to load appointments: ${response.message}`);
+          message.error(t('apartmentInquiries.failedToLoadAppointments', 'Failed to load appointments: {{message}}', { message: response.message }));
         }
       }
     } catch (error: any) {
@@ -346,8 +347,8 @@ const ApartmentInquiryDashboard: React.FC = () => {
     
     emailForm.setFieldsValue({
       to: recipientEmail,
-      subject: `Property Request Update - ${request.customerName}`,
-      message: `Dear ${request.customerName},\n\nThank you for your property request. We are currently processing your application.\n\nBest regards,\nSeaHome Net Team`,
+      subject: t('apartmentInquiries.emailSubject', 'Property Request Update - {{name}}', { name: request.customerName }),
+      message: t('apartmentInquiries.emailMessage', 'Dear {{name}},\n\nThank you for your property request. We are currently processing your application.\n\nBest regards,\nSeaHome Net Team', { name: request.customerName }),
       customerId: request.customerId,
       customerName: request.customerName,
       requestId: request._id
@@ -410,7 +411,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
         // Check if file is valid
         if (!attachment.file || attachment.file.size === 0) {
           console.error('❌ Invalid file:', attachment);
-          message.error(`File ${attachment.name} is invalid or empty`);
+          message.error(t('apartmentInquiries.invalidFile', 'File {{name}} is invalid or empty', { name: attachment.name }));
           return;
         }
         
@@ -452,7 +453,10 @@ const ApartmentInquiryDashboard: React.FC = () => {
       if (response.ok) {
         const responseData = await response.json();
         console.log('✅ Email sent successfully:', responseData);
-        message.success(`Email sent successfully to ${values.to}${attachments.length > 0 ? ` with ${attachments.length} attachment(s)` : ''}`);
+        message.success(t('apartmentInquiries.emailSentSuccess', 'Email sent successfully to {{email}}{{attachments}}', { 
+          email: values.to, 
+          attachments: attachments.length > 0 ? ` ${t('apartmentInquiries.withAttachments', 'with {{count}} attachment(s)', { count: attachments.length })}` : '' 
+        }));
         setEmailModalVisible(false);
         emailForm.resetFields();
         setAttachments([]);
@@ -461,7 +465,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
         console.error('❌ Server error response:', errorData);
         console.error('❌ Response status:', response.status);
         console.error('❌ Response status text:', response.statusText);
-        message.error(errorData.message || `Failed to send email (${response.status})`);
+        message.error(errorData.message || t('apartmentInquiries.failedToSendEmail', 'Failed to send email ({{status}})', { status: response.status }));
       }
     } catch (error) {
       console.error('❌ Error sending email:', error);
@@ -470,9 +474,9 @@ const ApartmentInquiryDashboard: React.FC = () => {
       console.error('❌ Error stack:', error instanceof Error ? error.stack : 'No stack trace');
       
       if (error instanceof TypeError && error.message.includes('Failed to fetch')) {
-        message.error('Cannot connect to server. Please check if the backend is running.');
+        message.error(t('apartmentInquiries.cannotConnect', 'Cannot connect to server. Please check if the backend is running.'));
       } else {
-        message.error('Failed to send email. Please try again.');
+        message.error(t('apartmentInquiries.failedToSendEmailRetry', 'Failed to send email. Please try again.'));
       }
     }
   };
@@ -481,7 +485,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
     try {
       // Here you would update the property request with the assigned agent
       console.log('Assigning agent:', values);
-      message.success(`Agent ${values.agentName} assigned to ${values.customerName}`);
+      message.success(t('apartmentInquiries.agentAssigned', 'Agent {{agentName}} assigned to {{customerName}}', { agentName: values.agentName, customerName: values.customerName }));
       setAssignModalVisible(false);
       assignForm.resetFields();
       
@@ -492,7 +496,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
           : req
       ));
     } catch (error) {
-      message.error('Failed to assign agent');
+      message.error(t('apartmentInquiries.failedToAssignAgent', 'Failed to assign agent'));
     }
   };
 
@@ -504,7 +508,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
 
       if (response.success) {
         console.log('✅ Request status updated successfully');
-        message.success(`Status updated to ${newStatus.replace('-', ' ')}`);
+        message.success(t('apartmentInquiries.statusUpdated', 'Status updated to {{status}}', { status: newStatus.replace('-', ' ') }));
         
         // Update the local state immediately
         setPropertyRequests(prev => 
@@ -574,7 +578,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
           size: mergedFile.size
         }]);
 
-        message.success('PDF files merged successfully!');
+        message.success(t('apartmentInquiries.pdfsMerged', 'PDF files merged successfully!'));
       } else {
         const errorData = await response.json();
         console.error('❌ Merge PDF error:', errorData);
@@ -637,7 +641,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
         document.body.removeChild(link);
         URL.revokeObjectURL(url);
 
-        message.success('PDF files merged successfully! Download started.');
+        message.success(t('apartmentInquiries.pdfsMergedDownload', 'PDF files merged successfully! Download started.'));
         setMergePdfModalVisible(false);
         setMergePdfFiles([]);
       } else {
@@ -655,7 +659,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
 
   const handleStartProcessing = async (request: PropertyRequest) => {
     if (request.status !== 'pending' && request.status !== 'in-progress') {
-      message.warning('Only pending or in-progress requests can be processed');
+      message.warning(t('apartmentInquiries.onlyPendingInProgress', 'Only pending or in-progress requests can be processed'));
       return;
     }
 
@@ -676,7 +680,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
 
         if (response.success) {
           console.log('✅ Request status updated to in-progress');
-          message.success('Request status updated to in-progress! Redirecting to ChatSpot...');
+          message.success(t('apartmentInquiries.statusUpdatedRedirecting', 'Request status updated to in-progress! Redirecting to ChatSpot...'));
           
           // Update the local state immediately
           setPropertyRequests(prev => 
@@ -696,7 +700,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
         }
       } else {
         // If already in-progress, just show success message
-        message.success('Redirecting to ChatSpot...');
+        message.success(t('apartmentInquiries.redirectingToChatSpot', 'Redirecting to ChatSpot...'));
       }
       
       // Navigate to ChatSpot after a short delay
@@ -706,7 +710,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
         const user = getUserData();
         
         if (!token || !user) {
-          message.error('Authentication required. Please log in again.');
+          message.error(t('apartmentInquiries.authRequired', 'Authentication required. Please log in again.'));
           return;
         }
         
@@ -733,7 +737,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
       
     } catch (error) {
       console.error('❌ Error processing request:', error);
-      message.error('Failed to process request. Please try again.');
+      message.error(t('apartmentInquiries.failedToProcessRequest', 'Failed to process request. Please try again.'));
     } finally {
       setProcessingRequests(prev => {
         const newSet = new Set(prev);
@@ -780,7 +784,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
       }
       
       if (deleted) {
-        message.success('Request deleted successfully');
+        message.success(t('apartmentInquiries.requestDeleted', 'Request deleted successfully'));
         setDeleteModalVisible(false);
         setItemToDelete(null);
         loadPropertyRequests(); // Refresh the list
@@ -798,7 +802,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
 
   const handleDeleteMultiple = async () => {
     if (selectedRowKeys.length === 0) {
-      message.warning('Please select at least one request to delete');
+      message.warning(t('apartmentInquiries.selectRequestToDelete', 'Please select at least one request to delete'));
       return;
     }
 
@@ -809,19 +813,19 @@ const ApartmentInquiryDashboard: React.FC = () => {
       );
       
       if (result.successful > 0) {
-        message.success(`Successfully deleted ${result.successful} request(s)`);
+        message.success(t('apartmentInquiries.deletedSuccessfully', 'Successfully deleted {{count}} request(s)', { count: result.successful }));
         if (result.failed > 0) {
-          message.warning(`${result.failed} request(s) failed to delete`);
+          message.warning(t('apartmentInquiries.failedToDelete', '{{count}} request(s) failed to delete', { count: result.failed }));
         }
       } else {
-        message.error('Failed to delete any requests');
+        message.error(t('apartmentInquiries.failedToDeleteAny', 'Failed to delete any requests'));
       }
       
       setSelectedRowKeys([]);
       loadPropertyRequests(); // Refresh the list
     } catch (error) {
       console.error('Error deleting multiple requests:', error);
-      message.error('Failed to delete requests');
+      message.error(t('apartmentInquiries.failedToDeleteRequests', 'Failed to delete requests'));
     } finally {
       setDeleteConfirmLoading(false);
     }
@@ -869,7 +873,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
       }
 
       if (deleted) {
-        message.success('Visit request deleted successfully');
+        message.success(t('apartmentInquiries.visitRequestDeleted', 'Visit request deleted successfully'));
         await loadVisitRequests(); // Refresh the list
       } else {
         const errorMsg = lastError?.response?.data?.message || lastError?.message || 'Failed to delete visit request';
@@ -886,7 +890,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
 
   const handleDeleteMultipleVisits = async () => {
     if (selectedVisitRowKeys.length === 0) {
-      message.warning('Please select at least one visit request to delete');
+      message.warning(t('apartmentInquiries.selectVisitRequestToDelete', 'Please select at least one visit request to delete'));
       return;
     }
 
@@ -1135,7 +1139,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
         fontSize: '16px',
         color: '#666'
       }}>
-        Loading...
+        {t('apartmentInquiries.loading', 'Loading...')}
       </div>
     );
   }
@@ -1144,24 +1148,24 @@ const ApartmentInquiryDashboard: React.FC = () => {
     <Layout className="apartment-inquiry-dashboard" style={{ minHeight: '100vh', background: '#f0f2f5' }}>
       <Header style={{ background: '#fff', padding: '0 24px', borderBottom: '1px solid #f0f0f0' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Title level={3} style={{ margin: 0 }}>Apartment Inquiries Dashboard</Title>
+          <Title level={3} style={{ margin: 0 }}>{t('apartmentInquiries.title', 'Apartment Inquiries Dashboard')}</Title>
           <Space>
             <Button 
               icon={<ReloadOutlined />} 
               onClick={handleRefresh}
               loading={loading || loadingAppointments}
             >
-              Refresh
+              {t('apartmentInquiries.refresh', 'Refresh')}
             </Button>
             <Button 
               type="primary"
               onClick={() => {
-                message.info('Refreshing authentication...');
+                message.info(t('apartmentInquiries.refreshingAuth', 'Refreshing authentication...'));
                 loadPropertyRequests();
                 loadAppointments();
               }}
             >
-              Retry Data Load
+              {t('apartmentInquiries.retryDataLoad', 'Retry Data Load')}
             </Button>
           </Space>
         </div>
@@ -1184,8 +1188,8 @@ const ApartmentInquiryDashboard: React.FC = () => {
                 <div>
                   {!isAuthenticated && (
                     <Alert
-                      message="Authentication Required"
-                      description="Please log in as an admin user to view property requests."
+                      message={t('apartmentInquiries.authRequiredTitle', 'Authentication Required')}
+                      description={t('apartmentInquiries.authRequiredDescription', 'Please log in as an admin user to view property requests.')}
                       type="warning"
                       showIcon
                       style={{ marginBottom: 16 }}
@@ -1194,7 +1198,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
                   <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
                     <Col span={8}>
                       <Input
-                        placeholder="Search requests..."
+                        placeholder={t('apartmentInquiries.searchRequests', 'Search requests...')}
                         prefix={<SearchOutlined />}
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
@@ -1202,7 +1206,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
                     </Col>
                     <Col span={8}>
                       <Select
-                        placeholder="Filter by status"
+                        placeholder={t('apartmentInquiries.filterByStatus', 'Filter by status')}
                         value={statusFilter}
                         onChange={setStatusFilter}
                         style={{ width: '100%' }}
@@ -1216,9 +1220,9 @@ const ApartmentInquiryDashboard: React.FC = () => {
                     </Col>
                     <Col span={8}>
                       <Space>
-                        <Button icon={<MailOutlined />}>Send Email</Button>
-                        <Button icon={<UserAddOutlined />}>Assign Agent</Button>
-                        <Button icon={<ExportOutlined />}>Export</Button>
+                        <Button icon={<MailOutlined />}>{t('apartmentInquiries.sendEmail', 'Send Email')}</Button>
+                        <Button icon={<UserAddOutlined />}>{t('apartmentInquiries.assignAgent', 'Assign Agent')}</Button>
+                        <Button icon={<ExportOutlined />}>{t('apartmentInquiries.export', 'Export')}</Button>
                       </Space>
                     </Col>
                   </Row>
@@ -1242,7 +1246,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
                                 {record.seahomeEmail}
                               </div>
                             )}
-                            <div style={{ fontSize: '12px', color: '#666' }}>ID: {record?.customerId || 'N/A'}</div>
+                            <div style={{ fontSize: '12px', color: '#666' }}>{t('apartmentInquiries.id', 'ID')}: {record?.customerId || t('apartmentInquiries.notAvailable', 'N/A')}</div>
                           </div>
                         )
                       },
@@ -1325,10 +1329,10 @@ const ApartmentInquiryDashboard: React.FC = () => {
                         title: 'Move-in Date',
                         dataIndex: 'moveInDate',
                         key: 'moveInDate',
-                        render: (date: string) => date ? new Date(date).toLocaleDateString() : 'N/A'
+                        render: (date: string) => date ? new Date(date).toLocaleDateString() : t('apartmentInquiries.notAvailable', 'N/A')
                       },
                       {
-                        title: 'Status',
+                        title: t('apartmentInquiries.status', 'Status'),
                         dataIndex: 'status',
                         key: 'status',
                         render: (status: string, record: PropertyRequest) => (
@@ -1339,38 +1343,38 @@ const ApartmentInquiryDashboard: React.FC = () => {
                               status === 'assigned' ? 'purple' :
                               status === 'completed' ? 'green' : 'red'
                             }>
-                              {status ? status.replace('-', ' ').charAt(0).toUpperCase() + status.slice(1) : 'Pending'}
+                              {status ? status.replace('-', ' ').charAt(0).toUpperCase() + status.slice(1) : t('apartmentInquiries.pending', 'Pending')}
                             </Tag>
                             <Dropdown
                               menu={{
                                 items: [
                                   {
                                     key: 'pending',
-                                    label: 'Pending',
+                                    label: t('apartmentInquiries.pending', 'Pending'),
                                     onClick: () => handleUpdateStatus(record._id, 'pending'),
                                     disabled: status === 'pending'
                                   },
                                   {
                                     key: 'in-progress',
-                                    label: 'In Progress',
+                                    label: t('apartmentInquiries.inProgress', 'In Progress'),
                                     onClick: () => handleUpdateStatus(record._id, 'in-progress'),
                                     disabled: status === 'in-progress'
                                   },
                                   {
                                     key: 'assigned',
-                                    label: 'Assigned',
+                                    label: t('apartmentInquiries.assigned', 'Assigned'),
                                     onClick: () => handleUpdateStatus(record._id, 'assigned'),
                                     disabled: status === 'assigned'
                                   },
                                   {
                                     key: 'completed',
-                                    label: 'Completed',
+                                    label: t('apartmentInquiries.completed', 'Completed'),
                                     onClick: () => handleUpdateStatus(record._id, 'completed'),
                                     disabled: status === 'completed'
                                   },
                                   {
                                     key: 'cancelled',
-                                    label: 'Cancelled',
+                                    label: t('apartmentInquiries.cancelled', 'Cancelled'),
                                     onClick: () => handleUpdateStatus(record._id, 'cancelled'),
                                     disabled: status === 'cancelled',
                                     danger: true
@@ -1391,27 +1395,27 @@ const ApartmentInquiryDashboard: React.FC = () => {
                         )
                       },
                       {
-                        title: 'Request Date',
+                        title: t('apartmentInquiries.requestDate', 'Request Date'),
                         dataIndex: 'createdAt',
                         key: 'createdAt',
                         width: 130,
-                        render: (date: string) => date ? new Date(date).toLocaleDateString() : 'N/A'
+                        render: (date: string) => date ? new Date(date).toLocaleDateString() : t('apartmentInquiries.notAvailable', 'N/A')
                       },
                       {
-                        title: 'Actions',
+                        title: t('apartmentInquiries.actions', 'Actions'),
                         key: 'actions',
                         width: 350,
                         fixed: 'right' as const,
                         render: (_, record: PropertyRequest) => (
                           <Space>
                             <Button type="link" icon={<EyeOutlined />} onClick={() => handleViewRequest(record)}>
-                              View
+                              {t('apartmentInquiries.view', 'View')}
                             </Button>
                             <Button type="link" icon={<MailOutlined />} onClick={() => handleSendEmail(record)}>
-                              Email
+                              {t('apartmentInquiries.email', 'Email')}
                             </Button>
                             <Button type="link" icon={<UserAddOutlined />} onClick={() => handleAssignAgent(record)}>
-                              Assign
+                              {t('apartmentInquiries.assign', 'Assign')}
                             </Button>
                             <Button 
                               type="primary" 
@@ -1420,14 +1424,14 @@ const ApartmentInquiryDashboard: React.FC = () => {
                               onClick={() => handleStartProcessing(record)}
                               icon={<MessageOutlined />}
                             >
-                              Go to ChatSpot
+                              {t('apartmentInquiries.goToChatSpot', 'Go to ChatSpot')}
                             </Button>
                             <Popconfirm
-                              title="Delete this request?"
-                              description="Are you sure you want to delete this request? This action cannot be undone."
+                              title={t('apartmentInquiries.deleteRequestTitle', 'Delete this request?')}
+                              description={t('apartmentInquiries.deleteRequestDescription', 'Are you sure you want to delete this request? This action cannot be undone.')}
                               onConfirm={() => handleDeleteRequest(record)}
-                              okText="Yes"
-                              cancelText="No"
+                              okText={t('apartmentInquiries.yes', 'Yes')}
+                              cancelText={t('apartmentInquiries.no', 'No')}
                               okType="danger"
                             >
                               <Button 
@@ -1436,7 +1440,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
                                 icon={<DeleteOutlined />}
                                 style={{ color: '#ff4d4f', fontWeight: 500 }}
                               >
-                                Delete
+                                {t('apartmentInquiries.delete', 'Delete')}
                               </Button>
                             </Popconfirm>
                           </Space>
@@ -1448,7 +1452,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
                       pageSize: 10,
                       showSizeChanger: true,
                       showQuickJumper: true,
-                      showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} requests`,
+                      showTotal: (total, range) => t('apartmentInquiries.paginationRequests', '{{range0}}-{{range1}} of {{total}} requests', { range0: range[0], range1: range[1], total }),
                     }}
                   />
                 </div>
@@ -1459,15 +1463,15 @@ const ApartmentInquiryDashboard: React.FC = () => {
               label: (
                 <span>
                   <UserOutlined />
-                  Agent Property Requests ({filteredAgentRequests.length}) {!isAuthenticated && <Tag color="orange">Login Required</Tag>}
+                  {t('apartmentInquiries.agentPropertyRequests', 'Agent Property Requests')} ({filteredAgentRequests.length}) {!isAuthenticated && <Tag color="orange">{t('apartmentInquiries.loginRequired', 'Login Required')}</Tag>}
                 </span>
               ),
               children: (
                 <div>
                   {!isAuthenticated && (
                     <Alert
-                      message="Authentication Required"
-                      description="Please log in as an admin user to view agent property requests."
+                      message={t('apartmentInquiries.authRequiredTitle', 'Authentication Required')}
+                      description={t('apartmentInquiries.authRequiredDescriptionAgent', 'Please log in as an admin user to view agent property requests.')}
                       type="warning"
                       showIcon
                       style={{ marginBottom: 16 }}
@@ -1476,7 +1480,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
                   <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
                     <Col span={8}>
                       <Input
-                        placeholder="Search agent requests..."
+                        placeholder={t('apartmentInquiries.searchAgentRequests', 'Search agent requests...')}
                         prefix={<SearchOutlined />}
                         value={agentSearchTerm}
                         onChange={(e) => setAgentSearchTerm(e.target.value)}
@@ -1484,7 +1488,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
                     </Col>
                     <Col span={8}>
                       <Select
-                        placeholder="Filter by status"
+                        placeholder={t('apartmentInquiries.filterByStatus', 'Filter by status')}
                         value={agentStatusFilter}
                         onChange={setAgentStatusFilter}
                         style={{ width: '100%' }}
@@ -1519,7 +1523,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
                             {record?.customerUserId && (
                               <div style={{ fontSize: '12px', color: '#1890ff', fontWeight: '500' }}>
                                 <UserOutlined style={{ marginRight: '4px' }} />
-                                Customer ID: {record.customerUserId}
+                                {t('apartmentInquiries.customerId', 'Customer ID')}: {record.customerUserId}
                               </div>
                             )}
                             {record?.seahomeEmail && (
@@ -1547,9 +1551,9 @@ const ApartmentInquiryDashboard: React.FC = () => {
                           } else if (record?.createdByEmail) {
                             agentName = record.createdByEmail;
                           } else if (record?.assignedAgent && typeof record.assignedAgent === 'string') {
-                            agentName = 'Agent ID: ' + record.assignedAgent.substring(0, 8) + '...';
+                            agentName = t('apartmentInquiries.agentId', 'Agent ID') + ': ' + record.assignedAgent.substring(0, 8) + '...';
                           } else if (record?.createdByAgent && typeof record.createdByAgent === 'string') {
-                            agentName = 'Agent ID: ' + record.createdByAgent.substring(0, 8) + '...';
+                            agentName = t('apartmentInquiries.agentId', 'Agent ID') + ': ' + record.createdByAgent.substring(0, 8) + '...';
                           }
                           
                           // Get agent email from various sources (only show once)
@@ -1656,10 +1660,10 @@ const ApartmentInquiryDashboard: React.FC = () => {
                         title: 'Move-in Date',
                         dataIndex: 'moveInDate',
                         key: 'moveInDate',
-                        render: (date: string) => date ? new Date(date).toLocaleDateString() : 'N/A'
+                        render: (date: string) => date ? new Date(date).toLocaleDateString() : t('apartmentInquiries.notAvailable', 'N/A')
                       },
                       {
-                        title: 'Status',
+                        title: t('apartmentInquiries.status', 'Status'),
                         dataIndex: 'status',
                         key: 'status',
                         render: (status: string, record: PropertyRequest) => (
@@ -1670,38 +1674,38 @@ const ApartmentInquiryDashboard: React.FC = () => {
                               status === 'assigned' ? 'purple' :
                               status === 'completed' ? 'green' : 'red'
                             }>
-                              {status ? status.replace('-', ' ').charAt(0).toUpperCase() + status.slice(1) : 'Pending'}
+                              {status ? status.replace('-', ' ').charAt(0).toUpperCase() + status.slice(1) : t('apartmentInquiries.pending', 'Pending')}
                             </Tag>
                             <Dropdown
                               menu={{
                                 items: [
                                   {
                                     key: 'pending',
-                                    label: 'Pending',
+                                    label: t('apartmentInquiries.pending', 'Pending'),
                                     onClick: () => handleUpdateStatus(record._id, 'pending'),
                                     disabled: status === 'pending'
                                   },
                                   {
                                     key: 'in-progress',
-                                    label: 'In Progress',
+                                    label: t('apartmentInquiries.inProgress', 'In Progress'),
                                     onClick: () => handleUpdateStatus(record._id, 'in-progress'),
                                     disabled: status === 'in-progress'
                                   },
                                   {
                                     key: 'assigned',
-                                    label: 'Assigned',
+                                    label: t('apartmentInquiries.assigned', 'Assigned'),
                                     onClick: () => handleUpdateStatus(record._id, 'assigned'),
                                     disabled: status === 'assigned'
                                   },
                                   {
                                     key: 'completed',
-                                    label: 'Completed',
+                                    label: t('apartmentInquiries.completed', 'Completed'),
                                     onClick: () => handleUpdateStatus(record._id, 'completed'),
                                     disabled: status === 'completed'
                                   },
                                   {
                                     key: 'cancelled',
-                                    label: 'Cancelled',
+                                    label: t('apartmentInquiries.cancelled', 'Cancelled'),
                                     onClick: () => handleUpdateStatus(record._id, 'cancelled'),
                                     disabled: status === 'cancelled',
                                     danger: true
@@ -1722,14 +1726,14 @@ const ApartmentInquiryDashboard: React.FC = () => {
                         )
                       },
                       {
-                        title: 'Request Date',
+                        title: t('apartmentInquiries.requestDate', 'Request Date'),
                         dataIndex: 'createdAt',
                         key: 'createdAt',
                         width: 130,
-                        render: (date: string) => date ? new Date(date).toLocaleDateString() : 'N/A'
+                        render: (date: string) => date ? new Date(date).toLocaleDateString() : t('apartmentInquiries.notAvailable', 'N/A')
                       },
                       {
-                        title: 'Actions',
+                        title: t('apartmentInquiries.actions', 'Actions'),
                         key: 'actions',
                         width: 350,
                         fixed: 'right' as const,
@@ -1751,11 +1755,11 @@ const ApartmentInquiryDashboard: React.FC = () => {
                               Go to ChatSpot
                             </Button>
                             <Popconfirm
-                              title="Delete this request?"
-                              description="Are you sure you want to delete this request? This action cannot be undone."
+                              title={t('apartmentInquiries.deleteRequestTitle', 'Delete this request?')}
+                              description={t('apartmentInquiries.deleteRequestDescription', 'Are you sure you want to delete this request? This action cannot be undone.')}
                               onConfirm={() => handleDeleteRequest(record)}
-                              okText="Yes"
-                              cancelText="No"
+                              okText={t('apartmentInquiries.yes', 'Yes')}
+                              cancelText={t('apartmentInquiries.no', 'No')}
                               okType="danger"
                             >
                               <Button 
@@ -1776,7 +1780,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
                       pageSize: 10,
                       showSizeChanger: true,
                       showQuickJumper: true,
-                      showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} agent requests`,
+                      showTotal: (total, range) => t('apartmentInquiries.paginationAgentRequests', '{{range0}}-{{range1}} of {{total}} agent requests', { range0: range[0], range1: range[1], total }),
                     }}
                   />
                 </div>
@@ -1787,15 +1791,15 @@ const ApartmentInquiryDashboard: React.FC = () => {
               label: (
                 <span>
                   <CalendarOutlined />
-                  Visit Requests ({allVisitRows.length}) {!isAuthenticated && <Tag color="orange">Login Required</Tag>}
+                  {t('apartmentInquiries.visitRequests', 'Visit Requests')} ({allVisitRows.length}) {!isAuthenticated && <Tag color="orange">{t('apartmentInquiries.loginRequired', 'Login Required')}</Tag>}
                 </span>
               ),
               children: (
                 <div>
                   {!isAuthenticated && (
                     <Alert
-                      message="Authentication Required"
-                      description="Please log in as an admin user to view visit requests."
+                      message={t('apartmentInquiries.authRequiredTitle', 'Authentication Required')}
+                      description={t('apartmentInquiries.authRequiredDescriptionVisit', 'Please log in as an admin user to view visit requests.')}
                       type="warning"
                       showIcon
                       style={{ marginBottom: 16 }}
@@ -1804,13 +1808,13 @@ const ApartmentInquiryDashboard: React.FC = () => {
                   <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
                     <Col span={8}>
                       <Input
-                        placeholder="Search visit requests..."
+                        placeholder={t('apartmentInquiries.searchVisitRequests', 'Search visit requests...')}
                         prefix={<SearchOutlined />}
                       />
                     </Col>
                     <Col span={8}>
                       <Select
-                        placeholder="Filter by status"
+                        placeholder={t('apartmentInquiries.filterByStatus', 'Filter by status')}
                         style={{ width: '100%' }}
                       >
                         <Option value="all">All Status</Option>
@@ -1828,9 +1832,9 @@ const ApartmentInquiryDashboard: React.FC = () => {
                           loading={deleteConfirmLoading}
                           onClick={handleDeleteMultipleVisits}
                         >
-                          Delete Selected ({selectedVisitRowKeys.length})
+                          {t('apartmentInquiries.deleteSelected', 'Delete Selected')} ({selectedVisitRowKeys.length})
                         </Button>
-                        <Button onClick={loadVisitRequests}>Refresh</Button>
+                        <Button onClick={loadVisitRequests}>{t('apartmentInquiries.refresh', 'Refresh')}</Button>
                       </Space>
                     </Col>
                   </Row>
@@ -1883,7 +1887,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
                         )
                       },
                       {
-                        title: 'Status',
+                        title: t('apartmentInquiries.status', 'Status'),
                         dataIndex: 'status',
                         key: 'status',
                         render: (status: string) => (
@@ -1899,10 +1903,10 @@ const ApartmentInquiryDashboard: React.FC = () => {
                         title: 'Created Date',
                         dataIndex: 'createdAt',
                         key: 'createdAt',
-                        render: (date: string) => date ? new Date(date).toLocaleDateString() : 'N/A'
+                        render: (date: string) => date ? new Date(date).toLocaleDateString() : t('apartmentInquiries.notAvailable', 'N/A')
                       },
                       {
-                        title: 'Actions',
+                        title: t('apartmentInquiries.actions', 'Actions'),
                         key: 'actions',
                         width: 120,
                         fixed: 'right' as const,
@@ -1933,7 +1937,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
                       pageSize: 10,
                       showSizeChanger: true,
                       showQuickJumper: true,
-                      showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} visit requests`,
+                      showTotal: (total, range) => t('apartmentInquiries.paginationVisitRequests', '{{range0}}-{{range1}} of {{total}} visit requests', { range0: range[0], range1: range[1], total }),
                     }}
                   />
                 </div>
@@ -1945,7 +1949,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
 
       {/* Property Request Detail Drawer */}
       <Drawer
-        title="Property Request Details"
+        title={t('apartmentInquiries.propertyRequestDetails', 'Property Request Details')}
         placement="right"
         onClose={() => setRequestDrawerVisible(false)}
         open={requestDrawerVisible}
@@ -1953,105 +1957,105 @@ const ApartmentInquiryDashboard: React.FC = () => {
       >
         {selectedRequest && (
           <div>
-            <Title level={4}>{selectedRequest?.customerName || 'Unknown Customer'}</Title>
-            <Text type="secondary">{selectedRequest?.customerEmail || 'N/A'}</Text>
+            <Title level={4}>{selectedRequest?.customerName || t('apartmentInquiries.unknownCustomer', 'Unknown Customer')}</Title>
+            <Text type="secondary">{selectedRequest?.customerEmail || t('apartmentInquiries.notAvailable', 'N/A')}</Text>
             {selectedRequest?.seahomeEmail && (
               <>
                 <br />
                 <Text type="secondary" style={{ color: '#1890ff', fontWeight: '500' }}>
                   <MailOutlined style={{ marginRight: '4px' }} />
-                  SeaHome Email: {selectedRequest.seahomeEmail}
+                  {t('apartmentInquiries.seahomeEmail', 'SeaHome Email')}: {selectedRequest.seahomeEmail}
                 </Text>
               </>
             )}
             <br />
-            <Text type="secondary">Customer ID: {selectedRequest.customerId}</Text>
+            <Text type="secondary">{t('apartmentInquiries.customerId', 'Customer ID')}: {selectedRequest.customerId}</Text>
             <br />
             <br />
-            <Title level={5}>Requirements</Title>
+            <Title level={5}>{t('apartmentInquiries.requirements', 'Requirements')}</Title>
             <Row gutter={[16, 8]}>
               <Col span={12}>
-                <Text strong>Area / City:</Text> {selectedRequest.city || 'N/A'}
+                <Text strong>{t('apartmentInquiries.areaCity', 'Area / City')}:</Text> {selectedRequest.city || t('apartmentInquiries.notAvailable', 'N/A')}
               </Col>
               <Col span={12}>
-                <Text strong>Stations:</Text> {selectedRequest.stationName || selectedRequest.station || 'Not specified'}
+                <Text strong>{t('apartmentInquiries.stations', 'Stations')}:</Text> {selectedRequest.stationName || selectedRequest.station || t('apartmentInquiries.notSpecified', 'Not specified')}
               </Col>
               <Col span={12}>
-                <Text strong>Rent Budget (Japanese Yen):</Text> ¥{selectedRequest.rentBudget ? (typeof selectedRequest.rentBudget === 'string' ? selectedRequest.rentBudget : selectedRequest.rentBudget.toLocaleString()) : '0'}
+                <Text strong>{t('apartmentInquiries.rentBudgetJpy', 'Rent Budget (Japanese Yen)')}:</Text> ¥{selectedRequest.rentBudget ? (typeof selectedRequest.rentBudget === 'string' ? selectedRequest.rentBudget : selectedRequest.rentBudget.toLocaleString()) : '0'}
               </Col>
               <Col span={12}>
-                <Text strong>Initial Cost Budget Maximum (Japanese Yen):</Text> ¥{selectedRequest.initialCost ? (typeof selectedRequest.initialCost === 'string' ? selectedRequest.initialCost : selectedRequest.initialCost.toLocaleString()) : '0'}
+                <Text strong>{t('apartmentInquiries.initialCostJpy', 'Initial Cost Budget Maximum (Japanese Yen)')}:</Text> ¥{selectedRequest.initialCost ? (typeof selectedRequest.initialCost === 'string' ? selectedRequest.initialCost : selectedRequest.initialCost.toLocaleString()) : '0'}
               </Col>
               <Col span={12}>
-                <Text strong>Number of Residents:</Text> {selectedRequest.residents || 'N/A'}
+                <Text strong>{t('apartmentInquiries.numberOfResidents', 'Number of Residents')}:</Text> {selectedRequest.residents || t('apartmentInquiries.notAvailable', 'N/A')}
               </Col>
               {selectedRequest.residents === 'alone' ? (
                 <Col span={12}>
-                  <Text strong>Number of Persons:</Text> 1
+                  <Text strong>{t('apartmentInquiries.numberOfPersons', 'Number of Persons')}:</Text> 1
                 </Col>
               ) : (selectedRequest.residents === 'family' || selectedRequest.residents === 'friends') && selectedRequest.numberOfPersons ? (
                 <Col span={12}>
-                  <Text strong>Number of Persons:</Text> {selectedRequest.numberOfPersons}
+                  <Text strong>{t('apartmentInquiries.numberOfPersons', 'Number of Persons')}:</Text> {selectedRequest.numberOfPersons}
                 </Col>
               ) : selectedRequest.residents === 'couple' ? (
                 <Col span={12}>
-                  <Text strong>Number of Persons:</Text> 2
+                  <Text strong>{t('apartmentInquiries.numberOfPersons', 'Number of Persons')}:</Text> 2
                 </Col>
               ) : null}
               <Col span={12}>
-                <Text strong>Move-in Date:</Text> {selectedRequest.moveInDate ? new Date(selectedRequest.moveInDate).toLocaleDateString() : 'N/A'}
+                <Text strong>{t('apartmentInquiries.moveInDate', 'Move-in Date')}:</Text> {selectedRequest.moveInDate ? new Date(selectedRequest.moveInDate).toLocaleDateString() : t('apartmentInquiries.notAvailable', 'N/A')}
               </Col>
               <Col span={12}>
-                <Text strong>Layout (Number of Rooms):</Text> {selectedRequest.layout || 'N/A'}
+                <Text strong>{t('apartmentInquiries.layoutRooms', 'Layout (Number of Rooms)')}:</Text> {selectedRequest.layout || t('apartmentInquiries.notAvailable', 'N/A')}
               </Col>
               {selectedRequest.japaneseLevel && (
                 <Col span={12}>
-                  <Text strong>Japanese Language Ability:</Text> {selectedRequest.japaneseLevel}
+                  <Text strong>{t('apartmentInquiries.japaneseLanguageAbility', 'Japanese Language Ability')}:</Text> {selectedRequest.japaneseLevel}
                 </Col>
               )}
               {selectedRequest.visaType && (
                 <Col span={12}>
-                  <Text strong>Visa Type:</Text> {selectedRequest.visaType}
+                  <Text strong>{t('apartmentInquiries.visaType', 'Visa Type')}:</Text> {selectedRequest.visaType}
                 </Col>
               )}
               {selectedRequest.hasChildrenUnder10 && (
                 <Col span={12}>
-                  <Text strong>Children Under 10:</Text> {selectedRequest.hasChildrenUnder10 === 'yes' ? 'Yes' : 'No'}
+                  <Text strong>{t('apartmentInquiries.childrenUnder10', 'Children Under 10')}:</Text> {selectedRequest.hasChildrenUnder10 === 'yes' ? t('apartmentInquiries.yes', 'Yes') : t('apartmentInquiries.no', 'No')}
                 </Col>
               )}
             </Row>
             <br />
             {selectedRequest.additionalNotes && (
               <>
-                <Title level={5}>Additional Notes</Title>
+                <Title level={5}>{t('apartmentInquiries.additionalNotes', 'Additional Notes')}</Title>
                 <Text>{selectedRequest.additionalNotes}</Text>
                 <br />
                 <br />
               </>
             )}
-            <Title level={5}>Status</Title>
+            <Title level={5}>{t('apartmentInquiries.status', 'Status')}</Title>
             <Tag color={
               selectedRequest.status === 'pending' ? 'blue' : 
               selectedRequest.status === 'in-progress' ? 'orange' : 
               selectedRequest.status === 'completed' ? 'green' : 'red'
             }>
-              {selectedRequest.status?.replace('-', ' ').charAt(0).toUpperCase() + selectedRequest.status?.slice(1) || 'Pending'}
+              {selectedRequest.status?.replace('-', ' ').charAt(0).toUpperCase() + selectedRequest.status?.slice(1) || t('apartmentInquiries.pending', 'Pending')}
             </Tag>
             <br />
             <br />
-            <Title level={5}>Request Information</Title>
-            <Text>Request Date: {new Date(selectedRequest.createdAt).toLocaleString()}</Text>
+            <Title level={5}>{t('apartmentInquiries.requestInformation', 'Request Information')}</Title>
+            <Text>{t('apartmentInquiries.requestDate', 'Request Date')}: {new Date(selectedRequest.createdAt).toLocaleString()}</Text>
             <br />
-            <Text>Last Updated: {new Date(selectedRequest.updatedAt).toLocaleString()}</Text>
+            <Text>{t('apartmentInquiries.lastUpdated', 'Last Updated')}: {new Date(selectedRequest.updatedAt).toLocaleString()}</Text>
             {selectedRequest.assignedAgent && (
               <>
                 <br />
-                <Text>Assigned Agent: {
+                <Text>{t('apartmentInquiries.assignedAgent', 'Assigned Agent')}: {
                   typeof selectedRequest.assignedAgent === 'object' && selectedRequest.assignedAgent.name
                     ? selectedRequest.assignedAgent.name
                     : typeof selectedRequest.assignedAgent === 'string'
                     ? selectedRequest.assignedAgent
-                    : 'N/A'
+                    : t('apartmentInquiries.notAvailable', 'N/A')
                 }</Text>
                 {typeof selectedRequest.assignedAgent === 'object' && selectedRequest.assignedAgent.email && (
                   <Text type="secondary" style={{ display: 'block', marginTop: 4 }}>
@@ -2064,7 +2068,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
               <>
                 <br />
                 <br />
-                <Title level={5}>Response Message</Title>
+                <Title level={5}>{t('apartmentInquiries.responseMessage', 'Response Message')}</Title>
                 <Text>{selectedRequest.responseMessage}</Text>
               </>
             )}
@@ -2074,7 +2078,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
 
       {/* Email Modal */}
       <Modal
-        title="Send Email"
+        title={t('apartmentInquiries.sendEmail', 'Send Email')}
         open={emailModalVisible}
         onCancel={() => {
           setEmailModalVisible(false);
@@ -2099,29 +2103,29 @@ const ApartmentInquiryDashboard: React.FC = () => {
             <Input />
           </Form.Item>
           <Form.Item
-            label="To"
+            label={t('apartmentInquiries.to', 'To')}
             name="to"
-            rules={[{ required: true, message: 'Please enter recipient email' }]}
+            rules={[{ required: true, message: t('apartmentInquiries.enterRecipientEmail', 'Please enter recipient email') }]}
           >
-            <Input placeholder="Recipient email" />
+            <Input placeholder={t('apartmentInquiries.recipientEmail', 'Recipient email')} />
           </Form.Item>
           <Form.Item
-            label="Subject"
+            label={t('apartmentInquiries.subject', 'Subject')}
             name="subject"
-            rules={[{ required: true, message: 'Please enter email subject' }]}
+            rules={[{ required: true, message: t('apartmentInquiries.enterEmailSubject', 'Please enter email subject') }]}
           >
-            <Input placeholder="Email subject" />
+            <Input placeholder={t('apartmentInquiries.emailSubjectPlaceholder', 'Email subject')} />
           </Form.Item>
           <Form.Item
-            label="Message"
+            label={t('apartmentInquiries.message', 'Message')}
             name="message"
-            rules={[{ required: true, message: 'Please enter email message' }]}
+            rules={[{ required: true, message: t('apartmentInquiries.enterEmailMessage', 'Please enter email message') }]}
           >
-            <TextArea rows={8} placeholder="Email message" />
+            <TextArea rows={8} placeholder={t('apartmentInquiries.emailMessagePlaceholder', 'Email message')} />
           </Form.Item>
           
           <Form.Item
-            label="PDF Attachments"
+            label={t('apartmentInquiries.pdfAttachments', 'PDF Attachments')}
             name="attachments"
           >
             <div>
@@ -2160,11 +2164,11 @@ const ApartmentInquiryDashboard: React.FC = () => {
                 maxCount={5}
               >
                 <Button icon={<UploadOutlined />} type="dashed">
-                  Add PDF Attachment
+                  {t('apartmentInquiries.addPdfAttachment', 'Add PDF Attachment')}
                 </Button>
               </Upload>
               <Text type="secondary" style={{ fontSize: '12px', display: 'block', marginTop: '8px' }}>
-                Maximum 5 PDF files, 10MB each
+                {t('apartmentInquiries.maxPdfFiles', 'Maximum 5 PDF files, 10MB each')}
               </Text>
               {attachments.length >= 2 && (
                 <div style={{ marginTop: '12px' }}>
@@ -2175,16 +2179,16 @@ const ApartmentInquiryDashboard: React.FC = () => {
                     loading={isMergingPdf}
                     style={{ marginRight: '8px' }}
                   >
-                    Merge PDF Files ({attachments.length} files)
+                    {t('apartmentInquiries.mergePdfFiles', 'Merge PDF Files')} ({attachments.length} {t('apartmentInquiries.files', 'files')})
                   </Button>
                   <Text type="secondary" style={{ fontSize: '11px' }}>
-                    Combine multiple PDFs into one file
+                    {t('apartmentInquiries.combinePdfs', 'Combine multiple PDFs into one file')}
                   </Text>
                 </div>
               )}
               {/* Debug info */}
               <div style={{ marginTop: '8px', fontSize: '10px', color: '#999' }}>
-                Debug: {attachments.length} files selected
+                {t('apartmentInquiries.debug', 'Debug')}: {attachments.length} {t('apartmentInquiries.filesSelected', 'files selected')}
               </div>
             </div>
           </Form.Item>
@@ -2192,14 +2196,14 @@ const ApartmentInquiryDashboard: React.FC = () => {
           <Form.Item>
             <Space>
               <Button type="primary" htmlType="submit" icon={<SendOutlined />}>
-                Send Email
+                {t('apartmentInquiries.sendEmail', 'Send Email')}
               </Button>
               <Button onClick={() => {
                 setEmailModalVisible(false);
                 emailForm.resetFields();
                 setAttachments([]);
               }}>
-                Cancel
+                {t('apartmentInquiries.cancel', 'Cancel')}
               </Button>
             </Space>
           </Form.Item>
@@ -2208,7 +2212,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
 
       {/* Assign Agent Modal */}
       <Modal
-        title="Assign Agent"
+        title={t('apartmentInquiries.assignAgent', 'Assign Agent')}
         open={assignModalVisible}
         onCancel={() => {
           setAssignModalVisible(false);
@@ -2223,24 +2227,24 @@ const ApartmentInquiryDashboard: React.FC = () => {
           onFinish={handleAssignSubmit}
         >
           <Form.Item
-            label="Request ID"
+            label={t('apartmentInquiries.requestId', 'Request ID')}
             name="requestId"
             hidden
           >
             <Input />
           </Form.Item>
           <Form.Item
-            label="Customer Name"
+            label={t('apartmentInquiries.customerName', 'Customer Name')}
             name="customerName"
           >
             <Input disabled />
           </Form.Item>
           <Form.Item
-            label="Agent Name"
+            label={t('apartmentInquiries.agentName', 'Agent Name')}
             name="agentName"
-            rules={[{ required: true, message: 'Please select an agent' }]}
+            rules={[{ required: true, message: t('apartmentInquiries.selectAgent', 'Please select an agent') }]}
           >
-            <Select placeholder="Select an agent">
+            <Select placeholder={t('apartmentInquiries.selectAgentPlaceholder', 'Select an agent')}>
               <Option value="Agent Tanaka">Agent Tanaka</Option>
               <Option value="Agent Suzuki">Agent Suzuki</Option>
               <Option value="Agent Yamamoto">Agent Yamamoto</Option>
@@ -2252,13 +2256,13 @@ const ApartmentInquiryDashboard: React.FC = () => {
           <Form.Item>
             <Space>
               <Button type="primary" htmlType="submit" icon={<UserAddOutlined />}>
-                Assign Agent
+                {t('apartmentInquiries.assignAgent', 'Assign Agent')}
               </Button>
               <Button onClick={() => {
                 setAssignModalVisible(false);
                 assignForm.resetFields();
               }}>
-                Cancel
+                {t('apartmentInquiries.cancel', 'Cancel')}
               </Button>
             </Space>
           </Form.Item>
@@ -2267,7 +2271,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
 
       {/* Standalone Merge PDF Modal */}
       <Modal
-        title="Merge PDF Files"
+        title={t('apartmentInquiries.mergePdfFiles', 'Merge PDF Files')}
         open={mergePdfModalVisible}
         onCancel={() => {
           setMergePdfModalVisible(false);
@@ -2278,7 +2282,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
       >
         <div>
           <Text style={{ display: 'block', marginBottom: '16px' }}>
-            Select multiple PDF files to merge them into a single document.
+            {t('apartmentInquiries.selectMultiplePdfs', 'Select multiple PDF files to merge them into a single document.')}
           </Text>
           
           <Upload
@@ -2310,17 +2314,17 @@ const ApartmentInquiryDashboard: React.FC = () => {
             maxCount={10}
           >
             <Button icon={<UploadOutlined />} type="dashed" style={{ width: '100%' }}>
-              Select PDF Files
+              {t('apartmentInquiries.selectPdfFiles', 'Select PDF Files')}
             </Button>
           </Upload>
           
           <Text type="secondary" style={{ fontSize: '12px', display: 'block', marginTop: '8px' }}>
-            Maximum 10 PDF files, 10MB each. At least 2 files required.
+            {t('apartmentInquiries.maxPdfFilesMerge', 'Maximum 10 PDF files, 10MB each. At least 2 files required.')}
           </Text>
           
           {mergePdfFiles.length > 0 && (
             <div style={{ marginTop: '16px' }}>
-              <Text strong>Selected Files ({mergePdfFiles.length}):</Text>
+              <Text strong>{t('apartmentInquiries.selectedFiles', 'Selected Files')} ({mergePdfFiles.length}):</Text>
               <List
                 size="small"
                 dataSource={mergePdfFiles}
@@ -2346,13 +2350,13 @@ const ApartmentInquiryDashboard: React.FC = () => {
                 loading={isMergingStandalonePdf}
                 disabled={mergePdfFiles.length < 2}
               >
-                Merge PDF Files
+                {t('apartmentInquiries.mergePdfFiles', 'Merge PDF Files')}
               </Button>
               <Button onClick={() => {
                 setMergePdfModalVisible(false);
                 setMergePdfFiles([]);
               }}>
-                Cancel
+                {t('apartmentInquiries.cancel', 'Cancel')}
               </Button>
             </Space>
           </div>
@@ -2361,7 +2365,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
 
       {/* Delete Confirmation Modal */}
       <Modal
-        title="Delete Request"
+        title={t('apartmentInquiries.deleteRequest', 'Delete Request')}
         open={deleteModalVisible}
         onCancel={() => {
           setDeleteModalVisible(false);
@@ -2369,21 +2373,21 @@ const ApartmentInquiryDashboard: React.FC = () => {
         }}
         onOk={handleDeleteConfirm}
         confirmLoading={deleteConfirmLoading}
-        okText="Delete"
-        cancelText="Cancel"
+        okText={t('apartmentInquiries.delete', 'Delete')}
+        cancelText={t('apartmentInquiries.cancel', 'Cancel')}
         okType="danger"
       >
-        <p>Are you sure you want to delete this request?</p>
+        <p>{t('apartmentInquiries.deleteRequestConfirm', 'Are you sure you want to delete this request?')}</p>
         {itemToDelete && (
           <div style={{ marginTop: '16px', padding: '12px', backgroundColor: '#f5f5f5', borderRadius: '4px' }}>
-            <Text strong>Customer:</Text> {itemToDelete?.customerName || 'Unknown Customer'}<br />
-            <Text strong>Email:</Text> {itemToDelete?.customerEmail || 'N/A'}<br />
-            <Text strong>City:</Text> {itemToDelete?.city || 'N/A'}<br />
-            <Text strong>Status:</Text> {itemToDelete?.status || 'N/A'}
+            <Text strong>{t('apartmentInquiries.customer', 'Customer')}:</Text> {itemToDelete?.customerName || t('apartmentInquiries.unknownCustomer', 'Unknown Customer')}<br />
+            <Text strong>{t('apartmentInquiries.email', 'Email')}:</Text> {itemToDelete?.customerEmail || t('apartmentInquiries.notAvailable', 'N/A')}<br />
+            <Text strong>{t('apartmentInquiries.city', 'City')}:</Text> {itemToDelete?.city || t('apartmentInquiries.notAvailable', 'N/A')}<br />
+            <Text strong>{t('apartmentInquiries.status', 'Status')}:</Text> {itemToDelete?.status || t('apartmentInquiries.notAvailable', 'N/A')}
           </div>
         )}
         <p style={{ color: '#ff4d4f', marginTop: '8px' }}>
-          <ExclamationCircleOutlined /> This action cannot be undone.
+          <ExclamationCircleOutlined /> {t('apartmentInquiries.cannotUndo', 'This action cannot be undone.')}
         </p>
       </Modal>
     </Layout>

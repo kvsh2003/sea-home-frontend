@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { 
   Typography, 
@@ -21,6 +21,7 @@ import {
   MessageOutlined
 } from '@ant-design/icons';
 import Footer from '../components/Footer';
+import { updateSEO } from '../utils/seo';
 
 const { Title, Text, Paragraph } = Typography;
 const { TextArea } = Input;
@@ -30,15 +31,31 @@ const ContactPage: React.FC = () => {
   const { t } = useTranslation();
   const [form] = Form.useForm();
 
+  // Update SEO meta tags
+  useEffect(() => {
+    const contactTitle = t('contact.title', 'Contact Us');
+    const contactSubtitle = t('contact.subtitle', 'Get in touch with our team. We\'re here to help you find your dream home in Japan.');
+    
+    updateSEO({
+      title: `${contactTitle} | SeaHome Net`,
+      description: contactSubtitle,
+      url: window.location.href,
+      type: 'website'
+    });
+
+    // Update document title
+    document.title = `${contactTitle} | SeaHome Net`;
+  }, [t]);
+
   const handleSubmit = async (values: any) => {
     try {
       // TODO: Implement contact form submission to backend API
       // This should send the contact form data to an appropriate endpoint
-      message.success(t('contact.form.successMessage'));
+      message.success(t('contact.form.successMessage', 'Your message has been sent successfully! We will get back to you soon.'));
       form.resetFields();
     } catch (error) {
       console.error('Error submitting contact form:', error);
-      message.error(t('contact.form.errorMessage'));
+      message.error(t('contact.form.errorMessage', 'Failed to send message. Please try again.'));
     }
   };
 
@@ -68,17 +85,17 @@ const ContactPage: React.FC = () => {
         {/* Hero Section */}
         <div style={{ textAlign: 'center', marginBottom: 60 }}>
           <Title level={1} className="section-title">
-            {t('contact.title')}
+            {t('contact.title', 'Contact Us')}
           </Title>
           <Paragraph className="section-subtitle">
-            {t('contact.subtitle')}
+            {t('contact.subtitle', 'Get in touch with our team. We\'re here to help you find your dream home in Japan.')}
           </Paragraph>
         </div>
 
         <Row gutter={[32, 32]}>
           {/* Contact Form */}
           <Col xs={24} lg={14}>
-            <Card title={<><MessageOutlined /> {t('contact.form.title')}</>}>
+            <Card title={<><MessageOutlined /> {t('contact.form.title', 'Send us a Message')}</>}>
               <Form
                 form={form}
                 layout="vertical"
@@ -88,8 +105,8 @@ const ContactPage: React.FC = () => {
                   <Col xs={24} sm={12}>
                     <Form.Item
                       name="firstName"
-                      label={t('contact.form.firstName')}
-                      rules={[{ required: true, message: t('contact.form.enterFirstName') }]}
+                      label={t('contact.form.firstName', 'First Name')}
+                      rules={[{ required: true, message: t('contact.form.enterFirstName', 'Please enter your first name') }]}
                     >
                       <Input />
                     </Form.Item>
@@ -97,8 +114,8 @@ const ContactPage: React.FC = () => {
                   <Col xs={24} sm={12}>
                     <Form.Item
                       name="lastName"
-                      label={t('contact.form.lastName')}
-                      rules={[{ required: true, message: t('contact.form.enterLastName') }]}
+                      label={t('contact.form.lastName', 'Last Name')}
+                      rules={[{ required: true, message: t('contact.form.enterLastName', 'Please enter your last name') }]}
                     >
                       <Input />
                     </Form.Item>
@@ -109,10 +126,10 @@ const ContactPage: React.FC = () => {
                   <Col xs={24} sm={12}>
                     <Form.Item
                       name="email"
-                      label={t('contact.form.email')}
+                      label={t('contact.form.email', 'Email')}
                       rules={[
-                        { required: true, message: t('contact.form.enterEmail') },
-                        { type: 'email', message: t('contact.form.validEmail') }
+                        { required: true, message: t('contact.form.enterEmail', 'Please enter your email') },
+                        { type: 'email', message: t('contact.form.validEmail', 'Please enter a valid email address') }
                       ]}
                     >
                       <Input />
@@ -121,8 +138,8 @@ const ContactPage: React.FC = () => {
                   <Col xs={24} sm={12}>
                     <Form.Item
                       name="phone"
-                      label={t('contact.form.phone')}
-                      rules={[{ required: true, message: t('contact.form.enterPhone') }]}
+                      label={t('contact.form.phone', 'Phone')}
+                      rules={[{ required: true, message: t('contact.form.enterPhone', 'Please enter your phone number') }]}
                     >
                       <Input />
                     </Form.Item>
@@ -131,63 +148,63 @@ const ContactPage: React.FC = () => {
 
                 <Form.Item
                   name="inquiryType"
-                  label={t('contact.form.inquiryType')}
-                  rules={[{ required: true, message: t('contact.form.selectInquiry') }]}
+                  label={t('contact.form.inquiryType', 'Inquiry Type')}
+                  rules={[{ required: true, message: t('contact.form.selectInquiry', 'Please select an inquiry type') }]}
                 >
-                  <Select placeholder={t('contact.form.selectInquiryType')}>
-                    <Option value="property-search">{t('contact.inquiryTypes.propertySearch')}</Option>
-                    <Option value="property-listing">{t('contact.inquiryTypes.propertyListing')}</Option>
-                    <Option value="student-housing">{t('contact.inquiryTypes.studentHousing')}</Option>
-                    <Option value="short-term">{t('contact.inquiryTypes.shortTerm')}</Option>
-                    <Option value="general">{t('contact.inquiryTypes.general')}</Option>
-                    <Option value="support">{t('contact.inquiryTypes.support')}</Option>
+                  <Select placeholder={t('contact.form.selectInquiryType', 'Select inquiry type')}>
+                    <Option value="property-search">{t('contact.inquiryTypes.propertySearch', 'Property Search')}</Option>
+                    <Option value="property-listing">{t('contact.inquiryTypes.propertyListing', 'Property Listing')}</Option>
+                    <Option value="student-housing">{t('contact.inquiryTypes.studentHousing', 'Student Housing')}</Option>
+                    <Option value="short-term">{t('contact.inquiryTypes.shortTerm', 'Short Term')}</Option>
+                    <Option value="general">{t('contact.inquiryTypes.general', 'General')}</Option>
+                    <Option value="support">{t('contact.inquiryTypes.support', 'Support')}</Option>
                   </Select>
                 </Form.Item>
 
                 <Form.Item
                   name="preferredLocation"
-                  label={t('contact.form.preferredLocation')}
+                  label={t('contact.form.preferredLocation', 'Preferred Location')}
                 >
                   <Select
                     mode="multiple"
-                    placeholder={t('contact.form.selectLocations')}
+                    placeholder={t('contact.form.selectLocations', 'Select locations')}
                     allowClear
                   >
-                    <Option value="tokyo">{t('contact.locations.tokyo')}</Option>
-                    <Option value="osaka">{t('contact.locations.osaka')}</Option>
-                    <Option value="kyoto">{t('contact.locations.kyoto')}</Option>
-                    <Option value="yokohama">{t('contact.locations.yokohama')}</Option>
-                    <Option value="nagoya">{t('contact.locations.nagoya')}</Option>
-                    <Option value="sapporo">{t('contact.locations.sapporo')}</Option>
-                    <Option value="fukuoka">{t('contact.locations.fukuoka')}</Option>
-                    <Option value="kobe">{t('contact.locations.kobe')}</Option>
+                    <Option value="tokyo">{t('contact.locations.tokyo', 'Tokyo')}</Option>
+                    <Option value="osaka">{t('contact.locations.osaka', 'Osaka')}</Option>
+                    <Option value="kyoto">{t('contact.locations.kyoto', 'Kyoto')}</Option>
+                    <Option value="yokohama">{t('contact.locations.yokohama', 'Yokohama')}</Option>
+                    <Option value="nagoya">{t('contact.locations.nagoya', 'Nagoya')}</Option>
+                    <Option value="sapporo">{t('contact.locations.sapporo', 'Sapporo')}</Option>
+                    <Option value="fukuoka">{t('contact.locations.fukuoka', 'Fukuoka')}</Option>
+                    <Option value="kobe">{t('contact.locations.kobe', 'Kobe')}</Option>
                   </Select>
                 </Form.Item>
 
                 <Form.Item
                   name="budget"
-                  label={t('contact.form.budget')}
+                  label={t('contact.form.budget', 'Budget')}
                 >
-                  <Select placeholder={t('contact.form.selectBudget')}>
-                    <Option value="under-100k">{t('contact.budgetRanges.under100k')}</Option>
-                    <Option value="100k-150k">{t('contact.budgetRanges.100k150k')}</Option>
-                    <Option value="150k-200k">{t('contact.budgetRanges.150k200k')}</Option>
-                    <Option value="200k-300k">{t('contact.budgetRanges.200k300k')}</Option>
-                    <Option value="over-300k">{t('contact.budgetRanges.over300k')}</Option>
+                  <Select placeholder={t('contact.form.selectBudget', 'Select budget range')}>
+                    <Option value="under-100k">{t('contact.budgetRanges.under100k', 'Under ¥100,000')}</Option>
+                    <Option value="100k-150k">{t('contact.budgetRanges.100k150k', '¥100,000 - ¥150,000')}</Option>
+                    <Option value="150k-200k">{t('contact.budgetRanges.150k200k', '¥150,000 - ¥200,000')}</Option>
+                    <Option value="200k-300k">{t('contact.budgetRanges.200k300k', '¥200,000 - ¥300,000')}</Option>
+                    <Option value="over-300k">{t('contact.budgetRanges.over300k', 'Over ¥300,000')}</Option>
                   </Select>
                 </Form.Item>
 
                 <Form.Item
                   name="message"
-                  label={t('contact.form.message')}
-                  rules={[{ required: true, message: t('contact.form.enterMessage') }]}
+                  label={t('contact.form.message', 'Message')}
+                  rules={[{ required: true, message: t('contact.form.enterMessage', 'Please enter your message') }]}
                 >
-                  <TextArea rows={6} placeholder={t('contact.form.messagePlaceholder')} />
+                  <TextArea rows={6} placeholder={t('contact.form.messagePlaceholder', 'Enter your message here...')} />
                 </Form.Item>
 
                 <Form.Item>
                   <Button type="primary" htmlType="submit" size="large" block>
-                    {t('contact.form.sendMessage')}
+                    {t('contact.form.sendMessage', 'Send Message')}
                   </Button>
                 </Form.Item>
               </Form>
@@ -205,13 +222,13 @@ const ContactPage: React.FC = () => {
                     </div>
                     <div>
                       <Text strong style={{ display: 'block' }}>
-                        {t(`contact.info.${info.key}.title`)}
+                        {t(`contact.info.${info.key}.title`, info.key === 'phone' ? 'Phone' : info.key === 'email' ? 'Email' : info.key === 'office' ? 'Office' : 'Business Hours')}
                       </Text>
                       <Text style={{ display: 'block', fontSize: '1.1rem' }}>
-                        {t(`contact.info.${info.key}.content`)}
+                        {t(`contact.info.${info.key}.content`, '')}
                       </Text>
                       <Text type="secondary" style={{ fontSize: '0.9rem' }}>
-                        {t(`contact.info.${info.key}.description`)}
+                        {t(`contact.info.${info.key}.description`, '')}
                       </Text>
                     </div>
                   </Space>
@@ -221,25 +238,25 @@ const ContactPage: React.FC = () => {
 
             <Divider />
 
-                         <Card title={t('contact.officeLocation.title')}>
+                         <Card title={t('contact.officeLocation.title', 'Office Location')}>
                <Paragraph>
-                 <strong>{t('contact.officeLocation.headquarters')}</strong><br />
-                 {t('contact.officeLocation.address1')}<br />
-                 {t('contact.officeLocation.address2')}
+                 <strong>{t('contact.officeLocation.headquarters', 'Headquarters')}</strong><br />
+                 {t('contact.officeLocation.address1', '〒237-0064')}<br />
+                 {t('contact.officeLocation.address2', '神奈川県横須賀市追浜町2-6 1F')}
                </Paragraph>
                <Paragraph>
-                 <strong>{t('contact.officeLocation.nearestStation')}</strong> {t('contact.officeLocation.station')}
+                 <strong>{t('contact.officeLocation.nearestStation', 'Nearest Station')}</strong> {t('contact.officeLocation.station', '')}
                </Paragraph>
              </Card>
 
-            <Card title={t('contact.languages.title')}>
+            <Card title={t('contact.languages.title', 'Languages')}>
               <Space wrap>
-                <Text>{t('contact.languages.japanese')}</Text>
-                <Text>{t('contact.languages.english')}</Text>
-                <Text>{t('contact.languages.chinese')}</Text>
-                <Text>{t('contact.languages.korean')}</Text>
-                <Text>{t('contact.languages.spanish')}</Text>
-                <Text>{t('contact.languages.french')}</Text>
+                <Text>{t('contact.languages.japanese', 'Japanese')}</Text>
+                <Text>{t('contact.languages.english', 'English')}</Text>
+                <Text>{t('contact.languages.chinese', 'Chinese')}</Text>
+                <Text>{t('contact.languages.korean', 'Korean')}</Text>
+                <Text>{t('contact.languages.spanish', 'Spanish')}</Text>
+                <Text>{t('contact.languages.french', 'French')}</Text>
               </Space>
             </Card>
           </Col>
@@ -248,35 +265,35 @@ const ContactPage: React.FC = () => {
         {/* FAQ Section */}
         <div style={{ marginTop: 60 }}>
           <Title level={2} className="section-title">
-            {t('contact.faq.title')}
+            {t('contact.faq.title', 'Frequently Asked Questions')}
           </Title>
           
           <Row gutter={[32, 32]}>
             <Col xs={24} md={12}>
-              <Card title={t('contact.faq.q1.question')}>
+              <Card title={t('contact.faq.q1.question', 'How can I contact you?')}>
                 <Paragraph>
-                  {t('contact.faq.q1.answer')}
+                  {t('contact.faq.q1.answer', 'You can contact us through this form, by phone, email, or by visiting our office.')}
                 </Paragraph>
               </Card>
             </Col>
             <Col xs={24} md={12}>
-              <Card title={t('contact.faq.q2.question')}>
+              <Card title={t('contact.faq.q2.question', 'What are your business hours?')}>
                 <Paragraph>
-                  {t('contact.faq.q2.answer')}
+                  {t('contact.faq.q2.answer', 'Our business hours are Monday to Friday, 9:00 AM to 6:00 PM JST.')}
                 </Paragraph>
               </Card>
             </Col>
             <Col xs={24} md={12}>
-              <Card title={t('contact.faq.q3.question')}>
+              <Card title={t('contact.faq.q3.question', 'Do you provide services in multiple languages?')}>
                 <Paragraph>
-                  {t('contact.faq.q3.answer')}
+                  {t('contact.faq.q3.answer', 'Yes, we provide services in Japanese, English, Chinese, Korean, Spanish, and French.')}
                 </Paragraph>
               </Card>
             </Col>
             <Col xs={24} md={12}>
-              <Card title={t('contact.faq.q4.question')}>
+              <Card title={t('contact.faq.q4.question', 'How quickly will you respond?')}>
                 <Paragraph>
-                  {t('contact.faq.q4.answer')}
+                  {t('contact.faq.q4.answer', 'We typically respond within 24 hours during business days.')}
                 </Paragraph>
               </Card>
             </Col>

@@ -28,6 +28,7 @@ class FeedbackService {
   // Submit feedback/comment about the service
   // This stores feedback locally and attempts to send via API
   // If API fails, feedback is still saved locally for admin review
+  // If feedback has a rating >= 4, it will also be saved as a testimonial
   async submitFeedback(feedbackData: {
     subject: string;
     message: string;
@@ -45,7 +46,8 @@ class FeedbackService {
         userName,
         userEmail,
         ...feedbackData,
-        message: formattedMessage,
+        message: feedbackData.message, // Store original message, not formatted
+        formattedMessage, // Store formatted version separately
         timestamp: new Date().toISOString(),
         status: 'pending'
       };
@@ -58,6 +60,37 @@ class FeedbackService {
         localStorage.setItem('seahome_feedback', JSON.stringify(feedbackList.slice(-50))); // Keep last 50
       } catch (storageError) {
         console.warn('Could not save feedback to localStorage:', storageError);
+      }
+      
+      // If feedback has a rating >= 4, also save it as a testimonial
+      if (feedbackData.rating && feedbackData.rating >= 4) {
+        try {
+          const existingTestimonials = localStorage.getItem('seahome_testimonials');
+          const testimonialsList = existingTestimonials ? JSON.parse(existingTestimonials) : [];
+          
+          const testimonialEntry = {
+            _id: `testimonial_${Date.now()}`,
+            text: feedbackData.message,
+            author: {
+              name: userName,
+              role: 'Client',
+              avatar: undefined,
+              location: undefined
+            },
+            rating: feedbackData.rating,
+            language: 'en', // Default to English, can be updated later
+            featured: feedbackData.rating === 5, // 5-star reviews are featured
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+            source: 'user_feedback', // Mark as coming from user feedback
+            userId: userId
+          };
+          
+          testimonialsList.push(testimonialEntry);
+          localStorage.setItem('seahome_testimonials', JSON.stringify(testimonialsList.slice(-100))); // Keep last 100
+        } catch (testimonialError) {
+          console.warn('Could not save testimonial to localStorage:', testimonialError);
+        }
       }
       
       // Try to submit via API (this will work if backend has a feedback endpoint)
@@ -78,6 +111,23 @@ class FeedbackService {
         message: error?.response?.data?.message || 'Failed to submit feedback. Please try again or contact support.',
         error
       };
+    }
+  }
+
+  // Get user's feedback from localStorage
+  getUserFeedback(userId?: string): Feedback[] {
+    try {
+      const existingFeedback = localStorage.getItem('seahome_feedback');
+      if (!existingFeedback) return [];
+      
+      const feedbackList = JSON.parse(existingFeedback);
+      if (userId) {
+        return feedbackList.filter((fb: any) => fb.userId === userId);
+      }
+      return feedbackList;
+    } catch (error) {
+      console.error('Error getting user feedback:', error);
+      return [];
     }
   }
 

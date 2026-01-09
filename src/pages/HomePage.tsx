@@ -137,7 +137,7 @@ const normalizeMunicipalityKey = (romaji: string): string => {
 };
 
 const HomePage: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   
   // Helper function to get translation with fallback
   // Checks if translation result equals the key (meaning translation is missing)
@@ -1006,24 +1006,61 @@ out skel qt;`;
       setTestimonialsLoading(true);
       try {
         console.log('💬 Fetching testimonials for homepage...');
-        const currentLanguage = localStorage.getItem('i18nextLng') || 'en';
-        const response = await testimonialsService.getAllTestimonials(currentLanguage, 3);
-        console.log('💬 Testimonials API response:', response);
-        setTestimonials(response);
-      } catch (error: any) {
-        // Silently handle 404 or other API errors - testimonials are optional
-        if (error?.response?.status !== 404) {
-          console.error('Error loading testimonials:', error);
+        const currentLanguage = i18n.language || localStorage.getItem('i18nextLng') || 'en';
+        
+        // Get testimonials from API
+        let apiTestimonials: any[] = [];
+        try {
+          apiTestimonials = await testimonialsService.getAllTestimonials(currentLanguage, 3);
+          console.log('💬 Testimonials API response:', apiTestimonials);
+        } catch (apiError: any) {
+          // Silently handle 404 or other API errors - testimonials are optional
+          if (apiError?.response?.status !== 404) {
+            console.error('Error loading testimonials from API:', apiError);
+          }
         }
-        // Set empty array if API fails
-        setTestimonials([]);
+        
+        // Get testimonials from localStorage (user feedback with ratings >= 4)
+        let localTestimonials: any[] = [];
+        try {
+          const storedTestimonials = localStorage.getItem('seahome_testimonials');
+          if (storedTestimonials) {
+            localTestimonials = JSON.parse(storedTestimonials)
+              .filter((t: any) => t.rating >= 4 && (!t.language || t.language === currentLanguage || currentLanguage === 'en'))
+              .sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+              .slice(0, 3);
+          }
+        } catch (localError) {
+          console.warn('Error loading local testimonials:', localError);
+        }
+        
+        // Combine API and local testimonials, prioritizing API ones
+        const combinedTestimonials = [...apiTestimonials, ...localTestimonials].slice(0, 6);
+        setTestimonials(combinedTestimonials);
+      } catch (error: any) {
+        console.error('Error loading testimonials:', error);
+        // Try to load from localStorage as fallback
+        try {
+          const storedTestimonials = localStorage.getItem('seahome_testimonials');
+          if (storedTestimonials) {
+            const localTestimonials = JSON.parse(storedTestimonials)
+              .filter((t: any) => t.rating >= 4)
+              .sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+              .slice(0, 3);
+            setTestimonials(localTestimonials);
+          } else {
+            setTestimonials([]);
+          }
+        } catch (localError) {
+          setTestimonials([]);
+        }
       } finally {
         setTestimonialsLoading(false);
       }
     };
 
     loadTestimonials();
-  }, []);
+  }, [i18n.language]);
 
   // Fetch agents for homepage
   useEffect(() => {
@@ -4436,16 +4473,21 @@ out skel qt;`;
                           }}>
                             <Avatar 
                               size={isMobile ? 36 : 48} 
-                              src={testimonial.author.avatar || `https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&ix=${index}`}
-                              style={{ border: `2px solid ${color}` }}
-                            />
+                              src={testimonial.author?.avatar && testimonial.author.avatar.trim() !== '' ? testimonial.author.avatar : undefined}
+                              style={{ 
+                                border: `2px solid ${color}`,
+                                backgroundColor: '#1890ff'
+                              }}
+                            >
+                              {testimonial.author?.name?.charAt(0)?.toUpperCase() || 'C'}
+                            </Avatar>
                             <div>
                               <Text strong style={{ fontSize: isMobile ? '13px' : '16px', color: '#333' }}>
-                                {testimonial.author.name}
+                                {testimonial.author?.name || 'Client'}
                               </Text>
                               <br />
                               <Text type="secondary" style={{ fontSize: isMobile ? '11px' : '14px' }}>
-                                {testimonial.author.role}
+                                {testimonial.author?.role || 'Client'}
                               </Text>
                             </div>
                           </div>

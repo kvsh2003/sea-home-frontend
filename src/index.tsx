@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import './index.css';
 import App from './App';
 import './i18n/config';
+import './utils/performance';
 
 // Global error handler for script errors
 window.addEventListener('error', (event) => {
