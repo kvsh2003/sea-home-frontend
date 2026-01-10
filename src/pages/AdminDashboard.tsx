@@ -74,7 +74,9 @@ import {
   FilterOutlined,
   MenuOutlined,
   LogoutOutlined,
-  DashboardOutlined
+  DashboardOutlined,
+  ReloadOutlined,
+  CloseCircleOutlined
 } from '@ant-design/icons';
 import userService from '../services/userService';
 import notificationService from '../services/notificationService';
@@ -82,6 +84,7 @@ import inquiryService from '../services/inquiryService';
 import propertyRequestService from '../services/propertyRequestService';
 import { apartmentApplicationAdminService } from '../services/apartmentApplicationService';
 import communicationService from '../services/communicationService';
+import companyService from '../services/companyService';
 
 const { Title, Text } = Typography;
 const { Header: AntHeader, Content, Sider } = Layout;
@@ -175,6 +178,10 @@ const AdminDashboard: React.FC = () => {
   const [visitRequests, setVisitRequests] = useState<VisitRequest[]>([]);
   const [visitRequestsLoading, setVisitRequestsLoading] = useState(false);
   const [agentTasks, setAgentTasks] = useState<any[]>([]);
+  const [companies, setCompanies] = useState<any[]>([]);
+  const [companiesLoading, setCompaniesLoading] = useState(false);
+  const [selectedCompany, setSelectedCompany] = useState<any>(null);
+  const [companyModalVisible, setCompanyModalVisible] = useState(false);
   
   // Notification state
   const [notifications, setNotifications] = useState<any[]>([]);
@@ -243,7 +250,26 @@ const AdminDashboard: React.FC = () => {
   // Load properties on component mount
   useEffect(() => {
     fetchProperties();
+    loadCompanies();
   }, []);
+
+  // Load companies
+  const loadCompanies = async () => {
+    try {
+      setCompaniesLoading(true);
+      const response = await companyService.getAllCompanies();
+      if (response.success && response.data) {
+        setCompanies(response.data);
+      } else {
+        setCompanies([]);
+      }
+    } catch (error) {
+      console.error('Error loading companies:', error);
+      setCompanies([]);
+    } finally {
+      setCompaniesLoading(false);
+    }
+  };
 
   // Load overview metrics from real endpoints
   useEffect(() => {
@@ -2366,6 +2392,180 @@ const AdminDashboard: React.FC = () => {
                     </Card>
                   </div>
                 )
+              },
+              {
+                key: 'companies',
+                label: (
+                  <span style={{ 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    gap: 8,
+                    fontWeight: 500
+                  }}>
+                    <TeamOutlined />
+                    {t('adminDashboard.tabs.companies', 'Company Applications')}
+                  </span>
+                ),
+                children: (
+                  <div style={{ padding: '0 8px' }}>
+                    <Card 
+                      title={
+                        <Space>
+                          <TeamOutlined style={{ color: '#722ed1' }} />
+                          <span style={{ fontWeight: 600, fontSize: 16 }}>
+                            {t('adminDashboard.companyApplications', 'Company Applications')} ({companies.length})
+                          </span>
+                        </Space>
+                      }
+                      extra={
+                        <Button 
+                          icon={<ReloadOutlined />}
+                          onClick={loadCompanies}
+                        >
+                          {t('adminDashboard.refresh', 'Refresh')}
+                        </Button>
+                      }
+                      style={{ 
+                        borderRadius: 16, 
+                        boxShadow: '0 8px 24px rgba(0,0,0,0.1)',
+                        background: 'linear-gradient(135deg, rgba(255,255,255,0.9), rgba(255,255,255,0.7))',
+                        backdropFilter: 'blur(10px)',
+                        border: '1px solid rgba(255,255,255,0.2)'
+                      }}
+                    >
+                      <Table
+                        dataSource={companies}
+                        columns={[
+                          {
+                            title: t('adminDashboard.table.companyName', 'Company Name'),
+                            dataIndex: 'name',
+                            key: 'name',
+                            render: (text: string) => <Text strong>{text}</Text>
+                          },
+                          {
+                            title: t('adminDashboard.table.businessType', 'Business Type'),
+                            dataIndex: 'businessType',
+                            key: 'businessType',
+                            render: (type: string) => type ? <Tag>{type}</Tag> : <Text type="secondary">N/A</Text>
+                          },
+                          {
+                            title: t('adminDashboard.table.contactPerson', 'Contact Person'),
+                            dataIndex: 'contactPerson',
+                            key: 'contactPerson'
+                          },
+                          {
+                            title: t('adminDashboard.table.email', 'Email'),
+                            key: 'email',
+                            render: (_, record: any) => record.email || record.user?.email || 'N/A'
+                          },
+                          {
+                            title: t('adminDashboard.table.phone', 'Phone'),
+                            dataIndex: 'phone',
+                            key: 'phone'
+                          },
+                          {
+                            title: t('adminDashboard.table.status', 'Status'),
+                            dataIndex: 'status',
+                            key: 'status',
+                            render: (status: string) => {
+                              const colors: { [key: string]: string } = {
+                                pending: 'orange',
+                                approved: 'green',
+                                rejected: 'red'
+                              };
+                              return (
+                                <Tag color={colors[status] || 'default'}>
+                                  {status?.charAt(0).toUpperCase() + status?.slice(1)}
+                                </Tag>
+                              );
+                            }
+                          },
+                          {
+                            title: t('adminDashboard.table.createdAt', 'Created'),
+                            dataIndex: 'createdAt',
+                            key: 'createdAt',
+                            render: (date: string) => date ? new Date(date).toLocaleDateString() : 'N/A'
+                          },
+                          {
+                            title: t('adminDashboard.table.actions', 'Actions'),
+                            key: 'actions',
+                            render: (_, record: any) => (
+                              <Space>
+                                <Button 
+                                  type="link" 
+                                  icon={<EyeOutlined />} 
+                                  size="small"
+                                  onClick={() => {
+                                    setSelectedCompany(record);
+                                    setCompanyModalVisible(true);
+                                  }}
+                                >
+                                  {t('adminDashboard.actions.view', 'View')}
+                                </Button>
+                                {record.status === 'pending' && (
+                                  <>
+                                    <Button 
+                                      type="link" 
+                                      icon={<CheckCircleOutlined />} 
+                                      size="small"
+                                      style={{ color: '#52c41a' }}
+                                      onClick={async () => {
+                                        try {
+                                          const result = await companyService.approveCompany(record._id);
+                                          if (result.success) {
+                                            message.success(t('adminDashboard.companyApproved', 'Company approved successfully!'));
+                                            loadCompanies();
+                                          } else {
+                                            message.error(result.message || t('adminDashboard.failedToApprove', 'Failed to approve company'));
+                                          }
+                                        } catch (error) {
+                                          message.error(t('adminDashboard.failedToApprove', 'Failed to approve company'));
+                                        }
+                                      }}
+                                    >
+                                      {t('adminDashboard.approve', 'Approve')}
+                                    </Button>
+                                    <Button 
+                                      type="link" 
+                                      icon={<CloseCircleOutlined />} 
+                                      size="small" 
+                                      danger
+                                      onClick={async () => {
+                                        try {
+                                          const result = await companyService.rejectCompany(record._id);
+                                          if (result.success) {
+                                            message.success(t('adminDashboard.companyRejected', 'Company rejected'));
+                                            loadCompanies();
+                                          } else {
+                                            message.error(result.message || t('adminDashboard.failedToReject', 'Failed to reject company'));
+                                          }
+                                        } catch (error) {
+                                          message.error(t('adminDashboard.failedToReject', 'Failed to reject company'));
+                                        }
+                                      }}
+                                    >
+                                      {t('adminDashboard.reject', 'Reject')}
+                                    </Button>
+                                  </>
+                                )}
+                              </Space>
+                            )
+                          }
+                        ]}
+                        rowKey="_id"
+                        pagination={{
+                          pageSize: 10,
+                          showSizeChanger: true,
+                          showQuickJumper: true,
+                          showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} companies`,
+                        }}
+                        scroll={{ x: 'max-content' }}
+                        size={isMobile ? 'small' : 'middle'}
+                        loading={companiesLoading}
+                      />
+                    </Card>
+                  </div>
+                )
               }
             ]}
           />
@@ -2594,6 +2794,150 @@ const AdminDashboard: React.FC = () => {
                   {selectedFurniture.color.join(', ')}
                 </Descriptions.Item>
               )}
+            </Descriptions>
+          </div>
+        )}
+      </Modal>
+
+      {/* Company Application Details Modal */}
+      <Modal
+        title={
+          <Space>
+            <TeamOutlined />
+            <span>{t('adminDashboard.companyDetails', 'Company Application Details')}</span>
+          </Space>
+        }
+        open={companyModalVisible}
+        onCancel={() => {
+          setCompanyModalVisible(false);
+          setSelectedCompany(null);
+        }}
+        footer={[
+          <Button key="close" onClick={() => {
+            setCompanyModalVisible(false);
+            setSelectedCompany(null);
+          }}>
+            {t('adminDashboard.close', 'Close')}
+          </Button>,
+          ...(selectedCompany?.status === 'pending' ? [
+            <Button 
+              key="reject" 
+              danger
+              onClick={async () => {
+                try {
+                  const result = await companyService.rejectCompany(selectedCompany._id);
+                  if (result.success) {
+                    message.success(t('adminDashboard.companyRejected', 'Company rejected'));
+                    setCompanyModalVisible(false);
+                    setSelectedCompany(null);
+                    loadCompanies();
+                  } else {
+                    message.error(result.message || t('adminDashboard.failedToReject', 'Failed to reject company'));
+                  }
+                } catch (error) {
+                  message.error(t('adminDashboard.failedToReject', 'Failed to reject company'));
+                }
+              }}
+            >
+              {t('adminDashboard.reject', 'Reject')}
+            </Button>,
+            <Button 
+              key="approve" 
+              type="primary"
+              onClick={async () => {
+                try {
+                  const result = await companyService.approveCompany(selectedCompany._id);
+                  if (result.success) {
+                    message.success(t('adminDashboard.companyApproved', 'Company approved successfully!'));
+                    setCompanyModalVisible(false);
+                    setSelectedCompany(null);
+                    loadCompanies();
+                  } else {
+                    message.error(result.message || t('adminDashboard.failedToApprove', 'Failed to approve company'));
+                  }
+                } catch (error) {
+                  message.error(t('adminDashboard.failedToApprove', 'Failed to approve company'));
+                }
+              }}
+            >
+              {t('adminDashboard.approve', 'Approve')}
+            </Button>
+          ] : [])
+        ]}
+        width={isMobile ? '95vw' : 900}
+        centered
+        style={{ maxWidth: isMobile ? '95vw' : 900 }}
+      >
+        {selectedCompany && (
+          <div>
+            <Descriptions title={t('adminDashboard.companyInformation', 'Company Information')} bordered column={isMobile ? 1 : 2}>
+              <Descriptions.Item label={t('adminDashboard.companyName', 'Company Name')} span={2}>
+                <Text strong>{selectedCompany.name}</Text>
+              </Descriptions.Item>
+              <Descriptions.Item label={t('adminDashboard.businessType', 'Business Type')}>
+                <Tag>{selectedCompany.businessType || 'N/A'}</Tag>
+              </Descriptions.Item>
+              <Descriptions.Item label={t('adminDashboard.status', 'Status')}>
+                <Tag color={selectedCompany.status === 'pending' ? 'orange' : selectedCompany.status === 'approved' ? 'green' : 'red'}>
+                  {selectedCompany.status?.charAt(0).toUpperCase() + selectedCompany.status?.slice(1)}
+                </Tag>
+              </Descriptions.Item>
+              <Descriptions.Item label={t('adminDashboard.contactPerson', 'Contact Person')}>
+                {selectedCompany.contactPerson || 'N/A'}
+              </Descriptions.Item>
+              <Descriptions.Item label={t('adminDashboard.email', 'Email')}>
+                {selectedCompany.email || selectedCompany.user?.email || 'N/A'}
+              </Descriptions.Item>
+              <Descriptions.Item label={t('adminDashboard.phone', 'Phone')}>
+                {selectedCompany.phone || 'N/A'}
+              </Descriptions.Item>
+              <Descriptions.Item label={t('adminDashboard.address', 'Address')} span={2}>
+                {selectedCompany.address || 'N/A'}
+              </Descriptions.Item>
+              {selectedCompany.prefecture && (
+                <Descriptions.Item label={t('adminDashboard.prefecture', 'Prefecture')}>
+                  {selectedCompany.prefecture}
+                </Descriptions.Item>
+              )}
+              {selectedCompany.city && (
+                <Descriptions.Item label={t('adminDashboard.city', 'City')}>
+                  {selectedCompany.city}
+                </Descriptions.Item>
+              )}
+              <Descriptions.Item label={t('adminDashboard.website', 'Website')}>
+                {selectedCompany.website ? (
+                  <a href={selectedCompany.website} target="_blank" rel="noopener noreferrer">
+                    {selectedCompany.website}
+                  </a>
+                ) : 'N/A'}
+              </Descriptions.Item>
+              <Descriptions.Item label={t('adminDashboard.yearsInBusiness', 'Years in Business')}>
+                {selectedCompany.yearsInBusiness || 'N/A'}
+              </Descriptions.Item>
+              <Descriptions.Item label={t('adminDashboard.numberOfProperties', 'Number of Properties')}>
+                {selectedCompany.numberOfProperties || 'N/A'}
+              </Descriptions.Item>
+              {selectedCompany.licenseNumber && (
+                <Descriptions.Item label={t('adminDashboard.licenseNumber', 'License Number')}>
+                  {selectedCompany.licenseNumber}
+                </Descriptions.Item>
+              )}
+              {selectedCompany.motivation && (
+                <Descriptions.Item label={t('adminDashboard.motivation', 'Motivation')} span={2}>
+                  {selectedCompany.motivation}
+                </Descriptions.Item>
+              )}
+              {selectedCompany.additionalInfo && (
+                <Descriptions.Item label={t('adminDashboard.additionalInfo', 'Additional Information')} span={2}>
+                  {selectedCompany.additionalInfo}
+                </Descriptions.Item>
+              )}
+              <Descriptions.Item label={t('adminDashboard.created', 'Created')}>
+                {selectedCompany.createdAt ? new Date(selectedCompany.createdAt).toLocaleString() : 'N/A'}
+              </Descriptions.Item>
+              <Descriptions.Item label={t('adminDashboard.lastUpdated', 'Last Updated')}>
+                {selectedCompany.updatedAt ? new Date(selectedCompany.updatedAt).toLocaleString() : 'N/A'}
+              </Descriptions.Item>
             </Descriptions>
           </div>
         )}

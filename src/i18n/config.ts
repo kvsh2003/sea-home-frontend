@@ -202,6 +202,7 @@ const enTranslations: Record<string, any> = {
     propertyAddressLabel: 'Property Address',
     visaType: 'Visa Type',
     roomNumbers: 'Room Numbers',
+    propertyOwnerCompany: 'Property Owner Company',
     propertyAgentDetails: 'Property Agent Details',
     agentName: 'Agent Name',
     contactEmail: 'Contact Email',
@@ -338,6 +339,18 @@ const enTranslations: Record<string, any> = {
     partnerCompanies: {
       title: 'Our Partner Companies',
       subtitle: 'Working With Us'
+    },
+    joinPartner: {
+      badge: 'Partnership Opportunity',
+      title: 'Join With Us as Our Partner Company',
+      description: 'Partner with SeaHome Net and expand your reach to thousands of international tenants looking for properties in Japan. Join our network of trusted real estate partners and grow your business.',
+      benefit1: 'Reach International Tenants',
+      benefit2: 'Advanced Analytics Dashboard',
+      benefit3: 'Dedicated Support Team',
+      benefit4: 'Competitive Commission Rates',
+      cta: 'Apply Now',
+      statsTitle: 'Join 100+',
+      statsSubtitle: 'Partner Companies'
     }
   },
   requestPanel: {
@@ -2491,6 +2504,7 @@ const jaTranslations: Record<string, any> = {
     propertyAddressLabel: '物件住所',
     visaType: 'ビザタイプ',
     roomNumbers: '部屋番号',
+    propertyOwnerCompany: '物件所有者会社',
     propertyAgentDetails: '物件エージェント詳細',
     agentName: 'エージェント名',
     contactEmail: '連絡先メール',
@@ -2627,6 +2641,18 @@ const jaTranslations: Record<string, any> = {
     partnerCompanies: {
       title: 'パートナー企業',
       subtitle: '私たちと一緒に働く'
+    },
+    joinPartner: {
+      badge: 'パートナーシップの機会',
+      title: 'パートナー企業として参加する',
+      description: 'SeaHome Netとパートナーになり、日本で物件を探している何千人もの外国人テナントにリーチを拡大しましょう。信頼できる不動産パートナーのネットワークに参加し、ビジネスを成長させましょう。',
+      benefit1: '外国人テナントにリーチ',
+      benefit2: '高度な分析ダッシュボード',
+      benefit3: '専任サポートチーム',
+      benefit4: '競争力のある手数料率',
+      cta: '今すぐ応募',
+      statsTitle: '100社以上が参加',
+      statsSubtitle: 'パートナー企業'
     }
   },
   requestPanel: {

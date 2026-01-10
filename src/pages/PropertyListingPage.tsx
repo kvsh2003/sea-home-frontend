@@ -33,7 +33,7 @@ import {
   HomeOutlined,
   BankOutlined
 } from '@ant-design/icons';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams, useParams } from 'react-router-dom';
 import dayjs from 'dayjs';
 import Footer from '../components/Footer';
 import apartmentService, { ApartmentData } from '../services/apartmentService';
@@ -97,6 +97,7 @@ interface PropertyInfo {
   bedrooms: number;
   roomNumbers?: string[];
   visaType: string[];
+  propertyOwnerCompany?: string;
 
   area: number;
   address: string;
@@ -109,17 +110,19 @@ interface PropertyInfo {
   images: any[];
   contactEmail: string;
   additionalDetails?: string;
-  agentName: string;
-  agentId: string;
+  agentName?: string;
+  agentId?: string;
   stations: StationInfo[];
 }
 
 const PropertyListingPage: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { companyName } = useParams<{ companyName?: string }>();
   const [searchParams] = useSearchParams();
   const skipCompanyRegistration = searchParams.get('skipCompany') === 'true';
   const { user, isAuthenticated } = useAuth();
+  const [companyEmail, setCompanyEmail] = useState<string>('');
   
   const canCreateProperty = isAuthenticated && (user?.role === 'admin' || user?.role === 'company');
   const [currentStep, setCurrentStep] = useState(0);
@@ -160,6 +163,60 @@ const PropertyListingPage: React.FC = () => {
   const [loadingAgents, setLoadingAgents] = useState(false);
   const [showManualCoordinateInput, setShowManualCoordinateInput] = useState(false);
   const [manualCoordinates, setManualCoordinates] = useState<{ latitude: number; longitude: number } | null>(null);
+
+  // Fetch company email if accessed via company-specific URL
+  useEffect(() => {
+    const fetchCompanyEmail = async () => {
+      let emailToUse = '';
+      
+      if (companyName && user?.role === 'company' && isAuthenticated) {
+        try {
+          const token = localStorage.getItem('seahome_token');
+          const response = await fetch(`${API_BASE_URL}/companies/my-company`, {
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'Content-Type': 'application/json'
+            }
+          });
+          
+          if (response.ok) {
+            const data = await response.json();
+            if (data.success && data.data?.email) {
+              emailToUse = data.data.email;
+            }
+          }
+        } catch (error) {
+          console.error('Error fetching company email:', error);
+        }
+      }
+      
+      // Fallback to user email if company email not found
+      if (!emailToUse && user?.email) {
+        emailToUse = user.email;
+      }
+      
+      // Set email state and form value
+      if (emailToUse) {
+        setCompanyEmail(emailToUse);
+        // Set form value immediately
+        propertyForm.setFieldsValue({ contactEmail: emailToUse });
+        // Clear any existing validation errors for this field
+        const fieldError = propertyForm.getFieldError('contactEmail');
+        if (fieldError && fieldError.length > 0) {
+          propertyForm.setFields([
+            {
+              name: 'contactEmail',
+              errors: []
+            }
+          ]);
+        }
+      }
+    };
+    
+    if (isAuthenticated && user) {
+      fetchCompanyEmail();
+    }
+  }, [companyName, user, isAuthenticated, propertyForm]);
 
     // Cleanup object URLs when component unmounts
   useEffect(() => {
@@ -484,6 +541,11 @@ const PropertyListingPage: React.FC = () => {
         additionalDetailsLength: propertyValues.additionalDetails?.length
       });
       
+      // For company users, ensure property is associated with company, not agent
+      // Only send agentId if user is admin or if explicitly needed
+      // For company users, the backend will use user.id (company ID) if agentId is not provided
+      const shouldSendAgentId = user?.role === 'admin' || (user?.role === 'company' && propertyValues.agentId);
+      
       const apartmentData: ApartmentData = {
          title: propertyValues.title,
   description: propertyValues.description || propertyValues.title || 'No description provided',
@@ -519,10 +581,13 @@ const PropertyListingPage: React.FC = () => {
   roomNumbers: propertyValues.roomNumbers || [],
   amenities: propertyValues.amenities || [],
   visaType: propertyValues.visaType || [],
-  agentId: propertyValues.agentId,
-  agentName: propertyValues.agentName,
-  contactEmail: propertyValues.contactEmail,
-  googleMapsUrl: propertyValues.googleMapsUrl
+  // For company users: don't send agentId so backend uses company ID (user.id)
+      // For admin users: send agentId if provided
+      ...(shouldSendAgentId && propertyValues.agentId ? { agentId: propertyValues.agentId } : {}),
+  agentName: propertyValues.agentName || user?.name || '',
+  contactEmail: propertyValues.contactEmail || user?.email || '',
+  googleMapsUrl: propertyValues.googleMapsUrl,
+  propertyOwnerCompany: propertyValues.propertyOwnerCompany
       };
       
       // Send apartment data to API
@@ -1149,6 +1214,21 @@ const PropertyListingPage: React.FC = () => {
             </Form.Item>
           </Col>
         </Row>
+
+        <Form.Item
+          name="propertyOwnerCompany"
+          label="Property Owner Company"
+          rules={[{ required: true, message: 'Please select property owner company' }]}
+        >
+          <Select placeholder="Select Property Owner Company" size="large">
+            <Option value="Seahome">Seahome</Option>
+            <Option value="Leopalace21">Leopalace21</Option>
+            <Option value="Apaman-shop">Apaman-shop</Option>
+            <Option value="United">United</Option>
+            <Option value="Eiburu">Eiburu</Option>
+            <Option value="Other">Other</Option>
+          </Select>
+        </Form.Item>
 
         <Form.Item
           name="visaType"
@@ -1811,41 +1891,64 @@ const PropertyListingPage: React.FC = () => {
                 { type: 'email', message: 'Please enter a valid email' }
               ]}
             >
-              <Input placeholder="Contact email will be auto-filled" size="large" disabled />
+              <Input 
+                placeholder={companyEmail || user?.email || "Contact email will be auto-filled"} 
+                size="large" 
+                disabled 
+              />
             </Form.Item>
           </Col>
         </Row>
 
-         <Form.Item
-           name="agentId"
-           label="Select Agent"
-           rules={[{ required: true, message: 'Please select an agent' }]}
-         >
-           <Select
-             placeholder="Select an agent"
-             size="large"
-             loading={loadingAgents}
-             onChange={handleAgentChange}
-             showSearch
-             filterOption={(input, option) =>
-               (option?.children as unknown as string)?.toLowerCase().includes(input.toLowerCase())
-             }
-           >
-             {agents.map(agent => (
-               <Option key={agent._id} value={agent._id}>
-                 {agent.name} ({agent.email})
-               </Option>
-             ))}
-           </Select>
-         </Form.Item>
+         {/* Only show agent selection for admin users */}
+         {user?.role === 'admin' && (
+           <>
+             <Form.Item
+               name="agentId"
+               label="Select Agent"
+               rules={[{ required: true, message: 'Please select an agent' }]}
+             >
+               <Select
+                 placeholder="Select an agent"
+                 size="large"
+                 loading={loadingAgents}
+                 onChange={handleAgentChange}
+                 showSearch
+                 filterOption={(input, option) =>
+                   (option?.children as unknown as string)?.toLowerCase().includes(input.toLowerCase())
+                 }
+               >
+                 {agents.map(agent => (
+                   <Option key={agent._id} value={agent._id}>
+                     {agent.name} ({agent.email})
+                   </Option>
+                 ))}
+               </Select>
+             </Form.Item>
 
-         <Form.Item
-           name="agentName"
-           label="Agent Name"
-           rules={[{ required: true, message: 'Please enter agent name' }]}
-         >
-           <Input placeholder="Agent name will be auto-filled" size="large" disabled />
-         </Form.Item>
+             <Form.Item
+               name="agentName"
+               label="Agent Name"
+               rules={[{ required: true, message: 'Please enter agent name' }]}
+             >
+               <Input placeholder="Agent name will be auto-filled" size="large" disabled />
+             </Form.Item>
+           </>
+         )}
+         
+         {/* For company users, show a read-only field indicating the company */}
+         {user?.role === 'company' && (
+           <Form.Item
+             label="Company"
+           >
+             <Input 
+               value={user?.name || 'Your Company'} 
+               size="large" 
+               disabled 
+               style={{ backgroundColor: '#f5f5f5' }}
+             />
+           </Form.Item>
+         )}
 
         <Form.Item>
           <Space>

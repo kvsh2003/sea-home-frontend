@@ -39,7 +39,14 @@ export const paths = {
   listProperty: '/list-property',
   
   // Company
-  companyDashboard: '/company-dashboard',
+  companyDashboard: (companyName?: string) => {
+    if (companyName) {
+      const { companyNameToSlug } = require('../utils/companyUtils');
+      return `/${companyNameToSlug(companyName)}/company-dashboard`;
+    }
+    return '/company-dashboard';
+  },
+  companySignup: '/company-signup',
   
   // Admin
   admin: '/admin',

@@ -32,6 +32,7 @@ export interface ApartmentData {
   rentItems?: RentItem[];
   initialCostItems?: RentItem[];
   roomNumbers?: string[];
+  propertyOwnerCompany?: string;
   nearbyStations?: NearbyStation[];
   amenities?: string[];
   visaType?: string[];
@@ -94,6 +95,7 @@ export interface Apartment {
   agentName?: string;
   visaType?: string;
   roomNumbers?: string[];
+  propertyOwnerCompany?: string;
   createdAt: string;
   updatedAt: string;
   nearbyStations?: NearbyStation[];

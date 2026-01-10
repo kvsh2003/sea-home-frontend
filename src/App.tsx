@@ -43,6 +43,7 @@ import NewsBlogDashboard from './pages/NewsBlogDashboard';
 import ChatSpotDashboard from './pages/ChatSpotDashboard';
 import ApplicationFormPage from './pages/ApplicationFormPage';
 import CompanyApplicationView from './pages/CompanyApplicationView';
+import CompanySignupPage from './pages/CompanySignupPage';
 import AgentProfilePage from './pages/AgentProfilePage';
 import AgentDashboard from './pages/AgentDashboard';
 import AgentSignupPage from './pages/AgentSignupPage';
@@ -221,16 +222,23 @@ const App: React.FC = () => {
                         <TrackAppliedApartmentsPage />
                       </ProtectedRoute>
                     } />
+                    <Route path="/:companyName/list-property" element={
+                      <CompanyRoute>
+                        <PropertyListingPage />
+                      </CompanyRoute>
+                    } />
                     <Route path="/list-property" element={
                       <ProtectedRoute>
                         <PropertyListingPage />
                       </ProtectedRoute>
                     } />
-                    <Route path="/company-dashboard" element={
+                    <Route path="/:companyName/company-dashboard" element={
                       <CompanyRoute>
                         <CompanyDashboard />
                       </CompanyRoute>
                     } />
+                    {/* Legacy route - redirect to company-specific URL */}
+                    <Route path="/company-dashboard" element={<Navigate to="/" replace />} />
                     <Route path="/admin/news-blog" element={
                       <AdminRoute>
                         <NewsBlogDashboard />
@@ -257,6 +265,7 @@ const App: React.FC = () => {
                       </ProtectedRoute>
                     } />
                     <Route path="/agent-signup" element={<AgentSignupPage />} />
+                    <Route path="/company-signup" element={<CompanySignupPage />} />
                     <Route path="/agent-dashboard" element={
                       <AgentProtectedRoute>
                         <AgentDashboard />

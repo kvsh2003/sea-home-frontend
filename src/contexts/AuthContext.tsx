@@ -62,7 +62,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             },
           });
 
-          if (profileResponse.ok) {
+          // Handle 404 or other non-ok responses
+          if (profileResponse.status === 404) {
+            // Profile endpoint not found, use login response data
+            console.log('⚠️ Profile endpoint not found (404), using login response data');
+          } else if (profileResponse.ok) {
             const profileData = await profileResponse.json();
             if (profileData.success && profileData.data) {
               // Use profile data which includes seahomeEmail
@@ -160,7 +164,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             },
           });
 
-          if (profileResponse.ok) {
+          // Handle 404 or other non-ok responses
+          if (profileResponse.status === 404) {
+            // Profile endpoint not found, use login response data
+            console.log('⚠️ Profile endpoint not found (404), using login response data');
+          } else if (profileResponse.ok) {
             const profileData = await profileResponse.json();
             if (profileData.success && profileData.data) {
               // Use profile data which includes seahomeEmail and avatar
@@ -266,7 +274,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             throw fetchError;
           });
 
-          if (profileResponse && profileResponse.ok) {
+          // Handle 404 or other non-ok responses silently
+          if (!profileResponse) {
+            // Connection error, use stored user data
+            console.log('⚠️ Profile fetch failed (connection error), using stored user data)');
+          } else if (profileResponse.status === 404) {
+            // Profile endpoint not found, use stored user data
+            console.log('⚠️ Profile endpoint not found (404), using stored user data');
+          } else if (profileResponse.ok) {
             const profileData = await profileResponse.json();
             if (profileData.success && profileData.data) {
               // Use fresh profile data which includes seahomeEmail

@@ -65,7 +65,8 @@ import {
   LockOutlined,
   ExclamationCircleOutlined,
   ArrowDownOutlined,
-  CustomerServiceOutlined
+  CustomerServiceOutlined,
+  BarChartOutlined
 } from '@ant-design/icons';
 import { Link, useNavigate } from 'react-router-dom';
 import PropertyCard from '../components/PropertyCard';
@@ -1014,7 +1015,7 @@ out skel qt;`;
           apiTestimonials = await testimonialsService.getAllTestimonials(currentLanguage, 3);
           console.log('💬 Testimonials API response:', apiTestimonials);
         } catch (apiError: any) {
-          // Silently handle 404 or other API errors - testimonials are optional
+        // Silently handle 404 or other API errors - testimonials are optional
           if (apiError?.response?.status !== 404) {
             console.error('Error loading testimonials from API:', apiError);
           }
@@ -1038,7 +1039,7 @@ out skel qt;`;
         const combinedTestimonials = [...apiTestimonials, ...localTestimonials].slice(0, 6);
         setTestimonials(combinedTestimonials);
       } catch (error: any) {
-        console.error('Error loading testimonials:', error);
+          console.error('Error loading testimonials:', error);
         // Try to load from localStorage as fallback
         try {
           const storedTestimonials = localStorage.getItem('seahome_testimonials');
@@ -1052,7 +1053,7 @@ out skel qt;`;
             setTestimonials([]);
           }
         } catch (localError) {
-          setTestimonials([]);
+        setTestimonials([]);
         }
       } finally {
         setTestimonialsLoading(false);
@@ -2756,6 +2757,207 @@ out skel qt;`;
                   </div>
                 </Col>
               ))}
+            </Row>
+          </div>
+        </div>
+
+        {/* Join With Us as Our Partner Company Section */}
+        <div style={{ 
+          padding: isMobile ? '60px 0' : '100px 0', 
+          background: 'linear-gradient(135deg, #dc2626 0%, #991b1b 100%)',
+          position: 'relative',
+          overflow: 'hidden'
+        }}>
+          {/* Decorative Background Elements */}
+          <div style={{
+            position: 'absolute',
+            top: '-50px',
+            right: '-50px',
+            width: '300px',
+            height: '300px',
+            background: 'rgba(255, 255, 255, 0.1)',
+            borderRadius: '50%',
+            zIndex: 0
+          }} />
+          <div style={{
+            position: 'absolute',
+            bottom: '-50px',
+            left: '-50px',
+            width: '300px',
+            height: '300px',
+            background: 'rgba(255, 255, 255, 0.08)',
+            borderRadius: '50%',
+            zIndex: 0
+          }} />
+          
+          <div style={{ 
+            maxWidth: '1200px', 
+            margin: '0 auto', 
+            padding: isMobile ? '0 16px' : '0 32px',
+            position: 'relative',
+            zIndex: 1
+          }}>
+            <Row gutter={[isMobile ? 0 : 48, isMobile ? 32 : 0]} align="middle">
+              {/* Left Side - Content */}
+              <Col xs={24} lg={14}>
+                <div style={{ color: '#ffffff' }}>
+                  <div style={{
+                    display: 'inline-block',
+                    background: 'rgba(255, 255, 255, 0.2)',
+                    padding: '8px 16px',
+                    borderRadius: '20px',
+                    marginBottom: '16px',
+                    fontSize: isMobile ? '12px' : '14px',
+                    fontWeight: '500',
+                    backdropFilter: 'blur(10px)'
+                  }}>
+                    {translate('home.joinPartner.badge', 'Partnership Opportunity')}
+                  </div>
+                  
+                  <Title level={isMobile ? 2 : 1} style={{ 
+                    color: '#ffffff',
+                    margin: 0,
+                    fontSize: isMobile ? '1.75rem' : '2.75rem',
+                    fontWeight: 'bold',
+                    marginBottom: '16px',
+                    lineHeight: '1.2'
+                  }}>
+                    {translate('home.joinPartner.title', 'Join With Us as Our Partner Company')}
+                  </Title>
+                  
+                  <Paragraph style={{ 
+                    color: 'rgba(255, 255, 255, 0.9)',
+                    fontSize: isMobile ? '15px' : '18px',
+                    marginBottom: '32px',
+                    lineHeight: '1.6'
+                  }}>
+                    {translate('home.joinPartner.description', 'Partner with SeaHome Net and expand your reach to thousands of international tenants looking for properties in Japan. Join our network of trusted real estate partners and grow your business.')}
+                  </Paragraph>
+
+                  {/* Benefits List */}
+                  <div style={{ marginBottom: '32px' }}>
+                    {[
+                      { 
+                        icon: <GlobalOutlined style={{ fontSize: '20px' }} />, 
+                        text: translate('home.joinPartner.benefit1', 'Reach International Tenants')
+                      },
+                      { 
+                        icon: <BarChartOutlined style={{ fontSize: '20px' }} />, 
+                        text: translate('home.joinPartner.benefit2', 'Advanced Analytics Dashboard')
+                      },
+                      { 
+                        icon: <TeamOutlined style={{ fontSize: '20px' }} />, 
+                        text: translate('home.joinPartner.benefit3', 'Dedicated Support Team')
+                      },
+                      { 
+                        icon: <DollarOutlined style={{ fontSize: '20px' }} />, 
+                        text: translate('home.joinPartner.benefit4', 'Competitive Commission Rates')
+                      }
+                    ].map((benefit, index) => (
+                      <div key={index} style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        marginBottom: '12px',
+                        color: '#ffffff'
+                      }}>
+                        <div style={{
+                          width: '36px',
+                          height: '36px',
+                          borderRadius: '50%',
+                          background: 'rgba(255, 255, 255, 0.2)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          marginRight: '12px',
+                          flexShrink: 0
+                        }}>
+                          {benefit.icon}
+                        </div>
+                        <Text style={{ 
+                          color: '#ffffff',
+                          fontSize: isMobile ? '14px' : '16px'
+                        }}>
+                          {benefit.text}
+                        </Text>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* CTA Button */}
+                  <Button
+                    type="primary"
+                    size="large"
+                    onClick={() => {
+                      navigate('/company-signup');
+                    }}
+                    style={{
+                      background: '#ffffff',
+                      color: '#dc2626',
+                      border: 'none',
+                      height: isMobile ? '48px' : '56px',
+                      padding: isMobile ? '0 32px' : '0 48px',
+                      fontSize: isMobile ? '16px' : '18px',
+                      fontWeight: '600',
+                      borderRadius: '8px',
+                      boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
+                      transition: 'all 0.3s ease'
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.transform = 'translateY(-2px)';
+                      e.currentTarget.style.boxShadow = '0 6px 20px rgba(0, 0, 0, 0.2)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.transform = 'translateY(0)';
+                      e.currentTarget.style.boxShadow = '0 4px 12px rgba(0, 0, 0, 0.15)';
+                    }}
+                  >
+                    {translate('home.joinPartner.cta', 'Apply Now')}
+                    <RightOutlined style={{ marginLeft: '8px' }} />
+                  </Button>
+                </div>
+              </Col>
+
+              {/* Right Side - Visual Element */}
+              <Col xs={24} lg={10}>
+                <div style={{
+                  display: 'flex',
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  position: 'relative'
+                }}>
+                  <div style={{
+                    width: '100%',
+                    maxWidth: isMobile ? '100%' : '500px',
+                    borderRadius: '20px',
+                    overflow: 'hidden',
+                    boxShadow: '0 8px 32px rgba(0, 0, 0, 0.2)',
+                    background: 'rgba(255, 255, 255, 0.05)',
+                    backdropFilter: 'blur(10px)',
+                    border: '2px solid rgba(255, 255, 255, 0.2)',
+                    transition: 'all 0.3s ease'
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.transform = 'translateY(-4px)';
+                    e.currentTarget.style.boxShadow = '0 12px 40px rgba(0, 0, 0, 0.3)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.transform = 'translateY(0)';
+                    e.currentTarget.style.boxShadow = '0 8px 32px rgba(0, 0, 0, 0.2)';
+                  }}
+                  >
+                    <img 
+                      src="/partner companies.png" 
+                      alt="Partner Companies"
+                      style={{
+                        width: '100%',
+                        height: 'auto',
+                        display: 'block',
+                        borderRadius: '18px'
+                      }}
+                    />
+                  </div>
+                </div>
+              </Col>
             </Row>
           </div>
         </div>

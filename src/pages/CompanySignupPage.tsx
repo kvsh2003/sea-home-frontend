@@ -1,0 +1,1111 @@
+import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import { 
+  Form, 
+  Input, 
+  Button, 
+  Card, 
+  Typography, 
+  message, 
+  Divider, 
+  Space, 
+  Checkbox,
+  Row,
+  Col,
+  Select,
+  InputNumber,
+  Alert,
+  Steps,
+  Upload,
+  Tag
+} from 'antd';
+import { 
+  BankOutlined, 
+  LockOutlined, 
+  MailOutlined, 
+  PhoneOutlined, 
+  IdcardOutlined,
+  TeamOutlined,
+  EnvironmentOutlined,
+  TrophyOutlined,
+  CheckCircleOutlined,
+  GlobalOutlined,
+  BarChartOutlined,
+  DollarOutlined,
+  UploadOutlined,
+  FileTextOutlined
+} from '@ant-design/icons';
+import { Link, useNavigate } from 'react-router-dom';
+import { API_BASE_URL } from '../config/api';
+
+const { Title, Text, Paragraph } = Typography;
+const { Option } = Select;
+const { TextArea } = Input;
+
+interface CompanySignupFormData {
+  // Account Information
+  email: string;
+  password: string;
+  confirmPassword: string;
+  
+  // Company Information
+  companyName: string;
+  businessType: string;
+  contactPerson: string;
+  phoneNumber: string;
+  address: string;
+  website?: string;
+  prefecture?: string;
+  city?: string;
+  
+  // Business Details
+  yearsInBusiness: number;
+  numberOfProperties: string;
+  licenseNumber?: string;
+  
+  // Additional Information
+  motivation: string;
+  additionalInfo?: string;
+  
+  // Terms
+  agreeToTerms: boolean;
+}
+
+const CompanySignupPage: React.FC = () => {
+  const { t } = useTranslation();
+  const [form] = Form.useForm();
+  const [loading, setLoading] = useState(false);
+  const [currentStep, setCurrentStep] = useState(0);
+  const [selectedBusinessType, setSelectedBusinessType] = useState<string>('');
+  const [formDataCache, setFormDataCache] = useState<Partial<CompanySignupFormData>>({});
+  const navigate = useNavigate();
+
+  const prefectures = [
+    'Hokkaido', 'Aomori', 'Iwate', 'Miyagi', 'Akita', 'Yamagata', 'Fukushima',
+    'Ibaraki', 'Tochigi', 'Gunma', 'Saitama', 'Chiba', 'Tokyo', 'Kanagawa',
+    'Niigata', 'Toyama', 'Ishikawa', 'Fukui', 'Yamanashi', 'Nagano', 'Gifu',
+    'Shizuoka', 'Aichi', 'Mie', 'Shiga', 'Kyoto', 'Osaka', 'Hyogo', 'Nara',
+    'Wakayama', 'Tottori', 'Shimane', 'Okayama', 'Hiroshima', 'Yamaguchi',
+    'Tokushima', 'Kagawa', 'Ehime', 'Kochi', 'Fukuoka', 'Saga', 'Nagasaki',
+    'Kumamoto', 'Oita', 'Miyazaki', 'Kagoshima', 'Okinawa'
+  ];
+
+  // Watch businessType field changes
+  const businessType = Form.useWatch('businessType', form);
+  
+  useEffect(() => {
+    if (businessType) {
+      setSelectedBusinessType(businessType);
+      // Clear prefecture and city if business type changes away from real_estate
+      if (businessType !== 'real_estate') {
+        form.setFieldsValue({ prefecture: undefined, city: undefined });
+      }
+    } else {
+      setSelectedBusinessType('');
+    }
+  }, [businessType, form]);
+
+  const steps = [
+    {
+      title: 'Company Information',
+      icon: <BankOutlined />
+    },
+    {
+      title: 'Business Details',
+      icon: <FileTextOutlined />
+    },
+    {
+      title: 'Account Setup',
+      icon: <IdcardOutlined />
+    }
+  ];
+
+  // Handler to validate and move to next step
+  const handleNextStep = async () => {
+    try {
+      let fieldsToValidate: string[] = [];
+
+      // Define fields for each step
+      if (currentStep === 0) {
+        // Step 1: Company Information
+        fieldsToValidate = ['companyName', 'businessType', 'contactPerson', 'phoneNumber', 'address'];
+        // Add conditional fields if Real Estate Agency is selected
+        const currentBusinessType = form.getFieldValue('businessType');
+        if (currentBusinessType === 'real_estate') {
+          fieldsToValidate.push('prefecture', 'city');
+        }
+      } else if (currentStep === 1) {
+        // Step 2: Business Details
+        fieldsToValidate = ['yearsInBusiness', 'numberOfProperties', 'motivation'];
+      } else if (currentStep === 2) {
+        // Step 3: Account Setup - validation happens on submit
+        // This step doesn't need validation for "Next" as it's the last step
+        return;
+      }
+
+      console.log('🔍 Validating step', currentStep, 'fields:', fieldsToValidate);
+      
+      // Get current values before validation for debugging
+      const currentValues = form.getFieldsValue();
+      console.log('📋 Current form values before validation:', currentValues);
+
+      // Validate only the fields in the current step
+      await form.validateFields(fieldsToValidate);
+      
+      // Save current step values to cache before moving to next step
+      const currentStepValues = form.getFieldsValue();
+      setFormDataCache(prev => ({ ...prev, ...currentStepValues }));
+      
+      console.log('✅ Step validation passed, moving to next step');
+      console.log('💾 Cached form data:', { ...formDataCache, ...currentStepValues });
+      
+      // If validation passes, move to next step
+      setCurrentStep(currentStep + 1);
+    } catch (errorInfo: any) {
+      console.error('❌ Step validation failed:', errorInfo);
+      const firstError = errorInfo.errorFields?.[0];
+      if (firstError) {
+        // Use the actual error message from validation rules (e.g., "Please enter company name")
+        const errorMessage = firstError.errors?.[0] || 'Please fill in this field correctly';
+        
+        console.log('❌ First error:', {
+          field: firstError.name,
+          message: errorMessage,
+          value: form.getFieldValue(firstError.name?.[0])
+        });
+        
+        message.error(errorMessage);
+        // Scroll to the first error field
+        setTimeout(() => {
+          form.scrollToField(firstError.name);
+        }, 100);
+      } else {
+        message.error('Please fill in all required fields before proceeding to the next step');
+      }
+    }
+  };
+
+  // Handler to go to previous step (no validation needed)
+  const handlePreviousStep = () => {
+    if (currentStep > 0) {
+      setCurrentStep(currentStep - 1);
+    }
+  };
+
+  const handleSubmit = async (values: CompanySignupFormData) => {
+    setLoading(true);
+    try {
+      // First, validate all required fields before proceeding
+      // Validate fields from all steps, not just the current one
+      const allRequiredFields = [
+        'companyName', 'businessType', 'contactPerson', 'phoneNumber', 'address',
+        'yearsInBusiness', 'numberOfProperties', 'motivation',
+        'email', 'password', 'confirmPassword', 'agreeToTerms'
+      ];
+      
+      // Add conditional fields if Real Estate Agency is selected
+      const businessType = form.getFieldValue('businessType');
+      if (businessType === 'real_estate') {
+        allRequiredFields.push('prefecture', 'city');
+      }
+
+      try {
+        await form.validateFields(allRequiredFields);
+      } catch (validationError: any) {
+        console.error('❌ Form validation failed on submit:', validationError);
+        const firstError = validationError.errorFields?.[0];
+        if (firstError) {
+          const errorMessage = firstError.errors?.[0] || 'Please fill in all required fields correctly';
+          const fieldName = firstError.name?.[0];
+          
+          // Navigate to the step containing the error field
+          if (['companyName', 'businessType', 'contactPerson', 'phoneNumber', 'address', 'prefecture', 'city'].includes(fieldName)) {
+            setCurrentStep(0);
+          } else if (['yearsInBusiness', 'numberOfProperties', 'motivation'].includes(fieldName)) {
+            setCurrentStep(1);
+          } else {
+            setCurrentStep(2);
+          }
+          
+          message.error(errorMessage);
+          setTimeout(() => {
+            form.scrollToField(firstError.name);
+          }, 100);
+        } else {
+          message.error('Please fill in all required fields correctly');
+        }
+        setLoading(false);
+        return;
+      }
+
+      // Get ALL form values - merge cached data, form state, and onFinish values
+      const allFormValuesFromState = form.getFieldsValue();
+      // Merge: cached data (from previous steps) + form state (all fields) + onFinish (current step updates)
+      const allFormValues = { ...formDataCache, ...allFormValuesFromState, ...values };
+      
+      console.log('📋 Form.getFieldsValue() (ALL fields):', allFormValuesFromState);
+      console.log('📋 Values from onFinish (current step only):', values);
+      console.log('📋 Final merged values:', allFormValues);
+
+      // Get company name - form.getFieldsValue() should have it from step 1
+      const companyNameRaw = allFormValuesFromState.companyName || allFormValues.companyName || values.companyName || '';
+      const companyName = String(companyNameRaw).trim();
+      
+      console.log('🔍 Company name check:', {
+        fromFormState: allFormValuesFromState.companyName,
+        fromMerged: allFormValues.companyName,
+        fromOnFinish: values.companyName,
+        raw: companyNameRaw,
+        trimmed: companyName,
+        isEmpty: !companyName || companyName === '',
+        allKeys: Object.keys(allFormValuesFromState)
+      });
+
+      // Validate that company name is provided
+      if (!companyName || companyName === '') {
+        console.error('❌ Company name is missing:', {
+          formState: allFormValuesFromState,
+          merged: allFormValues,
+          onFinish: values,
+          companyName: companyName,
+          allFormKeys: Object.keys(allFormValuesFromState)
+        });
+        message.error('Company name is required. Please go back to Step 1 and fill in the Company Name field.');
+        setCurrentStep(0);
+        setTimeout(() => {
+          form.scrollToField('companyName');
+          form.validateFields(['companyName']);
+        }, 100);
+        setLoading(false);
+        return;
+      }
+      
+      console.log('✅ Company name found:', companyName);
+
+      // Trim all string values from the form
+      const trimmedValues = {
+        ...allFormValues,
+        companyName: companyName, // Use the validated company name
+        contactPerson: String(allFormValues.contactPerson || '').trim(),
+        phoneNumber: String(allFormValues.phoneNumber || '').trim(),
+        address: String(allFormValues.address || '').trim(),
+        website: String(allFormValues.website || '').trim(),
+        city: String(allFormValues.city || '').trim(),
+        licenseNumber: String(allFormValues.licenseNumber || '').trim(),
+        motivation: String(allFormValues.motivation || '').trim(),
+        additionalInfo: String(allFormValues.additionalInfo || '').trim(),
+      };
+
+      console.log('✅ Form validation passed. Processing registration...', {
+        companyName: companyName,
+        email: trimmedValues.email,
+        businessType: trimmedValues.businessType
+      });
+
+      let token: string | null = null;
+      let userData: any = null;
+
+      const registerPayload = {
+        email: trimmedValues.email,
+        password: trimmedValues.password,
+        name: companyName, // Use company name as user name
+        role: 'user', // Set as 'user' initially, will be changed to 'company' after admin approval
+        phone: trimmedValues.phoneNumber || undefined
+      };
+
+      console.log('📝 Attempting to register user with payload:', { 
+        email: registerPayload.email,
+        name: registerPayload.name,
+        nameLength: registerPayload.name?.length,
+        nameType: typeof registerPayload.name,
+        role: registerPayload.role,
+        password: '***'
+      });
+
+      const registerResponse = await fetch(`${API_BASE_URL}/auth/register`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(registerPayload),
+      });
+
+      if (registerResponse.ok) {
+        // Registration successful
+        const registerData = await registerResponse.json();
+        console.log('✅ Registration response:', registerData);
+        
+        token = registerData.token;
+
+        if (!token) {
+          console.error('❌ No token received from registration:', registerData);
+          message.error('Registration successful but failed to get authentication token. Please try logging in.');
+          setLoading(false);
+          return;
+        }
+
+        // Prepare user data for storage
+        userData = registerData.data || {
+          userId: registerData.userId,
+          email: registerData.email,
+          name: registerData.name,
+          role: registerData.role,
+          isVerified: registerData.isVerified
+        };
+
+        console.log('✅ User registered and logged in:', userData);
+      } else {
+        // Registration failed - check if user already exists
+        let errorData;
+        try {
+          errorData = await registerResponse.json();
+        } catch (e) {
+          errorData = { message: `Registration failed: ${registerResponse.status} ${registerResponse.statusText}` };
+        }
+        
+        console.log('⚠️ Registration response:', errorData);
+
+        // If user already exists, try to login instead
+        if (errorData.message?.toLowerCase().includes('already exists') || 
+            errorData.message?.toLowerCase().includes('user already')) {
+          console.log('🔄 User already exists, attempting to login...');
+          
+          const loginResponse = await fetch(`${API_BASE_URL}/auth/login`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              email: values.email,
+              password: values.password
+            }),
+          });
+
+          if (loginResponse.ok) {
+            const loginData = await loginResponse.json();
+            console.log('✅ Login successful:', loginData);
+            
+            token = loginData.token;
+            userData = loginData.user || {
+              _id: loginData.data?.userId,
+              email: loginData.data?.email,
+              name: loginData.data?.name,
+              role: loginData.data?.role,
+              isVerified: loginData.data?.isVerified
+            };
+
+            // Update user's name to company name if different
+            if (userData.name !== companyName) {
+              console.log('🔄 Updating user name from', userData.name, 'to', companyName);
+              userData.name = companyName;
+              
+              // Update user name in backend
+              try {
+                const updateResponse = await fetch(`${API_BASE_URL}/users/profile`, {
+                  method: 'PUT',
+                  headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json',
+                  },
+                  body: JSON.stringify({ name: companyName }),
+                });
+                
+                if (updateResponse.ok) {
+                  console.log('✅ User name updated successfully');
+                } else {
+                  console.warn('⚠️ Failed to update user name, but continuing with company application');
+                }
+              } catch (error) {
+                console.warn('⚠️ Error updating user name:', error);
+              }
+            }
+
+            console.log('✅ User logged in successfully:', userData);
+          } else {
+            let loginError;
+            try {
+              loginError = await loginResponse.json();
+            } catch (e) {
+              loginError = { message: 'Login failed' };
+            }
+            console.error('❌ Login error:', loginError);
+            message.error(loginError.message || 'Invalid email or password. Please check your credentials.');
+            setLoading(false);
+            return;
+          }
+        } else {
+          // Other registration errors
+          console.error('❌ Registration error:', errorData);
+          message.error(errorData.message || errorData.error || 'Failed to register company account');
+          setLoading(false);
+          return;
+        }
+      }
+
+      if (!token || !userData) {
+        console.error('❌ Failed to get authentication token or user data');
+        message.error('Failed to authenticate. Please try again.');
+        setLoading(false);
+        return;
+      }
+
+      // Save token and user data
+      localStorage.setItem('seahome_token', token);
+      localStorage.setItem('seahome_user', JSON.stringify(userData));
+
+      // Submit company partnership application to MongoDB
+      // Use the validated company name (trimmed earlier) - it's already in scope from line 143
+      if (!companyName) {
+        console.error('❌ Company name is missing when submitting application');
+        message.error('Company name is required');
+        setLoading(false);
+        return;
+      }
+
+      // Filter out undefined and empty string values
+      const applicationPayload: any = {
+        name: companyName, // Use the validated and trimmed company name
+        description: trimmedValues.motivation || trimmedValues.additionalInfo || '',
+        phone: trimmedValues.phoneNumber,
+        address: trimmedValues.address,
+        businessType: trimmedValues.businessType,
+        contactPerson: trimmedValues.contactPerson,
+        email: trimmedValues.email,
+      };
+
+      // Only add optional fields if they have values
+      if (trimmedValues.website) {
+        applicationPayload.website = trimmedValues.website;
+      }
+      if (trimmedValues.prefecture) {
+        applicationPayload.prefecture = trimmedValues.prefecture;
+      }
+      if (trimmedValues.city) {
+        applicationPayload.city = trimmedValues.city;
+      }
+      if (trimmedValues.yearsInBusiness !== undefined && trimmedValues.yearsInBusiness !== null) {
+        applicationPayload.yearsInBusiness = Number(trimmedValues.yearsInBusiness);
+      }
+      if (trimmedValues.numberOfProperties && typeof trimmedValues.numberOfProperties === 'string') {
+        applicationPayload.numberOfProperties = trimmedValues.numberOfProperties.trim();
+      }
+      if (trimmedValues.licenseNumber) {
+        applicationPayload.licenseNumber = trimmedValues.licenseNumber;
+      }
+      if (trimmedValues.motivation) {
+        applicationPayload.motivation = trimmedValues.motivation;
+      }
+      if (trimmedValues.additionalInfo) {
+        applicationPayload.additionalInfo = trimmedValues.additionalInfo;
+      }
+
+      console.log('📤 Submitting company application with payload:', {
+        name: applicationPayload.name,
+        nameLength: applicationPayload.name?.length,
+        nameType: typeof applicationPayload.name,
+        email: applicationPayload.email,
+        businessType: applicationPayload.businessType
+      });
+
+      const applicationResponse = await fetch(`${API_BASE_URL}/companies/request`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(applicationPayload),
+      });
+
+      if (!applicationResponse.ok) {
+        const errorData = await applicationResponse.json().catch(() => ({ message: 'Failed to submit company application' }));
+        console.error('Company application error:', errorData);
+        message.error(errorData.message || errorData.details || 'Failed to submit company application');
+        setLoading(false);
+        return;
+      }
+
+      const applicationData = await applicationResponse.json();
+      
+      if (applicationData.success) {
+        message.success('Company registration successful! Your application has been submitted. Our admin team will review your application and contact you within 3-5 business days. Once approved, you will be able to access the company dashboard.');
+        
+        // Redirect to user dashboard
+        setTimeout(() => {
+          navigate('/user-dashboard');
+        }, 2000);
+      } else {
+        message.error(applicationData.message || 'Failed to submit company application');
+      }
+
+    } catch (error) {
+      console.error('Error registering company:', error);
+      message.error('Failed to register company account. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div style={{ 
+      minHeight: '100vh', 
+      background: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)',
+      padding: '40px 20px'
+    }}>
+      <div style={{ 
+        maxWidth: '1200px', 
+        margin: '0 auto'
+      }}>
+        {/* Header Section */}
+        <div style={{ 
+          textAlign: 'center', 
+          marginBottom: '40px'
+        }}>
+          <Title level={1} style={{ 
+            color: '#dc2626',
+            marginBottom: '16px',
+            fontSize: '2.5rem'
+          }}>
+            <BankOutlined style={{ marginRight: '12px' }} />
+            Join SeaHome Net as Partner Company
+          </Title>
+          <Paragraph style={{ 
+            fontSize: '18px',
+            color: '#666',
+            maxWidth: '800px',
+            margin: '0 auto'
+          }}>
+            Partner with SeaHome Net and expand your reach to thousands of international tenants looking for properties in Japan. Join our network of trusted real estate partners and grow your business.
+          </Paragraph>
+        </div>
+
+        <Row gutter={[24, 24]}>
+          {/* Left Side - Benefits & Information */}
+          <Col xs={24} lg={8}>
+            <Card 
+              style={{ 
+                marginBottom: '24px',
+                borderRadius: '12px',
+                boxShadow: '0 4px 12px rgba(0,0,0,0.1)'
+              }}
+            >
+              <Title level={4} style={{ color: '#dc2626', marginBottom: '16px' }}>
+                <TrophyOutlined style={{ marginRight: '8px' }} />
+                Benefits of Partnership
+              </Title>
+              <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+                <div style={{ display: 'flex', alignItems: 'flex-start' }}>
+                  <CheckCircleOutlined style={{ color: '#52c41a', fontSize: '18px', marginRight: '12px', marginTop: '2px' }} />
+                  <div>
+                    <Text strong>Reach International Tenants</Text>
+                    <br />
+                    <Text type="secondary" style={{ fontSize: '13px' }}>
+                      Access thousands of international tenants looking for properties in Japan
+                    </Text>
+                  </div>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'flex-start' }}>
+                  <CheckCircleOutlined style={{ color: '#52c41a', fontSize: '18px', marginRight: '12px', marginTop: '2px' }} />
+                  <div>
+                    <Text strong>Advanced Analytics Dashboard</Text>
+                    <br />
+                    <Text type="secondary" style={{ fontSize: '13px' }}>
+                      Track performance, views, inquiries, and revenue with detailed analytics
+                    </Text>
+                  </div>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'flex-start' }}>
+                  <CheckCircleOutlined style={{ color: '#52c41a', fontSize: '18px', marginRight: '12px', marginTop: '2px' }} />
+                  <div>
+                    <Text strong>Dedicated Support Team</Text>
+                    <br />
+                    <Text type="secondary" style={{ fontSize: '13px' }}>
+                      Get personalized support from our expert team
+                    </Text>
+                  </div>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'flex-start' }}>
+                  <CheckCircleOutlined style={{ color: '#52c41a', fontSize: '18px', marginRight: '12px', marginTop: '2px' }} />
+                  <div>
+                    <Text strong>Competitive Commission Rates</Text>
+                    <br />
+                    <Text type="secondary" style={{ fontSize: '13px' }}>
+                      Enjoy competitive rates and flexible payment options
+                    </Text>
+                  </div>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'flex-start' }}>
+                  <CheckCircleOutlined style={{ color: '#52c41a', fontSize: '18px', marginRight: '12px', marginTop: '2px' }} />
+                  <div>
+                    <Text strong>Marketing Support</Text>
+                    <br />
+                    <Text type="secondary" style={{ fontSize: '13px' }}>
+                      Get featured on our platform and social media channels
+                    </Text>
+                  </div>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'flex-start' }}>
+                  <CheckCircleOutlined style={{ color: '#52c41a', fontSize: '18px', marginRight: '12px', marginTop: '2px' }} />
+                  <div>
+                    <Text strong>Unlimited Property Listings</Text>
+                    <br />
+                    <Text type="secondary" style={{ fontSize: '13px' }}>
+                      List as many properties as you want with no limits
+                    </Text>
+                  </div>
+                </div>
+              </Space>
+            </Card>
+
+            <Card 
+              style={{ 
+                borderRadius: '12px',
+                boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+                background: 'linear-gradient(135deg, #dc2626 0%, #991b1b 100%)',
+                color: '#ffffff'
+              }}
+            >
+              <Title level={4} style={{ color: '#ffffff', marginBottom: '16px' }}>
+                <TeamOutlined style={{ marginRight: '8px' }} />
+                Why Choose Us?
+              </Title>
+              <Paragraph style={{ color: 'rgba(255,255,255,0.9)', marginBottom: '16px' }}>
+                SeaHome Net is Japan's leading platform for international tenants. With thousands of active users and growing, we help real estate companies reach their target audience effectively.
+              </Paragraph>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                <Tag color="white" style={{ color: '#dc2626' }}>100+ Partner Companies</Tag>
+                <Tag color="white" style={{ color: '#dc2626' }}>10,000+ Properties</Tag>
+                <Tag color="white" style={{ color: '#dc2626' }}>50,000+ Users</Tag>
+              </div>
+            </Card>
+          </Col>
+
+          {/* Right Side - Registration Form */}
+          <Col xs={24} lg={16}>
+            <Card 
+              style={{ 
+                borderRadius: '12px',
+                boxShadow: '0 4px 12px rgba(0,0,0,0.1)'
+              }}
+            >
+              <Alert
+                message="Company Partnership Application"
+                description="Please fill out all required fields. Our admin team will review your application and contact you within 3-5 business days."
+                type="info"
+                showIcon
+                style={{ marginBottom: '24px', borderRadius: '8px' }}
+              />
+
+              <Steps
+                current={currentStep}
+                items={steps}
+                style={{ marginBottom: '32px' }}
+              />
+
+              <Form
+                form={form}
+                layout="vertical"
+                onFinish={handleSubmit}
+                onFinishFailed={(errorInfo) => {
+                  console.error('❌ Form validation failed:', errorInfo);
+                  const firstError = errorInfo.errorFields?.[0];
+                  if (firstError) {
+                    const fieldName = firstError.name?.[0] || 'field';
+                    message.error(`Please fill in ${fieldName} correctly`);
+                    // Scroll to the first error field
+                    form.scrollToField(firstError.name);
+                  } else {
+                    message.error('Please fill in all required fields correctly');
+                  }
+                }}
+                validateTrigger="onBlur"
+                size="large"
+              >
+                {/* Step 1: Company Information */}
+                {currentStep === 0 && (
+                  <>
+                    <Title level={4} style={{ marginBottom: '24px' }}>
+                      Company Information
+                    </Title>
+                    
+                    <Row gutter={16}>
+                      <Col xs={24} sm={12}>
+                        <Form.Item
+                          label="Company Name"
+                          name="companyName"
+                          rules={[
+                            { 
+                              required: true, 
+                              message: 'Please enter company name',
+                              whitespace: true
+                            },
+                            {
+                              validator: async (_, value) => {
+                                // Convert to string and trim
+                                const stringValue = value ? String(value) : '';
+                                const trimmed = stringValue.trim();
+                                
+                                if (!trimmed || trimmed === '') {
+                                  return Promise.reject(new Error('Please enter company name'));
+                                }
+                                
+                                // Update form with trimmed value if different
+                                if (value !== trimmed) {
+                                  form.setFieldsValue({ companyName: trimmed });
+                                }
+                                
+                                return Promise.resolve();
+                              }
+                            }
+                          ]}
+                        >
+                          <Input 
+                            prefix={<BankOutlined />}
+                            placeholder="Enter your company name" 
+                            allowClear
+                            onChange={(e) => {
+                              // Update form value on change to ensure it's captured
+                              const value = e.target.value;
+                              form.setFieldsValue({ companyName: value });
+                            }}
+                            onBlur={(e) => {
+                              const trimmed = e.target.value.trim();
+                              if (trimmed !== e.target.value) {
+                                form.setFieldsValue({ companyName: trimmed });
+                                // Re-validate after trimming
+                                form.validateFields(['companyName']);
+                              }
+                            }}
+                          />
+                        </Form.Item>
+                      </Col>
+                      <Col xs={24} sm={12}>
+                        <Form.Item
+                          label="Business Type"
+                          name="businessType"
+                          rules={[{ required: true, message: 'Please select business type' }]}
+                        >
+                          <Select placeholder="Select business type">
+                            <Option value="real_estate">Real Estate Agency</Option>
+                            <Option value="property_management">Property Management Company</Option>
+                            <Option value="guarantor">Guarantor Companies</Option>
+                            <Option value="sim_wifi">SIM card and Home Wifi Company</Option>
+                            <Option value="energy">Energy Partners</Option>
+                            <Option value="gas">Gas Company</Option>
+                            <Option value="water">Water Company</Option>
+                            <Option value="furniture">Furniture Supply Company</Option>
+                            <Option value="moving">Prorow Moving Service</Option>
+                            <Option value="construction">Construction Company</Option>
+                            <Option value="lifestyle_finance">Lifestyle & Finance Partner Company</Option>
+                            <Option value="developer">Property Developer</Option>
+                          </Select>
+                        </Form.Item>
+                      </Col>
+                    </Row>
+
+                    {/* Conditional Fields for Real Estate Agency */}
+                    {selectedBusinessType === 'real_estate' && (
+                      <Row gutter={16} style={{ marginTop: 16 }}>
+                        <Col xs={24} sm={12}>
+                          <Form.Item
+                            label="Company Located Prefecture"
+                            name="prefecture"
+                            rules={[{ required: true, message: 'Please select prefecture' }]}
+                          >
+                            <Select placeholder="Select prefecture">
+                              {prefectures.map((pref) => (
+                                <Option key={pref} value={pref}>{pref}</Option>
+                              ))}
+                            </Select>
+                          </Form.Item>
+                        </Col>
+                        <Col xs={24} sm={12}>
+                          <Form.Item
+                            label="City"
+                            name="city"
+                            rules={[{ required: true, message: 'Please enter city' }]}
+                          >
+                            <Input 
+                              placeholder="Enter city name" 
+                            />
+                          </Form.Item>
+                        </Col>
+                      </Row>
+                    )}
+
+                    <Row gutter={16}>
+                      <Col xs={24} sm={12}>
+                        <Form.Item
+                          label="Contact Person"
+                          name="contactPerson"
+                          rules={[{ required: true, message: 'Please enter contact person name' }]}
+                        >
+                          <Input 
+                            prefix={<IdcardOutlined />}
+                            placeholder="Enter contact person name" 
+                          />
+                        </Form.Item>
+                      </Col>
+                      <Col xs={24} sm={12}>
+                        <Form.Item
+                          label="Company Phone Number"
+                          name="phoneNumber"
+                          rules={[{ required: true, message: 'Please enter company phone number' }]}
+                        >
+                          <Input 
+                            prefix={<PhoneOutlined />}
+                            placeholder="Enter company phone number" 
+                          />
+                        </Form.Item>
+                      </Col>
+                    </Row>
+
+                    <Form.Item
+                      label="Company Address"
+                      name="address"
+                      rules={[{ required: true, message: 'Please enter company address' }]}
+                    >
+                      <TextArea 
+                        rows={3} 
+                        placeholder="Enter your company's full address"
+                      />
+                    </Form.Item>
+
+                    <Form.Item
+                      label="Website (Optional)"
+                      name="website"
+                    >
+                      <Input 
+                        prefix={<GlobalOutlined />}
+                        placeholder="https://yourcompany.com" 
+                      />
+                    </Form.Item>
+
+                    <div style={{ textAlign: 'right', marginTop: '24px' }}>
+                      <Button 
+                        type="primary" 
+                        onClick={handleNextStep}
+                        size="large"
+                      >
+                        Next: Business Details
+                      </Button>
+                    </div>
+                  </>
+                )}
+
+                {/* Step 2: Business Details */}
+                {currentStep === 1 && (
+                  <>
+                    <Title level={4} style={{ marginBottom: '24px' }}>
+                      Business Details
+                    </Title>
+                    
+                    <Row gutter={16}>
+                      <Col xs={24} sm={12}>
+                        <Form.Item
+                          label="Years in Business"
+                          name="yearsInBusiness"
+                          rules={[{ required: true, message: 'Please enter years in business' }]}
+                        >
+                          <InputNumber 
+                            style={{ width: '100%' }}
+                            min={1}
+                            placeholder="e.g., 5" 
+                          />
+                        </Form.Item>
+                      </Col>
+                      <Col xs={24} sm={12}>
+                        <Form.Item
+                          label="Number of Own Properties (Average)"
+                          name="numberOfProperties"
+                          rules={[{ required: true, message: 'Please select number of own properties on average' }]}
+                        >
+                          <Select placeholder="Select range">
+                            <Option value="1-10">1 to 10</Option>
+                            <Option value="10-50">10 to 50</Option>
+                            <Option value="50-100">50 to 100</Option>
+                            <Option value="more-than-100">More than 100</Option>
+                          </Select>
+                        </Form.Item>
+                      </Col>
+                    </Row>
+
+                    <Form.Item
+                      label="License Number (Optional)"
+                      name="licenseNumber"
+                    >
+                      <Input 
+                        placeholder="Enter your business license number" 
+                      />
+                    </Form.Item>
+
+                    <Form.Item
+                      label="Why do you want to work with SeaHome Net?"
+                      name="motivation"
+                      rules={[{ required: true, message: 'Please tell us why you want to work with us' }]}
+                    >
+                      <TextArea 
+                        rows={4} 
+                        placeholder="Tell us about your motivation and goals for partnering with SeaHome Net..."
+                      />
+                    </Form.Item>
+
+                    <Form.Item
+                      label="Additional Information (Optional)"
+                      name="additionalInfo"
+                    >
+                      <TextArea 
+                        rows={3} 
+                        placeholder="Any additional information about your company, experience, or special requirements..."
+                      />
+                    </Form.Item>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '24px' }}>
+                      <Button 
+                        onClick={handlePreviousStep}
+                        size="large"
+                      >
+                        Previous
+                      </Button>
+                      <Button 
+                        type="primary" 
+                        onClick={handleNextStep}
+                        size="large"
+                      >
+                        Next: Account Setup
+                      </Button>
+                    </div>
+                  </>
+                )}
+
+                {/* Step 3: Account Setup */}
+                {currentStep === 2 && (
+                  <>
+                    <Title level={4} style={{ marginBottom: '24px' }}>
+                      Account Setup
+                    </Title>
+                    
+                    <Form.Item
+                      label="Email Address"
+                      name="email"
+                      rules={[
+                        { required: true, message: 'Please enter email address' },
+                        { type: 'email', message: 'Please enter a valid email address' }
+                      ]}
+                    >
+                      <Input 
+                        prefix={<MailOutlined />}
+                        placeholder="Enter email address" 
+                      />
+                    </Form.Item>
+
+                    <Row gutter={16}>
+                      <Col xs={24} sm={12}>
+                        <Form.Item
+                          label="Password"
+                          name="password"
+                          rules={[
+                            { required: true, message: 'Please enter password' },
+                            { min: 8, message: 'Password must be at least 8 characters' }
+                          ]}
+                        >
+                          <Input.Password 
+                            prefix={<LockOutlined />}
+                            placeholder="Enter password" 
+                          />
+                        </Form.Item>
+                      </Col>
+                      <Col xs={24} sm={12}>
+                        <Form.Item
+                          label="Confirm Password"
+                          name="confirmPassword"
+                          dependencies={['password']}
+                          rules={[
+                            { required: true, message: 'Please confirm password' },
+                            ({ getFieldValue }) => ({
+                              validator(_, value) {
+                                if (!value || getFieldValue('password') === value) {
+                                  return Promise.resolve();
+                                }
+                                return Promise.reject(new Error('Passwords do not match'));
+                              },
+                            }),
+                          ]}
+                        >
+                          <Input.Password 
+                            prefix={<LockOutlined />}
+                            placeholder="Confirm password" 
+                          />
+                        </Form.Item>
+                      </Col>
+                    </Row>
+
+                    <div style={{ 
+                      marginBottom: '16px',
+                      padding: '16px',
+                      background: '#f0f7ff',
+                      borderRadius: '8px',
+                      border: '1px solid #d4edda'
+                    }}>
+                      <Text style={{ fontSize: '14px', color: '#666', lineHeight: '1.6' }}>
+                        <strong>Important Information for New Companies:</strong><br />
+                        By registering as a partner company, you agree to comply with SeaHome Net's partnership terms, including our commission structure, property listing guidelines, and quality standards. Your application will be reviewed by our admin team within 3-5 business days. Once approved, you'll gain access to our comprehensive dashboard to manage your properties, track inquiries, and grow your business with international tenants in Japan.
+                      </Text>
+                    </div>
+
+                    <Form.Item
+                      name="agreeToTerms"
+                      valuePropName="checked"
+                      rules={[
+                        {
+                          validator: (_, value) =>
+                            value ? Promise.resolve() : Promise.reject(new Error('You must agree to the terms and conditions')),
+                        },
+                      ]}
+                    >
+                      <Checkbox>
+                        I agree to the <Link to="/terms" target="_blank">Terms and Conditions</Link> and <Link to="/privacy" target="_blank">Privacy Policy</Link>
+                      </Checkbox>
+                    </Form.Item>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '24px' }}>
+                      <Button 
+                        onClick={handlePreviousStep}
+                        size="large"
+                      >
+                        Previous
+                      </Button>
+                      <Button 
+                        type="primary" 
+                        htmlType="submit"
+                        loading={loading}
+                        size="large"
+                        style={{
+                          background: '#dc2626',
+                          borderColor: '#dc2626',
+                          height: '48px',
+                          padding: '0 48px',
+                          fontSize: '16px',
+                          fontWeight: '600'
+                        }}
+                      >
+                        Submit Application
+                      </Button>
+                    </div>
+                  </>
+                )}
+              </Form>
+            </Card>
+
+            <div style={{ textAlign: 'center', marginTop: '24px' }}>
+              <Text type="secondary">
+                Already have an account? <Link to="/login">Login here</Link>
+              </Text>
+            </div>
+          </Col>
+        </Row>
+      </div>
+    </div>
+  );
+};
+
+export default CompanySignupPage;

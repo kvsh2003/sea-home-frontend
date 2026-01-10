@@ -84,6 +84,7 @@ const Header: React.FC = () => {
   const { t } = useTranslation();
   const { user, isAuthenticated, login, logout, signup, googleLogin } = useAuth();
   const navigate = useNavigate();
+  const [companyDashboardUrl, setCompanyDashboardUrl] = useState<string>('/company-dashboard');
   
   // Helper function to get translation with fallback
   // Checks if translation result equals the key (meaning translation is missing)
@@ -93,6 +94,64 @@ const Header: React.FC = () => {
     if (!result || result === key) return fallback;
     return result;
   };
+
+  // Fetch company dashboard URL
+  useEffect(() => {
+    const fetchCompanyDashboardUrl = async () => {
+      if (user?.role === 'company' && isAuthenticated) {
+        try {
+          const token = localStorage.getItem('seahome_token');
+          if (!token) {
+            // No token, use fallback
+            if (user?.name) {
+              const { getCompanyDashboardUrl } = await import('../utils/companyUtils');
+              setCompanyDashboardUrl(getCompanyDashboardUrl(user.name));
+            }
+            return;
+          }
+          
+          const response = await fetch(`${API_BASE_URL}/companies/my-company`, {
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'Content-Type': 'application/json'
+            }
+          });
+          
+          if (response.ok) {
+            const data = await response.json();
+            if (data.success && data.data?.name) {
+              const { getCompanyDashboardUrl } = await import('../utils/companyUtils');
+              setCompanyDashboardUrl(getCompanyDashboardUrl(data.data.name));
+              return;
+            }
+          } else if (response.status === 404) {
+            // Company endpoint not found, use fallback silently
+            if (user?.name) {
+              const { getCompanyDashboardUrl } = await import('../utils/companyUtils');
+              setCompanyDashboardUrl(getCompanyDashboardUrl(user.name));
+            }
+            return;
+          }
+        } catch (error) {
+          // Silently handle error and use fallback
+          if (user?.name) {
+            const { getCompanyDashboardUrl } = await import('../utils/companyUtils');
+            setCompanyDashboardUrl(getCompanyDashboardUrl(user.name));
+          }
+          return;
+        }
+        // Fallback to user name or default
+        if (user?.name) {
+          const { getCompanyDashboardUrl } = await import('../utils/companyUtils');
+          setCompanyDashboardUrl(getCompanyDashboardUrl(user.name));
+        }
+      } else {
+        // Reset to default if not a company user
+        setCompanyDashboardUrl('/company-dashboard');
+      }
+    };
+    fetchCompanyDashboardUrl();
+  }, [user, isAuthenticated]);
   
   // Helper function to get first name only
   const getFirstName = (fullName: string) => {
@@ -449,7 +508,52 @@ const Header: React.FC = () => {
         if (loggedInUser?.role === 'admin') {
           window.location.href = '/admin';
         } else if (loggedInUser?.role === 'company') {
-          window.location.href = '/company-dashboard';
+          // Get company name and redirect to company-specific URL
+          const getCompanyDashboardUrl = async () => {
+            try {
+              const token = localStorage.getItem('seahome_token');
+              if (!token) {
+                // No token, use fallback
+                const fallbackName = loggedInUser?.name || 'company';
+                const { companyNameToSlug } = await import('../utils/companyUtils');
+                const slug = companyNameToSlug(fallbackName);
+                window.location.href = `/${slug}/company-dashboard`;
+                return;
+              }
+              
+              const response = await fetch(`${API_BASE_URL}/companies/my-company`, {
+                headers: {
+                  'Authorization': `Bearer ${token}`,
+                  'Content-Type': 'application/json'
+                }
+              });
+              
+              if (response.ok) {
+                const data = await response.json();
+                if (data.success && data.data?.name) {
+                  const { companyNameToSlug } = await import('../utils/companyUtils');
+                  const slug = companyNameToSlug(data.data.name);
+                  window.location.href = `/${slug}/company-dashboard`;
+                  return;
+                }
+              } else if (response.status === 404) {
+                // Company endpoint not found, use fallback silently
+                const fallbackName = loggedInUser?.name || 'company';
+                const { companyNameToSlug } = await import('../utils/companyUtils');
+                const slug = companyNameToSlug(fallbackName);
+                window.location.href = `/${slug}/company-dashboard`;
+                return;
+              }
+            } catch (error) {
+              // Silently handle error and use fallback
+            }
+            // Fallback to user name or default
+            const fallbackName = loggedInUser?.name || 'company';
+            const { companyNameToSlug } = await import('../utils/companyUtils');
+            const slug = companyNameToSlug(fallbackName);
+            window.location.href = `/${slug}/company-dashboard`;
+          };
+          getCompanyDashboardUrl();
         } else if (loggedInUser?.role === 'agent') {
           window.location.href = '/agent-dashboard';
         } else if (loggedInUser?.role === 'furniture_vendor') {
@@ -493,7 +597,48 @@ const Header: React.FC = () => {
             if (userRole === 'admin') {
               navigate('/admin');
             } else if (userRole === 'company') {
-              navigate('/company-dashboard');
+              // Get company name and navigate to company-specific URL
+              const getCompanyDashboardUrl = async () => {
+                try {
+                  const token = localStorage.getItem('seahome_token');
+                  if (!token) {
+                    // No token, use fallback
+                    const fallbackName = user?.name || 'company';
+                    const { getCompanyDashboardUrl: getUrl } = await import('../utils/companyUtils');
+                    navigate(getUrl(fallbackName));
+                    return;
+                  }
+                  
+                  const response = await fetch(`${API_BASE_URL}/companies/my-company`, {
+                    headers: {
+                      'Authorization': `Bearer ${token}`,
+                      'Content-Type': 'application/json'
+                    }
+                  });
+                  
+                  if (response.ok) {
+                    const data = await response.json();
+                    if (data.success && data.data?.name) {
+                      const { getCompanyDashboardUrl: getUrl } = await import('../utils/companyUtils');
+                      navigate(getUrl(data.data.name));
+                      return;
+                    }
+                  } else if (response.status === 404) {
+                    // Company endpoint not found, use fallback silently
+                    const fallbackName = result.user?.name || 'company';
+                    const { getCompanyDashboardUrl: getUrl } = await import('../utils/companyUtils');
+                    navigate(getUrl(fallbackName));
+                    return;
+                  }
+                } catch (error) {
+                  // Silently handle error and use fallback
+                }
+                // Fallback to user name or default
+                const { getCompanyDashboardUrl: getUrl } = await import('../utils/companyUtils');
+                const fallbackName = result.user?.name || 'company';
+                navigate(getUrl(fallbackName));
+              };
+              getCompanyDashboardUrl();
             } else if (userRole === 'agent') {
               navigate('/agent-dashboard');
             } else if (userRole === 'furniture_vendor') {
@@ -1032,7 +1177,7 @@ const Header: React.FC = () => {
                         icon: <LayoutDashboard size={16} strokeWidth={2} />,
                         label: <Link to={
                           user?.role === 'admin' ? '/admin' : 
-                          user?.role === 'company' ? '/company-dashboard' : 
+                          user?.role === 'company' ? companyDashboardUrl : 
                           user?.role === 'furniture_vendor' ? '/furniture-vendor/dashboard' :
                           '/user-dashboard'
                         }>{translate('header.userMenu.dashboard', 'Dashboard')}</Link>
@@ -1441,7 +1586,7 @@ const Header: React.FC = () => {
             <Button type="default" size="large" style={{ width: '100%', marginBottom: '8px' }} onClick={() => { 
               closeMobileMenu(); 
               window.location.href = user?.role === 'admin' ? '/admin' : 
-                                   user?.role === 'company' ? '/company-dashboard' : 
+                                   user?.role === 'company' ? companyDashboardUrl : 
                                    user?.role === 'furniture_vendor' ? '/furniture-vendor/dashboard' :
                                    '/user-dashboard'; 
             }}>

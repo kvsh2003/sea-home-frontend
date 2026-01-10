@@ -1,0 +1,39 @@
+/**
+ * Utility functions for company-related operations
+ */
+
+/**
+ * Converts a company name to a URL-friendly slug
+ * @param companyName - The company name to convert
+ * @returns URL-friendly slug
+ */
+export const companyNameToSlug = (companyName: string): string => {
+  return companyName
+    .toLowerCase()
+    .trim()
+    .replace(/[^\w\s-]/g, '') // Remove special characters
+    .replace(/\s+/g, '-') // Replace spaces with hyphens
+    .replace(/-+/g, '-') // Replace multiple hyphens with single hyphen
+    .replace(/^-+|-+$/g, ''); // Remove leading/trailing hyphens
+};
+
+/**
+ * Generates company dashboard URL
+ * @param companyName - The company name
+ * @returns Company dashboard URL
+ */
+export const getCompanyDashboardUrl = (companyName: string): string => {
+  const slug = companyNameToSlug(companyName);
+  return `/${slug}/company-dashboard`;
+};
+
+/**
+ * Validates if a company name slug matches the actual company name
+ * @param slug - URL slug
+ * @param companyName - Actual company name
+ * @returns true if they match
+ */
+export const validateCompanySlug = (slug: string, companyName: string): boolean => {
+  const expectedSlug = companyNameToSlug(companyName);
+  return slug === expectedSlug;
+};

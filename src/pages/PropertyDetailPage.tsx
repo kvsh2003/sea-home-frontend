@@ -1278,6 +1278,16 @@ const PropertyDetailPage: React.FC = () => {
                    </div>
                  </Col>
                )}
+               {apartment.propertyOwnerCompany && (
+                 <Col xs={24} sm={12}>
+                   <div style={{ marginBottom: 16 }}>
+                     <Text strong>{t('propertyDetail.propertyOwnerCompany', 'Property Owner Company')}:</Text>
+                     <div style={{ marginTop: 4 }}>
+                       <Text>{apartment.propertyOwnerCompany}</Text>
+                     </div>
+                   </div>
+                 </Col>
+               )}
              </Row>
            </Card>
 

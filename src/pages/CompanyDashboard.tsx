@@ -70,9 +70,11 @@ import {
   DashboardOutlined,
   QuestionCircleOutlined
 } from '@ant-design/icons';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import dayjs from 'dayjs';
+import { companyNameToSlug, validateCompanySlug, getCompanyDashboardUrl } from '../utils/companyUtils';
+import { API_BASE_URL } from '../config/api';
 import apartmentService from '../services/apartmentService';
 import inquiryService from '../services/inquiryService';
 import appointmentService from '../services/appointmentService';
@@ -147,8 +149,10 @@ interface AppointmentData {
 
 const CompanyDashboard: React.FC = () => {
   const navigate = useNavigate();
+  const { companyName } = useParams<{ companyName: string }>();
   const { user, isAuthenticated } = useAuth();
   const [loading, setLoading] = useState(true);
+  const [companyInfo, setCompanyInfo] = useState<{ name: string } | null>(null);
   const [stats, setStats] = useState<DashboardStats>({
     totalProperties: 0,
     activeProperties: 0,
@@ -174,30 +178,101 @@ const CompanyDashboard: React.FC = () => {
   const [inquiryModalVisible, setInquiryModalVisible] = useState(false);
   const [selectedInquiry, setSelectedInquiry] = useState<InquiryData | null>(null);
   const [replyForm] = Form.useForm();
+  const [profileForm] = Form.useForm();
+  const [notificationForm] = Form.useForm();
+  const [updatingProfile, setUpdatingProfile] = useState(false);
+  const [savingSettings, setSavingSettings] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [sidebarVisible, setSidebarVisible] = useState(false);
 
-  // Check authentication and role
+  // Fetch company information and validate URL
   useEffect(() => {
-    if (!isAuthenticated) {
-      navigate('/login');
-      return;
-    }
+    const fetchCompanyInfo = async () => {
+      if (!isAuthenticated || user?.role !== 'company') return;
+      
+      try {
+        const token = localStorage.getItem('seahome_token');
+        const response = await fetch(`${API_BASE_URL}/companies/my-company`, {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          }
+        });
+        
+        if (response.ok) {
+          const data = await response.json();
+          if (data.success && data.data) {
+            const companyNameFromApi = data.data.name;
+            setCompanyInfo({ name: companyNameFromApi });
+            
+            // Update profile form with company data
+            profileForm.setFieldsValue({
+              companyName: companyNameFromApi,
+              email: user?.email || '',
+              phone: data.data.phone || '',
+              address: data.data.address || ''
+            });
+            
+            // Validate URL slug matches company name
+            if (companyName) {
+              if (!validateCompanySlug(companyName, companyNameFromApi)) {
+                // Redirect to correct URL
+                const correctUrl = getCompanyDashboardUrl(companyNameFromApi);
+                navigate(correctUrl, { replace: true });
+                return;
+              }
+            } else {
+              // No company name in URL, redirect to correct URL
+              const correctUrl = getCompanyDashboardUrl(companyNameFromApi);
+              navigate(correctUrl, { replace: true });
+              return;
+            }
+            
+            // URL is valid, load dashboard data
+            loadDashboardData();
+          }
+        } else if (response.status === 404) {
+          // Company not found, try using user name as fallback
+          if (user?.name) {
+            const fallbackCompanyName = user.name;
+            setCompanyInfo({ name: fallbackCompanyName });
+            const correctUrl = getCompanyDashboardUrl(fallbackCompanyName);
+            if (!companyName || !validateCompanySlug(companyName, fallbackCompanyName)) {
+              navigate(correctUrl, { replace: true });
+              return;
+            }
+            loadDashboardData();
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching company info:', error);
+        // Fallback to user name if API fails
+        if (user?.name) {
+          const fallbackCompanyName = user.name;
+          setCompanyInfo({ name: fallbackCompanyName });
+          const correctUrl = getCompanyDashboardUrl(fallbackCompanyName);
+          if (!companyName || !validateCompanySlug(companyName, fallbackCompanyName)) {
+            navigate(correctUrl, { replace: true });
+            return;
+          }
+          loadDashboardData();
+        }
+      }
+    };
 
-    // Strict check: Only company users should access this dashboard
-    if (user?.role !== 'company') {
+    if (isAuthenticated && user?.role === 'company') {
+      fetchCompanyInfo();
+    } else if (!isAuthenticated) {
+      navigate('/login');
+    } else if (user?.role !== 'company') {
       message.error('Access denied. Only company accounts can access this dashboard.');
-      // Redirect based on user role
       if (user?.role === 'admin') {
         navigate('/admin');
       } else {
         navigate('/');
       }
-      return;
     }
-
-    loadDashboardData();
-  }, [isAuthenticated, user, navigate]);
+  }, [isAuthenticated, user, companyName, navigate]);
 
   // Check if mobile
   useEffect(() => {
@@ -214,26 +289,40 @@ const CompanyDashboard: React.FC = () => {
     try {
       setLoading(true);
       
-      // Load properties (using existing service)
-      const propertiesResponse = await apartmentService.getAllApartmentsForAdmin();
-      if (propertiesResponse.success) {
-        const companyProperties = propertiesResponse.data?.filter((p: any) => p.company === user?.id) || [];
-        setProperties(companyProperties);
-        
-        // Calculate stats from properties
-        const totalProperties = companyProperties.length;
-        const activeProperties = companyProperties.filter((p: any) => p.status === 'active').length;
-        const pendingProperties = companyProperties.filter((p: any) => p.status === 'pending').length;
-        const totalViews = companyProperties.reduce((sum: number, p: any) => sum + (p.views || 0), 0);
-        const totalFavorites = companyProperties.reduce((sum: number, p: any) => sum + (p.favorites || 0), 0);
-        
+      // Load properties (using company-specific service)
+      try {
+        const propertiesResponse = await apartmentService.getCompanyProperties();
+        if (propertiesResponse.success) {
+          const companyProperties = propertiesResponse.data || [];
+          setProperties(companyProperties);
+          
+          // Calculate stats from properties
+          const totalProperties = companyProperties.length;
+          const activeProperties = companyProperties.filter((p: any) => p.status === 'active').length;
+          const pendingProperties = companyProperties.filter((p: any) => p.status === 'pending').length;
+          const totalViews = companyProperties.reduce((sum: number, p: any) => sum + (p.views || 0), 0);
+          const totalFavorites = companyProperties.reduce((sum: number, p: any) => sum + (p.favorites || 0), 0);
+          
+          setStats(prev => ({
+            ...prev,
+            totalProperties,
+            activeProperties,
+            pendingProperties,
+            totalViews,
+            totalFavorites
+          }));
+        }
+      } catch (error) {
+        console.error('Error loading properties:', error);
+        // Set default values if service is not available
+        setProperties([]);
         setStats(prev => ({
           ...prev,
-          totalProperties,
-          activeProperties,
-          pendingProperties,
-          totalViews,
-          totalFavorites
+          totalProperties: 0,
+          activeProperties: 0,
+          pendingProperties: 0,
+          totalViews: 0,
+          totalFavorites: 0
         }));
       }
 
@@ -305,7 +394,8 @@ const CompanyDashboard: React.FC = () => {
 
     } catch (error) {
       console.error('Error loading dashboard data:', error);
-      message.error('Failed to load dashboard data');
+      // Only show error message if it's a critical error, not if individual services fail
+      // Individual services already handle their own errors
     } finally {
       setLoading(false);
     }
@@ -480,7 +570,15 @@ const CompanyDashboard: React.FC = () => {
             <Button 
               type="primary" 
               icon={<PlusOutlined />}
-              onClick={() => navigate('/list-property')}
+              onClick={() => {
+                if (companyInfo?.name) {
+                  const { getCompanyDashboardUrl } = require('../utils/companyUtils');
+                  const slug = companyNameToSlug(companyInfo.name);
+                  navigate(`/${slug}/list-property`);
+                } else {
+                  navigate('/list-property');
+                }
+              }}
             >
               Add New Property
             </Button>
@@ -628,7 +726,14 @@ const CompanyDashboard: React.FC = () => {
                         <Button 
                           type="primary" 
                           icon={<PlusOutlined />}
-                          onClick={() => navigate('/list-property')}
+                          onClick={() => {
+                            if (companyInfo?.name) {
+                              const slug = companyNameToSlug(companyInfo.name);
+                              navigate(`/${slug}/list-property`);
+                            } else {
+                              navigate('/list-property');
+                            }
+                          }}
                         >
                           Add Property
                         </Button>
@@ -1237,39 +1342,172 @@ const CompanyDashboard: React.FC = () => {
                 <Row gutter={[24, 24]}>
                   <Col xs={24} lg={12}>
                     <Card title="Company Profile">
-                      <Form layout="vertical">
-                        <Form.Item label="Company Name">
-                          <Input defaultValue={user?.name} />
+                      <Form 
+                        form={profileForm}
+                        layout="vertical"
+                        initialValues={{
+                          companyName: user?.name || '',
+                          email: user?.email || '',
+                          phone: user?.phone || '',
+                          address: ''
+                        }}
+                        onFinish={async (values) => {
+                          try {
+                            setUpdatingProfile(true);
+                            const token = localStorage.getItem('seahome_token');
+                            const response = await fetch(`${API_BASE_URL}/companies/my-company`, {
+                              method: 'PUT',
+                              headers: {
+                                'Authorization': `Bearer ${token}`,
+                                'Content-Type': 'application/json'
+                              },
+                              body: JSON.stringify({
+                                name: values.companyName,
+                                phone: values.phone,
+                                address: values.address
+                              })
+                            });
+
+                            if (response.ok) {
+                              const data = await response.json();
+                              if (data.success) {
+                                message.success('Company profile updated successfully!');
+                                // Update company info state if name changed
+                                if (values.companyName && values.companyName !== companyInfo?.name) {
+                                  setCompanyInfo({ name: values.companyName });
+                                  // Redirect to new URL if company name changed
+                                  const newUrl = getCompanyDashboardUrl(values.companyName);
+                                  navigate(newUrl, { replace: true });
+                                }
+                                // Refresh dashboard data
+                                loadDashboardData();
+                              } else {
+                                message.error(data.message || 'Failed to update profile');
+                              }
+                            } else {
+                              const errorData = await response.json().catch(() => ({}));
+                              message.error(errorData.message || 'Failed to update profile');
+                            }
+                          } catch (error) {
+                            console.error('Error updating company profile:', error);
+                            message.error('Failed to update company profile. Please try again.');
+                          } finally {
+                            setUpdatingProfile(false);
+                          }
+                        }}
+                      >
+                        <Form.Item 
+                          name="companyName"
+                          label="Company Name"
+                          rules={[{ required: true, message: 'Please enter company name' }]}
+                        >
+                          <Input placeholder="Enter company name" />
                         </Form.Item>
-                        <Form.Item label="Email">
-                          <Input defaultValue={user?.email} />
+                        <Form.Item 
+                          name="email"
+                          label="Email"
+                        >
+                          <Input disabled placeholder="Email cannot be changed" />
                         </Form.Item>
-                        <Form.Item label="Phone">
-                          <Input />
+                        <Form.Item 
+                          name="phone"
+                          label="Phone"
+                        >
+                          <Input placeholder="Enter phone number" />
                         </Form.Item>
-                        <Form.Item label="Address">
-                          <Input.TextArea rows={3} />
+                        <Form.Item 
+                          name="address"
+                          label="Address"
+                        >
+                          <Input.TextArea rows={3} placeholder="Enter company address" />
                         </Form.Item>
-                        <Button type="primary">Update Profile</Button>
+                        <Button type="primary" htmlType="submit" loading={updatingProfile}>
+                          Update Profile
+                        </Button>
                       </Form>
                     </Card>
                   </Col>
                   <Col xs={24} lg={12}>
                     <Card title="Notification Settings">
-                      <Form layout="vertical">
-                        <Form.Item label="Email Notifications">
-                          <Switch defaultChecked />
-                        </Form.Item>
-                        <Form.Item label="SMS Notifications">
+                      <Form 
+                        form={notificationForm}
+                        layout="vertical"
+                        initialValues={{
+                          emailNotifications: true,
+                          smsNotifications: false,
+                          newInquiryAlerts: true,
+                          appointmentReminders: true
+                        }}
+                        onFinish={async (values) => {
+                          try {
+                            setSavingSettings(true);
+                            // Save notification settings to localStorage or API
+                            const settings = {
+                              emailNotifications: values.emailNotifications,
+                              smsNotifications: values.smsNotifications,
+                              newInquiryAlerts: values.newInquiryAlerts,
+                              appointmentReminders: values.appointmentReminders
+                            };
+                            
+                            // Save to localStorage
+                            localStorage.setItem('company_notification_settings', JSON.stringify(settings));
+                            
+                            // Optionally save to API if endpoint exists
+                            try {
+                              const token = localStorage.getItem('seahome_token');
+                              await fetch(`${API_BASE_URL}/companies/notification-settings`, {
+                                method: 'PUT',
+                                headers: {
+                                  'Authorization': `Bearer ${token}`,
+                                  'Content-Type': 'application/json'
+                                },
+                                body: JSON.stringify(settings)
+                              });
+                            } catch (apiError) {
+                              // API endpoint might not exist, that's okay - we saved to localStorage
+                              console.log('Notification settings saved locally');
+                            }
+                            
+                            message.success('Notification settings saved successfully!');
+                          } catch (error) {
+                            console.error('Error saving notification settings:', error);
+                            message.error('Failed to save notification settings. Please try again.');
+                          } finally {
+                            setSavingSettings(false);
+                          }
+                        }}
+                      >
+                        <Form.Item 
+                          name="emailNotifications"
+                          label="Email Notifications"
+                          valuePropName="checked"
+                        >
                           <Switch />
                         </Form.Item>
-                        <Form.Item label="New Inquiry Alerts">
-                          <Switch defaultChecked />
+                        <Form.Item 
+                          name="smsNotifications"
+                          label="SMS Notifications"
+                          valuePropName="checked"
+                        >
+                          <Switch />
                         </Form.Item>
-                        <Form.Item label="Appointment Reminders">
-                          <Switch defaultChecked />
+                        <Form.Item 
+                          name="newInquiryAlerts"
+                          label="New Inquiry Alerts"
+                          valuePropName="checked"
+                        >
+                          <Switch />
                         </Form.Item>
-                        <Button type="primary">Save Settings</Button>
+                        <Form.Item 
+                          name="appointmentReminders"
+                          label="Appointment Reminders"
+                          valuePropName="checked"
+                        >
+                          <Switch />
+                        </Form.Item>
+                        <Button type="primary" htmlType="submit" loading={savingSettings}>
+                          Save Settings
+                        </Button>
                       </Form>
           </Card>
         </Col>
