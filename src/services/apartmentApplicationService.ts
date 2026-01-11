@@ -124,6 +124,13 @@ export const apartmentApplicationService = {
     const api = createAxiosInstance();
     const response = await api.get('/apartment-applications/me');
     return response.data;
+  },
+
+  // Get company applications (company role)
+  getCompanyApplications: async () => {
+    const api = createAxiosInstance();
+    const response = await api.get('/apartment-applications/company');
+    return response.data;
   }
 };
 

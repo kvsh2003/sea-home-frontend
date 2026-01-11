@@ -534,6 +534,28 @@ const PropertyListingPage: React.FC = () => {
         return;
       }
 
+      // Validate all image files before submission
+      const maxSizeMB = 4.9;
+      const maxSizeBytes = maxSizeMB * 1024 * 1024;
+      const invalidFiles: string[] = [];
+      
+      imageFileList.forEach((file) => {
+        if (file.originFileObj) {
+          const fileSizeMB = file.originFileObj.size / 1024 / 1024;
+          if (file.originFileObj.size > maxSizeBytes) {
+            invalidFiles.push(`${file.name} (${fileSizeMB.toFixed(2)}MB)`);
+          }
+        }
+      });
+      
+      if (invalidFiles.length > 0) {
+        message.error(
+          `The following images are too large (max ${maxSizeMB}MB per file): ${invalidFiles.join(', ')}. Please remove or compress these images before submitting.`,
+          10
+        );
+        return;
+      }
+
       // Convert form data to API format
       console.log('📝 Property Values before creating apartment:', {
         additionalDetails: propertyValues.additionalDetails,
@@ -628,6 +650,7 @@ const PropertyListingPage: React.FC = () => {
       // Log full error response for debugging
       if (error.response?.data) {
         console.error('📋 Full error response:', JSON.stringify(error.response.data, null, 2));
+        console.error('❌ Server error details:', error.response.data);
       }
       
       // Handle specific authentication errors
@@ -637,10 +660,26 @@ const PropertyListingPage: React.FC = () => {
         return;
       }
       
+      // Handle file size errors specifically
+      if (error.response?.data?.message?.includes('File too large') || 
+          error.response?.data?.message?.includes('File size exceeds') ||
+          error.response?.data?.code === 'LIMIT_FILE_SIZE') {
+        message.error('One or more images are too large. Maximum file size is 4.9MB per image. Please compress or resize your images before uploading.', 10);
+        setUploading(false);
+        return;
+      }
+      
       // Handle validation errors
       if (error.response?.status === 400) {
         const errorData = error.response?.data;
         console.error('❌ Validation error details:', errorData);
+        
+        // Use the error message from backend if available
+        if (errorData?.message) {
+          message.error(errorData.message, 8);
+          setUploading(false);
+          return;
+        }
         
         if (errorData?.errors && Array.isArray(errorData.errors) && errorData.errors.length > 0) {
           const errorMessages = errorData.errors.map((e: string) => e).join(', ');
@@ -1800,9 +1839,12 @@ const PropertyListingPage: React.FC = () => {
                 message.error('You can only upload image files!');
                 return false;
               }
-              const isLt5M = file.size / 1024 / 1024 < 5;
-              if (!isLt5M) {
-                message.error('Image must be smaller than 5MB!');
+              
+              // Strict file size check: 4.9MB to account for any encoding overhead
+              const maxSizeMB = 4.9;
+              const fileSizeMB = file.size / 1024 / 1024;
+              if (fileSizeMB > maxSizeMB) {
+                message.error(`Image "${file.name}" is too large (${fileSizeMB.toFixed(2)}MB). Maximum size is ${maxSizeMB}MB per image. Please compress or resize the image.`);
                 return false;
               }
               
@@ -1872,7 +1914,7 @@ const PropertyListingPage: React.FC = () => {
             )}
           </Upload>
           <div style={{ marginTop: 8, fontSize: '12px', color: '#666' }}>
-            Upload up to 15 high-quality images of your property. Supported formats: JPG, PNG, GIF. Max file size: 5MB per image.
+            Upload up to 15 high-quality images of your property. Supported formats: JPG, PNG, GIF. Max file size: 4.9MB per image (to ensure successful upload).
           </div>
           {imageFileList.length > 0 && (
             <div style={{ marginTop: 8, fontSize: '12px', color: '#52c41a' }}>

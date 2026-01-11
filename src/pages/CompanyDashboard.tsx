@@ -28,7 +28,8 @@ import {
   Empty,
   Spin,
   Switch,
-  Drawer
+  Drawer,
+  Descriptions
 } from 'antd';
 import { 
   HomeOutlined, 
@@ -68,17 +69,23 @@ import {
   MenuFoldOutlined,
   MenuUnfoldOutlined,
   DashboardOutlined,
-  QuestionCircleOutlined
+  QuestionCircleOutlined,
+  CreditCardOutlined,
+  WalletOutlined,
+  FolderOutlined,
+  StopOutlined,
+  ThunderboltOutlined
 } from '@ant-design/icons';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import dayjs from 'dayjs';
-import { companyNameToSlug, validateCompanySlug, getCompanyDashboardUrl } from '../utils/companyUtils';
+import { companyNameToSlug, validateCompanySlug, getCompanyDashboardUrl, getCompanySeamailUrl } from '../utils/companyUtils';
 import { API_BASE_URL } from '../config/api';
 import apartmentService from '../services/apartmentService';
 import inquiryService from '../services/inquiryService';
 import appointmentService from '../services/appointmentService';
 import visitRequestService, { VisitRequest } from '../services/visitRequestService';
+import { apartmentApplicationService } from '../services/apartmentApplicationService';
 import './CompanyDashboard.css';
 
 const { Header, Sider, Content } = Layout;
@@ -107,7 +114,7 @@ interface PropertyData {
   title: string;
   rent: number;
   location: string;
-  status: 'active' | 'pending' | 'rejected';
+  status: 'active' | 'pending' | 'rejected' | 'applied' | 'sold';
   views: number;
   favorites: number;
   inquiries: number;
@@ -148,6 +155,7 @@ interface AppointmentData {
 }
 
 const CompanyDashboard: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { companyName } = useParams<{ companyName: string }>();
   const { user, isAuthenticated } = useAuth();
@@ -173,6 +181,10 @@ const CompanyDashboard: React.FC = () => {
   const [appointments, setAppointments] = useState<AppointmentData[]>([]);
   const [visitRequests, setVisitRequests] = useState<VisitRequest[]>([]);
   const [visitRequestsLoading, setVisitRequestsLoading] = useState(false);
+  const [apartmentApplications, setApartmentApplications] = useState<any[]>([]);
+  const [companyEmails, setCompanyEmails] = useState<any[]>([]);
+  const [creatingEmail, setCreatingEmail] = useState(false);
+  const [emailForm] = Form.useForm();
   const [selectedTab, setSelectedTab] = useState('overview');
   const [propertyModalVisible, setPropertyModalVisible] = useState(false);
   const [inquiryModalVisible, setInquiryModalVisible] = useState(false);
@@ -212,6 +224,9 @@ const CompanyDashboard: React.FC = () => {
               phone: data.data.phone || '',
               address: data.data.address || ''
             });
+
+            // Load company emails
+            loadCompanyEmails();
             
             // Validate URL slug matches company name
             if (companyName) {
@@ -225,9 +240,9 @@ const CompanyDashboard: React.FC = () => {
               // No company name in URL, redirect to correct URL
               const correctUrl = getCompanyDashboardUrl(companyNameFromApi);
               navigate(correctUrl, { replace: true });
-              return;
-            }
-            
+      return;
+    }
+
             // URL is valid, load dashboard data
             loadDashboardData();
           }
@@ -292,24 +307,24 @@ const CompanyDashboard: React.FC = () => {
       // Load properties (using company-specific service)
       try {
         const propertiesResponse = await apartmentService.getCompanyProperties();
-        if (propertiesResponse.success) {
+      if (propertiesResponse.success) {
           const companyProperties = propertiesResponse.data || [];
-          setProperties(companyProperties);
-          
-          // Calculate stats from properties
-          const totalProperties = companyProperties.length;
-          const activeProperties = companyProperties.filter((p: any) => p.status === 'active').length;
-          const pendingProperties = companyProperties.filter((p: any) => p.status === 'pending').length;
-          const totalViews = companyProperties.reduce((sum: number, p: any) => sum + (p.views || 0), 0);
-          const totalFavorites = companyProperties.reduce((sum: number, p: any) => sum + (p.favorites || 0), 0);
-          
-          setStats(prev => ({
-            ...prev,
-            totalProperties,
-            activeProperties,
-            pendingProperties,
-            totalViews,
-            totalFavorites
+        setProperties(companyProperties);
+        
+        // Calculate stats from properties
+        const totalProperties = companyProperties.length;
+        const activeProperties = companyProperties.filter((p: any) => p.status === 'active').length;
+        const pendingProperties = companyProperties.filter((p: any) => p.status === 'pending').length;
+        const totalViews = companyProperties.reduce((sum: number, p: any) => sum + (p.views || 0), 0);
+        const totalFavorites = companyProperties.reduce((sum: number, p: any) => sum + (p.favorites || 0), 0);
+        
+        setStats(prev => ({
+          ...prev,
+          totalProperties,
+          activeProperties,
+          pendingProperties,
+          totalViews,
+          totalFavorites
           }));
         }
       } catch (error) {
@@ -392,6 +407,18 @@ const CompanyDashboard: React.FC = () => {
         setVisitRequestsLoading(false);
       }
 
+      // Load apartment applications for company properties
+      try {
+        const applicationsResponse = await apartmentApplicationService.getCompanyApplications();
+        if (applicationsResponse.success) {
+          setApartmentApplications(applicationsResponse.data || []);
+          console.log('✅ Loaded apartment applications:', applicationsResponse.data?.length || 0);
+        }
+      } catch (error) {
+        console.error('Error loading apartment applications:', error);
+        setApartmentApplications([]);
+      }
+
     } catch (error) {
       console.error('Error loading dashboard data:', error);
       // Only show error message if it's a critical error, not if individual services fail
@@ -401,42 +428,146 @@ const CompanyDashboard: React.FC = () => {
     }
   };
 
+  // Load company emails
+  const loadCompanyEmails = async () => {
+    try {
+      const token = localStorage.getItem('seahome_token');
+      const response = await fetch(`${API_BASE_URL}/companies/my-company/emails`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        if (data.success) {
+          setCompanyEmails(data.data || []);
+        }
+      }
+    } catch (error) {
+      console.error('Error loading company emails:', error);
+    }
+  };
+
+  // Create company email
+  const handleCreateEmail = async (values: any) => {
+    try {
+      setCreatingEmail(true);
+      const token = localStorage.getItem('seahome_token');
+      const response = await fetch(`${API_BASE_URL}/companies/my-company/emails`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          localPart: values.localPart
+        })
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        if (data.success) {
+          message.success(`Email ${data.data.email} created successfully!`);
+          emailForm.resetFields();
+          loadCompanyEmails();
+        } else {
+          message.error(data.message || 'Failed to create email');
+        }
+      } else {
+        const errorData = await response.json().catch(() => ({}));
+        message.error(errorData.message || 'Failed to create email');
+      }
+    } catch (error) {
+      console.error('Error creating company email:', error);
+      message.error('Failed to create company email. Please try again.');
+    } finally {
+      setCreatingEmail(false);
+    }
+  };
+
+  // Get company domain from company name
+  const getCompanyDomain = () => {
+    if (!companyInfo?.name) return 'company.jp';
+    const slug = companyInfo.name
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '')
+      .replace(/\s+/g, '');
+    return `${slug}.jp`;
+  };
+
   // Menu items for sidebar
   const menuItems = [
     {
       key: 'overview',
       icon: <DashboardOutlined />,
-      label: 'Overview'
+      label: t('companyDashboard.menu.overview', 'Overview')
     },
     {
       key: 'properties',
       icon: <HomeOutlined />,
-      label: 'Properties'
+      label: t('companyDashboard.menu.properties', 'Properties')
+    },
+    {
+      key: 'applied-properties',
+      icon: <ClockCircleOutlined />,
+      label: t('companyDashboard.menu.appliedProperties', 'Applied Properties')
     },
     {
       key: 'inquiries',
       icon: <FileTextOutlined />,
-      label: 'Inquiries'
+      label: t('companyDashboard.menu.inquiries', 'Inquiries')
     },
     {
       key: 'appointments',
       icon: <CalendarOutlined />,
-      label: 'Appointments'
+      label: t('companyDashboard.menu.appointments', 'Appointments')
     },
     {
       key: 'visit-requests',
       icon: <EyeOutlined />,
-      label: 'Visit Requests'
+      label: t('companyDashboard.menu.visitRequests', 'Visit Requests')
+    },
+    {
+      key: 'seamail',
+      icon: <MailOutlined />,
+      label: t('companyDashboard.menu.seamail', 'Seamail')
+    },
+    {
+      key: 'chat',
+      icon: <MessageOutlined />,
+      label: t('companyDashboard.menu.chat', 'Chat')
+    },
+    {
+      key: 'billing',
+      icon: <CreditCardOutlined />,
+      label: t('companyDashboard.menu.billing', 'Billing Informations')
+    },
+    {
+      key: 'earnings',
+      icon: <DollarOutlined />,
+      label: t('companyDashboard.menu.earnings', 'Earnings')
     },
     {
       key: 'analytics',
       icon: <BarChartOutlined />,
-      label: 'Analytics'
+      label: t('companyDashboard.menu.analytics', 'Analytics')
+    },
+    {
+      key: 'usage-limit',
+      icon: <StopOutlined />,
+      label: t('companyDashboard.menu.usageLimit', 'Usage Limit')
+    },
+    {
+      key: 'documents',
+      icon: <FolderOutlined />,
+      label: t('companyDashboard.menu.documents', 'Documents')
     },
     {
       key: 'settings',
       icon: <SettingOutlined />,
-      label: 'Settings'
+      label: t('companyDashboard.menu.settings', 'Settings')
     }
   ];
 
@@ -561,7 +692,7 @@ const CompanyDashboard: React.FC = () => {
             )}
             <Title level={4} style={{ margin: 0, color: '#1890ff' }}>
               <BankOutlined style={{ marginRight: 8 }} />
-              Company Dashboard
+              {t('companyDashboard.title', 'Company Dashboard')}
             </Title>
           </div>
 
@@ -580,13 +711,13 @@ const CompanyDashboard: React.FC = () => {
                 }
               }}
             >
-              Add New Property
+              {t('companyDashboard.addNewProperty', 'Add New Property')}
             </Button>
             <Button 
               icon={<ReloadOutlined />}
               onClick={loadDashboardData}
             >
-              Refresh
+              {t('companyDashboard.refresh', 'Refresh')}
             </Button>
           </Space>
         </Header>
@@ -595,7 +726,7 @@ const CompanyDashboard: React.FC = () => {
           {/* Welcome Message */}
           <div style={{ marginBottom: 24 }}>
             <Text type="secondary">
-              Welcome back, {user?.name}! Manage your properties and inquiries.
+              {t('companyDashboard.welcome', 'Welcome back, {{name}}!', { name: user?.name || '' })}
             </Text>
           </div>
 
@@ -604,7 +735,7 @@ const CompanyDashboard: React.FC = () => {
              <Col xs={24} sm={12} md={8}>
                <Card style={{ height: '100%' }}>
                  <Statistic
-                   title="Total Properties"
+                   title={t('companyDashboard.stats.totalProperties', 'Total Properties')}
                    value={stats.totalProperties}
                    prefix={<HomeOutlined style={{ color: '#1890ff' }} />}
                    valueStyle={{ color: '#1890ff' }}
@@ -619,27 +750,27 @@ const CompanyDashboard: React.FC = () => {
              <Col xs={24} sm={12} md={8}>
                <Card style={{ height: '100%' }}>
                  <Statistic
-                   title="Total Appointments"
+                   title={t('companyDashboard.stats.totalAppointments', 'Total Appointments')}
                    value={stats.totalAppointments}
                    prefix={<CalendarOutlined style={{ color: '#13c2c2' }} />}
                    valueStyle={{ color: '#13c2c2' }}
                  />
                  <Text type="secondary">
-                   {stats.upcomingAppointments} upcoming
+                   {stats.upcomingAppointments} {t('companyDashboard.stats.upcomingAppointments', 'upcoming')}
                  </Text>
                </Card>
              </Col>
              <Col xs={24} sm={12} md={8}>
                <Card style={{ height: '100%' }}>
                  <Statistic
-                   title="Monthly Revenue"
+                   title={t('companyDashboard.stats.monthlyRevenue', 'Monthly Revenue')}
                    value={stats.monthlyRevenue}
                    prefix={<DollarOutlined style={{ color: '#52c41a' }} />}
                    valueStyle={{ color: '#52c41a' }}
                    suffix="¥"
                  />
                  <Text type="secondary">
-                   {stats.totalRevenue} total revenue
+                   {stats.totalRevenue} {t('companyDashboard.stats.totalRevenue', 'total revenue')}
                  </Text>
                </Card>
              </Col>
@@ -652,20 +783,19 @@ const CompanyDashboard: React.FC = () => {
               onChange={setSelectedTab}
               tabBarExtraContent={
                 <Space>
-                  <Button icon={<ExportOutlined />}>Export</Button>
                   <Button icon={<FilterOutlined />}>Filter</Button>
                 </Space>
               }
             >
-              <TabPane tab="Overview" key="overview">
+              <TabPane tab={t('companyDashboard.tabs.overview', 'Overview')} key="overview">
                 <Row gutter={[24, 24]}>
                   <Col xs={24} lg={16}>
-                    <Card title="Recent Properties" extra={<Button type="link">View All</Button>}>
+                    <Card title={t('companyDashboard.properties.title', 'Recent Properties')} extra={<Button type="link">{t('companyDashboard.properties.viewAll', 'View All')}</Button>}>
                       <Table
                         dataSource={properties.slice(0, 5)}
                         columns={[
     {
-      title: 'Property',
+      title: t('companyDashboard.properties.property', 'Property'),
                             key: 'property',
                             render: (record: PropertyData) => (
                               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -695,7 +825,7 @@ const CompanyDashboard: React.FC = () => {
                             render: (rent: number) => `¥${rent.toLocaleString()}`,
     },
     {
-      title: 'Status',
+      title: t('companyDashboard.properties.status', 'Status'),
       dataIndex: 'status',
       key: 'status',
       render: (status: string) => (
@@ -713,7 +843,7 @@ const CompanyDashboard: React.FC = () => {
                 </Row>
               </TabPane>
 
-              <TabPane tab="Properties" key="properties">
+              <TabPane tab={t('companyDashboard.tabs.properties', 'Properties')} key="properties">
                 <div style={{ marginBottom: 16 }}>
                   <Row justify="space-between" align="middle">
                     <Col>
@@ -737,8 +867,6 @@ const CompanyDashboard: React.FC = () => {
                         >
                           Add Property
                         </Button>
-                        <Button icon={<UploadOutlined />}>Import</Button>
-                        <Button icon={<DownloadOutlined />}>Export</Button>
                       </Space>
                     </Col>
                   </Row>
@@ -787,7 +915,7 @@ const CompanyDashboard: React.FC = () => {
                       ),
     },
     {
-      title: 'Status',
+      title: t('companyDashboard.properties.status', 'Status'),
       dataIndex: 'status',
       key: 'status',
       render: (status: string) => (
@@ -797,7 +925,7 @@ const CompanyDashboard: React.FC = () => {
                       ),
                     },
                     {
-                      title: 'Views',
+                      title: t('companyDashboard.properties.views', 'Views'),
                       dataIndex: 'views',
                       key: 'views',
                       render: (views: number) => (
@@ -808,7 +936,7 @@ const CompanyDashboard: React.FC = () => {
                       ),
                     },
                     {
-                      title: 'Favorites',
+                      title: t('companyDashboard.properties.favorites', 'Favorites'),
                       dataIndex: 'favorites',
                       key: 'favorites',
                       render: (favorites: number) => (
@@ -819,7 +947,7 @@ const CompanyDashboard: React.FC = () => {
                       ),
                     },
                     {
-                      title: 'Actions',
+                      title: t('companyDashboard.properties.actions', 'Actions'),
                       key: 'actions',
                       render: (record: PropertyData) => (
                         <Space>
@@ -876,7 +1004,208 @@ const CompanyDashboard: React.FC = () => {
                 />
               </TabPane>
 
-              <TabPane tab="Inquiries" key="inquiries">
+              <TabPane tab={t('companyDashboard.tabs.appliedProperties', 'Applied Properties')} key="applied-properties">
+                <div style={{ marginBottom: 16 }}>
+                  <Row justify="space-between" align="middle">
+                    <Col>
+                      <Title level={4} style={{ margin: 0 }}>
+                        {t('companyDashboard.appliedProperties.title', 'Apartment Applications')}
+                      </Title>
+                      <Text type="secondary">
+                        {t('companyDashboard.appliedProperties.description', 'Applications from users who applied to rent your properties')}
+                      </Text>
+                    </Col>
+                    <Col>
+                      <Space>
+                        <Button icon={<FilterOutlined />}>Filter</Button>
+                      </Space>
+                    </Col>
+                  </Row>
+                </div>
+                <Table
+                  dataSource={apartmentApplications}
+                  columns={[
+                    {
+                      title: t('companyDashboard.appliedProperties.applicant', 'Applicant'),
+                      key: 'applicant',
+                      render: (record: any) => (
+                        <div>
+                          <div style={{ fontWeight: 500 }}>
+                            {record.user?.name || record.personalInfo?.name || 'N/A'}
+                          </div>
+                          <div style={{ fontSize: '12px', color: '#666' }}>
+                            {record.user?.email || record.personalInfo?.email || 'N/A'}
+                          </div>
+                          {record.user?.phone && (
+                            <div style={{ fontSize: '12px', color: '#666' }}>
+                              {record.user.phone}
+                            </div>
+                          )}
+                        </div>
+                      ),
+                    },
+                    {
+                      title: 'Property',
+                      key: 'property',
+                      render: (record: any) => (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <Avatar 
+                            size="small" 
+                            src={record.apartment?.images?.[0]}
+                            icon={<HomeOutlined />}
+                          />
+                          <div>
+                            <div style={{ fontWeight: 500 }}>{record.apartment?.title || 'N/A'}</div>
+                            <div style={{ fontSize: '12px', color: '#666' }}>
+                              {record.apartment?.location || record.apartment?.propertyAddress || 'N/A'}
+                            </div>
+                            {record.apartment?.rent && (
+                              <div style={{ fontSize: '12px', color: '#1890ff' }}>
+                                ¥{record.apartment.rent.toLocaleString()}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      ),
+                    },
+                    {
+                      title: t('companyDashboard.properties.status', 'Status'),
+                      dataIndex: 'status',
+                      key: 'status',
+                      render: (status: string) => {
+                        const statusConfig: Record<string, { color: string; label: string }> = {
+                          pending: { color: 'orange', label: t('companyDashboard.appliedProperties.pending', 'Pending') },
+                          under_review: { color: 'blue', label: t('companyDashboard.appliedProperties.underReview', 'Under Review') },
+                          approved: { color: 'green', label: t('companyDashboard.appliedProperties.approved', 'Approved') },
+                          rejected: { color: 'red', label: t('companyDashboard.appliedProperties.rejected', 'Rejected') },
+                          withdrawn: { color: 'gray', label: t('companyDashboard.appliedProperties.withdrawn', 'Withdrawn') }
+                        };
+                        const config = statusConfig[status] || { color: 'default', label: status };
+                        return <Tag color={config.color}>{config.label}</Tag>;
+                      },
+                    },
+                    {
+                      title: t('companyDashboard.appliedProperties.appliedDate', 'Applied Date'),
+                      dataIndex: 'createdAt',
+                      key: 'createdAt',
+                      render: (createdAt: string) => {
+                        if (!createdAt) return '-';
+                        const date = new Date(createdAt);
+                        return (
+                          <div>
+                            <div>{date.toLocaleDateString('en-US', { 
+                              year: 'numeric', 
+                              month: 'short', 
+                              day: 'numeric' 
+                            })}</div>
+                            <div style={{ fontSize: '11px', color: '#999' }}>
+                              {date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
+                            </div>
+                          </div>
+                        );
+                      },
+                    },
+                    {
+                      title: t('companyDashboard.properties.actions', 'Actions'),
+                      key: 'actions',
+                      render: (record: any) => (
+                        <Space>
+                          <Tooltip title="View Application Details">
+                            <Button 
+                              type="text" 
+                              icon={<EyeOutlined />} 
+                              onClick={() => {
+                                Modal.info({
+                                  title: t('companyDashboard.appliedProperties.applicationDetails', 'Application Details'),
+                                  width: 800,
+                                  content: (
+                                    <div>
+                                      <Descriptions column={2} bordered>
+                                        <Descriptions.Item label="Applicant Name" span={2}>
+                                          {record.user?.name || record.personalInfo?.name || 'N/A'}
+                                        </Descriptions.Item>
+                                        <Descriptions.Item label="Email">
+                                          {record.user?.email || record.personalInfo?.email || 'N/A'}
+                                        </Descriptions.Item>
+                                        <Descriptions.Item label="Phone">
+                                          {record.user?.phone || record.personalInfo?.phone || 'N/A'}
+                                        </Descriptions.Item>
+                                        <Descriptions.Item label="Property" span={2}>
+                                          {record.apartment?.title || 'N/A'}
+                                        </Descriptions.Item>
+                                        <Descriptions.Item label="Location" span={2}>
+                                          {record.apartment?.location || record.apartment?.propertyAddress || 'N/A'}
+                                        </Descriptions.Item>
+                                        <Descriptions.Item label="Status">
+                                          <Tag color={record.status === 'pending' ? 'orange' : record.status === 'approved' ? 'green' : 'red'}>
+                                            {record.status?.toUpperCase() || 'N/A'}
+                                          </Tag>
+                                        </Descriptions.Item>
+                                        <Descriptions.Item label="Applied Date">
+                                          {record.createdAt ? new Date(record.createdAt).toLocaleString() : 'N/A'}
+                                        </Descriptions.Item>
+                                        {record.personalInfo && (
+                                          <>
+                                            <Descriptions.Item label="Nationality">
+                                              {record.personalInfo.nationality || 'N/A'}
+                                            </Descriptions.Item>
+                                            <Descriptions.Item label="Visa Type">
+                                              {record.personalInfo.visaType || 'N/A'}
+                                            </Descriptions.Item>
+                                          </>
+                                        )}
+                                        {record.employmentInfo && (
+                                          <>
+                                            <Descriptions.Item label="Employment Status">
+                                              {record.employmentInfo.employmentStatus || 'N/A'}
+                                            </Descriptions.Item>
+                                            <Descriptions.Item label="Company Name">
+                                              {record.employmentInfo.companyName || 'N/A'}
+                                            </Descriptions.Item>
+                                            {record.employmentInfo.monthlyIncome && (
+                                              <Descriptions.Item label="Monthly Income">
+                                                ¥{record.employmentInfo.monthlyIncome.toLocaleString()}
+                                              </Descriptions.Item>
+                                            )}
+                                          </>
+                                        )}
+                                      </Descriptions>
+                                    </div>
+                                  )
+                                });
+                              }}
+                            />
+                          </Tooltip>
+                          <Tooltip title="View Property">
+                            <Button 
+                              type="text" 
+                              icon={<HomeOutlined />} 
+                              onClick={() => navigate(`/property/${record.apartment?._id}`)}
+                            />
+                          </Tooltip>
+                        </Space>
+                      ),
+                    },
+                  ]}
+                  rowKey="_id"
+                  pagination={{
+                    pageSize: 10,
+                    showSizeChanger: true,
+                    showQuickJumper: true,
+                    showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} applications`,
+                  }}
+                  locale={{
+                    emptyText: (
+                      <Empty
+                        description={t('companyDashboard.appliedProperties.noApplications', 'No apartment applications yet')}
+                        image={Empty.PRESENTED_IMAGE_SIMPLE}
+                      />
+                    )
+                  }}
+                />
+              </TabPane>
+
+              <TabPane tab={t('companyDashboard.tabs.inquiries', 'Inquiries')} key="inquiries">
                 <div style={{ marginBottom: 16 }}>
                   <Row justify="space-between" align="middle">
                     <Col>
@@ -890,7 +1219,6 @@ const CompanyDashboard: React.FC = () => {
                     <Col>
                       <Space>
                         <Button icon={<FilterOutlined />}>Filter</Button>
-                        <Button icon={<DownloadOutlined />}>Export</Button>
                       </Space>
                     </Col>
                   </Row>
@@ -935,7 +1263,7 @@ const CompanyDashboard: React.FC = () => {
                       ),
                     },
                     {
-                      title: 'Status',
+                      title: t('companyDashboard.properties.status', 'Status'),
                       dataIndex: 'status',
                       key: 'status',
                       render: (status: string) => (
@@ -955,7 +1283,7 @@ const CompanyDashboard: React.FC = () => {
                       ),
                     },
                     {
-                      title: 'Actions',
+                      title: t('companyDashboard.properties.actions', 'Actions'),
                       key: 'actions',
                       render: (record: InquiryData) => (
                         <Space>
@@ -1030,7 +1358,7 @@ const CompanyDashboard: React.FC = () => {
                 />
               </TabPane>
 
-              <TabPane tab="Appointments" key="appointments">
+              <TabPane tab={t('companyDashboard.tabs.appointments', 'Appointments')} key="appointments">
                 <div style={{ marginBottom: 16 }}>
                   <Row justify="space-between" align="middle">
                     <Col>
@@ -1044,7 +1372,6 @@ const CompanyDashboard: React.FC = () => {
                     <Col>
                       <Space>
                         <Button icon={<FilterOutlined />}>Filter</Button>
-                        <Button icon={<DownloadOutlined />}>Export</Button>
                       </Space>
                     </Col>
                   </Row>
@@ -1093,7 +1420,7 @@ const CompanyDashboard: React.FC = () => {
                       ),
                     },
                     {
-                      title: 'Status',
+                      title: t('companyDashboard.properties.status', 'Status'),
                       dataIndex: 'status',
                       key: 'status',
                       render: (status: string) => (
@@ -1115,7 +1442,7 @@ const CompanyDashboard: React.FC = () => {
                       ),
                     },
                     {
-                      title: 'Actions',
+                      title: t('companyDashboard.properties.actions', 'Actions'),
                       key: 'actions',
                       render: (record: AppointmentData) => (
                         <Space>
@@ -1165,7 +1492,7 @@ const CompanyDashboard: React.FC = () => {
       />
               </TabPane>
 
-              <TabPane tab="Visit Requests" key="visit-requests">
+              <TabPane tab={t('companyDashboard.tabs.visitRequests', 'Visit Requests')} key="visit-requests">
                 <Card title={`Visit Requests (${visitRequests.length})`}>
                   <Table
                     dataSource={visitRequests}
@@ -1214,7 +1541,7 @@ const CompanyDashboard: React.FC = () => {
                         )
                       },
                       {
-                        title: 'Status',
+                        title: t('companyDashboard.properties.status', 'Status'),
                         dataIndex: 'status',
                         key: 'status',
                         render: (status: string) => {
@@ -1240,7 +1567,7 @@ const CompanyDashboard: React.FC = () => {
                         )
                       },
                       {
-                        title: 'Actions',
+                        title: t('companyDashboard.properties.actions', 'Actions'),
                         key: 'actions',
                         render: (_, record: VisitRequest) => (
                           <Space>
@@ -1311,26 +1638,26 @@ const CompanyDashboard: React.FC = () => {
                 </Card>
               </TabPane>
 
-              <TabPane tab="Analytics" key="analytics">
+              <TabPane tab={t('companyDashboard.tabs.analytics', 'Analytics')} key="analytics">
       <Row gutter={[24, 24]}>
         <Col xs={24} lg={12}>
-                    <Card title="Property Performance">
+                    <Card title={t('companyDashboard.analytics.propertyPerformance', 'Property Performance')}>
                       <div style={{ textAlign: 'center', padding: '40px 0' }}>
                         <BarChartOutlined style={{ fontSize: 48, color: '#1890ff', marginBottom: 16 }} />
-                        <Title level={4}>Analytics Dashboard</Title>
+                        <Title level={4}>{t('companyDashboard.analytics.analyticsDashboard', 'Analytics Dashboard')}</Title>
                         <Text type="secondary">
-                          Detailed analytics and performance metrics coming soon
+                          {t('companyDashboard.analytics.description', 'Detailed analytics and performance metrics coming soon')}
                         </Text>
                       </div>
           </Card>
         </Col>
         <Col xs={24} lg={12}>
-                    <Card title="Revenue Overview">
+                    <Card title={t('companyDashboard.analytics.revenueOverview', 'Revenue Overview')}>
                       <div style={{ textAlign: 'center', padding: '40px 0' }}>
                         <DollarOutlined style={{ fontSize: 48, color: '#52c41a', marginBottom: 16 }} />
-                        <Title level={4}>Revenue Tracking</Title>
+                        <Title level={4}>{t('companyDashboard.analytics.revenueTracking', 'Revenue Tracking')}</Title>
                         <Text type="secondary">
-                          Revenue and financial analytics coming soon
+                          {t('companyDashboard.analytics.revenueDescription', 'Revenue and financial analytics coming soon')}
                         </Text>
                       </div>
                     </Card>
@@ -1338,7 +1665,360 @@ const CompanyDashboard: React.FC = () => {
             </Row>
               </TabPane>
 
-              <TabPane tab="Settings" key="settings">
+              <TabPane tab={t('companyDashboard.tabs.seamail', 'Seamail')} key="seamail">
+                <Row gutter={[24, 24]}>
+                  <Col xs={24} lg={12}>
+                    <Card title={
+                      <Space>
+                        <MailOutlined style={{ color: '#1890ff' }} />
+                        <span>{t('companyDashboard.seamail.title', 'Seamail')}</span>
+                      </Space>
+                    }>
+                      <div style={{ marginBottom: 24 }}>
+                        <Text type="secondary">
+                          {t('companyDashboard.seamail.description', 'Your secure messaging system for communication with tenants and inquiries.')}
+                        </Text>
+                      </div>
+                      <div style={{ marginTop: 32 }}>
+                        <Button 
+                          type="primary" 
+                          size="large" 
+                          icon={<MailOutlined />} 
+                          block
+                          onClick={() => {
+                            if (companyInfo?.name) {
+                              const seamailUrl = getCompanySeamailUrl(companyInfo.name);
+                              navigate(seamailUrl);
+                            } else {
+                              message.warning('Company information not loaded. Please try again.');
+                            }
+                          }}
+                        >
+                          {t('companyDashboard.seamail.openSeamail', 'Open Seamail')}
+                        </Button>
+                      </div>
+                    </Card>
+                  </Col>
+                  <Col xs={24} lg={12}>
+                    <Card title={
+                      <Space>
+                        <MailOutlined style={{ color: '#52c41a' }} />
+                        <span>Create Company Email</span>
+                      </Space>
+                    }>
+                      <Form
+                        form={emailForm}
+                        layout="vertical"
+                        onFinish={handleCreateEmail}
+                      >
+                        <Form.Item
+                          name="localPart"
+                          label={
+                            <div>
+                              <Text strong>Email Address</Text>
+                              <div style={{ fontSize: '12px', color: '#666', marginTop: 4 }}>
+                                <Text type="secondary">@{getCompanyDomain()}</Text>
+                              </div>
+                            </div>
+                          }
+                          rules={[
+                            { required: true, message: 'Please enter email name (e.g., info, contact, sales)' },
+                            { 
+                              pattern: /^[a-zA-Z0-9._-]{2,50}$/, 
+                              message: 'Email name must be 2-50 characters (letters, numbers, dots, hyphens, underscores only)' 
+                            }
+                          ]}
+                          help="Enter the email name (e.g., 'info', 'contact', 'sales'). The full email will be: name@companyname.jp"
+                        >
+                          <Input
+                            placeholder="info, contact, sales, etc."
+                            addonAfter={`@${getCompanyDomain()}`}
+                            style={{ textTransform: 'lowercase' }}
+                            onChange={(e) => {
+                              const value = e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g, '');
+                              emailForm.setFieldsValue({ localPart: value });
+                            }}
+                          />
+                        </Form.Item>
+                        <Form.Item>
+                          <Button 
+                            type="primary" 
+                            htmlType="submit" 
+                            loading={creatingEmail}
+                            block
+                            icon={<PlusOutlined />}
+                          >
+                            Create Email Address
+                          </Button>
+                        </Form.Item>
+                      </Form>
+                    </Card>
+                  </Col>
+                  <Col xs={24}>
+                    <Card title={
+                      <Space>
+                        <MailOutlined />
+                        <span>Your Company Email Addresses</span>
+                        <Badge count={companyEmails.length} showZero />
+                      </Space>
+                    }>
+                      {companyEmails.length > 0 ? (
+                        <List
+                          dataSource={companyEmails}
+                          renderItem={(item: any, index: number) => (
+                            <List.Item>
+                              <List.Item.Meta
+                                avatar={<Avatar icon={<MailOutlined />} style={{ backgroundColor: '#1890ff' }} />}
+                                title={
+                                  <div>
+                                    <Text strong style={{ fontSize: 16 }}>{item.email}</Text>
+                                  </div>
+                                }
+                                description={
+                                  <div>
+                                    <Text type="secondary">Created: {dayjs(item.createdAt).format('MMM D, YYYY h:mm A')}</Text>
+                                  </div>
+                                }
+                              />
+                              <Space>
+                                <Button 
+                                  type="link" 
+                                  icon={<MailOutlined />}
+                                  onClick={() => {
+                                    navigator.clipboard.writeText(item.email);
+                                    message.success(`Email ${item.email} copied to clipboard!`);
+                                  }}
+                                >
+                                  Copy
+                                </Button>
+                              </Space>
+                            </List.Item>
+                          )}
+                        />
+                      ) : (
+                        <Empty
+                          description="No company email addresses created yet"
+                          image={Empty.PRESENTED_IMAGE_SIMPLE}
+                        />
+                      )}
+                    </Card>
+                  </Col>
+                </Row>
+              </TabPane>
+
+              <TabPane tab={t('companyDashboard.tabs.chat', 'Chat')} key="chat">
+                <Card title={
+                  <Space>
+                    <MessageOutlined style={{ color: '#52c41a' }} />
+                    <span>{t('companyDashboard.chat.title', 'Chat')}</span>
+                  </Space>
+                }>
+                  <div style={{ textAlign: 'center', padding: '60px 0' }}>
+                    <MessageOutlined style={{ fontSize: 64, color: '#52c41a', marginBottom: 24 }} />
+                    <Title level={3}>{t('companyDashboard.chat.title', 'Chat')}</Title>
+                    <Text type="secondary" style={{ fontSize: 16 }}>
+                      {t('companyDashboard.chat.description', 'Real-time chat with your tenants, inquiries, and team members.')}
+                    </Text>
+                    <div style={{ marginTop: 32 }}>
+                      <Button type="primary" size="large" icon={<MessageOutlined />} style={{ background: '#52c41a', borderColor: '#52c41a' }}>
+                        {t('companyDashboard.chat.startChatting', 'Start Chatting')}
+                      </Button>
+                    </div>
+                  </div>
+                </Card>
+              </TabPane>
+
+              <TabPane tab={t('companyDashboard.tabs.billing', 'Billing Informations')} key="billing">
+                <Row gutter={[24, 24]}>
+                  <Col xs={24} lg={16}>
+                    <Card title={
+                      <Space>
+                        <CreditCardOutlined style={{ color: '#722ed1' }} />
+                        <span>Billing Information</span>
+                      </Space>
+                    }>
+                      <div style={{ textAlign: 'center', padding: '40px 0' }}>
+                        <CreditCardOutlined style={{ fontSize: 48, color: '#722ed1', marginBottom: 16 }} />
+                        <Title level={4}>Billing & Payment Information</Title>
+                        <Text type="secondary">
+                          Manage your billing details, payment methods, and subscription information.
+                        </Text>
+                        <div style={{ marginTop: 24 }}>
+                          <Button type="primary" icon={<CreditCardOutlined />}>
+                            Update Payment Method
+                          </Button>
+                        </div>
+                      </div>
+                    </Card>
+                  </Col>
+                  <Col xs={24} lg={8}>
+                    <Card title="Current Plan">
+                      <div style={{ textAlign: 'center', padding: '20px 0' }}>
+                        <Title level={3} style={{ color: '#1890ff' }}>Premium</Title>
+                        <Text type="secondary">Active Subscription</Text>
+                        <div style={{ marginTop: 16 }}>
+                          <Text strong>Next Billing Date:</Text>
+                          <div style={{ marginTop: 8 }}>
+                            <Text>January 15, 2025</Text>
+                          </div>
+                        </div>
+                      </div>
+                    </Card>
+                  </Col>
+                </Row>
+              </TabPane>
+
+              <TabPane tab={t('companyDashboard.tabs.earnings', 'Earnings')} key="earnings">
+                <Row gutter={[24, 24]}>
+                  <Col xs={24} sm={12} md={8}>
+                    <Card>
+                      <Statistic
+                        title="Total Earnings"
+                        value={stats.totalRevenue}
+                        prefix={<DollarOutlined />}
+                        valueStyle={{ color: '#52c41a' }}
+                        precision={2}
+                      />
+                    </Card>
+                  </Col>
+                  <Col xs={24} sm={12} md={8}>
+                    <Card>
+                      <Statistic
+                        title="This Month"
+                        value={stats.monthlyRevenue}
+                        prefix={<DollarOutlined />}
+                        valueStyle={{ color: '#1890ff' }}
+                        precision={2}
+                      />
+                    </Card>
+                  </Col>
+                  <Col xs={24} sm={12} md={8}>
+                    <Card>
+                      <Statistic
+                        title="Pending Payments"
+                        value={0}
+                        prefix={<DollarOutlined />}
+                        valueStyle={{ color: '#faad14' }}
+                        precision={2}
+                      />
+                    </Card>
+                  </Col>
+                  <Col xs={24}>
+                    <Card title={
+                      <Space>
+                        <DollarOutlined style={{ color: '#52c41a' }} />
+                        <span>Earnings Overview</span>
+                      </Space>
+                    }>
+                      <div style={{ textAlign: 'center', padding: '40px 0' }}>
+                        <BarChartOutlined style={{ fontSize: 48, color: '#52c41a', marginBottom: 16 }} />
+                        <Title level={4}>Earnings Dashboard</Title>
+                        <Text type="secondary">
+                          Detailed earnings reports and payment history coming soon.
+                        </Text>
+                      </div>
+                    </Card>
+                  </Col>
+                </Row>
+              </TabPane>
+
+              <TabPane tab={t('companyDashboard.tabs.usageLimit', 'Usage Limit')} key="usage-limit">
+                <Row gutter={[24, 24]}>
+                  <Col xs={24} lg={12}>
+                    <Card title={
+                      <Space>
+                        <StopOutlined style={{ color: '#faad14' }} />
+                        <span>Usage Limits</span>
+                      </Space>
+                    }>
+                      <div style={{ marginBottom: 24 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
+                          <Text strong>Properties Listed</Text>
+                          <Text>{stats.totalProperties} / Unlimited</Text>
+                        </div>
+                        <Progress 
+                          percent={stats.totalProperties > 0 ? Math.min((stats.totalProperties / 100) * 100, 100) : 0} 
+                          status="active"
+                        />
+                      </div>
+                      <div style={{ marginBottom: 24 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
+                          <Text strong>Monthly Inquiries</Text>
+                          <Text>{stats.newInquiries} / Unlimited</Text>
+                        </div>
+                        <Progress 
+                          percent={stats.newInquiries > 0 ? Math.min((stats.newInquiries / 100) * 100, 100) : 0} 
+                          status="active"
+                        />
+                      </div>
+                      <div style={{ marginBottom: 24 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
+                          <Text strong>Storage Used</Text>
+                          <Text>2.5 GB / 10 GB</Text>
+                        </div>
+                        <Progress 
+                          percent={25} 
+                          status="active"
+                        />
+                      </div>
+                    </Card>
+                  </Col>
+                  <Col xs={24} lg={12}>
+                    <Card title="Plan Details">
+                      <List
+                        dataSource={[
+                          { label: 'Plan Type', value: 'Premium' },
+                          { label: 'Properties Limit', value: 'Unlimited' },
+                          { label: 'Storage', value: '10 GB' },
+                          { label: 'Support', value: 'Priority' },
+                        ]}
+                        renderItem={(item) => (
+                          <List.Item>
+                            <List.Item.Meta
+                              title={item.label}
+                              description={item.value}
+                            />
+                          </List.Item>
+                        )}
+                      />
+                      <div style={{ marginTop: 24 }}>
+                        <Button type="primary" block>
+                          Upgrade Plan
+                        </Button>
+                      </div>
+                    </Card>
+                  </Col>
+                </Row>
+              </TabPane>
+
+              <TabPane tab={t('companyDashboard.tabs.documents', 'Documents')} key="documents">
+                <Card title={
+                  <Space>
+                    <FolderOutlined style={{ color: '#1890ff' }} />
+                    <span>Documents</span>
+                  </Space>
+                }>
+                  <div style={{ textAlign: 'center', padding: '60px 0' }}>
+                    <FolderOutlined style={{ fontSize: 64, color: '#1890ff', marginBottom: 24 }} />
+                    <Title level={3}>Documents</Title>
+                    <Text type="secondary" style={{ fontSize: 16 }}>
+                      Manage your company documents, contracts, and important files.
+                    </Text>
+                    <div style={{ marginTop: 32 }}>
+                      <Space>
+                        <Button type="primary" size="large" icon={<UploadOutlined />}>
+                          Upload Document
+                        </Button>
+                        <Button size="large" icon={<FolderOutlined />}>
+                          View All Documents
+                        </Button>
+                      </Space>
+                    </div>
+                  </div>
+                </Card>
+              </TabPane>
+
+              <TabPane tab={t('companyDashboard.tabs.settings', 'Settings')} key="settings">
                 <Row gutter={[24, 24]}>
                   <Col xs={24} lg={12}>
                     <Card title="Company Profile">

@@ -410,10 +410,30 @@ const Header: React.FC = () => {
   const menuItems = [
     {
       key: '/properties',
-      label: <Link to="/properties" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-        <Building2 size={16} strokeWidth={2.5} />
-        <span>{translate('header.menu.properties', 'Properties')}</span>
-      </Link>,
+      label: (
+        <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <Building2 size={16} strokeWidth={2.5} />
+          <span>{translate('header.menu.properties', 'Properties')}</span>
+        </span>
+      ),
+      children: [
+        {
+          key: '/properties/apartment-lending',
+          label: <Link to="/properties">{translate('header.menu.apartmentLending', 'Apartment Lending')}</Link>,
+        },
+        {
+          key: '/properties/apartments-houses-buying',
+          label: <Link to="/buy-properties">{translate('header.menu.apartmentsHousesBuying', 'Apartments and Houses Buying')}</Link>,
+        },
+        {
+          key: '/properties/share-apartments',
+          label: <Link to="/share-apartments">{translate('header.menu.shareApartments', 'Share Apartments')}</Link>,
+        },
+        {
+          key: '/properties/commercial-properties',
+          label: <Link to="/commercial-properties">{translate('header.menu.commercialProperties', 'Commercial Properties')}</Link>,
+        },
+      ],
     },
     {
       key: '/furniture',
@@ -868,6 +888,59 @@ const Header: React.FC = () => {
                   .modern-nav-menu .ant-menu-item-selected svg {
                     color: #dc2626 !important;
                     stroke: #dc2626 !important;
+                  }
+                  .modern-nav-menu .ant-menu-submenu-title {
+                    color: #1a237e !important;
+                    font-weight: 600;
+                    font-size: 12px;
+                    margin: 0 4px;
+                    padding: 6px 12px;
+                    border-radius: 10px !important;
+                    background: rgba(102, 126, 234, 0.08) !important;
+                    backdrop-filter: blur(10px);
+                    border: 1px solid rgba(102, 126, 234, 0.15) !important;
+                    box-shadow: 0 2px 8px rgba(102, 126, 234, 0.1);
+                    transition: all 0.3s ease !important;
+                    height: auto !important;
+                    display: flex !important;
+                    align-items: center !important;
+                  }
+                  .modern-nav-menu .ant-menu-submenu-title:hover {
+                    background: rgba(102, 126, 234, 0.15) !important;
+                    transform: translateY(-2px);
+                    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.2);
+                    border-color: rgba(102, 126, 234, 0.25) !important;
+                  }
+                  .modern-nav-menu .ant-menu-submenu-title svg {
+                    color: #1a237e !important;
+                    stroke: #1a237e !important;
+                  }
+                  .modern-nav-menu .ant-menu-submenu-open > .ant-menu-submenu-title {
+                    background: linear-gradient(135deg, rgba(102, 126, 234, 0.2), rgba(118, 75, 162, 0.2)) !important;
+                    color: #dc2626 !important;
+                    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.25);
+                    border-color: rgba(102, 126, 234, 0.3) !important;
+                  }
+                  .modern-nav-menu .ant-menu-submenu-open > .ant-menu-submenu-title svg {
+                    color: #dc2626 !important;
+                    stroke: #dc2626 !important;
+                  }
+                  .modern-nav-menu .ant-menu-submenu .ant-menu-item {
+                    padding: 8px 16px !important;
+                  }
+                  .modern-nav-menu .ant-menu-submenu .ant-menu-item a {
+                    color: #1a237e !important;
+                    font-weight: 500;
+                  }
+                  .modern-nav-menu .ant-menu-submenu .ant-menu-item:hover {
+                    background: rgba(102, 126, 234, 0.1) !important;
+                  }
+                  .modern-nav-menu .ant-menu-submenu .ant-menu-item-selected {
+                    background: rgba(102, 126, 234, 0.15) !important;
+                  }
+                  .modern-nav-menu .ant-menu-submenu .ant-menu-item-selected a {
+                    color: #dc2626 !important;
+                    font-weight: 600;
                   }
                   .modern-nav-menu::before,
                   .modern-nav-menu::after {

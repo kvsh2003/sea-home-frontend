@@ -463,41 +463,71 @@ const CompanySignupPage: React.FC = () => {
       }
 
       // Filter out undefined and empty string values
+      // Build application payload with ALL company registration fields
       const applicationPayload: any = {
-        name: companyName, // Use the validated and trimmed company name
-        description: trimmedValues.motivation || trimmedValues.additionalInfo || '',
-        phone: trimmedValues.phoneNumber,
-        address: trimmedValues.address,
-        businessType: trimmedValues.businessType,
-        contactPerson: trimmedValues.contactPerson,
-        email: trimmedValues.email,
+        name: companyName, // Company Name
+        businessType: trimmedValues.businessType, // Business Type
+        contactPerson: trimmedValues.contactPerson, // Contact Person
+        phone: trimmedValues.phoneNumber, // Company Phone Number
+        address: trimmedValues.address, // Company Address
+        email: trimmedValues.email, // Email (from account setup)
+        description: trimmedValues.motivation || trimmedValues.additionalInfo || '', // Description
       };
 
-      // Only add optional fields if they have values
-      if (trimmedValues.website) {
-        applicationPayload.website = trimmedValues.website;
+      // Add optional website field
+      if (trimmedValues.website && trimmedValues.website.trim()) {
+        applicationPayload.website = trimmedValues.website.trim();
       }
-      if (trimmedValues.prefecture) {
-        applicationPayload.prefecture = trimmedValues.prefecture;
+
+      // Add prefecture and city (required for Real Estate Agency)
+      if (trimmedValues.prefecture && trimmedValues.prefecture.trim()) {
+        applicationPayload.prefecture = trimmedValues.prefecture.trim();
       }
-      if (trimmedValues.city) {
-        applicationPayload.city = trimmedValues.city;
+      if (trimmedValues.city && trimmedValues.city.trim()) {
+        applicationPayload.city = trimmedValues.city.trim();
       }
+
+      // Add years in business
       if (trimmedValues.yearsInBusiness !== undefined && trimmedValues.yearsInBusiness !== null) {
         applicationPayload.yearsInBusiness = Number(trimmedValues.yearsInBusiness);
       }
+
+      // Add number of properties (dropdown value)
       if (trimmedValues.numberOfProperties && typeof trimmedValues.numberOfProperties === 'string') {
         applicationPayload.numberOfProperties = trimmedValues.numberOfProperties.trim();
       }
-      if (trimmedValues.licenseNumber) {
-        applicationPayload.licenseNumber = trimmedValues.licenseNumber;
+
+      // Add optional license number
+      if (trimmedValues.licenseNumber && trimmedValues.licenseNumber.trim()) {
+        applicationPayload.licenseNumber = trimmedValues.licenseNumber.trim();
       }
-      if (trimmedValues.motivation) {
-        applicationPayload.motivation = trimmedValues.motivation;
+
+      // Add motivation (Why do you want to work with SeaHome Net?)
+      if (trimmedValues.motivation && trimmedValues.motivation.trim()) {
+        applicationPayload.motivation = trimmedValues.motivation.trim();
       }
-      if (trimmedValues.additionalInfo) {
-        applicationPayload.additionalInfo = trimmedValues.additionalInfo;
+
+      // Add additional information (optional)
+      if (trimmedValues.additionalInfo && trimmedValues.additionalInfo.trim()) {
+        applicationPayload.additionalInfo = trimmedValues.additionalInfo.trim();
       }
+
+      console.log('📤 Complete company application payload:', {
+        name: applicationPayload.name,
+        businessType: applicationPayload.businessType,
+        contactPerson: applicationPayload.contactPerson,
+        phone: applicationPayload.phone,
+        address: applicationPayload.address,
+        email: applicationPayload.email,
+        website: applicationPayload.website,
+        prefecture: applicationPayload.prefecture,
+        city: applicationPayload.city,
+        yearsInBusiness: applicationPayload.yearsInBusiness,
+        numberOfProperties: applicationPayload.numberOfProperties,
+        licenseNumber: applicationPayload.licenseNumber,
+        motivation: applicationPayload.motivation,
+        additionalInfo: applicationPayload.additionalInfo
+      });
 
       console.log('📤 Submitting company application with payload:', {
         name: applicationPayload.name,

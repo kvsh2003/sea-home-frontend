@@ -182,6 +182,8 @@ const AdminDashboard: React.FC = () => {
   const [companiesLoading, setCompaniesLoading] = useState(false);
   const [selectedCompany, setSelectedCompany] = useState<any>(null);
   const [companyModalVisible, setCompanyModalVisible] = useState(false);
+  const [apartmentApplications, setApartmentApplications] = useState<any[]>([]);
+  const [apartmentApplicationsLoading, setApartmentApplicationsLoading] = useState(false);
   
   // Notification state
   const [notifications, setNotifications] = useState<any[]>([]);
@@ -251,6 +253,7 @@ const AdminDashboard: React.FC = () => {
   useEffect(() => {
     fetchProperties();
     loadCompanies();
+    loadApartmentApplications();
   }, []);
 
   // Load companies
@@ -268,6 +271,24 @@ const AdminDashboard: React.FC = () => {
       setCompanies([]);
     } finally {
       setCompaniesLoading(false);
+    }
+  };
+
+  // Load apartment applications
+  const loadApartmentApplications = async () => {
+    try {
+      setApartmentApplicationsLoading(true);
+      const response = await apartmentApplicationAdminService.getAllApplications();
+      if (response.success && response.data) {
+        setApartmentApplications(response.data);
+      } else {
+        setApartmentApplications([]);
+      }
+    } catch (error) {
+      console.error('Error loading apartment applications:', error);
+      setApartmentApplications([]);
+    } finally {
+      setApartmentApplicationsLoading(false);
     }
   };
 
@@ -799,12 +820,22 @@ const AdminDashboard: React.FC = () => {
       key: 'company',
       width: isMobile ? 150 : undefined,
       ...(isMobile ? {} : { responsive: ['md'] as any }),
-      render: (company: Property['company']) => (
-        <div>
-          <div style={{ fontWeight: 'bold', fontSize: isMobile ? '12px' : '14px' }}>{company?.name || t('adminDashboard.notAvailable', 'N/A')}</div>
-          <div style={{ fontSize: isMobile ? '10px' : '12px', color: '#666' }}>{company?.email || t('adminDashboard.notAvailable', 'N/A')}</div>
-        </div>
-      )
+      render: (company: Property['company'], record: Property) => {
+        // If company is null or doesn't have a name, it was created by admin
+        const isAdminCreated = !company || !company.name;
+        return (
+          <div>
+            <div style={{ fontWeight: 'bold', fontSize: isMobile ? '12px' : '14px' }}>
+              {isAdminCreated ? 'admin' : (company.name || t('adminDashboard.notAvailable', 'N/A'))}
+            </div>
+            {!isAdminCreated && (
+              <div style={{ fontSize: isMobile ? '10px' : '12px', color: '#666' }}>
+                {company.email || t('adminDashboard.notAvailable', 'N/A')}
+              </div>
+            )}
+          </div>
+        );
+      }
     },
     {
       title: t('adminDashboard.table.rent', 'Rent'),
@@ -863,6 +894,32 @@ const AdminDashboard: React.FC = () => {
           {isFeatured ? t('adminDashboard.yes', 'Yes') : t('adminDashboard.no', 'No')}
         </Tag>
       )
+    },
+    {
+      title: t('adminDashboard.table.listedDate', 'Property Listed Date'),
+      dataIndex: 'createdAt',
+      key: 'listedDate',
+      width: isMobile ? 120 : undefined,
+      ...(isMobile ? {} : { responsive: ['lg'] as any }),
+      render: (createdAt: string) => {
+        if (!createdAt) return <span style={{ fontSize: isMobile ? '12px' : '14px' }}>{t('adminDashboard.notAvailable', 'N/A')}</span>;
+        const date = new Date(createdAt);
+        return (
+          <div style={{ fontSize: isMobile ? '11px' : '13px' }}>
+            <div style={{ fontWeight: 500 }}>
+              {date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
+            </div>
+            <div style={{ fontSize: isMobile ? '10px' : '11px', color: '#666' }}>
+              {date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
+            </div>
+          </div>
+        );
+      },
+      sorter: (a: Property, b: Property) => {
+        const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+        const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+        return dateA - dateB;
+      }
     },
     {
       title: t('adminDashboard.table.actions', 'Actions'),
@@ -1177,204 +1234,6 @@ const AdminDashboard: React.FC = () => {
               {isMobile ? t('adminDashboard.list', 'List') : t('adminDashboard.listNewApartment', 'List New Apartment')}
             </Button>
           )}
-          <Popover
-            content={
-              <div style={{ 
-                width: isMobile ? '90vw' : 360, 
-                maxWidth: isMobile ? '90vw' : 360,
-                maxHeight: isMobile ? '70vh' : 500, 
-                overflowY: 'auto',
-                WebkitOverflowScrolling: 'touch'
-              }}>
-                <div style={{ 
-                  display: 'flex', 
-                  justifyContent: 'space-between', 
-                  alignItems: isMobile ? 'flex-start' : 'center', 
-                  marginBottom: isMobile ? 8 : 12, 
-                  paddingBottom: isMobile ? 6 : 8, 
-                  borderBottom: '1px solid #f0f0f0',
-                  flexDirection: isMobile ? 'column' : 'row',
-                  gap: isMobile ? 8 : 0
-                }}>
-                  <div>
-                    <Title level={5} style={{ margin: 0, fontSize: isMobile ? '16px' : '18px' }}>
-                      {t('adminDashboard.notifications.title', 'Notifications')}
-                    </Title>
-                    {totalNotifications > 0 && (
-                      <Text type="secondary" style={{ fontSize: isMobile ? '11px' : '12px', display: 'block', marginTop: isMobile ? 2 : 4 }}>
-                        {t('adminDashboard.notifications.ofShown', '{{count}} of {{total}} shown', { count: notifications.length, total: totalNotifications })}
-                      </Text>
-                    )}
-                  </div>
-                  {notifications.length > 0 && (
-                    <Button 
-                      type="link" 
-                      size={isMobile ? "middle" : "small"}
-                      onClick={async () => {
-                        try {
-                          await notificationService.markAllAsRead();
-                          message.success(t('adminDashboard.notifications.allMarkedRead', 'All notifications marked as read'));
-                          fetchNotifications(); // Refresh to get updated status
-                        } catch (error) {
-                          console.error('Error marking all as read:', error);
-                          message.error(t('adminDashboard.notifications.failedToMarkAllRead', 'Failed to mark all as read'));
-                        }
-                      }}
-                      style={{
-                        padding: isMobile ? '4px 8px' : undefined,
-                        minHeight: isMobile ? '32px' : 'auto',
-                        fontSize: isMobile ? '12px' : undefined
-                      }}
-                    >
-                      {t('adminDashboard.notifications.markAllRead', 'Mark all read')}
-                    </Button>
-                  )}
-                </div>
-                {notificationsLoading ? (
-                  <div style={{ textAlign: 'center', padding: isMobile ? '16px' : '20px' }}>
-                    <Spin size={isMobile ? 'small' : 'default'} />
-                  </div>
-                ) : notifications.length === 0 ? (
-                  <Empty 
-                    description={
-                      <div>
-                        <div style={{ fontSize: isMobile ? '13px' : '14px' }}>
-                          {t('adminDashboard.notifications.noNotifications', 'No notifications')}
-                        </div>
-                        <div style={{ fontSize: isMobile ? '11px' : '12px', color: '#999', marginTop: 8 }}>
-                          {totalNotifications > 0 
-                            ? t('adminDashboard.notifications.totalAllRead', 'Total: {{total}} (all are read)', { total: totalNotifications })
-                            : t('adminDashboard.notifications.willAppear', 'Notifications will appear here when users submit property requests')
-                          }
-                        </div>
-                      </div>
-                    }
-                    image={Empty.PRESENTED_IMAGE_SIMPLE}
-                    imageStyle={{ height: isMobile ? 60 : 80 }}
-                  />
-                ) : (
-                  <List
-                    dataSource={notifications}
-                    size={isMobile ? "small" : "default"}
-                    renderItem={(item: any) => (
-                      <List.Item
-                        style={{ 
-                          cursor: 'pointer',
-                          padding: isMobile ? '10px 8px' : '12px',
-                          backgroundColor: item.unread ? '#f0f7ff' : 'transparent',
-                          borderLeft: item.unread ? '3px solid #1890ff' : 'none',
-                          minHeight: isMobile ? '70px' : 'auto',
-                          marginBottom: isMobile ? 4 : 0
-                        }}
-                        onClick={async () => {
-                          // Mark as read if unread
-                          if (item.unread && item._id) {
-                            try {
-                              await notificationService.markAsRead(item._id);
-                              // Update local state immediately for better UX
-                              setNotifications(notifications.map(n => 
-                                n._id === item._id ? { ...n, unread: false, status: 'read' } : n
-                              ));
-                            } catch (error) {
-                              console.error('Error marking notification as read:', error);
-                            }
-                          }
-                          
-                          if (item.link) {
-                            navigate(item.link);
-                            setNotificationPopoverVisible(false);
-                          }
-                        }}
-                      >
-                        <List.Item.Meta
-                          avatar={
-                            <Avatar 
-                              size={isMobile ? 32 : 40}
-                              style={{ 
-                                backgroundColor: 
-                                  item.type === 'property_request' ? '#1890ff' :
-                                  item.type === 'visit_request' ? '#52c41a' :
-                                  item.type === 'application' ? '#faad14' :
-                                  item.type === 'inquiry' ? '#722ed1' :
-                                  '#13c2c2'
-                              }}
-                              icon={
-                                item.type === 'property_request' ? <HomeOutlined /> :
-                                item.type === 'visit_request' ? <CalendarOutlined /> :
-                                item.type === 'application' ? <FileAddOutlined /> :
-                                item.type === 'inquiry' ? <MessageOutlined /> :
-                                <MessageOutlined />
-                              }
-                            />
-                          }
-                          title={
-                            <div style={{ 
-                              display: 'flex', 
-                              justifyContent: 'space-between', 
-                              alignItems: 'center',
-                              flexWrap: isMobile ? 'wrap' : 'nowrap',
-                              gap: isMobile ? 4 : 0
-                            }}>
-                              <Text strong style={{ fontSize: isMobile ? '13px' : '14px', lineHeight: '1.4' }}>
-                                {item.title}
-                              </Text>
-                              {item.unread && <Badge status="processing" size={isMobile ? "small" : "default"} />}
-                            </div>
-                          }
-                          description={
-                            <div>
-                              <Text type="secondary" style={{ 
-                                fontSize: isMobile ? '11px' : '12px', 
-                                display: 'block', 
-                                marginBottom: isMobile ? 2 : 4,
-                                lineHeight: '1.4'
-                              }}>
-                                {item.message}
-                              </Text>
-                              <Text type="secondary" style={{ fontSize: isMobile ? '10px' : '11px' }}>
-                                {new Date(item.timestamp).toLocaleString('en-US', {
-                                  year: 'numeric',
-                                  month: isMobile ? 'short' : 'short',
-                                  day: 'numeric',
-                                  hour: isMobile ? undefined : '2-digit',
-                                  minute: isMobile ? undefined : '2-digit'
-                                })}
-                              </Text>
-                            </div>
-                          }
-                        />
-                      </List.Item>
-                    )}
-                  />
-                )}
-              </div>
-            }
-            title={null}
-            trigger="click"
-            open={notificationPopoverVisible}
-            onOpenChange={setNotificationPopoverVisible}
-            placement={isMobile ? "bottom" : "bottomRight"}
-            overlayStyle={{
-              width: isMobile ? '90vw' : undefined,
-              maxWidth: isMobile ? '90vw' : undefined
-            }}
-          >
-            <Badge count={notifications.filter((n: any) => n.unread).length} size="small">
-              <Button 
-                type="text" 
-                icon={<BellOutlined />} 
-                size={isMobile ? "middle" : "large"}
-                style={{ 
-                  borderRadius: 8,
-                  width: isMobile ? 40 : 48,
-                  height: isMobile ? 40 : 48,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center'
-                }}
-              />
-            </Badge>
-          </Popover>
           <Button 
             type="text" 
             icon={<MailOutlined />} 
@@ -1822,60 +1681,6 @@ const AdminDashboard: React.FC = () => {
                       </Col>
 
                     </Row>
-
-                    {/* Quick Stats Table */}
-                    <Row gutter={[24, 24]} style={{ marginTop: 32 }}>
-                      <Col span={24}>
-                        <Card 
-                          title={
-                            <span style={{ fontWeight: 600, fontSize: 16 }}>
-                              {t('adminDashboard.platformOverview', 'Platform Overview')}
-                            </span>
-                          }
-                          style={{ 
-                            borderRadius: 16, 
-                            boxShadow: '0 8px 24px rgba(0,0,0,0.1)',
-                            background: 'linear-gradient(135deg, rgba(255,255,255,0.9), rgba(255,255,255,0.7))',
-                            backdropFilter: 'blur(10px)',
-                            border: '1px solid rgba(255,255,255,0.2)'
-                          }}
-                        >
-                          <Row gutter={isMobile ? [8, 8] : [24, 24]}>
-                            <Col xs={12} sm={12} md={6}>
-                              <div style={{ textAlign: 'center', padding: isMobile ? '12px' : '20px' }}>
-                                <Title level={isMobile ? 3 : 2} style={{ color: '#1890ff', margin: 0, fontSize: isMobile ? 18 : 24 }}>{totalApartments.toLocaleString()}</Title>
-                                <Text type="secondary" style={{ fontSize: isMobile ? 11 : 14 }}>{t('adminDashboard.totalApartments', 'Total Apartments')}</Text>
-                              </div>
-                            </Col>
-                            <Col xs={12} sm={12} md={6}>
-                              <div style={{ textAlign: 'center', padding: isMobile ? '12px' : '20px' }}>
-                                <Title level={isMobile ? 3 : 2} style={{ color: '#52c41a', margin: 0, fontSize: isMobile ? 18 : 24 }}>{properties.filter(p => p.status === 'active').length.toLocaleString()}</Title>
-                                <Text type="secondary" style={{ fontSize: isMobile ? 11 : 14 }}>{t('adminDashboard.activeListings', 'Active Listings')}</Text>
-                              </div>
-                            </Col>
-                            <Col xs={12} sm={12} md={6}>
-                              <div style={{ textAlign: 'center', padding: isMobile ? '12px' : '20px' }}>
-                                <Title level={isMobile ? 3 : 2} style={{ color: '#faad14', margin: 0, fontSize: isMobile ? 18 : 24 }}>{newInquiriesCount.toLocaleString()}</Title>
-                                <Text type="secondary" style={{ fontSize: isMobile ? 11 : 14 }}>{t('adminDashboard.pendingInquiries', 'Pending Inquiries')}</Text>
-                              </div>
-                            </Col>
-                            <Col xs={12} sm={12} md={6}>
-                              <div style={{ textAlign: 'center', padding: isMobile ? '12px' : '20px' }}>
-                                <Title level={isMobile ? 3 : 2} style={{ color: '#722ed1', margin: 0, fontSize: isMobile ? 18 : 24 }}>
-                                  {monthlyRevenueYen >= 1000000 
-                                    ? `¥${(monthlyRevenueYen / 1000000).toFixed(1)}M`
-                                    : monthlyRevenueYen >= 1000
-                                    ? `¥${(monthlyRevenueYen / 1000).toFixed(1)}K`
-                                    : `¥${monthlyRevenueYen.toLocaleString()}`
-                                  }
-                                </Title>
-                                <Text type="secondary" style={{ fontSize: isMobile ? 11 : 14 }}>{t('adminDashboard.monthlyRevenue', 'Monthly Revenue')}</Text>
-                              </div>
-                            </Col>
-                          </Row>
-                        </Card>
-                      </Col>
-                    </Row>
                   </div>
                 )
               },
@@ -1998,6 +1803,254 @@ const AdminDashboard: React.FC = () => {
                         size={isMobile ? 'small' : 'middle'}
                         loading={loading}
                         scroll={{ x: 'max-content' }}
+                      />
+                    </Card>
+                  </div>
+                )
+              },
+              {
+                key: 'applied-properties',
+                label: (
+                  <span style={{ 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    gap: 8,
+                    fontWeight: 500
+                  }}>
+                    <FileAddOutlined />
+                    {t('adminDashboard.tabs.appliedProperties', 'Applied Properties')}
+                  </span>
+                ),
+                children: (
+                  <div style={{ padding: '0 8px' }}>
+                    <Card 
+                      title={
+                        <Space>
+                          <FileAddOutlined style={{ color: '#52c41a' }} />
+                          <span style={{ fontWeight: 600, fontSize: 16 }}>
+                            {t('adminDashboard.appliedProperties', 'Apartment Applications')} ({apartmentApplications.length})
+                          </span>
+                        </Space>
+                      }
+                      style={{ 
+                        borderRadius: 16, 
+                        boxShadow: '0 8px 24px rgba(0,0,0,0.1)',
+                        background: 'linear-gradient(135deg, rgba(255,255,255,0.9), rgba(255,255,255,0.7))',
+                        backdropFilter: 'blur(10px)',
+                        border: '1px solid rgba(255,255,255,0.2)'
+                      }}
+                    >
+                      <Table
+                        dataSource={apartmentApplications}
+                        columns={[
+                          {
+                            title: t('adminDashboard.table.applicant', 'Applicant'),
+                            key: 'applicant',
+                            render: (record: any) => (
+                              <div>
+                                <div style={{ fontWeight: 500 }}>
+                                  {record.user?.name || record.personalInfo?.name || 'N/A'}
+                                </div>
+                                <div style={{ fontSize: '12px', color: '#666' }}>
+                                  {record.user?.email || record.personalInfo?.email || 'N/A'}
+                                </div>
+                                {record.user?.phone && (
+                                  <div style={{ fontSize: '12px', color: '#666' }}>
+                                    {record.user.phone}
+                                  </div>
+                                )}
+                              </div>
+                            ),
+                          },
+                          {
+                            title: t('adminDashboard.table.property', 'Property'),
+                            key: 'property',
+                            render: (record: any) => (
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                <Avatar 
+                                  size="small" 
+                                  src={record.apartment?.images?.[0]}
+                                  icon={<HomeOutlined />}
+                                />
+                                <div>
+                                  <div style={{ fontWeight: 500 }}>{record.apartment?.title || 'N/A'}</div>
+                                  <div style={{ fontSize: '12px', color: '#666' }}>
+                                    {record.apartment?.location || record.apartment?.propertyAddress || 'N/A'}
+                                  </div>
+                                  {record.apartment?.rent && (
+                                    <div style={{ fontSize: '12px', color: '#1890ff' }}>
+                                      ¥{record.apartment.rent.toLocaleString()}
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            ),
+                          },
+                          {
+                            title: t('adminDashboard.table.company', 'Company'),
+                            key: 'company',
+                            render: (record: any) => {
+                              const company = record.apartment?.company;
+                              const isAdminCreated = !company || !company.name;
+                              return (
+                                <div>
+                                  <div style={{ fontWeight: 'bold', fontSize: isMobile ? '12px' : '14px' }}>
+                                    {isAdminCreated ? 'admin' : (company.name || 'N/A')}
+                                  </div>
+                                  {!isAdminCreated && company?.email && (
+                                    <div style={{ fontSize: isMobile ? '10px' : '12px', color: '#666' }}>
+                                      {company.email}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            }
+                          },
+                          {
+                            title: t('adminDashboard.status', 'Status'),
+                            dataIndex: 'status',
+                            key: 'status',
+                            render: (status: string) => {
+                              const statusConfig: Record<string, { color: string; label: string }> = {
+                                pending: { color: 'orange', label: 'Pending' },
+                                under_review: { color: 'blue', label: 'Under Review' },
+                                approved: { color: 'green', label: 'Approved' },
+                                rejected: { color: 'red', label: 'Rejected' },
+                                withdrawn: { color: 'gray', label: 'Withdrawn' }
+                              };
+                              const config = statusConfig[status] || { color: 'default', label: status };
+                              return <Tag color={config.color}>{config.label}</Tag>;
+                            },
+                          },
+                          {
+                            title: t('adminDashboard.table.listedDate', 'Applied Date'),
+                            dataIndex: 'createdAt',
+                            key: 'createdAt',
+                            render: (createdAt: string) => {
+                              if (!createdAt) return '-';
+                              const date = new Date(createdAt);
+                              return (
+                                <div style={{ fontSize: isMobile ? '11px' : '13px' }}>
+                                  <div style={{ fontWeight: 500 }}>
+                                    {date.toLocaleDateString('en-US', { 
+                                      year: 'numeric', 
+                                      month: 'short', 
+                                      day: 'numeric' 
+                                    })}
+                                  </div>
+                                  <div style={{ fontSize: isMobile ? '10px' : '11px', color: '#666' }}>
+                                    {date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
+                                  </div>
+                                </div>
+                              );
+                            },
+                          },
+                          {
+                            title: t('adminDashboard.table.actions', 'Actions'),
+                            key: 'actions',
+                            render: (record: any) => (
+                              <Space size={isMobile ? 'small' : 'middle'} wrap={isMobile}>
+                                <Button 
+                                  type="link" 
+                                  icon={<EyeOutlined />} 
+                                  size={isMobile ? 'small' : 'small'}
+                                  onClick={() => {
+                                    Modal.info({
+                                      title: 'Application Details',
+                                      width: 800,
+                                      content: (
+                                        <div>
+                                          <Descriptions column={2} bordered>
+                                            <Descriptions.Item label="Applicant Name" span={2}>
+                                              {record.user?.name || record.personalInfo?.name || 'N/A'}
+                                            </Descriptions.Item>
+                                            <Descriptions.Item label="Email">
+                                              {record.user?.email || record.personalInfo?.email || 'N/A'}
+                                            </Descriptions.Item>
+                                            <Descriptions.Item label="Phone">
+                                              {record.user?.phone || record.personalInfo?.phone || 'N/A'}
+                                            </Descriptions.Item>
+                                            <Descriptions.Item label="Property" span={2}>
+                                              {record.apartment?.title || 'N/A'}
+                                            </Descriptions.Item>
+                                            <Descriptions.Item label="Location" span={2}>
+                                              {record.apartment?.location || record.apartment?.propertyAddress || 'N/A'}
+                                            </Descriptions.Item>
+                                            <Descriptions.Item label="Status">
+                                              <Tag color={record.status === 'pending' ? 'orange' : record.status === 'approved' ? 'green' : 'red'}>
+                                                {record.status?.toUpperCase() || 'N/A'}
+                                              </Tag>
+                                            </Descriptions.Item>
+                                            <Descriptions.Item label="Applied Date">
+                                              {record.createdAt ? new Date(record.createdAt).toLocaleString() : 'N/A'}
+                                            </Descriptions.Item>
+                                            {record.personalInfo && (
+                                              <>
+                                                <Descriptions.Item label="Nationality">
+                                                  {record.personalInfo.nationality || 'N/A'}
+                                                </Descriptions.Item>
+                                                <Descriptions.Item label="Visa Type">
+                                                  {record.personalInfo.visaType || 'N/A'}
+                                                </Descriptions.Item>
+                                              </>
+                                            )}
+                                            {record.employmentInfo && (
+                                              <>
+                                                <Descriptions.Item label="Employment Status">
+                                                  {record.employmentInfo.employmentStatus || 'N/A'}
+                                                </Descriptions.Item>
+                                                <Descriptions.Item label="Company Name">
+                                                  {record.employmentInfo.companyName || 'N/A'}
+                                                </Descriptions.Item>
+                                                {record.employmentInfo.monthlyIncome && (
+                                                  <Descriptions.Item label="Monthly Income">
+                                                    ¥{record.employmentInfo.monthlyIncome.toLocaleString()}
+                                                  </Descriptions.Item>
+                                                )}
+                                              </>
+                                            )}
+                                          </Descriptions>
+                                        </div>
+                                      )
+                                    });
+                                  }}
+                                  style={{ padding: isMobile ? '0 4px' : undefined, fontSize: isMobile ? '11px' : undefined }}
+                                >
+                                  {!isMobile && t('adminDashboard.actions.view', 'View')}
+                                </Button>
+                                <Button 
+                                  type="link" 
+                                  icon={<HomeOutlined />} 
+                                  size={isMobile ? 'small' : 'small'}
+                                  onClick={() => navigate(`/property/${record.apartment?._id}`)}
+                                  style={{ padding: isMobile ? '0 4px' : undefined, fontSize: isMobile ? '11px' : undefined }}
+                                >
+                                  {!isMobile && 'Property'}
+                                </Button>
+                              </Space>
+                            ),
+                          },
+                        ]}
+                        rowKey="_id"
+                        pagination={{
+                          pageSize: isMobile ? 5 : 10,
+                          showSizeChanger: !isMobile,
+                          showQuickJumper: !isMobile,
+                          showTotal: (total, range) => t('adminDashboard.applicationsTotal', '{{range0}}-{{range1}} of {{total}} applications', { range0: range[0], range1: range[1], total }),
+                          simple: isMobile,
+                          pageSizeOptions: isMobile ? undefined : ['5', '10', '20', '50']
+                        }}
+                        size={isMobile ? 'small' : 'middle'}
+                        loading={apartmentApplicationsLoading}
+                        scroll={{ x: 'max-content' }}
+                        locale={{
+                          emptyText: (
+                            <Empty
+                              description="No apartment applications yet"
+                              image={Empty.PRESENTED_IMAGE_SIMPLE}
+                            />
+                          )
+                        }}
                       />
                     </Card>
                   </div>

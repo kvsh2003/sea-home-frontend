@@ -37,3 +37,13 @@ export const validateCompanySlug = (slug: string, companyName: string): boolean 
   const expectedSlug = companyNameToSlug(companyName);
   return slug === expectedSlug;
 };
+
+/**
+ * Generates company Seamail URL
+ * @param companyName - The company name
+ * @returns Company Seamail URL
+ */
+export const getCompanySeamailUrl = (companyName: string): string => {
+  const slug = companyNameToSlug(companyName);
+  return `/${slug}/seamail`;
+};

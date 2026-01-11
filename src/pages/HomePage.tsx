@@ -1610,9 +1610,9 @@ out skel qt;`;
                     textShadow: '2px 2px 4px rgba(0,0,0,0.5)',
                     padding: isMobile ? '0 8px' : '0'
                   }}>
-                    {translate('hero.title', 'Find Your')}{' '}
-                    <span style={{ color: '#ffffff', textShadow: '2px 2px 4px rgba(220, 38, 38, 0.8)' }}>{translate('hero.titleHighlight', 'Dream Home')}</span>{' '}
-                    {translate('hero.titleEnd', 'in Japan')}
+                    {translate('hero.title', 'SeaHome Net:')}{' '}
+                    <span style={{ color: '#ffffff', textShadow: '2px 2px 4px rgba(220, 38, 38, 0.8)' }}>{translate('hero.titleHighlight', 'Your Gateway to')}</span>{' '}
+                    {translate('hero.titleEnd', 'Dream Homes in Japan')}
                   </Title>
                   <Paragraph style={{ 
                     color: 'white', 

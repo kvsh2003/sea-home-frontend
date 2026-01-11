@@ -130,6 +130,8 @@ const SeamailPage: React.FC = () => {
   const socketInitialized = useRef(false);
   const [previewVisible, setPreviewVisible] = useState(false);
   const [previewFile, setPreviewFile] = useState<{ url: string; name: string; type: string } | null>(null);
+  const [companyEmails, setCompanyEmails] = useState<any[]>([]);
+  const [loadingCompanyEmails, setLoadingCompanyEmails] = useState(false);
 
   // Check for message from navigation state
   React.useEffect(() => {
@@ -203,12 +205,42 @@ const SeamailPage: React.FC = () => {
     }
   };
 
+  // Fetch company emails if user is a company
+  const fetchCompanyEmails = async () => {
+    if (user?.role !== 'company') return;
+    
+    try {
+      setLoadingCompanyEmails(true);
+      const token = localStorage.getItem('seahome_token');
+      const response = await fetch(`${API_BASE_URL}/companies/my-company/emails`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        if (data.success) {
+          setCompanyEmails(data.data || []);
+        }
+      }
+    } catch (error) {
+      console.error('Error loading company emails:', error);
+    } finally {
+      setLoadingCompanyEmails(false);
+    }
+  };
+
   // Fetch emails on component mount and when user changes
   React.useEffect(() => {
     if (user?.id) {
       fetchEmails();
+      if (user?.role === 'company') {
+        fetchCompanyEmails();
+      }
     }
-  }, [user?.id]);
+  }, [user?.id, user?.role]);
 
   // Initialize Socket.IO for real-time email updates
   useEffect(() => {
@@ -944,6 +976,76 @@ const SeamailPage: React.FC = () => {
           </Menu.Item>
         ))}
       </Menu>
+
+      {/* Company Email Addresses Section */}
+      {user?.role === 'company' && (
+        <>
+          <Divider style={{ margin: '8px 0' }} />
+          <div style={{ padding: '0 16px', marginBottom: '8px' }}>
+            <Text type="secondary" style={{ fontSize: '12px', fontWeight: 600 }}>
+              COMPANY EMAILS
+            </Text>
+          </div>
+          <div style={{ padding: '0 16px', maxHeight: '300px', overflowY: 'auto' }}>
+            {loadingCompanyEmails ? (
+              <div style={{ textAlign: 'center', padding: '16px' }}>
+                <Spin size="small" />
+              </div>
+            ) : companyEmails.length > 0 ? (
+              <List
+                size="small"
+                dataSource={companyEmails}
+                renderItem={(item: any) => (
+                  <List.Item
+                    style={{ padding: '8px 0', cursor: 'pointer' }}
+                    onClick={() => {
+                      navigator.clipboard.writeText(item.email);
+                      message.success(`Email ${item.email} copied to clipboard!`);
+                    }}
+                  >
+                    <List.Item.Meta
+                      avatar={<Avatar icon={<MailOutlined />} size="small" style={{ backgroundColor: '#1890ff' }} />}
+                      title={
+                        <Text 
+                          strong 
+                          style={{ fontSize: '12px' }}
+                          ellipsis={{ tooltip: item.email }}
+                        >
+                          {item.email}
+                        </Text>
+                      }
+                    />
+                  </List.Item>
+                )}
+              />
+            ) : (
+              <div style={{ textAlign: 'center', padding: '16px' }}>
+                <Text type="secondary" style={{ fontSize: '12px' }}>
+                  No company emails created yet
+                </Text>
+                <div style={{ marginTop: '8px' }}>
+                  <Button
+                    type="link"
+                    size="small"
+                    onClick={() => {
+                      // Navigate to company dashboard seamail section
+                      const pathParts = location.pathname.split('/');
+                      const companyName = pathParts[1];
+                      if (companyName && companyName !== 'admin' && companyName !== 'seamail') {
+                        navigate(`/${companyName}/company-dashboard?tab=seamail`);
+                      } else {
+                        navigate('/company-dashboard?tab=seamail');
+                      }
+                    }}
+                  >
+                    Create Email
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+        </>
+      )}
     </div>
   );
 

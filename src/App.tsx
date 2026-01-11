@@ -22,6 +22,9 @@ import FurnitureVendorRoute from './components/FurnitureVendorRoute';
 import RoleBasedRedirect from './components/RoleBasedRedirect';
 import HomePage from './pages/HomePage';
 import PropertyListPage from './pages/PropertyListPage';
+import BuyPropertiesPage from './pages/BuyPropertiesPage';
+import ShareApartmentsPage from './pages/ShareApartmentsPage';
+import CommercialPropertiesPage from './pages/CommercialPropertiesPage';
 import PropertyDetailPage from './pages/PropertyDetailPage';
 import FindAgentPage from './pages/FindAgentPage';
 import FurniturePage from './pages/FurniturePage';
@@ -87,10 +90,13 @@ const ConditionalHeader: React.FC = () => {
     '/application-form',
   ];
   
+  // Check for company-specific routes (e.g., /company-name/seamail, /company-name/company-dashboard)
+  const isCompanySpecificRoute = /^\/[^/]+\/(seamail|company-dashboard|list-property)/.test(location.pathname);
+  
   // Check if current path starts with any of the hidden header routes
   const shouldHideHeader = hiddenHeaderRoutes.some(route => 
     location.pathname === route || location.pathname.startsWith(route + '/')
-  );
+  ) || isCompanySpecificRoute;
   
   // Don't render header on dashboard pages
   if (shouldHideHeader) {
@@ -129,6 +135,9 @@ const App: React.FC = () => {
                   <Routes>
                     <Route path="/" element={<HomePage />} />
                     <Route path="/properties" element={<PropertyListPage />} />
+                    <Route path="/buy-properties" element={<BuyPropertiesPage />} />
+                    <Route path="/share-apartments" element={<ShareApartmentsPage />} />
+                    <Route path="/commercial-properties" element={<CommercialPropertiesPage />} />
                     <Route path="/property/:id" element={<PropertyDetailPage />} />
                     <Route path="/agents" element={<FindAgentPage />} />
                     <Route path="/find-agent" element={<FindAgentPage />} />
@@ -253,6 +262,11 @@ const App: React.FC = () => {
                       <ProtectedRoute>
                         <SeamailPage />
                       </ProtectedRoute>
+                    } />
+                    <Route path="/:companyName/seamail" element={
+                      <CompanyRoute>
+                        <SeamailPage />
+                      </CompanyRoute>
                     } />
                     <Route path="/application-form" element={
                       <ProtectedRoute>

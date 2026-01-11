@@ -22,6 +22,10 @@ const enTranslations: Record<string, any> = {
   header: {
     menu: {
       properties: 'Properties',
+      apartmentLending: 'Apartment Lending',
+      apartmentsHousesBuying: 'Apartments and Houses Buying',
+      shareApartments: 'Share Apartments',
+      commercialProperties: 'Commercial Properties',
       furniture: 'Furniture',
       findAgents: 'Find Agents',
       blog: 'Blog'
@@ -2302,17 +2306,219 @@ const enTranslations: Record<string, any> = {
       roleDistribution: '👥 Role Distribution'
     },
     joinedDaysAgo: 'Joined {{days}} days ago'
+  },
+  companyDashboard: {
+    title: 'Company Dashboard',
+    welcome: 'Welcome back, {{name}}!',
+    addNewProperty: 'Add New Property',
+    refresh: 'Refresh',
+    menu: {
+      overview: 'Overview',
+      properties: 'Properties',
+      appliedProperties: 'Applied Properties',
+      inquiries: 'Inquiries',
+      appointments: 'Appointments',
+      visitRequests: 'Visit Requests',
+      seamail: 'Seamail',
+      chat: 'Chat',
+      billing: 'Billing Informations',
+      earnings: 'Earnings',
+      analytics: 'Analytics',
+      usageLimit: 'Usage Limit',
+      documents: 'Documents',
+      settings: 'Settings'
+    },
+    stats: {
+      totalProperties: 'Total Properties',
+      activeProperties: 'Active Properties',
+      pendingProperties: 'Pending Properties',
+      totalInquiries: 'Total Inquiries',
+      newInquiries: 'New Inquiries',
+      totalAppointments: 'Total Appointments',
+      upcomingAppointments: 'Upcoming Appointments',
+      totalViews: 'Total Views',
+      monthlyViews: 'Monthly Views',
+      totalFavorites: 'Total Favorites',
+      monthlyFavorites: 'Monthly Favorites',
+      totalRevenue: 'Total Revenue',
+      monthlyRevenue: 'Monthly Revenue'
+    },
+    tabs: {
+      overview: 'Overview',
+      properties: 'Properties',
+      appliedProperties: 'Applied Properties',
+      inquiries: 'Inquiries',
+      appointments: 'Appointments',
+      visitRequests: 'Visit Requests',
+      seamail: 'Seamail',
+      chat: 'Chat',
+      billing: 'Billing Informations',
+      earnings: 'Earnings',
+      analytics: 'Analytics',
+      usageLimit: 'Usage Limit',
+      documents: 'Documents',
+      settings: 'Settings'
+    },
+    properties: {
+      title: 'Properties',
+      viewAll: 'View All',
+      noProperties: 'No properties found',
+      property: 'Property',
+      location: 'Location',
+      rent: 'Rent',
+      status: 'Status',
+      views: 'Views',
+      favorites: 'Favorites',
+      actions: 'Actions',
+      viewDetails: 'View Details',
+      editProperty: 'Edit Property',
+      deleteProperty: 'Delete Property',
+      deleteConfirm: 'Are you sure you want to delete this property?',
+      active: 'Active',
+      pending: 'Pending',
+      rejected: 'Rejected',
+      applied: 'Applied'
+    },
+    appliedProperties: {
+      title: 'Apartment Applications',
+      description: 'Applications from users who applied to rent your properties',
+      applicant: 'Applicant',
+      appliedDate: 'Applied Date',
+      applicationDetails: 'Application Details',
+      viewProperty: 'View Property',
+      noApplications: 'No apartment applications yet',
+      pending: 'Pending',
+      underReview: 'Under Review',
+      approved: 'Approved',
+      rejected: 'Rejected',
+      withdrawn: 'Withdrawn'
+    },
+    inquiries: {
+      title: 'Inquiries',
+      noInquiries: 'No inquiries found',
+      property: 'Property',
+      inquirer: 'Inquirer',
+      message: 'Message',
+      status: 'Status',
+      date: 'Date',
+      reply: 'Reply',
+      replyToInquiry: 'Reply to Inquiry',
+      inquiryDetails: 'Inquiry Details',
+      from: 'From',
+      yourReply: 'Your Reply',
+      sendReply: 'Send Reply'
+    },
+    appointments: {
+      title: 'Appointments',
+      noAppointments: 'No appointments found',
+      property: 'Property',
+      client: 'Client',
+      date: 'Date',
+      time: 'Time',
+      status: 'Status',
+      confirmed: 'Confirmed',
+      pending: 'Pending',
+      cancelled: 'Cancelled'
+    },
+    visitRequests: {
+      title: 'Visit Requests',
+      noRequests: 'No visit requests found',
+      property: 'Property',
+      requester: 'Requester',
+      preferredDate: 'Preferred Date',
+      status: 'Status',
+      actions: 'Actions'
+    },
+    seamail: {
+      title: 'Seamail',
+      description: 'Your secure messaging system for communication with tenants and inquiries.',
+      openSeamail: 'Open Seamail'
+    },
+    chat: {
+      title: 'Chat',
+      description: 'Real-time chat with your tenants, inquiries, and team members.',
+      startChatting: 'Start Chatting'
+    },
+    billing: {
+      title: 'Billing Information',
+      description: 'Manage your billing details, payment methods, and subscription information.',
+      currentPlan: 'Current Plan',
+      activeSubscription: 'Active Subscription',
+      nextBillingDate: 'Next Billing Date',
+      updatePaymentMethod: 'Update Payment Method'
+    },
+    earnings: {
+      title: 'Earnings',
+      totalEarnings: 'Total Earnings',
+      thisMonth: 'This Month',
+      pendingPayments: 'Pending Payments',
+      earningsOverview: 'Earnings Overview',
+      description: 'Detailed earnings reports and payment history coming soon.'
+    },
+    analytics: {
+      title: 'Analytics',
+      propertyPerformance: 'Property Performance',
+      revenueOverview: 'Revenue Overview',
+      analyticsDashboard: 'Analytics Dashboard',
+      description: 'Detailed analytics and performance metrics coming soon',
+      revenueTracking: 'Revenue Tracking',
+      revenueDescription: 'Revenue and financial analytics coming soon'
+    },
+    usageLimit: {
+      title: 'Usage Limits',
+      propertiesListed: 'Properties Listed',
+      monthlyInquiries: 'Monthly Inquiries',
+      storageUsed: 'Storage Used',
+      planDetails: 'Plan Details',
+      planType: 'Plan Type',
+      propertiesLimit: 'Properties Limit',
+      storage: 'Storage',
+      support: 'Support',
+      premium: 'Premium',
+      unlimited: 'Unlimited',
+      priority: 'Priority',
+      upgradePlan: 'Upgrade Plan'
+    },
+    documents: {
+      title: 'Documents',
+      description: 'Manage your company documents, contracts, and important files.',
+      uploadDocument: 'Upload Document',
+      viewAllDocuments: 'View All Documents'
+    },
+    settings: {
+      title: 'Settings',
+      companyProfile: 'Company Profile',
+      companyName: 'Company Name',
+      email: 'Email',
+      phone: 'Phone',
+      address: 'Address',
+      emailCannotBeChanged: 'Email cannot be changed',
+      updateProfile: 'Update Profile',
+      notificationSettings: 'Notification Settings',
+      emailNotifications: 'Email Notifications',
+      smsNotifications: 'SMS Notifications',
+      newInquiryAlerts: 'New Inquiry Alerts',
+      appointmentReminders: 'Appointment Reminders',
+      saveSettings: 'Save Settings',
+      profileUpdated: 'Company profile updated successfully!',
+      settingsSaved: 'Notification settings saved successfully!'
+    }
+  },
+  commercialProperties: {
+    title: 'Commercial Properties',
+    propertiesFound: 'commercial properties found',
+    noPropertiesAvailable: 'No commercial properties available yet'
   }
 };
 
 const jaTranslations: Record<string, any> = {
   app: {
-    name: 'SeaHome Net',
+    name: 'シーホームネット',
     tagline: '日本での理想の住まい',
-    logoAlt: 'SeaHome Netロゴ'
+    logoAlt: 'シーホームネットロゴ'
   },
   hero: {
-    title: 'SeaHome Net:',
+    title: 'シーホームネット:',
     titleHighlight: 'あなたの理想の住まいへの',
     titleEnd: 'ゲートウェイ',
     subtitle: '多言語プラットフォーム、専門家のガイダンス、信頼できる不動産パートナーと共に、日本全国でシームレスな物件発見を体験してください',
@@ -2324,6 +2530,10 @@ const jaTranslations: Record<string, any> = {
   header: {
     menu: {
       properties: '物件',
+      apartmentLending: 'アパートレンディング',
+      apartmentsHousesBuying: 'アパート・住宅購入',
+      shareApartments: 'シェアアパート',
+      commercialProperties: '商業用物件',
       furniture: '家具',
       findAgents: 'エージェントを探す',
       blog: 'ブログ'
@@ -4486,7 +4696,8 @@ const jaTranslations: Record<string, any> = {
       category: 'カテゴリ',
       user: 'ユーザー',
       visitDetails: '訪問詳細',
-      created: '作成日'
+      created: '作成日',
+      listedDate: '掲載日'
     },
     actions: {
       view: '表示',
@@ -4832,6 +5043,208 @@ const jaTranslations: Record<string, any> = {
       roleDistribution: '👥 役割分布'
     },
     joinedDaysAgo: '{{days}}日前に参加'
+  },
+  companyDashboard: {
+    title: '会社ダッシュボード',
+    welcome: 'おかえりなさい、{{name}}さん！',
+    addNewProperty: '新規物件を追加',
+    refresh: '更新',
+    menu: {
+      overview: '概要',
+      properties: '物件',
+      appliedProperties: '申請された物件',
+      inquiries: 'お問い合わせ',
+      appointments: '予約',
+      visitRequests: '訪問リクエスト',
+      seamail: 'シーメール',
+      chat: 'チャット',
+      billing: '請求情報',
+      earnings: '収益',
+      analytics: '分析',
+      usageLimit: '使用制限',
+      documents: '書類',
+      settings: '設定'
+    },
+    stats: {
+      totalProperties: '総物件数',
+      activeProperties: 'アクティブな物件',
+      pendingProperties: '保留中の物件',
+      totalInquiries: '総お問い合わせ数',
+      newInquiries: '新しいお問い合わせ',
+      totalAppointments: '総予約数',
+      upcomingAppointments: '今後の予約',
+      totalViews: '総閲覧数',
+      monthlyViews: '月間閲覧数',
+      totalFavorites: '総お気に入り数',
+      monthlyFavorites: '月間お気に入り数',
+      totalRevenue: '総収益',
+      monthlyRevenue: '月間収益'
+    },
+    tabs: {
+      overview: '概要',
+      properties: '物件',
+      appliedProperties: '申請された物件',
+      inquiries: 'お問い合わせ',
+      appointments: '予約',
+      visitRequests: '訪問リクエスト',
+      seamail: 'シーメール',
+      chat: 'チャット',
+      billing: '請求情報',
+      earnings: '収益',
+      analytics: '分析',
+      usageLimit: '使用制限',
+      documents: '書類',
+      settings: '設定'
+    },
+    properties: {
+      title: '物件',
+      viewAll: 'すべて表示',
+      noProperties: '物件が見つかりません',
+      property: '物件',
+      location: '場所',
+      rent: '家賃',
+      status: 'ステータス',
+      views: '閲覧数',
+      favorites: 'お気に入り',
+      actions: '操作',
+      viewDetails: '詳細を見る',
+      editProperty: '物件を編集',
+      deleteProperty: '物件を削除',
+      deleteConfirm: 'この物件を削除してもよろしいですか？',
+      active: 'アクティブ',
+      pending: '保留中',
+      rejected: '却下',
+      applied: '申請済み'
+    },
+    appliedProperties: {
+      title: '物件申請',
+      description: 'あなたの物件に応募したユーザーからの申請',
+      applicant: '申請者',
+      appliedDate: '申請日',
+      applicationDetails: '申請詳細',
+      viewProperty: '物件を見る',
+      noApplications: '物件申請はまだありません',
+      pending: '保留中',
+      underReview: '審査中',
+      approved: '承認済み',
+      rejected: '却下',
+      withdrawn: '撤回'
+    },
+    inquiries: {
+      title: 'お問い合わせ',
+      noInquiries: 'お問い合わせが見つかりません',
+      property: '物件',
+      inquirer: '問い合わせ者',
+      message: 'メッセージ',
+      status: 'ステータス',
+      date: '日付',
+      reply: '返信',
+      replyToInquiry: 'お問い合わせに返信',
+      inquiryDetails: 'お問い合わせ詳細',
+      from: '送信者',
+      yourReply: '返信内容',
+      sendReply: '返信を送信'
+    },
+    appointments: {
+      title: '予約',
+      noAppointments: '予約が見つかりません',
+      property: '物件',
+      client: 'クライアント',
+      date: '日付',
+      time: '時間',
+      status: 'ステータス',
+      confirmed: '確認済み',
+      pending: '保留中',
+      cancelled: 'キャンセル'
+    },
+    visitRequests: {
+      title: '訪問リクエスト',
+      noRequests: '訪問リクエストが見つかりません',
+      property: '物件',
+      requester: 'リクエスト者',
+      preferredDate: '希望日',
+      status: 'ステータス',
+      actions: '操作'
+    },
+    seamail: {
+      title: 'シーメール',
+      description: 'テナントやお問い合わせとのコミュニケーションのための安全なメッセージングシステム。',
+      openSeamail: 'シーメールを開く'
+    },
+    chat: {
+      title: 'チャット',
+      description: 'テナント、お問い合わせ、チームメンバーとのリアルタイムチャット。',
+      startChatting: 'チャットを開始'
+    },
+    billing: {
+      title: '請求情報',
+      description: '請求詳細、支払い方法、サブスクリプション情報を管理します。',
+      currentPlan: '現在のプラン',
+      activeSubscription: 'アクティブなサブスクリプション',
+      nextBillingDate: '次回請求日',
+      updatePaymentMethod: '支払い方法を更新'
+    },
+    earnings: {
+      title: '収益',
+      totalEarnings: '総収益',
+      thisMonth: '今月',
+      pendingPayments: '保留中の支払い',
+      earningsOverview: '収益概要',
+      description: '詳細な収益レポートと支払い履歴は近日公開予定です。'
+    },
+    analytics: {
+      title: '分析',
+      propertyPerformance: '物件パフォーマンス',
+      revenueOverview: '収益概要',
+      analyticsDashboard: '分析ダッシュボード',
+      description: '詳細な分析とパフォーマンス指標は近日公開予定です',
+      revenueTracking: '収益追跡',
+      revenueDescription: '収益と財務分析は近日公開予定です'
+    },
+    usageLimit: {
+      title: '使用制限',
+      propertiesListed: '掲載物件数',
+      monthlyInquiries: '月間お問い合わせ',
+      storageUsed: '使用ストレージ',
+      planDetails: 'プラン詳細',
+      planType: 'プランタイプ',
+      propertiesLimit: '物件制限',
+      storage: 'ストレージ',
+      support: 'サポート',
+      premium: 'プレミアム',
+      unlimited: '無制限',
+      priority: '優先',
+      upgradePlan: 'プランをアップグレード'
+    },
+    documents: {
+      title: '書類',
+      description: '会社の書類、契約書、重要なファイルを管理します。',
+      uploadDocument: '書類をアップロード',
+      viewAllDocuments: 'すべての書類を見る'
+    },
+    settings: {
+      title: '設定',
+      companyProfile: '会社プロフィール',
+      companyName: '会社名',
+      email: 'メール',
+      phone: '電話',
+      address: '住所',
+      emailCannotBeChanged: 'メールアドレスは変更できません',
+      updateProfile: 'プロフィールを更新',
+      notificationSettings: '通知設定',
+      emailNotifications: 'メール通知',
+      smsNotifications: 'SMS通知',
+      newInquiryAlerts: '新しいお問い合わせアラート',
+      appointmentReminders: '予約リマインダー',
+      saveSettings: '設定を保存',
+      profileUpdated: '会社プロフィールが正常に更新されました！',
+      settingsSaved: '通知設定が正常に保存されました！'
+    }
+  },
+  commercialProperties: {
+    title: '商業用物件',
+    propertiesFound: '件の商業用物件が見つかりました',
+    noPropertiesAvailable: '商業用物件はまだありません'
   }
 };
 
