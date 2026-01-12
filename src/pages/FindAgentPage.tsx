@@ -333,8 +333,19 @@ const FindAgentPage: React.FC = () => {
           );
           
           console.log(`✅ Processed ${companiesWithStats.length} companies with stats`);
-          setCompanies(companiesWithStats);
-          setFilteredCompanies(companiesWithStats);
+          
+          // Filter out companies without required data
+          const validCompanies = companiesWithStats.filter(company => {
+            const hasName = company.name && company.name.trim() !== '';
+            if (!hasName) {
+              console.warn(`⚠️ Skipping company without name:`, company);
+            }
+            return hasName;
+          });
+          
+          console.log(`✅ ${validCompanies.length} valid companies after filtering`);
+          setCompanies(validCompanies);
+          setFilteredCompanies(validCompanies);
         } else {
           // No companies found
           console.warn('⚠️ No companies found in response:', data);
@@ -347,8 +358,10 @@ const FindAgentPage: React.FC = () => {
         console.error('❌ Failed to fetch companies:', {
           status: response.status,
           statusText: response.statusText,
-          error: errorText
+          error: errorText,
+          url: `${API_BASE_URL}/companies/public`
         });
+        message.error('Failed to load companies. Please refresh the page.');
         setCompanies([]);
         setFilteredCompanies([]);
       }
