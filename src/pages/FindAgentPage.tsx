@@ -249,8 +249,19 @@ const FindAgentPage: React.FC = () => {
           const companiesWithStats = await Promise.all(
             approvedCompanies.map(async (company: any) => {
               try {
-                // Try to get property count for this company
-                const propertiesResponse = await fetch(`${API_BASE_URL}/apartments?company=${company.user?._id || company.user}`, {
+                // Get property count for this company using the company user ID
+                const companyUserId = company.user?._id || company.user;
+                if (!companyUserId) {
+                  console.warn(`⚠️ No user ID found for company ${company.name}`);
+                  return {
+                    ...company,
+                    propertyCount: 0,
+                    serviceAreas: company.prefecture ? [company.prefecture] : ['Tokyo'],
+                    supportedLanguages: ['English', '日本語'],
+                  };
+                }
+                
+                const propertiesResponse = await fetch(`${API_BASE_URL}/apartments?company=${companyUserId}`, {
                   headers: {
                     'Content-Type': 'application/json',
                   },
@@ -259,7 +270,16 @@ const FindAgentPage: React.FC = () => {
                 let propertyCount = 0;
                 if (propertiesResponse.ok) {
                   const propsData = await propertiesResponse.json();
-                  propertyCount = propsData?.data?.length || propsData?.length || 0;
+                  if (propsData.success && propsData.data) {
+                    // Count only active properties (not sold or deleted)
+                    propertyCount = propsData.data.filter((apt: any) => 
+                      apt.status !== 'sold' && !apt.deletedAt
+                    ).length;
+                  } else {
+                    propertyCount = propsData?.data?.length || propsData?.length || 0;
+                  }
+                } else {
+                  console.warn(`⚠️ Failed to fetch properties for company ${company.name}:`, propertiesResponse.status);
                 }
                 
                 // Use service areas from database, or extract from address/prefecture/city

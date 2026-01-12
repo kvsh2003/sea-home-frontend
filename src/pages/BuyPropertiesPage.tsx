@@ -37,6 +37,7 @@ const BuyPropertiesPage: React.FC = () => {
   const [sortOrder, setSortOrder] = useState<string>('newest');
   const [searchKeyword, setSearchKeyword] = useState<string>('');
   const [appliedApartmentIds, setAppliedApartmentIds] = useState<Set<string>>(new Set());
+  const [saleTypeFilter, setSaleTypeFilter] = useState<string | undefined>(undefined);
 
   // Helper function to handle missing translations
   const translate = useCallback((key: string, fallback: string): string => {
@@ -227,6 +228,39 @@ const BuyPropertiesPage: React.FC = () => {
   const filteredProperties = useMemo(() => {
     let filtered = [...buyProperties];
 
+    // Sale type filter (Property for sale, Apartment for sale, House for sale, Town Houses For Sale)
+    if (saleTypeFilter) {
+      filtered = filtered.filter(property => {
+        const titleLower = (property.title || '').toLowerCase();
+        const descLower = (property.description || '').toLowerCase();
+        const propertyTypeLower = property.propertyType.toLowerCase();
+        
+        switch (saleTypeFilter) {
+          case 'property-for-sale':
+            // Show all properties for sale
+            return true;
+          case 'apartment-for-sale':
+            // Show apartments for sale
+            return propertyTypeLower === 'apartment' || 
+                   titleLower.includes('apartment') || 
+                   descLower.includes('apartment');
+          case 'house-for-sale':
+            // Show houses for sale
+            return propertyTypeLower === 'house' || 
+                   titleLower.includes('house') || 
+                   descLower.includes('house');
+          case 'townhouse-for-sale':
+            // Show townhouses for sale
+            return titleLower.includes('townhouse') || 
+                   titleLower.includes('town house') || 
+                   descLower.includes('townhouse') || 
+                   descLower.includes('town house');
+          default:
+            return true;
+        }
+      });
+    }
+
     // Search keyword filter
     if (searchKeyword.trim()) {
       const keyword = searchKeyword.toLowerCase();
@@ -309,7 +343,7 @@ const BuyPropertiesPage: React.FC = () => {
     });
 
     return sorted;
-  }, [buyProperties, searchKeyword, filters, sortOrder]);
+  }, [buyProperties, searchKeyword, filters, sortOrder, saleTypeFilter]);
 
   const handleFilterChange = (key: keyof SearchFilters, value: any) => {
     setFilters(prev => ({
@@ -321,6 +355,7 @@ const BuyPropertiesPage: React.FC = () => {
   const clearFilters = () => {
     setFilters({});
     setSearchKeyword('');
+    setSaleTypeFilter(undefined);
   };
 
   return (
@@ -341,7 +376,7 @@ const BuyPropertiesPage: React.FC = () => {
                   type="link" 
                   size="small" 
                   onClick={clearFilters}
-                  disabled={Object.keys(filters).length === 0 && !searchKeyword}
+                  disabled={Object.keys(filters).length === 0 && !searchKeyword && !saleTypeFilter}
                 >
                   {translate('propertyList.filters.clear', 'Clear')}
                 </Button>
@@ -359,6 +394,25 @@ const BuyPropertiesPage: React.FC = () => {
                   style={{ marginTop: 8 }}
                   allowClear
                 />
+              </div>
+
+              <Divider />
+
+              {/* Property For Sale Filter */}
+              <div style={{ marginBottom: 16 }}>
+                <Text strong>Property For Sale</Text>
+                <Select
+                  placeholder="Select property type"
+                  style={{ width: '100%', marginTop: 8 }}
+                  value={saleTypeFilter}
+                  onChange={(value) => setSaleTypeFilter(value || undefined)}
+                  allowClear
+                >
+                  <Option value="property-for-sale">Property for sale</Option>
+                  <Option value="apartment-for-sale">Apartment for sale</Option>
+                  <Option value="house-for-sale">House for sale</Option>
+                  <Option value="townhouse-for-sale">Town Houses For Sale</Option>
+                </Select>
               </div>
 
               <Divider />

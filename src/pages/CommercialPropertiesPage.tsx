@@ -37,6 +37,7 @@ const CommercialPropertiesPage: React.FC = () => {
   const [sortOrder, setSortOrder] = useState<string>('newest');
   const [searchKeyword, setSearchKeyword] = useState<string>('');
   const [appliedApartmentIds, setAppliedApartmentIds] = useState<Set<string>>(new Set());
+  const [commercialTypeFilter, setCommercialTypeFilter] = useState<string | undefined>(undefined);
 
   // Helper function to handle missing translations
   const translate = useCallback((key: string, fallback: string): string => {
@@ -234,6 +235,49 @@ const CommercialPropertiesPage: React.FC = () => {
   const filteredProperties = useMemo(() => {
     let filtered = [...commercialProperties];
 
+    // Commercial type filter
+    if (commercialTypeFilter) {
+      filtered = filtered.filter(property => {
+        const titleLower = (property.title || '').toLowerCase();
+        const descLower = (property.description || '').toLowerCase();
+        
+        switch (commercialTypeFilter) {
+          case 'apartment-building-for-sale':
+            // Apartment Building For Sale
+            return titleLower.includes('apartment building') || 
+                   descLower.includes('apartment building') ||
+                   (titleLower.includes('apartment') && titleLower.includes('building'));
+          case 'commercial-building-for-sale':
+            // Commercial Building For Sale
+            return titleLower.includes('commercial building') || 
+                   descLower.includes('commercial building') ||
+                   (titleLower.includes('commercial') && titleLower.includes('building'));
+          case 'hotels-ryokans-for-sale':
+            // Hotels & Ryokans for Sale
+            return titleLower.includes('hotel') || 
+                   titleLower.includes('ryokan') ||
+                   descLower.includes('hotel') || 
+                   descLower.includes('ryokan');
+          case 'office-spaces-for-rent':
+            // Office Spaces for Rent
+            return titleLower.includes('office') || 
+                   descLower.includes('office') ||
+                   titleLower.includes('office space') ||
+                   descLower.includes('office space');
+          case 'retail-spaces-for-rent':
+            // Retail Spaces for rent
+            return titleLower.includes('retail') || 
+                   descLower.includes('retail') ||
+                   titleLower.includes('shop') ||
+                   descLower.includes('shop') ||
+                   titleLower.includes('store') ||
+                   descLower.includes('store');
+          default:
+            return true;
+        }
+      });
+    }
+
     // Search keyword filter
     if (searchKeyword.trim()) {
       const keyword = searchKeyword.toLowerCase();
@@ -316,7 +360,7 @@ const CommercialPropertiesPage: React.FC = () => {
     });
 
     return sorted;
-  }, [commercialProperties, searchKeyword, filters, sortOrder]);
+  }, [commercialProperties, searchKeyword, filters, sortOrder, commercialTypeFilter]);
 
   const handleFilterChange = (key: keyof SearchFilters, value: any) => {
     setFilters(prev => ({
@@ -328,6 +372,7 @@ const CommercialPropertiesPage: React.FC = () => {
   const clearFilters = () => {
     setFilters({});
     setSearchKeyword('');
+    setCommercialTypeFilter(undefined);
   };
 
   return (
@@ -348,7 +393,7 @@ const CommercialPropertiesPage: React.FC = () => {
                   type="link" 
                   size="small" 
                   onClick={clearFilters}
-                  disabled={Object.keys(filters).length === 0 && !searchKeyword}
+                  disabled={Object.keys(filters).length === 0 && !searchKeyword && !commercialTypeFilter}
                 >
                   {translate('propertyList.filters.clear', 'Clear')}
                 </Button>
@@ -366,6 +411,26 @@ const CommercialPropertiesPage: React.FC = () => {
                   style={{ marginTop: 8 }}
                   allowClear
                 />
+              </div>
+
+              <Divider />
+
+              {/* Commercial Property Type Filter */}
+              <div style={{ marginBottom: 16 }}>
+                <Text strong>Commercial Property Type</Text>
+                <Select
+                  placeholder="Select commercial property type"
+                  style={{ width: '100%', marginTop: 8 }}
+                  value={commercialTypeFilter}
+                  onChange={(value) => setCommercialTypeFilter(value || undefined)}
+                  allowClear
+                >
+                  <Option value="apartment-building-for-sale">Apartment Building For Sale</Option>
+                  <Option value="commercial-building-for-sale">Commercial Building For Sale</Option>
+                  <Option value="hotels-ryokans-for-sale">Hotels & Ryokans for Sale</Option>
+                  <Option value="office-spaces-for-rent">Office Spaces for Rent</Option>
+                  <Option value="retail-spaces-for-rent">Retail Spaces for rent</Option>
+                </Select>
               </div>
 
               <Divider />
