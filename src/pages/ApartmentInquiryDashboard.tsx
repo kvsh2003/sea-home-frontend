@@ -1181,7 +1181,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
               label: (
                 <span>
                   <FileTextOutlined />
-                  Direct Property Requests ({filteredRequests.length}) {!isAuthenticated && <Tag color="orange">Login Required</Tag>}
+                  {t('apartmentInquiries.directPropertyRequests', 'Direct Property Requests')} ({filteredRequests.length}) {!isAuthenticated && <Tag color="orange">{t('apartmentInquiries.loginRequired', 'Login Required')}</Tag>}
                 </span>
               ),
               children: (

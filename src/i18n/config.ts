@@ -297,6 +297,24 @@ const enTranslations: Record<string, any> = {
     },
     noPosts: 'No blog posts available'
   },
+  currencyConverter: {
+    title: 'Currency Converter',
+    fromCountry: 'From Country',
+    toCountry: 'To Country',
+    swap: 'Swap',
+    exchangeRate: 'Exchange Rate',
+    loading: 'Loading...',
+    applyToWeb: 'Apply to Web',
+    thisRateWillBeApplied: 'This rate will be applied to all prices',
+    websiteCurrency: 'Website currency: {{currency}}',
+    currentWillChange: 'Current: {{current}} → Will change to: {{to}}',
+    currencyChanged: 'Currency changed to {{name}}',
+    failedToLoad: 'Failed to load exchange rates',
+    failedToApply: 'Failed to apply currency to website. Please try again.',
+    rateNotAvailable: 'Exchange rate not available for {{currency}}. Please try again.',
+    currencyNotSaved: 'Currency was not saved correctly',
+    modalTitle: 'Currency Converter'
+  },
   blogArticle: {
     home: 'Home',
     blog: 'Blog',
@@ -339,6 +357,17 @@ const enTranslations: Record<string, any> = {
       imageAlt: 'Real Estate Agent Service',
       imageCaption: 'Professional Real Estate Services Across Japan',
       scrollDown: 'Scroll down to submit your property request'
+    },
+    findAgent: {
+      mainTitle: 'Real Estate Agents & Companies in Japan',
+      subtitle: 'Find Your Perfect Agent',
+      description: 'Connect with experienced real estate professionals who understand your needs',
+      filterCompany: 'Company',
+      filter: 'Filter',
+      agentLocation: 'Agent Location',
+      specialties: 'Specialties',
+      supportedLanguages: 'Supported Languages',
+      search: 'Search'
     },
     partnerCompanies: {
       title: 'Our Partner Companies',
@@ -698,6 +727,7 @@ const enTranslations: Record<string, any> = {
     title: 'Meet Our Real Estate Agents',
     subtitle: 'Our experienced agents are here to help you find your perfect property',
     viewProfile: 'View Profile',
+    loading: 'Loading agents...',
     kurosawaShiiho: {
       title: 'Senior Real Estate Agent, SeaHome Realty',
       description: 'Experienced agent specializing in luxury properties and international clients.'
@@ -1154,7 +1184,7 @@ const enTranslations: Record<string, any> = {
     }
   },
   footer: {
-    companyName: 'Seahomenet',
+    companyName: 'SeaHome Net',
     companyDescription: 'Your trusted partner in finding your dream home in Japan. We provide comprehensive real estate services with multilingual support.',
     followUs: 'Follow us on social media',
     quickLinks: 'Quick Links',
@@ -2508,6 +2538,22 @@ const enTranslations: Record<string, any> = {
     title: 'Commercial Properties',
     propertiesFound: 'commercial properties found',
     noPropertiesAvailable: 'No commercial properties available yet'
+  },
+  adminDashboard: {
+    tabs: {
+      overview: 'Overview',
+      allProperties: 'All Properties',
+      appliedProperties: 'Applied Properties',
+      allFurniture: 'All Furniture',
+      adminProfile: 'Admin Profile',
+      visitRequests: 'Visit Requests',
+      companies: 'Company Applications'
+    },
+    allProperties: 'All Properties',
+    appliedProperties: 'Apartment Applications',
+    allFurniture: 'All Furniture',
+    allVisitRequests: 'All Visit Requests',
+    companyApplications: 'Company Applications'
   }
 };
 
@@ -2805,6 +2851,24 @@ const jaTranslations: Record<string, any> = {
     },
     noPosts: 'ブログ投稿は利用できません'
   },
+  currencyConverter: {
+    title: '通貨コンバーター',
+    fromCountry: '変換元の国',
+    toCountry: '変換先の国',
+    swap: '交換',
+    exchangeRate: '為替レート',
+    loading: '読み込み中...',
+    applyToWeb: 'ウェブサイトに適用',
+    thisRateWillBeApplied: 'このレートがすべての価格に適用されます',
+    websiteCurrency: 'ウェブサイト通貨: {{currency}}',
+    currentWillChange: '現在: {{current}} → 変更先: {{to}}',
+    currencyChanged: '通貨が {{name}} に変更されました',
+    failedToLoad: '為替レートの読み込みに失敗しました',
+    failedToApply: 'ウェブサイトへの通貨適用に失敗しました。もう一度お試しください。',
+    rateNotAvailable: '{{currency}} の為替レートが利用できません。もう一度お試しください。',
+    currencyNotSaved: '通貨が正しく保存されませんでした',
+    modalTitle: '通貨コンバーター'
+  },
   blogArticle: {
     home: 'ホーム',
     blog: 'ブログ',
@@ -2847,6 +2911,17 @@ const jaTranslations: Record<string, any> = {
       imageAlt: '不動産エージェントサービス',
       imageCaption: '日本全国のプロフェッショナルな不動産サービス',
       scrollDown: '下にスクロールして物件リクエストを送信'
+    },
+    findAgent: {
+      mainTitle: '日本の不動産エージェントと企業',
+      subtitle: '理想のエージェントを見つける',
+      description: 'あなたのニーズを理解している経験豊富な不動産の専門家とつながる',
+      filterCompany: '企業',
+      filter: 'フィルター',
+      agentLocation: 'エージェントの場所',
+      specialties: '専門分野',
+      supportedLanguages: '対応言語',
+      search: '検索'
     },
     partnerCompanies: {
       title: 'パートナー企業',
@@ -3206,6 +3281,7 @@ const jaTranslations: Record<string, any> = {
     title: '不動産エージェントをご紹介',
     subtitle: '経験豊富なエージェントが、理想の物件探しをお手伝いします',
     viewProfile: 'プロフィールを見る',
+    loading: 'エージェントを読み込み中...',
     kurosawaShiiho: {
       title: 'シニア不動産エージェント、SeaHome Realty',
       description: '高級物件と国際的なクライアントを専門とする経験豊富なエージェント。'
@@ -3662,7 +3738,7 @@ const jaTranslations: Record<string, any> = {
     }
   },
   footer: {
-    companyName: 'Seahomenet',
+    companyName: 'シーホームネット',
     companyDescription: '日本で理想の住まいを見つけるための信頼できるパートナー。多言語サポートを備えた包括的な不動産サービスを提供しています。',
     followUs: 'ソーシャルメディアでフォローする',
     quickLinks: 'クイックリンク',
@@ -4782,7 +4858,9 @@ const jaTranslations: Record<string, any> = {
       visitRequests: '訪問リクエスト',
       allProperties: 'すべての物件',
       allFurniture: 'すべての家具',
-      adminProfile: '管理者プロフィール'
+      adminProfile: '管理者プロフィール',
+      appliedProperties: '申請された物件',
+      companies: '企業申請'
     },
     agentTasks: 'エージェントタスク',
     client: 'クライアント',
@@ -4799,6 +4877,9 @@ const jaTranslations: Record<string, any> = {
     monthlyRevenue: '月次収益',
     allProperties: 'すべての物件',
     allFurniture: 'すべての家具',
+    appliedProperties: '申請された物件',
+    allVisitRequests: 'すべての訪問リクエスト',
+    companyApplications: '企業申請',
     searchProperties: 'タイトル、場所、間取りで物件を検索...',
     sortProperties: '物件を並び替え',
     sort: {
@@ -4827,7 +4908,6 @@ const jaTranslations: Record<string, any> = {
     ipAddress: 'IPアドレス',
     profileNotAvailable: 'プロフィールが利用できません',
     profileNotAvailableDesc: '管理者プロフィール情報を読み込めませんでした。ページを更新してください。',
-    allVisitRequests: 'すべての訪問リクエスト',
     viewVisitRequestDetails: '訪問リクエストの詳細を表示',
     visitRequestConfirmed: '訪問リクエストが確認されました！',
     visitRequestCancelled: '訪問リクエストがキャンセルされました！',

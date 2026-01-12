@@ -177,6 +177,7 @@ const Header: React.FC = () => {
   const [activeTab, setActiveTab] = useState('signup');
   const [isMobile, setIsMobile] = useState(false);
   const [isTablet, setIsTablet] = useState(false);
+  const [propertiesModalVisible, setPropertiesModalVisible] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
   const [signupForm] = Form.useForm();
   const [loginForm] = Form.useForm();
@@ -927,10 +928,14 @@ const Header: React.FC = () => {
                   }
                   .modern-nav-menu .ant-menu-submenu .ant-menu-item {
                     padding: 8px 16px !important;
+                    min-height: 36px !important;
                   }
                   .modern-nav-menu .ant-menu-submenu .ant-menu-item a {
                     color: #1a237e !important;
                     font-weight: 500;
+                    display: flex !important;
+                    align-items: center !important;
+                    width: 100% !important;
                   }
                   .modern-nav-menu .ant-menu-submenu .ant-menu-item:hover {
                     background: rgba(102, 126, 234, 0.1) !important;
@@ -942,6 +947,31 @@ const Header: React.FC = () => {
                     color: #dc2626 !important;
                     font-weight: 600;
                   }
+                  
+                  /* Responsive dropdown for tablets */
+                  @media (max-width: 1024px) {
+                    .modern-nav-menu .ant-menu-submenu .ant-menu {
+                      min-width: 200px !important;
+                    }
+                    .modern-nav-menu .ant-menu-submenu .ant-menu-item {
+                      padding: 10px 16px !important;
+                      font-size: 12px !important;
+                    }
+                  }
+                  
+                  /* Responsive dropdown for mobile (if menu is visible) */
+                  @media (max-width: 768px) {
+                    .modern-nav-menu .ant-menu-submenu .ant-menu {
+                      min-width: 180px !important;
+                      max-width: 90vw !important;
+                    }
+                    .modern-nav-menu .ant-menu-submenu .ant-menu-item {
+                      padding: 12px 16px !important;
+                      font-size: 13px !important;
+                      min-height: 44px !important;
+                    }
+                  }
+                  
                   .modern-nav-menu::before,
                   .modern-nav-menu::after {
                     display: none !important;
@@ -1381,7 +1411,7 @@ const Header: React.FC = () => {
         placement="right"
         onClose={closeMobileMenu}
         open={mobileMenuVisible}
-        width={280}
+        width={isMobile ? '85%' : isTablet ? 320 : 280}
         styles={{ 
           body: { 
             padding: '0',
@@ -1395,19 +1425,177 @@ const Header: React.FC = () => {
           }
         }}
       >
+        <style dangerouslySetInnerHTML={{__html: `
+          /* Mobile Menu Styles */
+          .mobile-menu-drawer .ant-menu {
+            border: none !important;
+            background: transparent !important;
+          }
+          
+          .mobile-menu-drawer .ant-menu-item {
+            height: auto !important;
+            min-height: 44px !important;
+            line-height: 1.5 !important;
+            padding: 12px 16px !important;
+            margin: 4px 0 !important;
+            border-radius: 8px !important;
+            font-size: 14px !important;
+            font-weight: 500 !important;
+            color: #1a237e !important;
+            background: rgba(102, 126, 234, 0.08) !important;
+            border: 1px solid rgba(102, 126, 234, 0.15) !important;
+            transition: all 0.3s ease !important;
+          }
+          
+          .mobile-menu-drawer .ant-menu-item:hover {
+            background: rgba(102, 126, 234, 0.15) !important;
+            transform: translateX(4px) !important;
+          }
+          
+          .mobile-menu-drawer .ant-menu-item-selected {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.2), rgba(118, 75, 162, 0.2)) !important;
+            color: #dc2626 !important;
+            border-color: rgba(102, 126, 234, 0.3) !important;
+          }
+          
+          .mobile-menu-drawer .ant-menu-item a {
+            color: inherit !important;
+            display: flex !important;
+            align-items: center !important;
+            gap: 8px !important;
+            width: 100% !important;
+          }
+          
+          /* Submenu Styles for Mobile */
+          .mobile-menu-drawer .ant-menu-submenu {
+            margin: 4px 0 !important;
+          }
+          
+          .mobile-menu-drawer .ant-menu-submenu-title {
+            height: auto !important;
+            min-height: 44px !important;
+            line-height: 1.5 !important;
+            padding: 12px 16px !important;
+            margin: 0 !important;
+            border-radius: 8px !important;
+            font-size: 14px !important;
+            font-weight: 500 !important;
+            color: #1a237e !important;
+            background: rgba(102, 126, 234, 0.08) !important;
+            border: 1px solid rgba(102, 126, 234, 0.15) !important;
+            transition: all 0.3s ease !important;
+            display: flex !important;
+            align-items: center !important;
+            gap: 8px !important;
+          }
+          
+          .mobile-menu-drawer .ant-menu-submenu-title:hover {
+            background: rgba(102, 126, 234, 0.15) !important;
+            transform: translateX(4px) !important;
+          }
+          
+          .mobile-menu-drawer .ant-menu-submenu-open > .ant-menu-submenu-title {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.2), rgba(118, 75, 162, 0.2)) !important;
+            color: #dc2626 !important;
+            border-color: rgba(102, 126, 234, 0.3) !important;
+          }
+          
+          .mobile-menu-drawer .ant-menu-submenu .ant-menu {
+            background: rgba(255, 255, 255, 0.5) !important;
+            margin: 8px 0 0 0 !important;
+            padding: 4px 0 !important;
+            border-radius: 8px !important;
+          }
+          
+          .mobile-menu-drawer .ant-menu-submenu .ant-menu-item {
+            height: auto !important;
+            min-height: 44px !important;
+            line-height: 1.5 !important;
+            padding: 10px 16px 10px 32px !important;
+            margin: 2px 8px !important;
+            border-radius: 6px !important;
+            font-size: 13px !important;
+            font-weight: 400 !important;
+            color: #1a237e !important;
+            background: rgba(102, 126, 234, 0.05) !important;
+            border: 1px solid rgba(102, 126, 234, 0.1) !important;
+          }
+          
+          .mobile-menu-drawer .ant-menu-submenu .ant-menu-item:hover {
+            background: rgba(102, 126, 234, 0.12) !important;
+            transform: translateX(4px) !important;
+          }
+          
+          .mobile-menu-drawer .ant-menu-submenu .ant-menu-item-selected {
+            background: rgba(102, 126, 234, 0.15) !important;
+            color: #dc2626 !important;
+            font-weight: 500 !important;
+            border-color: rgba(102, 126, 234, 0.2) !important;
+          }
+          
+          .mobile-menu-drawer .ant-menu-submenu .ant-menu-item a {
+            color: inherit !important;
+            display: flex !important;
+            align-items: center !important;
+            width: 100% !important;
+          }
+          
+          /* Submenu Arrow Icon */
+          .mobile-menu-drawer .ant-menu-submenu-arrow {
+            color: #1a237e !important;
+            font-size: 12px !important;
+            right: 16px !important;
+          }
+          
+          .mobile-menu-drawer .ant-menu-submenu-open > .ant-menu-submenu-title .ant-menu-submenu-arrow {
+            color: #dc2626 !important;
+          }
+          
+          /* Ensure icons are properly sized */
+          .mobile-menu-drawer .ant-menu-item svg,
+          .mobile-menu-drawer .ant-menu-submenu-title svg {
+            width: 16px !important;
+            height: 16px !important;
+            flex-shrink: 0 !important;
+          }
+        `}} />
         <div style={{ 
           overflowY: 'auto', 
           overflowX: 'hidden',
           height: '100%',
-          padding: '16px',
+          padding: isMobile ? '12px' : '16px',
           WebkitOverflowScrolling: 'touch',
           flex: 1
         }}>
         <Menu
           mode="vertical"
           selectedKeys={[location.pathname]}
-          items={menuItems}
-          onClick={closeMobileMenu}
+          items={menuItems.map(item => {
+            // On mobile, handle Properties dropdown click to show modal instead
+            if (item.key === '/properties' && isMobile && item.children) {
+              return {
+                ...item,
+                children: undefined, // Remove children to prevent submenu expansion
+              };
+            }
+            return item;
+          })}
+          onClick={(e) => {
+            // On mobile, show Properties modal instead of navigating
+            if (e.key === '/properties' && isMobile) {
+              e.domEvent?.stopPropagation();
+              setPropertiesModalVisible(true);
+            } else {
+              closeMobileMenu();
+            }
+          }}
+          onOpenChange={(openKeys) => {
+            // Prevent submenu from opening on mobile for Properties
+            if (isMobile && openKeys.includes('/properties')) {
+              setPropertiesModalVisible(true);
+            }
+          }}
+          className="mobile-menu-drawer"
           style={{ border: 'none', marginBottom: '16px' }}
         />
         
@@ -1690,6 +1878,128 @@ const Header: React.FC = () => {
         )}
         </div>
       </Drawer>
+
+      {/* Properties Dropdown Modal for Mobile */}
+      <Modal
+        title={
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Building2 size={20} strokeWidth={2.5} color="#1a237e" />
+            <span style={{ fontSize: '18px', fontWeight: 600, color: '#1a237e' }}>
+              {translate('header.menu.properties', 'Properties')}
+            </span>
+          </div>
+        }
+        open={propertiesModalVisible}
+        onCancel={() => setPropertiesModalVisible(false)}
+        footer={null}
+        width={isMobile ? '90%' : 400}
+        centered
+        style={{ top: isMobile ? 20 : undefined }}
+        styles={{
+          body: {
+            padding: '24px'
+          }
+        }}
+      >
+        <Space direction="vertical" style={{ width: '100%' }} size="middle">
+          <Button
+            type="default"
+            size="large"
+            block
+            style={{
+              height: '50px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'flex-start',
+              padding: '0 20px',
+              fontSize: '15px',
+              fontWeight: 500,
+              borderRadius: '8px',
+              border: '1px solid rgba(102, 126, 234, 0.2)',
+              background: 'rgba(102, 126, 234, 0.05)'
+            }}
+            onClick={() => {
+              navigate('/properties');
+              setPropertiesModalVisible(false);
+              closeMobileMenu();
+            }}
+          >
+            {translate('header.menu.apartmentLending', 'Apartment Lending')}
+          </Button>
+          <Button
+            type="default"
+            size="large"
+            block
+            style={{
+              height: '50px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'flex-start',
+              padding: '0 20px',
+              fontSize: '15px',
+              fontWeight: 500,
+              borderRadius: '8px',
+              border: '1px solid rgba(102, 126, 234, 0.2)',
+              background: 'rgba(102, 126, 234, 0.05)'
+            }}
+            onClick={() => {
+              navigate('/buy-properties');
+              setPropertiesModalVisible(false);
+              closeMobileMenu();
+            }}
+          >
+            {translate('header.menu.apartmentsHousesBuying', 'Apartments and Houses Buying')}
+          </Button>
+          <Button
+            type="default"
+            size="large"
+            block
+            style={{
+              height: '50px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'flex-start',
+              padding: '0 20px',
+              fontSize: '15px',
+              fontWeight: 500,
+              borderRadius: '8px',
+              border: '1px solid rgba(102, 126, 234, 0.2)',
+              background: 'rgba(102, 126, 234, 0.05)'
+            }}
+            onClick={() => {
+              navigate('/share-apartments');
+              setPropertiesModalVisible(false);
+              closeMobileMenu();
+            }}
+          >
+            {translate('header.menu.shareApartments', 'Share Apartments')}
+          </Button>
+          <Button
+            type="default"
+            size="large"
+            block
+            style={{
+              height: '50px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'flex-start',
+              padding: '0 20px',
+              fontSize: '15px',
+              fontWeight: 500,
+              borderRadius: '8px',
+              border: '1px solid rgba(102, 126, 234, 0.2)',
+              background: 'rgba(102, 126, 234, 0.05)'
+            }}
+            onClick={() => {
+              navigate('/commercial-properties');
+              setPropertiesModalVisible(false);
+              closeMobileMenu();
+            }}
+          >
+            {translate('header.menu.commercialProperties', 'Commercial Properties')}
+          </Button>
+        </Space>
+      </Modal>
 
       {/* Auth Modal */}
       <Modal

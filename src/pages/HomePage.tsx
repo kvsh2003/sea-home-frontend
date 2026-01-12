@@ -4347,7 +4347,9 @@ out skel qt;`;
               }}>
                 <Spin size="large" />
                 <div style={{ marginTop: '16px' }}>
-                  <Text type="secondary" style={{ color: '#666' }}>Loading agents...</Text>
+                  <Text type="secondary" style={{ color: '#666' }}>
+                    {translate('agents.loading', 'Loading agents...')}
+                  </Text>
                 </div>
               </Card>
             ) : agentsData.length > 0 ? (
@@ -4452,7 +4454,7 @@ out skel qt;`;
               fontWeight: 'bold',
               color: '#333'
             }}>
-              {translate('blog.title', 'Latest News & Blog')}
+              {translate('blog.title', 'SeaHome Net Blog')}
             </Title>
             <Paragraph style={{ 
               textAlign: 'center', 

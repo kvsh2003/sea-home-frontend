@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Popover, Select, Button, Typography, Divider, message, Grid, Modal } from 'antd';
 import { DollarSign, ArrowRightLeft, Globe } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import currencyService from '../services/currencyService';
 import { useCurrency } from '../contexts/CurrencyContext';
 
@@ -59,6 +60,7 @@ interface CurrencyConverterProps {
 }
 
 const CurrencyConverter: React.FC<CurrencyConverterProps> = ({ style }) => {
+  const { t } = useTranslation();
   const { currency, setCurrency } = useCurrency();
   const screens = useBreakpoint();
   const isMobile = !screens.md; // < 768px
@@ -68,6 +70,22 @@ const CurrencyConverter: React.FC<CurrencyConverterProps> = ({ style }) => {
   const [loading, setLoading] = useState(false);
   const [applying, setApplying] = useState(false);
   const [rates, setRates] = useState<{ [key: string]: number }>({});
+
+  // Helper function to handle missing translations
+  const translate = (key: string, fallback: string): string => {
+    const result = t(key);
+    // Ensure result is a string
+    if (typeof result !== 'string' || !result || result === key) return fallback;
+    return result;
+  };
+
+  // Helper function for translations with interpolation and fallback
+  const translateWithOptions = (key: string, options: Record<string, any>, fallback: string): string => {
+    const result = t(key, options);
+    // Ensure result is a string
+    if (typeof result !== 'string' || !result || result === key) return fallback;
+    return result;
+  };
 
   const fromCurrency = countryCurrencyMap[fromCountry]?.code || 'JPY';
   const toCurrency = countryCurrencyMap[toCountry]?.code || 'USD';
@@ -86,7 +104,7 @@ const CurrencyConverter: React.FC<CurrencyConverterProps> = ({ style }) => {
       setRates(exchangeRates);
     } catch (error) {
       console.error('Error loading exchange rates:', error);
-      message.error('Failed to load exchange rates');
+      message.error(translate('currencyConverter.failedToLoad', 'Failed to load exchange rates'));
     } finally {
       setLoading(false);
     }
@@ -112,7 +130,7 @@ const CurrencyConverter: React.FC<CurrencyConverterProps> = ({ style }) => {
       console.log(`🔄 Applying currency ${toCurrency} with rate: ${displayedRate}`);
       
       if (!displayedRate || displayedRate <= 0) {
-        throw new Error(`Exchange rate not available for ${toCurrency}. Please try again.`);
+        throw new Error(translateWithOptions('currencyConverter.rateNotAvailable', { currency: toCurrency }, `Exchange rate not available for ${toCurrency}. Please try again.`));
       }
       
       // Set the currency - this will fetch the rate again to ensure consistency
@@ -121,7 +139,8 @@ const CurrencyConverter: React.FC<CurrencyConverterProps> = ({ style }) => {
       // Verify it was saved
       const savedCurrency = localStorage.getItem('seahome_selected_currency');
       if (savedCurrency === toCurrency) {
-        message.success(`Currency changed to ${countryCurrencyMap[toCountry]?.name || toCurrency}`);
+        const currencyName = countryCurrencyMap[toCountry]?.name || toCurrency;
+        message.success(translateWithOptions('currencyConverter.currencyChanged', { name: currencyName }, `Currency changed to ${currencyName}`));
         setVisible(false);
         
         // Small delay to ensure state is updated, then reload
@@ -129,11 +148,12 @@ const CurrencyConverter: React.FC<CurrencyConverterProps> = ({ style }) => {
           window.location.reload();
         }, 500);
       } else {
-        throw new Error('Currency was not saved correctly');
+        throw new Error(translate('currencyConverter.currencyNotSaved', 'Currency was not saved correctly'));
       }
     } catch (error) {
       console.error('Error applying currency:', error);
-      message.error(error instanceof Error ? error.message : 'Failed to apply currency to website. Please try again.');
+      const errorMessage = error instanceof Error ? error.message : translate('currencyConverter.failedToApply', 'Failed to apply currency to website. Please try again.');
+      message.error(errorMessage);
       setApplying(false);
     }
   };
@@ -145,12 +165,14 @@ const CurrencyConverter: React.FC<CurrencyConverterProps> = ({ style }) => {
       padding: isMobile ? '0' : '8px 0' 
     }}>
       <div style={{ marginBottom: isMobile ? 16 : 16 }}>
-        <Text strong style={{ fontSize: isMobile ? 18 : 16 }}>Currency Converter</Text>
+        <Text strong style={{ fontSize: isMobile ? 18 : 16 }}>
+          {translate('currencyConverter.title', 'Currency Converter')}
+        </Text>
       </div>
 
       <div style={{ marginBottom: isMobile ? 16 : 16 }}>
         <Text type="secondary" style={{ fontSize: isMobile ? 13 : 12, display: 'block', marginBottom: 8 }}>
-          From Country
+          {translate('currencyConverter.fromCountry', 'From Country')}
         </Text>
         <Select
           style={{ width: '100%' }}
@@ -182,13 +204,13 @@ const CurrencyConverter: React.FC<CurrencyConverterProps> = ({ style }) => {
           style={{ color: '#dc2626', fontSize: isMobile ? 14 : 14 }}
           size={isMobile ? "middle" : "middle"}
         >
-          Swap
+          {translate('currencyConverter.swap', 'Swap')}
         </Button>
       </div>
 
       <div style={{ marginBottom: isMobile ? 16 : 16 }}>
         <Text type="secondary" style={{ fontSize: isMobile ? 13 : 12, display: 'block', marginBottom: 8 }}>
-          To Country
+          {translate('currencyConverter.toCountry', 'To Country')}
         </Text>
         <Select
           style={{ width: '100%' }}
@@ -221,10 +243,12 @@ const CurrencyConverter: React.FC<CurrencyConverterProps> = ({ style }) => {
         textAlign: 'center'
       }}>
         <Text type="secondary" style={{ fontSize: isMobile ? 12 : 12, display: 'block', marginBottom: 8 }}>
-          Exchange Rate
+          {translate('currencyConverter.exchangeRate', 'Exchange Rate')}
         </Text>
         {loading ? (
-          <Text strong style={{ fontSize: isMobile ? 18 : 20, color: '#dc2626' }}>Loading...</Text>
+          <Text strong style={{ fontSize: isMobile ? 18 : 20, color: '#dc2626' }}>
+            {translate('currencyConverter.loading', 'Loading...')}
+          </Text>
         ) : fromCurrency === toCurrency ? (
           <Text strong style={{ fontSize: isMobile ? 18 : 20, color: '#dc2626' }}>
             1 {fromCurrency} = 1 {toCurrency}
@@ -236,7 +260,7 @@ const CurrencyConverter: React.FC<CurrencyConverterProps> = ({ style }) => {
         )}
         {rates[toCurrency] && (
           <Text type="secondary" style={{ fontSize: isMobile ? 11 : 10, display: 'block', marginTop: 6 }}>
-            This rate will be applied to all prices
+            {translate('currencyConverter.thisRateWillBeApplied', 'This rate will be applied to all prices')}
           </Text>
         )}
       </div>
@@ -257,13 +281,13 @@ const CurrencyConverter: React.FC<CurrencyConverterProps> = ({ style }) => {
           fontSize: isMobile ? 15 : 14
         }}
       >
-        Apply to Web
+        {translate('currencyConverter.applyToWeb', 'Apply to Web')}
       </Button>
 
       <Text type="secondary" style={{ fontSize: isMobile ? 12 : 11, display: 'block', marginTop: 12, textAlign: 'center' }}>
         {currency === toCurrency 
-          ? `Website currency: ${currency}` 
-          : `Current: ${currency} → Will change to: ${toCurrency}`}
+          ? translateWithOptions('currencyConverter.websiteCurrency', { currency }, `Website currency: ${currency}`)
+          : translateWithOptions('currencyConverter.currentWillChange', { current: currency, to: toCurrency }, `Current: ${currency} → Will change to: ${toCurrency}`)}
       </Text>
     </div>
   );
@@ -296,7 +320,7 @@ const CurrencyConverter: React.FC<CurrencyConverterProps> = ({ style }) => {
         e.currentTarget.style.background = 'rgba(102, 126, 234, 0.1)';
         e.currentTarget.style.transform = 'translateY(0) scale(1)';
       }}
-      aria-label="Currency Converter"
+      aria-label={translate('currencyConverter.title', 'Currency Converter')}
     />
   );
 
@@ -306,7 +330,7 @@ const CurrencyConverter: React.FC<CurrencyConverterProps> = ({ style }) => {
       <>
         {triggerButton}
         <Modal
-          title="Currency Converter"
+          title={translate('currencyConverter.modalTitle', 'Currency Converter')}
           open={visible}
           onCancel={() => setVisible(false)}
           footer={null}

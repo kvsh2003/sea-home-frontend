@@ -108,7 +108,7 @@ const Footer: React.FC = () => {
                   <HomeOutlined style={{ fontSize: '24px', color: 'white' }} />
                 </div>
                 <Title level={3} style={{ color: 'white', margin: 0, fontWeight: 'bold' }}>
-                  {translate('footer.companyName', 'Seahome.com')}
+                  {translate('footer.companyName', 'SeaHome Net')}
                 </Title>
               </div>
               <Paragraph style={{ 

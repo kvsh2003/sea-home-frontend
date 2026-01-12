@@ -350,7 +350,7 @@ const PropertyListPage: React.FC = () => {
 
   const filteredProperties = useMemo(() => {
     const filtered = allProperties.filter(property => {
-      // Search keyword filter
+      // Search keyword filter - search across multiple fields with word matching
       if (searchKeyword && searchKeyword.trim()) {
         const keyword = searchKeyword.toLowerCase().trim();
         const searchableText = [
@@ -360,10 +360,16 @@ const PropertyListPage: React.FC = () => {
           property.city,
           property.stationName,
           property.propertyType,
-          property.apartmentType
+          property.apartmentType,
+          property.contactInfo?.name,
+          property.contactInfo?.email
         ].filter(Boolean).join(' ').toLowerCase();
         
-        if (!searchableText.includes(keyword)) {
+        // Split keyword into words for better matching (all words must match)
+        const keywordWords = keyword.split(/\s+/).filter(word => word.length > 0);
+        const matchesAllWords = keywordWords.length === 0 || keywordWords.every(word => searchableText.includes(word));
+        
+        if (!matchesAllWords) {
           return false;
         }
       }
@@ -382,46 +388,60 @@ const PropertyListPage: React.FC = () => {
         }
       }
 
-      // Price range filter
-      if (filters.minPrice && property.price < filters.minPrice) {
-        return false;
+      // Price range filter - handle edge cases
+      if (filters.minPrice !== undefined && filters.minPrice !== null) {
+        if (property.price < filters.minPrice) {
+          return false;
+        }
       }
-      if (filters.maxPrice && property.price > filters.maxPrice) {
-        return false;
+      if (filters.maxPrice !== undefined && filters.maxPrice !== null) {
+        if (property.price > filters.maxPrice) {
+          return false;
+        }
       }
 
-      // Bedrooms filter
-      if (filters.bedrooms && property.bedrooms < filters.bedrooms) {
-        return false;
+      // Bedrooms filter - minimum bedrooms
+      if (filters.bedrooms !== undefined && filters.bedrooms !== null) {
+        if (property.bedrooms < filters.bedrooms) {
+          return false;
+        }
       }
 
       // Bathrooms filter removed - no bathroom data available
 
-      // City filter
+      // City filter - check both city and location fields
       if (filters.city) {
-        if (!property.city || !property.city.toLowerCase().includes(filters.city.toLowerCase())) {
+        const filterCity = filters.city.toLowerCase().trim();
+        const propertyCity = (property.city || '').toLowerCase().trim();
+        const propertyLocation = (property.location || '').toLowerCase().trim();
+        if (!propertyCity.includes(filterCity) && !propertyLocation.includes(filterCity)) {
           return false;
         }
       }
 
-      // Distance to station filter
-      if (filters.distanceToStation && property.distanceToStation) {
-        if (property.distanceToStation > filters.distanceToStation) {
+      // Distance to station filter - handle undefined values properly
+      if (filters.distanceToStation !== undefined) {
+        if (property.distanceToStation === undefined || property.distanceToStation > filters.distanceToStation) {
           return false;
         }
       }
 
-      // Station name filter
+      // Station name filter - case-insensitive partial match
       if (filters.stationName) {
-        if (!property.stationName || !property.stationName.toLowerCase().includes(filters.stationName.toLowerCase())) {
+        const filterStation = filters.stationName.toLowerCase().trim();
+        const propertyStation = (property.stationName || '').toLowerCase().trim();
+        if (!propertyStation.includes(filterStation)) {
           return false;
         }
       }
 
-      // Visa type filter
+      // Visa type filter - handle "all" option correctly
       if (filters.visaTypes && filters.visaTypes.length > 0) {
-        if (!property.visaTypes || !filters.visaTypes.some(visaType => 
-          property.visaTypes!.includes(visaType) || visaType === 'all'
+        // If 'all' is selected, show all properties (don't filter)
+        if (filters.visaTypes.includes('all')) {
+          // Allow all properties
+        } else if (!property.visaTypes || !filters.visaTypes.some(visaType => 
+          property.visaTypes!.includes(visaType)
         )) {
           return false;
         }
@@ -477,14 +497,21 @@ const PropertyListPage: React.FC = () => {
   }, [filters, allProperties, sortOrder, searchKeyword]);
 
   const handleFilterChange = (key: keyof SearchFilters, value: any) => {
-    setFilters(prev => ({
-      ...prev,
-      [key]: value
-    }));
+    setFilters(prev => {
+      const newFilters = { ...prev };
+      // Remove the key if value is undefined, null, or empty array
+      if (value === undefined || value === null || (Array.isArray(value) && value.length === 0)) {
+        delete newFilters[key];
+      } else {
+        newFilters[key] = value;
+      }
+      return newFilters;
+    });
   };
 
   const clearFilters = () => {
     setFilters({});
+    setSearchKeyword('');
   };
 
   const cities = Array.from(new Set(allProperties.map(p => p.city).filter(Boolean)));
@@ -555,7 +582,25 @@ const PropertyListPage: React.FC = () => {
                 </div>
               )}
               <Space direction="vertical" style={{ width: '100%' }} size="large">
-                
+                {/* Search Bar */}
+                <div>
+                  <Text strong>{translate('propertyList.search', 'Search')}</Text>
+                  <Input
+                    placeholder={translate('propertyList.searchPlaceholder', 'Search properties...')}
+                    prefix={<SearchOutlined />}
+                    value={searchKeyword}
+                    onChange={(e) => setSearchKeyword(e.target.value)}
+                    style={{ marginTop: 8 }}
+                    allowClear
+                    onPressEnter={() => {
+                      // Trigger search on Enter key
+                      console.log('Search triggered:', searchKeyword);
+                    }}
+                  />
+                </div>
+
+                <Divider />
+
                 {/* Property Type */}
                 <div>
                   <Text strong>{translate('propertyList.filters.propertyType', 'Property Type')}</Text>

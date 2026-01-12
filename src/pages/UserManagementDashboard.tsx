@@ -111,7 +111,15 @@ const UserManagementDashboard: React.FC = () => {
   const translate = (key: string, fallback: string): string => {
     const result = t(key);
     // If result is null, undefined, empty, or equals the key itself, use fallback
-    if (!result || result === key) return fallback;
+    if (typeof result !== 'string' || !result || result === key) return fallback;
+    return result;
+  };
+
+  // Helper function for translations with interpolation and fallback
+  const translateWithOptions = (key: string, options: Record<string, any>, fallback: string): string => {
+    const result = t(key, options);
+    // Ensure result is a string
+    if (typeof result !== 'string' || !result || result === key) return fallback;
     return result;
   };
   const [users, setUsers] = useState<User[]>([]);
@@ -710,9 +718,10 @@ const UserManagementDashboard: React.FC = () => {
           )
         );
         message.success(
-          translate(
+          translateWithOptions(
             "userManagement.messages.roleUpdateSuccess",
-            translate("userManagement.messages.roleUpdateSuccess", `User role updated from ${oldRole} to ${newRole}. User remains verified.`)
+            { oldRole, newRole },
+            `User role updated from ${oldRole} to ${newRole}. User remains verified.`
           )
         );
       } else {
@@ -759,7 +768,11 @@ const UserManagementDashboard: React.FC = () => {
             )
           );
           message.success(
-            translate("userManagement.messages.roleUpdateTo", `User role updated to ${values.role}. User remains verified.`)
+            translateWithOptions(
+              "userManagement.messages.roleUpdateTo",
+              { role: values.role },
+              `User role updated to ${values.role}. User remains verified.`
+            )
           );
         }
       } else {

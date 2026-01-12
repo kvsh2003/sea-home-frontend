@@ -57,6 +57,8 @@ interface CompanySignupFormData {
   website?: string;
   prefecture?: string;
   city?: string;
+  serviceAreas?: string[];
+  supportedLanguages?: string[];
   
   // Business Details
   yearsInBusiness: number;
@@ -128,7 +130,7 @@ const CompanySignupPage: React.FC = () => {
       // Define fields for each step
       if (currentStep === 0) {
         // Step 1: Company Information
-        fieldsToValidate = ['companyName', 'businessType', 'contactPerson', 'phoneNumber', 'address'];
+        fieldsToValidate = ['companyName', 'businessType', 'contactPerson', 'phoneNumber', 'address', 'serviceAreas', 'supportedLanguages'];
         // Add conditional fields if Real Estate Agency is selected
         const currentBusinessType = form.getFieldValue('businessType');
         if (currentBusinessType === 'real_estate') {
@@ -199,6 +201,7 @@ const CompanySignupPage: React.FC = () => {
       // Validate fields from all steps, not just the current one
       const allRequiredFields = [
         'companyName', 'businessType', 'contactPerson', 'phoneNumber', 'address',
+        'serviceAreas', 'supportedLanguages',
         'yearsInBusiness', 'numberOfProperties', 'motivation',
         'email', 'password', 'confirmPassword', 'agreeToTerms'
       ];
@@ -219,7 +222,7 @@ const CompanySignupPage: React.FC = () => {
           const fieldName = firstError.name?.[0];
           
           // Navigate to the step containing the error field
-          if (['companyName', 'businessType', 'contactPerson', 'phoneNumber', 'address', 'prefecture', 'city'].includes(fieldName)) {
+          if (['companyName', 'businessType', 'contactPerson', 'phoneNumber', 'address', 'prefecture', 'city', 'serviceAreas', 'supportedLanguages'].includes(fieldName)) {
             setCurrentStep(0);
           } else if (['yearsInBusiness', 'numberOfProperties', 'motivation'].includes(fieldName)) {
             setCurrentStep(1);
@@ -510,6 +513,16 @@ const CompanySignupPage: React.FC = () => {
       // Add additional information (optional)
       if (trimmedValues.additionalInfo && trimmedValues.additionalInfo.trim()) {
         applicationPayload.additionalInfo = trimmedValues.additionalInfo.trim();
+      }
+
+      // Add service areas (array)
+      if (trimmedValues.serviceAreas && Array.isArray(trimmedValues.serviceAreas) && trimmedValues.serviceAreas.length > 0) {
+        applicationPayload.serviceAreas = trimmedValues.serviceAreas;
+      }
+
+      // Add supported languages (array)
+      if (trimmedValues.supportedLanguages && Array.isArray(trimmedValues.supportedLanguages) && trimmedValues.supportedLanguages.length > 0) {
+        applicationPayload.supportedLanguages = trimmedValues.supportedLanguages;
       }
 
       console.log('📤 Complete company application payload:', {
@@ -908,6 +921,56 @@ const CompanySignupPage: React.FC = () => {
                         prefix={<GlobalOutlined />}
                         placeholder="https://yourcompany.com" 
                       />
+                    </Form.Item>
+
+                    <Form.Item
+                      label="Service Areas"
+                      name="serviceAreas"
+                      rules={[{ required: true, message: 'Please select at least one service area' }]}
+                      tooltip="Select the prefectures or regions where your company provides services"
+                    >
+                      <Select
+                        mode="multiple"
+                        placeholder="Select service areas (e.g., Tokyo, Osaka, Kanagawa)"
+                        allowClear
+                        showSearch
+                        filterOption={(input, option) =>
+                          (option?.children as unknown as string)?.toLowerCase().includes(input.toLowerCase())
+                        }
+                      >
+                        {prefectures.map(pref => (
+                          <Option key={pref} value={pref}>{pref}</Option>
+                        ))}
+                      </Select>
+                    </Form.Item>
+
+                    <Form.Item
+                      label="Supported Languages"
+                      name="supportedLanguages"
+                      rules={[{ required: true, message: 'Please select at least one supported language' }]}
+                      tooltip="Select the languages your company can communicate in with clients"
+                    >
+                      <Select
+                        mode="multiple"
+                        placeholder="Select supported languages"
+                        allowClear
+                      >
+                        <Option value="English">English</Option>
+                        <Option value="日本語">日本語 (Japanese)</Option>
+                        <Option value="한국어">한국어 (Korean)</Option>
+                        <Option value="中文">中文 (Chinese)</Option>
+                        <Option value="Français">Français (French)</Option>
+                        <Option value="Español">Español (Spanish)</Option>
+                        <Option value="Deutsch">Deutsch (German)</Option>
+                        <Option value="ไทย">ไทย (Thai)</Option>
+                        <Option value="Tiếng Việt">Tiếng Việt (Vietnamese)</Option>
+                        <Option value="Português">Português (Portuguese)</Option>
+                        <Option value="Italiano">Italiano (Italian)</Option>
+                        <Option value="Русский">Русский (Russian)</Option>
+                        <Option value="සිංහල (Sinhala)">සිංහල (Sinhala)</Option>
+                        <Option value="မြန်မာဘာသာစကား (Burmese)">မြန်မာဘာသာစကား (Burmese)</Option>
+                        <Option value="Tagalog (Filipino)">Tagalog (Filipino)</Option>
+                      </Select>
                     </Form.Item>
 
                     <div style={{ textAlign: 'right', marginTop: '24px' }}>
