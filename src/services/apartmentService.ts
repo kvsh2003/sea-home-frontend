@@ -284,12 +284,21 @@ class ApartmentService {
   // Get all apartments for admin (with company details)
   async getAllApartmentsForAdmin() {
     try {
+      console.log('🔍 apartmentService: Calling /apartments/admin/all');
       const response = await axios.get(`${API_BASE_URL}/apartments/admin/all`, {
         headers: this.getAuthHeaders(),
       });
+      console.log('📊 apartmentService: Response status:', response.status);
+      console.log('📊 apartmentService: Response data:', {
+        success: response.data?.success,
+        dataLength: response.data?.data?.length || 0,
+        hasData: !!response.data?.data
+      });
       return response.data;
-    } catch (error) {
-      console.error('Error fetching all apartments for admin:', error);
+    } catch (error: any) {
+      console.error('❌ apartmentService: Error fetching all apartments for admin:', error);
+      console.error('❌ Error response:', error.response?.data);
+      console.error('❌ Error status:', error.response?.status);
       throw error;
     }
   }
