@@ -544,7 +544,7 @@ const PropertyDetailPage: React.FC = () => {
         } else if (error.response.status === 400) {
           message.error(errorData.message || 'Invalid request data. Please check your information.');
         } else if (error.response.status === 404) {
-          message.error('Property not found. Please try again.');
+          message.error(t('propertyDetail.notFound', 'Property not found'));
         } else {
           message.error(errorData.message || 'Failed to submit visit request. Please try again.');
         }
