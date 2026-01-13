@@ -1532,7 +1532,11 @@ const AdminDashboard: React.FC = () => {
           marginLeft: isMobile ? 0 : 24
         }}>
           <Tabs
-            defaultActiveKey="overview"
+            activeKey={activeTab}
+            onChange={(key) => {
+              console.log('🔄 Tab changed to:', key);
+              setActiveTab(key);
+            }}
             style={{ padding: isMobile ? '12px' : '24px' }}
             tabBarStyle={{ 
               marginBottom: isMobile ? 12 : 24,
