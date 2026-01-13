@@ -189,6 +189,9 @@ const AdminDashboard: React.FC = () => {
   const [notifications, setNotifications] = useState<any[]>([]);
   const [notificationsLoading, setNotificationsLoading] = useState(false);
   
+  // Active tab state
+  const [activeTab, setActiveTab] = useState<string>('overview');
+  
   // Mobile detection
   const [isMobile, setIsMobile] = useState(false);
   const [sidebarVisible, setSidebarVisible] = useState(false);
@@ -270,6 +273,29 @@ const AdminDashboard: React.FC = () => {
     loadCompanies();
     loadApartmentApplications();
   }, []);
+
+  // Refresh properties when "All Properties" tab is selected
+  useEffect(() => {
+    if (activeTab === 'properties') {
+      console.log('🔄 Properties tab selected, refreshing properties...');
+      fetchProperties();
+    }
+  }, [activeTab]);
+
+  // Refresh properties when page becomes visible (user navigates back)
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible' && activeTab === 'properties') {
+        console.log('🔄 Page became visible, refreshing properties...');
+        fetchProperties();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [activeTab]);
 
   // Load companies
   const loadCompanies = async () => {
@@ -1747,6 +1773,20 @@ const AdminDashboard: React.FC = () => {
                             {t('adminDashboard.allProperties', 'All Properties')} ({properties.length})
                           </span>
                         </Space>
+                      }
+                      extra={
+                        <Button 
+                          icon={<ReloadOutlined />}
+                          onClick={() => {
+                            console.log('🔄 Manual refresh triggered');
+                            fetchProperties();
+                          }}
+                          loading={loading}
+                          type="text"
+                          title={t('adminDashboard.refresh', 'Refresh')}
+                        >
+                          {!isMobile && t('adminDashboard.refresh', 'Refresh')}
+                        </Button>
                       }
                       style={{ 
                         borderRadius: 16, 
