@@ -538,7 +538,7 @@ const AdminDashboard: React.FC = () => {
     };
   }, [user]);
 
-  // Listen for new furniture added
+  // Listen for new furniture and apartments added
   useEffect(() => {
     const handleNewFurniture = (event: MessageEvent) => {
       if (event.data.type === 'NEW_FURNITURE_ADDED') {
@@ -548,7 +548,16 @@ const AdminDashboard: React.FC = () => {
       }
     };
 
-    // Check for new furniture in localStorage on page focus
+    const handleNewApartment = (event: MessageEvent) => {
+      if (event.data.type === 'NEW_APARTMENT_ADDED') {
+        console.log('🆕 AdminDashboard: Received new apartment notification:', event.data.apartmentData);
+        message.success(t('adminDashboard.newApartmentAdded', 'New apartment added! Refreshing properties list...'));
+        // Refresh properties list
+        fetchProperties();
+      }
+    };
+
+    // Check for new items in localStorage on page focus
     const handleFocus = () => {
       const newFurniture = localStorage.getItem('newFurniture');
       if (newFurniture) {
@@ -557,13 +566,23 @@ const AdminDashboard: React.FC = () => {
         // Refresh furniture list
         fetchFurniture();
       }
+      
+      const pendingApartment = localStorage.getItem('pendingNewApartment');
+      if (pendingApartment) {
+        localStorage.removeItem('pendingNewApartment');
+        message.success(t('adminDashboard.newApartmentDetected', 'New apartment detected! Refreshing properties list...'));
+        // Refresh properties list
+        fetchProperties();
+      }
     };
 
     window.addEventListener('message', handleNewFurniture);
+    window.addEventListener('message', handleNewApartment);
     window.addEventListener('focus', handleFocus);
 
     return () => {
       window.removeEventListener('message', handleNewFurniture);
+      window.removeEventListener('message', handleNewApartment);
       window.removeEventListener('focus', handleFocus);
     };
   }, []);
@@ -1219,7 +1238,10 @@ const AdminDashboard: React.FC = () => {
             <Button 
               type="primary"
               icon={<PlusOutlined />}
-              onClick={() => navigate('/list-property')}
+              onClick={() => {
+                localStorage.setItem('fromAdminDashboard', 'true');
+                navigate('/list-property');
+              }}
               style={{ 
                 borderRadius: 8,
                 background: 'linear-gradient(135deg, #52c41a, #73d13d)',
@@ -1236,7 +1258,10 @@ const AdminDashboard: React.FC = () => {
             <Button 
               type="primary"
               icon={<PlusOutlined />}
-              onClick={() => navigate('/list-property')}
+              onClick={() => {
+                localStorage.setItem('fromAdminDashboard', 'true');
+                navigate('/list-property');
+              }}
               size="small"
               style={{ 
                 borderRadius: 8,

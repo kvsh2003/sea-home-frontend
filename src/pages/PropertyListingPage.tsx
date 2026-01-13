@@ -630,9 +630,21 @@ const PropertyListingPage: React.FC = () => {
         message.success('Property listed successfully and saved to database!');
         setSuccessModalVisible(true);
         
-        // Redirect to properties page after 3 seconds
+        // Check if user came from admin dashboard
+        const fromAdmin = window.location.pathname.includes('/admin') || 
+                         document.referrer.includes('/admin') ||
+                         localStorage.getItem('fromAdminDashboard') === 'true';
+        
+        // Clear the flag
+        localStorage.removeItem('fromAdminDashboard');
+        
+        // Redirect to admin dashboard if came from there, otherwise to properties page
         setTimeout(() => {
-          navigate('/properties');
+          if (fromAdmin) {
+            navigate('/admin');
+          } else {
+            navigate('/properties');
+          }
         }, 3000);
       } else {
         message.error('Failed to save property to database');
