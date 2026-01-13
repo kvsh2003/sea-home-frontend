@@ -8472,6 +8472,24 @@ const myTranslations: Record<string, any> = {
     buildingAge: 'အဆောက်အဦး အသက်',
     viewType: 'မြင်ကွင်း အမျိုးအစား'
   },
+  currencyConverter: {
+    title: 'ငွေလဲလှယ်ရေး ကွန်ဗာတာ',
+    fromCountry: 'မှ နိုင်ငံ',
+    toCountry: 'သို့ နိုင်ငံ',
+    swap: 'လဲလှယ်ပါ',
+    exchangeRate: 'ငွေလဲလှယ်နှုန်း',
+    loading: 'ဖွင့်နေသည်...',
+    applyToWeb: 'ဝက်ဘ်ဆိုက်သို့ အသုံးပြုပါ',
+    thisRateWillBeApplied: 'ဤနှုန်းကို စျေးနှုန်းအားလုံးတွင် အသုံးပြုပါမည်',
+    websiteCurrency: 'ဝက်ဘ်ဆိုက် ငွေကြေး: {{currency}}',
+    currentWillChange: 'လက်ရှိ: {{current}} → ပြောင်းလဲမည်: {{to}}',
+    currencyChanged: 'ငွေကြေးကို {{name}} သို့ ပြောင်းလဲပြီးပါပြီ',
+    failedToLoad: 'ငွေလဲလှယ်နှုန်းများကို ဖွင့်ရန် မအောင်မြင်ပါ',
+    failedToApply: 'ဝက်ဘ်ဆိုက်သို့ ငွေကြေးကို အသုံးပြုရန် မအောင်မြင်ပါ။ ကျေးဇူးပြု၍ ပြန်လည်ကြိုးစားပါ။',
+    rateNotAvailable: '{{currency}} အတွက် ငွေလဲလှယ်နှုန်း မရရှိနိုင်ပါ။ ကျေးဇူးပြု၍ ပြန်လည်ကြိုးစားပါ။',
+    currencyNotSaved: 'ငွေကြေးကို မှန်ကန်စွာ သိမ်းဆည်းထားခြင်း မရှိပါ',
+    modalTitle: 'ငွေလဲလှယ်ရေး ကွန်ဗာတာ'
+  },
   propertyDetail: {
     loading: 'အိမ်ခြံမြေ အသေးစိတ်များကို ဖွင့်နေသည်...',
     notFound: 'အိမ်ခြံမြေ မတွေ့ရှိပါ',
