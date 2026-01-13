@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, Link } from 'react-router-dom';
 import { io, Socket } from 'socket.io-client';
@@ -235,7 +235,7 @@ const AdminDashboard: React.FC = () => {
 
 
   // Function to fetch properties (can be called from anywhere)
-  const fetchProperties = async () => {
+  const fetchProperties = useCallback(async () => {
     try {
       setLoading(true);
       console.log('🔍 AdminDashboard: Fetching properties from API...');
@@ -265,7 +265,7 @@ const AdminDashboard: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   // Load properties on component mount
   useEffect(() => {
@@ -280,7 +280,7 @@ const AdminDashboard: React.FC = () => {
       console.log('🔄 Properties tab selected, refreshing properties...');
       fetchProperties();
     }
-  }, [activeTab]);
+  }, [activeTab, fetchProperties]);
 
   // Refresh properties when page becomes visible (user navigates back)
   useEffect(() => {
@@ -295,7 +295,7 @@ const AdminDashboard: React.FC = () => {
     return () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [activeTab]);
+  }, [activeTab, fetchProperties]);
 
   // Load companies
   const loadCompanies = async () => {
