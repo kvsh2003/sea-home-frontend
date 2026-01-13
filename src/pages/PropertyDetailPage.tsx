@@ -126,15 +126,15 @@ const PropertyDetailPage: React.FC = () => {
 
   // Helper function to clean address by removing undefined values
   const cleanAddress = useCallback((address: string): string => {
-    if (!address) return 'Address TBD';
+    if (!address) return t('propertyDetail.locationTbd', 'Location TBD');
     
     // Split by comma and filter out undefined, null, or empty values
     const parts = address.split(',').map(part => part.trim()).filter(part => 
       part && part !== 'undefined' && part !== 'null' && part.length > 0
     );
     
-    return parts.join(', ') || 'Address TBD';
-  }, []);
+    return parts.join(', ') || t('propertyDetail.locationTbd', 'Location TBD');
+  }, [t]);
 
   // Helper function to extract coordinates from Google Maps URL
   const extractCoordinatesFromUrl = useCallback((url: string): { lat: number | null; lng: number | null } => {
@@ -392,7 +392,7 @@ const PropertyDetailPage: React.FC = () => {
           // Validate that we have the required data
           if (!apartmentData.title || !apartmentData.description) {
             console.error('❌ Invalid apartment data - missing title or description');
-            setError('Invalid property data');
+            setError(t('propertyDetail.invalidData', 'Invalid property data'));
             return;
           }
           
@@ -405,11 +405,11 @@ const PropertyDetailPage: React.FC = () => {
           
         } else {
           console.error('❌ Property not found or API error:', response);
-          setError(response.message || 'Property not found');
+          setError(response.message || t('propertyDetail.notFound', 'Property not found'));
         }
       } catch (error: any) {
         console.error('Error loading property:', error);
-        setError(error.response?.data?.message || 'Failed to load property');
+        setError(error.response?.data?.message || t('propertyDetail.notFound', 'Property not found'));
       } finally {
         setLoading(false);
       }
@@ -505,7 +505,7 @@ const PropertyDetailPage: React.FC = () => {
         return;
       }
 
-      const apartmentLocation = apartment.location || apartment.propertyAddress || 'Location not specified';
+      const apartmentLocation = apartment.location || apartment.propertyAddress || t('propertyDetail.addressNotAvailable', 'Location: Not specified');
       
       const visitRequestData = {
         apartmentId: apartment._id,
@@ -928,7 +928,7 @@ const PropertyDetailPage: React.FC = () => {
     if (!apartment) return;
 
     // Get agent information from apartment data
-    const agentName = apartment.agentName || 'Property Agent';
+    const agentName = apartment.agentName || t('propertyDetail.agentName', 'Agent Name');
     const agentEmail = apartment.contactEmail || '';
 
     // Store property and agent information for ChatSpot
@@ -1575,24 +1575,24 @@ const PropertyDetailPage: React.FC = () => {
             ) : null}
 
           {/* Additional Information */}
-          <Card title={<><CalendarOutlined /> Additional Information</>} style={{ marginBottom: 24 }}>
+          <Card title={<><CalendarOutlined /> {t('propertyDetail.additionalInformation')}</>} style={{ marginBottom: 24 }}>
             <Descriptions bordered column={1} size="small">
-              <Descriptions.Item label="Property ID">{apartment._id}</Descriptions.Item>
-              <Descriptions.Item label="Listed Date">
+              <Descriptions.Item label={t('propertyDetail.propertyId')}>{apartment._id}</Descriptions.Item>
+              <Descriptions.Item label={t('propertyDetail.listedDate')}>
                 {new Date(apartment.createdAt).toLocaleDateString('en-US', { 
                   year: 'numeric', 
                   month: 'long', 
                   day: 'numeric' 
                 })}
               </Descriptions.Item>
-              <Descriptions.Item label="Last Updated">
+              <Descriptions.Item label={t('propertyDetail.lastUpdated')}>
                 {new Date(apartment.updatedAt).toLocaleDateString('en-US', { 
                   year: 'numeric', 
                   month: 'long', 
                   day: 'numeric' 
                 })}
               </Descriptions.Item>
-              <Descriptions.Item label="Company">
+              <Descriptions.Item label={t('propertyDetail.company')}>
                 {typeof apartment.company === 'object' && apartment.company !== null
                   ? apartment.company.name 
                   : typeof apartment.company === 'string'
