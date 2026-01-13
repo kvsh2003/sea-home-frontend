@@ -8081,6 +8081,33 @@ const myTranslations: Record<string, any> = {
       }
     }
   },
+  footer: {
+    companyName: 'SeaHome Net',
+    companyDescription: 'ဂျပန်တွင် သင့်အိပ်မက်အိမ်ကို ရှာဖွေရာတွင် သင့်အား ယုံကြည်စိတ်ချရသော မိတ်ဖက်။ ကျွန်ုပ်တို့သည် ဘာသာစကားမျိုးစုံ ပံ့ပိုးမှုဖြင့် ပြီးပြည့်စုံသော အိမ်ခြံမြေ ဝန်ဆောင်မှုများကို ပေးပါသည်။',
+    followUs: 'လူမှုမီဒီယာတွင် ကျွန်ုပ်တို့ကို လိုက်နာပါ',
+    quickLinks: 'လျင်မြန်သော လင့်ခ်များ',
+    properties: 'အိမ်ခြံမြေများ',
+    home: 'ပင်မစာမျက်နှာ',
+    about: 'အကြောင်း',
+    contactUs: 'ဆက်သွယ်ပါ',
+    blog: 'ဘလော့ဂ်',
+    findAgent: 'အေးဂျင့် ရှာဖွေပါ',
+    furniture: 'ပရိဘောဂ',
+    contactInfo: 'ဆက်သွယ်ရေး အချက်အလက်',
+    phoneNumber: 'ဖုန်းနံပါတ်',
+    emailAddress: 'အီးမေးလ် လိပ်စာ',
+    officeAddress: 'ရုံးလိပ်စာ',
+    officeAddressText: '〒237-0064 神奈川県横須賀市追浜町2-6 1F',
+    newsletterTitle: 'ကျွန်ုပ်တို့၏ သတင်းလွှာကို စာရင်းသွင်းပါ',
+    emailPlaceholder: 'သင့်အီးမေးလ်ကို ထည့်သွင်းပါ',
+    subscribeButton: 'စာရင်းသွင်းပါ',
+    copyright: '© {{year}} SeaHome Net။ မူပိုင်ခွင့်အားလုံး လက်ဝယ်ရှိသည်။',
+    privacyPolicy: 'ကိုယ်ရေးလုံခြုံမှု မူဝါဒ',
+    termsOfService: 'ဝန်ဆောင်မှု စည်းမျဉ်းများ',
+    madeWithLove: '❤️ ဖြင့် ဖန်တီးထားသည်',
+    poweredBy: 'ပံ့ပိုးထားသည်',
+    poweredByCompany: 'Kaishi Innovations.com'
+  },
   requestPanel: {
     title: 'သင့်အိမ်ခြံမြေ တောင်းဆိုချက်ကို တင်သွင်းပါ',
     subtitle: 'သင်ရှာဖွေနေသော အရာကို ပြောပြပါ၊ ကျွန်ုပ်တို့သည် သင့်အတွက် အကောင်းဆုံး အိမ်ကို ရှာဖွေပေးပါမည်',
