@@ -735,7 +735,7 @@ const PropertyDetailPage: React.FC = () => {
       } else if (values.propertyAddress && values.propertyAddress.trim()) {
         locationToUse = values.propertyAddress.trim();
       } else {
-        locationToUse = 'Location not specified';
+        locationToUse = t('propertyDetail.addressNotAvailable', 'Location: Not specified');
       }
       
       // Ensure description is always present (required by backend schema)
@@ -747,7 +747,7 @@ const PropertyDetailPage: React.FC = () => {
       } else if (apartment.title && apartment.title.trim()) {
         descriptionToUse = apartment.title.trim();
       } else {
-        descriptionToUse = 'No description provided';
+        descriptionToUse = t('propertyDetail.noAdditionalDetails', 'No additional details provided for this property.');
       }
       
       // Convert nearby stations from frontend format (distance, walkingTime) to backend format (distanceKm, walkingMinutes)
