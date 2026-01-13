@@ -235,14 +235,29 @@ const AdminDashboard: React.FC = () => {
   const fetchProperties = async () => {
     try {
       setLoading(true);
+      console.log('🔍 AdminDashboard: Fetching properties from API...');
       const response = await apartmentService.getAllApartmentsForAdmin();
+      console.log('📊 AdminDashboard: API Response:', {
+        success: response.success,
+        dataLength: response.data?.length || 0,
+        hasData: !!response.data,
+        sample: response.data?.[0] || null
+      });
+      
       if (response.success && response.data) {
+        console.log(`✅ AdminDashboard: Setting ${response.data.length} properties`);
         setProperties(response.data);
       } else {
+        console.warn('⚠️ AdminDashboard: Response missing success or data', response);
         setProperties([]);
       }
-    } catch (error) {
-      console.error('Error fetching properties:', error);
+    } catch (error: any) {
+      console.error('❌ AdminDashboard: Error fetching properties:', error);
+      console.error('❌ Error details:', {
+        message: error.message,
+        response: error.response?.data,
+        status: error.response?.status
+      });
       setProperties([]);
     } finally {
       setLoading(false);
