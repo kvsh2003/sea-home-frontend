@@ -126,7 +126,7 @@ const FindAgentPage: React.FC = () => {
       }
     } catch (error) {
       console.error('Error loading agents:', error);
-      message.error('Failed to load agents. Please try again later.');
+      message.error(t('home.findAgent.failedToLoadAgents', 'Failed to load agents. Please try again later.'));
       setAllAgents([]);
       setFilteredAgents([]);
     } finally {
@@ -361,7 +361,7 @@ const FindAgentPage: React.FC = () => {
           error: errorText,
           url: `${API_BASE_URL}/companies/public`
         });
-        message.error('Failed to load companies. Please refresh the page.');
+        message.error(t('home.findAgent.failedToLoadCompanies', 'Failed to load companies. Please refresh the page.'));
         setCompanies([]);
         setFilteredCompanies([]);
       }
@@ -464,7 +464,7 @@ const FindAgentPage: React.FC = () => {
             fontWeight: 'bold'
           }}
         >
-          {t('findAgent.mainTitle', 'Real Estate Agents & Companies in Japan')}
+          {t('home.findAgent.mainTitle', 'Real Estate Agents & Companies in Japan')}
         </Title>
       </div>
 
@@ -478,7 +478,7 @@ const FindAgentPage: React.FC = () => {
         <Row gutter={isSmallMobile ? [12, 12] : isMobile ? [16, 16] : [16, 16]} align="middle">
           <Col xs={24} sm={12} md={isSmallMobile ? 24 : isMobile ? 12 : 6}>
             <Select
-              placeholder={t('findAgent.agentLocation', 'Agent Location')}
+              placeholder={t('home.findAgent.agentLocation', 'Agent Location')}
               size={isSmallMobile ? 'small' : isMobile ? 'middle' : 'large'}
               style={{ width: '100%' }}
               onChange={(value) => {
@@ -494,7 +494,7 @@ const FindAgentPage: React.FC = () => {
           </Col>
           <Col xs={24} sm={12} md={isSmallMobile ? 24 : isMobile ? 12 : 6}>
             <Select
-              placeholder={t('findAgent.specialties', 'Specialties')}
+              placeholder={t('home.findAgent.specialties', 'Specialties')}
               size={isSmallMobile ? 'small' : isMobile ? 'middle' : 'large'}
               style={{ width: '100%' }}
               onChange={(value) => {
@@ -510,7 +510,7 @@ const FindAgentPage: React.FC = () => {
           </Col>
           <Col xs={24} sm={12} md={isSmallMobile ? 24 : isMobile ? 12 : 6}>
             <Select
-              placeholder={t('findAgent.supportedLanguages', 'Supported Languages')}
+              placeholder={t('home.findAgent.supportedLanguages', 'Supported Languages')}
               size={isSmallMobile ? 'small' : isMobile ? 'middle' : 'large'}
               style={{ width: '100%' }}
               onChange={(value) => {
@@ -533,7 +533,7 @@ const FindAgentPage: React.FC = () => {
               style={{ width: '100%' }}
               onClick={() => filterCompanies(selectedLocation, selectedSpecialty, selectedLanguage)}
             >
-              {t('findAgent.search', 'Search')}
+              {t('home.findAgent.search', 'Search')}
             </Button>
           </Col>
         </Row>
@@ -544,7 +544,7 @@ const FindAgentPage: React.FC = () => {
         <div style={{ textAlign: 'center', padding: '40px 0' }}>
           <Spin size="large" />
           <div style={{ marginTop: '16px' }}>
-            <Text type="secondary">Loading companies...</Text>
+            <Text type="secondary">{t('home.findAgent.loadingCompanies', 'Loading companies...')}</Text>
           </div>
         </div>
       )}
@@ -645,7 +645,7 @@ const FindAgentPage: React.FC = () => {
                             marginBottom: '16px'
                           }}
                         >
-                          {company.description || company.motivation || 'Real estate services provider in Japan.'}
+                          {company.description || company.motivation || t('home.findAgent.realEstateServicesProvider', 'Real estate services provider in Japan.')}
                         </Text>
                       </div>
 
@@ -654,17 +654,17 @@ const FindAgentPage: React.FC = () => {
                         <Col xs={24} sm={12} md={8}>
                           <div style={{ marginBottom: '8px' }}>
                             <Text strong style={{ fontSize: isSmallMobile ? '13px' : '14px', color: '#1f2937' }}>
-                              Number of Units:{' '}
+                              {t('home.findAgent.numberOfUnits', 'Number of Units:')}{' '}
                             </Text>
                             <Text style={{ fontSize: isSmallMobile ? '13px' : '14px' }}>
-                              {company.propertyCount || 0} Properties
+                              {company.propertyCount || 0} {t('home.findAgent.properties', 'Properties')}
                             </Text>
                           </div>
                         </Col>
                         <Col xs={24} sm={12} md={8}>
                           <div style={{ marginBottom: '8px' }}>
                             <Text strong style={{ fontSize: isSmallMobile ? '13px' : '14px', color: '#1f2937' }}>
-                              Service Areas:{' '}
+                              {t('home.findAgent.serviceAreas', 'Service Areas:')}{' '}
                             </Text>
                             <Text style={{ fontSize: isSmallMobile ? '13px' : '14px' }}>
                               {company.serviceAreas && company.serviceAreas.length > 0
@@ -676,7 +676,7 @@ const FindAgentPage: React.FC = () => {
                         <Col xs={24} sm={24} md={8}>
                           <div style={{ marginBottom: '8px' }}>
                             <Text strong style={{ fontSize: isSmallMobile ? '13px' : '14px', color: '#1f2937' }}>
-                              Supported Languages:{' '}
+                              {t('home.findAgent.supportedLanguagesLabel', 'Supported Languages:')}{' '}
                             </Text>
                             <div style={{ display: 'inline-flex', flexWrap: 'wrap', gap: '4px' }}>
                               {(company.supportedLanguages || ['English', '日本語']).map((lang, idx) => (
@@ -742,7 +742,7 @@ const FindAgentPage: React.FC = () => {
                       marginBottom: '12px',
                       textShadow: '2px 2px 4px rgba(0,0,0,0.3)'
                     }}>
-                      New Year, 2026
+                      {t('home.findAgent.newYear2026', 'New Year, 2026')}
                     </div>
                     <div style={{
                       fontSize: '32px',
@@ -751,7 +751,7 @@ const FindAgentPage: React.FC = () => {
                       marginBottom: '16px',
                       textShadow: '2px 2px 4px rgba(0,0,0,0.3)'
                     }}>
-                      New Home!
+                      {t('home.findAgent.newHome', 'New Home!')}
                     </div>
                     <div style={{
                       fontSize: '14px',
@@ -759,7 +759,7 @@ const FindAgentPage: React.FC = () => {
                       marginBottom: '20px',
                       lineHeight: '1.6'
                     }}>
-                      Start your new year in your dream home in Japan. Find the perfect property for you.
+                      {t('home.findAgent.newYearMessage', 'Start your new year in your dream home in Japan. Find the perfect property for you.')}
                     </div>
                   </div>
                   <div style={{ position: 'relative', zIndex: 1 }}>
@@ -777,7 +777,7 @@ const FindAgentPage: React.FC = () => {
                       }}
                       icon={<span style={{ marginRight: '8px' }}>▶</span>}
                     >
-                      Ask Us Anything
+                      {t('home.findAgent.askUsAnything', 'Ask Us Anything')}
                     </Button>
                   </div>
                 </div>
@@ -811,7 +811,7 @@ const FindAgentPage: React.FC = () => {
                     marginBottom: '12px',
                     textShadow: '2px 2px 4px rgba(0,0,0,0.3)'
                   }}>
-                    Japan-Property
+                    {t('home.findAgent.japanProperty', 'Japan-Property')}
                   </div>
                   <div style={{
                     fontSize: '14px',
@@ -819,7 +819,7 @@ const FindAgentPage: React.FC = () => {
                     textAlign: 'center',
                     lineHeight: '1.6'
                   }}>
-                    Your trusted partner for finding properties in Japan
+                    {t('home.findAgent.trustedPartner', 'Your trusted partner for finding properties in Japan')}
                   </div>
                 </div>
               </Card>
@@ -832,7 +832,7 @@ const FindAgentPage: React.FC = () => {
       {!loadingCompanies && filteredCompanies.length === 0 && companies.length === 0 && (
         <div style={{ textAlign: 'center', padding: '60px 0' }}>
           <Text type="secondary" style={{ fontSize: '16px' }}>
-            No companies found.
+            {t('home.findAgent.noCompaniesFound', 'No companies found.')}
           </Text>
         </div>
       )}
@@ -842,7 +842,7 @@ const FindAgentPage: React.FC = () => {
         <div style={{ textAlign: 'center', padding: '60px 0' }}>
           <Spin size="large" />
           <div style={{ marginTop: '16px' }}>
-            <Text type="secondary">Loading agents...</Text>
+            <Text type="secondary">{t('home.findAgent.loadingAgents', 'Loading agents...')}</Text>
           </div>
         </div>
       )}
@@ -866,7 +866,7 @@ const FindAgentPage: React.FC = () => {
               color: '#faad14',
               fontSize: isSmallMobile ? '18px' : isMobile ? '20px' : '24px'
             }} />
-            Top Agents
+            {t('home.findAgent.topAgents', 'Top Agents')}
           </Title>
           <Row gutter={isSmallMobile ? [12, 12] : isMobile ? [16, 16] : [16, 16]}>
             {topAgents.map(agent => (
@@ -900,7 +900,7 @@ const FindAgentPage: React.FC = () => {
                       zIndex: 10
                     }}>
                       <TrophyOutlined style={{ marginRight: 2 }} />
-                      Top
+                      {t('home.findAgent.top', 'Top')}
                     </div>
                   )}
 
@@ -999,7 +999,7 @@ const FindAgentPage: React.FC = () => {
                         handleAgentClick(agent);
                       }}
                     >
-                      View Profile
+                      {t('home.findAgent.viewProfile', 'View Profile')}
                     </Button>
                     <Button 
                       type="default" 
@@ -1019,7 +1019,7 @@ const FindAgentPage: React.FC = () => {
                         navigate(`/ChatSpot?agentId=${agent.id}&agentName=${encodeURIComponent(agent.name)}`);
                       }}
                     >
-                      Message Agent
+                      {t('home.findAgent.messageAgent', 'Message Agent')}
                     </Button>
                   </div>
                 </Card>
@@ -1039,7 +1039,7 @@ const FindAgentPage: React.FC = () => {
               fontSize: isSmallMobile ? '20px' : isMobile ? '22px' : isTabletLarge ? '24px' : '28px'
             }}
           >
-            All Agents ({filteredAgents.length})
+            {t('home.findAgent.allAgents', `All Agents (${filteredAgents.length})`).replace('{{count}}', String(filteredAgents.length))}
           </Title>
           {filteredAgents.length === 0 ? (
           <Card style={{ 
@@ -1052,7 +1052,7 @@ const FindAgentPage: React.FC = () => {
                 fontSize: isSmallMobile ? '14px' : isMobile ? '15px' : '16px' 
               }}
             >
-              No agents found matching your criteria
+              {t('home.findAgent.noAgentsFound', 'No agents found matching your criteria')}
             </Text>
           </Card>
         ) : (
@@ -1088,7 +1088,7 @@ const FindAgentPage: React.FC = () => {
                       zIndex: 10
                     }}>
                       <TrophyOutlined style={{ marginRight: 2 }} />
-                      Top
+                      {t('home.findAgent.top', 'Top')}
                     </div>
                   )}
 
@@ -1187,7 +1187,7 @@ const FindAgentPage: React.FC = () => {
                         handleAgentClick(agent);
                       }}
                     >
-                      View Profile
+                      {t('home.findAgent.viewProfile', 'View Profile')}
                     </Button>
                     <Button 
                       type="default" 
@@ -1207,7 +1207,7 @@ const FindAgentPage: React.FC = () => {
                         navigate(`/ChatSpot?agentId=${agent.id}&agentName=${encodeURIComponent(agent.name)}`);
                       }}
                     >
-                      Message Agent
+                      {t('home.findAgent.messageAgent', 'Message Agent')}
                     </Button>
                   </div>
                 </Card>

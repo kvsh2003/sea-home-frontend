@@ -2394,13 +2394,13 @@ const UserDashboard: React.FC = () => {
     {
       key: 'chatspot',
       icon: <MessageOutlined />,
-      label: 'Chat In Chat'
+      label: t('userDashboard.menu.chatspot', 'Chat In Chat')
     },
     // Seamail
     {
       key: 'communications',
       icon: <MessageOutlined />,
-      label: 'Seamail'
+      label: t('userDashboard.menu.communications', 'Seamail')
     },
     // Divider - Property Management
     {
@@ -2409,7 +2409,7 @@ const UserDashboard: React.FC = () => {
     },
     {
       type: 'group' as const,
-      label: '🔹 Property Management',
+      label: t('userDashboard.menu.propertyManagement', '🔹 Property Management'),
       children: [
         {
           key: 'properties',
@@ -2440,7 +2440,7 @@ const UserDashboard: React.FC = () => {
     },
     {
       type: 'group' as const,
-      label: '🔹 Finance',
+      label: t('userDashboard.menu.finance', '🔹 Finance'),
       children: [
         {
           key: 'payments',
@@ -2461,7 +2461,7 @@ const UserDashboard: React.FC = () => {
     },
     {
       type: 'group' as const,
-      label: '🔹 User & Community',
+      label: t('userDashboard.menu.userAndCommunity', '🔹 User & Community'),
       children: [
         {
           key: 'favourites',

@@ -45,6 +45,13 @@ const { useBreakpoint } = Grid;
 const FurniturePage: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  
+  // Helper function to handle missing translations
+  const translate = (key: string, fallback: string): string => {
+    const result = t(key);
+    if (!result || result === key) return fallback;
+    return result;
+  };
   const screens = useBreakpoint();
   const [furniture, setFurniture] = useState<Furniture[]>([]);
   const [loading, setLoading] = useState(false);
@@ -171,14 +178,14 @@ const FurniturePage: React.FC = () => {
   const tabItems = [
     {
       key: 'all',
-      label: 'All Furniture',
+      label: translate('furniturePage.allFurniture', 'All Furniture'),
       children: null
     },
     {
       key: 'new',
       label: (
-        <Badge count="NEW" size="small" offset={[10, 0]}>
-          New Arrivals
+        <Badge count={translate('furniturePage.new', 'NEW')} size="small" offset={[10, 0]}>
+          {translate('furniturePage.newArrivals', 'New Arrivals')}
         </Badge>
       ),
       children: null
@@ -187,7 +194,7 @@ const FurniturePage: React.FC = () => {
       key: 'featured',
       label: (
         <Badge count="⭐" size="small" offset={[10, 0]}>
-          Featured
+          {translate('furniturePage.featured', 'Featured')}
         </Badge>
       ),
       children: null
@@ -196,7 +203,7 @@ const FurniturePage: React.FC = () => {
       key: 'bestseller',
       label: (
         <Badge count="🔥" size="small" offset={[10, 0]}>
-          Best Sellers
+          {translate('furniturePage.bestSellers', 'Best Sellers')}
         </Badge>
       ),
       children: null
@@ -303,7 +310,7 @@ const FurniturePage: React.FC = () => {
                minWidth: isSmallMobile ? '60px' : undefined
              }}
            >
-             {isSmallMobile ? `${getTotalItems()}` : `Cart (${getTotalItems()})`}
+             {isSmallMobile ? `${getTotalItems()}` : translate('furniturePage.cartWithCount', `Cart (${getTotalItems()})`).replace('{{count}}', String(getTotalItems()))}
            </Button>
          </div>
          
@@ -334,7 +341,7 @@ const FurniturePage: React.FC = () => {
                fontWeight: 700
              }}
            >
-             Premium Furniture Collection
+             {translate('furniturePage.heroTitle', 'Premium Furniture Collection')}
            </Title>
            <Paragraph style={{ 
              color: 'rgba(255, 255, 255, 0.9)', 
@@ -351,7 +358,7 @@ const FurniturePage: React.FC = () => {
              padding: isMobile ? '0 8px' : '0',
              lineHeight: isSmallMobile ? '1.4' : '1.6'
            }}>
-             Discover high-quality furniture pieces perfect for Japanese apartments and modern living spaces.
+             {translate('furniturePage.heroSubtitle', 'Discover high-quality furniture pieces perfect for Japanese apartments and modern living spaces.')}
            </Paragraph>
            
            <div style={{ 
@@ -360,7 +367,7 @@ const FurniturePage: React.FC = () => {
              padding: isMobile ? '0 8px' : '0'
            }}>
              <Search
-               placeholder={isSmallMobile ? "Search..." : "Search for furniture..."}
+               placeholder={isSmallMobile ? translate('furniturePage.search', 'Search...') : translate('furniturePage.searchPlaceholder', 'Search for furniture...')}
                allowClear
                enterButton={<SearchOutlined />}
                size={isSmallMobile ? 'small' 
@@ -395,7 +402,7 @@ const FurniturePage: React.FC = () => {
              isMobile ? (
                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                  <span style={{ fontSize: '14px', fontWeight: 600 }}>
-                   <FilterOutlined /> Filters
+                   <FilterOutlined /> {translate('furniturePage.filters', 'Filters')}
                  </span>
                  <Button
                    type="link"
@@ -403,7 +410,7 @@ const FurniturePage: React.FC = () => {
                    onClick={() => setFiltersVisible(!filtersVisible)}
                    style={{ padding: 0, fontSize: '12px' }}
                  >
-                   {filtersVisible ? 'Hide' : 'Show'}
+                   {filtersVisible ? translate('furniturePage.hide', 'Hide') : translate('furniturePage.show', 'Show')}
                  </Button>
                </div>
              ) : null
@@ -419,10 +426,10 @@ const FurniturePage: React.FC = () => {
                   display: 'block',
                   marginBottom: isSmallMobile ? '4px' : '6px'
                 }}>
-                  Category:
+                  {translate('furniturePage.category', 'Category')}:
                 </Text>
                 <Select
-                  placeholder="All Categories"
+                  placeholder={translate('furniturePage.allCategories', 'All Categories')}
                   style={{ width: '100%', marginTop: isSmallMobile ? '4px' : '8px' }}
                   allowClear
                   size={isSmallMobile ? 'small' : isMobile ? 'middle' : 'large'}
@@ -446,7 +453,7 @@ const FurniturePage: React.FC = () => {
                   display: 'block',
                   marginBottom: isSmallMobile ? '4px' : '6px'
                 }}>
-                  Sort By:
+                  {translate('furniturePage.sortBy', 'Sort By')}:
                 </Text>
                 <Select
                   value={sortBy}
@@ -454,11 +461,11 @@ const FurniturePage: React.FC = () => {
                   size={isSmallMobile ? 'small' : isMobile ? 'middle' : 'large'}
                   onChange={(value) => setSortBy(value)}
                 >
-                  <Option value="createdAt">Newest</Option>
-                  <Option value="price">Price</Option>
-                  <Option value="rating">Rating</Option>
-                  <Option value="sales">Popularity</Option>
-                  <Option value="name">Name</Option>
+                  <Option value="createdAt">{translate('furniturePage.newest', 'Newest')}</Option>
+                  <Option value="price">{translate('furniturePage.price', 'Price')}</Option>
+                  <Option value="rating">{translate('furniturePage.rating', 'Rating')}</Option>
+                  <Option value="sales">{translate('furniturePage.popularity', 'Popularity')}</Option>
+                  <Option value="name">{translate('furniturePage.name', 'Name')}</Option>
                 </Select>
               </Col>
               
@@ -468,7 +475,7 @@ const FurniturePage: React.FC = () => {
                   display: 'block',
                   marginBottom: isSmallMobile ? '4px' : '6px'
                 }}>
-                  Order:
+                  {translate('furniturePage.order', 'Order')}:
                 </Text>
                 <Select
                   value={sortOrder}
@@ -476,8 +483,8 @@ const FurniturePage: React.FC = () => {
                   size={isSmallMobile ? 'small' : isMobile ? 'middle' : 'large'}
                   onChange={(value) => setSortOrder(value)}
                 >
-                  <Option value="desc">High to Low</Option>
-                  <Option value="asc">Low to High</Option>
+                  <Option value="desc">{translate('furniturePage.highToLow', 'High to Low')}</Option>
+                  <Option value="asc">{translate('furniturePage.lowToHigh', 'Low to High')}</Option>
                 </Select>
               </Col>
               
@@ -488,7 +495,7 @@ const FurniturePage: React.FC = () => {
                    marginBottom: isSmallMobile ? '4px' : '6px',
                    wordBreak: 'break-word'
                  }}>
-                   Price: ¥{priceRange[0].toLocaleString()} - ¥{priceRange[1].toLocaleString()}
+                   {translate('furniturePage.priceRange', `Price: ¥${priceRange[0].toLocaleString()} - ¥${priceRange[1].toLocaleString()}`).replace('{{min}}', priceRange[0].toLocaleString()).replace('{{max}}', priceRange[1].toLocaleString())}
                  </Text>
                  <Slider
                    range
@@ -521,7 +528,7 @@ const FurniturePage: React.FC = () => {
                      marginTop: isMobile ? '8px' : '0'
                    }}
                  >
-                   Cart ({getTotalItems()})
+                   {translate('furniturePage.cartWithCount', `Cart (${getTotalItems()})`).replace('{{count}}', String(getTotalItems()))}
                  </Button>
                </Col>
              </Row>
@@ -591,7 +598,7 @@ const FurniturePage: React.FC = () => {
             <Spin size={isMobile ? 'default' : 'large'} />
             <div style={{ marginTop: '16px' }}>
               <Text style={{ fontSize: isMobile ? '14px' : '16px' }}>
-                Loading furniture...
+                {translate('furniturePage.loading', 'Loading furniture...')}
               </Text>
             </div>
           </div>
@@ -600,7 +607,7 @@ const FurniturePage: React.FC = () => {
         {/* Empty State */}
         {!loading && furniture.length === 0 && (
           <Empty
-            description="No furniture found"
+            description={translate('furniturePage.noFurnitureFound', 'No furniture found')}
             style={{ padding: isMobile ? '40px 0' : '60px 0' }}
           >
             <Button 
@@ -613,7 +620,7 @@ const FurniturePage: React.FC = () => {
                 setActiveTab('all');
               }}
             >
-              Clear Filters
+              {translate('furniturePage.clearFilters', 'Clear Filters')}
             </Button>
           </Empty>
         )}
@@ -702,7 +709,7 @@ const FurniturePage: React.FC = () => {
                                lineHeight: isSmallMobile ? '16px' : '18px'
                              }}
                            >
-                             NEW
+                             {translate('furniturePage.new', 'NEW')}
                            </Tag>
                          )}
                           {product.isFeatured && (
@@ -716,7 +723,7 @@ const FurniturePage: React.FC = () => {
                                 lineHeight: isSmallMobile ? '16px' : '18px'
                               }}
                             >
-                              FEATURED
+                              {translate('furniturePage.featured', 'FEATURED')}
                             </Tag>
                           )}
                           {product.isBestSeller && (
@@ -730,7 +737,7 @@ const FurniturePage: React.FC = () => {
                                 lineHeight: isSmallMobile ? '16px' : '18px'
                               }}
                             >
-                              BEST
+                              {translate('furniturePage.best', 'BEST')}
                             </Tag>
                           )}
                         </div>
@@ -842,7 +849,7 @@ const FurniturePage: React.FC = () => {
                             padding: isSmallMobile ? '0 4px' : undefined
                           }}
                         >
-                          {isSmallMobile ? 'Cart' : isMobile ? 'Cart' : 'Add to Cart'}
+                          {isSmallMobile ? translate('furniturePage.cart', 'Cart') : isMobile ? translate('furniturePage.cart', 'Cart') : translate('furniturePage.addToCart', 'Add to Cart')}
                         </Button>
                       </Col>
                       <Col span={isSmallMobile ? 4 : isMobile ? 5 : 6}>
@@ -897,7 +904,7 @@ const FurniturePage: React.FC = () => {
                 showSizeChanger={screens.md}
                 showQuickJumper={screens.md && !isTablet}
                 showTotal={screens.md ? ((total, range) => 
-                  `${range[0]}-${range[1]} of ${total} items`
+                  translate('furniturePage.paginationTotal', `${range[0]}-${range[1]} of ${total} items`).replace('{{start}}', String(range[0])).replace('{{end}}', String(range[1])).replace('{{total}}', String(total))
                 ) : undefined}
                 size={isSmallMobile ? 'small' : isMobile ? 'small' : 'default'}
                 simple={isSmallMobile}
@@ -930,7 +937,7 @@ const FurniturePage: React.FC = () => {
               lineHeight: isSmallMobile ? '1.3' : '1.4'
             }}
           >
-            Are you a furniture vendor?
+            {translate('furniturePage.vendorTitle', 'Are you a furniture vendor?')}
           </Title>
           <Paragraph style={{ 
             fontSize: isSmallMobile ? '12px' : isMobile ? '14px' : !screens.lg ? '16px' : '18px', 
@@ -940,7 +947,7 @@ const FurniturePage: React.FC = () => {
             padding: isMobile ? '0 8px' : '0',
             lineHeight: isSmallMobile ? '1.5' : '1.6'
           }}>
-            Join our platform and reach thousands of customers looking for quality furniture.
+            {translate('furniturePage.vendorDescription', 'Join our platform and reach thousands of customers looking for quality furniture.')}
           </Paragraph>
           <Space 
             direction={isMobile ? 'vertical' : 'horizontal'}
@@ -960,7 +967,7 @@ const FurniturePage: React.FC = () => {
                   fontSize: isSmallMobile ? '12px' : undefined
                 }}
               >
-                Become a Vendor
+                {translate('furniturePage.becomeAVendor', 'Become a Vendor')}
               </Button>
             </Link>
             <Link to="/furniture-vendor/login" style={{ width: isMobile ? '100%' : 'auto', display: 'block' }}>
@@ -973,7 +980,7 @@ const FurniturePage: React.FC = () => {
                   fontSize: isSmallMobile ? '12px' : undefined
                 }}
               >
-                Vendor Login
+                {translate('furniturePage.vendorLogin', 'Vendor Login')}
               </Button>
             </Link>
           </Space>

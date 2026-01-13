@@ -1090,10 +1090,26 @@ const ApartmentInquiryDashboard: React.FC = () => {
     try {
       console.log('🔍 Admin: loading visit requests... token present:', !!getAuthToken());
       setLoadingAppointments(true);
+      
+      // Load new visit requests
       const visits = await visitRequestService.getAllVisitRequests();
       console.log('✅ Admin: visit requests response:', visits);
-      const appts = await appointmentService.getAllAppointments();
-      console.log('✅ Admin: legacy appointments response:', appts);
+      
+      // Check for errors in response
+      if (!visits.success) {
+        console.error('❌ Visit requests API returned error:', visits.message);
+        message.error(visits.message || 'Failed to load visit requests');
+      }
+      
+      // Load legacy appointments
+      let appts: any = { success: false, data: [] };
+      try {
+        appts = await appointmentService.getAllAppointments();
+        console.log('✅ Admin: legacy appointments response:', appts);
+      } catch (apptError: any) {
+        console.warn('⚠️ Failed to load legacy appointments:', apptError);
+        // Don't fail completely if legacy appointments fail
+      }
 
       const legacyRows = (appts.success && appts.data ? appts.data : []).map((a: any) => ({
         _id: a._id,
@@ -1108,12 +1124,20 @@ const ApartmentInquiryDashboard: React.FC = () => {
       }));
 
       const newRows: any[] = (visits.success && Array.isArray(visits.data)) ? visits.data : [];
+      
+      console.log(`📊 Loaded ${newRows.length} new visit requests and ${legacyRows.length} legacy appointments`);
 
       setAppointments(appts.success ? appts.data : []);
       setVisitRequests(newRows);
       setAllVisitRows([...(newRows || []), ...legacyRows]);
-    } catch (err) {
+      
+      if (newRows.length === 0 && legacyRows.length === 0) {
+        console.log('ℹ️ No visit requests found');
+      }
+    } catch (err: any) {
       console.error('❌ Admin: error loading visit requests:', err);
+      const errorMessage = err?.response?.data?.message || err?.message || 'Failed to load visit requests';
+      message.error(errorMessage);
       setVisitRequests([]);
       setAllVisitRows([]);
     } finally {
@@ -1127,6 +1151,15 @@ const ApartmentInquiryDashboard: React.FC = () => {
     loadVisitRequests();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated]);
+
+  // Reload visit requests when the visit-requests tab is active
+  useEffect(() => {
+    if (activeTab === 'visit-requests' && isAuthenticated) {
+      console.log('🔄 Visit requests tab active, reloading data...');
+      loadVisitRequests();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab, isAuthenticated]);
 
   // Show loading while authentication is being checked
   if (authLoading) {
