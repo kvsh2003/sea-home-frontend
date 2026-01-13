@@ -1167,6 +1167,13 @@ const AdminDashboard: React.FC = () => {
       action: () => navigate('/admin/users')
     },
     {
+      title: t('adminDashboard.quickActions.propertyManagement', 'Property Management'),
+      icon: <HomeOutlined />,
+      color: '#1890ff',
+      description: t('adminDashboard.quickActions.propertyManagementDesc', 'Manage all properties in the website'),
+      action: () => navigate('/admin/property-management')
+    },
+    {
       title: t('adminDashboard.quickActions.apartmentInquiries', 'Apartment Inquiries'),
       icon: <FileAddOutlined />,
       color: '#faad14',
