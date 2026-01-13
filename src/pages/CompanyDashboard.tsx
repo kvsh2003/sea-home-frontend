@@ -29,7 +29,8 @@ import {
   Spin,
   Switch,
   Drawer,
-  Descriptions
+  Descriptions,
+  Upload
 } from 'antd';
 import { 
   HomeOutlined, 
@@ -196,6 +197,8 @@ const CompanyDashboard: React.FC = () => {
   const [savingSettings, setSavingSettings] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [sidebarVisible, setSidebarVisible] = useState(false);
+  const [logoPreview, setLogoPreview] = useState<string | null>(null);
+  const [logoFile, setLogoFile] = useState<File | null>(null);
 
   // Fetch company information and validate URL
   useEffect(() => {
@@ -222,8 +225,15 @@ const CompanyDashboard: React.FC = () => {
               companyName: companyNameFromApi,
               email: user?.email || '',
               phone: data.data.phone || '',
-              address: data.data.address || ''
+              address: data.data.address || '',
+              logo: data.data.logo || '',
+              supportedLanguages: data.data.supportedLanguages || []
             });
+            
+            // Set logo preview if logo exists
+            if (data.data.logo) {
+              setLogoPreview(data.data.logo);
+            }
 
             // Load company emails
             loadCompanyEmails();
@@ -2029,12 +2039,45 @@ const CompanyDashboard: React.FC = () => {
                           companyName: user?.name || '',
                           email: user?.email || '',
                           phone: user?.phone || '',
-                          address: ''
+                          address: '',
+                          logo: '',
+                          supportedLanguages: []
                         }}
                         onFinish={async (values) => {
                           try {
                             setUpdatingProfile(true);
                             const token = localStorage.getItem('seahome_token');
+                            
+                            // Handle logo upload if file is selected
+                            let logoUrl = values.logo || '';
+                            if (logoFile) {
+                              // Upload logo file to Azure
+                              const formData = new FormData();
+                              formData.append('logo', logoFile);
+                              
+                              try {
+                                const uploadResponse = await fetch(`${API_BASE_URL}/companies/upload-logo`, {
+                                  method: 'POST',
+                                  headers: {
+                                    'Authorization': `Bearer ${token}`
+                                  },
+                                  body: formData
+                                });
+                                
+                                if (uploadResponse.ok) {
+                                  const uploadData = await uploadResponse.json();
+                                  if (uploadData.success && uploadData.data?.url) {
+                                    logoUrl = uploadData.data.url;
+                                  }
+                                } else {
+                                  message.warning('Logo upload failed, but profile will be updated with existing logo URL if provided.');
+                                }
+                              } catch (uploadError) {
+                                console.error('Logo upload error:', uploadError);
+                                message.warning('Logo upload failed, but profile will be updated with existing logo URL if provided.');
+                              }
+                            }
+                            
                             const response = await fetch(`${API_BASE_URL}/companies/my-company`, {
                               method: 'PUT',
                               headers: {
@@ -2044,7 +2087,9 @@ const CompanyDashboard: React.FC = () => {
                               body: JSON.stringify({
                                 name: values.companyName,
                                 phone: values.phone,
-                                address: values.address
+                                address: values.address,
+                                logo: logoUrl,
+                                supportedLanguages: values.supportedLanguages || []
                               })
                             });
 
@@ -2101,6 +2146,97 @@ const CompanyDashboard: React.FC = () => {
                         >
                           <Input.TextArea rows={3} placeholder="Enter company address" />
                         </Form.Item>
+                        
+                        <Form.Item 
+                          name="logo"
+                          label="Company Logo"
+                          tooltip="Upload your company logo. Supported formats: JPG, PNG, GIF. Maximum size: 5MB."
+                        >
+                          <div>
+                            <Upload
+                              name="logo"
+                              listType="picture-card"
+                              showUploadList={false}
+                              beforeUpload={(file) => {
+                                const isImage = file.type.startsWith('image/');
+                                if (!isImage) {
+                                  message.error('You can only upload image files!');
+                                  return false;
+                                }
+                                const isLt5M = file.size / 1024 / 1024 < 5;
+                                if (!isLt5M) {
+                                  message.error('Image must be smaller than 5MB!');
+                                  return false;
+                                }
+                                setLogoFile(file);
+                                const reader = new FileReader();
+                                reader.onload = (e) => {
+                                  setLogoPreview(e.target?.result as string);
+                                };
+                                reader.readAsDataURL(file);
+                                return false; // Prevent auto upload
+                              }}
+                              accept="image/*"
+                              maxCount={1}
+                            >
+                              {logoPreview ? (
+                                <div style={{ position: 'relative' }}>
+                                  <img src={logoPreview} alt="Company logo" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                  <div style={{ position: 'absolute', top: 0, right: 0, background: 'rgba(0,0,0,0.5)', color: 'white', padding: '4px 8px', cursor: 'pointer', fontSize: '12px' }} onClick={(e) => {
+                                    e.stopPropagation();
+                                    setLogoPreview(null);
+                                    setLogoFile(null);
+                                    profileForm.setFieldsValue({ logo: '' });
+                                  }}>
+                                    Remove
+                                  </div>
+                                </div>
+                              ) : (
+                                <div>
+                                  <UploadOutlined style={{ fontSize: '24px', color: '#1890ff' }} />
+                                  <div style={{ marginTop: 8, color: '#666' }}>Upload Logo</div>
+                                </div>
+                              )}
+                            </Upload>
+                            {logoPreview && (
+                              <div style={{ marginTop: 8 }}>
+                                <Text type="secondary" style={{ fontSize: '12px' }}>
+                                  Preview: Your logo will be displayed on your company profile
+                                </Text>
+                              </div>
+                            )}
+                          </div>
+                        </Form.Item>
+                        
+                        <Form.Item 
+                          name="supportedLanguages"
+                          label="Supported Languages"
+                          tooltip="Select the languages your company can communicate in with clients"
+                        >
+                          <Select
+                            mode="multiple"
+                            placeholder="Select supported languages"
+                            allowClear
+                            style={{ width: '100%' }}
+                          >
+                            <Select.Option value="English">English</Select.Option>
+                            <Select.Option value="日本語">日本語 (Japanese)</Select.Option>
+                            <Select.Option value="한국어">한국어 (Korean)</Select.Option>
+                            <Select.Option value="中文">中文 (Chinese)</Select.Option>
+                            <Select.Option value="Français">Français (French)</Select.Option>
+                            <Select.Option value="Español">Español (Spanish)</Select.Option>
+                            <Select.Option value="Deutsch">Deutsch (German)</Select.Option>
+                            <Select.Option value="ไทย">ไทย (Thai)</Select.Option>
+                            <Select.Option value="Tiếng Việt">Tiếng Việt (Vietnamese)</Select.Option>
+                            <Select.Option value="Português">Português (Portuguese)</Select.Option>
+                            <Select.Option value="Italiano">Italiano (Italian)</Select.Option>
+                            <Select.Option value="Русский">Русский (Russian)</Select.Option>
+                            <Select.Option value="සිංහල (Sinhala)">සිංහල (Sinhala)</Select.Option>
+                            <Select.Option value="မြန်မာဘာသာစကား (Burmese)">မြန်မာဘာသာစကား (Burmese)</Select.Option>
+                            <Select.Option value="Tagalog (Filipino)">Tagalog (Filipino)</Select.Option>
+                          </Select>
+                        </Form.Item>
+                        
                         <Button type="primary" htmlType="submit" loading={updatingProfile}>
                           Update Profile
                         </Button>
