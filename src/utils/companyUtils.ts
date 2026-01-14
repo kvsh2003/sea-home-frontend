@@ -8,13 +8,19 @@
  * @returns URL-friendly slug
  */
 export const companyNameToSlug = (companyName: string): string => {
-  return companyName
+  if (!companyName || typeof companyName !== 'string') {
+    return '';
+  }
+  
+  const slug = companyName
     .toLowerCase()
     .trim()
     .replace(/[^\w\s-]/g, '') // Remove special characters
     .replace(/\s+/g, '-') // Replace spaces with hyphens
     .replace(/-+/g, '-') // Replace multiple hyphens with single hyphen
     .replace(/^-+|-+$/g, ''); // Remove leading/trailing hyphens
+  
+  return slug || '';
 };
 
 /**
@@ -23,7 +29,18 @@ export const companyNameToSlug = (companyName: string): string => {
  * @returns Company dashboard URL
  */
 export const getCompanyDashboardUrl = (companyName: string): string => {
+  if (!companyName || typeof companyName !== 'string' || !companyName.trim()) {
+    // Return user dashboard if company name is not available
+    return '/user-dashboard';
+  }
+  
   const slug = companyNameToSlug(companyName);
+  
+  if (!slug || slug === 'company') {
+    // Return user dashboard if slug is invalid
+    return '/user-dashboard';
+  }
+  
   return `/${slug}/company-dashboard`;
 };
 

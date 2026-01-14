@@ -147,7 +147,7 @@ const Header: React.FC = () => {
         }
       } else {
         // Reset to default if not a company user
-        setCompanyDashboardUrl('/company-dashboard');
+        setCompanyDashboardUrl('/user-dashboard');
       }
     };
     fetchCompanyDashboardUrl();

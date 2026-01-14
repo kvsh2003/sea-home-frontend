@@ -579,9 +579,22 @@ const CompanySignupPage: React.FC = () => {
       if (applicationData.success) {
         message.success(translate('companySignup.registrationSuccess', 'Company registration successful! Your application has been submitted. Our admin team will review your application and contact you within 3-5 business days. Once approved, you will be able to access the company dashboard.'));
         
-        // Redirect to user dashboard
+        // Update user data with company name for proper redirect
+        if (userData && companyName) {
+          userData.name = companyName;
+          localStorage.setItem('seahome_user', JSON.stringify(userData));
+        }
+        
+        // Redirect to company dashboard using company name
         setTimeout(() => {
-          navigate('/user-dashboard');
+          if (companyName) {
+            const { getCompanyDashboardUrl } = require('../utils/companyUtils');
+            const companyDashboardUrl = getCompanyDashboardUrl(companyName);
+            navigate(companyDashboardUrl);
+          } else {
+            // Fallback to user dashboard if company name not available
+            navigate('/user-dashboard');
+          }
         }, 2000);
       } else {
         message.error(applicationData.message || translate('companySignup.applicationFailed', 'Failed to submit company application'));
