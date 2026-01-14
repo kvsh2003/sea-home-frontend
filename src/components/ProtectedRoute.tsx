@@ -36,12 +36,14 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
 
   // Redirect company users to company dashboard if they're trying to access user dashboard
   if (user?.role === 'company' && window.location.pathname === '/user-dashboard') {
-    if (user.name) {
+    // Try to get company name from user object or API
+    if (user.name && user.name.trim() && user.name !== 'company') {
       const companyDashboardUrl = getCompanyDashboardUrl(user.name);
       return <Navigate to={companyDashboardUrl} replace />;
     }
-    // Fallback if no company name
-    return <Navigate to="/" replace />;
+    // If no company name available, stay on user dashboard
+    // (New companies might not have company data yet - RoleBasedRedirect will handle it)
+    return <>{children}</>;
   }
 
   // Redirect furniture vendor users to furniture vendor dashboard if they're trying to access user dashboard

@@ -37,12 +37,14 @@ const AdminRoute: React.FC<AdminRouteProps> = ({ children }) => {
     if (user.role === 'furniture_vendor') {
       return <Navigate to="/furniture-vendor/dashboard" replace />;
     } else if (user.role === 'company') {
-      if (user.name) {
+      // Try to get company name from user object
+      if (user.name && user.name.trim() && user.name !== 'company') {
         const companyDashboardUrl = getCompanyDashboardUrl(user.name);
         return <Navigate to={companyDashboardUrl} replace />;
       }
-      // Fallback if no company name
-      return <Navigate to="/" replace />;
+      // If no company name available, redirect to user dashboard
+      // (RoleBasedRedirect will handle the proper redirect when company data is available)
+      return <Navigate to="/user-dashboard" replace />;
     } else if (user.role === 'agent') {
       return <Navigate to="/agent-dashboard" replace />;
     } else {

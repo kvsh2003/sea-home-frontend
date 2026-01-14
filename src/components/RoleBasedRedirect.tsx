@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { getCompanyDashboardUrl } from '../utils/companyUtils';
+import { API_BASE_URL } from '../config/api';
 
 interface RoleBasedRedirectProps {
   children: React.ReactNode;
@@ -23,13 +24,45 @@ const RoleBasedRedirect: React.FC<RoleBasedRedirectProps> = ({ children }) => {
       
       // If company user is on user dashboard, redirect to company dashboard
       if (user.role === 'company' && currentPath === '/user-dashboard') {
-        if (user.name) {
-          const companyDashboardUrl = getCompanyDashboardUrl(user.name);
-          navigate(companyDashboardUrl, { replace: true });
-        } else {
-          // Fallback: try to get company name from API or redirect to home
-          navigate('/', { replace: true });
-        }
+        const redirectToCompanyDashboard = async () => {
+          try {
+            // First try to get company name from API
+            const token = localStorage.getItem('seahome_token');
+            if (token) {
+              const response = await fetch(`${API_BASE_URL}/companies/my-company`, {
+                headers: {
+                  'Authorization': `Bearer ${token}`,
+                  'Content-Type': 'application/json'
+                }
+              });
+              
+              if (response.ok) {
+                const data = await response.json();
+                if (data.success && data.data?.name) {
+                  const companyDashboardUrl = getCompanyDashboardUrl(data.data.name);
+                  navigate(companyDashboardUrl, { replace: true });
+                  return;
+                }
+              }
+            }
+            
+            // Fallback: use user name if available
+            if (user.name && user.name.trim() && user.name !== 'company') {
+              const companyDashboardUrl = getCompanyDashboardUrl(user.name);
+              navigate(companyDashboardUrl, { replace: true });
+              return;
+            }
+            
+            // If no company name available, stay on user dashboard
+            // (New companies might not have company data yet)
+            console.log('⚠️ Company name not available, staying on user dashboard');
+          } catch (error) {
+            console.warn('Error fetching company data for redirect:', error);
+            // Stay on user dashboard if there's an error
+          }
+        };
+        
+        redirectToCompanyDashboard();
         return;
       }
       

@@ -51,12 +51,15 @@ const FurnitureVendorRoute: React.FC<FurnitureVendorRouteProps> = ({ children })
     // Redirect company users to company dashboard
     if (user.role === 'company') {
       console.log('🔄 Redirecting company to company dashboard');
-      if (user.name) {
+      // Try to get company name from user object
+      if (user.name && user.name.trim() && user.name !== 'company') {
         const companyDashboardUrl = getCompanyDashboardUrl(user.name);
         return <Navigate to={companyDashboardUrl} replace />;
       }
-      // Fallback if no company name
-      return <Navigate to="/" replace />;
+      // If no company name available, redirect to user dashboard
+      // (RoleBasedRedirect will handle the proper redirect when company data is available)
+      console.log('⚠️ Company name not available, redirecting to user dashboard');
+      return <Navigate to="/user-dashboard" replace />;
     }
     // Redirect agent users to agent dashboard
     if (user.role === 'agent') {

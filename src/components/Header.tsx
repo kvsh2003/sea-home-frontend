@@ -534,11 +534,8 @@ const Header: React.FC = () => {
             try {
               const token = localStorage.getItem('seahome_token');
               if (!token) {
-                // No token, use fallback
-                const fallbackName = loggedInUser?.name || 'company';
-                const { companyNameToSlug } = await import('../utils/companyUtils');
-                const slug = companyNameToSlug(fallbackName);
-                window.location.href = `/${slug}/company-dashboard`;
+                // No token, redirect to user dashboard (will be handled by RoleBasedRedirect)
+                window.location.href = '/user-dashboard';
                 return;
               }
               
@@ -554,25 +551,30 @@ const Header: React.FC = () => {
                 if (data.success && data.data?.name) {
                   const { companyNameToSlug } = await import('../utils/companyUtils');
                   const slug = companyNameToSlug(data.data.name);
+                  if (slug && slug !== 'company') {
+                    window.location.href = `/${slug}/company-dashboard`;
+                    return;
+                  }
+                }
+              }
+              
+              // If company name not found, try using user name
+              if (loggedInUser?.name && loggedInUser.name.trim() && loggedInUser.name !== 'company') {
+                const { companyNameToSlug } = await import('../utils/companyUtils');
+                const slug = companyNameToSlug(loggedInUser.name);
+                if (slug && slug !== 'company') {
                   window.location.href = `/${slug}/company-dashboard`;
                   return;
                 }
-              } else if (response.status === 404) {
-                // Company endpoint not found, use fallback silently
-                const fallbackName = loggedInUser?.name || 'company';
-                const { companyNameToSlug } = await import('../utils/companyUtils');
-                const slug = companyNameToSlug(fallbackName);
-                window.location.href = `/${slug}/company-dashboard`;
-                return;
               }
+              
+              // Ultimate fallback: redirect to user dashboard (RoleBasedRedirect will handle it)
+              window.location.href = '/user-dashboard';
             } catch (error) {
-              // Silently handle error and use fallback
+              // On error, redirect to user dashboard (RoleBasedRedirect will handle it)
+              console.warn('Error fetching company data:', error);
+              window.location.href = '/user-dashboard';
             }
-            // Fallback to user name or default
-            const fallbackName = loggedInUser?.name || 'company';
-            const { companyNameToSlug } = await import('../utils/companyUtils');
-            const slug = companyNameToSlug(fallbackName);
-            window.location.href = `/${slug}/company-dashboard`;
           };
           getCompanyDashboardUrl();
         } else if (loggedInUser?.role === 'agent') {
@@ -623,10 +625,8 @@ const Header: React.FC = () => {
                 try {
                   const token = localStorage.getItem('seahome_token');
                   if (!token) {
-                    // No token, use fallback
-                    const fallbackName = user?.name || 'company';
-                    const { getCompanyDashboardUrl: getUrl } = await import('../utils/companyUtils');
-                    navigate(getUrl(fallbackName));
+                    // No token, redirect to user dashboard (will be handled by RoleBasedRedirect)
+                    navigate('/user-dashboard');
                     return;
                   }
                   
@@ -641,27 +641,29 @@ const Header: React.FC = () => {
                     const data = await response.json();
                     if (data.success && data.data?.name) {
                       const { getCompanyDashboardUrl: getUrl } = await import('../utils/companyUtils');
-                      navigate(getUrl(data.data.name));
+                      const url = getUrl(data.data.name);
+                      navigate(url);
                       return;
                     }
-                  } else if (response.status === 404) {
-                    // Company endpoint not found, use fallback silently
-                    const fallbackName = result.user?.name || 'company';
-                    const { getCompanyDashboardUrl: getUrl } = await import('../utils/companyUtils');
-                    navigate(getUrl(fallbackName));
-                    return;
                   }
+                  
+                  // If company name not found, try using user name
+                  if (result.user?.name) {
+                    const { getCompanyDashboardUrl: getUrl } = await import('../utils/companyUtils');
+                    const url = getUrl(result.user.name);
+                    const slug = url.split('/')[1]; // Extract slug from URL
+                    if (slug && slug !== 'company') {
+                      navigate(url);
+                      return;
+                    }
+                  }
+                  
+                  // Ultimate fallback: redirect to user dashboard (RoleBasedRedirect will handle it)
+                  navigate('/user-dashboard');
                 } catch (error) {
-                  // Silently handle error and use fallback
-                }
-                // Fallback to user name or default
-                const { getCompanyDashboardUrl: getUrl } = await import('../utils/companyUtils');
-                const fallbackName = result.user?.name || result.user?.email?.split('@')[0] || 'company';
-                if (fallbackName && fallbackName !== 'company') {
-                  navigate(getUrl(fallbackName));
-                } else {
-                  // Ultimate fallback: redirect to home
-                  navigate('/');
+                  // On error, redirect to user dashboard (RoleBasedRedirect will handle it)
+                  console.warn('Error fetching company data:', error);
+                  navigate('/user-dashboard');
                 }
               };
               getCompanyDashboardUrl();
