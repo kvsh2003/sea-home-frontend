@@ -9,6 +9,8 @@ import paymentService from '../services/paymentService';
 import type { Payment } from '../services/paymentService';
 import { getUserId, isUserAuthenticated } from '../utils/userUtils';
 import favoritesService, { FavoriteProperty, MinimalProperty } from '../services/favoritesService';
+import { getCompanyDashboardUrl } from '../utils/companyUtils';
+import { API_BASE_URL } from '../config/api';
 import './UserDashboard.css';
 
 import appointmentService, { Appointment } from '../services/appointmentService';
@@ -554,6 +556,46 @@ const UserDashboard: React.FC = () => {
   const { t } = useTranslation();
   const { user, updateUser } = useAuth();
   const navigate = useNavigate();
+  
+  // Redirect company users to their company dashboard
+  useEffect(() => {
+    if (user?.role === 'company') {
+      const redirectToCompanyDashboard = async () => {
+        try {
+          // First try to get company name from API
+          const token = localStorage.getItem('seahome_token');
+          if (token) {
+            const response = await fetch(`${API_BASE_URL}/companies/my-company`, {
+              headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+              }
+            });
+            
+            if (response.ok) {
+              const data = await response.json();
+              if (data.success && data.data?.name) {
+                const companyDashboardUrl = getCompanyDashboardUrl(data.data.name);
+                navigate(companyDashboardUrl, { replace: true });
+                return;
+              }
+            }
+          }
+          
+          // Fallback: use user name if available
+          if (user.name && user.name.trim() && user.name !== 'company') {
+            const companyDashboardUrl = getCompanyDashboardUrl(user.name);
+            navigate(companyDashboardUrl, { replace: true });
+            return;
+          }
+        } catch (error) {
+          console.warn('Error fetching company data for redirect:', error);
+        }
+      };
+      
+      redirectToCompanyDashboard();
+    }
+  }, [user, navigate]);
   
   // State management
   const [selectedMenu, setSelectedMenu] = useState('overview');

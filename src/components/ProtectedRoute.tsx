@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { getCompanyDashboardUrl } from '../utils/companyUtils';
+import { API_BASE_URL } from '../config/api';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -9,8 +10,55 @@ interface ProtectedRouteProps {
 
 const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
   const { isAuthenticated, user, loading } = useAuth();
+  const [redirecting, setRedirecting] = useState(false);
+  const [redirectUrl, setRedirectUrl] = useState<string | null>(null);
 
-  if (loading) {
+  useEffect(() => {
+    // Redirect company users to company dashboard if they're trying to access user dashboard
+    if (!loading && isAuthenticated && user?.role === 'company' && window.location.pathname === '/user-dashboard') {
+      const redirectToCompanyDashboard = async () => {
+        setRedirecting(true);
+        try {
+          // First try to get company name from API
+          const token = localStorage.getItem('seahome_token');
+          if (token) {
+            const response = await fetch(`${API_BASE_URL}/companies/my-company`, {
+              headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+              }
+            });
+            
+            if (response.ok) {
+              const data = await response.json();
+              if (data.success && data.data?.name) {
+                const companyDashboardUrl = getCompanyDashboardUrl(data.data.name);
+                setRedirectUrl(companyDashboardUrl);
+                return;
+              }
+            }
+          }
+          
+          // Fallback: use user name if available
+          if (user.name && user.name.trim() && user.name !== 'company') {
+            const companyDashboardUrl = getCompanyDashboardUrl(user.name);
+            setRedirectUrl(companyDashboardUrl);
+            return;
+          }
+          
+          // If no company name available, allow rendering (RoleBasedRedirect will handle it)
+          setRedirecting(false);
+        } catch (error) {
+          console.warn('Error fetching company data for redirect:', error);
+          setRedirecting(false);
+        }
+      };
+      
+      redirectToCompanyDashboard();
+    }
+  }, [loading, isAuthenticated, user]);
+
+  if (loading || redirecting) {
     return (
       <div style={{ 
         display: 'flex', 
@@ -34,16 +82,9 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
     return <Navigate to="/admin" replace />;
   }
 
-  // Redirect company users to company dashboard if they're trying to access user dashboard
-  if (user?.role === 'company' && window.location.pathname === '/user-dashboard') {
-    // Try to get company name from user object or API
-    if (user.name && user.name.trim() && user.name !== 'company') {
-      const companyDashboardUrl = getCompanyDashboardUrl(user.name);
-      return <Navigate to={companyDashboardUrl} replace />;
-    }
-    // If no company name available, stay on user dashboard
-    // (New companies might not have company data yet - RoleBasedRedirect will handle it)
-    return <>{children}</>;
+  // Redirect company users to company dashboard if redirect URL is set
+  if (redirectUrl) {
+    return <Navigate to={redirectUrl} replace />;
   }
 
   // Redirect furniture vendor users to furniture vendor dashboard if they're trying to access user dashboard
