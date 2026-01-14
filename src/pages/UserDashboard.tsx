@@ -384,8 +384,6 @@ import propertyRequestService from '../services/propertyRequestService';
 import housingRequestService from '../services/housingRequestService';
 import feedbackService from '../services/feedbackService';
 
-import { API_BASE_URL } from '../config/api';
-
 
 const { Header, Sider, Content } = Layout;
 const { Title, Text, Paragraph } = Typography;
