@@ -133,6 +133,7 @@ const UserManagementDashboard: React.FC = () => {
   const [bulkSelected, setBulkSelected] = useState<string[]>([]);
   const [searchText, setSearchText] = useState("");
   const [roleFilter, setRoleFilter] = useState<string>("all");
+  const [agentFilter, setAgentFilter] = useState<string>("all");
   const [activeTab, setActiveTab] = useState("users");
   const [editForm] = Form.useForm();
   const [createForm] = Form.useForm();
@@ -911,7 +912,10 @@ const UserManagementDashboard: React.FC = () => {
     // If role filter is "all", show all users (match role)
     const matchesRole = roleFilter === "all" || user.role === roleFilter;
     
-    return matchesSearch && matchesRole;
+    // If agent filter is "all", show all users (match agent)
+    const matchesAgent = agentFilter === "all" || user.createdByAgent === agentFilter;
+    
+    return matchesSearch && matchesRole && matchesAgent;
   });
 
   const getRoleStats = () => {
@@ -1139,6 +1143,27 @@ const UserManagementDashboard: React.FC = () => {
                         <Option value="furniture_vendor">
                           {translate("userManagement.roles.furnitureVendor", "Furniture Vendor")}
                         </Option>
+                      </Select>
+                    </Col>
+                    <Col xs={24} sm={12} md={4}>
+                      <Select
+                        placeholder={translate("userManagement.filterByAgent", "Filter by agent")}
+                        value={agentFilter}
+                        onChange={setAgentFilter}
+                        style={{ width: "100%" }}
+                        size={isMobile ? "middle" : "large"}
+                        allowClear
+                      >
+                        <Option value="all">
+                          {translate("userManagement.allAgents", "All Agents")}
+                        </Option>
+                        {users
+                          .filter((user) => user.role === "agent")
+                          .map((agent) => (
+                            <Option key={agent._id} value={agent._id}>
+                              {agent.name || agent.email}
+                            </Option>
+                          ))}
                       </Select>
                     </Col>
 
