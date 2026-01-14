@@ -1,6 +1,7 @@
 import React from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { getCompanyDashboardUrl } from '../utils/companyUtils';
 
 interface AdminRouteProps {
   children: React.ReactNode;
@@ -36,7 +37,12 @@ const AdminRoute: React.FC<AdminRouteProps> = ({ children }) => {
     if (user.role === 'furniture_vendor') {
       return <Navigate to="/furniture-vendor/dashboard" replace />;
     } else if (user.role === 'company') {
-      return <Navigate to="/company-dashboard" replace />;
+      if (user.name) {
+        const companyDashboardUrl = getCompanyDashboardUrl(user.name);
+        return <Navigate to={companyDashboardUrl} replace />;
+      }
+      // Fallback if no company name
+      return <Navigate to="/" replace />;
     } else if (user.role === 'agent') {
       return <Navigate to="/agent-dashboard" replace />;
     } else {

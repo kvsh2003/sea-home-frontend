@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { getCompanyDashboardUrl } from '../utils/companyUtils';
 
 interface RoleBasedRedirectProps {
   children: React.ReactNode;
@@ -22,7 +23,13 @@ const RoleBasedRedirect: React.FC<RoleBasedRedirectProps> = ({ children }) => {
       
       // If company user is on user dashboard, redirect to company dashboard
       if (user.role === 'company' && currentPath === '/user-dashboard') {
-        navigate('/company-dashboard', { replace: true });
+        if (user.name) {
+          const companyDashboardUrl = getCompanyDashboardUrl(user.name);
+          navigate(companyDashboardUrl, { replace: true });
+        } else {
+          // Fallback: try to get company name from API or redirect to home
+          navigate('/', { replace: true });
+        }
         return;
       }
       

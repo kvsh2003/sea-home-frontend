@@ -1,6 +1,7 @@
 import React from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { getCompanyDashboardUrl } from '../utils/companyUtils';
 
 interface FurnitureVendorRouteProps {
   children: React.ReactNode;
@@ -50,7 +51,12 @@ const FurnitureVendorRoute: React.FC<FurnitureVendorRouteProps> = ({ children })
     // Redirect company users to company dashboard
     if (user.role === 'company') {
       console.log('🔄 Redirecting company to company dashboard');
-      return <Navigate to="/company-dashboard" replace />;
+      if (user.name) {
+        const companyDashboardUrl = getCompanyDashboardUrl(user.name);
+        return <Navigate to={companyDashboardUrl} replace />;
+      }
+      // Fallback if no company name
+      return <Navigate to="/" replace />;
     }
     // Redirect agent users to agent dashboard
     if (user.role === 'agent') {

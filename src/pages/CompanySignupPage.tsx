@@ -82,6 +82,13 @@ const CompanySignupPage: React.FC = () => {
   const [formDataCache, setFormDataCache] = useState<Partial<CompanySignupFormData>>({});
   const navigate = useNavigate();
 
+  // Helper function to get translation with fallback
+  const translate = (key: string, fallback: string): string => {
+    const result = t(key);
+    if (!result || result === key) return fallback;
+    return result;
+  };
+
   const prefectures = [
     'Hokkaido', 'Aomori', 'Iwate', 'Miyagi', 'Akita', 'Yamagata', 'Fukushima',
     'Ibaraki', 'Tochigi', 'Gunma', 'Saitama', 'Chiba', 'Tokyo', 'Kanagawa',
@@ -109,15 +116,15 @@ const CompanySignupPage: React.FC = () => {
 
   const steps = [
     {
-      title: 'Company Information',
+      title: translate('companySignup.step1Title', 'Company Information'),
       icon: <BankOutlined />
     },
     {
-      title: 'Business Details',
+      title: translate('companySignup.step2Title', 'Business Details'),
       icon: <FileTextOutlined />
     },
     {
-      title: 'Account Setup',
+      title: translate('companySignup.step3Title', 'Account Setup'),
       icon: <IdcardOutlined />
     }
   ];
@@ -168,7 +175,7 @@ const CompanySignupPage: React.FC = () => {
       const firstError = errorInfo.errorFields?.[0];
       if (firstError) {
         // Use the actual error message from validation rules (e.g., "Please enter company name")
-        const errorMessage = firstError.errors?.[0] || 'Please fill in this field correctly';
+        const errorMessage = firstError.errors?.[0] || translate('companySignup.fillFieldCorrectly', 'Please fill in this field correctly').replace('{{field}}', String(firstError.name?.[0] || 'field'));
         
         console.log('❌ First error:', {
           field: firstError.name,
@@ -218,7 +225,7 @@ const CompanySignupPage: React.FC = () => {
         console.error('❌ Form validation failed on submit:', validationError);
         const firstError = validationError.errorFields?.[0];
         if (firstError) {
-          const errorMessage = firstError.errors?.[0] || 'Please fill in all required fields correctly';
+          const errorMessage = firstError.errors?.[0] || translate('companySignup.fillAllFieldsCorrectly', 'Please fill in all required fields correctly');
           const fieldName = firstError.name?.[0];
           
           // Navigate to the step containing the error field
@@ -273,7 +280,7 @@ const CompanySignupPage: React.FC = () => {
           companyName: companyName,
           allFormKeys: Object.keys(allFormValuesFromState)
         });
-        message.error('Company name is required. Please go back to Step 1 and fill in the Company Name field.');
+        message.error(translate('companySignup.companyNameMissing', 'Company name is required. Please go back to Step 1 and fill in the Company Name field.'));
         setCurrentStep(0);
         setTimeout(() => {
           form.scrollToField('companyName');
@@ -570,19 +577,19 @@ const CompanySignupPage: React.FC = () => {
       const applicationData = await applicationResponse.json();
       
       if (applicationData.success) {
-        message.success('Company registration successful! Your application has been submitted. Our admin team will review your application and contact you within 3-5 business days. Once approved, you will be able to access the company dashboard.');
+        message.success(translate('companySignup.registrationSuccess', 'Company registration successful! Your application has been submitted. Our admin team will review your application and contact you within 3-5 business days. Once approved, you will be able to access the company dashboard.'));
         
         // Redirect to user dashboard
         setTimeout(() => {
           navigate('/user-dashboard');
         }, 2000);
       } else {
-        message.error(applicationData.message || 'Failed to submit company application');
+        message.error(applicationData.message || translate('companySignup.applicationFailed', 'Failed to submit company application'));
       }
 
     } catch (error) {
       console.error('Error registering company:', error);
-      message.error('Failed to register company account. Please try again.');
+      message.error(translate('companySignup.registrationFailed', 'Failed to register company account. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -609,7 +616,7 @@ const CompanySignupPage: React.FC = () => {
             fontSize: '2.5rem'
           }}>
             <BankOutlined style={{ marginRight: '12px' }} />
-            Join SeaHome Net as Partner Company
+            {translate('companySignup.title', 'Join SeaHome Net as Partner Company')}
           </Title>
           <Paragraph style={{ 
             fontSize: '18px',
@@ -617,7 +624,7 @@ const CompanySignupPage: React.FC = () => {
             maxWidth: '800px',
             margin: '0 auto'
           }}>
-            Partner with SeaHome Net and expand your reach to thousands of international tenants looking for properties in Japan. Join our network of trusted real estate partners and grow your business.
+            {translate('companySignup.subtitle', 'Partner with SeaHome Net and expand your reach to thousands of international tenants looking for properties in Japan. Join our network of trusted real estate partners and grow your business.')}
           </Paragraph>
         </div>
 
@@ -633,66 +640,66 @@ const CompanySignupPage: React.FC = () => {
             >
               <Title level={4} style={{ color: '#dc2626', marginBottom: '16px' }}>
                 <TrophyOutlined style={{ marginRight: '8px' }} />
-                Benefits of Partnership
+                {translate('companySignup.benefitsTitle', 'Benefits of Partnership')}
               </Title>
               <Space direction="vertical" size="middle" style={{ width: '100%' }}>
                 <div style={{ display: 'flex', alignItems: 'flex-start' }}>
                   <CheckCircleOutlined style={{ color: '#52c41a', fontSize: '18px', marginRight: '12px', marginTop: '2px' }} />
                   <div>
-                    <Text strong>Reach International Tenants</Text>
+                    <Text strong>{translate('companySignup.benefit1Title', 'Reach International Tenants')}</Text>
                     <br />
                     <Text type="secondary" style={{ fontSize: '13px' }}>
-                      Access thousands of international tenants looking for properties in Japan
+                      {translate('companySignup.benefit1Desc', 'Access thousands of international tenants looking for properties in Japan')}
                     </Text>
                   </div>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'flex-start' }}>
                   <CheckCircleOutlined style={{ color: '#52c41a', fontSize: '18px', marginRight: '12px', marginTop: '2px' }} />
                   <div>
-                    <Text strong>Advanced Analytics Dashboard</Text>
+                    <Text strong>{translate('companySignup.benefit2Title', 'Advanced Analytics Dashboard')}</Text>
                     <br />
                     <Text type="secondary" style={{ fontSize: '13px' }}>
-                      Track performance, views, inquiries, and revenue with detailed analytics
+                      {translate('companySignup.benefit2Desc', 'Track performance, views, inquiries, and revenue with detailed analytics')}
                     </Text>
                   </div>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'flex-start' }}>
                   <CheckCircleOutlined style={{ color: '#52c41a', fontSize: '18px', marginRight: '12px', marginTop: '2px' }} />
                   <div>
-                    <Text strong>Dedicated Support Team</Text>
+                    <Text strong>{translate('companySignup.benefit3Title', 'Dedicated Support Team')}</Text>
                     <br />
                     <Text type="secondary" style={{ fontSize: '13px' }}>
-                      Get personalized support from our expert team
+                      {translate('companySignup.benefit3Desc', 'Get personalized support from our expert team')}
                     </Text>
                   </div>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'flex-start' }}>
                   <CheckCircleOutlined style={{ color: '#52c41a', fontSize: '18px', marginRight: '12px', marginTop: '2px' }} />
                   <div>
-                    <Text strong>Competitive Commission Rates</Text>
+                    <Text strong>{translate('companySignup.benefit4Title', 'Competitive Commission Rates')}</Text>
                     <br />
                     <Text type="secondary" style={{ fontSize: '13px' }}>
-                      Enjoy competitive rates and flexible payment options
+                      {translate('companySignup.benefit4Desc', 'Enjoy competitive rates and flexible payment options')}
                     </Text>
                   </div>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'flex-start' }}>
                   <CheckCircleOutlined style={{ color: '#52c41a', fontSize: '18px', marginRight: '12px', marginTop: '2px' }} />
                   <div>
-                    <Text strong>Marketing Support</Text>
+                    <Text strong>{translate('companySignup.benefit5Title', 'Marketing Support')}</Text>
                     <br />
                     <Text type="secondary" style={{ fontSize: '13px' }}>
-                      Get featured on our platform and social media channels
+                      {translate('companySignup.benefit5Desc', 'Get featured on our platform and social media channels')}
                     </Text>
                   </div>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'flex-start' }}>
                   <CheckCircleOutlined style={{ color: '#52c41a', fontSize: '18px', marginRight: '12px', marginTop: '2px' }} />
                   <div>
-                    <Text strong>Unlimited Property Listings</Text>
+                    <Text strong>{translate('companySignup.benefit6Title', 'Unlimited Property Listings')}</Text>
                     <br />
                     <Text type="secondary" style={{ fontSize: '13px' }}>
-                      List as many properties as you want with no limits
+                      {translate('companySignup.benefit6Desc', 'List as many properties as you want with no limits')}
                     </Text>
                   </div>
                 </div>
@@ -709,15 +716,15 @@ const CompanySignupPage: React.FC = () => {
             >
               <Title level={4} style={{ color: '#ffffff', marginBottom: '16px' }}>
                 <TeamOutlined style={{ marginRight: '8px' }} />
-                Why Choose Us?
+                {translate('companySignup.whyChooseUs', 'Why Choose Us?')}
               </Title>
               <Paragraph style={{ color: 'rgba(255,255,255,0.9)', marginBottom: '16px' }}>
-                SeaHome Net is Japan's leading platform for international tenants. With thousands of active users and growing, we help real estate companies reach their target audience effectively.
+                {translate('companySignup.whyChooseUsDesc', 'SeaHome Net is Japan\'s leading platform for international tenants. With thousands of active users and growing, we help real estate companies reach their target audience effectively.')}
               </Paragraph>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                <Tag color="white" style={{ color: '#dc2626' }}>100+ Partner Companies</Tag>
-                <Tag color="white" style={{ color: '#dc2626' }}>10,000+ Properties</Tag>
-                <Tag color="white" style={{ color: '#dc2626' }}>50,000+ Users</Tag>
+                <Tag color="white" style={{ color: '#dc2626' }}>{translate('companySignup.partnerCompanies', '100+ Partner Companies')}</Tag>
+                <Tag color="white" style={{ color: '#dc2626' }}>{translate('companySignup.properties', '10,000+ Properties')}</Tag>
+                <Tag color="white" style={{ color: '#dc2626' }}>{translate('companySignup.users', '50,000+ Users')}</Tag>
               </div>
             </Card>
           </Col>
@@ -731,8 +738,8 @@ const CompanySignupPage: React.FC = () => {
               }}
             >
               <Alert
-                message="Company Partnership Application"
-                description="Please fill out all required fields. Our admin team will review your application and contact you within 3-5 business days."
+                message={translate('companySignup.applicationTitle', 'Company Partnership Application')}
+                description={translate('companySignup.applicationDesc', 'Please fill out all required fields. Our admin team will review your application and contact you within 3-5 business days.')}
                 type="info"
                 showIcon
                 style={{ marginBottom: '24px', borderRadius: '8px' }}
@@ -752,12 +759,12 @@ const CompanySignupPage: React.FC = () => {
                   console.error('❌ Form validation failed:', errorInfo);
                   const firstError = errorInfo.errorFields?.[0];
                   if (firstError) {
-                    const fieldName = firstError.name?.[0] || 'field';
-                    message.error(`Please fill in ${fieldName} correctly`);
+                    const fieldName = String(firstError.name?.[0] || 'field');
+                    message.error(translate('companySignup.fillFieldCorrectly', 'Please fill in {{field}} correctly').replace('{{field}}', fieldName));
                     // Scroll to the first error field
                     form.scrollToField(firstError.name);
                   } else {
-                    message.error('Please fill in all required fields correctly');
+                    message.error(translate('companySignup.fillAllFieldsCorrectly', 'Please fill in all required fields correctly'));
                   }
                 }}
                 validateTrigger="onBlur"
@@ -767,18 +774,18 @@ const CompanySignupPage: React.FC = () => {
                 {currentStep === 0 && (
                   <>
                     <Title level={4} style={{ marginBottom: '24px' }}>
-                      Company Information
+                      {translate('companySignup.step1Title', 'Company Information')}
                     </Title>
                     
                     <Row gutter={16}>
                       <Col xs={24} sm={12}>
                         <Form.Item
-                          label="Company Name"
+                          label={translate('companySignup.companyName', 'Company Name')}
                           name="companyName"
                           rules={[
                             { 
                               required: true, 
-                              message: 'Please enter company name',
+                              message: translate('companySignup.companyNameRequired', 'Please enter company name'),
                               whitespace: true
                             },
                             {
@@ -788,7 +795,7 @@ const CompanySignupPage: React.FC = () => {
                                 const trimmed = stringValue.trim();
                                 
                                 if (!trimmed || trimmed === '') {
-                                  return Promise.reject(new Error('Please enter company name'));
+                                  return Promise.reject(new Error(translate('companySignup.companyNameRequired', 'Please enter company name')));
                                 }
                                 
                                 // Update form with trimmed value if different
@@ -803,7 +810,7 @@ const CompanySignupPage: React.FC = () => {
                         >
                           <Input 
                             prefix={<BankOutlined />}
-                            placeholder="Enter your company name" 
+                            placeholder={translate('companySignup.companyNamePlaceholder', 'Enter your company name')} 
                             allowClear
                             onChange={(e) => {
                               // Update form value on change to ensure it's captured
@@ -823,23 +830,23 @@ const CompanySignupPage: React.FC = () => {
                       </Col>
                       <Col xs={24} sm={12}>
                         <Form.Item
-                          label="Business Type"
+                          label={translate('companySignup.businessType', 'Business Type')}
                           name="businessType"
-                          rules={[{ required: true, message: 'Please select business type' }]}
+                          rules={[{ required: true, message: translate('companySignup.businessTypeRequired', 'Please select business type') }]}
                         >
-                          <Select placeholder="Select business type">
-                            <Option value="real_estate">Real Estate Agency</Option>
-                            <Option value="property_management">Property Management Company</Option>
-                            <Option value="guarantor">Guarantor Companies</Option>
-                            <Option value="sim_wifi">SIM card and Home Wifi Company</Option>
-                            <Option value="energy">Energy Partners</Option>
-                            <Option value="gas">Gas Company</Option>
-                            <Option value="water">Water Company</Option>
-                            <Option value="furniture">Furniture Supply Company</Option>
-                            <Option value="moving">Prorow Moving Service</Option>
-                            <Option value="construction">Construction Company</Option>
-                            <Option value="lifestyle_finance">Lifestyle & Finance Partner Company</Option>
-                            <Option value="developer">Property Developer</Option>
+                          <Select placeholder={translate('companySignup.businessTypePlaceholder', 'Select business type')}>
+                            <Option value="real_estate">{translate('companySignup.realEstate', 'Real Estate Agency')}</Option>
+                            <Option value="property_management">{translate('companySignup.propertyManagement', 'Property Management Company')}</Option>
+                            <Option value="guarantor">{translate('companySignup.guarantor', 'Guarantor Companies')}</Option>
+                            <Option value="sim_wifi">{translate('companySignup.simWifi', 'SIM card and Home Wifi Company')}</Option>
+                            <Option value="energy">{translate('companySignup.energy', 'Energy Partners')}</Option>
+                            <Option value="gas">{translate('companySignup.gas', 'Gas Company')}</Option>
+                            <Option value="water">{translate('companySignup.water', 'Water Company')}</Option>
+                            <Option value="furniture">{translate('companySignup.furniture', 'Furniture Supply Company')}</Option>
+                            <Option value="moving">{translate('companySignup.moving', 'Prorow Moving Service')}</Option>
+                            <Option value="construction">{translate('companySignup.construction', 'Construction Company')}</Option>
+                            <Option value="lifestyle_finance">{translate('companySignup.lifestyleFinance', 'Lifestyle & Finance Partner Company')}</Option>
+                            <Option value="developer">{translate('companySignup.developer', 'Property Developer')}</Option>
                           </Select>
                         </Form.Item>
                       </Col>
@@ -850,11 +857,11 @@ const CompanySignupPage: React.FC = () => {
                       <Row gutter={16} style={{ marginTop: 16 }}>
                         <Col xs={24} sm={12}>
                           <Form.Item
-                            label="Company Located Prefecture"
+                            label={translate('companySignup.prefecture', 'Company Located Prefecture')}
                             name="prefecture"
-                            rules={[{ required: true, message: 'Please select prefecture' }]}
+                            rules={[{ required: true, message: translate('companySignup.prefectureRequired', 'Please select prefecture') }]}
                           >
-                            <Select placeholder="Select prefecture">
+                            <Select placeholder={translate('companySignup.prefecturePlaceholder', 'Select prefecture')}>
                               {prefectures.map((pref) => (
                                 <Option key={pref} value={pref}>{pref}</Option>
                               ))}
@@ -863,12 +870,12 @@ const CompanySignupPage: React.FC = () => {
                         </Col>
                         <Col xs={24} sm={12}>
                           <Form.Item
-                            label="City"
+                            label={translate('companySignup.city', 'City')}
                             name="city"
-                            rules={[{ required: true, message: 'Please enter city' }]}
+                            rules={[{ required: true, message: translate('companySignup.cityRequired', 'Please enter city') }]}
                           >
                             <Input 
-                              placeholder="Enter city name" 
+                              placeholder={translate('companySignup.cityPlaceholder', 'Enter city name')} 
                             />
                           </Form.Item>
                         </Col>
@@ -878,60 +885,60 @@ const CompanySignupPage: React.FC = () => {
                     <Row gutter={16}>
                       <Col xs={24} sm={12}>
                         <Form.Item
-                          label="Contact Person"
+                          label={translate('companySignup.contactPerson', 'Contact Person')}
                           name="contactPerson"
-                          rules={[{ required: true, message: 'Please enter contact person name' }]}
+                          rules={[{ required: true, message: translate('companySignup.contactPersonRequired', 'Please enter contact person name') }]}
                         >
                           <Input 
                             prefix={<IdcardOutlined />}
-                            placeholder="Enter contact person name" 
+                            placeholder={translate('companySignup.contactPersonPlaceholder', 'Enter contact person name')} 
                           />
                         </Form.Item>
                       </Col>
                       <Col xs={24} sm={12}>
                         <Form.Item
-                          label="Company Phone Number"
+                          label={translate('companySignup.phoneNumber', 'Company Phone Number')}
                           name="phoneNumber"
-                          rules={[{ required: true, message: 'Please enter company phone number' }]}
+                          rules={[{ required: true, message: translate('companySignup.phoneNumberRequired', 'Please enter company phone number') }]}
                         >
                           <Input 
                             prefix={<PhoneOutlined />}
-                            placeholder="Enter company phone number" 
+                            placeholder={translate('companySignup.phoneNumberPlaceholder', 'Enter company phone number')} 
                           />
                         </Form.Item>
                       </Col>
                     </Row>
 
                     <Form.Item
-                      label="Company Address"
+                      label={translate('companySignup.address', 'Company Address')}
                       name="address"
-                      rules={[{ required: true, message: 'Please enter company address' }]}
+                      rules={[{ required: true, message: translate('companySignup.addressRequired', 'Please enter company address') }]}
                     >
                       <TextArea 
                         rows={3} 
-                        placeholder="Enter your company's full address"
+                        placeholder={translate('companySignup.addressPlaceholder', 'Enter your company\'s full address')}
                       />
                     </Form.Item>
 
                     <Form.Item
-                      label="Website (Optional)"
+                      label={translate('companySignup.website', 'Website (Optional)')}
                       name="website"
                     >
                       <Input 
                         prefix={<GlobalOutlined />}
-                        placeholder="https://yourcompany.com" 
+                        placeholder={translate('companySignup.websitePlaceholder', 'https://yourcompany.com')} 
                       />
                     </Form.Item>
 
                     <Form.Item
-                      label="Service Areas"
+                      label={translate('companySignup.serviceAreas', 'Service Areas')}
                       name="serviceAreas"
-                      rules={[{ required: true, message: 'Please select at least one service area' }]}
-                      tooltip="Select the prefectures or regions where your company provides services"
+                      rules={[{ required: true, message: translate('companySignup.serviceAreasRequired', 'Please select at least one service area') }]}
+                      tooltip={translate('companySignup.serviceAreasTooltip', 'Select the prefectures or regions where your company provides services')}
                     >
                       <Select
                         mode="multiple"
-                        placeholder="Select service areas (e.g., Tokyo, Osaka, Kanagawa)"
+                        placeholder={translate('companySignup.serviceAreasPlaceholder', 'Select service areas (e.g., Tokyo, Osaka, Kanagawa)')}
                         allowClear
                         showSearch
                         filterOption={(input, option) =>
@@ -945,14 +952,14 @@ const CompanySignupPage: React.FC = () => {
                     </Form.Item>
 
                     <Form.Item
-                      label="Supported Languages"
+                      label={translate('companySignup.supportedLanguages', 'Supported Languages')}
                       name="supportedLanguages"
-                      rules={[{ required: true, message: 'Please select at least one supported language' }]}
-                      tooltip="Select the languages your company can communicate in with clients"
+                      rules={[{ required: true, message: translate('companySignup.supportedLanguagesRequired', 'Please select at least one supported language') }]}
+                      tooltip={translate('companySignup.supportedLanguagesTooltip', 'Select the languages your company can communicate in with clients')}
                     >
                       <Select
                         mode="multiple"
-                        placeholder="Select supported languages"
+                        placeholder={translate('companySignup.supportedLanguagesPlaceholder', 'Select supported languages')}
                         allowClear
                       >
                         <Option value="English">English</Option>
@@ -979,7 +986,7 @@ const CompanySignupPage: React.FC = () => {
                         onClick={handleNextStep}
                         size="large"
                       >
-                        Next: Business Details
+                        {translate('companySignup.nextBusinessDetails', 'Next: Business Details')}
                       </Button>
                     </div>
                   </>
@@ -989,66 +996,66 @@ const CompanySignupPage: React.FC = () => {
                 {currentStep === 1 && (
                   <>
                     <Title level={4} style={{ marginBottom: '24px' }}>
-                      Business Details
+                      {translate('companySignup.step2Title', 'Business Details')}
                     </Title>
                     
                     <Row gutter={16}>
                       <Col xs={24} sm={12}>
                         <Form.Item
-                          label="Years in Business"
+                          label={translate('companySignup.yearsInBusiness', 'Years in Business')}
                           name="yearsInBusiness"
-                          rules={[{ required: true, message: 'Please enter years in business' }]}
+                          rules={[{ required: true, message: translate('companySignup.yearsInBusinessRequired', 'Please enter years in business') }]}
                         >
                           <InputNumber 
                             style={{ width: '100%' }}
                             min={1}
-                            placeholder="e.g., 5" 
+                            placeholder={translate('companySignup.yearsInBusinessPlaceholder', 'e.g., 5')}
                           />
                         </Form.Item>
                       </Col>
                       <Col xs={24} sm={12}>
                         <Form.Item
-                          label="Number of Own Properties (Average)"
+                          label={translate('companySignup.numberOfProperties', 'Number of Own Properties (Average)')}
                           name="numberOfProperties"
-                          rules={[{ required: true, message: 'Please select number of own properties on average' }]}
+                          rules={[{ required: true, message: translate('companySignup.numberOfPropertiesRequired', 'Please select number of own properties on average') }]}
                         >
-                          <Select placeholder="Select range">
-                            <Option value="1-10">1 to 10</Option>
-                            <Option value="10-50">10 to 50</Option>
-                            <Option value="50-100">50 to 100</Option>
-                            <Option value="more-than-100">More than 100</Option>
+                          <Select placeholder={translate('companySignup.numberOfPropertiesPlaceholder', 'Select range')}>
+                            <Option value="1-10">{translate('companySignup.properties1to10', '1 to 10')}</Option>
+                            <Option value="10-50">{translate('companySignup.properties10to50', '10 to 50')}</Option>
+                            <Option value="50-100">{translate('companySignup.properties50to100', '50 to 100')}</Option>
+                            <Option value="more-than-100">{translate('companySignup.propertiesMoreThan100', 'More than 100')}</Option>
                           </Select>
                         </Form.Item>
                       </Col>
                     </Row>
 
                     <Form.Item
-                      label="License Number (Optional)"
+                      label={translate('companySignup.licenseNumber', 'License Number (Optional)')}
                       name="licenseNumber"
                     >
                       <Input 
-                        placeholder="Enter your business license number" 
+                        placeholder={translate('companySignup.licenseNumberPlaceholder', 'Enter your business license number')}
                       />
                     </Form.Item>
 
                     <Form.Item
-                      label="Why do you want to work with SeaHome Net?"
+                      label={translate('companySignup.motivation', 'Why do you want to work with SeaHome Net?')}
                       name="motivation"
-                      rules={[{ required: true, message: 'Please tell us why you want to work with us' }]}
+                      rules={[{ required: true, message: translate('companySignup.motivationRequired', 'Please tell us why you want to work with us') }]}
                     >
                       <TextArea 
                         rows={4} 
-                        placeholder="Tell us about your motivation and goals for partnering with SeaHome Net..."
+                        placeholder={translate('companySignup.motivationPlaceholder', 'Tell us about your motivation and goals for partnering with SeaHome Net...')}
                       />
                     </Form.Item>
 
                     <Form.Item
-                      label="Additional Information (Optional)"
+                      label={translate('companySignup.additionalInfo', 'Additional Information (Optional)')}
                       name="additionalInfo"
                     >
                       <TextArea 
                         rows={3} 
-                        placeholder="Any additional information about your company, experience, or special requirements..."
+                        placeholder={translate('companySignup.additionalInfoPlaceholder', 'Any additional information about your company, experience, or special requirements...')}
                       />
                     </Form.Item>
 
@@ -1057,14 +1064,14 @@ const CompanySignupPage: React.FC = () => {
                         onClick={handlePreviousStep}
                         size="large"
                       >
-                        Previous
+                        {translate('companySignup.previous', 'Previous')}
                       </Button>
                       <Button 
                         type="primary" 
                         onClick={handleNextStep}
                         size="large"
                       >
-                        Next: Account Setup
+                        {translate('companySignup.nextAccountSetup', 'Next: Account Setup')}
                       </Button>
                     </div>
                   </>
@@ -1074,59 +1081,59 @@ const CompanySignupPage: React.FC = () => {
                 {currentStep === 2 && (
                   <>
                     <Title level={4} style={{ marginBottom: '24px' }}>
-                      Account Setup
+                      {translate('companySignup.step3Title', 'Account Setup')}
                     </Title>
                     
                     <Form.Item
-                      label="Email Address"
+                      label={translate('companySignup.email', 'Email Address')}
                       name="email"
                       rules={[
-                        { required: true, message: 'Please enter email address' },
-                        { type: 'email', message: 'Please enter a valid email address' }
+                        { required: true, message: translate('companySignup.emailRequired', 'Please enter email address') },
+                        { type: 'email', message: translate('companySignup.emailInvalid', 'Please enter a valid email address') }
                       ]}
                     >
                       <Input 
                         prefix={<MailOutlined />}
-                        placeholder="Enter email address" 
+                        placeholder={translate('companySignup.emailPlaceholder', 'Enter email address')}
                       />
                     </Form.Item>
 
                     <Row gutter={16}>
                       <Col xs={24} sm={12}>
                         <Form.Item
-                          label="Password"
+                          label={translate('companySignup.password', 'Password')}
                           name="password"
                           rules={[
-                            { required: true, message: 'Please enter password' },
-                            { min: 8, message: 'Password must be at least 8 characters' }
+                            { required: true, message: translate('companySignup.passwordRequired', 'Please enter password') },
+                            { min: 8, message: translate('companySignup.passwordMinLength', 'Password must be at least 8 characters') }
                           ]}
                         >
                           <Input.Password 
                             prefix={<LockOutlined />}
-                            placeholder="Enter password" 
+                            placeholder={translate('companySignup.passwordPlaceholder', 'Enter password')}
                           />
                         </Form.Item>
                       </Col>
                       <Col xs={24} sm={12}>
                         <Form.Item
-                          label="Confirm Password"
+                          label={translate('companySignup.confirmPassword', 'Confirm Password')}
                           name="confirmPassword"
                           dependencies={['password']}
                           rules={[
-                            { required: true, message: 'Please confirm password' },
+                            { required: true, message: translate('companySignup.confirmPasswordRequired', 'Please confirm password') },
                             ({ getFieldValue }) => ({
                               validator(_, value) {
                                 if (!value || getFieldValue('password') === value) {
                                   return Promise.resolve();
                                 }
-                                return Promise.reject(new Error('Passwords do not match'));
+                                return Promise.reject(new Error(translate('companySignup.passwordsNotMatch', 'Passwords do not match')));
                               },
                             }),
                           ]}
                         >
                           <Input.Password 
                             prefix={<LockOutlined />}
-                            placeholder="Confirm password" 
+                            placeholder={translate('companySignup.confirmPasswordPlaceholder', 'Confirm password')} 
                           />
                         </Form.Item>
                       </Col>
@@ -1140,8 +1147,8 @@ const CompanySignupPage: React.FC = () => {
                       border: '1px solid #d4edda'
                     }}>
                       <Text style={{ fontSize: '14px', color: '#666', lineHeight: '1.6' }}>
-                        <strong>Important Information for New Companies:</strong><br />
-                        By registering as a partner company, you agree to comply with SeaHome Net's partnership terms, including our commission structure, property listing guidelines, and quality standards. Your application will be reviewed by our admin team within 3-5 business days. Once approved, you'll gain access to our comprehensive dashboard to manage your properties, track inquiries, and grow your business with international tenants in Japan.
+                        <strong>{translate('companySignup.importantInfo', 'Important Information for New Companies:')}</strong><br />
+                        {translate('companySignup.importantInfoDesc', 'By registering as a partner company, you agree to comply with SeaHome Net\'s partnership terms, including our commission structure, property listing guidelines, and quality standards. Your application will be reviewed by our admin team within 3-5 business days. Once approved, you\'ll gain access to our comprehensive dashboard to manage your properties, track inquiries, and grow your business with international tenants in Japan.')}
                       </Text>
                     </div>
 
@@ -1151,12 +1158,12 @@ const CompanySignupPage: React.FC = () => {
                       rules={[
                         {
                           validator: (_, value) =>
-                            value ? Promise.resolve() : Promise.reject(new Error('You must agree to the terms and conditions')),
+                            value ? Promise.resolve() : Promise.reject(new Error(translate('companySignup.agreeToTermsRequired', 'You must agree to the terms and conditions'))),
                         },
                       ]}
                     >
                       <Checkbox>
-                        I agree to the <Link to="/terms" target="_blank">Terms and Conditions</Link> and <Link to="/privacy" target="_blank">Privacy Policy</Link>
+                        {translate('companySignup.agreeToTerms', 'I agree to the')} <Link to="/terms" target="_blank">{translate('companySignup.termsAndConditions', 'Terms and Conditions')}</Link> {translate('companySignup.and', 'and')} <Link to="/privacy" target="_blank">{translate('companySignup.privacyPolicy', 'Privacy Policy')}</Link>
                       </Checkbox>
                     </Form.Item>
 
@@ -1165,7 +1172,7 @@ const CompanySignupPage: React.FC = () => {
                         onClick={handlePreviousStep}
                         size="large"
                       >
-                        Previous
+                        {translate('companySignup.previous', 'Previous')}
                       </Button>
                       <Button 
                         type="primary" 
@@ -1181,7 +1188,7 @@ const CompanySignupPage: React.FC = () => {
                           fontWeight: '600'
                         }}
                       >
-                        Submit Application
+                        {translate('companySignup.submitApplication', 'Submit Application')}
                       </Button>
                     </div>
                   </>
@@ -1191,7 +1198,7 @@ const CompanySignupPage: React.FC = () => {
 
             <div style={{ textAlign: 'center', marginTop: '24px' }}>
               <Text type="secondary">
-                Already have an account? <Link to="/login">Login here</Link>
+                {translate('companySignup.alreadyHaveAccount', 'Already have an account?')} <Link to="/login">{translate('companySignup.loginHere', 'Login here')}</Link>
               </Text>
             </div>
           </Col>

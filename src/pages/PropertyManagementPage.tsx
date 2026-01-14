@@ -32,7 +32,8 @@ import {
   ArrowLeftOutlined,
   CheckCircleOutlined,
   CloseCircleOutlined,
-  ClockCircleOutlined
+  ClockCircleOutlined,
+  CheckOutlined
 } from '@ant-design/icons';
 import Header from '../components/Header';
 import apartmentService from '../services/apartmentService';
@@ -83,6 +84,7 @@ const PropertyManagementPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [selectedProperty, setSelectedProperty] = useState<Property | null>(null);
   const [modalVisible, setModalVisible] = useState(false);
+  const [updatingStatus, setUpdatingStatus] = useState<string | null>(null);
 
   // Helper function to get translation with fallback
   const translate = (key: string, fallback: string): string => {
@@ -152,6 +154,27 @@ const PropertyManagementPage: React.FC = () => {
     setFilteredProperties(filtered);
   }, [properties, searchTerm, statusFilter]);
 
+  // Update property status
+  const handleStatusChange = async (propertyId: string, newStatus: string) => {
+    try {
+      setUpdatingStatus(propertyId);
+      await apartmentService.updateApartment(propertyId, { status: newStatus as 'active' | 'rejected' | 'applied' | 'sold' });
+      message.success(translate('adminDashboard.statusUpdated', 'Property status updated successfully'));
+      
+      // Update the property in the list
+      setProperties(prevProperties => 
+        prevProperties.map(prop => 
+          prop._id === propertyId ? { ...prop, status: newStatus as 'active' | 'rejected' | 'applied' | 'sold' } : prop
+        )
+      );
+    } catch (error: any) {
+      console.error('Error updating property status:', error);
+      message.error(translate('adminDashboard.statusUpdateFailed', 'Failed to update property status. Please try again.'));
+    } finally {
+      setUpdatingStatus(null);
+    }
+  };
+
   // Table columns
   const columns = [
     {
@@ -215,8 +238,8 @@ const PropertyManagementPage: React.FC = () => {
       title: translate('adminDashboard.propertyStatus', 'Status'),
       dataIndex: 'status',
       key: 'status',
-      width: 120,
-      render: (status: string) => {
+      width: 180,
+      render: (status: string, record: Property) => {
         const statusConfig: { [key: string]: { color: string; text: string } } = {
           active: { color: 'green', text: translate('adminDashboard.statusActive', 'ACTIVE') },
           rejected: { color: 'red', text: translate('adminDashboard.statusRejected', 'REJECTED') },
@@ -224,7 +247,30 @@ const PropertyManagementPage: React.FC = () => {
           sold: { color: 'default', text: translate('adminDashboard.statusSold', 'SOLD') }
         };
         const config = statusConfig[status] || { color: 'default', text: status.toUpperCase() };
-        return <Tag color={config.color}>{config.text}</Tag>;
+        
+        return (
+          <Select
+            value={status}
+            onChange={(value) => handleStatusChange(record._id, value)}
+            loading={updatingStatus === record._id}
+            style={{ width: 150 }}
+            size="small"
+            suffixIcon={updatingStatus === record._id ? undefined : <EditOutlined style={{ fontSize: 12 }} />}
+          >
+            <Option value="active">
+              <Tag color="green">{translate('adminDashboard.statusActive', 'ACTIVE')}</Tag>
+            </Option>
+            <Option value="applied">
+              <Tag color="orange">{translate('adminDashboard.statusApplied', 'APPLIED')}</Tag>
+            </Option>
+            <Option value="rejected">
+              <Tag color="red">{translate('adminDashboard.statusRejected', 'REJECTED')}</Tag>
+            </Option>
+            <Option value="sold">
+              <Tag color="default">{translate('adminDashboard.statusSold', 'SOLD')}</Tag>
+            </Option>
+          </Select>
+        );
       }
     },
     {

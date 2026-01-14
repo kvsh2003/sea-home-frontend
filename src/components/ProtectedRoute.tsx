@@ -1,6 +1,7 @@
 import React from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { getCompanyDashboardUrl } from '../utils/companyUtils';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -35,7 +36,12 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
 
   // Redirect company users to company dashboard if they're trying to access user dashboard
   if (user?.role === 'company' && window.location.pathname === '/user-dashboard') {
-    return <Navigate to="/company-dashboard" replace />;
+    if (user.name) {
+      const companyDashboardUrl = getCompanyDashboardUrl(user.name);
+      return <Navigate to={companyDashboardUrl} replace />;
+    }
+    // Fallback if no company name
+    return <Navigate to="/" replace />;
   }
 
   // Redirect furniture vendor users to furniture vendor dashboard if they're trying to access user dashboard

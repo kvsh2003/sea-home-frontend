@@ -656,8 +656,13 @@ const Header: React.FC = () => {
                 }
                 // Fallback to user name or default
                 const { getCompanyDashboardUrl: getUrl } = await import('../utils/companyUtils');
-                const fallbackName = result.user?.name || 'company';
-                navigate(getUrl(fallbackName));
+                const fallbackName = result.user?.name || result.user?.email?.split('@')[0] || 'company';
+                if (fallbackName && fallbackName !== 'company') {
+                  navigate(getUrl(fallbackName));
+                } else {
+                  // Ultimate fallback: redirect to home
+                  navigate('/');
+                }
               };
               getCompanyDashboardUrl();
             } else if (userRole === 'agent') {
