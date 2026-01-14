@@ -746,27 +746,60 @@ const UserManagementDashboard: React.FC = () => {
     try {
       // Check if role is being changed
       const roleChanged = selectedUser.role !== values.role;
+      
+      // Prepare update data (exclude role if it's changing, we'll handle it separately)
+      const updateData: any = {
+        name: values.name,
+        email: values.email,
+        phone: values.phone || '',
+        visaType: values.visaType || '',
+      };
 
-      let response;
+      let roleUpdateResponse = null;
+      let userUpdateResponse = null;
+
+      // If role is changing, update role first
       if (roleChanged) {
-        // Use the admin role update endpoint which preserves verification status
-        response = await userService.updateUserRole(
+        roleUpdateResponse = await userService.updateUserRole(
           selectedUser._id,
           values.role
         );
-        if (response.success) {
-          // Update the user in the local state with the new role
-          setUsers(
-            users.map((user) =>
-              user._id === selectedUser._id
-                ? {
-                    ...user,
-                    role: values.role,
-                    isVerified: true, // Role change preserves verification
-                  }
-                : user
-            )
-          );
+        if (!roleUpdateResponse.success) {
+          throw new Error(roleUpdateResponse.message || 'Failed to update user role');
+        }
+      }
+
+      // Update other user fields (always update other fields, even if role changed)
+      // Only update fields that have changed or are provided
+      const hasOtherChanges = 
+        selectedUser.name !== values.name ||
+        selectedUser.email !== values.email ||
+        selectedUser.phone !== (values.phone || '') ||
+        selectedUser.visaType !== (values.visaType || '');
+
+      if (hasOtherChanges) {
+        userUpdateResponse = await userService.updateUser(selectedUser._id, updateData);
+        if (!userUpdateResponse.success) {
+          throw new Error(userUpdateResponse.message || 'Failed to update user details');
+        }
+      }
+
+      // Check if at least one update succeeded
+      const roleUpdateSucceeded = roleChanged && roleUpdateResponse?.success;
+      const userUpdateSucceeded = hasOtherChanges && userUpdateResponse?.success;
+      const noChanges = !roleChanged && !hasOtherChanges;
+
+      // If updates succeeded or no changes were made, reload and close modal
+      if (roleUpdateSucceeded || userUpdateSucceeded || noChanges) {
+        // Reload users list to ensure we have the latest data
+        if (roleUpdateSucceeded || userUpdateSucceeded) {
+          await loadUsers();
+        }
+        
+        // Show success message
+        if (roleChanged && hasOtherChanges) {
+          message.success(translate("userManagement.messages.updateSuccess", "User updated successfully"));
+        } else if (roleChanged) {
           message.success(
             translateWithOptions(
               "userManagement.messages.roleUpdateTo",
@@ -774,35 +807,18 @@ const UserManagementDashboard: React.FC = () => {
               `User role updated to ${values.role}. User remains verified.`
             )
           );
-        }
-      } else {
-        // Use regular user update for other fields
-        response = await userService.updateUser(selectedUser._id, values);
-        if (response.success) {
-          // Update the user in the local state
-          setUsers(
-            users.map((user) =>
-              user._id === selectedUser._id ? { ...user, ...values } : user
-            )
-          );
+        } else if (hasOtherChanges) {
           message.success(translate("userManagement.messages.updateSuccess", "User updated successfully"));
         }
-      }
-
-      if (response.success) {
-        // Update the user in the local state
-        setUsers(
-          users.map((user) =>
-            user._id === selectedUser._id ? { ...user, ...values } : user
-          )
-        );
-        message.success(translate("userManagement.messages.updateSuccess", "User updated successfully"));
+        
+        // Close modal and reset form
         setUserModalVisible(false);
         editForm.resetFields();
+        setSelectedUser(null);
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error updating user:", error);
-      message.error(translate("userManagement.messages.updateError", "Failed to update user"));
+      message.error(error.message || translate("userManagement.messages.updateError", "Failed to update user"));
     } finally {
       setIsSubmitting(false);
     }

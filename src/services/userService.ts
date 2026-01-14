@@ -418,11 +418,13 @@ class UserService {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to update user');
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || 'Failed to update user');
       }
 
-      return await response.json();
-    } catch (error) {
+      const result = await response.json();
+      return { success: true, ...result };
+    } catch (error: any) {
       console.error('Error updating user:', error);
       throw error;
     }
