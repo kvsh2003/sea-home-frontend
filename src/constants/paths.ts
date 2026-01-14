@@ -44,7 +44,7 @@ export const paths = {
       const { companyNameToSlug } = require('../utils/companyUtils');
       return `/${companyNameToSlug(companyName)}/company-dashboard`;
     }
-    return '/company-dashboard';
+    return '/user-dashboard'; // Fallback to user dashboard if company name not available
   },
   companySignup: '/company-signup',
   

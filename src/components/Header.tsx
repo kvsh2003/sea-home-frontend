@@ -84,7 +84,7 @@ const Header: React.FC = () => {
   const { t } = useTranslation();
   const { user, isAuthenticated, login, logout, signup, googleLogin } = useAuth();
   const navigate = useNavigate();
-  const [companyDashboardUrl, setCompanyDashboardUrl] = useState<string>('/company-dashboard');
+  const [companyDashboardUrl, setCompanyDashboardUrl] = useState<string>('/user-dashboard');
   
   // Helper function to get translation with fallback
   // Checks if translation result equals the key (meaning translation is missing)
