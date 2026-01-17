@@ -15,6 +15,11 @@ export const ENV_CONFIG = {
         if (hostname === 'localhost') {
           return 'http://localhost:5000/api';
         }
+        
+        // Azure Static Web App
+        if (hostname.includes('azurestaticapps.net')) {
+          return 'https://seahome-net-backend-bmfxgagvbrhbf8eb.japanwest-01.azurewebsites.net/api';
+        }
       }
       
       // Default to localhost for development
@@ -32,6 +37,11 @@ export const ENV_CONFIG = {
         if (hostname === 'localhost') {
           return 'ws://localhost:5000';
         }
+        
+        // Azure Static Web App - use wss for secure WebSocket
+        if (hostname.includes('azurestaticapps.net')) {
+          return 'wss://seahome-net-backend-bmfxgagvbrhbf8eb.japanwest-01.azurewebsites.net';
+        }
       }
       
       // Default to localhost for development
@@ -48,6 +58,11 @@ export const ENV_CONFIG = {
         
         if (hostname === 'localhost') {
           return 'http://localhost:5000';
+        }
+        
+        // Azure Static Web App
+        if (hostname.includes('azurestaticapps.net')) {
+          return 'https://seahome-net-backend-bmfxgagvbrhbf8eb.japanwest-01.azurewebsites.net';
         }
       }
       
