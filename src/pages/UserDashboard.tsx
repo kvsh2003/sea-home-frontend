@@ -1338,9 +1338,7 @@ const UserDashboard: React.FC = () => {
       if (token && currentUser) {
         console.log('🔌 Initializing Socket.IO connection for property requests...');
         
-        const socketServerUrl = process.env.REACT_APP_SOCKET_URL || (process.env.NODE_ENV === 'production'
-          ? 'wss://sh-net-backend-czcgbqg3daevhwff.japanwest-01.azurewebsites.net'
-          : 'http://localhost:5000');
+        const socketServerUrl = process.env.REACT_APP_SOCKET_URL || 'http://localhost:5000';
         const newSocket = io(socketServerUrl, {
           auth: {
             token: token

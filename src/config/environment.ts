@@ -14,13 +14,11 @@ export const ENV_CONFIG = {
         
         if (hostname === 'localhost') {
           return 'http://localhost:5000/api';
-        } else if (hostname.includes('seahomenet.com') || hostname.includes('azurestaticapps.net')) {
-          return 'https://sh-net-backend-czcgbqg3daevhwff.japanwest-01.azurewebsites.net/api';
         }
       }
       
-      // Default to Azure for production
-      return 'https://sh-net-backend-czcgbqg3daevhwff.japanwest-01.azurewebsites.net/api';
+      // Default to localhost for development
+      return 'http://localhost:5000/api';
     },
     get SOCKET_URL() {
       if (process.env.REACT_APP_SOCKET_URL) {
@@ -33,13 +31,11 @@ export const ENV_CONFIG = {
         
         if (hostname === 'localhost') {
           return 'ws://localhost:5000';
-        } else if (hostname.includes('seahomenet.com') || hostname.includes('azurestaticapps.net')) {
-          return 'wss://sh-net-backend-czcgbqg3daevhwff.japanwest-01.azurewebsites.net';
         }
       }
       
-      // Default to Azure for production
-      return 'wss://sh-net-backend-czcgbqg3daevhwff.japanwest-01.azurewebsites.net';
+      // Default to localhost for development
+      return 'ws://localhost:5000';
     },
     get UPLOAD_URL() {
       if (process.env.REACT_APP_UPLOAD_URL) {
@@ -52,13 +48,11 @@ export const ENV_CONFIG = {
         
         if (hostname === 'localhost') {
           return 'http://localhost:5000';
-        } else if (hostname.includes('seahomenet.com') || hostname.includes('azurestaticapps.net')) {
-          return 'https://sh-net-backend-czcgbqg3daevhwff.japanwest-01.azurewebsites.net';
         }
       }
       
-      // Default to Azure for production
-      return 'https://sh-net-backend-czcgbqg3daevhwff.japanwest-01.azurewebsites.net';
+      // Default to localhost for development
+      return 'http://localhost:5000';
     },
   },
 

@@ -1,12 +1,9 @@
 import { ENV_CONFIG, getApiUrl, getSocketUrl, getUploadUrl } from './environment';
 
-// API Configuration for both local and Azure environments
+// API Configuration
 export const API_CONFIG = {
   // Local development URL
   LOCAL_URL: 'http://localhost:5000/api',
-  
-  // Azure backend URL (for production)
-  AZURE_URL: 'https://sh-net-backend-czcgbqg3daevhwff.japanwest-01.azurewebsites.net/api',
   
   // Determine which URL to use based on environment
   getApiUrl: () => {
@@ -27,5 +24,5 @@ console.log('🌐 API Configuration:', {
   REACT_APP_API_URL: process.env.REACT_APP_API_URL,
   Current_API_URL: API_BASE_URL,
   Hostname: typeof window !== 'undefined' ? window.location.hostname : 'server-side',
-  Environment: process.env.NODE_ENV === 'production' ? 'Production (Azure)' : 'Development (Local)'
+  Environment: process.env.NODE_ENV === 'production' ? 'Production' : 'Development (Local)'
 });
