@@ -203,10 +203,20 @@ const CompanyDashboard: React.FC = () => {
   // Fetch company information and validate URL
   useEffect(() => {
     const fetchCompanyInfo = async () => {
-      if (!isAuthenticated || user?.role !== 'company') return;
+      if (!isAuthenticated || user?.role !== 'company') {
+        setLoading(false);
+        return;
+      }
       
       try {
         const token = localStorage.getItem('seahome_token');
+        if (!token) {
+          console.error('No authentication token found');
+          setLoading(false);
+          navigate('/login');
+          return;
+        }
+
         const response = await fetch(`${API_BASE_URL}/companies/my-company`, {
           headers: {
             'Authorization': `Bearer ${token}`,
@@ -244,17 +254,24 @@ const CompanyDashboard: React.FC = () => {
                 // Redirect to correct URL
                 const correctUrl = getCompanyDashboardUrl(companyNameFromApi);
                 navigate(correctUrl, { replace: true });
+                setLoading(false);
                 return;
               }
             } else {
               // No company name in URL, redirect to correct URL
               const correctUrl = getCompanyDashboardUrl(companyNameFromApi);
               navigate(correctUrl, { replace: true });
-      return;
-    }
+              setLoading(false);
+              return;
+            }
 
             // URL is valid, load dashboard data
             loadDashboardData();
+          } else {
+            // API returned success but no data
+            console.error('Company data not found in API response');
+            setLoading(false);
+            message.error('Company information not found. Please contact support.');
           }
         } else if (response.status === 404) {
           // Company not found, try using user name as fallback
@@ -264,10 +281,29 @@ const CompanyDashboard: React.FC = () => {
             const correctUrl = getCompanyDashboardUrl(fallbackCompanyName);
             if (!companyName || !validateCompanySlug(companyName, fallbackCompanyName)) {
               navigate(correctUrl, { replace: true });
+              setLoading(false);
               return;
             }
             loadDashboardData();
+          } else {
+            console.error('Company not found and no user name available');
+            setLoading(false);
+            message.error('Company information not found. Please contact support.');
           }
+        } else if (response.status === 401) {
+          // Unauthorized - token expired or invalid
+          console.error('Authentication failed');
+          setLoading(false);
+          localStorage.removeItem('seahome_token');
+          localStorage.removeItem('seahome_user');
+          navigate('/login');
+          message.error('Your session has expired. Please login again.');
+        } else {
+          // Other error
+          const errorData = await response.json().catch(() => ({}));
+          console.error('Error fetching company info:', errorData);
+          setLoading(false);
+          message.error(errorData.message || 'Failed to load company information. Please try again.');
         }
       } catch (error) {
         console.error('Error fetching company info:', error);
@@ -278,9 +314,13 @@ const CompanyDashboard: React.FC = () => {
           const correctUrl = getCompanyDashboardUrl(fallbackCompanyName);
           if (!companyName || !validateCompanySlug(companyName, fallbackCompanyName)) {
             navigate(correctUrl, { replace: true });
+            setLoading(false);
             return;
           }
           loadDashboardData();
+        } else {
+          setLoading(false);
+          message.error('Failed to load company information. Please try again.');
         }
       }
     };
@@ -288,8 +328,10 @@ const CompanyDashboard: React.FC = () => {
     if (isAuthenticated && user?.role === 'company') {
       fetchCompanyInfo();
     } else if (!isAuthenticated) {
+      setLoading(false);
       navigate('/login');
     } else if (user?.role !== 'company') {
+      setLoading(false);
       message.error('Access denied. Only company accounts can access this dashboard.');
       if (user?.role === 'admin') {
         navigate('/admin');
@@ -317,24 +359,24 @@ const CompanyDashboard: React.FC = () => {
       // Load properties (using company-specific service)
       try {
         const propertiesResponse = await apartmentService.getCompanyProperties();
-      if (propertiesResponse.success) {
+        if (propertiesResponse.success) {
           const companyProperties = propertiesResponse.data || [];
-        setProperties(companyProperties);
-        
-        // Calculate stats from properties
-        const totalProperties = companyProperties.length;
-        const activeProperties = companyProperties.filter((p: any) => p.status === 'active').length;
-        const pendingProperties = companyProperties.filter((p: any) => p.status === 'pending').length;
-        const totalViews = companyProperties.reduce((sum: number, p: any) => sum + (p.views || 0), 0);
-        const totalFavorites = companyProperties.reduce((sum: number, p: any) => sum + (p.favorites || 0), 0);
-        
-        setStats(prev => ({
-          ...prev,
-          totalProperties,
-          activeProperties,
-          pendingProperties,
-          totalViews,
-          totalFavorites
+          setProperties(companyProperties);
+          
+          // Calculate stats from properties
+          const totalProperties = companyProperties.length;
+          const activeProperties = companyProperties.filter((p: any) => p.status === 'active').length;
+          const pendingProperties = companyProperties.filter((p: any) => p.status === 'pending').length;
+          const totalViews = companyProperties.reduce((sum: number, p: any) => sum + (p.views || 0), 0);
+          const totalFavorites = companyProperties.reduce((sum: number, p: any) => sum + (p.favorites || 0), 0);
+          
+          setStats(prev => ({
+            ...prev,
+            totalProperties,
+            activeProperties,
+            pendingProperties,
+            totalViews,
+            totalFavorites
           }));
         }
       } catch (error) {
