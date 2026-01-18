@@ -185,9 +185,29 @@ export interface FurnitureFilters {
 export const furnitureService = {
   // Get all furniture (public)
   getAllFurniture: async (filters?: FurnitureFilters) => {
-    const api = createAxiosInstance();
-    const response = await api.get('/furniture', { params: filters });
-    return response.data;
+    try {
+      const api = createAxiosInstance();
+      const response = await api.get('/furniture', { params: filters });
+      // Handle both array and object response formats
+      if (response.data) {
+        if (Array.isArray(response.data)) {
+          return { furniture: response.data, success: true };
+        } else if (response.data.furniture) {
+          return response.data;
+        } else if (response.data.data && Array.isArray(response.data.data)) {
+          return { furniture: response.data.data, success: true };
+        }
+      }
+      return { furniture: [], success: true };
+    } catch (error: any) {
+      // Handle 503 Service Unavailable (database connection issues)
+      if (error.response?.status === 503) {
+        console.warn('⚠️ Database connection unavailable, returning empty furniture list');
+        return { furniture: [], success: false, message: 'Service temporarily unavailable' };
+      }
+      console.error('❌ Error fetching furniture:', error);
+      throw error;
+    }
   },
 
   // Get furniture by ID (public)

@@ -949,12 +949,18 @@ out skel qt;`;
           order: 'desc'
         });
         console.log('🪑 Furniture API response:', response);
-        const furnitureData = response.furniture || response.data || response || [];
+        const furnitureData = response?.furniture || response?.data || (Array.isArray(response) ? response : []);
         console.log('🪑 Furniture data:', furnitureData);
-        setFurniture(furnitureData);
-      } catch (error) {
-        console.error('Error loading furniture:', error);
+        setFurniture(Array.isArray(furnitureData) ? furnitureData : []);
+      } catch (error: any) {
+        // Handle 503 Service Unavailable gracefully
+        if (error?.response?.status === 503) {
+          console.warn('⚠️ Database connection unavailable, furniture not loaded');
+        } else {
+          console.error('Error loading furniture:', error);
+        }
         // Don't show error message for furniture as it's optional
+        setFurniture([]);
       } finally {
         setFurnitureLoading(false);
       }

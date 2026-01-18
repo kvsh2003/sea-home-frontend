@@ -43,7 +43,15 @@ class TestimonialsService {
       });
       
       console.log('✅ Testimonials fetched successfully:', response.data);
-      return response.data;
+      // Handle both array and object response formats
+      if (Array.isArray(response.data)) {
+        return response.data;
+      } else if (response.data && Array.isArray(response.data.data)) {
+        return response.data.data;
+      } else if (response.data && response.data.success && Array.isArray(response.data.data)) {
+        return response.data.data;
+      }
+      return [];
     } catch (error: any) {
       // Silently handle 404 errors (endpoint may not exist)
       if (error.response?.status !== 404) {
