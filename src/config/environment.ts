@@ -16,6 +16,11 @@ export const ENV_CONFIG = {
           return 'http://localhost:5000/api';
         }
         
+        // Production custom domain(s)
+        if (hostname === 'seahomenet.com' || hostname === 'www.seahomenet.com') {
+          return 'https://seahome-net-backend-bmfxgagvbrhbf8eb.japanwest-01.azurewebsites.net/api';
+        }
+
         // Azure Static Web App
         if (hostname.includes('azurestaticapps.net')) {
           return 'https://seahome-net-backend-bmfxgagvbrhbf8eb.japanwest-01.azurewebsites.net/api';
@@ -38,6 +43,11 @@ export const ENV_CONFIG = {
           return 'ws://localhost:5000';
         }
         
+        // Production custom domain(s)
+        if (hostname === 'seahomenet.com' || hostname === 'www.seahomenet.com') {
+          return 'wss://seahome-net-backend-bmfxgagvbrhbf8eb.japanwest-01.azurewebsites.net';
+        }
+
         // Azure Static Web App - use wss for secure WebSocket
         if (hostname.includes('azurestaticapps.net')) {
           return 'wss://seahome-net-backend-bmfxgagvbrhbf8eb.japanwest-01.azurewebsites.net';
@@ -60,6 +70,11 @@ export const ENV_CONFIG = {
           return 'http://localhost:5000';
         }
         
+        // Production custom domain(s)
+        if (hostname === 'seahomenet.com' || hostname === 'www.seahomenet.com') {
+          return 'https://seahome-net-backend-bmfxgagvbrhbf8eb.japanwest-01.azurewebsites.net';
+        }
+
         // Azure Static Web App
         if (hostname.includes('azurestaticapps.net')) {
           return 'https://seahome-net-backend-bmfxgagvbrhbf8eb.japanwest-01.azurewebsites.net';

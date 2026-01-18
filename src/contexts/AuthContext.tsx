@@ -371,17 +371,56 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         }),
       });
 
-      const data = await response.json();
+      // Be resilient to non-JSON error responses (e.g. 503 HTML from Azure/App Gateway)
+      const contentType = response.headers.get('content-type') || '';
+      let data: any = null;
+      if (contentType.includes('application/json')) {
+        try {
+          data = await response.json();
+        } catch {
+          data = null;
+        }
+      } else {
+        // Try to parse anyway, but don't fail signup on parse errors
+        try {
+          data = await response.json();
+        } catch {
+          data = null;
+        }
+      }
 
-      if (response.ok && data.success) {
+      if (response.ok && data?.success) {
         // Do not auto-login — require email verification (OTP)
         return { success: true };
       }
-      
-      return { success: false, message: data.message || 'Registration failed' };
+
+      // Derive a helpful message when backend doesn't return structured JSON
+      const backendMessage =
+        data?.message ||
+        data?.error ||
+        (Array.isArray(data?.errors) && data.errors[0]?.msg) ||
+        (Array.isArray(data?.errors) && data.errors[0]?.message) ||
+        '';
+
+      if (response.status === 409) {
+        return { success: false, message: backendMessage || 'An account with this email already exists. Please log in.' };
+      }
+
+      if (response.status === 503) {
+        return { success: false, message: 'Service is temporarily unavailable. Please try again in a few minutes.' };
+      }
+
+      if (response.status === 400) {
+        return { success: false, message: backendMessage || 'Invalid sign up details. Please double-check and try again.' };
+      }
+
+      return {
+        success: false,
+        message: backendMessage || `Registration failed (${response.status} ${response.statusText})`,
+      };
     } catch (error) {
       console.error('Signup error:', error);
-      return { success: false, message: 'Network error occurred' };
+      return { success: false, message: 'Network error. Please check your connection and try again.' };
     } finally {
       setLoading(false);
     }

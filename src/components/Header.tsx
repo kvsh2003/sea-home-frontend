@@ -505,7 +505,8 @@ const Header: React.FC = () => {
       // Redirect to dedicated verification page per backend guidance
       window.location.href = `/verify-email?email=${encodeURIComponent(values.email)}`;
     } else {
-      message.error(result.message || 'User with this email already exists. Please try logging in instead.');
+      // Avoid misleading fallback messages (e.g. during backend outages/validation errors)
+      message.error(result.message || 'Sign up failed. Please try again.');
     }
   };
 
