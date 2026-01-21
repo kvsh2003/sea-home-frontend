@@ -1,5 +1,6 @@
 import { getAuthToken } from '../config/environment';
 import { API_BASE_URL } from '../config/api';
+import { clearAllAuthData } from '../utils/authUtils';
 
 class UserService {
   private getAuthHeaders(): Record<string, string> {
@@ -149,6 +150,8 @@ class UserService {
           const errorData = await response.json().catch(() => ({}));
           const errorMessage = errorData.message || 'Authentication failed. Please log in again.';
           console.error('401 Unauthorized - Token may be expired or invalid');
+          // Ensure UI recovers from stale local auth
+          clearAllAuthData();
           throw new Error(errorMessage);
         }
         
