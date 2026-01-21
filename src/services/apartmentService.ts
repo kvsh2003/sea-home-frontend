@@ -114,12 +114,12 @@ class ApartmentService {
       const response = await axios.get(`${API_BASE_URL}/apartments`);
       return response.data;
     } catch (error) {
-      console.error('Error fetching apartments:', error);
       // If backend/DB is down, return empty list so pages can render without crashing
       const status = (error as any)?.response?.status;
       if (status === 503) {
         return { success: true, data: [] };
       }
+      console.error('Error fetching apartments:', error);
       throw error;
     }
   }

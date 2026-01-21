@@ -122,8 +122,17 @@ export const apartmentApplicationService = {
   // Get my applications (user)
   getMyApplications: async () => {
     const api = createAxiosInstance();
-    const response = await api.get('/apartment-applications/me');
-    return response.data;
+    try {
+      const response = await api.get('/apartment-applications/me');
+      return response.data;
+    } catch (error: any) {
+      const status = error?.response?.status;
+      // If backend/DB is down, return empty list so user pages can render
+      if (status === 503) {
+        return { success: true, data: [] };
+      }
+      throw error;
+    }
   },
 
   // Get company applications (company role)

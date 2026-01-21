@@ -278,6 +278,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           if (!profileResponse) {
             // Connection error, use stored user data
             console.log('⚠️ Profile fetch failed (connection error), using stored user data)');
+          } else if (profileResponse.status === 503) {
+            // Backend is up but DB is down / maintenance mode
+            // Keep cached auth so UI can still render (but API calls may show limited data)
+            console.warn('⚠️ Profile fetch returned 503 (service unavailable). Using cached user data.');
           } else if (profileResponse.status === 401 || profileResponse.status === 403) {
             // Token is invalid/expired or user no longer authorized -> clear local auth to recover UI
             console.warn('🔒 Profile request unauthorized - clearing local auth and requiring login');
