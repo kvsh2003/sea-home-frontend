@@ -25,6 +25,10 @@ class NotificationService {
       });
 
       if (!response.ok) {
+        // Treat backend outages as "no notifications" so UI doesn't spam errors
+        if (response.status === 503) {
+          return { success: true, data: [] };
+        }
         throw new Error(`HTTP error! status: ${response.status}`);
       }
 
