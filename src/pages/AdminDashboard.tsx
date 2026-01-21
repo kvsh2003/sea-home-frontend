@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, Link } from 'react-router-dom';
 import { io, Socket } from 'socket.io-client';
+import { getSocketUrl } from '../config/api';
 import apartmentService from '../services/apartmentService';
 import { furnitureService, Furniture } from '../services/furnitureService';
 import visitRequestService, { VisitRequest } from '../services/visitRequestService';
@@ -497,9 +498,8 @@ const AdminDashboard: React.FC = () => {
     const initializeSocket = () => {
       try {
         console.log('🔌 Initializing Socket.IO connection for admin notifications...');
-        const socketServerUrl = process.env.REACT_APP_SOCKET_URL || (process.env.NODE_ENV === 'production'
-          ? 'https://api.seahomenet.com'
-          : 'http://localhost:5000');
+        // Always prefer centralized socket URL detection (avoids hardcoded api.seahomenet.com / localhost in prod)
+        const socketServerUrl = getSocketUrl();
         
         const newSocket = io(socketServerUrl, {
           auth: { token },

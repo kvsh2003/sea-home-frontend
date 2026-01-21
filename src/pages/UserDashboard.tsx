@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { io, Socket } from 'socket.io-client';
+import { getSocketUrl } from '../config/api';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import PhoneVerificationModal from '../components/PhoneVerificationModal';
@@ -1338,7 +1339,7 @@ const UserDashboard: React.FC = () => {
       if (token && currentUser) {
         console.log('🔌 Initializing Socket.IO connection for property requests...');
         
-        const socketServerUrl = process.env.REACT_APP_SOCKET_URL || 'http://localhost:5000';
+        const socketServerUrl = getSocketUrl();
         const newSocket = io(socketServerUrl, {
           auth: {
             token: token

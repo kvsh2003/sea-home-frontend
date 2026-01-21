@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { io, Socket } from 'socket.io-client';
+import { getSocketUrl, API_BASE_URL } from '../config/api';
 import { 
   Layout, 
   Typography, 
@@ -168,7 +169,7 @@ const ChatSpotDashboard: React.FC = () => {
       console.log('👤 Current user:', currentUser);
       
       // Connect to Socket.IO server
-      const socketServerUrl = process.env.REACT_APP_SOCKET_URL || 'http://localhost:5000';
+      const socketServerUrl = getSocketUrl();
       const newSocket = io(socketServerUrl, {
         auth: {
           token: token
@@ -1164,7 +1165,7 @@ const ChatSpotDashboard: React.FC = () => {
         }
         
         // Upload files to backend
-        const uploadResponse = await fetch('http://localhost:5000/api/chatspot/upload', {
+        const uploadResponse = await fetch(`${API_BASE_URL}/chatspot/upload`, {
           method: 'POST',
           headers: {
             'Authorization': `Bearer ${chatspotToken}`
@@ -1801,7 +1802,7 @@ const ChatSpotDashboard: React.FC = () => {
   const handleFileDownload = (fileId: string, fileName: string) => {
     console.log('📥 Downloading file:', fileId, fileName);
     // Open file in new tab
-    window.open(`http://localhost:5000/api/chatspot/files/${fileId}`, '_blank');
+    window.open(`${API_BASE_URL}/chatspot/files/${fileId}`, '_blank');
     
     // Mark file as downloaded
     setDownloadedFiles(prev => {
