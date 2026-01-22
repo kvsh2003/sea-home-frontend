@@ -559,6 +559,105 @@ const AgentDashboard: React.FC = () => {
     return monthBuckets.map(bucket => baseMap[bucket.key]);
   }, [communications, monthBuckets]);
 
+  // Compute core dashboard stats from real loaded data (clients/requests/properties).
+  // This avoids placeholder "0" and prevents NaN% when API shapes differ.
+  const computedAgentStats = useMemo(() => {
+    const totalProperties = Array.isArray(properties) ? properties.length : 0;
+    const activeClients = Array.isArray(clients) ? clients.length : 0;
+
+    const requests = Array.isArray(propertyRequests) ? propertyRequests : [];
+    const pendingRequests = requests.filter(r => r?.status === 'pending' || r?.status === 'in-progress').length;
+    const completedDeals = requests.filter(r => r?.status === 'completed').length;
+    const totalRequests = requests.length;
+
+    const conversionRate = totalRequests > 0 ? completedDeals / totalRequests : 0;
+
+    return {
+      totalProperties,
+      activeClients,
+      pendingRequests,
+      completedDeals,
+      conversionRate
+    };
+  }, [properties, clients, propertyRequests]);
+
+  // Keep agentStats state in sync with computed data (without causing render loops).
+  useEffect(() => {
+    setAgentStats(prev => {
+      const next: AgentStats = {
+        ...prev,
+        ...computedAgentStats
+      };
+
+      const unchanged =
+        prev.totalProperties === next.totalProperties &&
+        prev.activeClients === next.activeClients &&
+        prev.pendingRequests === next.pendingRequests &&
+        prev.completedDeals === next.completedDeals &&
+        prev.conversionRate === next.conversionRate;
+
+      return unchanged ? prev : next;
+    });
+  }, [computedAgentStats]);
+
+  const recentActivities = useMemo(() => {
+    type ActivityItem = {
+      key: string;
+      title: string;
+      details?: string;
+      timestamp?: string;
+      icon: React.ReactNode;
+    };
+
+    const items: ActivityItem[] = [];
+
+    const safeDate = (value?: string) => {
+      if (!value) return null;
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? null : date;
+    };
+
+    (propertyRequests || []).forEach((r) => {
+      const date = safeDate(r.updatedAt || r.createdAt);
+      if (!date) return;
+      items.push({
+        key: `request-${r._id}`,
+        title: `Property request ${formatStatusLabel(r.status)}`,
+        details: `Client: ${r.customerName}${r.city ? ` • ${r.city}` : ''}`,
+        timestamp: date.toISOString(),
+        icon: <HomeOutlined style={{ color: r.status === 'completed' ? '#52c41a' : '#faad14' }} />
+      });
+    });
+
+    (communications || []).forEach((c) => {
+      const date = safeDate(c.sentAt || c.createdAt);
+      if (!date) return;
+      items.push({
+        key: `comm-${c._id}`,
+        title: `Communication ${formatStatusLabel(c.status)}`,
+        details: `Client: ${c.clientName} • Type: ${formatStatusLabel(c.type)}`,
+        timestamp: date.toISOString(),
+        icon: <MessageOutlined style={{ color: '#1890ff' }} />
+      });
+    });
+
+    (tasks || []).forEach((t) => {
+      const date = safeDate(t.updatedAt || t.createdAt || t.dueDate);
+      if (!date) return;
+      items.push({
+        key: `task-${t._id}`,
+        title: `Task ${formatStatusLabel(t.status)}: ${t.title}`,
+        details: t.clientName ? `Client: ${t.clientName}` : undefined,
+        timestamp: date.toISOString(),
+        icon: <CheckCircleOutlined style={{ color: t.status === 'completed' ? '#52c41a' : '#faad14' }} />
+      });
+    });
+
+    return items
+      .sort((a, b) => new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime())
+      .slice(0, 5);
+  }, [propertyRequests, communications, tasks]);
+
   // Form states
   const [clientForm] = Form.useForm();
   const [taskForm] = Form.useForm();
@@ -1987,7 +2086,7 @@ const AgentDashboard: React.FC = () => {
               <Col xs={24} sm={12}>
                 <Statistic
                   title="Conversion Rate"
-                  value={agentStats.conversionRate * 100}
+                  value={Number.isFinite(agentStats.conversionRate) ? Math.round(agentStats.conversionRate * 1000) / 10 : 0}
                   suffix="%"
                   valueStyle={{ color: '#1890ff' }}
                 />
@@ -2013,29 +2112,29 @@ const AgentDashboard: React.FC = () => {
         </Col>
         <Col xs={24} lg={12}>
           <Card title="Recent Activities" extra={<Button type="link">View All</Button>}>
-            <Timeline>
-              <Timeline.Item dot={<CheckCircleOutlined style={{ color: '#52c41a' }} />}>
-                <Text strong>Property viewing scheduled</Text>
-                <br />
-                <Text type="secondary">Client: John Doe • Property: Tokyo Apartment</Text>
-                <br />
-                <Text type="secondary">2 hours ago</Text>
-              </Timeline.Item>
-              <Timeline.Item dot={<MessageOutlined style={{ color: '#1890ff' }} />}>
-                <Text strong>Communication sent</Text>
-                <br />
-                <Text type="secondary">Client: Jane Smith • Type: Email</Text>
-                <br />
-                <Text type="secondary">4 hours ago</Text>
-              </Timeline.Item>
-              <Timeline.Item dot={<UserOutlined style={{ color: '#faad14' }} />}>
-                <Text strong>New client registered</Text>
-                <br />
-                <Text type="secondary">Client: Mike Johnson</Text>
-                <br />
-                <Text type="secondary">1 day ago</Text>
-              </Timeline.Item>
-            </Timeline>
+            {recentActivities.length === 0 ? (
+              <Empty description="No recent activity yet" />
+            ) : (
+              <Timeline>
+                {recentActivities.map((item) => (
+                  <Timeline.Item key={item.key} dot={item.icon}>
+                    <Text strong>{item.title}</Text>
+                    {item.details ? (
+                      <>
+                        <br />
+                        <Text type="secondary">{item.details}</Text>
+                      </>
+                    ) : null}
+                    {item.timestamp ? (
+                      <>
+                        <br />
+                        <Text type="secondary">{dayjs(item.timestamp).format('MMM D, YYYY HH:mm')}</Text>
+                      </>
+                    ) : null}
+                  </Timeline.Item>
+                ))}
+              </Timeline>
+            )}
           </Card>
         </Col>
       </Row>
