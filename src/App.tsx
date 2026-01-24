@@ -50,7 +50,6 @@ import CompanyApplicationView from './pages/CompanyApplicationView';
 import CompanySignupPage from './pages/CompanySignupPage';
 import AgentProfilePage from './pages/AgentProfilePage';
 import AgentDashboard from './pages/AgentDashboard';
-import AgentSignupPage from './pages/AgentSignupPage';
 import AgentCalendarPage from './pages/AgentCalendarPage';
 import BuyNewHousePage from './pages/BuyNewHousePage';
 import BuyHomePage from './pages/BuyHomePage';
@@ -284,7 +283,7 @@ const App: React.FC = () => {
                         <CompanyApplicationView />
                       </ProtectedRoute>
                     } />
-                    <Route path="/agent-signup" element={<AgentSignupPage />} />
+                    <Route path="/agent-signup" element={<Navigate to="/" replace />} />
                     <Route path="/company-signup" element={<CompanySignupPage />} />
                     <Route path="/agent-dashboard" element={
                       <AgentProtectedRoute>

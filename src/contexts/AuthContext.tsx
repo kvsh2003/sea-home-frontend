@@ -233,6 +233,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       localStorage.setItem('seahome_preserved_avatar', avatarToPreserve);
       console.log('💾 Avatar preserved for future login');
     }
+
+    // Always redirect to homepage after logout
+    if (typeof window !== 'undefined') {
+      window.location.replace('/');
+    }
   };
 
   const clearAuthData = () => {

@@ -4062,7 +4062,7 @@ const AgentDashboard: React.FC = () => {
                   // Redirect to signup after a short delay
                   setTimeout(() => {
                     agentLogout();
-                    navigate('/agent-signup');
+                    navigate('/');
                   }, 2000);
                 } else {
                   message.error(result.message || 'Failed to create client account');
@@ -4075,7 +4075,7 @@ const AgentDashboard: React.FC = () => {
                 message.error('Your session has expired. Please log in again.');
                 setTimeout(() => {
                   agentLogout();
-                  navigate('/agent-signup');
+                  navigate('/');
                 }, 2000);
               } else {
                 message.error(error.message || 'Failed to create client account');

@@ -36,8 +36,8 @@ const AgentProtectedRoute: React.FC<AgentProtectedRouteProps> = ({ children }) =
 
   // Check if user is authenticated
   if (!isAuthenticated || !user) {
-    console.log('❌ AgentProtectedRoute - redirecting to agent signup (not authenticated)');
-    return <Navigate to="/agent-signup" replace />;
+    console.log('❌ AgentProtectedRoute - redirecting to home (not authenticated)');
+    return <Navigate to="/" replace />;
   }
 
   // Allow access if user is either:
@@ -46,8 +46,8 @@ const AgentProtectedRoute: React.FC<AgentProtectedRouteProps> = ({ children }) =
   const hasAccess = user.role === 'agent' || user.role === 'admin';
 
   if (!hasAccess) {
-    console.log('❌ AgentProtectedRoute - redirecting to agent signup (wrong role:', user.role, ')');
-    return <Navigate to="/agent-signup" replace />;
+    console.log('❌ AgentProtectedRoute - redirecting to home (wrong role:', user.role, ')');
+    return <Navigate to="/" replace />;
   }
 
   console.log('✅ AgentProtectedRoute - rendering children (access granted for role:', user.role, ')');

@@ -26,7 +26,6 @@ export const paths = {
   verifyEmail: '/verify-email',
   
   // Agent
-  agentSignup: '/agent-signup',
   agentDashboard: '/agent-dashboard',
   
   // Furniture Vendor
