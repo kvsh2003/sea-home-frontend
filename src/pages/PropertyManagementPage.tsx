@@ -20,7 +20,8 @@ import {
   Badge,
   Tooltip,
   Modal,
-  Descriptions
+  Descriptions,
+  Popconfirm
 } from 'antd';
 import { 
   HomeOutlined, 
@@ -85,6 +86,7 @@ const PropertyManagementPage: React.FC = () => {
   const [selectedProperty, setSelectedProperty] = useState<Property | null>(null);
   const [modalVisible, setModalVisible] = useState(false);
   const [updatingStatus, setUpdatingStatus] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   // Helper function to get translation with fallback
   const translate = (key: string, fallback: string): string => {
@@ -172,6 +174,29 @@ const PropertyManagementPage: React.FC = () => {
       message.error(translate('adminDashboard.statusUpdateFailed', 'Failed to update property status. Please try again.'));
     } finally {
       setUpdatingStatus(null);
+    }
+  };
+
+  const handleDeleteProperty = async (property: Property) => {
+    try {
+      setDeletingId(property._id);
+      await apartmentService.deleteApartment(property._id);
+      message.success(translate('adminDashboard.propertyDeleted', 'Property deleted successfully'));
+
+      // Remove from lists immediately
+      setProperties((prev) => prev.filter((p) => p._id !== property._id));
+      setFilteredProperties((prev) => prev.filter((p) => p._id !== property._id));
+
+      // Close modal if viewing the same property
+      if (selectedProperty?._id === property._id) {
+        setModalVisible(false);
+        setSelectedProperty(null);
+      }
+    } catch (error: any) {
+      console.error('Error deleting property:', error);
+      message.error(translate('adminDashboard.deletePropertyFailed', 'Failed to delete property. Please try again.'));
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -308,6 +333,23 @@ const PropertyManagementPage: React.FC = () => {
               onClick={() => navigate(`/property/${record._id}`)}
             />
           </Tooltip>
+          <Popconfirm
+            title={translate('adminDashboard.confirmDeleteTitle', 'Delete this property?')}
+            description={translate('adminDashboard.confirmDeleteDesc', 'This will remove the property from the website.')}
+            okText={translate('adminDashboard.delete', 'Delete')}
+            cancelText={translate('adminDashboard.cancel', 'Cancel')}
+            okButtonProps={{ danger: true, loading: deletingId === record._id }}
+            onConfirm={() => handleDeleteProperty(record)}
+          >
+            <Tooltip title={translate('adminDashboard.deleteProperty', 'Delete Property')}>
+              <Button
+                type="text"
+                danger
+                icon={<DeleteOutlined />}
+                loading={deletingId === record._id}
+              />
+            </Tooltip>
+          </Popconfirm>
         </Space>
       )
     }
