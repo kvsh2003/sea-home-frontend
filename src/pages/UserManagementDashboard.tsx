@@ -32,6 +32,15 @@ import {
   Spin,
 } from "antd";
 import {
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip as RechartsTooltip,
+} from "recharts";
+import {
   UserOutlined,
   TeamOutlined,
   PlusOutlined,
@@ -146,7 +155,6 @@ const UserManagementDashboard: React.FC = () => {
       month: string;
       users: number;
       isCurrentMonth: boolean;
-      isFutureMonth: boolean;
     }>,
     userActivity: {} as {
       newUsersThisMonth: number;
@@ -944,26 +952,25 @@ const UserManagementDashboard: React.FC = () => {
     const currentMonth = now.getMonth();
     const currentYear = now.getFullYear();
 
-    // Calculate monthly growth starting from current month (website launch month)
-    const monthlyGrowth = [];
-    for (let i = 0; i <= 5; i++) {
-      const month = new Date(currentYear, currentMonth + i, 1);
+    // Calculate monthly growth for the last 6 real months (no projections)
+    const monthlyGrowth: Array<{ month: string; users: number; isCurrentMonth: boolean }> = [];
+    for (let i = 5; i >= 0; i--) {
+      const monthDate = new Date(currentYear, currentMonth - i, 1);
       const monthUsers = users.filter((user) => {
         const userDate = new Date(user.createdAt);
         return (
-          userDate.getMonth() === month.getMonth() &&
-          userDate.getFullYear() === month.getFullYear()
+          userDate.getMonth() === monthDate.getMonth() &&
+          userDate.getFullYear() === monthDate.getFullYear()
         );
       }).length;
 
       monthlyGrowth.push({
-        month: month.toLocaleDateString("en-US", {
+        month: monthDate.toLocaleDateString("en-US", {
           month: "short",
           year: "numeric",
         }),
         users: monthUsers,
         isCurrentMonth: i === 0,
-        isFutureMonth: i > 0,
       });
     }
 
@@ -992,7 +999,7 @@ const UserManagementDashboard: React.FC = () => {
     };
 
     // Get top users by creation date (most recent)
-    const topUsers = users
+    const topUsers = [...users]
       .sort(
         (a, b) =>
           new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
@@ -1007,7 +1014,7 @@ const UserManagementDashboard: React.FC = () => {
       }));
 
     // Recent activity (last 10 users)
-    const recentActivity = users
+    const recentActivity = [...users]
       .sort(
         (a, b) =>
           new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
@@ -1826,70 +1833,51 @@ const UserManagementDashboard: React.FC = () => {
                     <Col xs={24} lg={8}>
                       <Card
                         title={translate("userManagement.analytics.userGrowth", "📈 User Growth (Starting This Month)")}
-                        extra={<Tag color="green">{translate("userManagement.websiteLaunch", "Website Launch")}</Tag>}
+                        extra={
+                          <Tag color="green" style={{ borderRadius: 999, padding: "2px 10px" }}>
+                            {translate("userManagement.websiteLaunch", "Website Launch")}
+                          </Tag>
+                        }
                       >
-                        <div style={{ height: 200 }}>
+                        <div style={{ height: 240 }}>
                           {analyticsData.monthlyGrowth.length > 0 ? (
-                            <div>
-                              {analyticsData.monthlyGrowth.map(
-                                (item, index) => (
-                                  <div key={index} style={{ marginBottom: 8 }}>
-                                    <div
-                                      style={{
-                                        display: "flex",
-                                        justifyContent: "space-between",
-                                        marginBottom: 4,
-                                      }}
-                                    >
-                                      <div
-                                        style={{
-                                          display: "flex",
-                                          alignItems: "center",
-                                          gap: 4,
-                                        }}
-                                      >
-                                        <Text strong>{item.month}</Text>
-                                        {item.isCurrentMonth && (
-                                          <Tag color="green">{translate("userManagement.current", "Current")}</Tag>
-                                        )}
-                                        {item.isFutureMonth && (
-                                          <Tag color="orange">Future</Tag>
-                                        )}
-                                      </div>
-                                      <Text>{item.users} {translate("userManagement.users", "users")}</Text>
-                                    </div>
-                                    <Progress
-                                      percent={Math.round(
-                                        (item.users /
-                                          Math.max(
-                                            ...analyticsData.monthlyGrowth.map(
-                                              (m) => m.users
-                                            )
-                                          )) *
-                                          100
-                                      )}
-                                      strokeColor={
-                                        item.isCurrentMonth
-                                          ? "#52c41a"
-                                          : item.isFutureMonth
-                                          ? "#faad14"
-                                          : "#1890ff"
-                                      }
-                                      showInfo={false}
-                                      size="small"
-                                    />
-                                    {item.isFutureMonth && (
-                                      <Text
-                                        type="secondary"
-                                        style={{ fontSize: "10px" }}
-                                      >
-                                        {translate("userManagement.projectedGrowth", "Projected growth")}
-                                      </Text>
-                                    )}
-                                  </div>
-                                )
-                              )}
-                            </div>
+                            <>
+                              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
+                                <Text type="secondary">{translate("userManagement.current", "Current")}: <Text strong>
+                                  {analyticsData.userActivity.newUsersThisMonth}
+                                </Text></Text>
+                                <Text type="secondary">{translate("userManagement.users", "users")}</Text>
+                              </div>
+                              <ResponsiveContainer width="100%" height="85%">
+                                <AreaChart data={analyticsData.monthlyGrowth} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                                  <defs>
+                                    <linearGradient id="userGrowthFill" x1="0" y1="0" x2="0" y2="1">
+                                      <stop offset="5%" stopColor="#22c55e" stopOpacity={0.45} />
+                                      <stop offset="95%" stopColor="#22c55e" stopOpacity={0.05} />
+                                    </linearGradient>
+                                  </defs>
+                                  <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                                  <XAxis dataKey="month" tick={{ fontSize: 11 }} />
+                                  <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                                  <RechartsTooltip
+                                    formatter={(value: any) => [value, translate("userManagement.users", "users")]}
+                                  />
+                                  <Area
+                                    type="monotone"
+                                    dataKey="users"
+                                    stroke="#22c55e"
+                                    strokeWidth={2}
+                                    fill="url(#userGrowthFill)"
+                                    activeDot={{ r: 5 }}
+                                  />
+                                </AreaChart>
+                              </ResponsiveContainer>
+                              <div style={{ marginTop: 8 }}>
+                                <Text type="secondary" style={{ fontSize: 12 }}>
+                                  {translate("userManagement.websiteLaunch", "Website Launch")} • {analyticsData.monthlyGrowth[0]?.month} → {analyticsData.monthlyGrowth[analyticsData.monthlyGrowth.length - 1]?.month}
+                                </Text>
+                              </div>
+                            </>
                           ) : (
                             <div
                               style={{
