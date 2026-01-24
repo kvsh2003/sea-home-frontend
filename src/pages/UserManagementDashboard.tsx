@@ -150,6 +150,9 @@ const UserManagementDashboard: React.FC = () => {
   const [isCreating, setIsCreating] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [analyticsLoading, setAnalyticsLoading] = useState(false);
+  const [analyticsWindowMonths, setAnalyticsWindowMonths] = useState<number>(6);
+  const [analyticsAutoRefresh, setAnalyticsAutoRefresh] = useState<boolean>(false);
+  const [analyticsLastUpdated, setAnalyticsLastUpdated] = useState<Date | null>(null);
   const [analyticsData, setAnalyticsData] = useState({
     monthlyGrowth: [] as Array<{
       month: string;
@@ -157,8 +160,12 @@ const UserManagementDashboard: React.FC = () => {
       isCurrentMonth: boolean;
     }>,
     userActivity: {} as {
+      totalUsers: number;
       newUsersThisMonth: number;
+      newUsersLastMonth: number;
+      momGrowthPercent: number; // month-over-month growth %
       activeUsers: number;
+      verifiedUsers: number;
       verificationRate: number;
       avgUsersPerMonth: number;
     },
@@ -267,10 +274,39 @@ const UserManagementDashboard: React.FC = () => {
     }
   };
 
+  const refreshAnalytics = async () => {
+    try {
+      setAnalyticsLoading(true);
+      const response = await userService.getAllUsers();
+      const allUsers: User[] = response?.success && response?.data ? response.data : [];
+      setUsers(allUsers);
+      loadAgentInfo(allUsers);
+      calculateAnalytics(allUsers);
+      setAnalyticsLastUpdated(new Date());
+    } catch (error: any) {
+      console.error("Error refreshing analytics:", error);
+      message.error(
+        translate("userManagement.messages.loadError", `Failed to refresh analytics: ${error?.message || "Please try again."}`),
+        5
+      );
+    } finally {
+      setAnalyticsLoading(false);
+    }
+  };
+
   useEffect(() => {
     // Load real users from API on component mount
     loadUsers();
   }, []);
+
+  useEffect(() => {
+    // Auto-refresh analytics when enabled and analytics tab is active
+    if (activeTab !== "analytics" || !analyticsAutoRefresh) return;
+    const intervalId = window.setInterval(() => {
+      refreshAnalytics().catch(() => {});
+    }, 30000); // 30s
+    return () => window.clearInterval(intervalId);
+  }, [activeTab, analyticsAutoRefresh]);
 
   // User table columns
   const userColumns = [
@@ -947,16 +983,20 @@ const UserManagementDashboard: React.FC = () => {
   };
 
   // Calculate real analytics data
-  const calculateAnalytics = () => {
+  const calculateAnalytics = (sourceUsers: User[] = users) => {
     const now = new Date();
     const currentMonth = now.getMonth();
     const currentYear = now.getFullYear();
 
-    // Calculate monthly growth for the last 6 real months (no projections)
+    // Exclude soft-deleted users from analytics
+    const liveUsers = (sourceUsers || []).filter((u) => !u.deletedAt);
+
+    // Calculate monthly growth for the last N real months (no projections)
     const monthlyGrowth: Array<{ month: string; users: number; isCurrentMonth: boolean }> = [];
-    for (let i = 5; i >= 0; i--) {
+    const windowMonths = Math.max(3, Math.min(24, analyticsWindowMonths || 6));
+    for (let i = windowMonths - 1; i >= 0; i--) {
       const monthDate = new Date(currentYear, currentMonth - i, 1);
-      const monthUsers = users.filter((user) => {
+      const monthUsers = liveUsers.filter((user) => {
         const userDate = new Date(user.createdAt);
         return (
           userDate.getMonth() === monthDate.getMonth() &&
@@ -975,31 +1015,71 @@ const UserManagementDashboard: React.FC = () => {
     }
 
     // Calculate user activity
+    const newUsersThisMonth = liveUsers.filter((user) => {
+      const userDate = new Date(user.createdAt);
+      return (
+        userDate.getMonth() === currentMonth &&
+        userDate.getFullYear() === currentYear
+      );
+    }).length;
+
+    const prevMonthDate = new Date(currentYear, currentMonth - 1, 1);
+    const newUsersLastMonth = liveUsers.filter((user) => {
+      const userDate = new Date(user.createdAt);
+      return (
+        userDate.getMonth() === prevMonthDate.getMonth() &&
+        userDate.getFullYear() === prevMonthDate.getFullYear()
+      );
+    }).length;
+
+    const momGrowthPercent =
+      newUsersLastMonth > 0
+        ? Math.round(((newUsersThisMonth - newUsersLastMonth) / newUsersLastMonth) * 100)
+        : newUsersThisMonth > 0
+        ? 100
+        : 0;
+
+    const verifiedUsers = liveUsers.filter((u) => u.isVerified).length;
+    const verificationRate =
+      liveUsers.length > 0 ? Math.round((verifiedUsers / liveUsers.length) * 100) : 0;
+
+    // Average users per month (real, based on data span)
+    const earliestCreatedAt = liveUsers.reduce<Date | null>((min, u) => {
+      const d = u.createdAt ? new Date(u.createdAt) : null;
+      if (!d || isNaN(d.getTime())) return min;
+      if (!min) return d;
+      return d.getTime() < min.getTime() ? d : min;
+    }, null);
+    const monthsSpan =
+      earliestCreatedAt
+        ? Math.max(
+            1,
+            (now.getFullYear() - earliestCreatedAt.getFullYear()) * 12 +
+              (now.getMonth() - earliestCreatedAt.getMonth()) +
+              1
+          )
+        : 1;
+    const avgUsersPerMonth = liveUsers.length > 0 ? Math.round(liveUsers.length / monthsSpan) : 0;
+
+    // Calculate user activity
     const userActivity = {
-      newUsersThisMonth: users.filter((user) => {
-        const userDate = new Date(user.createdAt);
-        return (
-          userDate.getMonth() === currentMonth &&
-          userDate.getFullYear() === currentYear
-        );
-      }).length,
-      activeUsers: users.filter((user) => {
+      totalUsers: liveUsers.length,
+      newUsersThisMonth,
+      newUsersLastMonth,
+      momGrowthPercent,
+      activeUsers: liveUsers.filter((user) => {
         const lastActive = new Date(user.updatedAt);
         const daysSinceActive =
           (now.getTime() - lastActive.getTime()) / (1000 * 60 * 60 * 24);
         return daysSinceActive <= 30;
       }).length,
-      verificationRate:
-        users.length > 0
-          ? Math.round(
-              (users.filter((u) => u.isVerified).length / users.length) * 100
-            )
-          : 0,
-      avgUsersPerMonth: Math.round(users.length / 1), // Current month average (website just launched)
+      verifiedUsers,
+      verificationRate,
+      avgUsersPerMonth,
     };
 
     // Get top users by creation date (most recent)
-    const topUsers = [...users]
+    const topUsers = [...liveUsers]
       .sort(
         (a, b) =>
           new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
@@ -1014,7 +1094,7 @@ const UserManagementDashboard: React.FC = () => {
       }));
 
     // Recent activity (last 10 users)
-    const recentActivity = [...users]
+    const recentActivity = [...liveUsers]
       .sort(
         (a, b) =>
           new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
@@ -1027,14 +1107,34 @@ const UserManagementDashboard: React.FC = () => {
       topUsers,
       recentActivity,
     });
+
+    // Keep the existing UX: analytics calculations are local and fast
+    setAnalyticsLastUpdated((prev) => prev || new Date());
   };
 
-  // Load analytics when users change
+  // Recalculate analytics when switching to analytics tab or changing time window
   useEffect(() => {
-    if (users.length > 0) {
-      calculateAnalytics();
-    }
-  }, [users]);
+    if (activeTab !== "analytics") return;
+    calculateAnalytics();
+  }, [activeTab, analyticsWindowMonths, users]);
+
+  /*
+   * NOTE: The original calculateAnalytics implementation lived below and used
+   * hardcoded "website launch" assumptions. It has been replaced by the
+   * real-data implementation above.
+   */
+
+  /*
+    const userActivity = {
+      newUsersThisMonth: users.filter((user) => {
+        const userDate = new Date(user.createdAt);
+        return (
+          userDate.getMonth() === currentMonth &&
+          userDate.getFullYear() === currentYear
+        );
+      }).length,
+    };
+  */
 
   const roleStats = getRoleStats();
   const verificationStats = getVerificationStats();
@@ -1712,13 +1812,42 @@ const UserManagementDashboard: React.FC = () => {
                       <Card
                         title={translate("userManagement.analytics.realTime", "📊 Real-time User Analytics")}
                         extra={
-                          <Button
-                            icon={<ReloadOutlined />}
-                            size="small"
-                            onClick={calculateAnalytics}
-                          >
-                            {translate("userManagement.refresh", "Refresh")}
-                          </Button>
+                          <Space size="small" wrap>
+                            <Select
+                              size="small"
+                              value={analyticsWindowMonths}
+                              onChange={(value) => setAnalyticsWindowMonths(Number(value))}
+                              style={{ width: isMobile ? 130 : 160 }}
+                            >
+                              <Option value={3}>{translate("userManagement.last3Months", "Last 3 months")}</Option>
+                              <Option value={6}>{translate("userManagement.last6Months", "Last 6 months")}</Option>
+                              <Option value={12}>{translate("userManagement.last12Months", "Last 12 months")}</Option>
+                            </Select>
+                            <Tooltip title={translate("userManagement.autoRefreshHint", "Auto refresh every 30s while this tab is open")}>
+                              <Space size={6}>
+                                <Text type="secondary" style={{ fontSize: 12 }}>
+                                  {translate("userManagement.live", "Live")}
+                                </Text>
+                                <Switch
+                                  size="small"
+                                  checked={analyticsAutoRefresh}
+                                  onChange={(checked) => setAnalyticsAutoRefresh(checked)}
+                                />
+                              </Space>
+                            </Tooltip>
+                            <Button
+                              icon={<ReloadOutlined />}
+                              size="small"
+                              onClick={refreshAnalytics}
+                            >
+                              {translate("userManagement.refresh", "Refresh")}
+                            </Button>
+                            {analyticsLastUpdated && (
+                              <Text type="secondary" style={{ fontSize: 12 }}>
+                                {translate("userManagement.updatedAt", "Updated")}: {analyticsLastUpdated.toLocaleTimeString()}
+                              </Text>
+                            )}
+                          </Space>
                         }
                       >
                         <Row gutter={[16, 16]}>
@@ -1734,17 +1863,17 @@ const UserManagementDashboard: React.FC = () => {
                               <Statistic
                                 title={
                                   <span style={{ color: "white" }}>
-                                    {translate("userManagement.analytics.newUsersThisMonth", "New Users (This Month)")}
+                                    {translate("userManagement.analytics.totalUsers", "Total Users")}
                                   </span>
                                 }
                                 value={
-                                  analyticsData.userActivity.newUsersThisMonth
+                                  analyticsData.userActivity.totalUsers
                                 }
                                 valueStyle={{
                                   color: "white",
                                   fontSize: isMobile ? "18px" : "24px",
                                 }}
-                                prefix={<UserAddOutlined />}
+                                prefix={<TeamOutlined />}
                               />
                             </Card>
                           </Col>
@@ -1759,16 +1888,21 @@ const UserManagementDashboard: React.FC = () => {
                             >
                               <Statistic
                                 title={
-                                  <span style={{ color: "white" }}>
-                                    {translate("userManagement.analytics.activeUsers", "Active Users")}
-                                  </span>
+                                  <div style={{ color: "white" }}>
+                                    <div>{translate("userManagement.analytics.newUsersThisMonth", "New Users (This Month)")}</div>
+                                    <div style={{ fontSize: 11, opacity: 0.9 }}>
+                                      {translate("userManagement.analytics.momGrowth", "MoM")}:{" "}
+                                      {analyticsData.userActivity.momGrowthPercent >= 0 ? "+" : ""}
+                                      {analyticsData.userActivity.momGrowthPercent}%
+                                    </div>
+                                  </div>
                                 }
-                                value={analyticsData.userActivity.activeUsers}
+                                value={analyticsData.userActivity.newUsersThisMonth}
                                 valueStyle={{
                                   color: "white",
                                   fontSize: isMobile ? "18px" : "24px",
                                 }}
-                                prefix={<TeamOutlined />}
+                                prefix={<UserAddOutlined />}
                               />
                             </Card>
                           </Col>
@@ -1784,18 +1918,15 @@ const UserManagementDashboard: React.FC = () => {
                               <Statistic
                                 title={
                                   <span style={{ color: "white" }}>
-                                    {translate("userManagement.analytics.verificationRate", "Verification Rate")}
+                                    {translate("userManagement.analytics.activeUsers30d", "Active Users (30d)")}
                                   </span>
                                 }
-                                value={
-                                  analyticsData.userActivity.verificationRate
-                                }
-                                suffix="%"
+                                value={analyticsData.userActivity.activeUsers}
                                 valueStyle={{
                                   color: "white",
                                   fontSize: isMobile ? "18px" : "24px",
                                 }}
-                                prefix={<SafetyCertificateOutlined />}
+                                prefix={<BarChartOutlined />}
                               />
                             </Card>
                           </Col>
@@ -1811,19 +1942,34 @@ const UserManagementDashboard: React.FC = () => {
                               <Statistic
                                 title={
                                   <span style={{ color: "white" }}>
-                                    {translate("userManagement.analytics.avgPerMonth", "Avg/Month")}
+                                    {translate("userManagement.analytics.verifiedUsers", "Verified Users")}
                                   </span>
                                 }
                                 value={
-                                  analyticsData.userActivity.avgUsersPerMonth
+                                  analyticsData.userActivity.verifiedUsers
                                 }
+                                suffix={`(${analyticsData.userActivity.verificationRate}%)`}
                                 valueStyle={{
                                   color: "white",
                                   fontSize: isMobile ? "18px" : "24px",
                                 }}
-                                prefix={<BarChartOutlined />}
+                                prefix={<SafetyCertificateOutlined />}
                               />
                             </Card>
+                          </Col>
+                        </Row>
+                        <Divider style={{ margin: "12px 0" }} />
+                        <Row gutter={[16, 8]}>
+                          <Col xs={24} md={12}>
+                            <Text type="secondary" style={{ fontSize: 12 }}>
+                              {translate("userManagement.analytics.avgPerMonth", "Avg/Month")}:{" "}
+                              <Text strong>{analyticsData.userActivity.avgUsersPerMonth}</Text>
+                            </Text>
+                          </Col>
+                          <Col xs={24} md={12} style={{ textAlign: isMobile ? "left" : "right" }}>
+                            <Text type="secondary" style={{ fontSize: 12 }}>
+                              {translate("userManagement.analytics.excludesDeleted", "Analytics excludes deleted users")}
+                            </Text>
                           </Col>
                         </Row>
                       </Card>
@@ -1832,10 +1978,10 @@ const UserManagementDashboard: React.FC = () => {
                     {/* User Growth Chart */}
                     <Col xs={24} lg={8}>
                       <Card
-                        title={translate("userManagement.analytics.userGrowth", "📈 User Growth (Starting This Month)")}
+                        title={translate("userManagement.analytics.userGrowth", `📈 User Growth (Last ${analyticsWindowMonths} Months)`)}
                         extra={
-                          <Tag color="green" style={{ borderRadius: 999, padding: "2px 10px" }}>
-                            {translate("userManagement.websiteLaunch", "Website Launch")}
+                          <Tag color="blue" style={{ borderRadius: 999, padding: "2px 10px" }}>
+                            {translate("userManagement.analytics.window", "Window")}: {analyticsWindowMonths}m
                           </Tag>
                         }
                       >
@@ -1874,7 +2020,7 @@ const UserManagementDashboard: React.FC = () => {
                               </ResponsiveContainer>
                               <div style={{ marginTop: 8 }}>
                                 <Text type="secondary" style={{ fontSize: 12 }}>
-                                  {translate("userManagement.websiteLaunch", "Website Launch")} • {analyticsData.monthlyGrowth[0]?.month} → {analyticsData.monthlyGrowth[analyticsData.monthlyGrowth.length - 1]?.month}
+                                  {translate("userManagement.analytics.range", "Range")}: {analyticsData.monthlyGrowth[0]?.month} → {analyticsData.monthlyGrowth[analyticsData.monthlyGrowth.length - 1]?.month}
                                 </Text>
                               </div>
                             </>
