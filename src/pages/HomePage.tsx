@@ -2,7 +2,6 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import i18n from 'i18next';
 import FooterComponent from '../components/Footer';
-import BlooChatBot from '../components/BlooChatBot';
 import { 
   Typography, 
   Row, 
@@ -5104,9 +5103,6 @@ out skel qt;`;
           </Form.Item>
         </Form>
       </Modal>
-
-      {/* Bloo AI Chat Bot */}
-      <BlooChatBot />
 
     </Layout>
   );
