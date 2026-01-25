@@ -91,7 +91,7 @@ const BlooChatBot: React.FC = () => {
             width: isMobile ? '60px' : '70px',
             height: isMobile ? '60px' : '70px',
             borderRadius: '50%',
-            background: 'linear-gradient(135deg, #1890ff 0%, #096dd9 100%)',
+            background: '#1677ff',
             boxShadow: '0 4px 20px rgba(24, 144, 255, 0.4)',
             display: 'flex',
             alignItems: 'center',
@@ -108,17 +108,7 @@ const BlooChatBot: React.FC = () => {
             e.currentTarget.style.boxShadow = '0 4px 20px rgba(24, 144, 255, 0.4)';
           }}
         >
-          <img
-            src="/bot.png"
-            alt="Bloo AI Chat Bot"
-            style={{
-              width: '100%',
-              height: '100%',
-              objectFit: 'contain',
-              borderRadius: '50%',
-              padding: '8px'
-            }}
-          />
+          <RobotOutlined style={{ fontSize: isMobile ? 28 : 32, color: '#fff' }} />
           {/* Notification badge */}
           <div
             style={{
@@ -165,9 +155,9 @@ const BlooChatBot: React.FC = () => {
         title={
           <Space>
             <Avatar
-              src="/bot.png"
+              icon={<RobotOutlined />}
               size="small"
-              style={{ border: '2px solid #1890ff' }}
+              style={{ border: '2px solid #1890ff', background: '#1677ff', color: '#fff' }}
             />
             <div>
               <Text strong style={{ fontSize: '16px' }}>Bloo</Text>
@@ -215,9 +205,9 @@ const BlooChatBot: React.FC = () => {
             >
               {msg.sender === 'bot' && (
                 <Avatar
-                  src="/bot.png"
+                  icon={<RobotOutlined />}
                   size="small"
-                  style={{ border: '2px solid #1890ff' }}
+                  style={{ border: '2px solid #1890ff', background: '#1677ff', color: '#fff' }}
                 />
               )}
               <div
@@ -254,9 +244,9 @@ const BlooChatBot: React.FC = () => {
               }}
             >
               <Avatar
-                src="/bot.png"
+                icon={<RobotOutlined />}
                 size="small"
-                style={{ border: '2px solid #1890ff' }}
+                style={{ border: '2px solid #1890ff', background: '#1677ff', color: '#fff' }}
               />
               <div
                 style={{
