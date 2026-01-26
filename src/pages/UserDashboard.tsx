@@ -393,6 +393,15 @@ type FriendAccount = {
   createdAt: string;
 };
 
+type FriendPropertyRequest = {
+  id: string;
+  friendEmail: string;
+  friendName: string;
+  createdAt: string;
+  payload: any;
+  serverId?: string;
+};
+
 
 const { Header, Sider, Content } = Layout;
 const { Title, Text, Paragraph } = Typography;
@@ -634,10 +643,9 @@ const UserDashboard: React.FC = () => {
   const [creatingFriendAccount, setCreatingFriendAccount] = useState(false);
   const [friendAccounts, setFriendAccounts] = useState<FriendAccount[]>([]);
   const [friendsPropertyRequestsModalVisible, setFriendsPropertyRequestsModalVisible] = useState(false);
-  const [friendsRequestsLoading, setFriendsRequestsLoading] = useState(false);
-  const [friendsRequestsError, setFriendsRequestsError] = useState<string | null>(null);
-  const [selectedFriendEmailForRequests, setSelectedFriendEmailForRequests] = useState<string | null>(null);
-  const [friendsPropertyRequests, setFriendsPropertyRequests] = useState<any[]>([]);
+  const [friendsPropertyRequestForm] = Form.useForm();
+  const [creatingFriendPropertyRequest, setCreatingFriendPropertyRequest] = useState(false);
+  const [friendPropertyRequests, setFriendPropertyRequests] = useState<FriendPropertyRequest[]>([]);
   const [earnings, setEarnings] = useState<Earnings[]>([]);
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
   const [withdrawalModalVisible, setWithdrawalModalVisible] = useState(false);
@@ -1551,6 +1559,11 @@ const UserDashboard: React.FC = () => {
     return `seahome_user_friends_${uid}`;
   }, [user]);
 
+  const friendPropertyRequestsStorageKey = useMemo(() => {
+    const uid = user ? (getUserId(user) || (user as any)._id || (user as any).id) : 'anonymous';
+    return `seahome_user_friend_property_requests_${uid}`;
+  }, [user]);
+
   useEffect(() => {
     try {
       const raw = localStorage.getItem(friendAccountsStorageKey);
@@ -1572,6 +1585,28 @@ const UserDashboard: React.FC = () => {
       // ignore storage errors
     }
   }, [friendAccountsStorageKey, friendAccounts]);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(friendPropertyRequestsStorageKey);
+      if (!raw) {
+        setFriendPropertyRequests([]);
+        return;
+      }
+      const parsed = JSON.parse(raw);
+      setFriendPropertyRequests(Array.isArray(parsed) ? parsed : []);
+    } catch {
+      setFriendPropertyRequests([]);
+    }
+  }, [friendPropertyRequestsStorageKey]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(friendPropertyRequestsStorageKey, JSON.stringify(friendPropertyRequests));
+    } catch {
+      // ignore storage errors
+    }
+  }, [friendPropertyRequestsStorageKey, friendPropertyRequests]);
 
   const generateTempPassword = () => {
     // Avoid punctuation that commonly breaks copy/paste or URI encoding.
@@ -1609,67 +1644,99 @@ const UserDashboard: React.FC = () => {
 
   const openFriendsPropertyRequests = () => {
     setFriendsPropertyRequestsModalVisible(true);
-    setFriendsRequestsError(null);
-
     if (friendAccounts.length > 0) {
-      const defaultEmail = friendAccounts[0]?.email || null;
-      setSelectedFriendEmailForRequests(defaultEmail);
-    } else {
-      setSelectedFriendEmailForRequests(null);
-      setFriendsPropertyRequests([]);
-    }
-  };
-
-  const loadFriendsPropertyRequests = async (friendEmail: string) => {
-    try {
-      setFriendsRequestsLoading(true);
-      setFriendsRequestsError(null);
-
-      const resp: any = await propertyRequestService.getAllPropertyRequests();
-
-      if (resp?.requiresReauth) {
-        setFriendsPropertyRequests([]);
-        setFriendsRequestsError(resp?.message || 'Re-authentication required.');
-        return;
-      }
-
-      if (resp?.success === false) {
-        setFriendsPropertyRequests([]);
-        setFriendsRequestsError(resp?.message || 'Failed to load property requests.');
-        return;
-      }
-
-      const allRequestsRaw = resp?.data?.data ?? resp?.data ?? resp;
-      const allRequests = Array.isArray(allRequestsRaw) ? allRequestsRaw : [];
-
-      const emailLower = friendEmail.toLowerCase();
-      const filtered = allRequests.filter((r: any) => {
-        const candidate =
-          r?.customerEmail ||
-          r?.userEmail ||
-          r?.email ||
-          r?.customer?.email ||
-          r?.user?.email ||
-          '';
-        return String(candidate).toLowerCase() === emailLower;
+      const f = friendAccounts[0];
+      friendsPropertyRequestForm.setFieldsValue({
+        friendEmail: f.email,
+        city: '',
+        stations: [],
+        rentBudget: undefined,
+        initialCost: undefined,
+        residents: undefined,
+        numberOfPersons: undefined,
+        moveInDate: undefined,
+        layout: undefined,
+        nationality: '',
+        japaneseLevel: undefined,
+        yearsInJapan: undefined,
+        visaType: undefined,
+        additionalNotes: '',
       });
-
-      setFriendsPropertyRequests(filtered);
-    } catch (err: any) {
-      console.error('Friends property requests error:', err);
-      setFriendsPropertyRequests([]);
-      setFriendsRequestsError('Failed to load friends property requests. Admin access may be required.');
-    } finally {
-      setFriendsRequestsLoading(false);
+    } else {
+      friendsPropertyRequestForm.resetFields();
     }
   };
 
-  useEffect(() => {
-    if (!friendsPropertyRequestsModalVisible) return;
-    if (!selectedFriendEmailForRequests) return;
-    void loadFriendsPropertyRequests(selectedFriendEmailForRequests);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [friendsPropertyRequestsModalVisible, selectedFriendEmailForRequests]);
+  const handleCreateFriendPropertyRequest = async (values: any) => {
+    const friend = friendAccounts.find(f => f.email === values.friendEmail);
+    if (!friend) {
+      message.error('Please select a customer registered under you.');
+      return;
+    }
+
+    try {
+      setCreatingFriendPropertyRequest(true);
+
+      const stations: string[] = Array.isArray(values.stations) ? values.stations : [];
+      const stationName = stations.length > 0 ? stations.join(', ') : (values.stationName || '');
+
+      const moveInDateISO = values.moveInDate ? dayjs(values.moveInDate).toISOString() : '';
+
+      const combinedNotesParts: string[] = [];
+      if (values.nationality) combinedNotesParts.push(`Nationality: ${values.nationality}`);
+      if (typeof values.yearsInJapan !== 'undefined' && values.yearsInJapan !== null && values.yearsInJapan !== '') {
+        combinedNotesParts.push(`How many years in Japan: ${values.yearsInJapan}`);
+      }
+      if (stations.length > 0) combinedNotesParts.push(`Stations: ${stations.join(', ')}`);
+      if (values.additionalNotes) combinedNotesParts.push(`Other Requests: ${values.additionalNotes}`);
+
+      const payload = {
+        customerId: friend.id,
+        customerName: friend.name,
+        customerEmail: friend.email,
+        requestDate: new Date().toISOString(),
+        status: 'pending' as const,
+        rentBudget: values.rentBudget ? String(values.rentBudget) : '',
+        initialCost: values.initialCost ? String(values.initialCost) : '',
+        residents: values.residents ? String(values.residents) : '',
+        numberOfPersons: values.numberOfPersons ? String(values.numberOfPersons) : '',
+        moveInDate: moveInDateISO,
+        layout: values.layout ? String(values.layout) : '',
+        japaneseLevel: values.japaneseLevel ? String(values.japaneseLevel) : '',
+        visaType: values.visaType ? String(values.visaType) : '',
+        city: values.city ? String(values.city) : '',
+        stationName,
+        additionalNotes: combinedNotesParts.join('\n').trim(),
+      };
+
+      const resp: any = await housingRequestService.submitHousingRequest(payload);
+
+      if (!resp?.success) {
+        message.error(resp?.message || 'Failed to create request');
+        return;
+      }
+
+      const serverId = resp?.data?._id || resp?.data?.id;
+      const saved: FriendPropertyRequest = {
+        id: `${Date.now()}`,
+        serverId: serverId ? String(serverId) : undefined,
+        friendEmail: friend.email,
+        friendName: friend.name,
+        createdAt: new Date().toISOString(),
+        payload,
+      };
+
+      setFriendPropertyRequests(prev => [saved, ...prev]);
+      message.success('Property request created successfully!');
+      setFriendsPropertyRequestsModalVisible(false);
+      friendsPropertyRequestForm.resetFields();
+    } catch (err: any) {
+      console.error('Create friend property request error:', err);
+      message.error(err?.response?.data?.message || err?.message || 'Failed to create request');
+    } finally {
+      setCreatingFriendPropertyRequest(false);
+    }
+  };
 
   const handleIntroduceSubmit = async (values: any) => {
     try {
@@ -7789,6 +7856,9 @@ const UserDashboard: React.FC = () => {
                           <Space size="small">
                             <Text strong>{f.name}</Text>
                             <Tag color="blue">{f.email}</Tag>
+                            <Tag color="gold">
+                              Requests: {friendPropertyRequests.filter(r => r.friendEmail === f.email).length}
+                            </Tag>
                           </Space>
                         }
                         description={
@@ -7813,12 +7883,8 @@ const UserDashboard: React.FC = () => {
                 title="Friends Property Requests"
                 open={friendsPropertyRequestsModalVisible}
                 onCancel={() => setFriendsPropertyRequestsModalVisible(false)}
-                footer={[
-                  <Button key="close" onClick={() => setFriendsPropertyRequestsModalVisible(false)}>
-                    Close
-                  </Button>
-                ]}
-                width={900}
+                footer={null}
+                width={800}
               >
                 {friendAccounts.length === 0 ? (
                   <Alert
@@ -7829,72 +7895,152 @@ const UserDashboard: React.FC = () => {
                   />
                 ) : (
                   <>
-                    <Space direction="vertical" style={{ width: '100%' }} size="middle">
-                      <Space wrap>
-                        <Text strong>Select Friend:</Text>
-                        <Select
-                          style={{ minWidth: 320 }}
-                          value={selectedFriendEmailForRequests || undefined}
-                          onChange={(val) => setSelectedFriendEmailForRequests(val)}
-                          placeholder="Select a friend email"
-                        >
+                    <div style={{ marginBottom: 12 }}>
+                      <Text type="secondary">
+                        Create a property request for a selected friend. This will be saved and visible in Admin → Apartment Inquiries → User&apos;s Property Requests.
+                      </Text>
+                    </div>
+
+                    <Form
+                      form={friendsPropertyRequestForm}
+                      layout="vertical"
+                      onFinish={handleCreateFriendPropertyRequest}
+                    >
+                      <Form.Item
+                        label="Select the User"
+                        name="friendEmail"
+                        rules={[{ required: true, message: 'Select a customer registered under you' }]}
+                      >
+                        <Select placeholder="Select a customer registered under you">
                           {friendAccounts.map((f) => (
                             <Option key={f.email} value={f.email}>
                               {f.name} — {f.email}
                             </Option>
                           ))}
                         </Select>
+                      </Form.Item>
+
+                      <Row gutter={16}>
+                        <Col span={12}>
+                          <Form.Item label="Area / City" name="city" rules={[{ required: true, message: 'Please enter Area / City' }]}>
+                            <Input placeholder="Tokyo / Yokohama / ..." />
+                          </Form.Item>
+                        </Col>
+                        <Col span={12}>
+                          <Form.Item label="Stations" name="stations">
+                            <Select mode="tags" placeholder="Type station names and press Enter" />
+                          </Form.Item>
+                        </Col>
+                      </Row>
+
+                      <Row gutter={16}>
+                        <Col span={12}>
+                          <Form.Item label="Rent Budget (Japanese Yen)" name="rentBudget" rules={[{ required: true, message: 'Please enter rent budget' }]}>
+                            <Input prefix="¥" type="number" placeholder="e.g. 120000" />
+                          </Form.Item>
+                        </Col>
+                        <Col span={12}>
+                          <Form.Item label="Initial Cost Budget Maximum (Japanese Yen)" name="initialCost" rules={[{ required: true, message: 'Please enter initial cost budget' }]}>
+                            <Input prefix="¥" type="number" placeholder="e.g. 300000" />
+                          </Form.Item>
+                        </Col>
+                      </Row>
+
+                      <Row gutter={16}>
+                        <Col span={12}>
+                          <Form.Item label="Number of Residents" name="residents" rules={[{ required: true, message: 'Select option' }]}>
+                            <Select placeholder="Select option">
+                              <Option value="single">Single</Option>
+                              <Option value="couple">Couple</Option>
+                              <Option value="family">Family</Option>
+                              <Option value="share">Share / Roommates</Option>
+                            </Select>
+                          </Form.Item>
+                        </Col>
+                        <Col span={12}>
+                          <Form.Item label="Number of Persons" name="numberOfPersons" rules={[{ required: true, message: 'Please enter number of persons' }]}>
+                            <Select placeholder="Select option">
+                              {[1,2,3,4,5,6,7,8].map(n => (
+                                <Option key={n} value={String(n)}>{n}</Option>
+                              ))}
+                            </Select>
+                          </Form.Item>
+                        </Col>
+                      </Row>
+
+                      <Row gutter={16}>
+                        <Col span={12}>
+                          <Form.Item label="Move-in Date" name="moveInDate" rules={[{ required: true, message: 'Please select move-in date' }]}>
+                            <DatePicker style={{ width: '100%' }} />
+                          </Form.Item>
+                        </Col>
+                        <Col span={12}>
+                          <Form.Item label="Layout (Number of Rooms)" name="layout" rules={[{ required: true, message: 'Select layout' }]}>
+                            <Select placeholder="Select layout">
+                              {['1R','1K','1DK','1LDK','2K','2DK','2LDK','3K','3DK','3LDK','4LDK'].map(l => (
+                                <Option key={l} value={l}>{l}</Option>
+                              ))}
+                            </Select>
+                          </Form.Item>
+                        </Col>
+                      </Row>
+
+                      <Row gutter={16}>
+                        <Col span={12}>
+                          <Form.Item label="Nationality" name="nationality">
+                            <Input placeholder="e.g. Sri Lankan" />
+                          </Form.Item>
+                        </Col>
+                        <Col span={12}>
+                          <Form.Item label="Japanese Language Ability" name="japaneseLevel" rules={[{ required: true, message: 'Select level' }]}>
+                            <Select placeholder="Select level">
+                              <Option value="none">None</Option>
+                              <Option value="basic">Basic</Option>
+                              <Option value="conversational">Conversational</Option>
+                              <Option value="business">Business</Option>
+                              <Option value="native">Native</Option>
+                            </Select>
+                          </Form.Item>
+                        </Col>
+                      </Row>
+
+                      <Row gutter={16}>
+                        <Col span={12}>
+                          <Form.Item label="How Many Years in Japan Now" name="yearsInJapan">
+                            <Input type="number" placeholder="e.g. 2" />
+                          </Form.Item>
+                        </Col>
+                        <Col span={12}>
+                          <Form.Item label="Visa Type" name="visaType" rules={[{ required: true, message: 'Select visa type' }]}>
+                            <Select placeholder="Select visa type">
+                              <Option value="student">Student</Option>
+                              <Option value="work">Work</Option>
+                              <Option value="dependent">Dependent</Option>
+                              <Option value="permanent_resident">Permanent Resident</Option>
+                              <Option value="tourist">Tourist</Option>
+                              <Option value="other">Other</Option>
+                            </Select>
+                          </Form.Item>
+                        </Col>
+                      </Row>
+
+                      <Form.Item label="Other Requests" name="additionalNotes">
+                        <Input.TextArea rows={4} placeholder="Other requests..." />
+                      </Form.Item>
+
+                      <Space style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                        <Button onClick={() => setFriendsPropertyRequestsModalVisible(false)}>
+                          Cancel
+                        </Button>
                         <Button
-                          icon={<ReloadOutlined />}
-                          loading={friendsRequestsLoading}
-                          onClick={() => selectedFriendEmailForRequests && loadFriendsPropertyRequests(selectedFriendEmailForRequests)}
+                          type="primary"
+                          htmlType="submit"
+                          loading={creatingFriendPropertyRequest}
                         >
-                          Refresh
+                          Create Request
                         </Button>
                       </Space>
-
-                      {friendsRequestsError && (
-                        <Alert
-                          type="warning"
-                          showIcon
-                          message="Unable to load friends property requests"
-                          description={friendsRequestsError}
-                        />
-                      )}
-
-                      <Table
-                        dataSource={friendsPropertyRequests}
-                        loading={friendsRequestsLoading}
-                        rowKey={(r: any, idx) => r?._id || r?.id || `${idx}`}
-                        pagination={{ pageSize: 10, showSizeChanger: true }}
-                        columns={[
-                          {
-                            title: 'Location',
-                            key: 'location',
-                            render: (_: any, r: any) => r?.city || r?.stationName || r?.address || '—'
-                          },
-                          {
-                            title: 'Status',
-                            dataIndex: 'status',
-                            key: 'status',
-                            render: (s: string) => <Tag color={s === 'completed' ? 'green' : s === 'pending' ? 'orange' : 'blue'}>{s || '—'}</Tag>
-                          },
-                          {
-                            title: 'Source',
-                            key: 'source',
-                            render: (_: any, r: any) => r?.requestSource || (r?.isHomepageRequest ? 'homepage' : 'regular')
-                          },
-                          {
-                            title: 'Created',
-                            key: 'createdAt',
-                            render: (_: any, r: any) => {
-                              const d = r?.createdAt || r?.date || r?.updatedAt;
-                              return d ? dayjs(d).format('MMM DD, YYYY') : '—';
-                            }
-                          }
-                        ]}
-                      />
-                    </Space>
+                    </Form>
                   </>
                 )}
               </Modal>
