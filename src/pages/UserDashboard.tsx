@@ -12,6 +12,13 @@ import { getUserId, isUserAuthenticated } from '../utils/userUtils';
 import favoritesService, { FavoriteProperty, MinimalProperty } from '../services/favoritesService';
 import { getCompanyDashboardUrl } from '../utils/companyUtils';
 import { API_BASE_URL } from '../config/api';
+import dayjs from 'dayjs';
+import apartmentService from '../services/apartmentService';
+import { apartmentApplicationService } from '../services/apartmentApplicationService';
+import ApplicationTracking from '../components/ApplicationTracking';
+import propertyRequestService from '../services/propertyRequestService';
+import housingRequestService from '../services/housingRequestService';
+import feedbackService from '../services/feedbackService';
 import './UserDashboard.css';
 
 import appointmentService, { Appointment } from '../services/appointmentService';
@@ -377,13 +384,14 @@ import {
   WomanOutlined,
   ClockCircleOutlined
 } from '@ant-design/icons';
-import dayjs from 'dayjs';
-import apartmentService from '../services/apartmentService';
-import { apartmentApplicationService } from '../services/apartmentApplicationService';
-import ApplicationTracking from '../components/ApplicationTracking';
-import propertyRequestService from '../services/propertyRequestService';
-import housingRequestService from '../services/housingRequestService';
-import feedbackService from '../services/feedbackService';
+
+type FriendAccount = {
+  id: string;
+  name: string;
+  email: string;
+  phone?: string;
+  createdAt: string;
+};
 
 
 const { Header, Sider, Content } = Layout;
@@ -623,6 +631,8 @@ const UserDashboard: React.FC = () => {
 
   const [introduceModalVisible, setIntroduceModalVisible] = useState(false);
   const [introduceForm] = Form.useForm();
+  const [creatingFriendAccount, setCreatingFriendAccount] = useState(false);
+  const [friendAccounts, setFriendAccounts] = useState<FriendAccount[]>([]);
   const [earnings, setEarnings] = useState<Earnings[]>([]);
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
   const [withdrawalModalVisible, setWithdrawalModalVisible] = useState(false);
@@ -1531,6 +1541,50 @@ const UserDashboard: React.FC = () => {
   // Check if user has rented properties
   const hasRentedProperties = properties.some(p => p.status === 'rented' || p.status === 'owned');
 
+  const friendAccountsStorageKey = useMemo(() => {
+    const uid = user ? (getUserId(user) || (user as any)._id || (user as any).id) : 'anonymous';
+    return `seahome_user_friends_${uid}`;
+  }, [user]);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(friendAccountsStorageKey);
+      if (!raw) {
+        setFriendAccounts([]);
+        return;
+      }
+      const parsed = JSON.parse(raw);
+      setFriendAccounts(Array.isArray(parsed) ? parsed : []);
+    } catch {
+      setFriendAccounts([]);
+    }
+  }, [friendAccountsStorageKey]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(friendAccountsStorageKey, JSON.stringify(friendAccounts));
+    } catch {
+      // ignore storage errors
+    }
+  }, [friendAccountsStorageKey, friendAccounts]);
+
+  const generateTempPassword = () => {
+    // Avoid punctuation that commonly breaks copy/paste or URI encoding.
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+    let out = '';
+    for (let i = 0; i < 12; i++) out += alphabet[Math.floor(Math.random() * alphabet.length)];
+    return out;
+  };
+
+  useEffect(() => {
+    if (introduceModalVisible) {
+      introduceForm.setFieldsValue({
+        friendPassword: generateTempPassword(),
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [introduceModalVisible]);
+
   const handleIntroduceClick = () => {
     if (hasRentedProperties) {
       setIntroduceModalVisible(true);
@@ -1548,11 +1602,78 @@ const UserDashboard: React.FC = () => {
     }
   };
 
-  const handleIntroduceSubmit = (values: any) => {
-    console.log('Introduce form values:', values);
-    message.success('Introduction request submitted successfully! You will earn rewards once your friend rents a property.');
-    setIntroduceModalVisible(false);
-    introduceForm.resetFields();
+  const handleIntroduceSubmit = async (values: any) => {
+    try {
+      setCreatingFriendAccount(true);
+
+      const response = await fetch(`${API_BASE_URL}/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: values.friendName,
+          email: values.friendEmail,
+          password: values.friendPassword,
+          role: 'user',
+          phone: values.friendPhone,
+        }),
+      });
+
+      const contentType = response.headers.get('content-type') || '';
+      let data: any = null;
+      if (contentType.includes('application/json')) {
+        data = await response.json().catch(() => null);
+      } else {
+        data = await response.json().catch(() => null);
+      }
+
+      if (!response.ok || !data?.success) {
+        const backendMessage =
+          data?.message ||
+          data?.error ||
+          (Array.isArray(data?.errors) && (data.errors[0]?.msg || data.errors[0]?.message)) ||
+          '';
+
+        if (response.status === 409) {
+          message.error(backendMessage || 'An account with this email already exists.');
+          return;
+        }
+        message.error(backendMessage || `Failed to create user account (${response.status} ${response.statusText})`);
+        return;
+      }
+
+      const friendId = data?.data?.userId || data?.data?._id || data?.data?.id || `${Date.now()}`;
+      const newFriend: FriendAccount = {
+        id: String(friendId),
+        name: values.friendName,
+        email: values.friendEmail,
+        phone: values.friendPhone,
+        createdAt: new Date().toISOString(),
+      };
+
+      setFriendAccounts(prev => [newFriend, ...prev]);
+
+      Modal.success({
+        title: 'User account created',
+        content: (
+          <div>
+            <div><strong>Email:</strong> {values.friendEmail}</div>
+            <div><strong>Temporary Password:</strong> {values.friendPassword}</div>
+            <div style={{ marginTop: 8, color: '#666' }}>
+              Save these details and share them with your friend.
+            </div>
+          </div>
+        ),
+      });
+
+      setIntroduceModalVisible(false);
+      introduceForm.resetFields();
+      setSelectedMenu('my-friends');
+    } catch (err: any) {
+      console.error('Create friend account error:', err);
+      message.error('Network error. Please try again.');
+    } finally {
+      setCreatingFriendAccount(false);
+    }
   };
 
   const handleWithdrawalSubmit = (values: any) => {
@@ -2506,6 +2627,11 @@ const UserDashboard: React.FC = () => {
           key: 'favourites',
           icon: <HeartOutlined />,
           label: t('userDashboard.menu.favourites')
+        },
+        {
+          key: 'my-friends',
+          icon: <UsergroupAddOutlined />,
+          label: t('userDashboard.menu.myFriends', 'My Friends')
         },
         {
           key: 'community',
@@ -7536,6 +7662,77 @@ const UserDashboard: React.FC = () => {
             </div>
           )}
 
+          {selectedMenu === 'my-friends' && (
+            <div>
+              <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
+                <Col xs={24} sm={12} md={8}>
+                  <Search
+                    placeholder="Search friends..."
+                    style={{ borderRadius: 6 }}
+                    allowClear
+                  />
+                </Col>
+                <Col xs={24} sm={12} md={16} style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                  <Button
+                    type="primary"
+                    icon={<UserAddOutlined />}
+                    onClick={() => setIntroduceModalVisible(true)}
+                    style={{ borderRadius: 6, backgroundColor: '#d4af37', borderColor: '#d4af37', fontWeight: 600 }}
+                  >
+                    Create User Account
+                  </Button>
+                </Col>
+              </Row>
+
+              <Card
+                title="My Friends"
+                style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
+              >
+                <List
+                  dataSource={friendAccounts}
+                  locale={{
+                    emptyText: (
+                      <div style={{ padding: 24 }}>
+                        <Empty
+                          description="No friends yet. Create a user account from Earnings → Introduce Friends."
+                        />
+                      </div>
+                    )
+                  }}
+                  renderItem={(f: FriendAccount) => (
+                    <List.Item>
+                      <List.Item.Meta
+                        avatar={
+                          <Avatar style={{ backgroundColor: '#1890ff' }}>
+                            {(f.name || f.email || 'F').charAt(0).toUpperCase()}
+                          </Avatar>
+                        }
+                        title={
+                          <Space size="small">
+                            <Text strong>{f.name}</Text>
+                            <Tag color="blue">{f.email}</Tag>
+                          </Space>
+                        }
+                        description={
+                          <Space direction="vertical" size={0}>
+                            <Text type="secondary" style={{ fontSize: 12 }}>
+                              Created: {dayjs(f.createdAt).format('MMM DD, YYYY HH:mm')}
+                            </Text>
+                            {f.phone && (
+                              <Text type="secondary" style={{ fontSize: 12 }}>
+                                Phone: {f.phone}
+                              </Text>
+                            )}
+                          </Space>
+                        }
+                      />
+                    </List.Item>
+                  )}
+                />
+              </Card>
+            </div>
+          )}
+
           {selectedMenu === 'profile' && (
             <div>
               {/* Profile Header */}
@@ -8096,13 +8293,13 @@ const UserDashboard: React.FC = () => {
               </Row>
 
               <Form.Item
-                label="Message to Friend"
-                name="message"
-                rules={[{ required: true, message: 'Please enter a message for your friend' }]}
+                label="Temporary Password"
+                name="friendPassword"
+                rules={[{ required: true, message: 'Password is required' }]}
               >
-                <Input.TextArea 
-                  rows={4} 
-                  placeholder="Write a personal message to your friend about SeaHome Net..."
+                <Input.Password
+                  placeholder="Auto-generated password"
+                  prefix={<LockOutlined />}
                 />
               </Form.Item>
 
@@ -8130,7 +8327,8 @@ const UserDashboard: React.FC = () => {
                   <Button
                     type="primary"
                     htmlType="submit"
-                    icon={<SendOutlined />}
+                    icon={<UserAddOutlined />}
+                    loading={creatingFriendAccount}
                     style={{ 
                       borderRadius: 6, 
                       backgroundColor: '#d4af37', 
@@ -8138,7 +8336,7 @@ const UserDashboard: React.FC = () => {
                       fontWeight: '500'
                     }}
                   >
-                    Send Introduction
+                    Create User Account
                   </Button>
                 </Space>
               </div>
