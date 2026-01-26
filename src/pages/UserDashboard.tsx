@@ -633,6 +633,11 @@ const UserDashboard: React.FC = () => {
   const [introduceForm] = Form.useForm();
   const [creatingFriendAccount, setCreatingFriendAccount] = useState(false);
   const [friendAccounts, setFriendAccounts] = useState<FriendAccount[]>([]);
+  const [friendsPropertyRequestsModalVisible, setFriendsPropertyRequestsModalVisible] = useState(false);
+  const [friendsRequestsLoading, setFriendsRequestsLoading] = useState(false);
+  const [friendsRequestsError, setFriendsRequestsError] = useState<string | null>(null);
+  const [selectedFriendEmailForRequests, setSelectedFriendEmailForRequests] = useState<string | null>(null);
+  const [friendsPropertyRequests, setFriendsPropertyRequests] = useState<any[]>([]);
   const [earnings, setEarnings] = useState<Earnings[]>([]);
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
   const [withdrawalModalVisible, setWithdrawalModalVisible] = useState(false);
@@ -1601,6 +1606,70 @@ const UserDashboard: React.FC = () => {
       });
     }
   };
+
+  const openFriendsPropertyRequests = () => {
+    setFriendsPropertyRequestsModalVisible(true);
+    setFriendsRequestsError(null);
+
+    if (friendAccounts.length > 0) {
+      const defaultEmail = friendAccounts[0]?.email || null;
+      setSelectedFriendEmailForRequests(defaultEmail);
+    } else {
+      setSelectedFriendEmailForRequests(null);
+      setFriendsPropertyRequests([]);
+    }
+  };
+
+  const loadFriendsPropertyRequests = async (friendEmail: string) => {
+    try {
+      setFriendsRequestsLoading(true);
+      setFriendsRequestsError(null);
+
+      const resp: any = await propertyRequestService.getAllPropertyRequests();
+
+      if (resp?.requiresReauth) {
+        setFriendsPropertyRequests([]);
+        setFriendsRequestsError(resp?.message || 'Re-authentication required.');
+        return;
+      }
+
+      if (resp?.success === false) {
+        setFriendsPropertyRequests([]);
+        setFriendsRequestsError(resp?.message || 'Failed to load property requests.');
+        return;
+      }
+
+      const allRequestsRaw = resp?.data?.data ?? resp?.data ?? resp;
+      const allRequests = Array.isArray(allRequestsRaw) ? allRequestsRaw : [];
+
+      const emailLower = friendEmail.toLowerCase();
+      const filtered = allRequests.filter((r: any) => {
+        const candidate =
+          r?.customerEmail ||
+          r?.userEmail ||
+          r?.email ||
+          r?.customer?.email ||
+          r?.user?.email ||
+          '';
+        return String(candidate).toLowerCase() === emailLower;
+      });
+
+      setFriendsPropertyRequests(filtered);
+    } catch (err: any) {
+      console.error('Friends property requests error:', err);
+      setFriendsPropertyRequests([]);
+      setFriendsRequestsError('Failed to load friends property requests. Admin access may be required.');
+    } finally {
+      setFriendsRequestsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!friendsPropertyRequestsModalVisible) return;
+    if (!selectedFriendEmailForRequests) return;
+    void loadFriendsPropertyRequests(selectedFriendEmailForRequests);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [friendsPropertyRequestsModalVisible, selectedFriendEmailForRequests]);
 
   const handleIntroduceSubmit = async (values: any) => {
     try {
@@ -7673,14 +7742,23 @@ const UserDashboard: React.FC = () => {
                   />
                 </Col>
                 <Col xs={24} sm={12} md={16} style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                  <Button
-                    type="primary"
-                    icon={<UserAddOutlined />}
-                    onClick={() => setIntroduceModalVisible(true)}
-                    style={{ borderRadius: 6, backgroundColor: '#d4af37', borderColor: '#d4af37', fontWeight: 600 }}
-                  >
-                    Create User Account
-                  </Button>
+                  <Space wrap>
+                    <Button
+                      icon={<FileTextOutlined />}
+                      onClick={openFriendsPropertyRequests}
+                      style={{ borderRadius: 6, fontWeight: 600 }}
+                    >
+                      Friends Property Requests
+                    </Button>
+                    <Button
+                      type="primary"
+                      icon={<UserAddOutlined />}
+                      onClick={() => setIntroduceModalVisible(true)}
+                      style={{ borderRadius: 6, backgroundColor: '#d4af37', borderColor: '#d4af37', fontWeight: 600 }}
+                    >
+                      Create User Account
+                    </Button>
+                  </Space>
                 </Col>
               </Row>
 
@@ -7730,6 +7808,96 @@ const UserDashboard: React.FC = () => {
                   )}
                 />
               </Card>
+
+              <Modal
+                title="Friends Property Requests"
+                open={friendsPropertyRequestsModalVisible}
+                onCancel={() => setFriendsPropertyRequestsModalVisible(false)}
+                footer={[
+                  <Button key="close" onClick={() => setFriendsPropertyRequestsModalVisible(false)}>
+                    Close
+                  </Button>
+                ]}
+                width={900}
+              >
+                {friendAccounts.length === 0 ? (
+                  <Alert
+                    type="info"
+                    showIcon
+                    message="No friends found"
+                    description="Create a user account first, then you can view that friend’s property requests here."
+                  />
+                ) : (
+                  <>
+                    <Space direction="vertical" style={{ width: '100%' }} size="middle">
+                      <Space wrap>
+                        <Text strong>Select Friend:</Text>
+                        <Select
+                          style={{ minWidth: 320 }}
+                          value={selectedFriendEmailForRequests || undefined}
+                          onChange={(val) => setSelectedFriendEmailForRequests(val)}
+                          placeholder="Select a friend email"
+                        >
+                          {friendAccounts.map((f) => (
+                            <Option key={f.email} value={f.email}>
+                              {f.name} — {f.email}
+                            </Option>
+                          ))}
+                        </Select>
+                        <Button
+                          icon={<ReloadOutlined />}
+                          loading={friendsRequestsLoading}
+                          onClick={() => selectedFriendEmailForRequests && loadFriendsPropertyRequests(selectedFriendEmailForRequests)}
+                        >
+                          Refresh
+                        </Button>
+                      </Space>
+
+                      {friendsRequestsError && (
+                        <Alert
+                          type="warning"
+                          showIcon
+                          message="Unable to load friends property requests"
+                          description={friendsRequestsError}
+                        />
+                      )}
+
+                      <Table
+                        dataSource={friendsPropertyRequests}
+                        loading={friendsRequestsLoading}
+                        rowKey={(r: any, idx) => r?._id || r?.id || `${idx}`}
+                        pagination={{ pageSize: 10, showSizeChanger: true }}
+                        columns={[
+                          {
+                            title: 'Location',
+                            key: 'location',
+                            render: (_: any, r: any) => r?.city || r?.stationName || r?.address || '—'
+                          },
+                          {
+                            title: 'Status',
+                            dataIndex: 'status',
+                            key: 'status',
+                            render: (s: string) => <Tag color={s === 'completed' ? 'green' : s === 'pending' ? 'orange' : 'blue'}>{s || '—'}</Tag>
+                          },
+                          {
+                            title: 'Source',
+                            key: 'source',
+                            render: (_: any, r: any) => r?.requestSource || (r?.isHomepageRequest ? 'homepage' : 'regular')
+                          },
+                          {
+                            title: 'Created',
+                            key: 'createdAt',
+                            render: (_: any, r: any) => {
+                              const d = r?.createdAt || r?.date || r?.updatedAt;
+                              return d ? dayjs(d).format('MMM DD, YYYY') : '—';
+                            }
+                          }
+                        ]}
+                      />
+                    </Space>
+                  </>
+                )}
+              </Modal>
             </div>
           )}
 
