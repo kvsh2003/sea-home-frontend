@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Layout,
@@ -233,10 +233,16 @@ const UserManagementDashboard: React.FC = () => {
       const response = await userService.getAllUsers();
       if (response.success && response.data) {
         console.log(`Loaded ${response.data.length} users from API`);
-        setUsers(response.data);
+        // Keep newest users at the top (by createdAt)
+        const sorted = [...response.data].sort((a: any, b: any) => {
+          const bt = b?.createdAt ? new Date(b.createdAt).getTime() : 0;
+          const at = a?.createdAt ? new Date(a.createdAt).getTime() : 0;
+          return bt - at;
+        });
+        setUsers(sorted);
         
         // Load agent information for users created by agents (use already loaded users)
-        loadAgentInfo(response.data);
+        loadAgentInfo(sorted);
       } else {
         console.log("No users found in response");
         setUsers([]);
@@ -279,9 +285,14 @@ const UserManagementDashboard: React.FC = () => {
       setAnalyticsLoading(true);
       const response = await userService.getAllUsers();
       const allUsers: User[] = response?.success && response?.data ? response.data : [];
-      setUsers(allUsers);
-      loadAgentInfo(allUsers);
-      calculateAnalytics(allUsers);
+      const sorted = [...allUsers].sort((a: any, b: any) => {
+        const bt = b?.createdAt ? new Date(b.createdAt).getTime() : 0;
+        const at = a?.createdAt ? new Date(a.createdAt).getTime() : 0;
+        return bt - at;
+      });
+      setUsers(sorted);
+      loadAgentInfo(sorted);
+      calculateAnalytics(sorted);
       setAnalyticsLastUpdated(new Date());
     } catch (error: any) {
       console.error("Error refreshing analytics:", error);
@@ -947,20 +958,29 @@ const UserManagementDashboard: React.FC = () => {
   };
 
 
-  const filteredUsers = users.filter((user) => {
-    // If search text is empty, show all users (match search)
-    const matchesSearch = !searchText.trim() || 
-      user.name?.toLowerCase().includes(searchText.toLowerCase()) ||
-      user.email?.toLowerCase().includes(searchText.toLowerCase());
-    
-    // If role filter is "all", show all users (match role)
-    const matchesRole = roleFilter === "all" || user.role === roleFilter;
-    
-    // If agent filter is "all", show all users (match agent)
-    const matchesAgent = agentFilter === "all" || user.createdByAgent === agentFilter;
-    
-    return matchesSearch && matchesRole && matchesAgent;
-  });
+  const filteredUsers = useMemo(() => {
+    // Always keep newest at the top in the admin users table
+    const sortedUsers = [...users].sort((a: any, b: any) => {
+      const bt = b?.createdAt ? new Date(b.createdAt).getTime() : 0;
+      const at = a?.createdAt ? new Date(a.createdAt).getTime() : 0;
+      return bt - at;
+    });
+
+    return sortedUsers.filter((user) => {
+      // If search text is empty, show all users (match search)
+      const matchesSearch = !searchText.trim() || 
+        user.name?.toLowerCase().includes(searchText.toLowerCase()) ||
+        user.email?.toLowerCase().includes(searchText.toLowerCase());
+      
+      // If role filter is "all", show all users (match role)
+      const matchesRole = roleFilter === "all" || user.role === roleFilter;
+      
+      // If agent filter is "all", show all users (match agent)
+      const matchesAgent = agentFilter === "all" || user.createdByAgent === agentFilter;
+      
+      return matchesSearch && matchesRole && matchesAgent;
+    });
+  }, [users, searchText, roleFilter, agentFilter]);
 
   const getRoleStats = () => {
     const stats = {
