@@ -1555,28 +1555,61 @@ const UserDashboard: React.FC = () => {
   const hasRentedProperties = properties.some(p => p.status === 'rented' || p.status === 'owned');
 
   const friendAccountsStorageKey = useMemo(() => {
+    // Use email-based key so data persists even if userId shape changes across sessions.
+    const emailKey = user?.email ? String(user.email).toLowerCase().trim() : '';
+    if (emailKey) return `seahome_user_friends_email_${emailKey}`;
+
     const uid = user ? (getUserId(user) || (user as any)._id || (user as any).id) : 'anonymous';
     return `seahome_user_friends_${uid}`;
   }, [user]);
 
   const friendPropertyRequestsStorageKey = useMemo(() => {
+    const emailKey = user?.email ? String(user.email).toLowerCase().trim() : '';
+    if (emailKey) return `seahome_user_friend_property_requests_email_${emailKey}`;
+
     const uid = user ? (getUserId(user) || (user as any)._id || (user as any).id) : 'anonymous';
     return `seahome_user_friend_property_requests_${uid}`;
   }, [user]);
 
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(friendAccountsStorageKey);
-      if (!raw) {
-        setFriendAccounts([]);
-        return;
-      }
-      const parsed = JSON.parse(raw);
-      setFriendAccounts(Array.isArray(parsed) ? parsed : []);
+      // Migration: merge any old key variants into the current key.
+      const uid = user ? (getUserId(user) || (user as any)._id || (user as any).id) : 'anonymous';
+      const legacyKeys = [
+        `seahome_user_friends_${uid}`,
+        `seahome_user_friends_anonymous`,
+      ];
+
+      const currentRaw = localStorage.getItem(friendAccountsStorageKey);
+      const currentParsed = currentRaw ? JSON.parse(currentRaw) : [];
+      const currentList: FriendAccount[] = Array.isArray(currentParsed) ? currentParsed : [];
+
+      const legacyLists: FriendAccount[] = legacyKeys.flatMap((k) => {
+        try {
+          const raw = localStorage.getItem(k);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch {
+          return [];
+        }
+      });
+
+      const mergedMap = new Map<string, FriendAccount>();
+      [...legacyLists, ...currentList].forEach((f) => {
+        if (!f?.email) return;
+        mergedMap.set(String(f.email).toLowerCase().trim(), f);
+      });
+
+      const merged = Array.from(mergedMap.values());
+      setFriendAccounts(merged);
+
+      // Write merged list to the current key so it survives refresh/login.
+      localStorage.setItem(friendAccountsStorageKey, JSON.stringify(merged));
     } catch {
       setFriendAccounts([]);
     }
-  }, [friendAccountsStorageKey]);
+  }, [friendAccountsStorageKey, user]);
 
   useEffect(() => {
     try {
@@ -1588,17 +1621,34 @@ const UserDashboard: React.FC = () => {
 
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(friendPropertyRequestsStorageKey);
-      if (!raw) {
-        setFriendPropertyRequests([]);
-        return;
-      }
-      const parsed = JSON.parse(raw);
-      setFriendPropertyRequests(Array.isArray(parsed) ? parsed : []);
+      const uid = user ? (getUserId(user) || (user as any)._id || (user as any).id) : 'anonymous';
+      const legacyKeys = [
+        `seahome_user_friend_property_requests_${uid}`,
+        `seahome_user_friend_property_requests_anonymous`,
+      ];
+
+      const currentRaw = localStorage.getItem(friendPropertyRequestsStorageKey);
+      const currentParsed = currentRaw ? JSON.parse(currentRaw) : [];
+      const currentList: FriendPropertyRequest[] = Array.isArray(currentParsed) ? currentParsed : [];
+
+      const legacyLists: FriendPropertyRequest[] = legacyKeys.flatMap((k) => {
+        try {
+          const raw = localStorage.getItem(k);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch {
+          return [];
+        }
+      });
+
+      const merged = [...legacyLists, ...currentList];
+      setFriendPropertyRequests(merged);
+      localStorage.setItem(friendPropertyRequestsStorageKey, JSON.stringify(merged));
     } catch {
       setFriendPropertyRequests([]);
     }
-  }, [friendPropertyRequestsStorageKey]);
+  }, [friendPropertyRequestsStorageKey, user]);
 
   useEffect(() => {
     try {
