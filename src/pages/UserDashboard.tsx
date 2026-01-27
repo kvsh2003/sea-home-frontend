@@ -8004,20 +8004,37 @@ const UserDashboard: React.FC = () => {
                         <Col span={12}>
                           <Form.Item label="Number of Residents" name="residents" rules={[{ required: true, message: 'Select option' }]}>
                             <Select placeholder="Select option">
-                              <Option value="single">Single</Option>
+                              {/* Must match backend enum: ['alone','family','friends','couple'] */}
+                              <Option value="alone">Single</Option>
                               <Option value="couple">Couple</Option>
                               <Option value="family">Family</Option>
-                              <Option value="share">Share / Roommates</Option>
+                              <Option value="friends">Friends / Roommates</Option>
                             </Select>
                           </Form.Item>
                         </Col>
                         <Col span={12}>
-                          <Form.Item label="Number of Persons" name="numberOfPersons" rules={[{ required: true, message: 'Please enter number of persons' }]}>
-                            <Select placeholder="Select option">
-                              {[1,2,3,4,5,6,7,8].map(n => (
-                                <Option key={n} value={String(n)}>{n}</Option>
-                              ))}
-                            </Select>
+                          <Form.Item
+                            noStyle
+                            shouldUpdate={(prev, next) => prev?.residents !== next?.residents}
+                          >
+                            {({ getFieldValue }) => {
+                              const r = getFieldValue('residents');
+                              const needsPersons = r === 'family' || r === 'friends';
+                              return (
+                                <Form.Item
+                                  label="Number of Persons"
+                                  name="numberOfPersons"
+                                  rules={needsPersons ? [{ required: true, message: 'Please select number of persons' }] : []}
+                                >
+                                  {/* Must match backend enum: ['2','3','4','5','6+'] */}
+                                  <Select placeholder="Select option" disabled={!needsPersons} allowClear>
+                                    {['2','3','4','5','6+'].map(n => (
+                                      <Option key={n} value={n}>{n}</Option>
+                                    ))}
+                                  </Select>
+                                </Form.Item>
+                              );
+                            }}
                           </Form.Item>
                         </Col>
                       </Row>
@@ -8051,7 +8068,8 @@ const UserDashboard: React.FC = () => {
                               <Option value="none">None</Option>
                               <Option value="basic">Basic</Option>
                               <Option value="conversational">Conversational</Option>
-                              <Option value="business">Business</Option>
+                              {/* Must match backend enum: ['none','basic','conversational','fluent','native'] */}
+                              <Option value="fluent">Fluent</Option>
                               <Option value="native">Native</Option>
                             </Select>
                           </Form.Item>
