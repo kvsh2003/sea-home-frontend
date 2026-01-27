@@ -86,6 +86,7 @@ interface User {
   isVerified?: boolean;
   agentId?: string;
   createdByAgent?: string; // Agent ID who created this user
+  createdByUser?: string; // User ID who introduced this user (Introduce & Earn)
   createdAt: string;
   updatedAt: string;
   deletedAt?: string;
@@ -135,6 +136,7 @@ const UserManagementDashboard: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [agentMap, setAgentMap] = useState<Map<string, { name: string; email: string }>>(new Map());
+  const [introducerMap, setIntroducerMap] = useState<Map<string, { name: string; email: string }>>(new Map());
   const [agentClients, setAgentClients] = useState<User[]>([]);
   const [loadingAgentClients, setLoadingAgentClients] = useState(false);
   const [userModalVisible, setUserModalVisible] = useState(false);
@@ -226,6 +228,31 @@ const UserManagementDashboard: React.FC = () => {
     }
   };
 
+  // Load introducer (user referral) information for users created by other users
+  const loadIntroducerInfo = (allUsers: User[]) => {
+    try {
+      const introducerIds = new Set<string>();
+      allUsers.forEach((u) => {
+        if (u.createdByUser) introducerIds.add(u.createdByUser);
+      });
+
+      if (introducerIds.size === 0) {
+        setIntroducerMap(new Map());
+        return;
+      }
+
+      const map = new Map<string, { name: string; email: string }>();
+      allUsers.forEach((u) => {
+        if (introducerIds.has(u._id)) {
+          map.set(u._id, { name: u.name, email: u.email });
+        }
+      });
+      setIntroducerMap(map);
+    } catch (error) {
+      console.error("Error loading introducer info:", error);
+    }
+  };
+
   // Load users function
   const loadUsers = async () => {
     try {
@@ -243,6 +270,7 @@ const UserManagementDashboard: React.FC = () => {
         
         // Load agent information for users created by agents (use already loaded users)
         loadAgentInfo(sorted);
+        loadIntroducerInfo(sorted);
       } else {
         console.log("No users found in response");
         setUsers([]);
@@ -292,6 +320,7 @@ const UserManagementDashboard: React.FC = () => {
       });
       setUsers(sorted);
       loadAgentInfo(sorted);
+      loadIntroducerInfo(sorted);
       calculateAnalytics(sorted);
       setAnalyticsLastUpdated(new Date());
     } catch (error: any) {
@@ -392,6 +421,37 @@ const UserManagementDashboard: React.FC = () => {
               </Text>
             );
           }
+        }
+        if (record.createdByUser) {
+          const intro = introducerMap.get(record.createdByUser);
+          if (intro) {
+            return (
+              <Tooltip title={`Introduced by user: ${intro.email}`}>
+                <Tag
+                  color="green"
+                  icon={<UserAddOutlined />}
+                  style={{
+                    fontSize: isMobile ? "10px" : "12px",
+                    cursor: "pointer",
+                  }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    const introducerUser = users.find((u) => u._id === record.createdByUser);
+                    if (introducerUser) {
+                      handleViewUser(introducerUser);
+                    }
+                  }}
+                >
+                  {intro.name}
+                </Tag>
+              </Tooltip>
+            );
+          }
+          return (
+            <Text type="secondary" style={{ fontSize: isMobile ? "10px" : "12px" }}>
+              Loading...
+            </Text>
+          );
         }
         return (
           <Text type="secondary" style={{ fontSize: isMobile ? "10px" : "12px" }}>

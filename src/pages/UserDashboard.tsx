@@ -1792,9 +1792,13 @@ const UserDashboard: React.FC = () => {
     try {
       setCreatingFriendAccount(true);
 
+      const token = localStorage.getItem('seahome_token');
       const response = await fetch(`${API_BASE_URL}/auth/register`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({
           name: values.friendName,
           email: values.friendEmail,
