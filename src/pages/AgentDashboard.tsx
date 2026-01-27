@@ -388,8 +388,10 @@ const AgentDashboard: React.FC = () => {
   const [properties, setProperties] = useState<Property[]>([]);
   const [propertySearchTerm, setPropertySearchTerm] = useState('');
   const [clients, setClients] = useState<Client[]>([]);
+  const [clientSearchTerm, setClientSearchTerm] = useState('');
   const [agents, setAgents] = useState<any[]>([]);
   const [propertyRequests, setPropertyRequests] = useState<PropertyRequest[]>([]);
+  const [propertyRequestSearchTerm, setPropertyRequestSearchTerm] = useState('');
   const [communications, setCommunications] = useState<Communication[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [applications, setApplications] = useState<any[]>([]);
@@ -467,6 +469,45 @@ const AgentDashboard: React.FC = () => {
       return titleMatches || locationMatches || layoutMatches || statusMatches;
     });
   }, [properties, propertySearchTerm]);
+
+  const filteredClients = useMemo(() => {
+    if (!clientSearchTerm) return clients;
+    const term = clientSearchTerm.toLowerCase();
+    return clients.filter((client: any) => {
+      const haystack = [
+        client?.name,
+        client?.email,
+        client?.phone,
+        client?.visaType,
+        client?.clientStatus,
+        client?.status
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(term);
+    });
+  }, [clients, clientSearchTerm]);
+
+  const filteredPropertyRequests = useMemo(() => {
+    if (!propertyRequestSearchTerm) return propertyRequests;
+    const term = propertyRequestSearchTerm.toLowerCase();
+    return propertyRequests.filter((r: any) => {
+      const haystack = [
+        r?.customerName,
+        r?.customerEmail,
+        r?.city,
+        r?.stationName,
+        r?.status,
+        r?.rentBudget,
+        r?.initialCost
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(term);
+    });
+  }, [propertyRequests, propertyRequestSearchTerm]);
 
   const performanceTrendData = useMemo(() => {
     const baseMap = monthBuckets.reduce<Record<string, { name: string; properties: number; requests: number; clients: number }>>((acc, bucket) => {
@@ -2230,9 +2271,17 @@ const AgentDashboard: React.FC = () => {
         }
         size={isMobile ? "small" : "default"}
       >
+        <Input
+          placeholder="Search property requests by customer, email, city, station, or status"
+          prefix={<SearchOutlined style={{ color: '#999' }} />}
+          allowClear
+          value={propertyRequestSearchTerm}
+          onChange={(e) => setPropertyRequestSearchTerm(e.target.value)}
+          style={{ maxWidth: 420, marginBottom: 16 }}
+        />
         <Table
           columns={propertyRequestColumns}
-          dataSource={propertyRequests}
+          dataSource={filteredPropertyRequests}
           rowKey="_id"
           loading={loadingPropertyRequests}
           pagination={{ pageSize: 10 }}
@@ -2270,9 +2319,17 @@ const AgentDashboard: React.FC = () => {
         }
         size={isMobile ? "small" : "default"}
       >
+        <Input
+          placeholder="Search clients by name, email, phone, visa type, or status"
+          prefix={<SearchOutlined style={{ color: '#999' }} />}
+          allowClear
+          value={clientSearchTerm}
+          onChange={(e) => setClientSearchTerm(e.target.value)}
+          style={{ maxWidth: 420, marginBottom: 16 }}
+        />
         <Table
           columns={clientColumns}
-          dataSource={clients}
+          dataSource={filteredClients}
           rowKey="_id"
           loading={loading}
           pagination={{ pageSize: 10 }}
