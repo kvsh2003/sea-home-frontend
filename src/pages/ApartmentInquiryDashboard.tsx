@@ -191,7 +191,8 @@ const ApartmentInquiryDashboard: React.FC = () => {
       // Fetch both regular property requests and homepage property requests
       const [propertyRequestsResponse, homepageRequestsResponse] = await Promise.allSettled([
         propertyRequestService.getAllPropertyRequests(),
-        fetch(`${getApiUrl('/homepage-property-requests')}`, {
+        // Request a large limit so Admin can see all agent requests (backend clamps to a safe max).
+        fetch(`${getApiUrl('/homepage-property-requests?limit=5000&page=1')}`, {
           headers: {
             'Authorization': `Bearer ${getAuthToken()}`,
             'Content-Type': 'application/json'
