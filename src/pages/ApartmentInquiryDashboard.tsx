@@ -1809,12 +1809,8 @@ const ApartmentInquiryDashboard: React.FC = () => {
                       }
                     ]}
                     rowKey="_id"
-                    pagination={{
-                      pageSize: 10,
-                      showSizeChanger: true,
-                      showQuickJumper: true,
-                      showTotal: (total, range) => t('apartmentInquiries.paginationAgentRequests', '{{range0}}-{{range1}} of {{total}} agent requests', { range0: range[0], range1: range[1], total }),
-                    }}
+                    // Show ALL agent property requests (no 10-row pagination limit)
+                    pagination={false}
                   />
                 </div>
               )
