@@ -4365,17 +4365,18 @@ const AgentDashboard: React.FC = () => {
             <Select
               placeholder="Select a customer registered under you"
               showSearch
-              optionFilterProp="children"
+              allowClear
+              optionFilterProp="label"
               filterOption={(input, option) =>
-                (option?.children as unknown as string)?.toLowerCase().includes(input.toLowerCase())
+                String(option?.label ?? '')
+                  .toLowerCase()
+                  .includes(input.toLowerCase())
               }
-            >
-              {clients.map(client => (
-                <Option key={client._id} value={client._id}>
-                  {client.name} ({client.email})
-                </Option>
-              ))}
-            </Select>
+              options={clients.map(client => ({
+                value: client._id,
+                label: `${client.name} (${client.email})`,
+              }))}
+            />
           </Form.Item>
 
           <Row gutter={16}>
