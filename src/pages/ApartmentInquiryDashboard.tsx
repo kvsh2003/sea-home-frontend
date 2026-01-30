@@ -144,6 +144,8 @@ const ApartmentInquiryDashboard: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [directMonthFilter, setDirectMonthFilter] = useState<string>('all'); // 1-12 or 'all'
+  const [directYearFilter, setDirectYearFilter] = useState<string>('all'); // YYYY or 'all'
   const [selectedRequest, setSelectedRequest] = useState<PropertyRequest | null>(null);
   const [requestDrawerVisible, setRequestDrawerVisible] = useState(false);
   
@@ -329,6 +331,8 @@ const ApartmentInquiryDashboard: React.FC = () => {
   });
   const [agentSearchTerm, setAgentSearchTerm] = useState('');
   const [agentStatusFilter, setAgentStatusFilter] = useState<string>('all');
+  const [agentMonthFilter, setAgentMonthFilter] = useState<string>('all'); // 1-12 or 'all'
+  const [agentYearFilter, setAgentYearFilter] = useState<string>('all'); // YYYY or 'all'
 
   const handleSendEmail = (request: PropertyRequest) => {
     setSelectedRequestForAction(request);
@@ -1074,7 +1078,12 @@ const ApartmentInquiryDashboard: React.FC = () => {
       (request?.seahomeEmail && request.seahomeEmail.toLowerCase().includes(searchTerm.toLowerCase())) ||
       (request?.city?.toLowerCase() || '').includes(searchTerm.toLowerCase());
     const matchesStatus = statusFilter === 'all' || request?.status === statusFilter;
-    return matchesSearch && matchesStatus;
+    const createdAt = new Date(request?.createdAt || '');
+    const createdMonth = createdAt instanceof Date && !Number.isNaN(createdAt.getTime()) ? createdAt.getMonth() + 1 : null;
+    const createdYear = createdAt instanceof Date && !Number.isNaN(createdAt.getTime()) ? createdAt.getFullYear() : null;
+    const matchesMonth = directMonthFilter === 'all' || createdMonth === Number(directMonthFilter);
+    const matchesYear = directYearFilter === 'all' || createdYear === Number(directYearFilter);
+    return matchesSearch && matchesStatus && matchesMonth && matchesYear;
   });
   
   const filteredAgentRequests = agentPropertyRequests.filter(request => {
@@ -1083,7 +1092,12 @@ const ApartmentInquiryDashboard: React.FC = () => {
       (request?.customerUserId?.toLowerCase() || '').includes(agentSearchTerm.toLowerCase()) ||
       (request?.city?.toLowerCase() || '').includes(agentSearchTerm.toLowerCase());
     const matchesStatus = agentStatusFilter === 'all' || request?.status === agentStatusFilter;
-    return matchesSearch && matchesStatus;
+    const createdAt = new Date(request?.createdAt || '');
+    const createdMonth = createdAt instanceof Date && !Number.isNaN(createdAt.getTime()) ? createdAt.getMonth() + 1 : null;
+    const createdYear = createdAt instanceof Date && !Number.isNaN(createdAt.getTime()) ? createdAt.getFullYear() : null;
+    const matchesMonth = agentMonthFilter === 'all' || createdMonth === Number(agentMonthFilter);
+    const matchesYear = agentYearFilter === 'all' || createdYear === Number(agentYearFilter);
+    return matchesSearch && matchesStatus && matchesMonth && matchesYear;
   });
 
   // Dedicated loader for visit requests (admin)
@@ -1230,7 +1244,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
                     />
                   )}
                   <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
-                    <Col span={8}>
+                    <Col span={6}>
                       <Input
                         placeholder={t('apartmentInquiries.searchRequests', 'Search requests...')}
                         prefix={<SearchOutlined />}
@@ -1238,7 +1252,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
                         onChange={(e) => setSearchTerm(e.target.value)}
                       />
                     </Col>
-                    <Col span={8}>
+                    <Col span={6}>
                       <Select
                         placeholder={t('apartmentInquiries.filterByStatus', 'Filter by status')}
                         value={statusFilter}
@@ -1252,7 +1266,52 @@ const ApartmentInquiryDashboard: React.FC = () => {
                         <Option value="cancelled">Cancelled</Option>
                       </Select>
                     </Col>
-                    <Col span={8}>
+                    <Col span={6}>
+                      <Space.Compact style={{ width: '100%' }}>
+                        <Select
+                          value={directMonthFilter}
+                          onChange={setDirectMonthFilter}
+                          style={{ width: '50%' }}
+                          placeholder="Month"
+                        >
+                          <Option value="all">All Months</Option>
+                          <Option value="1">January</Option>
+                          <Option value="2">February</Option>
+                          <Option value="3">March</Option>
+                          <Option value="4">April</Option>
+                          <Option value="5">May</Option>
+                          <Option value="6">June</Option>
+                          <Option value="7">July</Option>
+                          <Option value="8">August</Option>
+                          <Option value="9">September</Option>
+                          <Option value="10">October</Option>
+                          <Option value="11">November</Option>
+                          <Option value="12">December</Option>
+                        </Select>
+                        <Select
+                          value={directYearFilter}
+                          onChange={setDirectYearFilter}
+                          style={{ width: '50%' }}
+                          placeholder="Year"
+                        >
+                          <Option value="all">All Years</Option>
+                          {Array.from(
+                            new Set(
+                              propertyRequests
+                                .map(r => new Date(r?.createdAt || '').getFullYear())
+                                .filter(y => Number.isFinite(y) && y > 1970)
+                            )
+                          )
+                            .sort((a, b) => b - a)
+                            .map(y => (
+                              <Option key={String(y)} value={String(y)}>
+                                {y}
+                              </Option>
+                            ))}
+                        </Select>
+                      </Space.Compact>
+                    </Col>
+                    <Col span={6}>
                       <Space>
                         <Button icon={<MailOutlined />}>{t('apartmentInquiries.sendEmail', 'Send Email')}</Button>
                         <Button icon={<UserAddOutlined />}>{t('apartmentInquiries.assignAgent', 'Assign Agent')}</Button>
@@ -1512,7 +1571,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
                     />
                   )}
                   <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
-                    <Col span={8}>
+                    <Col span={6}>
                       <Input
                         placeholder={t('apartmentInquiries.searchAgentRequests', 'Search agent requests...')}
                         prefix={<SearchOutlined />}
@@ -1520,7 +1579,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
                         onChange={(e) => setAgentSearchTerm(e.target.value)}
                       />
                     </Col>
-                    <Col span={8}>
+                    <Col span={6}>
                       <Select
                         placeholder={t('apartmentInquiries.filterByStatus', 'Filter by status')}
                         value={agentStatusFilter}
@@ -1534,7 +1593,52 @@ const ApartmentInquiryDashboard: React.FC = () => {
                         <Option value="cancelled">Cancelled</Option>
                       </Select>
                     </Col>
-                    <Col span={8}>
+                    <Col span={6}>
+                      <Space.Compact style={{ width: '100%' }}>
+                        <Select
+                          value={agentMonthFilter}
+                          onChange={setAgentMonthFilter}
+                          style={{ width: '50%' }}
+                          placeholder="Month"
+                        >
+                          <Option value="all">All Months</Option>
+                          <Option value="1">January</Option>
+                          <Option value="2">February</Option>
+                          <Option value="3">March</Option>
+                          <Option value="4">April</Option>
+                          <Option value="5">May</Option>
+                          <Option value="6">June</Option>
+                          <Option value="7">July</Option>
+                          <Option value="8">August</Option>
+                          <Option value="9">September</Option>
+                          <Option value="10">October</Option>
+                          <Option value="11">November</Option>
+                          <Option value="12">December</Option>
+                        </Select>
+                        <Select
+                          value={agentYearFilter}
+                          onChange={setAgentYearFilter}
+                          style={{ width: '50%' }}
+                          placeholder="Year"
+                        >
+                          <Option value="all">All Years</Option>
+                          {Array.from(
+                            new Set(
+                              agentPropertyRequests
+                                .map(r => new Date(r?.createdAt || '').getFullYear())
+                                .filter(y => Number.isFinite(y) && y > 1970)
+                            )
+                          )
+                            .sort((a, b) => b - a)
+                            .map(y => (
+                              <Option key={String(y)} value={String(y)}>
+                                {y}
+                              </Option>
+                            ))}
+                        </Select>
+                      </Space.Compact>
+                    </Col>
+                    <Col span={6}>
                       <Space>
                         <Button icon={<MailOutlined />}>Send Email</Button>
                         <Button icon={<ExportOutlined />}>Export</Button>
