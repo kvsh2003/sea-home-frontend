@@ -1094,7 +1094,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
       const matchesMonth = agentMonthFilter === 'all' || createdMonth === Number(agentMonthFilter);
       return matchesSearch && matchesStatus && matchesMonth;
     })
-    // Sort by move-in date (latest first). Requests without a valid moveInDate go to the bottom.
+    // Sort by move-in date (earliest first). Requests without a valid moveInDate go to the bottom.
     .sort((a, b) => {
       const aTime = a?.moveInDate ? new Date(a.moveInDate).getTime() : Number.NaN;
       const bTime = b?.moveInDate ? new Date(b.moveInDate).getTime() : Number.NaN;
@@ -1103,9 +1103,9 @@ const ApartmentInquiryDashboard: React.FC = () => {
       const bValid = Number.isFinite(bTime);
 
       if (aValid && bValid) {
-        if (bTime !== aTime) return bTime - aTime;
-        // tie-breaker: latest createdAt first
-        return new Date(b?.createdAt || 0).getTime() - new Date(a?.createdAt || 0).getTime();
+        if (aTime !== bTime) return aTime - bTime;
+        // tie-breaker: oldest createdAt first (earlier request first)
+        return new Date(a?.createdAt || 0).getTime() - new Date(b?.createdAt || 0).getTime();
       }
       if (aValid) return -1;
       if (bValid) return 1;
