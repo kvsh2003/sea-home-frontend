@@ -1,6 +1,6 @@
 import axios from 'axios';
 import { API_BASE_URL, getApiUrl } from '../config/api';
-import { getAuthToken } from '../config/environment';
+import { getAuthToken, getUploadUrl } from '../config/environment';
 
 export interface RentItem {
   information: string;
@@ -103,6 +103,40 @@ export interface Apartment {
 }
 
 class ApartmentService {
+  private normalizeImageUrl(url: string): string {
+    if (!url) return url;
+    // Keep data/blob URLs as-is
+    if (url.startsWith('data:') || url.startsWith('blob:')) return url;
+    // Already secure URL
+    if (url.startsWith('https://')) return url;
+    // If URL is localhost but we're not running on localhost, swap to env-aware upload URL
+    if (
+      url.startsWith('http://localhost:5000') &&
+      typeof window !== 'undefined' &&
+      window.location.hostname !== 'localhost'
+    ) {
+      return url.replace('http://localhost:5000', getUploadUrl());
+    }
+    // If URL is a relative uploads path, prepend upload URL
+    if (url.startsWith('/uploads/') || url.startsWith('uploads/')) {
+      const normalizedPath = url.startsWith('/') ? url : `/${url}`;
+      return `${getUploadUrl()}${normalizedPath}`;
+    }
+    // If URL is http:// (not localhost), convert to https:// in production
+    if (url.startsWith('http://') && typeof window !== 'undefined' && window.location.hostname !== 'localhost') {
+      return url.replace('http://', 'https://');
+    }
+    return url;
+  }
+
+  private normalizeApartmentImages<T extends { images?: any }>(apartment: T): T {
+    const images = Array.isArray((apartment as any)?.images) ? ((apartment as any).images as string[]) : [];
+    return {
+      ...(apartment as any),
+      images: images.map((img) => this.normalizeImageUrl(String(img))),
+    };
+  }
+
   private getAuthHeaders() {
     const token = getAuthToken();
     return token ? { Authorization: `Bearer ${token}` } : {};
@@ -112,7 +146,14 @@ class ApartmentService {
   async getPublicApartments() {
     try {
       const response = await axios.get(`${API_BASE_URL}/apartments`);
-      return response.data;
+      const payload = response.data;
+      if (payload?.success && Array.isArray(payload?.data)) {
+        return {
+          ...payload,
+          data: payload.data.map((a: any) => this.normalizeApartmentImages(a)),
+        };
+      }
+      return payload;
     } catch (error) {
       // If backend/DB is down, return empty list so pages can render without crashing
       const status = (error as any)?.response?.status;
@@ -128,7 +169,11 @@ class ApartmentService {
   async getApartmentById(id: string) {
     try {
       const response = await axios.get(`${API_BASE_URL}/apartments/${id}`);
-      return response.data;
+      const payload = response.data;
+      if (payload?.success && payload?.data) {
+        return { ...payload, data: this.normalizeApartmentImages(payload.data) };
+      }
+      return payload;
     } catch (error) {
       console.error('Error fetching apartment:', error);
       throw error;
@@ -299,7 +344,14 @@ class ApartmentService {
         dataLength: response.data?.data?.length || 0,
         hasData: !!response.data?.data
       });
-      return response.data;
+      const payload = response.data;
+      if (payload?.success && Array.isArray(payload?.data)) {
+        return {
+          ...payload,
+          data: payload.data.map((a: any) => this.normalizeApartmentImages(a)),
+        };
+      }
+      return payload;
     } catch (error: any) {
       console.error('❌ apartmentService: Error fetching all apartments for admin:', error);
       console.error('❌ Error response:', error.response?.data);
@@ -314,7 +366,14 @@ class ApartmentService {
       const response = await axios.get(`${API_BASE_URL}/apartments/company/properties`, {
         headers: this.getAuthHeaders(),
       });
-      return response.data;
+      const payload = response.data;
+      if (payload?.success && Array.isArray(payload?.data)) {
+        return {
+          ...payload,
+          data: payload.data.map((a: any) => this.normalizeApartmentImages(a)),
+        };
+      }
+      return payload;
     } catch (error) {
       console.error('Error fetching company properties:', error);
       throw error;
@@ -341,7 +400,14 @@ class ApartmentService {
       
       const response = await axios.get(url);
       console.log('✅ Search response:', response.data);
-      return response.data;
+      const payload = response.data;
+      if (payload?.success && Array.isArray(payload?.data)) {
+        return {
+          ...payload,
+          data: payload.data.map((a: any) => this.normalizeApartmentImages(a)),
+        };
+      }
+      return payload;
     } catch (error) {
       console.error('❌ Error searching apartments:', error);
       throw error;
