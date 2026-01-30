@@ -105,32 +105,67 @@ export interface Apartment {
 class ApartmentService {
   private normalizeImageUrl(url: string): string {
     if (!url) return url;
+    const trimmed = String(url).trim();
+    if (!trimmed) return trimmed;
+    // Normalize Windows-style paths
+    const normalized = trimmed.replace(/\\/g, '/');
+
     // Keep data/blob URLs as-is
-    if (url.startsWith('data:') || url.startsWith('blob:')) return url;
+    if (normalized.startsWith('data:') || normalized.startsWith('blob:')) return normalized;
     // Already secure URL
-    if (url.startsWith('https://')) return url;
+    if (normalized.startsWith('https://')) return normalized;
     // If URL is localhost but we're not running on localhost, swap to env-aware upload URL
     if (
-      url.startsWith('http://localhost:5000') &&
+      normalized.startsWith('http://localhost:5000') &&
       typeof window !== 'undefined' &&
       window.location.hostname !== 'localhost'
     ) {
-      return url.replace('http://localhost:5000', getUploadUrl());
+      return normalized.replace('http://localhost:5000', getUploadUrl());
     }
     // If URL is a relative uploads path, prepend upload URL
-    if (url.startsWith('/uploads/') || url.startsWith('uploads/')) {
-      const normalizedPath = url.startsWith('/') ? url : `/${url}`;
+    if (normalized.startsWith('/uploads/') || normalized.startsWith('uploads/')) {
+      const normalizedPath = normalized.startsWith('/') ? normalized : `/${normalized}`;
       return `${getUploadUrl()}${normalizedPath}`;
     }
-    // If URL is http:// (not localhost), convert to https:// in production
-    if (url.startsWith('http://') && typeof window !== 'undefined' && window.location.hostname !== 'localhost') {
-      return url.replace('http://', 'https://');
+    // If URL includes /uploads/ somewhere (e.g. /public/uploads/...), normalize to /uploads/...
+    if (normalized.includes('/uploads/')) {
+      const idx = normalized.indexOf('/uploads/');
+      const uploadPath = normalized.slice(idx);
+      return `${getUploadUrl()}${uploadPath}`;
     }
-    return url;
+    if (normalized.includes('uploads/')) {
+      const idx = normalized.indexOf('uploads/');
+      const uploadPath = `/${normalized.slice(idx)}`;
+      return `${getUploadUrl()}${uploadPath}`;
+    }
+    // If it's a bare filename (or other relative path), assume it's in /uploads
+    if (!normalized.startsWith('http://') && !normalized.startsWith('/')) {
+      const fileName = normalized.replace(/^\.\/+/, '');
+      // If it already contains a path segment, just prefix upload url; otherwise assume /uploads/<file>
+      if (fileName.includes('/')) {
+        return `${getUploadUrl()}/${fileName.replace(/^\/+/, '')}`;
+      }
+      return `${getUploadUrl()}/uploads/${fileName}`;
+    }
+    // If URL is http:// (not localhost), convert to https:// in production
+    if (normalized.startsWith('http://') && typeof window !== 'undefined' && window.location.hostname !== 'localhost') {
+      return normalized.replace('http://', 'https://');
+    }
+    return normalized;
   }
 
   private normalizeApartmentImages<T extends { images?: any }>(apartment: T): T {
-    const images = Array.isArray((apartment as any)?.images) ? ((apartment as any).images as string[]) : [];
+    const imagesRaw = Array.isArray((apartment as any)?.images) ? ((apartment as any).images as any[]) : [];
+    const images = imagesRaw
+      .map((img) => {
+        if (!img) return '';
+        if (typeof img === 'string') return img;
+        if (typeof img === 'object') {
+          return (img.url || img.path || img.location || img.filename || '') as string;
+        }
+        return String(img);
+      })
+      .filter(Boolean);
     return {
       ...(apartment as any),
       images: images.map((img) => this.normalizeImageUrl(String(img))),
