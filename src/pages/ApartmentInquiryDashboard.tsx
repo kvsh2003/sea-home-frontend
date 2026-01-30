@@ -1082,17 +1082,36 @@ const ApartmentInquiryDashboard: React.FC = () => {
     return matchesSearch && matchesStatus && matchesMonth;
   });
   
-  const filteredAgentRequests = agentPropertyRequests.filter(request => {
-    const matchesSearch = (request?.customerName?.toLowerCase() || '').includes(agentSearchTerm.toLowerCase()) ||
-      (request?.customerEmail?.toLowerCase() || '').includes(agentSearchTerm.toLowerCase()) ||
-      (request?.customerUserId?.toLowerCase() || '').includes(agentSearchTerm.toLowerCase()) ||
-      (request?.city?.toLowerCase() || '').includes(agentSearchTerm.toLowerCase());
-    const matchesStatus = agentStatusFilter === 'all' || request?.status === agentStatusFilter;
-    const createdAt = new Date(request?.createdAt || '');
-    const createdMonth = createdAt instanceof Date && !Number.isNaN(createdAt.getTime()) ? createdAt.getMonth() + 1 : null;
-    const matchesMonth = agentMonthFilter === 'all' || createdMonth === Number(agentMonthFilter);
-    return matchesSearch && matchesStatus && matchesMonth;
-  });
+  const filteredAgentRequests = [...agentPropertyRequests]
+    .filter(request => {
+      const matchesSearch = (request?.customerName?.toLowerCase() || '').includes(agentSearchTerm.toLowerCase()) ||
+        (request?.customerEmail?.toLowerCase() || '').includes(agentSearchTerm.toLowerCase()) ||
+        (request?.customerUserId?.toLowerCase() || '').includes(agentSearchTerm.toLowerCase()) ||
+        (request?.city?.toLowerCase() || '').includes(agentSearchTerm.toLowerCase());
+      const matchesStatus = agentStatusFilter === 'all' || request?.status === agentStatusFilter;
+      const createdAt = new Date(request?.createdAt || '');
+      const createdMonth = createdAt instanceof Date && !Number.isNaN(createdAt.getTime()) ? createdAt.getMonth() + 1 : null;
+      const matchesMonth = agentMonthFilter === 'all' || createdMonth === Number(agentMonthFilter);
+      return matchesSearch && matchesStatus && matchesMonth;
+    })
+    // Sort by move-in date (latest first). Requests without a valid moveInDate go to the bottom.
+    .sort((a, b) => {
+      const aTime = a?.moveInDate ? new Date(a.moveInDate).getTime() : Number.NaN;
+      const bTime = b?.moveInDate ? new Date(b.moveInDate).getTime() : Number.NaN;
+
+      const aValid = Number.isFinite(aTime);
+      const bValid = Number.isFinite(bTime);
+
+      if (aValid && bValid) {
+        if (bTime !== aTime) return bTime - aTime;
+        // tie-breaker: latest createdAt first
+        return new Date(b?.createdAt || 0).getTime() - new Date(a?.createdAt || 0).getTime();
+      }
+      if (aValid) return -1;
+      if (bValid) return 1;
+      // if neither has a valid moveInDate, sort by createdAt (latest first)
+      return new Date(b?.createdAt || 0).getTime() - new Date(a?.createdAt || 0).getTime();
+    });
 
   // Dedicated loader for visit requests (admin)
   const loadVisitRequests = async () => {
