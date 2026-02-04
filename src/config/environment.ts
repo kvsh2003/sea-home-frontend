@@ -1,4 +1,12 @@
 // Environment Configuration - Centralized settings for the entire application
+const __warnedOnce = new Set<string>();
+const warnOnce = (key: string, ...args: any[]) => {
+  if (__warnedOnce.has(key)) return;
+  __warnedOnce.add(key);
+  // eslint-disable-next-line no-console
+  console.warn(...args);
+};
+
 export const ENV_CONFIG = {
   // API Configuration
   API: {
@@ -12,7 +20,11 @@ export const ENV_CONFIG = {
             try {
               const host = new URL(candidate).hostname;
               if (host && host !== 'localhost' && host !== '127.0.0.1') {
-                console.warn('⚠️ Ignoring REACT_APP_API_URL on localhost (set REACT_APP_ALLOW_REMOTE_API_ON_LOCALHOST=true to override):', candidate);
+                warnOnce(
+                  'ignore_api_url_on_localhost',
+                  '⚠️ Ignoring REACT_APP_API_URL on localhost (set REACT_APP_ALLOW_REMOTE_API_ON_LOCALHOST=true to override):',
+                  candidate
+                );
               } else {
                 return candidate;
               }
@@ -86,11 +98,17 @@ export const ENV_CONFIG = {
         if (typeof window !== 'undefined') {
           try {
             const host = new URL(candidate).hostname;
-            if (host && host !== window.location.hostname) {
+            const url = new URL(candidate);
+            // Compare host INCLUDING port (so localhost:5000 is allowed when frontend is localhost:3000)
+            if (url.host && url.host !== window.location.host) {
               return candidate;
             }
             // If same host as frontend, ignore and fall back to runtime detection below
-            console.warn('⚠️ Ignoring REACT_APP_UPLOAD_URL because it matches frontend host:', candidate);
+            warnOnce(
+              'ignore_upload_url_same_host',
+              '⚠️ Ignoring REACT_APP_UPLOAD_URL because it matches frontend host:',
+              candidate
+            );
           } catch {
             // If it's not a valid URL, still use it as-is
             return candidate;
