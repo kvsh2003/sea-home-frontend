@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, useNavigate } from 'react-router-dom';
+import { normalizeImageUrl } from '../utils/imageUrl';
 import { 
   Typography, 
   Row, 
@@ -122,6 +123,8 @@ const PropertyDetailPage: React.FC = () => {
   const [editableInitialCostItems, setEditableInitialCostItems] = useState<Array<{ information: string; price: number }>>([]);
   const [editableNearbyStations, setEditableNearbyStations] = useState<Array<{ name: string; line?: string; distance?: number; walkingTime?: number }>>([]);
   const [editableImages, setEditableImages] = useState<string[]>([]);
+  const [pendingNewImageFiles, setPendingNewImageFiles] = useState<any[]>([]);
+  const [uploadingNewImages, setUploadingNewImages] = useState(false);
   const [roomNumbersString, setRoomNumbersString] = useState<string>('');
 
   // Helper function to clean address by removing undefined values
@@ -713,6 +716,7 @@ const PropertyDetailPage: React.FC = () => {
     }));
     setEditableNearbyStations(mappedStations);
     setEditableImages([...(apartment.images || [])]);
+    setPendingNewImageFiles([]);
     setRoomNumbersString(apartment.roomNumbers && apartment.roomNumbers.length > 0 ? apartment.roomNumbers.join(', ') : '');
     
     setEditModalVisible(true);
@@ -822,6 +826,7 @@ const PropertyDetailPage: React.FC = () => {
         setEditableInitialCostItems([]);
         setEditableNearbyStations([]);
         setEditableImages([]);
+        setPendingNewImageFiles([]);
         setRoomNumbersString('');
       } else {
         console.error('❌ Update response error:', response);
@@ -867,6 +872,43 @@ const PropertyDetailPage: React.FC = () => {
       }
     } finally {
       setEditLoading(false);
+    }
+  };
+
+  const handleUploadNewImages = async () => {
+    if (!apartment?._id) return;
+
+    const files: File[] = (pendingNewImageFiles || [])
+      .map((f: any) => f?.originFileObj || f)
+      .filter(Boolean);
+
+    if (files.length === 0) {
+      message.info('Please select images to upload');
+      return;
+    }
+
+    try {
+      setUploadingNewImages(true);
+      const resp = await apartmentService.uploadApartmentImages(apartment._id, files);
+      const urls: string[] = Array.isArray(resp?.data)
+        ? resp.data
+        : Array.isArray(resp?.urls)
+          ? resp.urls
+          : [];
+
+      if (!urls.length) {
+        message.error(resp?.message || 'Upload failed');
+        return;
+      }
+
+      setEditableImages((prev) => [...prev, ...urls]);
+      setPendingNewImageFiles([]);
+      message.success(`Uploaded ${urls.length} image(s). Click Save to apply.`);
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || err?.message || 'Upload failed';
+      message.error(msg);
+    } finally {
+      setUploadingNewImages(false);
     }
   };
 
@@ -2427,12 +2469,65 @@ const PropertyDetailPage: React.FC = () => {
             <PictureOutlined /> Images ({editableImages.length})
           </Divider>
           <div style={{ marginBottom: 16 }}>
+            {/* Add new images */}
+            <Card size="small" style={{ marginBottom: 16 }}>
+              <Space direction="vertical" style={{ width: '100%' }} size="small">
+                <Text strong>Add new images</Text>
+                <Upload
+                  multiple
+                  accept="image/*"
+                  beforeUpload={() => false} // manual upload
+                  fileList={pendingNewImageFiles}
+                  onChange={({ fileList }) => {
+                    // Enforce 5MB max per file (matches backend)
+                    const filtered = (fileList || []).filter((f: any) => {
+                      const size = f?.originFileObj?.size;
+                      if (typeof size === 'number' && size > 5 * 1024 * 1024) {
+                        message.error('Image too large (max 5MB)');
+                        return false;
+                      }
+                      return true;
+                    });
+                    setPendingNewImageFiles(filtered.slice(0, 15));
+                  }}
+                  onRemove={(file) => {
+                    setPendingNewImageFiles((prev) => prev.filter((f: any) => f?.uid !== (file as any)?.uid));
+                    return true;
+                  }}
+                >
+                  <Button icon={<UploadOutlined />} disabled={uploadingNewImages}>
+                    Select images
+                  </Button>
+                </Upload>
+                <Space>
+                  <Button
+                    type="primary"
+                    icon={<UploadOutlined />}
+                    onClick={handleUploadNewImages}
+                    loading={uploadingNewImages}
+                    disabled={pendingNewImageFiles.length === 0 || uploadingNewImages}
+                  >
+                    Upload selected
+                  </Button>
+                  <Button
+                    onClick={() => setPendingNewImageFiles([])}
+                    disabled={pendingNewImageFiles.length === 0 || uploadingNewImages}
+                  >
+                    Clear
+                  </Button>
+                </Space>
+                <Text type="secondary" style={{ fontSize: 12 }}>
+                  Upload adds images to this form. Click <b>Save</b> to apply them to the property.
+                </Text>
+              </Space>
+            </Card>
+
             {editableImages.length > 0 ? (
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
                 {editableImages.map((imageUrl, index) => (
                   <div key={index} style={{ position: 'relative', width: 120, height: 120 }}>
                     <img
-                      src={imageUrl}
+                      src={normalizeImageUrl(imageUrl)}
                       alt={`Image ${index + 1}`}
                       style={{
                         width: '100%',
@@ -2442,7 +2537,7 @@ const PropertyDetailPage: React.FC = () => {
                         border: '1px solid #d9d9d9',
                         cursor: 'pointer'
                       }}
-                      onClick={() => window.open(imageUrl, '_blank')}
+                      onClick={() => window.open(normalizeImageUrl(imageUrl), '_blank')}
                       onError={(e) => {
                         e.currentTarget.src = '/no-image.svg';
                       }}
@@ -2472,7 +2567,7 @@ const PropertyDetailPage: React.FC = () => {
             ) : (
               <Alert
                 message="No images"
-                description="Images cannot be edited here. Please use the property listing page to manage images."
+                description="No images added yet. Use the uploader above to add images, then click Save."
                 type="info"
                 showIcon
                 style={{ marginBottom: 16 }}

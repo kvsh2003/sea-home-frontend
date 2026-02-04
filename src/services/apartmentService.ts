@@ -296,6 +296,32 @@ class ApartmentService {
     }
   }
 
+  // Upload new images for an existing apartment (admin/company)
+  async uploadApartmentImages(id: string, files: File[]) {
+    try {
+      const token = getAuthToken();
+      if (!token) {
+        const error: any = new Error('Authentication token not found. Please log in.');
+        error.response = { status: 401, data: { message: 'Invalid or expired token' } };
+        throw error;
+      }
+
+      const formData = new FormData();
+      files.forEach((file) => formData.append('images', file));
+
+      const response = await axios.post(`${API_BASE_URL}/apartments/${id}/upload-images`, formData, {
+        headers: {
+          ...this.getAuthHeaders(),
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+      return response.data;
+    } catch (error) {
+      console.error('Error uploading apartment images:', error);
+      throw error;
+    }
+  }
+
   // Get featured apartments
   async getFeaturedApartments() {
     try {
