@@ -1318,6 +1318,9 @@ const UserManagementDashboard: React.FC = () => {
                         <Option value="admin">
                           {translate("userManagement.roles.admin", "Admin")}
                         </Option>
+                        <Option value="marketing">
+                          {translate("userManagement.roles.marketing", "Marketing")}
+                        </Option>
                         <Option value="company">
                           {translate("userManagement.roles.company", "Company")}
                         </Option>
