@@ -512,7 +512,7 @@ const UserManagementDashboard: React.FC = () => {
             }}
             style={{ minWidth: 140 }}
             size="small"
-            dropdownMatchSelectWidth={false}
+            popupMatchSelectWidth={false}
           >
             <Option value="user">
               <Space>
