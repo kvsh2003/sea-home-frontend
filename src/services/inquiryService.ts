@@ -31,6 +31,20 @@ class InquiryService {
     return token ? { Authorization: `Bearer ${token}` } : {};
   }
 
+  // Get all inquiries (Admin / Marketing)
+  async getAllInquiries(params?: { status?: Inquiry['status']; page?: number; limit?: number }) {
+    try {
+      const response = await axios.get(`${API_BASE_URL}/inquiries/admin/all`, {
+        headers: this.getAuthHeaders(),
+        params,
+      });
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching all inquiries:', error);
+      throw error;
+    }
+  }
+
   // Get all inquiries for a company
   async getCompanyInquiries() {
     try {
