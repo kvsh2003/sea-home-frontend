@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useMemo, useState, useEffect, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { normalizeImageUrl } from '../utils/imageUrl';
 import { useNavigate, Link } from 'react-router-dom';
@@ -173,6 +173,9 @@ const AdminDashboard: React.FC = () => {
   const [propertySearchTerm, setPropertySearchTerm] = useState<string>('');
   const [propertySortOrder, setPropertySortOrder] = useState<string>('newest');
   const [propertyModalVisible, setPropertyModalVisible] = useState(false);
+  const [selectedPropertyRowKeys, setSelectedPropertyRowKeys] = useState<React.Key[]>([]);
+  const [bulkDeletingProperties, setBulkDeletingProperties] = useState(false);
+  const [deletingPropertyIds, setDeletingPropertyIds] = useState<Set<string>>(new Set());
   const [furniture, setFurniture] = useState<Furniture[]>([]);
   const [furnitureLoading, setFurnitureLoading] = useState(false);
   const [selectedFurniture, setSelectedFurniture] = useState<Furniture | null>(null);
@@ -702,7 +705,60 @@ const AdminDashboard: React.FC = () => {
     setPropertyModalVisible(true);
   };
 
+  const filteredProperties = useMemo(() => {
+    // Filter properties based on search term
+    let filtered = properties.filter((property) => {
+      if (!propertySearchTerm || propertySearchTerm.trim() === '') {
+        return true;
+      }
+      const searchLower = propertySearchTerm.toLowerCase();
+      return (
+        property.title?.toLowerCase().includes(searchLower) ||
+        property.location?.toLowerCase().includes(searchLower) ||
+        property.layout?.toLowerCase().includes(searchLower) ||
+        property.description?.toLowerCase().includes(searchLower) ||
+        property.company?.name?.toLowerCase().includes(searchLower)
+      );
+    });
+
+    // Sort properties based on selected sort order
+    filtered = [...filtered].sort((a, b) => {
+      switch (propertySortOrder) {
+        case 'newest': {
+          const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+          const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+          return dateB - dateA; // Newest first (descending)
+        }
+        case 'oldest': {
+          const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+          const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+          return dateA - dateB; // Oldest first (ascending)
+        }
+        case 'rent-low':
+          return (a.rent || 0) - (b.rent || 0); // Low to high
+        case 'rent-high':
+          return (b.rent || 0) - (a.rent || 0); // High to low
+        default:
+          return 0;
+      }
+    });
+
+    return filtered;
+  }, [properties, propertySearchTerm, propertySortOrder]);
+
+  // If properties change (refresh/delete), drop any selected keys that no longer exist.
+  useEffect(() => {
+    if (!selectedPropertyRowKeys.length) return;
+    const existing = new Set(properties.map((p) => p._id));
+    setSelectedPropertyRowKeys((prev) => prev.filter((k) => existing.has(String(k))));
+  }, [properties, selectedPropertyRowKeys.length]);
+
   const handleDeleteProperty = async (propertyId: string) => {
+    setDeletingPropertyIds((prev) => {
+      const next = new Set(prev);
+      next.add(propertyId);
+      return next;
+    });
     try {
       setLoading(true);
       const result = await apartmentService.deleteApartment(propertyId);
@@ -711,6 +767,8 @@ const AdminDashboard: React.FC = () => {
         message.success(t('adminDashboard.apartmentDeletedSuccess', 'Apartment deleted successfully'));
         // Reload properties from server to ensure consistency
         await fetchProperties();
+        // Remove from selection if it was selected
+        setSelectedPropertyRowKeys((prev) => prev.filter((k) => String(k) !== String(propertyId)));
       } else {
         throw new Error(result?.message || 'Delete failed');
       }
@@ -722,6 +780,66 @@ const AdminDashboard: React.FC = () => {
       await fetchProperties();
     } finally {
       setLoading(false);
+      setDeletingPropertyIds((prev) => {
+        const next = new Set(prev);
+        next.delete(propertyId);
+        return next;
+      });
+    }
+  };
+
+  const handleBulkDeleteProperties = async () => {
+    const ids = selectedPropertyRowKeys.map((k) => String(k)).filter(Boolean);
+    if (!ids.length) return;
+
+    setBulkDeletingProperties(true);
+    setDeletingPropertyIds((prev) => {
+      const next = new Set(prev);
+      ids.forEach((id) => next.add(id));
+      return next;
+    });
+
+    try {
+      // Delete all selected properties
+      const results = await Promise.allSettled(ids.map((id) => apartmentService.deleteApartment(id)));
+      const failedIds: string[] = [];
+      let successCount = 0;
+
+      results.forEach((r, idx) => {
+        if (r.status === 'fulfilled' && (r.value as any)?.success !== false) {
+          successCount += 1;
+        } else {
+          failedIds.push(ids[idx]);
+        }
+      });
+
+      const failedCount = failedIds.length;
+      if (successCount > 0) {
+        message.success(
+          t('adminDashboard.bulkDeleteSuccess', 'Deleted {{count}} properties', { count: successCount })
+        );
+      }
+      if (failedCount > 0) {
+        message.error(
+          t('adminDashboard.bulkDeleteFailed', 'Failed to delete {{count}} properties', { count: failedCount })
+        );
+      }
+
+      // Keep only failed ones selected (so admin can retry)
+      setSelectedPropertyRowKeys(failedIds);
+      // Refresh from server once
+      await fetchProperties();
+    } catch (error: any) {
+      console.error('Bulk delete failed:', error);
+      message.error(t('adminDashboard.bulkDeleteError', 'Bulk delete failed. Please try again.'));
+      await fetchProperties();
+    } finally {
+      setBulkDeletingProperties(false);
+      setDeletingPropertyIds((prev) => {
+        const next = new Set(prev);
+        ids.forEach((id) => next.delete(id));
+        return next;
+      });
     }
   };
 
@@ -1019,6 +1137,8 @@ const AdminDashboard: React.FC = () => {
               icon={<DeleteOutlined />} 
               size={isMobile ? 'small' : 'small'} 
               danger
+              loading={deletingPropertyIds.has(record._id) || bulkDeletingProperties}
+              disabled={bulkDeletingProperties}
               style={{ padding: isMobile ? '0 4px' : undefined, fontSize: isMobile ? '11px' : undefined }}
             >
               {!isMobile && t('adminDashboard.actions.delete', 'Delete')}
@@ -1844,51 +1964,61 @@ const AdminDashboard: React.FC = () => {
                         </Col>
                       </Row>
 
+                      {/* Bulk actions */}
+                      <Row gutter={[16, 16]} align="middle" style={{ marginBottom: 16 }}>
+                        <Col xs={24} md={12}>
+                          <Text>
+                            {selectedPropertyRowKeys.length > 0
+                              ? t('adminDashboard.selectedCount', '{{count}} selected', { count: selectedPropertyRowKeys.length })
+                              : t('adminDashboard.selectToDelete', 'Select properties to delete')}
+                          </Text>
+                        </Col>
+                        <Col xs={24} md={12} style={{ display: 'flex', justifyContent: isMobile ? 'flex-start' : 'flex-end', gap: 8 }}>
+                          <Button
+                            onClick={() => setSelectedPropertyRowKeys(filteredProperties.map((p) => p._id))}
+                            disabled={bulkDeletingProperties || deletingPropertyIds.size > 0 || filteredProperties.length === 0}
+                          >
+                            {t('adminDashboard.selectAll', 'Select All')}
+                          </Button>
+                          <Button
+                            onClick={() => setSelectedPropertyRowKeys([])}
+                            disabled={bulkDeletingProperties || deletingPropertyIds.size > 0 || selectedPropertyRowKeys.length === 0}
+                          >
+                            {t('adminDashboard.clearSelection', 'Clear Selection')}
+                          </Button>
+                          <Popconfirm
+                            title={t('adminDashboard.bulkDeleteConfirm', 'Delete selected properties?')}
+                            description={t('adminDashboard.bulkDeleteDescription', 'This will delete all selected properties. This action cannot be undone.')}
+                            okText={t('adminDashboard.delete', 'Delete')}
+                            okType="danger"
+                            cancelText={t('adminDashboard.cancel', 'Cancel')}
+                            onConfirm={handleBulkDeleteProperties}
+                            disabled={selectedPropertyRowKeys.length === 0}
+                          >
+                            <Button
+                              danger
+                              type="primary"
+                              icon={<DeleteOutlined />}
+                              loading={bulkDeletingProperties}
+                              disabled={selectedPropertyRowKeys.length === 0 || deletingPropertyIds.size > 0}
+                            >
+                              {t('adminDashboard.deleteSelected', 'Delete Selected')}
+                            </Button>
+                          </Popconfirm>
+                        </Col>
+                      </Row>
+
                       <Table
-                        dataSource={(() => {
-                          // Filter properties based on search term
-                          let filtered = properties.filter(property => {
-                            if (!propertySearchTerm || propertySearchTerm.trim() === '') {
-                              return true;
-                            }
-                            const searchLower = propertySearchTerm.toLowerCase();
-                            return (
-                              property.title?.toLowerCase().includes(searchLower) ||
-                              property.location?.toLowerCase().includes(searchLower) ||
-                              property.layout?.toLowerCase().includes(searchLower) ||
-                              property.description?.toLowerCase().includes(searchLower) ||
-                              property.company?.name?.toLowerCase().includes(searchLower)
-                            );
-                          });
-
-                          // Sort properties based on selected sort order
-                          filtered = [...filtered].sort((a, b) => {
-                            switch (propertySortOrder) {
-                              case 'newest':
-                                const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-                                const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-                                return dateB - dateA; // Newest first (descending)
-                              
-                              case 'oldest':
-                                const dateAOld = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-                                const dateBOld = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-                                return dateAOld - dateBOld; // Oldest first (ascending)
-                              
-                              case 'rent-low':
-                                return (a.rent || 0) - (b.rent || 0); // Low to high
-                              
-                              case 'rent-high':
-                                return (b.rent || 0) - (a.rent || 0); // High to low
-                              
-                              default:
-                                return 0;
-                            }
-                          });
-
-                          return filtered;
-                        })()}
+                        dataSource={filteredProperties}
                         columns={propertyColumns}
                         rowKey="_id"
+                        rowSelection={{
+                          selectedRowKeys: selectedPropertyRowKeys,
+                          onChange: (keys) => setSelectedPropertyRowKeys(keys),
+                          getCheckboxProps: (record: any) => ({
+                            disabled: bulkDeletingProperties || deletingPropertyIds.has(String(record?._id || '')),
+                          }),
+                        }}
                         pagination={{
                           pageSize: isMobile ? 5 : 10,
                           showSizeChanger: !isMobile,
