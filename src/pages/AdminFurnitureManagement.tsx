@@ -40,6 +40,7 @@ import {
   ReloadOutlined
 } from '@ant-design/icons';
 import { furnitureService, furnitureAdminService, Furniture } from '../services/furnitureService';
+import { normalizeImageUrl } from '../utils/imageUrl';
 
 const { Title, Text } = Typography;
 const { Option } = Select;
@@ -192,7 +193,7 @@ const AdminFurnitureManagement: React.FC = () => {
       render: (_: any, record: Furniture) => (
         <div style={{ display: 'flex', alignItems: 'center' }}>
           <Avatar 
-            src={record.thumbnail} 
+            src={normalizeImageUrl(record.thumbnail)} 
             size={48}
             style={{ marginRight: '12px' }}
           />

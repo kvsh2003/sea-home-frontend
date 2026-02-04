@@ -3864,11 +3864,16 @@ out skel qt;`;
                             <div style={{ position: 'relative', height: '150px', overflow: 'hidden' }}>
                               <img
                                 alt={product.name}
-                                src={product.thumbnail}
+                                src={normalizeImageUrl(product.thumbnail)}
                                 style={{
                                   width: '100%',
                                   height: '100%',
                                   objectFit: 'cover'
+                                }}
+                                onError={(e) => {
+                                  const img = e.currentTarget;
+                                  img.onerror = null;
+                                  img.src = 'https://via.placeholder.com/600x400?text=No+Image';
                                 }}
                               />
                               {/* Status badges */}

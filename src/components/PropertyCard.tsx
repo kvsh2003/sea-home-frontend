@@ -245,6 +245,11 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
               objectFit: 'cover',
               filter: isPropertySold ? 'grayscale(100%) brightness(0.5)' : 'none'
             }}
+            onError={(e) => {
+              const img = e.currentTarget;
+              img.onerror = null;
+              img.src = 'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=400';
+            }}
           />
           
           {/* SOLD Overlay - Big text in the middle */}

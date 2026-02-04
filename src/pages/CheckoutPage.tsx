@@ -38,6 +38,7 @@ import {
 } from '@ant-design/icons';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useCart } from '../contexts/CartContext';
+import { normalizeImageUrl } from '../utils/imageUrl';
 import Footer from '../components/Footer';
 
 const { Title, Text, Paragraph } = Typography;
@@ -221,7 +222,7 @@ const CheckoutPage: React.FC = () => {
             <List.Item.Meta
               avatar={
                 <Avatar
-                  src={item.thumbnail}
+                  src={normalizeImageUrl(item.thumbnail)}
                   size={60}
                   shape="square"
                 />

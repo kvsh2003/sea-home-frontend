@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
+import { normalizeImageUrl } from '../utils/imageUrl';
 import { useNavigate, Link } from 'react-router-dom';
 import { io, Socket } from 'socket.io-client';
 import { getSocketUrl } from '../config/api';
@@ -1036,9 +1037,14 @@ const AdminDashboard: React.FC = () => {
       render: (text: string, record: Furniture) => (
         <div style={{ display: 'flex', alignItems: 'center' }}>
           <img 
-            src={record.thumbnail || 'https://via.placeholder.com/60x40?text=No+Image'} 
+            src={normalizeImageUrl(record.thumbnail) || 'https://via.placeholder.com/60x40?text=No+Image'} 
             alt={text} 
             style={{ width: 60, height: 40, objectFit: 'cover', borderRadius: 4, marginRight: 12 }}
+            onError={(e) => {
+              const img = e.currentTarget;
+              img.onerror = null;
+              img.src = 'https://via.placeholder.com/60x40?text=No+Image';
+            }}
           />
           <div>
             <div style={{ fontWeight: 'bold' }}>{text}</div>

@@ -36,6 +36,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import Footer from '../components/Footer';
 import { furnitureService, Furniture, FURNITURE_CATEGORIES } from '../services/furnitureService';
 import { useCart } from '../contexts/CartContext';
+import { normalizeImageUrl } from '../utils/imageUrl';
 
 const { Title, Text, Paragraph } = Typography;
 const { Option } = Select;
@@ -162,7 +163,7 @@ const FurniturePage: React.FC = () => {
       _id: product._id,
       name: product.name,
       price: product.price,
-      thumbnail: product.thumbnail,
+      thumbnail: normalizeImageUrl(product.thumbnail),
       vendor: {
         companyName: product.vendor?.companyName || 'Unknown Vendor',
         email: product.vendor?.email || ''
@@ -668,7 +669,7 @@ const FurniturePage: React.FC = () => {
                       }}>
                         <img
                           alt={product.name}
-                          src={product.thumbnail}
+                          src={normalizeImageUrl(product.thumbnail)}
                           style={{
                             width: '100%',
                             height: '100%',
