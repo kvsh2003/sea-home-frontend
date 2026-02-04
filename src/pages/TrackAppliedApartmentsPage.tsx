@@ -30,6 +30,7 @@ import {
   ArrowLeftOutlined
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
+import { normalizeImageUrl } from '../utils/imageUrl';
 import './TrackAppliedApartmentsPage.css';
 
 const { Header, Content } = Layout;
@@ -297,7 +298,7 @@ const TrackAppliedApartmentsPage: React.FC = () => {
               <Col xs={24} sm={8}>
                 {currentApplication.apartment.images && currentApplication.apartment.images.length > 0 ? (
                   <Image
-                    src={currentApplication.apartment.images[0]}
+                    src={normalizeImageUrl(currentApplication.apartment.images[0])}
                     alt={currentApplication.apartment.title}
                     style={{ width: '100%', borderRadius: 8 }}
                     preview={false}

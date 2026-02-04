@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { normalizeImageUrl } from '../utils/imageUrl';
 import { 
   Layout, 
   Row, 
@@ -1217,7 +1218,7 @@ const AdminAgentDashboard: React.FC = () => {
                               property.images?.length > 0 ? (
                                 <Image
                                   alt={property.title || 'Property'}
-                                  src={property.images[0]}
+                                  src={normalizeImageUrl(property.images[0])}
                                   style={{ height: 200, objectFit: 'cover' }}
                                 />
                               ) : (

@@ -1,4 +1,5 @@
 import { Property, PropertyType, ApartmentType } from '../types/Property';
+import { normalizeImageUrl } from '../utils/imageUrl';
 
 export interface FavoriteProperty {
   id: string;
@@ -80,7 +81,7 @@ class FavoritesService {
         size: property.size,
         sizeUnit: property.sizeUnit,
         // Only store first image to reduce size
-        image: property.images && property.images.length > 0 ? property.images[0] : '',
+        image: property.images && property.images.length > 0 ? normalizeImageUrl(property.images[0]) : '',
         isFurnished: property.isFurnished,
         isPetFriendly: property.isPetFriendly,
         isStudentFriendly: property.isStudentFriendly

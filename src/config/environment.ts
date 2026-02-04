@@ -58,8 +58,25 @@ export const ENV_CONFIG = {
       return 'ws://localhost:5000';
     },
     get UPLOAD_URL() {
+      // If an explicit upload URL is provided, use it unless it's pointing to the
+      // same host as the frontend (common misconfig that breaks image loading in prod).
       if (process.env.REACT_APP_UPLOAD_URL) {
-        return process.env.REACT_APP_UPLOAD_URL;
+        const candidate = process.env.REACT_APP_UPLOAD_URL;
+        if (typeof window !== 'undefined') {
+          try {
+            const host = new URL(candidate).hostname;
+            if (host && host !== window.location.hostname) {
+              return candidate;
+            }
+            // If same host as frontend, ignore and fall back to runtime detection below
+            console.warn('⚠️ Ignoring REACT_APP_UPLOAD_URL because it matches frontend host:', candidate);
+          } catch {
+            // If it's not a valid URL, still use it as-is
+            return candidate;
+          }
+        } else {
+          return candidate;
+        }
       }
       
       // Runtime environment detection

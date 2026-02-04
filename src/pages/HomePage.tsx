@@ -80,6 +80,7 @@ import userService from '../services/userService';
 import theme from '../constants/theme';
 import paths from '../constants/paths';
 import images from '../constants/images';
+import { normalizeImageUrl } from '../utils/imageUrl';
 // Removed nearbyStationsService - now using Overpass API for dynamic station data
 import { getUserId } from '../utils/userUtils';
 import dayjs from 'dayjs';
@@ -1566,7 +1567,7 @@ out skel qt;`;
                       >
                         {property.images && property.images.length > 0 && (
                           <img
-                            src={property.images[0]}
+                            src={normalizeImageUrl(property.images[0])}
                             alt={property.title || 'Property'}
                             style={{ width: 48, height: 36, objectFit: 'cover', borderRadius: 6, marginRight: 12 }}
                           />

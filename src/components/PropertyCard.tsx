@@ -24,6 +24,7 @@ import {
 import { Property } from '../types/Property';
 import favoritesService from '../services/favoritesService';
 import { useCurrency } from '../contexts/CurrencyContext';
+import { normalizeImageUrl } from '../utils/imageUrl';
 
 const { Title, Text } = Typography;
 const { Meta } = Card;
@@ -237,7 +238,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
         <div style={{ height: compact ? 140 : 180, overflow: 'hidden', position: 'relative' }}>
           <img
             alt={property.title || 'Property'}
-            src={property.images[0] || 'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=400'}
+            src={normalizeImageUrl(property.images?.[0]) || 'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=400'}
             style={{ 
               width: '100%', 
               height: '100%', 

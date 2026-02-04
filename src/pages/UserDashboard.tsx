@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { normalizeImageUrl } from '../utils/imageUrl';
 import { io, Socket } from 'socket.io-client';
 import { getSocketUrl } from '../config/api';
 import { useNavigate } from 'react-router-dom';
@@ -3520,7 +3521,7 @@ const UserDashboard: React.FC = () => {
                                 apartment.images && apartment.images.length > 0 ? (
                                   <img
                                     alt={apartment.title}
-                                    src={apartment.images[0]}
+                                    src={normalizeImageUrl(apartment.images[0])}
                                     style={{ 
                                       height: isMobile ? 180 : 200, 
                                       objectFit: 'cover',

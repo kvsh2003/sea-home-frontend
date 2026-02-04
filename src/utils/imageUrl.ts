@@ -1,0 +1,74 @@
+import { getUploadUrl } from '../config/environment';
+
+const IMAGE_EXT_RE = /\.(png|jpe?g|webp|gif|bmp|svg)$/i;
+
+/**
+ * Normalize image sources coming from the backend so the UI never tries to load
+ * bare filenames (or root-relative filenames like "/<uuid>.png") from the
+ * frontend host. Instead we resolve them to the backend upload host.
+ */
+export function normalizeImageUrl(input: any): string {
+  if (!input) return '';
+
+  let raw = '';
+  if (typeof input === 'string') raw = input;
+  else if (typeof input === 'object') raw = input.url || input.path || input.location || input.filename || '';
+  else raw = String(input);
+
+  const trimmed = String(raw).trim();
+  if (!trimmed) return '';
+
+  // Normalize Windows-style paths
+  const normalized = trimmed.replace(/\\/g, '/');
+
+  // Keep special schemes as-is
+  if (normalized.startsWith('data:') || normalized.startsWith('blob:')) return normalized;
+
+  // Keep already-absolute URLs
+  if (normalized.startsWith('https://') || normalized.startsWith('http://')) {
+    // Swap localhost upload base in production
+    if (
+      normalized.startsWith('http://localhost:5000') &&
+      typeof window !== 'undefined' &&
+      window.location.hostname !== 'localhost'
+    ) {
+      return normalized.replace('http://localhost:5000', getUploadUrl());
+    }
+    return normalized;
+  }
+
+  // Handle standard uploads paths
+  if (normalized.startsWith('/uploads/') || normalized.startsWith('uploads/')) {
+    const p = normalized.startsWith('/') ? normalized : `/${normalized}`;
+    return `${getUploadUrl()}${p}`;
+  }
+  if (normalized.includes('/uploads/')) {
+    const idx = normalized.indexOf('/uploads/');
+    return `${getUploadUrl()}${normalized.slice(idx)}`;
+  }
+  if (normalized.includes('uploads/')) {
+    const idx = normalized.indexOf('uploads/');
+    return `${getUploadUrl()}/${normalized.slice(idx)}`;
+  }
+
+  // If backend returned "/<filename>.png" (root-relative single segment),
+  // treat it as "/uploads/<filename>.png"
+  if (normalized.startsWith('/') && normalized.lastIndexOf('/') === 0 && IMAGE_EXT_RE.test(normalized)) {
+    return `${getUploadUrl()}/uploads${normalized}`;
+  }
+
+  // Bare filename -> assume /uploads/<filename>
+  if (!normalized.startsWith('/') && IMAGE_EXT_RE.test(normalized)) {
+    return `${getUploadUrl()}/uploads/${normalized.replace(/^\.\/+/, '')}`;
+  }
+
+  // Unknown relative paths: best effort - if it looks like an image filename, serve from /uploads
+  if (!normalized.startsWith('/') && IMAGE_EXT_RE.test(normalized.split('/').pop() || '')) {
+    const fileName = normalized.replace(/^\.\/+/, '');
+    if (fileName.includes('/')) return `${getUploadUrl()}/${fileName.replace(/^\/+/, '')}`;
+    return `${getUploadUrl()}/uploads/${fileName}`;
+  }
+
+  return normalized;
+}
+

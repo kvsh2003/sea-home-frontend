@@ -38,6 +38,7 @@ import {
 } from '@ant-design/icons';
 import Header from '../components/Header';
 import apartmentService from '../services/apartmentService';
+import { normalizeImageUrl } from '../utils/imageUrl';
 import { useAuth } from '../contexts/AuthContext';
 
 const { Title, Text } = Typography;
@@ -210,7 +211,7 @@ const PropertyManagementPage: React.FC = () => {
       render: (images: string[]) => (
         images && images.length > 0 ? (
           <Image
-            src={images[0]}
+            src={normalizeImageUrl(images[0])}
             alt="Property"
             width={80}
             height={60}
