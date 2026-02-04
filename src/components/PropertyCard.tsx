@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Card, Tag, Space, Typography, Button, Row, Col, message, Avatar, Divider, Dropdown, Menu } from 'antd';
 import { Link } from 'react-router-dom';
@@ -40,6 +40,12 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
   const { t } = useTranslation();
   const { formatPrice } = useCurrency();
   const [isFavorite, setIsFavorite] = useState(false);
+  const [imageFailed, setImageFailed] = useState(false);
+
+  const primaryImageUrl = useMemo(() => {
+    const url = normalizeImageUrl(property.images?.[0]);
+    return url ? String(url) : '';
+  }, [property.images]);
   
   // Check if property is applied (either user applied or status is 'applied')
   const isPropertyApplied = isApplied || property.status === 'applied';
@@ -236,21 +242,32 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
       }}
       cover={
         <div style={{ height: compact ? 140 : 180, overflow: 'hidden', position: 'relative' }}>
-          <img
-            alt={property.title || 'Property'}
-            src={normalizeImageUrl(property.images?.[0]) || 'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=400'}
-            style={{ 
-              width: '100%', 
-              height: '100%', 
-              objectFit: 'cover',
-              filter: isPropertySold ? 'grayscale(100%) brightness(0.5)' : 'none'
-            }}
-            onError={(e) => {
-              const img = e.currentTarget;
-              img.onerror = null;
-              img.src = 'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=400';
-            }}
-          />
+          {!!primaryImageUrl && !imageFailed ? (
+            <img
+              alt={property.title || 'Property'}
+              src={primaryImageUrl}
+              style={{ 
+                width: '100%', 
+                height: '100%', 
+                objectFit: 'cover',
+                filter: isPropertySold ? 'grayscale(100%) brightness(0.5)' : 'none'
+              }}
+              onError={() => {
+                // Do not swap to any mock/placeholder image; just hide the image area.
+                setImageFailed(true);
+              }}
+            />
+          ) : (
+            // No mock images: keep a clean, solid background when there's no real image.
+            <div
+              aria-hidden="true"
+              style={{
+                width: '100%',
+                height: '100%',
+                background: isPropertySold ? '#1f2937' : '#f3f4f6'
+              }}
+            />
+          )}
           
           {/* SOLD Overlay - Big text in the middle */}
           {isPropertySold && (

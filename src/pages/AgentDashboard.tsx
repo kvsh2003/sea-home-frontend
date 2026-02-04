@@ -870,7 +870,7 @@ const AgentDashboard: React.FC = () => {
       try {
         const currentAgentId = agent?.id || agent?.agentId || user?._id || user?.id;
         console.log('📡 Fetching clients from API...', {
-          apiUrl: `${process.env.REACT_APP_API_URL || 'default'}/agent/clients`,
+          apiUrl: `${API_BASE_URL}/agent/clients`,
           hasAgentToken: !!localStorage.getItem('seahome_agent_token'),
           hasRegularToken: !!localStorage.getItem('seahome_token'),
           agentId: currentAgentId,

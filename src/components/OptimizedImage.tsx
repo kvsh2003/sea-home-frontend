@@ -99,7 +99,7 @@ const OptimizedImage: React.FC<OptimizedImageProps> = ({
     if (!imageSrc.includes('placeholder') && placeholder) {
       setImageSrc(placeholder);
     } else if (!imageSrc.includes('placeholder')) {
-      setImageSrc('https://via.placeholder.com/600x400?text=No+Image+Available');
+      setImageSrc('/no-image.svg');
     }
     
     if (onError) {

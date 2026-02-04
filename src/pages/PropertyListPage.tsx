@@ -270,7 +270,10 @@ const PropertyListPage: React.FC = () => {
             bathrooms: 0,
             size: newApartmentData.area || 30,
             sizeUnit: 'sqm',
-            images: ['https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=500'],
+            // No mock images: only show real images if they exist in the payload
+            images: Array.isArray(newApartmentData.images)
+              ? newApartmentData.images
+              : (newApartmentData.image ? [newApartmentData.image] : []),
             amenities: newApartmentData.amenities || [translate('propertyList.airConditioning', 'Air Conditioning'), translate('propertyList.kitchen', 'Kitchen')],
             availableFrom: new Date().toISOString().split('T')[0],
             isAvailable: true,

@@ -34,12 +34,15 @@ export function normalizeImageUrl(input: any): string {
     try {
       const u = new URL(normalized);
       if (u.hostname.endsWith('blob.core.windows.net')) {
-        if (u.pathname.startsWith('/uploads/')) {
-          return `${getUploadUrl()}${u.pathname}`;
-        }
+        // If the URL contains /uploads/ anywhere, keep the full path from that segment.
         const idx = u.pathname.indexOf('/uploads/');
-        if (idx >= 0) {
-          return `${getUploadUrl()}${u.pathname.slice(idx)}`;
+        if (idx >= 0) return `${getUploadUrl()}${u.pathname.slice(idx)}`;
+
+        // Otherwise, best-effort: many records store only the blob container path.
+        // We assume the backend also serves the file by filename under /uploads.
+        const baseName = u.pathname.split('/').filter(Boolean).pop() || '';
+        if (baseName && IMAGE_EXT_RE.test(baseName)) {
+          return `${getUploadUrl()}/uploads/${baseName}`;
         }
       }
     } catch {

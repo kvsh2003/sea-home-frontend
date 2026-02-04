@@ -1067,7 +1067,7 @@ const PropertyDetailPage: React.FC = () => {
                         e.currentTarget.style.transform = 'scale(1)';
                       }}
                       onError={(e) => {
-                        e.currentTarget.src = 'https://via.placeholder.com/600x400?text=No+Image+Available';
+                        e.currentTarget.src = '/no-image.svg';
                       }}
                     />
                   </div>
@@ -2444,7 +2444,7 @@ const PropertyDetailPage: React.FC = () => {
                       }}
                       onClick={() => window.open(imageUrl, '_blank')}
                       onError={(e) => {
-                        e.currentTarget.src = 'https://via.placeholder.com/120?text=No+Image';
+                        e.currentTarget.src = '/no-image.svg';
                       }}
                     />
                     <Button
@@ -3070,7 +3070,7 @@ const PropertyDetailPage: React.FC = () => {
                   userSelect: 'none'
                 }}
                 onError={(e) => {
-                  e.currentTarget.src = 'https://via.placeholder.com/800x600?text=No+Image+Available';
+                  e.currentTarget.src = '/no-image.svg';
                 }}
               />
             </div>
@@ -3109,7 +3109,7 @@ const PropertyDetailPage: React.FC = () => {
                     }}
                     onClick={() => setCurrentImageIndex(index)}
                     onError={(e) => {
-                      e.currentTarget.src = 'https://via.placeholder.com/80x60?text=No+Image';
+                      e.currentTarget.src = '/no-image.svg';
                     }}
                   />
                 ))}

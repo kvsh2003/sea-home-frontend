@@ -2,6 +2,12 @@ import { useEffect } from 'react';
 
 const GoogleTranslateWrapper: React.FC = () => {
   useEffect(() => {
+    // Keep localhost dev console clean: don't attempt to load Google Translate in local dev.
+    // (It also may be blocked in some environments.)
+    if (typeof window !== 'undefined' && window.location.hostname === 'localhost') {
+      return;
+    }
+
     // Check if user has selected a language
     const savedLangCode = localStorage.getItem('seahome_user_language_code');
     
@@ -49,10 +55,9 @@ const GoogleTranslateWrapper: React.FC = () => {
             script.type = 'text/javascript';
             script.src = 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
             script.async = true;
-            script.crossOrigin = 'anonymous';
-            script.onerror = () => {
-              console.warn('Google Translate script failed to load - this is normal and can be ignored');
-            };
+            // Do NOT set crossOrigin here — it forces a CORS fetch and can get blocked.
+            // If the script fails, silently ignore (translation is an optional enhancement).
+            script.onerror = () => {};
 
             // Define callback function before appending script
             (window as any).googleTranslateElementInit = () => {

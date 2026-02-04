@@ -831,11 +831,11 @@ const FurnitureVendorDashboard: React.FC = () => {
       // If no images uploaded, use a placeholder
       if (images.length === 0) {
         console.log('⚠️ No images uploaded - using placeholder');
-        const placeholderUrl = 'https://via.placeholder.com/300x200/667eea/ffffff?text=Furniture+Image';
+        const placeholderUrl = '/no-image.svg';
         images = [placeholderUrl];
       }
       
-      const thumbnail = images.length > 0 ? images[0] : 'https://via.placeholder.com/300x200/667eea/ffffff?text=Furniture+Image'; // Use first image as thumbnail
+      const thumbnail = images.length > 0 ? images[0] : '/no-image.svg'; // Use first image as thumbnail
       
       // Handle optional fields with default values
       const dimensions = values.dimensions?.length || values.dimensions?.width || values.dimensions?.height ? {

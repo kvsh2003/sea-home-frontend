@@ -231,7 +231,7 @@ const FurnitureDetailPage: React.FC = () => {
                             // If image fails to load, show placeholder
                             const target = e.currentTarget;
                             if (!target.src.includes('placeholder')) {
-                              target.src = 'https://via.placeholder.com/800x400/667eea/ffffff?text=Image+Not+Available';
+                              target.src = '/no-image.svg';
                             }
                           }}
                         />

@@ -856,7 +856,7 @@ const AdminDashboard: React.FC = () => {
       render: (text: string, record: Property) => (
         <div style={{ display: 'flex', alignItems: 'center' }}>
           <img 
-            src={record.images?.[0] || 'https://via.placeholder.com/60x40?text=No+Image'} 
+            src={record.images?.[0] || '/no-image.svg'} 
             alt={text} 
             style={{ 
               width: isMobile ? 40 : 60, 
@@ -1037,13 +1037,13 @@ const AdminDashboard: React.FC = () => {
       render: (text: string, record: Furniture) => (
         <div style={{ display: 'flex', alignItems: 'center' }}>
           <img 
-            src={normalizeImageUrl(record.thumbnail) || 'https://via.placeholder.com/60x40?text=No+Image'} 
+            src={normalizeImageUrl(record.thumbnail) || '/no-image.svg'} 
             alt={text} 
             style={{ width: 60, height: 40, objectFit: 'cover', borderRadius: 4, marginRight: 12 }}
             onError={(e) => {
               const img = e.currentTarget;
               img.onerror = null;
-              img.src = 'https://via.placeholder.com/60x40?text=No+Image';
+              img.src = '/no-image.svg';
             }}
           />
           <div>

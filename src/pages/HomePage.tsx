@@ -3873,7 +3873,7 @@ out skel qt;`;
                                 onError={(e) => {
                                   const img = e.currentTarget;
                                   img.onerror = null;
-                                  img.src = 'https://via.placeholder.com/600x400?text=No+Image';
+                                  img.src = '/no-image.svg';
                                 }}
                               />
                               {/* Status badges */}

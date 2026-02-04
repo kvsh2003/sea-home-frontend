@@ -59,6 +59,11 @@ const WelcomeLanguageModal: React.FC = () => {
 
   const initializeGoogleTranslate = (targetLang: string) => {
     try {
+      // Keep localhost dev console clean: don't attempt to load Google Translate in local dev.
+      if (typeof window !== 'undefined' && window.location.hostname === 'localhost') {
+        return;
+      }
+
       // Remove existing Google Translate elements
       const existingScript = document.getElementById('google-translate-script');
       const existingWidget = document.getElementById('google_translate_element');
@@ -74,9 +79,9 @@ const WelcomeLanguageModal: React.FC = () => {
       script.type = 'text/javascript';
       script.src = 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
       script.async = true;
-      script.onerror = () => {
-        console.warn('Google Translate script failed to load');
-      };
+      // Do NOT set crossOrigin here — it forces a CORS fetch and can get blocked.
+      // If the script fails, silently ignore (translation is an optional enhancement).
+      script.onerror = () => {};
 
       // Initialize Google Translate
       (window as any).googleTranslateElementInit = () => {
@@ -115,18 +120,18 @@ const WelcomeLanguageModal: React.FC = () => {
                   }
                 }
               } catch (err) {
-                console.warn('Error triggering translation:', err);
+                // Silently ignore translation trigger errors
               }
             }, 1000);
           }
         } catch (err) {
-          console.warn('Error initializing Google Translate:', err);
+          // Silently ignore init errors
         }
       };
 
       document.body.appendChild(script);
     } catch (err) {
-      console.warn('Error setting up Google Translate:', err);
+      // Silently ignore setup errors
     }
   };
 

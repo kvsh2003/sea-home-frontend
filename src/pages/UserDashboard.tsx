@@ -4725,7 +4725,7 @@ const UserDashboard: React.FC = () => {
                         <div style={{ position: 'relative' }}>
                           <img
                             alt={favourite.property?.title || 'Property'}
-                            src={favourite.property?.image || 'https://via.placeholder.com/300x200?text=No+Image'}
+                            src={favourite.property?.image || '/no-image.svg'}
                             style={{ height: 200, width: '100%', objectFit: 'cover', borderRadius: '8px 8px 0 0' }}
                           />
                           <div style={{ position: 'absolute', top: 8, right: 8 }}>

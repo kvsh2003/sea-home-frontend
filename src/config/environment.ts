@@ -20,11 +20,7 @@ export const ENV_CONFIG = {
             try {
               const host = new URL(candidate).hostname;
               if (host && host !== 'localhost' && host !== '127.0.0.1') {
-                warnOnce(
-                  'ignore_api_url_on_localhost',
-                  '⚠️ Ignoring REACT_APP_API_URL on localhost (set REACT_APP_ALLOW_REMOTE_API_ON_LOCALHOST=true to override):',
-                  candidate
-                );
+                // Intentionally ignore remote API URL on localhost unless explicitly allowed.
               } else {
                 return candidate;
               }

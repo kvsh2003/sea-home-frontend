@@ -1,6 +1,34 @@
 // Utility functions for authentication management
 import { API_BASE_URL } from '../config/api';
 
+const decodeJwtPayload = (token: string): any | null => {
+  try {
+    const parts = String(token || '').split('.');
+    if (parts.length < 2) return null;
+    let payload = parts[1];
+    // base64url -> base64
+    payload = payload.replace(/-/g, '+').replace(/_/g, '/');
+    // add padding
+    while (payload.length % 4) payload += '=';
+    const json = atob(payload);
+    return JSON.parse(json);
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Returns true if token has an exp claim and it is already expired (with optional skew).
+ * If token is malformed or lacks exp, returns false (can't determine).
+ */
+export const isJwtExpired = (token: string, skewSeconds: number = 30): boolean => {
+  const payload = decodeJwtPayload(token);
+  const exp = payload?.exp;
+  if (typeof exp !== 'number') return false;
+  const now = Math.floor(Date.now() / 1000);
+  return exp <= now + Math.max(0, skewSeconds);
+};
+
 export const clearAllAuthData = () => {
   console.log('🧹 AuthUtils - Clearing all authentication data from localStorage');
   

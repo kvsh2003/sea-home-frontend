@@ -689,7 +689,7 @@ const BlogArticlePage: React.FC = () => {
                       // Fallback to placeholder if image fails to load
                       const target = e.target as HTMLImageElement;
                       console.error('Image failed to load:', post.image?.substring(0, 100));
-                      target.src = 'https://via.placeholder.com/800x400?text=No+Image+Available';
+                      target.src = '/no-image.svg';
                       target.style.display = 'none';
                     }}
                     onLoad={() => {

@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { getAuthToken, setAuthToken, removeAuthToken, getUserData, setUserData, removeUserData } from '../config/environment';
 import { API_BASE_URL } from '../config/api';
-import { clearAllAuthData, checkBackendAvailability, validateTokenWithBackend } from '../utils/authUtils';
+import { clearAllAuthData, checkBackendAvailability, validateTokenWithBackend, isJwtExpired } from '../utils/authUtils';
 import { getUserId as getUserIDUtil, User } from '../utils/userUtils';
 
 interface AuthContextType {
@@ -35,6 +35,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [loading, setLoading] = useState(true); // Start with loading true
+
+  // Opt-in debug logging (keeps console clean by default)
+  const DEBUG_AUTH =
+    process.env.NODE_ENV === 'development' &&
+    typeof window !== 'undefined' &&
+    window.localStorage?.getItem('seahome_debug_auth') === 'true';
 
   const login = async (email: string, password: string) => {
     try {
@@ -252,15 +258,32 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     const validateAuth = async () => {
       const token = getAuthToken();
       const userData = getUserData();
-      
-      console.log('🔍 AuthContext - Checking authentication state:');
-      console.log('  - Token exists:', !!token);
-      console.log('  - User data exists:', !!userData);
-      console.log('  - Token value:', token ? 'EXISTS' : 'NULL');
-      console.log('  - User data:', userData);
+      if (DEBUG_AUTH) {
+        // eslint-disable-next-line no-console
+        console.log('🔍 AuthContext - Checking authentication state:', {
+          hasToken: !!token,
+          hasUserData: !!userData,
+        });
+      }
       
       if (token && userData) {
-        console.log('✅ AuthContext - Found authentication data, setting authenticated state');
+        if (DEBUG_AUTH) {
+          // eslint-disable-next-line no-console
+          console.log('✅ AuthContext - Found authentication data, setting authenticated state');
+        }
+
+        // Avoid noisy 401 loops: if JWT is expired, clear it locally before calling the API.
+        if (isJwtExpired(token)) {
+          if (DEBUG_AUTH) {
+            // eslint-disable-next-line no-console
+            console.warn('🔒 Stored token is expired - clearing local auth and requiring login');
+          }
+          clearAllAuthData();
+          setUser(null);
+          setIsAuthenticated(false);
+          setLoading(false);
+          return;
+        }
         
         // Fetch fresh user profile to ensure we have latest data including seahomeEmail
         try {
@@ -282,14 +305,23 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           // Handle 404 or other non-ok responses silently
           if (!profileResponse) {
             // Connection error, use stored user data
-            console.log('⚠️ Profile fetch failed (connection error), using stored user data)');
+            if (DEBUG_AUTH) {
+              // eslint-disable-next-line no-console
+              console.log('⚠️ Profile fetch failed (connection error), using stored user data)');
+            }
           } else if (profileResponse.status === 503) {
             // Backend is up but DB is down / maintenance mode
             // Keep cached auth so UI can still render (but API calls may show limited data)
-            console.warn('⚠️ Profile fetch returned 503 (service unavailable). Using cached user data.');
+            if (DEBUG_AUTH) {
+              // eslint-disable-next-line no-console
+              console.warn('⚠️ Profile fetch returned 503 (service unavailable). Using cached user data.');
+            }
           } else if (profileResponse.status === 401 || profileResponse.status === 403) {
             // Token is invalid/expired or user no longer authorized -> clear local auth to recover UI
-            console.warn('🔒 Profile request unauthorized - clearing local auth and requiring login');
+            if (DEBUG_AUTH) {
+              // eslint-disable-next-line no-console
+              console.warn('🔒 Profile request unauthorized - clearing local auth and requiring login');
+            }
             clearAllAuthData();
             setUser(null);
             setIsAuthenticated(false);
@@ -297,7 +329,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             return;
           } else if (profileResponse.status === 404) {
             // Profile endpoint not found, use stored user data
-            console.log('⚠️ Profile endpoint not found (404), using stored user data');
+            if (DEBUG_AUTH) {
+              // eslint-disable-next-line no-console
+              console.log('⚠️ Profile endpoint not found (404), using stored user data');
+            }
           } else if (profileResponse.ok) {
             const profileData = await profileResponse.json();
             if (profileData.success && profileData.data) {
@@ -321,7 +356,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
                 console.log('🔄 Restored preserved avatar on page refresh and cleaned up storage');
               }
               
-              console.log('✅ User profile refreshed with seahomeEmail:', userWithId.seahomeEmail);
+              if (DEBUG_AUTH) {
+                // eslint-disable-next-line no-console
+                console.log('✅ User profile refreshed');
+              }
               setUserData(userWithId);
               setUser(userWithId);
               setIsAuthenticated(true);
@@ -335,7 +373,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
               !profileError.message.includes('Failed to fetch') && 
               !profileError.message.includes('ERR_CONNECTION_REFUSED') &&
               !profileError.message.includes('NetworkError')) {
-            console.warn('⚠️ Failed to fetch user profile on page load, using cached data:', profileError);
+            if (DEBUG_AUTH) {
+              // eslint-disable-next-line no-console
+              console.warn('⚠️ Failed to fetch user profile on page load, using cached data:', profileError);
+            }
           }
         }
         
@@ -360,7 +401,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         setUser(userWithId);
         setIsAuthenticated(true);
       } else {
-        console.log('❌ AuthContext - No valid authentication data found');
+        if (DEBUG_AUTH) {
+          // eslint-disable-next-line no-console
+          console.log('❌ AuthContext - No valid authentication data found');
+        }
         setUser(null);
         setIsAuthenticated(false);
       }
