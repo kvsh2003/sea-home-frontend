@@ -1529,11 +1529,15 @@ const SeamailPage: React.FC = () => {
 
                         if (response.ok) {
                           const data = await response.json();
-                          if (data.success && data.data && data.data.length > 0) {
-                            setEmailOptions(data.data.map((item: any) => ({
-                              value: item.email,
-                              label: item.label
-                            })));
+                          if (data.success && Array.isArray(data.data) && data.data.length > 0) {
+                            setEmailOptions(
+                              data.data
+                                .filter((item: any) => !!item?.email)
+                                .map((item: any) => ({
+                                  value: String(item.email),
+                                  label: String(item.label || item.email),
+                                }))
+                            );
                           } else {
                             setEmailOptions([]);
                           }

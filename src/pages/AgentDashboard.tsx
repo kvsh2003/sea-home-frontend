@@ -4372,10 +4372,12 @@ const AgentDashboard: React.FC = () => {
                   .toLowerCase()
                   .includes(input.toLowerCase())
               }
-              options={clients.map(client => ({
-                value: client._id,
-                label: `${client.name} (${client.email})`,
-              }))}
+              options={clients
+                .filter((client) => !!client?._id)
+                .map((client) => ({
+                  value: String(client._id),
+                  label: `${client.name} (${client.email})`,
+                }))}
             />
           </Form.Item>
 
