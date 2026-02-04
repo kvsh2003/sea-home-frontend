@@ -472,6 +472,11 @@ const UserManagementDashboard: React.FC = () => {
             text: translate("userManagement.roles.admin", "Admin"),
             icon: <KeyOutlined />,
           },
+          marketing: {
+            color: "cyan",
+            text: translate("userManagement.roles.marketing", "Marketing"),
+            icon: <BarChartOutlined />,
+          },
           company: {
             color: "blue",
             text: translate("userManagement.roles.company", "Company"),
@@ -521,6 +526,12 @@ const UserManagementDashboard: React.FC = () => {
                 {translate("userManagement.roles.agent", "Agent")}
               </Space>
             </Option>
+            <Option value="marketing">
+              <Space>
+                <BarChartOutlined style={{ color: '#13c2c2' }} />
+                {translate("userManagement.roles.marketing", "Marketing")}
+              </Space>
+            </Option>
             <Option value="company">
               <Space>
                 <TeamOutlined style={{ color: '#1890ff' }} />
@@ -544,6 +555,7 @@ const UserManagementDashboard: React.FC = () => {
       },
       filters: [
         { text: translate("userManagement.roles.admin", "Admin"), value: "admin" },
+        { text: translate("userManagement.roles.marketing", "Marketing"), value: "marketing" },
         { text: translate("userManagement.roles.company", "Company"), value: "company" },
         { text: translate("userManagement.roles.user", "User"), value: "user" },
         { text: translate("userManagement.roles.agent", "Agent"), value: "agent" },
