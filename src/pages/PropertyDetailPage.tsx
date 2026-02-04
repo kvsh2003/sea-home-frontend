@@ -1092,7 +1092,7 @@ const PropertyDetailPage: React.FC = () => {
                 {apartment.images.map((image, index) => (
                   <div key={index}>
                     <img 
-                      src={image} 
+                      src={normalizeImageUrl(image)} 
                       alt={`${apartment?.title || 'Property'} - Image ${index + 1}`}
                       style={{ 
                         width: '100%', 
@@ -3153,7 +3153,7 @@ const PropertyDetailPage: React.FC = () => {
               overflow: 'hidden'
             }}>
               <img
-                src={apartment.images[currentImageIndex]}
+                src={normalizeImageUrl(apartment.images[currentImageIndex])}
                 alt={`${apartment?.title || 'Property'} - Image ${currentImageIndex + 1}`}
                 style={{
                   maxWidth: '100%',
@@ -3187,7 +3187,7 @@ const PropertyDetailPage: React.FC = () => {
                 {apartment.images.map((image, index) => (
                   <img
                     key={index}
-                    src={image}
+                    src={normalizeImageUrl(image)}
                     alt={`Thumbnail ${index + 1}`}
                     style={{
                       width: isMobile ? 60 : 80,

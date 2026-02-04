@@ -309,13 +309,23 @@ class ApartmentService {
       const formData = new FormData();
       files.forEach((file) => formData.append('images', file));
 
-      const response = await axios.post(`${API_BASE_URL}/apartments/${id}/upload-images`, formData, {
-        headers: {
-          ...this.getAuthHeaders(),
-          'Content-Type': 'multipart/form-data',
-        },
-      });
-      return response.data;
+      try {
+        const response = await axios.post(`${API_BASE_URL}/apartments/${id}/upload-images`, formData, {
+          headers: {
+            ...this.getAuthHeaders(),
+            'Content-Type': 'multipart/form-data',
+          },
+        });
+        return response.data;
+      } catch (err: any) {
+        // If production backend hasn't deployed the new endpoint yet, surface a clear message
+        if (err?.response?.status === 404) {
+          const error: any = new Error('Image upload endpoint is not deployed on the backend yet. Please redeploy backend and try again.');
+          error.response = err.response;
+          throw error;
+        }
+        throw err;
+      }
     } catch (error) {
       console.error('Error uploading apartment images:', error);
       throw error;

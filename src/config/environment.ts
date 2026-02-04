@@ -93,8 +93,19 @@ export const ENV_CONFIG = {
         const candidate = process.env.REACT_APP_UPLOAD_URL;
         if (typeof window !== 'undefined') {
           try {
-            const host = new URL(candidate).hostname;
             const url = new URL(candidate);
+            const candidateHost = String(url.hostname || '').toLowerCase();
+            const frontendHost = String(window.location.hostname || '').toLowerCase();
+
+            // Never allow localhost/loopback upload URLs when running on a real domain (HTTPS).
+            // This causes Mixed Content + "loopback address space" blocks in browsers.
+            if (
+              frontendHost !== 'localhost' &&
+              frontendHost !== '127.0.0.1' &&
+              (candidateHost === 'localhost' || candidateHost === '127.0.0.1')
+            ) {
+              // Ignore and fall back to runtime detection below
+            } else {
             // Compare host INCLUDING port (so localhost:5000 is allowed when frontend is localhost:3000)
             if (url.host && url.host !== window.location.host) {
               return candidate;
@@ -105,6 +116,7 @@ export const ENV_CONFIG = {
               '⚠️ Ignoring REACT_APP_UPLOAD_URL because it matches frontend host:',
               candidate
             );
+            }
           } catch {
             // If it's not a valid URL, still use it as-is
             return candidate;
