@@ -26,6 +26,26 @@ export function normalizeImageUrl(input: any): string {
 
   // Keep already-absolute URLs
   if (normalized.startsWith('https://') || normalized.startsWith('http://')) {
+    // If backend previously stored Azure Blob URLs but the storage account is disabled,
+    // rewrite to the backend static /uploads route as a safe fallback.
+    // Example:
+    //   https://<account>.blob.core.windows.net/uploads/apartments/x.png
+    // -> https://<backend-host>/uploads/apartments/x.png
+    try {
+      const u = new URL(normalized);
+      if (u.hostname.endsWith('blob.core.windows.net')) {
+        if (u.pathname.startsWith('/uploads/')) {
+          return `${getUploadUrl()}${u.pathname}`;
+        }
+        const idx = u.pathname.indexOf('/uploads/');
+        if (idx >= 0) {
+          return `${getUploadUrl()}${u.pathname.slice(idx)}`;
+        }
+      }
+    } catch {
+      // ignore parse failures; keep original
+    }
+
     // Swap localhost upload base in production
     if (
       normalized.startsWith('http://localhost:5000') &&

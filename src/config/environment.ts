@@ -4,7 +4,28 @@ export const ENV_CONFIG = {
   API: {
     get BASE_URL() {
       if (process.env.REACT_APP_API_URL) {
-        return process.env.REACT_APP_API_URL;
+        const candidate = process.env.REACT_APP_API_URL;
+        // When running frontend on localhost, prefer local backend unless explicitly allowed.
+        if (typeof window !== 'undefined' && window.location.hostname === 'localhost') {
+          const allowRemote = process.env.REACT_APP_ALLOW_REMOTE_API_ON_LOCALHOST === 'true';
+          if (!allowRemote) {
+            try {
+              const host = new URL(candidate).hostname;
+              if (host && host !== 'localhost' && host !== '127.0.0.1') {
+                console.warn('⚠️ Ignoring REACT_APP_API_URL on localhost (set REACT_APP_ALLOW_REMOTE_API_ON_LOCALHOST=true to override):', candidate);
+              } else {
+                return candidate;
+              }
+            } catch {
+              // If it's not a valid URL, still use it as-is
+              return candidate;
+            }
+          } else {
+            return candidate;
+          }
+        } else {
+          return candidate;
+        }
       }
       
       // Runtime environment detection
