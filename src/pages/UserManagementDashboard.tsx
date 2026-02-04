@@ -2380,6 +2380,7 @@ const UserManagementDashboard: React.FC = () => {
                   >
                     <Select placeholder={translate("userManagement.form.selectRole", "Select role")} size={isMobile ? "middle" : "large"}>
                       <Option value="admin">{translate("userManagement.roles.admin", "Admin")}</Option>
+                      <Option value="marketing">{translate("userManagement.roles.marketing", "Marketing")}</Option>
                       <Option value="company">{translate("userManagement.roles.company", "Company")}</Option>
                       <Option value="user">{translate("userManagement.roles.user", "User")}</Option>
                       <Option value="agent">{translate("userManagement.roles.agent", "Agent")}</Option>
@@ -2466,6 +2467,7 @@ const UserManagementDashboard: React.FC = () => {
                   >
                     <Select size={isMobile ? "middle" : "large"}>
                       <Option value="admin">{translate("userManagement.roles.admin", "Admin")}</Option>
+                      <Option value="marketing">{translate("userManagement.roles.marketing", "Marketing")}</Option>
                       <Option value="company">{translate("userManagement.roles.company", "Company")}</Option>
                       <Option value="user">{translate("userManagement.roles.user", "User")}</Option>
                       <Option value="agent">{translate("userManagement.roles.agent", "Agent")}</Option>

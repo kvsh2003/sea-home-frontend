@@ -166,6 +166,7 @@ const Header: React.FC = () => {
       'admin': translate('user.role.admin', 'Admin'),
       'company': translate('user.role.company', 'Company'),
       'agent': translate('user.role.agent', 'Agent'),
+      'marketing': translate('user.role.marketing', 'Marketing'),
       'furniture_vendor': translate('user.role.furnitureVendor', 'Furniture Vendor'),
       'user': translate('user.role.user', 'User')
     };
@@ -529,6 +530,8 @@ const Header: React.FC = () => {
       setTimeout(() => {
         if (loggedInUser?.role === 'admin') {
           window.location.href = '/admin';
+        } else if (loggedInUser?.role === 'marketing') {
+          window.location.href = '/marketing';
         } else if (loggedInUser?.role === 'company') {
           // Get company name and redirect to company-specific URL
           const getCompanyDashboardUrl = async () => {
@@ -1288,7 +1291,9 @@ const Header: React.FC = () => {
                         icon: <LayoutDashboard size={16} strokeWidth={2} />,
                         label: <Link to={
                           user?.role === 'admin' ? '/admin' : 
+                          user?.role === 'marketing' ? '/marketing' :
                           user?.role === 'company' ? companyDashboardUrl : 
+                          user?.role === 'agent' ? '/agent-dashboard' :
                           user?.role === 'furniture_vendor' ? '/furniture-vendor/dashboard' :
                           '/user-dashboard'
                         }>{translate('header.userMenu.dashboard', 'Dashboard')}</Link>

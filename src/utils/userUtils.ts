@@ -7,7 +7,7 @@ export interface User {
   id?: string;
   name: string;
   email: string;
-  role: 'user' | 'admin' | 'company' | 'agent' | 'furniture_vendor';
+  role: 'user' | 'admin' | 'company' | 'agent' | 'furniture_vendor' | 'marketing';
   avatar?: string;
   seahomeEmail?: string;
   seahomeId?: string;
@@ -81,6 +81,10 @@ export const isCompany = (user: User | null): boolean => {
  */
 export const isAgent = (user: User | null): boolean => {
   return hasUserRole(user, 'agent');
+};
+
+export const isMarketing = (user: User | null): boolean => {
+  return hasUserRole(user, 'marketing');
 };
 
 /**

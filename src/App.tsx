@@ -35,6 +35,7 @@ import AdminFurnitureManagement from './pages/AdminFurnitureManagement';
 import PropertyManagementPage from './pages/PropertyManagementPage';
 import SupportAgentDashboard from './pages/SupportAgentDashboard';
 import MarketingDashboard from './pages/MarketingDashboard';
+import MarketingRoute from './components/MarketingRoute';
 import AnalyticsFinancialDashboard from './pages/AnalyticsFinancialDashboard';
 import ApartmentInquiryDashboard from './pages/ApartmentInquiryDashboard';
 import AdminAgentDashboard from './pages/AdminAgentDashboard';
@@ -208,9 +209,9 @@ const App: React.FC = () => {
                       </AdminRoute>
                     } />
                     <Route path="/marketing" element={
-                      <AdminRoute>
+                      <MarketingRoute>
                         <MarketingDashboard />
-                      </AdminRoute>
+                      </MarketingRoute>
                     } />
                     <Route path="/analytics" element={
                       <AdminRoute>
