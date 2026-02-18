@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { getCompanyDashboardUrl } from '../utils/companyUtils';
+import { getUserDashboardUrl } from '../utils/userUtils';
 import { API_BASE_URL } from '../config/api';
 
 interface RoleBasedRedirectProps {
@@ -84,9 +85,18 @@ const RoleBasedRedirect: React.FC<RoleBasedRedirectProps> = ({ children }) => {
         return;
       }
       
+      // If regular user is on legacy /user-dashboard route, redirect to their user-specific dashboard
+      if (user.role === 'user' && currentPath === '/user-dashboard') {
+        const userDashboardUrl = getUserDashboardUrl(user.name);
+        console.log('🔄 Redirecting regular user from legacy route to:', userDashboardUrl);
+        navigate(userDashboardUrl, { replace: true });
+        return;
+      }
+      
       // If regular user is on admin routes, redirect to user dashboard
       if (user.role === 'user' && currentPath.startsWith('/admin')) {
-        navigate('/user-dashboard', { replace: true });
+        const userDashboardUrl = getUserDashboardUrl(user.name);
+        navigate(userDashboardUrl, { replace: true });
         return;
       }
 

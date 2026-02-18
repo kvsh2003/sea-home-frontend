@@ -82,7 +82,7 @@ import paths from '../constants/paths';
 import images from '../constants/images';
 import { normalizeImageUrl } from '../utils/imageUrl';
 // Removed nearbyStationsService - now using Overpass API for dynamic station data
-import { getUserId } from '../utils/userUtils';
+import { getUserId, getUserDashboardUrl } from '../utils/userUtils';
 import dayjs from 'dayjs';
 import { API_BASE_URL } from '../config/api';
 
@@ -1277,7 +1277,13 @@ out skel qt;`;
         setSearchFilters({});
         
         // Optionally redirect to user dashboard to see their requests
-        navigate('/user-dashboard');
+        if (user?.name) {
+          const dashboardUrl = getUserDashboardUrl(user.name);
+          navigate(dashboardUrl);
+        } else {
+          // Fallback: let RoleBasedRedirect handle it
+          navigate('/user-dashboard');
+        }
       } else {
         console.error('❌ Request failed:', response.message);
         message.error(t('home.requestFailed'));

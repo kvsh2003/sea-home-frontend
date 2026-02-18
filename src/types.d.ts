@@ -24,16 +24,19 @@ export interface Property {
 
 export interface User {
   _id: string;
+  id?: string; // Alternative ID field (for compatibility)
   name: string;
   email: string;
   role: 'user' | 'company' | 'admin' | 'agent' | 'furniture_vendor' | 'marketing';
   visaType?: string;
   phone?: string;
+  avatar?: string; // User avatar image URL
   seahomeEmail?: string;
   seahomeId?: string;
+  seahomeEmailChanged?: boolean; // Flag indicating if seahome email was changed
   isVerified?: boolean;
-  createdAt: string;
-  updatedAt: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface ApartmentType {

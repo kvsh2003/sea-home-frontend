@@ -2409,7 +2409,7 @@ const AdminDashboard: React.FC = () => {
                                     <Tag color="blue">{user.role || t('adminDashboard.notAvailable', 'N/A')}</Tag>
                                   </Descriptions.Item>
                                   <Descriptions.Item label={t('adminDashboard.userId', 'User ID')}>
-                                    <Text code>{user._id || user.id || t('adminDashboard.notAvailable', 'N/A')}</Text>
+                                    <Text code>{user._id || (user as any).id || t('adminDashboard.notAvailable', 'N/A')}</Text>
                                   </Descriptions.Item>
                                 </Descriptions>
                               </Card>

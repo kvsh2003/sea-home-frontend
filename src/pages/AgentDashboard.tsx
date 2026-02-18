@@ -875,7 +875,7 @@ const AgentDashboard: React.FC = () => {
           hasRegularToken: !!localStorage.getItem('seahome_token'),
           agentId: currentAgentId,
           agentObject: agent ? { id: agent.id, agentId: agent.agentId } : null,
-          userObject: user ? { _id: user._id, id: user.id } : null
+          userObject: user ? { _id: user._id, id: user.id || user._id } : null
         });
         
         const clientsResponse = await agentService.getAgentClients();
@@ -1473,7 +1473,7 @@ const AgentDashboard: React.FC = () => {
         clientName: '',
         propertyId: undefined,
         propertyTitle: undefined,
-        assignedTo: agent?.id || user?.id || '',
+        assignedTo: agent?.id || user?._id || user?.id || '',
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
       };
@@ -3957,7 +3957,7 @@ const AgentDashboard: React.FC = () => {
                   // Prepare client data for display with safe property access
                   const clientData = result.data || {};
                   const currentDate = new Date().toISOString();
-                  const agentId = agent?.id || user?.id || '';
+                  const agentId = agent?.id || user?._id || user?.id || '';
                   
                   const newClientData: Client = {
                     _id: clientData._id || '',
@@ -4071,7 +4071,7 @@ const AgentDashboard: React.FC = () => {
                   // Still try to add client to state even if display fails
                   const clientData = result.data || {};
                   const currentDate = new Date().toISOString();
-                  const agentId = agent?.id || user?.id || '';
+                  const agentId = agent?.id || user?._id || user?.id || '';
                   
                   const newClientData: Client = {
                     _id: clientData._id || '',

@@ -153,7 +153,7 @@ const SeamailPage: React.FC = () => {
 
   // Fetch emails from API
   const fetchEmails = async () => {
-    if (!user?.id) return;
+    if (!user?._id && !user?.id) return;
     
     try {
       setLoadingEmails(true);
@@ -165,7 +165,8 @@ const SeamailPage: React.FC = () => {
       if (response.success && response.data) {
         // Map communication data to Email interface
         const mappedEmails: Email[] = response.data.map((comm: any) => {
-          const isInbox = comm.recipientId === user.id || comm.recipientId?.toString() === user.id?.toString();
+          const userId = user._id || user.id;
+          const isInbox = comm.recipientId === userId || comm.recipientId?.toString() === userId?.toString();
           const senderName = comm.senderName || comm.senderId?.name || 'Unknown';
           const senderEmail = comm.senderEmail || comm.senderId?.email || comm.senderId?.seahomeEmail || 'unknown@seahomenet.com';
           const recipientName = comm.recipientName || comm.recipientId?.name || user?.name || 'User';
@@ -234,13 +235,13 @@ const SeamailPage: React.FC = () => {
 
   // Fetch emails on component mount and when user changes
   React.useEffect(() => {
-    if (user?.id) {
+    if (user?._id || user?.id) {
       fetchEmails();
       if (user?.role === 'company') {
         fetchCompanyEmails();
       }
     }
-  }, [user?.id, user?.role]);
+  }, [user?._id, user?.id, user?.role]);
 
   // Initialize Socket.IO for real-time email updates
   useEffect(() => {
@@ -248,7 +249,8 @@ const SeamailPage: React.FC = () => {
     socketInitialized.current = true;
 
     const token = localStorage.getItem('seahome_token');
-    if (!token || !user?.id) {
+    const userId = user?._id || user?.id;
+    if (!token || !userId) {
       console.log('⚠️ Socket.IO connection skipped - missing token or user');
       return;
     }
@@ -271,13 +273,14 @@ const SeamailPage: React.FC = () => {
           
           // Join user-specific room for email updates (backend uses user_${userId} format)
           // Backend expects { userId, role } format
+          const userId = user._id || user.id;
           newSocket.emit('join', { 
-            userId: user.id,
+            userId: userId,
             role: user.role || 'user'
           });
           
           // Also join the room directly using socket.join (if available)
-          const userRoom = `user_${user.id}`;
+          const userRoom = `user_${userId}`;
           // Note: socket.join is server-side only, so we rely on the 'join' event
           console.log('✅ Requested to join Seamail room:', userRoom);
         });
@@ -337,7 +340,7 @@ const SeamailPage: React.FC = () => {
         socket.disconnect();
       }
     };
-  }, [user?.id]);
+  }, [user?._id, user?.id]);
 
   React.useEffect(() => {
     const checkMobile = () => {
@@ -525,7 +528,8 @@ const SeamailPage: React.FC = () => {
   });
 
   const handleComposeSubmit = async (values: any) => {
-    if (!user?.id) {
+    const userId = user?._id || user?.id;
+    if (!userId) {
       message.error('User not authenticated');
       return;
     }
@@ -675,7 +679,7 @@ const SeamailPage: React.FC = () => {
 
       // Send communication
       const communicationData: any = {
-        senderId: String(user.id),
+        senderId: String(user._id || user.id),
         senderType: senderType as 'user' | 'admin' | 'company',
         recipientId: recipientIdStr,
         recipientType: recipientType,

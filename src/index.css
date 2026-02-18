@@ -583,8 +583,10 @@ code {
   position: fixed;
   left: 0;
   z-index: 998;
-  overflow-y: auto;
+  overflow-y: scroll !important;
+  overflow-x: hidden !important;
   border-top: none;
+  -webkit-overflow-scrolling: touch; /* Smooth scrolling on iOS */
 }
 
 .user-dashboard .ant-layout-header {
@@ -604,13 +606,21 @@ code {
   padding: 8px 24px 24px 24px;
 }
 
-/* Desktop layout adjustments */
+/* Desktop layout adjustments - sidebar starts below site header (68px) */
 @media (min-width: 769px) {
   .user-dashboard .ant-layout-sider {
-    top: 76px;
-    height: calc(100vh - 76px);
+    top: 68px;
+    height: calc(100vh - 68px);
     border-top: none;
     z-index: 998;
+  }
+}
+
+/* Mobile - sidebar starts below site header (48px) */
+@media (max-width: 768px) {
+  .user-dashboard .ant-layout-sider {
+    top: 48px;
+    height: calc(100vh - 48px);
   }
 }
 
@@ -741,17 +751,20 @@ code {
   border-right: 0;
   padding: 8px 0;
   margin-top: 0 !important;
-  padding-top: 0 !important;
+  padding-top: 8px !important;
 }
 
 .user-dashboard-menu {
   margin-top: 0 !important;
-  padding-top: 0 !important;
+  padding-top: 16px !important;
 }
 
 .user-dashboard-menu .ant-menu-item {
-  margin-top: 0 !important;
-  margin-bottom: 0 !important;
+  margin-top: 4px !important;
+  margin-bottom: 4px !important;
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
 }
 
 .user-dashboard-menu .ant-menu-item:first-child {
@@ -760,7 +773,7 @@ code {
 
 .user-dashboard .ant-layout-sider .ant-menu {
   margin-top: 0 !important;
-  padding-top: 0 !important;
+  padding-top: 16px !important;
 }
 
 .user-dashboard .ant-menu-item {

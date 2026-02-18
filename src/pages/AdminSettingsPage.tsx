@@ -111,7 +111,8 @@ const AdminSettingsPage: React.FC = () => {
   };
 
   const handleChangeEmailSubmit = async (values: any) => {
-    if (!user?.id) {
+    const userId = user?._id || user?.id;
+    if (!userId) {
       message.error('User information not loaded');
       return;
     }
@@ -124,7 +125,8 @@ const AdminSettingsPage: React.FC = () => {
         return;
       }
 
-      const response = await fetch(`${API_BASE_URL}/users/${user.id}/change-seahome-email`, {
+      const userId = user._id || user.id;
+      const response = await fetch(`${API_BASE_URL}/users/${userId}/change-seahome-email`, {
         method: 'PUT',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -175,7 +177,8 @@ const AdminSettingsPage: React.FC = () => {
   };
 
   const handleCreateSeahomeEmail = async (values: any) => {
-    if (!user?.id) {
+    const userId = user?._id || user?.id;
+    if (!userId) {
       message.error(translate('adminSettings.seahomeEmail.userNotLoaded', 'User information not loaded'));
       return;
     }
@@ -188,11 +191,19 @@ const AdminSettingsPage: React.FC = () => {
     
     setLoadingSeahomeEmail(true);
     try {
-      console.log('Creating SeaHome email for user:', user.id);
+      const userId = user._id || user.id;
+      if (!userId) {
+        message.error(translate('adminSettings.seahomeEmail.userNotLoaded', 'User information not loaded'));
+        setLoadingSeahomeEmail(false);
+        return;
+      }
+      // userId is now guaranteed to be a string
+      const userIdString: string = userId;
+      console.log('Creating SeaHome email for user:', userIdString);
       // Backend auto-generates the email, so localPart is optional
       const localPart = values?.localPart ? values.localPart.toLowerCase().replace(/[^a-z0-9._-]/g, '') : undefined;
-      console.log('Calling userService.createSeahomeEmail with:', { userId: user.id, localPart });
-      const res = await userService.createSeahomeEmail(user.id, localPart);
+      console.log('Calling userService.createSeahomeEmail with:', { userId: userIdString, localPart });
+      const res = await userService.createSeahomeEmail(userIdString, localPart);
       console.log('Response from createSeahomeEmail:', res);
       
       if (res?.success) {
@@ -340,7 +351,7 @@ const AdminSettingsPage: React.FC = () => {
               <Space direction="vertical">
                 <div>
                   <Text type="secondary">{translate('adminSettings.accountInfo.adminId', 'Admin ID')}</Text>
-                  <div><Text strong>{user?.id}</Text></div>
+                  <div><Text strong>{user?._id || user?.id || 'N/A'}</Text></div>
                 </div>
                 <div>
                   <Text type="secondary">{translate('adminSettings.accountInfo.email', 'Email')}</Text>

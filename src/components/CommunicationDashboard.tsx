@@ -160,7 +160,7 @@ const CommunicationDashboard: React.FC = () => {
   const handleSendCommunication = async (values: any) => {
     try {
       await communicationService.sendCommunication({
-        senderId: user?.id || '',
+        senderId: user?._id || user?.id || '',
         senderType: user?.role === 'admin' ? 'admin' : 'user',
         recipientId: values.recipientId,
         recipientType: values.recipientType,

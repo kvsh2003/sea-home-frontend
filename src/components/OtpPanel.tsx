@@ -8,7 +8,7 @@ const { Text } = Typography;
 interface OtpPanelProps {
 	open: boolean;
 	email: string;
-	onVerified: () => Promise<void> | void;
+	onVerified: (result?: any) => Promise<void> | void;
 	onCancel?: () => void;
 	style?: React.CSSProperties;
 }
@@ -44,7 +44,7 @@ const OtpPanel: React.FC<OtpPanelProps> = ({ open, email, onVerified, onCancel, 
 			const result = await otpService.verifyOtp(email, code);
 			console.log("sss",result)
 			if (result?.success) {
-				await onVerified();
+				await onVerified(result);
 			} else {
 				setError(result?.message || translate('otpPanel.invalidOrExpired', 'Invalid or expired verification code'));
 			}

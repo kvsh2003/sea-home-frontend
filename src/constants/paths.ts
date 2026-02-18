@@ -34,7 +34,14 @@ export const paths = {
   furnitureVendorDashboard: '/furniture-vendor/dashboard',
   
   // User
-  userDashboard: '/user-dashboard',
+  userDashboard: '/user-dashboard', // Legacy - use getUserDashboardUrl instead
+  getUserDashboardUrl: (userName?: string) => {
+    if (userName) {
+      const { getUserDashboardUrl: getUserUrl } = require('../utils/userUtils');
+      return getUserUrl(userName);
+    }
+    return '/user-dashboard'; // Fallback
+  },
   listProperty: '/list-property',
   
   // Company

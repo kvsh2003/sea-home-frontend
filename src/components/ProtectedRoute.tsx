@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { getCompanyDashboardUrl } from '../utils/companyUtils';
+import { getUserDashboardUrl } from '../utils/userUtils';
 import { API_BASE_URL } from '../config/api';
 
 interface ProtectedRouteProps {

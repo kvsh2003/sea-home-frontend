@@ -10,7 +10,7 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<{ success: boolean; message?: string; user?: User }>;
   googleLogin: (accessToken: string) => Promise<{ success: boolean; message?: string; user?: User }>;
   logout: () => void;
-  signup: (userData: User & { password: string }) => Promise<{ success: boolean; message?: string }>;
+  signup: (userData: User & { password: string }) => Promise<{ success: boolean; message?: string; data?: any }>;
   updateUser: (userData: Partial<User>) => void;
   loading: boolean;
   clearAuthData: () => void;
@@ -416,7 +416,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     validateAuth();
   }, []);
 
-  const signup = async (userData: User & { password: string }): Promise<{ success: boolean; message?: string }> => {
+  const signup = async (userData: User & { password: string }): Promise<{ success: boolean; message?: string; data?: any }> => {
     setLoading(true);
     try {
       const response = await fetch(`${API_BASE_URL}/auth/register`, {
@@ -451,8 +451,20 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       }
 
       if (response.ok && data?.success) {
+        // User registered successfully - data is saved to MongoDB
+        // In localhost mode, OTP is included in response
+        console.log('✅ Registration successful - User data saved to MongoDB');
+        if (data?.data?.mongoDbInfo) {
+          console.log('📍 MongoDB Info:', data.data.mongoDbInfo);
+          console.log(`   Database: ${data.data.mongoDbInfo.database}`);
+          console.log(`   Collection: ${data.data.mongoDbInfo.collection}`);
+          console.log(`   Document ID: ${data.data.mongoDbInfo.documentId}`);
+          if (data.data.otp) {
+            console.log(`   🔢 OTP Code: ${data.data.otp} (also check MongoDB Compass)`);
+          }
+        }
         // Do not auto-login — require email verification (OTP)
-        return { success: true };
+        return { success: true, data: data?.data };
       }
 
       // Derive a helpful message when backend doesn't return structured JSON

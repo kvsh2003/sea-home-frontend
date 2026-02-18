@@ -4,6 +4,9 @@ import { Card, Typography, Input, Button, Form, Space, message } from 'antd';
 import { MailOutlined, NumberOutlined } from '@ant-design/icons';
 import { useLocation, useNavigate } from 'react-router-dom';
 import OtpPanel from '../components/OtpPanel';
+import { useAuth } from '../contexts/AuthContext';
+import { getUserDashboardUrl } from '../utils/userUtils';
+import { API_BASE_URL } from '../config/api';
 
 const { Title, Text } = Typography;
 
@@ -16,6 +19,7 @@ const VerifyEmailPage: React.FC = () => {
 	const { t } = useTranslation();
 	const query = useQuery();
 	const navigate = useNavigate();
+	const { user } = useAuth();
 	const [email, setEmail] = useState(query.get('email') || '');
 	const [panelOpen, setPanelOpen] = useState(true);
 
@@ -59,9 +63,55 @@ const VerifyEmailPage: React.FC = () => {
 					<OtpPanel
 						open={panelOpen && !!email}
 						email={email}
-						onVerified={() => { 
+						onVerified={async (verificationResult?: any) => { 
 							message.success(translate('verifyEmail.verified', 'Email verified successfully!'));     
-							navigate('/', { state: { openAuth: true, mode: 'login' } }); 
+							
+							// Get user data from verification response or current auth state
+							const verifiedUser = verificationResult?.data || user || JSON.parse(localStorage.getItem('seahome_user') || 'null');
+							const token = localStorage.getItem('seahome_token');
+							
+							// If we have user data from verification response, use it
+							if (verifiedUser?.name) {
+								const dashboardUrl = getUserDashboardUrl(verifiedUser.name);
+								console.log('✅ Email verified! Redirecting to user dashboard:', dashboardUrl);
+								
+								// If user has token, fetch updated profile first
+								if (token) {
+									try {
+										const profileResponse = await fetch(`${API_BASE_URL}/users/profile`, {
+											headers: {
+												'Authorization': `Bearer ${token}`,
+												'Content-Type': 'application/json',
+											},
+										});
+										
+										if (profileResponse.ok) {
+											const profileData = await profileResponse.json();
+											if (profileData.success && profileData.data?.name) {
+												const userName = profileData.data.name;
+												const dashboardUrl = getUserDashboardUrl(userName);
+												setTimeout(() => {
+													navigate(dashboardUrl);
+												}, 500);
+												return;
+											}
+										}
+									} catch (error) {
+										console.warn('Failed to fetch user profile:', error);
+									}
+								}
+								
+								// Redirect to dashboard with verified user data
+								setTimeout(() => {
+									navigate(dashboardUrl);
+								}, 500);
+							} else {
+								// No user data, redirect to login
+								console.log('⚠️ No user data found, redirecting to login');
+								setTimeout(() => {
+									navigate('/', { state: { openAuth: true, mode: 'login', email: email } });
+								}, 1000);
+							}
 						}}
 						onCancel={() => setPanelOpen(false)}
 					/>

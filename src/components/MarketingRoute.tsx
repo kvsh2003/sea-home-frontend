@@ -2,6 +2,7 @@ import React from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { getCompanyDashboardUrl } from '../utils/companyUtils';
+import { getUserDashboardUrl } from '../utils/userUtils';
 
 interface MarketingRouteProps {
   children: React.ReactNode;
@@ -43,11 +44,13 @@ const MarketingRoute: React.FC<MarketingRouteProps> = ({ children }) => {
         const companyDashboardUrl = getCompanyDashboardUrl(user.name);
         return <Navigate to={companyDashboardUrl} replace />;
       }
-      return <Navigate to="/user-dashboard" replace />;
+      const userDashboardUrl = user.name ? getUserDashboardUrl(user.name) : '/user-dashboard';
+      return <Navigate to={userDashboardUrl} replace />;
     } else if (user.role === 'agent') {
       return <Navigate to="/agent-dashboard" replace />;
     } else {
-      return <Navigate to="/user-dashboard" replace />;
+      const userDashboardUrl = user.name ? getUserDashboardUrl(user.name) : '/user-dashboard';
+      return <Navigate to={userDashboardUrl} replace />;
     }
   }
 

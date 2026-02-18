@@ -228,9 +228,18 @@ const App: React.FC = () => {
                     <Route path="/blog/:id" element={<BlogArticlePage />} />
                     <Route path="/furniture" element={<FurniturePage />} />
                     <Route path="/furniture/:id" element={<FurnitureDetailPage />} />
-                    <Route path="/user-dashboard" element={
+                    {/* Dynamic user dashboard route - section in URL (e.g. /user-name/user-dashboard/overview) */}
+                    <Route path="/:userName/user-dashboard/:section?" element={
                       <ProtectedRoute>
                         <UserDashboard />
+                      </ProtectedRoute>
+                    } />
+                    {/* Legacy route - will be handled by RoleBasedRedirect to redirect to user-specific dashboard */}
+                    <Route path="/user-dashboard" element={
+                      <ProtectedRoute>
+                        <RoleBasedRedirect>
+                          <UserDashboard />
+                        </RoleBasedRedirect>
                       </ProtectedRoute>
                     } />
                     <Route path="/track-applied-apartments" element={

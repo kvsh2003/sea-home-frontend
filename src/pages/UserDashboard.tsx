@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { normalizeImageUrl } from '../utils/imageUrl';
 import { io, Socket } from 'socket.io-client';
 import { getSocketUrl } from '../config/api';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import PhoneVerificationModal from '../components/PhoneVerificationModal';
 import MobileAppDownloadSection from '../components/MobileAppDownloadSection';
@@ -12,6 +12,7 @@ import type { Payment } from '../services/paymentService';
 import { getUserId, isUserAuthenticated } from '../utils/userUtils';
 import favoritesService, { FavoriteProperty, MinimalProperty } from '../services/favoritesService';
 import { getCompanyDashboardUrl } from '../utils/companyUtils';
+import { getUserDashboardUrl, validateUserSlug, getUserDashboardSectionUrl, sectionUrlToMenuKey, DASHBOARD_SECTION_KEYS } from '../utils/userUtils';
 import { API_BASE_URL } from '../config/api';
 import dayjs from 'dayjs';
 import apartmentService from '../services/apartmentService';
@@ -573,6 +574,49 @@ const UserDashboard: React.FC = () => {
   const { t } = useTranslation();
   const { user, updateUser } = useAuth();
   const navigate = useNavigate();
+  const { userName, section } = useParams<{ userName: string; section?: string }>();
+  const location = useLocation();
+
+  // Derive selected menu from URL section (default overview)
+  const selectedMenu = (() => {
+    if (!section) return 'overview';
+    const key = sectionUrlToMenuKey(section);
+    return DASHBOARD_SECTION_KEYS.has(key) ? key : 'overview';
+  })();
+  
+  // Validate URL matches logged-in user and redirect if needed
+  useEffect(() => {
+    if (user && userName) {
+      // Check if URL userName matches the logged-in user's name
+      if (!validateUserSlug(userName, user.name)) {
+        // Redirect to correct user-specific dashboard URL (keep section if valid)
+        const key = section ? sectionUrlToMenuKey(section) : 'overview';
+        const correctUrl = section && DASHBOARD_SECTION_KEYS.has(key)
+          ? getUserDashboardSectionUrl(user.name, key)
+          : getUserDashboardUrl(user.name);
+        navigate(correctUrl, { replace: true });
+        return;
+      }
+    } else if (user && !userName && location.pathname === '/user-dashboard') {
+      // Legacy route - redirect to user-specific URL with overview
+      navigate(getUserDashboardSectionUrl(user.name, 'overview'), { replace: true });
+      return;
+    }
+  }, [user, userName, navigate, location.pathname, section]);
+
+  // When no section in URL, redirect to .../overview
+  useEffect(() => {
+    if (userName && section === undefined) {
+      navigate(getUserDashboardSectionUrl(userName, 'overview'), { replace: true });
+    }
+  }, [userName, section, navigate]);
+
+  // Invalid section in URL -> redirect to overview
+  useEffect(() => {
+    if (userName && section && !DASHBOARD_SECTION_KEYS.has(sectionUrlToMenuKey(section))) {
+      navigate(getUserDashboardSectionUrl(userName, 'overview'), { replace: true });
+    }
+  }, [userName, section, navigate]);
   
   // Redirect company users to their company dashboard
   useEffect(() => {
@@ -614,8 +658,7 @@ const UserDashboard: React.FC = () => {
     }
   }, [user, navigate]);
   
-  // State management
-  const [selectedMenu, setSelectedMenu] = useState('overview');
+  // State management (selectedMenu is derived from URL section above)
   const [properties, setProperties] = useState<Property[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [appointments, setAppointments] = useState<VisitRequest[]>([]);
@@ -874,13 +917,13 @@ const UserDashboard: React.FC = () => {
   }, [user]);
 
   useEffect(() => {
-    // Auto-select sections via query params
+    // Auto-select sections via query params (e.g. ?section=communications&from=visit)
     try {
       const params = new URLSearchParams(window.location.search);
       const section = params.get('section');
       const from = params.get('from');
-      if (section === 'communications') {
-        setSelectedMenu('communications');
+      if (section === 'communications' && userName) {
+        navigate(getUserDashboardSectionUrl(userName, 'communications'));
         if (from === 'visit' && !user?.seahomeEmail) {
           message.info('Create your SeaHome Email to request a property visit.');
         }
@@ -888,7 +931,7 @@ const UserDashboard: React.FC = () => {
     } catch (e) {
       // ignore if URLSearchParams not available
     }
-  }, []);
+  }, [userName, navigate, user?.seahomeEmail]);
 
   // Load user feedback
   const loadUserFeedback = () => {
@@ -1382,7 +1425,7 @@ const UserDashboard: React.FC = () => {
           
           // Join user-specific room for property request updates
           newSocket.emit('join_property_requests', {
-            userId: currentUser.id,
+            userId: currentUser._id || currentUser.id,
             userEmail: currentUser.email
           });
         });
@@ -1858,7 +1901,7 @@ const UserDashboard: React.FC = () => {
 
       setIntroduceModalVisible(false);
       introduceForm.resetFields();
-      setSelectedMenu('my-friends');
+      if (userName) navigate(getUserDashboardSectionUrl(userName, 'my-friends'));
     } catch (err: any) {
       console.error('Create friend account error:', err);
       message.error('Network error. Please try again.');
@@ -2727,13 +2770,13 @@ const UserDashboard: React.FC = () => {
     {
       key: 'overview',
       icon: <DashboardOutlined />,
-      label: t('userDashboard.menu.overview')
+      label: t('userDashboard.menu.overview', 'Overview')
     },
     // Recent Activity
     {
       key: 'recent-activity',
       icon: <BellOutlined />,
-      label: t('userDashboard.menu.recentActivity')
+      label: t('userDashboard.menu.recentActivity', 'Recent Activity')
     },
     // Bookings
     {
@@ -2854,27 +2897,32 @@ const UserDashboard: React.FC = () => {
             background: '#fff',
             boxShadow: '2px 0 8px rgba(0,0,0,0.1)',
             position: 'fixed',
-            height: '100vh',
             left: 0,
-            top: 0,
+            top: isMobile ? 48 : 68, /* Start below site header (Header height) */
+            height: isMobile ? 'calc(100vh - 48px)' : 'calc(100vh - 68px)',
             zIndex: 998,
-            overflowY: 'auto',
+            overflowY: 'scroll',
+            overflowX: 'hidden',
             borderTop: 'none',
             paddingTop: 0,
             marginTop: 0,
-            scrollbarWidth: 'none', /* Firefox */
-            msOverflowStyle: 'none' /* IE and Edge */
+            WebkitOverflowScrolling: 'touch' /* Smooth scrolling on iOS */
           }}
         >
           <Menu
             mode="inline"
             selectedKeys={[selectedMenu]}
             items={menuItems}
-            onClick={({ key }) => setSelectedMenu(key)}
+            onClick={({ key }) => {
+              if (key.startsWith('divider-')) return;
+              if (userName && DASHBOARD_SECTION_KEYS.has(key)) {
+                navigate(getUserDashboardSectionUrl(userName, key));
+              }
+            }}
             style={{ 
               borderRight: 0, 
               padding: '8px 0',
-              paddingTop: 0,
+              paddingTop: '16px',
               marginTop: 0,
               background: '#fff',
               fontSize: '14px'
@@ -2907,13 +2955,16 @@ const UserDashboard: React.FC = () => {
           selectedKeys={[selectedMenu]}
           items={menuItems}
           onClick={({ key }) => {
-            setSelectedMenu(key);
-            setSidebarVisible(false);
+            if (key.startsWith('divider-')) return;
+            if (userName && DASHBOARD_SECTION_KEYS.has(key)) {
+              navigate(getUserDashboardSectionUrl(userName, key));
+              setSidebarVisible(false);
+            }
           }}
           style={{ 
             borderRight: 0, 
             padding: '8px 0',
-            paddingTop: 0,
+            paddingTop: '8px',
             marginTop: 0,
             background: '#fff',
             fontSize: '14px'
@@ -4376,8 +4427,8 @@ const UserDashboard: React.FC = () => {
                                   // Navigate to the relevant section
                                   const url = new URL(activity.actionUrl!, window.location.origin);
                                   const menu = url.searchParams.get('menu');
-                                  if (menu) {
-                                    setSelectedMenu(menu);
+                                  if (menu && userName && DASHBOARD_SECTION_KEYS.has(menu)) {
+                                    navigate(getUserDashboardSectionUrl(userName, menu));
                                   }
                                 }}
                                 style={{ padding: 0, height: 'auto' }}
