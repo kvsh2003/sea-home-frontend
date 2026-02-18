@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { getCompanyDashboardUrl } from '../utils/companyUtils';
 import { getUserDashboardUrl } from '../utils/userUtils';
+import { getAgentDashboardUrl } from '../utils/agentUtils';
 import { API_BASE_URL } from '../config/api';
 
 interface RoleBasedRedirectProps {
@@ -67,9 +68,10 @@ const RoleBasedRedirect: React.FC<RoleBasedRedirectProps> = ({ children }) => {
         return;
       }
       
-      // If agent user is on user dashboard, redirect to agent dashboard
+      // If agent user is on user dashboard, redirect to agent-specific dashboard
       if (user.role === 'agent' && currentPath === '/user-dashboard') {
-        navigate('/agent-dashboard', { replace: true });
+        const agentDashboardUrl = getAgentDashboardUrl(user.name);
+        navigate(agentDashboardUrl, { replace: true });
         return;
       }
 
@@ -106,9 +108,10 @@ const RoleBasedRedirect: React.FC<RoleBasedRedirectProps> = ({ children }) => {
         return;
       }
       
-      // If agent user is on admin routes, redirect to agent dashboard
+      // If agent user is on admin routes, redirect to agent-specific dashboard
       if (user.role === 'agent' && currentPath.startsWith('/admin')) {
-        navigate('/agent-dashboard', { replace: true });
+        const agentDashboardUrl = getAgentDashboardUrl(user.name);
+        navigate(agentDashboardUrl, { replace: true });
         return;
       }
       

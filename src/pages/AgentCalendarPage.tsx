@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { useAgentAuth } from '../contexts/AgentAuthContext';
+import { getAgentDashboardUrl, validateAgentSlug, agentNameToSlug } from '../utils/agentUtils';
 import Header from '../components/Header';
 import dayjs from 'dayjs';
 import agentService from '../services/agentService';
@@ -69,7 +70,27 @@ interface CalendarEvent {
 
 const AgentCalendarPage: React.FC = () => {
   const navigate = useNavigate();
+  const { agentName } = useParams<{ agentName?: string }>();
+  const location = useLocation();
   const { agent } = useAgentAuth();
+  
+  // Validate URL matches logged-in agent and redirect if needed
+  useEffect(() => {
+    if (agent && agentName) {
+      // Check if URL agentName matches the logged-in agent's name
+      if (!validateAgentSlug(agentName, agent.name)) {
+        // Redirect to correct agent-specific calendar URL
+        const correctUrl = `${getAgentDashboardUrl(agent.name)}/calendar`;
+        navigate(correctUrl, { replace: true });
+        return;
+      }
+    } else if (agent && !agentName && location.pathname === '/agent-dashboard/calendar') {
+      // Legacy route - redirect to agent-specific URL
+      const correctUrl = `${getAgentDashboardUrl(agent.name)}/calendar`;
+      navigate(correctUrl, { replace: true });
+      return;
+    }
+  }, [agent, agentName, navigate, location.pathname]);
   const [currentDate, setCurrentDate] = useState<DayjsType>(dayjs());
   const [viewMode, setViewMode] = useState<'week' | 'month' | 'day'>('week');
   const [events, setEvents] = useState<CalendarEvent[]>([]);

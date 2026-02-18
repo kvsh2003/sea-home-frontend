@@ -40,6 +40,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { getUserDashboardUrl } from '../utils/userUtils';
+import { getAgentDashboardUrl } from '../utils/agentUtils';
 import type { User } from '../types';
 import PasswordReset from './PasswordReset';
 import AgentOtpModal from './AgentOtpModal';
@@ -724,7 +725,12 @@ const Header: React.FC = () => {
               };
               getCompanyDashboardUrl();
             } else if (userRole === 'agent') {
-              navigate('/agent-dashboard');
+              // Redirect agents to their agent-specific dashboard
+              if (result.user?.name) {
+                navigate(getAgentDashboardUrl(result.user.name));
+              } else {
+                navigate('/agent-dashboard');
+              }
             } else if (userRole === 'furniture_vendor') {
               navigate('/furniture-vendor/dashboard');
             } else {

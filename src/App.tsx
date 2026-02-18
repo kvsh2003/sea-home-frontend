@@ -20,6 +20,7 @@ import AgentProtectedRoute from './components/AgentProtectedRoute';
 import FurnitureVendorProtectedRoute from './components/FurnitureVendorProtectedRoute';
 import FurnitureVendorRoute from './components/FurnitureVendorRoute';
 import RoleBasedRedirect from './components/RoleBasedRedirect';
+import AgentRedirect from './components/AgentRedirect';
 import HomePage from './pages/HomePage';
 import PropertyListPage from './pages/PropertyListPage';
 import BuyPropertiesPage from './pages/BuyPropertiesPage';
@@ -296,14 +297,30 @@ const App: React.FC = () => {
                     } />
                     <Route path="/agent-signup" element={<Navigate to="/" replace />} />
                     <Route path="/company-signup" element={<CompanySignupPage />} />
-                    <Route path="/agent-dashboard" element={
+                    {/* Dynamic agent dashboard route - each agent has unique URL */}
+                    <Route path="/:agentName/agent-dashboard" element={
                       <AgentProtectedRoute>
                         <AgentDashboard />
                       </AgentProtectedRoute>
                     } />
-                    <Route path="/agent-dashboard/calendar" element={
+                    <Route path="/:agentName/agent-dashboard/calendar" element={
                       <AgentProtectedRoute>
                         <AgentCalendarPage />
+                      </AgentProtectedRoute>
+                    } />
+                    {/* Legacy route - will redirect to agent-specific dashboard */}
+                    <Route path="/agent-dashboard" element={
+                      <AgentProtectedRoute>
+                        <AgentRedirect>
+                          <AgentDashboard />
+                        </AgentRedirect>
+                      </AgentProtectedRoute>
+                    } />
+                    <Route path="/agent-dashboard/calendar" element={
+                      <AgentProtectedRoute>
+                        <AgentRedirect>
+                          <AgentCalendarPage />
+                        </AgentRedirect>
                       </AgentProtectedRoute>
                     } />
                     <Route path="/buy-new-house" element={<BuyNewHousePage />} />

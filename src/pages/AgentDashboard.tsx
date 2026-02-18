@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useParams, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import Header from '../components/Header';
 import dayjs, { Dayjs } from 'dayjs';
@@ -183,6 +183,7 @@ import {
   FileExclamationOutlined as FileExclamationIcon2
 } from '@ant-design/icons';
 import { useAgentAuth } from '../contexts/AgentAuthContext';
+import { getAgentDashboardUrl, validateAgentSlug, agentNameToSlug } from '../utils/agentUtils';
 import ApplicationTracking from '../components/ApplicationTracking';
 import apartmentService from '../services/apartmentService';
 import agentPropertyRequestService from '../services/agentPropertyRequestService';
@@ -372,8 +373,49 @@ const AGENT_CLIENTS_STORAGE_KEY = 'seahome_agent_clients';
 
 const AgentDashboard: React.FC = () => {
   const navigate = useNavigate();
-  const { agent, agentLogout, updateAgent } = useAgentAuth();
+  const { agentName } = useParams<{ agentName?: string }>();
+  const location = useLocation();
+  const { agent, agentLogout, updateAgent, loading: agentLoading } = useAgentAuth();
   const { user } = useAuth();
+  
+  // Resolve display name: agent context (agent login) or user (main login as agent)
+  const agentDisplayName = agent?.name || (user?.role === 'agent' ? user?.name : null) || null;
+
+  // Validate URL matches logged-in agent and redirect if needed
+  useEffect(() => {
+    if (agentLoading) {
+      return;
+    }
+
+    if (!agentDisplayName) {
+      return;
+    }
+
+    const currentPath = location.pathname;
+    
+    // Legacy route (no agentName in URL) -> redirect to agent-specific URL
+    if (!agentName && (currentPath === '/agent-dashboard' || currentPath.startsWith('/agent-dashboard/'))) {
+      const slug = agentNameToSlug(agentDisplayName);
+      if (slug) {
+        const subRoute = currentPath.replace('/agent-dashboard', '');
+        const correctUrl = `/${slug}/agent-dashboard${subRoute}`;
+        console.log('🔄 Redirecting from legacy route:', currentPath, '→', correctUrl);
+        navigate(correctUrl, { replace: true });
+      }
+      return;
+    }
+    
+    // If agentName in URL, validate it matches logged-in agent
+    if (agentName && !validateAgentSlug(agentName, agentDisplayName)) {
+      const slug = agentNameToSlug(agentDisplayName);
+      if (slug) {
+        const subRoute = currentPath.replace(`/${agentName}/agent-dashboard`, '');
+        const correctUrl = `/${slug}/agent-dashboard${subRoute}`;
+        console.log('🔄 Redirecting to correct agent URL:', currentPath, '→', correctUrl);
+        navigate(correctUrl, { replace: true });
+      }
+    }
+  }, [agentDisplayName, agentName, navigate, location.pathname, agentLoading]);
   
   // State management
   const [loading, setLoading] = useState(false);
@@ -797,10 +839,10 @@ const AgentDashboard: React.FC = () => {
           relatedCommunicationId: notif.relatedCommunicationId,
           metadata: notif.metadata,
           link: notif.type === 'property_request' 
-            ? '/agent-dashboard#property-requests' 
+            ? (agent?.name ? getAgentDashboardUrl(agent.name) + '#property-requests' : '/agent-dashboard#property-requests')
             : notif.type === 'communication'
-            ? '/agent-dashboard#communications'
-            : '/agent-dashboard'
+            ? (agent?.name ? getAgentDashboardUrl(agent.name) + '#communications' : '/agent-dashboard#communications')
+            : (agent?.name ? getAgentDashboardUrl(agent.name) : '/agent-dashboard')
         }));
         
         setNotifications(transformedNotifications);
@@ -2347,7 +2389,7 @@ const AgentDashboard: React.FC = () => {
         title="My Tasks"
         extra={
           <Space>
-            <Button icon={<CalendarOutlined />} onClick={() => navigate('/agent-dashboard/calendar')}>
+            <Button icon={<CalendarOutlined />} onClick={() => navigate(agent?.name ? `/${agentNameToSlug(agent.name)}/agent-dashboard/calendar` : '/agent-dashboard/calendar')}>
               Calendar View
             </Button>
           </Space>
@@ -3256,9 +3298,9 @@ const AgentDashboard: React.FC = () => {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        marginTop: isMobile ? '0' : '64px', // No gap on mobile, account for fixed header on desktop
+        marginTop: isMobile ? '-48px' : '-68px', // Negative margin to remove Header spacer gap
         position: 'sticky',
-        top: isMobile ? '56px' : '64px',
+        top: isMobile ? '56px' : '68px', // Match Header spacer height
         zIndex: 999
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
