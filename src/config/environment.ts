@@ -42,7 +42,7 @@ export const ENV_CONFIG = {
         console.log('🔍 Environment Detection:', { hostname, protocol: window.location.protocol });
         
         if (hostname === 'localhost') {
-          return 'http://https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net/api';
+          return 'https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net/api';
         }
         
         // Production custom domain(s)
@@ -57,7 +57,7 @@ export const ENV_CONFIG = {
       }
       
       // Default to localhost for development
-      return 'http://https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net/api';
+      return 'https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net/api';
     },
     get SOCKET_URL() {
       if (process.env.REACT_APP_SOCKET_URL) {
@@ -131,7 +131,7 @@ export const ENV_CONFIG = {
         const hostname = window.location.hostname;
         
         if (hostname === 'localhost') {
-          return 'http://https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net';
+          return 'https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net';
         }
         
         // Production custom domain(s)
@@ -146,7 +146,7 @@ export const ENV_CONFIG = {
       }
       
       // Default to localhost for development
-      return 'http://https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net';
+      return 'https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net';
     },
   },
 

@@ -3,7 +3,7 @@ import { ENV_CONFIG, getApiUrl, getSocketUrl, getUploadUrl } from './environment
 // API Configuration
 export const API_CONFIG = {
   // Local development URL
-  LOCAL_URL: 'http://https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net/api',
+  LOCAL_URL: 'https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net/api',
   
   // Determine which URL to use based on environment
   getApiUrl: () => {

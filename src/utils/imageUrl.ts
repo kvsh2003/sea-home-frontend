@@ -51,11 +51,11 @@ export function normalizeImageUrl(input: any): string {
 
     // Swap localhost upload base in production
     if (
-      normalized.startsWith('http://https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net') &&
+      normalized.startsWith('https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net') &&
       typeof window !== 'undefined' &&
       window.location.hostname !== 'localhost'
     ) {
-      return normalized.replace('http://https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net', getUploadUrl());
+      return normalized.replace('https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net', getUploadUrl());
     }
     return normalized;
   }

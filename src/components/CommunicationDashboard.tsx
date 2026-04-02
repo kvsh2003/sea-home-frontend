@@ -710,7 +710,7 @@ const CommunicationDashboard: React.FC = () => {
                          onClick={() => {
                            // Create download link
                            const link = document.createElement('a');
-                           link.href = `http://https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net/uploads/${attachment.filename}`;
+                           link.href = `https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net/uploads/${attachment.filename}`;
                            link.download = attachment.filename;
                            link.click();
                          }}
