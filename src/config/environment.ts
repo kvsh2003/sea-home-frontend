@@ -42,7 +42,7 @@ export const ENV_CONFIG = {
         console.log('🔍 Environment Detection:', { hostname, protocol: window.location.protocol });
         
         if (hostname === 'localhost') {
-          return 'http://localhost:5000/api';
+          return 'http://https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net/api';
         }
         
         // Production custom domain(s)
@@ -57,7 +57,7 @@ export const ENV_CONFIG = {
       }
       
       // Default to localhost for development
-      return 'http://localhost:5000/api';
+      return 'http://https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net/api';
     },
     get SOCKET_URL() {
       if (process.env.REACT_APP_SOCKET_URL) {
@@ -69,7 +69,7 @@ export const ENV_CONFIG = {
         const hostname = window.location.hostname;
         
         if (hostname === 'localhost') {
-          return 'ws://localhost:5000';
+          return 'ws://https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net';
         }
         
         // Production custom domain(s)
@@ -84,7 +84,7 @@ export const ENV_CONFIG = {
       }
       
       // Default to localhost for development
-      return 'ws://localhost:5000';
+      return 'ws://https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net';
     },
     get UPLOAD_URL() {
       // If an explicit upload URL is provided, use it unless it's pointing to the
@@ -106,7 +106,7 @@ export const ENV_CONFIG = {
             ) {
               // Ignore and fall back to runtime detection below
             } else {
-            // Compare host INCLUDING port (so localhost:5000 is allowed when frontend is localhost:3000)
+            // Compare host INCLUDING port (so https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net is allowed when frontend is localhost:3000)
             if (url.host && url.host !== window.location.host) {
               return candidate;
             }
@@ -131,7 +131,7 @@ export const ENV_CONFIG = {
         const hostname = window.location.hostname;
         
         if (hostname === 'localhost') {
-          return 'http://localhost:5000';
+          return 'http://https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net';
         }
         
         // Production custom domain(s)
@@ -146,7 +146,7 @@ export const ENV_CONFIG = {
       }
       
       // Default to localhost for development
-      return 'http://localhost:5000';
+      return 'http://https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net';
     },
   },
 

@@ -72,8 +72,8 @@ const FurnitureDetailPage: React.FC = () => {
     // If URL is already a full URL and not localhost, return as is
     if (url.startsWith('https://')) return url;
     // If URL is localhost and we're in production, replace with production URL
-    if (url.startsWith('http://localhost:5000') && window.location.hostname !== 'localhost') {
-      return url.replace('http://localhost:5000', getUploadUrl());
+    if (url.startsWith('http://https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net') && window.location.hostname !== 'localhost') {
+      return url.replace('http://https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net', getUploadUrl());
     }
     // If URL is a relative path, prepend upload URL
     if (url.startsWith('/uploads/')) {

@@ -315,8 +315,8 @@ const FurnitureVendorDashboard: React.FC = () => {
     // If URL is already a full URL and not localhost, return as is
     if (url.startsWith('https://')) return url;
     // If URL is localhost and we're in production, replace with production URL
-    if (url.startsWith('http://localhost:5000') && window.location.hostname !== 'localhost') {
-      return url.replace('http://localhost:5000', getUploadUrl());
+    if (url.startsWith('http://https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net') && window.location.hostname !== 'localhost') {
+      return url.replace('http://https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net', getUploadUrl());
     }
     // If URL is a relative path, prepend upload URL
     if (url.startsWith('/uploads/')) {
@@ -760,9 +760,9 @@ const FurnitureVendorDashboard: React.FC = () => {
               return '';
             }
             // Existing URL - ensure it's not localhost in production
-            if (img.url.startsWith('http://localhost:5000') && window.location.hostname !== 'localhost') {
+            if (img.url.startsWith('http://https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net') && window.location.hostname !== 'localhost') {
               // Replace localhost with production URL
-              return img.url.replace('http://localhost:5000', getUploadUrl());
+              return img.url.replace('http://https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net', getUploadUrl());
             }
             if (img.url.startsWith('http://') || img.url.startsWith('https://')) {
               return img.url;
@@ -813,9 +813,9 @@ const FurnitureVendorDashboard: React.FC = () => {
               return '';
             }
             // Existing URL - ensure it's not localhost in production
-            if (file.url.startsWith('http://localhost:5000') && window.location.hostname !== 'localhost') {
+            if (file.url.startsWith('http://https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net') && window.location.hostname !== 'localhost') {
               // Replace localhost with production URL
-              return file.url.replace('http://localhost:5000', getUploadUrl());
+              return file.url.replace('http://https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net', getUploadUrl());
             }
             if (file.url.startsWith('http://') || file.url.startsWith('https://')) {
               return file.url;
