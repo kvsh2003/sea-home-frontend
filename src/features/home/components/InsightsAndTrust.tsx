@@ -374,7 +374,7 @@ export function InsightsAndTrust() {
               </div>
               <div className="w-full aspect-video bg-slate-800 rounded-sm overflow-hidden relative">
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent z-10"></div>
-                <img src="https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=120" className="w-full h-full object-cover" />
+                <img src="https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=120" alt="" className="w-full h-full object-cover" />
                 <span className="absolute bottom-0.5 left-1 text-[4.5px] font-bold text-white z-20">Skyline Residences</span>
               </div>
               <p className="text-[5px] text-slate-400 leading-tight">Tokyo, Japan</p>
