@@ -94,6 +94,35 @@ const { Title, Text, Paragraph } = Typography;
 const { TabPane } = Tabs;
 const { Option } = Select;
 
+type CompanySectionHeaderProps = {
+  icon: React.ReactNode;
+  title: string;
+  subtitle?: string;
+  iconBg?: string;
+  extra?: React.ReactNode;
+};
+
+const CompanySectionHeader: React.FC<CompanySectionHeaderProps> = ({
+  icon,
+  title,
+  subtitle,
+  iconBg = 'linear-gradient(135deg, #2563eb, #0ea5e9)',
+  extra,
+}) => (
+  <div className="company-page-section-header">
+    <div className="company-page-title-wrap">
+      <span className="company-page-title-icon" style={{ background: iconBg }}>
+        {icon}
+      </span>
+      <div>
+        <Title level={3} className="company-page-title">{title}</Title>
+        {subtitle ? <span className="company-page-subtitle">{subtitle}</span> : null}
+      </div>
+    </div>
+    {extra ? <div>{extra}</div> : null}
+  </div>
+);
+
 interface DashboardStats {
   totalProperties: number;
   activeProperties: number;
@@ -638,38 +667,30 @@ const CompanyDashboard: React.FC = () => {
       {/* Desktop Sidebar */}
       {!isMobile && (
         <Sider
-          width={220}
+          width={248}
           className="company-dashboard-sidebar"
           style={{
-            background: '#fff',
-            boxShadow: '2px 0 8px rgba(0,0,0,0.1)',
             position: 'fixed',
             height: '100vh',
             left: 0,
             top: 0,
             zIndex: 998,
             overflowY: 'auto',
-            borderTop: 'none',
-            paddingTop: 0,
-            marginTop: 0,
-            scrollbarWidth: 'none', /* Firefox */
-            msOverflowStyle: 'none' /* IE and Edge */
+            scrollbarWidth: 'none',
+            msOverflowStyle: 'none',
           }}
         >
+          <div style={{ padding: '18px 16px 10px' }}>
+            <div style={{ color: '#f8fafc', fontWeight: 700, fontSize: 14 }}>Company Panel</div>
+            <div style={{ color: '#94a3b8', fontSize: 11, marginTop: 2 }}>Tools & shortcuts</div>
+          </div>
           <Menu
             mode="inline"
             selectedKeys={[selectedTab]}
             items={menuItems}
             onClick={({ key }) => setSelectedTab(key)}
-            style={{ 
-              borderRight: 0, 
-              padding: '8px 0',
-              paddingTop: 0,
-              marginTop: 0,
-              background: '#fff',
-              fontSize: '14px'
-            }}
-            theme="light"
+            style={{ borderRight: 0, fontSize: '13px' }}
+            theme="dark"
             className="company-dashboard-menu"
           />
         </Sider>
@@ -700,36 +721,30 @@ const CompanyDashboard: React.FC = () => {
             setSelectedTab(key);
             setSidebarVisible(false);
           }}
-          style={{ 
-            borderRight: 0, 
-            padding: '8px 0',
-            paddingTop: 0,
-            marginTop: 0,
-            background: '#fff',
-            fontSize: '14px'
-          }}
-          theme="light"
+          style={{ borderRight: 0, fontSize: '13px' }}
+          theme="dark"
           className="company-dashboard-menu"
         />
       </Drawer>
 
       <Layout style={{ 
-        marginLeft: isMobile ? 0 : 220, 
+        marginLeft: isMobile ? 0 : 248, 
         padding: 0, 
-        minHeight: '100vh'
+        minHeight: '100vh',
+        background: '#eef2f7',
       }}>
         <Header
+          className="company-dash-topbar"
           style={{
-            background: '#fff',
-            padding: isMobile ? '0 16px' : '0 24px',
+            padding: isMobile ? '0 12px' : '0 16px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-            height: isMobile ? '64px' : '72px',
+            height: isMobile ? '56px' : '64px',
             position: 'sticky',
             top: 0,
-            zIndex: 999
+            zIndex: 999,
+            lineHeight: 'normal',
           }}
         >
           {/* Left Side: Mobile Menu Toggle */}
@@ -773,76 +788,68 @@ const CompanyDashboard: React.FC = () => {
             </Button>
           </Space>
         </Header>
-        <Content style={{ padding: '24px' }}>
-        <div style={{ maxWidth: 1400, margin: '0 auto' }}>
-          {/* Welcome Message */}
-          <div style={{ marginBottom: 24 }}>
-            <Text type="secondary">
-              {t('companyDashboard.welcome', 'Welcome back, {{name}}!', { name: user?.name || '' })}
-            </Text>
-          </div>
-
-                     {/* Stats Cards */}
-           <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
-             <Col xs={24} sm={12} md={8}>
-               <Card style={{ height: '100%' }}>
-                 <Statistic
-                   title={t('companyDashboard.stats.totalProperties', 'Total Properties')}
-                   value={stats.totalProperties}
-                   prefix={<HomeOutlined style={{ color: '#1890ff' }} />}
-                   valueStyle={{ color: '#1890ff' }}
-                 />
-                 <Progress 
-                   percent={stats.totalProperties > 0 ? (stats.activeProperties / stats.totalProperties) * 100 : 0} 
-                   size="small" 
-                   status="active"
-                 />
-               </Card>
-             </Col>
-             <Col xs={24} sm={12} md={8}>
-               <Card style={{ height: '100%' }}>
-                 <Statistic
-                   title={t('companyDashboard.stats.totalAppointments', 'Total Appointments')}
-                   value={stats.totalAppointments}
-                   prefix={<CalendarOutlined style={{ color: '#13c2c2' }} />}
-                   valueStyle={{ color: '#13c2c2' }}
-                 />
-                 <Text type="secondary">
-                   {stats.upcomingAppointments} {t('companyDashboard.stats.upcomingAppointments', 'upcoming')}
-                 </Text>
-               </Card>
-             </Col>
-             <Col xs={24} sm={12} md={8}>
-               <Card style={{ height: '100%' }}>
-                 <Statistic
-                   title={t('companyDashboard.stats.monthlyRevenue', 'Monthly Revenue')}
-                   value={stats.monthlyRevenue}
-                   prefix={<DollarOutlined style={{ color: '#52c41a' }} />}
-                   valueStyle={{ color: '#52c41a' }}
-                   suffix="¥"
-                 />
-                 <Text type="secondary">
-                   {stats.totalRevenue} {t('companyDashboard.stats.totalRevenue', 'total revenue')}
-                 </Text>
-               </Card>
-             </Col>
-           </Row>
-
-          {/* Main Content Tabs */}
-          <Card>
+        <Content className="company-dash-content">
+        <div className="company-page">
             <Tabs 
               activeKey={selectedTab} 
               onChange={setSelectedTab}
-              tabBarExtraContent={
-                <Space>
-                  <Button icon={<FilterOutlined />}>Filter</Button>
-                </Space>
-              }
+              className="company-page-tabs"
+              renderTabBar={() => <></>}
             >
               <TabPane tab={t('companyDashboard.tabs.overview', 'Overview')} key="overview">
-                <Row gutter={[24, 24]}>
-                  <Col xs={24} lg={16}>
-                    <Card title={t('companyDashboard.properties.title', 'Recent Properties')} extra={<Button type="link">{t('companyDashboard.properties.viewAll', 'View All')}</Button>}>
+                <div className="company-page-stack">
+                  <section className="company-page-section">
+                    <CompanySectionHeader
+                      icon={<DashboardOutlined />}
+                      title={t('companyDashboard.tabs.overview', 'Overview')}
+                      subtitle={t('companyDashboard.welcome', 'Welcome back, {{name}}!', { name: user?.name || '' })}
+                      extra={
+                        <Button icon={<ReloadOutlined />} onClick={loadDashboardData}>
+                          {t('companyDashboard.refresh', 'Refresh')}
+                        </Button>
+                      }
+                    />
+                  </section>
+                  <section className="company-page-section">
+                    <div className="company-page-section-body">
+                      <div className="company-page-stat-grid">
+                        <div className="company-page-stat">
+                          <span className="company-page-stat-label">{t('companyDashboard.stats.totalProperties', 'Total Properties')}</span>
+                          <span className="company-page-stat-value" style={{ color: '#2563eb' }}>{stats.totalProperties}</span>
+                          <Progress
+                            percent={stats.totalProperties > 0 ? (stats.activeProperties / stats.totalProperties) * 100 : 0}
+                            size="small"
+                            status="active"
+                            showInfo={false}
+                          />
+                          <span className="company-page-stat-meta">{stats.activeProperties} active</span>
+                        </div>
+                        <div className="company-page-stat">
+                          <span className="company-page-stat-label">{t('companyDashboard.stats.totalAppointments', 'Total Appointments')}</span>
+                          <span className="company-page-stat-value" style={{ color: '#0891b2' }}>{stats.totalAppointments}</span>
+                          <span className="company-page-stat-meta">{stats.upcomingAppointments} {t('companyDashboard.stats.upcomingAppointments', 'upcoming')}</span>
+                        </div>
+                        <div className="company-page-stat">
+                          <span className="company-page-stat-label">{t('companyDashboard.stats.monthlyRevenue', 'Monthly Revenue')}</span>
+                          <span className="company-page-stat-value" style={{ color: '#16a34a' }}>¥{Number(stats.monthlyRevenue || 0).toLocaleString()}</span>
+                          <span className="company-page-stat-meta">{stats.totalRevenue} {t('companyDashboard.stats.totalRevenue', 'total revenue')}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+                  <section className="company-page-section">
+                    <CompanySectionHeader
+                      icon={<HomeOutlined />}
+                      title={t('companyDashboard.properties.title', 'Recent Properties')}
+                      subtitle={`${properties.length} total listings`}
+                      iconBg="linear-gradient(135deg, #0ea5e9, #2563eb)"
+                      extra={
+                        <Button type="link" onClick={() => setSelectedTab('properties')}>
+                          {t('companyDashboard.properties.viewAll', 'View All')}
+                        </Button>
+                      }
+                    />
+                    <div className="company-page-section-body company-page-table-wrap">
                       <Table
                         dataSource={properties.slice(0, 5)}
                         columns={[
@@ -890,39 +897,36 @@ const CompanyDashboard: React.FC = () => {
                         pagination={false}
                         size="small"
                       />
-                    </Card>
-                  </Col>
-                </Row>
+                    </div>
+                  </section>
+                </div>
               </TabPane>
 
               <TabPane tab={t('companyDashboard.tabs.properties', 'Properties')} key="properties">
-                <div style={{ marginBottom: 16 }}>
-                  <Row justify="space-between" align="middle">
-                    <Col>
-                      <Title level={4} style={{ margin: 0 }}>
-                        Property Management
-                      </Title>
-                    </Col>
-                    <Col>
-                      <Space>
-                        <Button 
-                          type="primary" 
-                          icon={<PlusOutlined />}
-                          onClick={() => {
-                            if (companyInfo?.name) {
-                              const slug = companyNameToSlug(companyInfo.name);
-                              navigate(`/${slug}/list-property`);
-                            } else {
-                              navigate('/list-property');
-                            }
-                          }}
-                        >
-                          Add Property
-                        </Button>
-                      </Space>
-                    </Col>
-                  </Row>
-                </div>
+                <div className="company-page-panel">
+                  <CompanySectionHeader
+                    icon={<HomeOutlined />}
+                    title="Property Management"
+                    subtitle={`${properties.length} properties`}
+                    iconBg="linear-gradient(135deg, #2563eb, #0ea5e9)"
+                    extra={
+                      <Button
+                        type="primary"
+                        icon={<PlusOutlined />}
+                        onClick={() => {
+                          if (companyInfo?.name) {
+                            const slug = companyNameToSlug(companyInfo.name);
+                            navigate(`/${slug}/list-property`);
+                          } else {
+                            navigate('/list-property');
+                          }
+                        }}
+                      >
+                        Add Property
+                      </Button>
+                    }
+                  />
+                  <div className="company-page-section-body company-page-table-wrap">
                 <Table
                   dataSource={properties}
                   columns={[
@@ -1054,26 +1058,19 @@ const CompanyDashboard: React.FC = () => {
                     showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} properties`,
                   }}
                 />
-              </TabPane>
+                                </div>
+                </div>
+</TabPane>
 
               <TabPane tab={t('companyDashboard.tabs.appliedProperties', 'Applied Properties')} key="applied-properties">
-                <div style={{ marginBottom: 16 }}>
-                  <Row justify="space-between" align="middle">
-                    <Col>
-                      <Title level={4} style={{ margin: 0 }}>
-                        {t('companyDashboard.appliedProperties.title', 'Apartment Applications')}
-                      </Title>
-                      <Text type="secondary">
-                        {t('companyDashboard.appliedProperties.description', 'Applications from users who applied to rent your properties')}
-                      </Text>
-                    </Col>
-                    <Col>
-                      <Space>
-                        <Button icon={<FilterOutlined />}>Filter</Button>
-                      </Space>
-                    </Col>
-                  </Row>
-                </div>
+                <div className="company-page-panel">
+                  <CompanySectionHeader
+                    icon={<ClockCircleOutlined />}
+                    title={t('companyDashboard.appliedProperties.title', 'Apartment Applications')}
+                    subtitle={t('companyDashboard.appliedProperties.description', 'Applications from users who applied to rent your properties')}
+                    iconBg="linear-gradient(135deg, #f59e0b, #ea580c)"
+                  />
+                  <div className="company-page-section-body company-page-table-wrap">
                 <Table
                   dataSource={apartmentApplications}
                   columns={[
@@ -1255,26 +1252,19 @@ const CompanyDashboard: React.FC = () => {
                     )
                   }}
                 />
-              </TabPane>
+                                </div>
+                </div>
+</TabPane>
 
               <TabPane tab={t('companyDashboard.tabs.inquiries', 'Inquiries')} key="inquiries">
-                <div style={{ marginBottom: 16 }}>
-                  <Row justify="space-between" align="middle">
-                    <Col>
-                      <Title level={4} style={{ margin: 0 }}>
-                        Property Inquiries
-                      </Title>
-                      <Text type="secondary">
-                        Manage inquiries from potential tenants
-                      </Text>
-                    </Col>
-                    <Col>
-                      <Space>
-                        <Button icon={<FilterOutlined />}>Filter</Button>
-                      </Space>
-                    </Col>
-                  </Row>
-                </div>
+                <div className="company-page-panel">
+                  <CompanySectionHeader
+                    icon={<FileTextOutlined />}
+                    title="Property Inquiries"
+                    subtitle="Manage inquiries from potential tenants"
+                    iconBg="linear-gradient(135deg, #6366f1, #2563eb)"
+                  />
+                  <div className="company-page-section-body company-page-table-wrap">
                 <Table
                   dataSource={inquiries}
                   columns={[
@@ -1408,26 +1398,19 @@ const CompanyDashboard: React.FC = () => {
                     showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} inquiries`,
                   }}
                 />
-              </TabPane>
+                                </div>
+                </div>
+</TabPane>
 
               <TabPane tab={t('companyDashboard.tabs.appointments', 'Appointments')} key="appointments">
-                <div style={{ marginBottom: 16 }}>
-                  <Row justify="space-between" align="middle">
-                    <Col>
-                      <Title level={4} style={{ margin: 0 }}>
-                        Property Viewings
-                      </Title>
-                      <Text type="secondary">
-                        Manage property viewing appointments
-                      </Text>
-                    </Col>
-                    <Col>
-                      <Space>
-                        <Button icon={<FilterOutlined />}>Filter</Button>
-                      </Space>
-                    </Col>
-                  </Row>
-          </div>
+                <div className="company-page-panel">
+                  <CompanySectionHeader
+                    icon={<CalendarOutlined />}
+                    title="Appointments"
+                    subtitle="Schedule and manage property viewings"
+                    iconBg="linear-gradient(135deg, #06b6d4, #0891b2)"
+                  />
+                  <div className="company-page-section-body company-page-table-wrap">
                 <Table
                   dataSource={appointments}
                   columns={[
@@ -1542,11 +1525,20 @@ const CompanyDashboard: React.FC = () => {
                     showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} appointments`,
         }}
       />
-              </TabPane>
+                                </div>
+                </div>
+</TabPane>
 
               <TabPane tab={t('companyDashboard.tabs.visitRequests', 'Visit Requests')} key="visit-requests">
-                <Card title={`Visit Requests (${visitRequests.length})`}>
-                  <Table
+                <div className="company-page-panel">
+                  <CompanySectionHeader
+                    icon={<EyeOutlined />}
+                    title="Visit Requests"
+                    subtitle="Review visit requests from interested tenants"
+                    iconBg="linear-gradient(135deg, #8b5cf6, #6366f1)"
+                  />
+                  <div className="company-page-section-body company-page-table-wrap">
+                <Table
                     dataSource={visitRequests}
                     columns={[
                       {
@@ -1687,11 +1679,20 @@ const CompanyDashboard: React.FC = () => {
                     }}
                     loading={visitRequestsLoading}
                   />
-                </Card>
-              </TabPane>
+</div>
+                </div>
+</TabPane>
 
               <TabPane tab={t('companyDashboard.tabs.analytics', 'Analytics')} key="analytics">
-      <Row gutter={[24, 24]}>
+                <div className="company-page-panel">
+                  <CompanySectionHeader
+                    icon={<BarChartOutlined />}
+                    title="Analytics"
+                    subtitle="Performance metrics and insights"
+                    iconBg="linear-gradient(135deg, #2563eb, #4f46e5)"
+                  />
+                  <div className="company-page-section-body">
+      <Row gutter={[16, 16]}>
         <Col xs={24} lg={12}>
                     <Card title={t('companyDashboard.analytics.propertyPerformance', 'Property Performance')}>
                       <div style={{ textAlign: 'center', padding: '40px 0' }}>
@@ -1715,10 +1716,20 @@ const CompanyDashboard: React.FC = () => {
                     </Card>
               </Col>
             </Row>
-              </TabPane>
+                                </div>
+                </div>
+</TabPane>
 
               <TabPane tab={t('companyDashboard.tabs.seamail', 'Seamail')} key="seamail">
-                <Row gutter={[24, 24]}>
+                <div className="company-page-panel">
+                  <CompanySectionHeader
+                    icon={<MailOutlined />}
+                    title="Seamail"
+                    subtitle="Secure messaging with tenants and inquiries"
+                    iconBg="linear-gradient(135deg, #0ea5e9, #0284c7)"
+                  />
+                  <div className="company-page-section-body">
+                <Row gutter={[16, 16]}>
                   <Col xs={24} lg={12}>
                     <Card title={
                       <Space>
@@ -1856,32 +1867,45 @@ const CompanyDashboard: React.FC = () => {
                     </Card>
                   </Col>
                 </Row>
-              </TabPane>
+                                </div>
+                </div>
+</TabPane>
 
               <TabPane tab={t('companyDashboard.tabs.chat', 'Chat')} key="chat">
-                <Card title={
-                  <Space>
-                    <MessageOutlined style={{ color: '#52c41a' }} />
-                    <span>{t('companyDashboard.chat.title', 'Chat')}</span>
-                  </Space>
-                }>
-                  <div style={{ textAlign: 'center', padding: '60px 0' }}>
-                    <MessageOutlined style={{ fontSize: 64, color: '#52c41a', marginBottom: 24 }} />
-                    <Title level={3}>{t('companyDashboard.chat.title', 'Chat')}</Title>
-                    <Text type="secondary" style={{ fontSize: 16 }}>
-                      {t('companyDashboard.chat.description', 'Real-time chat with your tenants, inquiries, and team members.')}
-                    </Text>
-                    <div style={{ marginTop: 32 }}>
-                      <Button type="primary" size="large" icon={<MessageOutlined />} style={{ background: '#52c41a', borderColor: '#52c41a' }}>
-                        {t('companyDashboard.chat.startChatting', 'Start Chatting')}
-                      </Button>
+                <div className="company-page-panel">
+                  <CompanySectionHeader
+                    icon={<MessageOutlined />}
+                    title={t('companyDashboard.chat.title', 'Chat')}
+                    subtitle={t('companyDashboard.chat.description', 'Real-time chat with your tenants, inquiries, and team members.')}
+                    iconBg="linear-gradient(135deg, #14b8a6, #0d9488)"
+                  />
+                  <div className="company-page-section-body">
+                    <div className="company-page-empty">
+                      <MessageOutlined />
+                      <Title level={4}>{t('companyDashboard.chat.title', 'Chat')}</Title>
+                      <Text type="secondary">
+                        {t('companyDashboard.chat.description', 'Real-time chat with your tenants, inquiries, and team members.')}
+                      </Text>
+                      <div style={{ marginTop: 24 }}>
+                        <Button type="primary" size="large" icon={<MessageOutlined />}>
+                          {t('companyDashboard.chat.startChatting', 'Start Chatting')}
+                        </Button>
+                      </div>
                     </div>
                   </div>
-                </Card>
+                </div>
               </TabPane>
 
               <TabPane tab={t('companyDashboard.tabs.billing', 'Billing Informations')} key="billing">
-                <Row gutter={[24, 24]}>
+                <div className="company-page-panel">
+                  <CompanySectionHeader
+                    icon={<CreditCardOutlined />}
+                    title="Billing Informations"
+                    subtitle="Subscription and payment details"
+                    iconBg="linear-gradient(135deg, #f97316, #ea580c)"
+                  />
+                  <div className="company-page-section-body">
+                <Row gutter={[16, 16]}>
                   <Col xs={24} lg={16}>
                     <Card title={
                       <Space>
@@ -1918,10 +1942,20 @@ const CompanyDashboard: React.FC = () => {
                     </Card>
                   </Col>
                 </Row>
-              </TabPane>
+                                </div>
+                </div>
+</TabPane>
 
               <TabPane tab={t('companyDashboard.tabs.earnings', 'Earnings')} key="earnings">
-                <Row gutter={[24, 24]}>
+                <div className="company-page-panel">
+                  <CompanySectionHeader
+                    icon={<DollarOutlined />}
+                    title="Earnings"
+                    subtitle="Revenue and payout overview"
+                    iconBg="linear-gradient(135deg, #22c55e, #16a34a)"
+                  />
+                  <div className="company-page-section-body">
+                <Row gutter={[16, 16]}>
                   <Col xs={24} sm={12} md={8}>
                     <Card>
                       <Statistic
@@ -1972,10 +2006,20 @@ const CompanyDashboard: React.FC = () => {
                     </Card>
                   </Col>
                 </Row>
-              </TabPane>
+                                </div>
+                </div>
+</TabPane>
 
               <TabPane tab={t('companyDashboard.tabs.usageLimit', 'Usage Limit')} key="usage-limit">
-                <Row gutter={[24, 24]}>
+                <div className="company-page-panel">
+                  <CompanySectionHeader
+                    icon={<StopOutlined />}
+                    title="Usage Limit"
+                    subtitle="Plan limits and current usage"
+                    iconBg="linear-gradient(135deg, #ef4444, #dc2626)"
+                  />
+                  <div className="company-page-section-body">
+                <Row gutter={[16, 16]}>
                   <Col xs={24} lg={12}>
                     <Card title={
                       <Space>
@@ -2041,37 +2085,50 @@ const CompanyDashboard: React.FC = () => {
                     </Card>
                   </Col>
                 </Row>
-              </TabPane>
+                                </div>
+                </div>
+</TabPane>
 
               <TabPane tab={t('companyDashboard.tabs.documents', 'Documents')} key="documents">
-                <Card title={
-                  <Space>
-                    <FolderOutlined style={{ color: '#1890ff' }} />
-                    <span>Documents</span>
-                  </Space>
-                }>
-                  <div style={{ textAlign: 'center', padding: '60px 0' }}>
-                    <FolderOutlined style={{ fontSize: 64, color: '#1890ff', marginBottom: 24 }} />
-                    <Title level={3}>Documents</Title>
-                    <Text type="secondary" style={{ fontSize: 16 }}>
-                      Manage your company documents, contracts, and important files.
-                    </Text>
-                    <div style={{ marginTop: 32 }}>
-                      <Space>
-                        <Button type="primary" size="large" icon={<UploadOutlined />}>
-                          Upload Document
-                        </Button>
-                        <Button size="large" icon={<FolderOutlined />}>
-                          View All Documents
-                        </Button>
-                      </Space>
+                <div className="company-page-panel">
+                  <CompanySectionHeader
+                    icon={<FolderOutlined />}
+                    title="Documents"
+                    subtitle="Manage your company documents, contracts, and important files."
+                    iconBg="linear-gradient(135deg, #64748b, #475569)"
+                  />
+                  <div className="company-page-section-body">
+                    <div className="company-page-empty">
+                      <FolderOutlined />
+                      <Title level={4}>Documents</Title>
+                      <Text type="secondary">
+                        Manage your company documents, contracts, and important files.
+                      </Text>
+                      <div style={{ marginTop: 24 }}>
+                        <Space>
+                          <Button type="primary" size="large" icon={<UploadOutlined />}>
+                            Upload Document
+                          </Button>
+                          <Button size="large" icon={<FolderOutlined />}>
+                            View All Documents
+                          </Button>
+                        </Space>
+                      </div>
                     </div>
                   </div>
-                </Card>
+                </div>
               </TabPane>
 
               <TabPane tab={t('companyDashboard.tabs.settings', 'Settings')} key="settings">
-                <Row gutter={[24, 24]}>
+                <div className="company-page-panel">
+                  <CompanySectionHeader
+                    icon={<SettingOutlined />}
+                    title="Settings"
+                    subtitle="Company profile and preferences"
+                    iconBg="linear-gradient(135deg, #334155, #0f172a)"
+                  />
+                  <div className="company-page-section-body">
+                <Row gutter={[16, 16]}>
                   <Col xs={24} lg={12}>
                     <Card title="Company Profile">
                       <Form 
@@ -2370,10 +2427,11 @@ const CompanyDashboard: React.FC = () => {
           </Card>
         </Col>
       </Row>
-              </TabPane>
+                                </div>
+                </div>
+</TabPane>
             </Tabs>
-          </Card>
-    </div>
+        </div>
 
         {/* Reply to Inquiry Modal */}
         <Modal

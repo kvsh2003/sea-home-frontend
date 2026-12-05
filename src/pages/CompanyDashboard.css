@@ -1,13 +1,228 @@
+/* Company dashboard — full-bleed sections, no side gutters */
+
+.company-dashboard {
+  background: #eef2f7 !important;
+}
+
+.company-dashboard-sidebar {
+  background: #0f172a !important;
+  border-right: 1px solid rgba(148, 163, 184, 0.16) !important;
+  box-shadow: none !important;
+}
+
 .company-dashboard-sidebar::-webkit-scrollbar {
   display: none;
 }
 
+.company-dashboard-menu.ant-menu {
+  background: transparent !important;
+  color: #e2e8f0 !important;
+  padding: 10px 8px !important;
+}
 
+.company-dashboard-menu.ant-menu .ant-menu-item {
+  margin: 2px 0 !important;
+  width: 100% !important;
+  border-radius: 10px !important;
+  height: 42px !important;
+  line-height: 42px !important;
+  color: #cbd5e1 !important;
+}
 
+.company-dashboard-menu.ant-menu .ant-menu-item .anticon {
+  color: #94a3b8 !important;
+}
 
+.company-dashboard-menu.ant-menu .ant-menu-item:hover {
+  background: rgba(148, 163, 184, 0.12) !important;
+  color: #f8fafc !important;
+}
 
+.company-dashboard-menu.ant-menu .ant-menu-item-selected {
+  background: rgba(37, 99, 235, 0.28) !important;
+  color: #fff !important;
+}
 
+.company-dashboard-menu.ant-menu .ant-menu-item-selected .anticon {
+  color: #93c5fd !important;
+}
 
+.company-dash-topbar {
+  background: #ffffff !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.04) !important;
+}
 
+.company-dash-content {
+  padding: 12px 12px 20px !important;
+  background: #eef2f7 !important;
+  min-height: calc(100vh - 72px);
+}
 
+.company-page {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  box-sizing: border-box;
+}
 
+.company-page-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.company-page-section,
+.company-page-panel {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.04);
+  overflow: hidden;
+  width: 100%;
+}
+
+.company-page-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  border-bottom: 1px solid #eef2f7;
+}
+
+.company-page-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.company-page-title-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.company-page-title {
+  margin: 0 !important;
+  font-size: 18px !important;
+  font-weight: 700 !important;
+  color: #0f172a !important;
+  line-height: 1.2 !important;
+}
+
+.company-page-subtitle {
+  display: block;
+  margin-top: 2px;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.company-page-section-body {
+  padding: 14px 16px 16px;
+}
+
+.company-page-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.company-page-stat {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px 16px;
+  min-height: 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.company-page-stat-label {
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.company-page-stat-value {
+  font-size: 24px;
+  font-weight: 750;
+  line-height: 1.1;
+}
+
+.company-page-stat-meta {
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.company-page-tabs > .ant-tabs-nav {
+  display: none !important;
+}
+
+.company-page-tabs .ant-tabs-content-holder,
+.company-page-tabs .ant-tabs-tabpane {
+  outline: none;
+}
+
+.company-page-tabs .ant-tabs-content {
+  width: 100%;
+}
+
+/* Flatten nested cards/tables inside section bodies */
+.company-page-section-body > .ant-card,
+.company-page-table-wrap .ant-card {
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
+.company-page-section-body > .ant-card > .ant-card-body,
+.company-page-table-wrap .ant-card-body {
+  padding: 0 !important;
+}
+
+.company-page-table-wrap .ant-table-thead > tr > th {
+  background: #f8fafc !important;
+  color: #334155 !important;
+  font-weight: 650 !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+}
+
+.company-page-empty {
+  text-align: center;
+  padding: 48px 16px;
+  color: #64748b;
+}
+
+.company-page-empty .anticon {
+  font-size: 42px;
+  margin-bottom: 12px;
+  color: #94a3b8;
+}
+
+@media (max-width: 992px) {
+  .company-page-stat-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .company-dash-content {
+    padding: 10px !important;
+  }
+
+  .company-page-title {
+    font-size: 16px !important;
+  }
+}
