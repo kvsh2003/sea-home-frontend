@@ -8,7 +8,6 @@ import apartmentService from '../services/apartmentService';
 import { furnitureService, Furniture } from '../services/furnitureService';
 import visitRequestService, { VisitRequest } from '../services/visitRequestService';
 import { useAuth } from '../contexts/AuthContext';
-import Header from '../components/Header';
 import { 
   Layout, 
   Row, 
@@ -89,7 +88,6 @@ import propertyRequestService from '../services/propertyRequestService';
 import { apartmentApplicationAdminService } from '../services/apartmentApplicationService';
 import communicationService from '../services/communicationService';
 import companyService from '../services/companyService';
-import './AdminDashboard.admin-shell.css';
 
 const { Title, Text } = Typography;
 const { Search } = Input;
@@ -202,9 +200,6 @@ const AdminDashboard: React.FC = () => {
   // Mobile detection
   const [isMobile, setIsMobile] = useState(false);
   const [sidebarVisible, setSidebarVisible] = useState(false);
-  const [quickPanelOpen, setQuickPanelOpen] = useState(true);
-  const [activeQuickAction, setActiveQuickAction] = useState<string | null>(null);
-  const mainPanelRef = useRef<HTMLElement | null>(null);
   
   useEffect(() => {
     const checkIsMobile = () => {
@@ -1289,377 +1284,13 @@ const AdminDashboard: React.FC = () => {
     }
   ];
 
-  const quickActions = [
-    {
-      key: 'users',
-      path: '/admin/users',
-      title: t('adminDashboard.quickActions.userManagement', 'User Management'),
-      icon: <UserAddOutlined />,
-      color: '#1890ff',
-      description: t('adminDashboard.quickActions.userManagementDesc', 'Manage all users and permissions'),
-      action: () => navigate('/admin/users')
-    },
-    {
-      key: 'property-management',
-      path: '/admin/property-management',
-      title: t('adminDashboard.quickActions.propertyManagement', 'Property Management'),
-      icon: <HomeOutlined />,
-      color: '#1890ff',
-      description: t('adminDashboard.quickActions.propertyManagementDesc', 'Manage all properties in the website'),
-      action: () => navigate('/admin/property-management')
-    },
-    {
-      key: 'apartment-inquiries',
-      path: '/admin/apartments-inquiries',
-      title: t('adminDashboard.quickActions.apartmentInquiries', 'Apartment Inquiries'),
-      icon: <FileAddOutlined />,
-      color: '#faad14',
-      description: t('adminDashboard.quickActions.apartmentInquiriesDesc', 'Manage apartment listings and inquiries'),
-      action: () => navigate('/admin/apartments-inquiries')
-    },
-    {
-      key: 'applied-apartments',
-      path: '/admin/applied-apartments',
-      title: t('adminDashboard.quickActions.appliedApartments', 'Applied Apartments'),
-      icon: <FileAddOutlined />,
-      color: '#52c41a',
-      description: t('adminDashboard.quickActions.appliedApartmentsDesc', 'View and manage apartment applications'),
-      action: () => {
-        setActiveTab('applied-properties');
-      }
-    },
-    {
-      key: 'housing-requests',
-      path: '/admin/homepage-property-requests',
-      title: t('adminDashboard.quickActions.housingRequests', 'Housing Requests'),
-      icon: <HomeOutlined />,
-      color: '#1890ff',
-      description: t('adminDashboard.quickActions.housingRequestsDesc', 'View and manage housing requests from homepage'),
-      action: () => navigate('/admin/homepage-property-requests')
-    },
-    {
-      key: 'furniture',
-      path: '/admin/furniture',
-      title: t('adminDashboard.quickActions.furnitureManagement', 'Furniture Management'),
-      icon: <ShoppingOutlined />,
-      color: '#fa8c16',
-      description: t('adminDashboard.quickActions.furnitureManagementDesc', 'Manage all furniture listings and inventory'),
-      action: () => {
-        setActiveTab('furniture');
-      }
-    },
-    {
-      key: 'chatspot',
-      path: '/ChatSpot',
-      title: t('adminDashboard.quickActions.chatSpot', 'ChatSpot'),
-      icon: <MessageOutlined />,
-      color: '#722ed1',
-      description: t('adminDashboard.quickActions.chatSpotDesc', 'Monitor and manage chat communications'),
-      action: () => navigate('/ChatSpot')
-    },
-    {
-      key: 'marketing',
-      path: '/marketing',
-      title: t('adminDashboard.quickActions.marketing', 'Marketing'),
-      icon: <StarOutlined />,
-      color: '#eb2f96',
-      description: t('adminDashboard.quickActions.marketingDesc', 'Manage marketing campaigns and promotions'),
-      action: () => navigate('/marketing')
-    },
-    {
-      key: 'news-blog',
-      path: '/admin/news-blog',
-      title: t('adminDashboard.quickActions.newsBlog', 'News & Blog'),
-      icon: <EditOutlined />,
-      color: '#13c2c2',
-      description: t('adminDashboard.quickActions.newsBlogDesc', 'Manage news articles and blog posts'),
-      action: () => navigate('/admin/news-blog')
-    },
-    {
-      key: 'analytics',
-      path: '/admin/analytics-financial',
-      title: t('adminDashboard.quickActions.analyticsFinancial', 'Analytics & Financial'),
-      icon: <BarChartOutlined />,
-      color: '#52c41a',
-      description: t('adminDashboard.quickActions.analyticsFinancialDesc', 'View detailed analytics and financial reports'),
-      action: () => navigate('/admin/analytics-financial')
-    }
-  ];
-
-  const handleQuickActionClick = (action: typeof quickActions[number]) => {
-    setActiveQuickAction(action.key);
-    action.action();
-    // Keep focus in the independently scrolling main panel
-    requestAnimationFrame(() => {
-      mainPanelRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
-    });
-  };
-
-  const renderQuickActionNav = (opts?: { compactLabels?: boolean; closeDrawerOnClick?: boolean }) => (
-    <nav className="admin-side-panel-nav" aria-label={t('adminDashboard.quickActions.title', 'Quick Actions')}>
-      {quickActions.map((action) => {
-        const isActive = activeQuickAction === action.key;
-        return (
-          <button
-            key={action.key}
-            type="button"
-            className={`admin-side-nav-item${isActive ? ' is-active' : ''}`}
-            title={`${action.title} — ${action.description}`}
-            onClick={() => {
-              handleQuickActionClick(action);
-              if (opts?.closeDrawerOnClick) setSidebarVisible(false);
-            }}
-          >
-            <span className="admin-side-nav-icon" style={{ background: action.color }}>
-              {action.icon}
-            </span>
-            {!opts?.compactLabels && (
-              <span className="admin-side-nav-copy">
-                <span className="admin-side-nav-label">{action.title}</span>
-                <span className="admin-side-nav-desc">{action.description}</span>
-              </span>
-            )}
-          </button>
-        );
-      })}
-    </nav>
-  );
-
   return (
-    <Layout className="admin-dashboard" style={{ background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }}>
-      <div className="admin-dashboard-chrome">
-      {/* Use the same Header component as home page */}
-      <Header />
-      
-      {/* Admin Dashboard Header Bar */}
-      <div style={{
-        background: 'rgba(255, 255, 255, 0.95)', 
-        boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
-        backdropFilter: 'blur(10px)',
-        borderBottom: '1px solid rgba(255,255,255,0.2)',
-        padding: isMobile ? '8px 12px' : '12px 24px',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        marginTop: '0',
-        position: 'relative',
-        zIndex: 999,
-        flexWrap: isMobile ? 'wrap' : 'nowrap',
-        gap: isMobile ? '8px' : '0'
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          {isMobile ? (
-            <Button 
-              type="text" 
-              icon={<MenuOutlined />} 
-              onClick={() => setSidebarVisible(true)}
-              size="small"
-            />
-          ) : (
-            <Button
-              type="text"
-              className="admin-side-panel-toggle"
-              icon={quickPanelOpen ? <MenuFoldOutlined /> : <MenuUnfoldOutlined />}
-              onClick={() => setQuickPanelOpen((open) => !open)}
-              title={quickPanelOpen
-                ? t('adminDashboard.quickActions.collapse', 'Close quick actions panel')
-                : t('adminDashboard.quickActions.expand', 'Open quick actions panel')}
-              style={{ color: '#475569', background: '#eef2ff', border: '1px solid #e0e7ff' }}
-            />
-          )}
-          <Text strong style={{ fontSize: isMobile ? '16px' : '18px', color: '#667eea' }}>
-            {t('adminDashboard.title', 'Admin Dashboard')}
-          </Text>
-        </div>
-        <Space size={isMobile ? 'small' : 'large'} wrap={isMobile}>
-          {!isMobile && (
-            <Button 
-              type="primary"
-              icon={<PlusOutlined />}
-              onClick={() => {
-                localStorage.setItem('fromAdminDashboard', 'true');
-                navigate('/list-property');
-              }}
-              style={{ 
-                borderRadius: 8,
-                background: 'linear-gradient(135deg, #52c41a, #73d13d)',
-                border: 'none',
-                boxShadow: '0 4px 12px rgba(82, 196, 26, 0.3)',
-                height: 40,
-                fontWeight: 600
-              }}
-            >
-              {t('adminDashboard.listNewApartment', 'List New Apartment')}
-            </Button>
-          )}
-          {isMobile && (
-            <Button 
-              type="primary"
-              icon={<PlusOutlined />}
-              onClick={() => {
-                localStorage.setItem('fromAdminDashboard', 'true');
-                navigate('/list-property');
-              }}
-              size="small"
-              style={{ 
-                borderRadius: 8,
-                background: 'linear-gradient(135deg, #52c41a, #73d13d)',
-                border: 'none',
-                boxShadow: '0 4px 12px rgba(82, 196, 26, 0.3)',
-                fontWeight: 600
-              }}
-            >
-              {isMobile ? t('adminDashboard.list', 'List') : t('adminDashboard.listNewApartment', 'List New Apartment')}
-            </Button>
-          )}
-          <Button 
-            type="text" 
-            icon={<MailOutlined />} 
-            size={isMobile ? "middle" : "large"}
-            onClick={() => navigate('/admin/seamail')}
-            style={{
-              borderRadius: 8,
-              width: isMobile ? 40 : 48,
-              height: isMobile ? 40 : 48,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center'
-            }}
-            title={t('adminDashboard.seamail', 'Seamail')}
-          />
-          <Button 
-            type="text" 
-            icon={<SettingOutlined />} 
-            size={isMobile ? "middle" : "large"}
-            onClick={() => navigate('/admin/settings')}
-            style={{
-              borderRadius: 8,
-              width: isMobile ? 40 : 48,
-              height: isMobile ? 40 : 48,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center'
-            }}
-          />
-          {!isMobile && (
-            <Avatar 
-              size="large" 
-              src={user?.avatar}
-              style={{ 
-                background: 'linear-gradient(135deg, #1890ff, #722ed1)',
-                border: '2px solid rgba(255,255,255,0.3)'
-              }}
-            >
-              {user?.name?.charAt(0)?.toUpperCase() || 'A'}
-            </Avatar>
-          )}
-        </Space>
-      </div>
-      </div>
-
-      <div className="admin-dashboard-body">
-        {!isMobile && (
-          <aside
-            className={`admin-side-panel${quickPanelOpen ? '' : ' is-collapsed'}`}
-            aria-label={t('adminDashboard.quickActions.title', 'Quick Actions')}
-          >
-            <div className="admin-side-panel-header">
-              {quickPanelOpen && (
-                <div className="admin-side-panel-title-wrap">
-                  <Title level={5} className="admin-side-panel-title">
-                    {t('adminDashboard.quickActions.title', 'Quick Actions')}
-                  </Title>
-                  <span className="admin-side-panel-subtitle">
-                    {t('adminDashboard.quickActions.subtitle', 'Admin tools & shortcuts')}
-                  </span>
-                </div>
-              )}
-              <Button
-                type="text"
-                className="admin-side-panel-toggle"
-                icon={quickPanelOpen ? <MenuFoldOutlined /> : <MenuUnfoldOutlined />}
-                onClick={() => setQuickPanelOpen((open) => !open)}
-                aria-label={quickPanelOpen ? 'Collapse panel' : 'Expand panel'}
-              />
-            </div>
-            {renderQuickActionNav({ compactLabels: !quickPanelOpen })}
-          </aside>
-        )}
-
-        {/* Mobile Sidebar Drawer */}
-        {isMobile && (
-          <Drawer
-            title={t('adminDashboard.quickActions.title', 'Quick Actions')}
-            placement="left"
-            onClose={() => setSidebarVisible(false)}
-            open={sidebarVisible}
-            width={300}
-            styles={{ 
-              body: { 
-                padding: '0',
-                overflow: 'hidden',
-                height: '100%',
-                display: 'flex',
-                flexDirection: 'column',
-                background: '#0f172a'
-              },
-              header: {
-                background: '#0f172a',
-                color: '#f8fafc',
-                borderBottom: '1px solid rgba(148, 163, 184, 0.16)'
-              },
-              wrapper: {
-                height: '100vh'
-              }
-            }}
-          >
-            <div style={{ 
-              overflowY: 'auto', 
-              overflowX: 'hidden',
-              height: '100%',
-              WebkitOverflowScrolling: 'touch',
-              flex: 1,
-              display: 'flex',
-              flexDirection: 'column'
-            }}>
-              {renderQuickActionNav({ closeDrawerOnClick: true })}
-              <div style={{ marginTop: 'auto', padding: 16 }}>
-                <Button
-                  type="default"
-                  danger
-                  icon={<LogoutOutlined />}
-                  size="large"
-                  block
-                  style={{ 
-                    height: 48,
-                    borderRadius: 8,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'flex-start',
-                    fontSize: 16,
-                    fontWeight: 500
-                  }}
-                  onClick={() => {
-                    logout();
-                    navigate('/');
-                    setSidebarVisible(false);
-                  }}
-                >
-                  {t('adminDashboard.logout', 'Logout')}
-                </Button>
-              </div>
-            </div>
-          </Drawer>
-        )}
-
-        <main className="admin-dashboard-main" ref={mainPanelRef}>
+    <div className="admin-dashboard-page">
           <Tabs
             activeKey={activeTab}
             onChange={(key) => {
               console.log('🔄 Tab changed to:', key);
               setActiveTab(key);
-              setActiveQuickAction(null);
-              mainPanelRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
             }}
             style={{ padding: isMobile ? '12px' : '24px' }}
             tabBarStyle={{ 
@@ -2840,8 +2471,6 @@ const AdminDashboard: React.FC = () => {
               }
             ]}
           />
-        </main>
-      </div>
 
       {/* Property Details Modal */}
       <Modal
@@ -3214,7 +2843,7 @@ const AdminDashboard: React.FC = () => {
         )}
       </Modal>
 
-    </Layout>
+    </div>
   );
 };
 

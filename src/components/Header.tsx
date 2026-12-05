@@ -2353,7 +2353,7 @@ const Header: React.FC = () => {
       
       {/* Spacer to push content below fixed header */}
       <div style={{ 
-        height: isMobile ? '48px' : '68px', // Match the new header height (reduced for mobile)
+        height: isMobile ? '48px' : '68px',
         width: '100%'
       }} />
     </>

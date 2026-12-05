@@ -1,26 +1,36 @@
-.admin-dashboard {
+.admin-shell {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  height: 100vh;
   overflow: hidden;
+  background: #eef1f7;
+  box-sizing: border-box;
 }
 
-.admin-dashboard-chrome {
+.admin-shell-chrome {
   flex-shrink: 0;
+  z-index: 30;
 }
 
-.admin-dashboard-body {
+.admin-shell-topbar {
+  background: rgba(255, 255, 255, 0.96);
+  border-bottom: 1px solid #e2e8f0;
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.04);
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.admin-shell-body {
   flex: 1;
   min-height: 0;
   display: flex;
   overflow: hidden;
-  padding: 0;
-  gap: 0;
-  box-sizing: border-box;
-  background: #eef1f7;
 }
 
-/* Collapsible left quick-actions side panel */
 .admin-side-panel {
   flex: 0 0 288px;
   width: 288px;
@@ -34,7 +44,6 @@
   border-right: 1px solid rgba(148, 163, 184, 0.18);
   transition: flex-basis 0.28s ease, width 0.28s ease, max-width 0.28s ease;
   overflow: hidden;
-  position: relative;
   z-index: 20;
 }
 
@@ -134,7 +143,7 @@
   margin-bottom: 6px;
   background: transparent;
   color: #cbd5e1;
-  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+  transition: background 0.2s ease, color 0.2s ease;
 }
 
 .admin-side-nav-item:hover {
@@ -196,7 +205,7 @@
   display: none;
 }
 
-.admin-dashboard-main {
+.admin-shell-main {
   flex: 1;
   min-width: 0;
   min-height: 0;
@@ -206,35 +215,30 @@
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
   background: #f7f8fc;
-  border-radius: 0;
-  box-shadow: none;
-  border: 0;
   scrollbar-width: thin;
 }
 
-.admin-dashboard-main::-webkit-scrollbar {
+.admin-shell-main::-webkit-scrollbar {
   width: 6px;
 }
 
-.admin-dashboard-main::-webkit-scrollbar-thumb {
+.admin-shell-main::-webkit-scrollbar-thumb {
   background: rgba(100, 116, 139, 0.35);
   border-radius: 8px;
 }
 
-.admin-panel-reopen-fab {
-  display: none;
+/* Nested page layouts should fill the shell main pane, not the viewport */
+.admin-shell-main > .ant-layout,
+.admin-shell-main > div {
+  min-height: auto !important;
+}
+
+.admin-shell-main .ant-layout {
+  background: transparent !important;
 }
 
 @media (max-width: 768px) {
-  .admin-dashboard-body {
-    padding: 0;
-  }
-
   .admin-side-panel {
     display: none;
-  }
-
-  .admin-dashboard-main {
-    border-radius: 0;
   }
 }

@@ -36,7 +36,6 @@ import {
   ClockCircleOutlined,
   CheckOutlined
 } from '@ant-design/icons';
-import Header from '../components/Header';
 import apartmentService from '../services/apartmentService';
 import { normalizeImageUrl } from '../utils/imageUrl';
 import { useAuth } from '../contexts/AuthContext';
@@ -357,8 +356,7 @@ const PropertyManagementPage: React.FC = () => {
   ];
 
   return (
-    <Layout style={{ minHeight: '100vh', background: '#f0f2f5' }}>
-      <Header />
+    <Layout style={{ minHeight: 'auto', background: 'transparent' }}>
       <Content style={{ padding: '24px', maxWidth: '1400px', margin: '0 auto', width: '100%' }}>
         {/* Header */}
         <Card style={{ marginBottom: 24 }}>

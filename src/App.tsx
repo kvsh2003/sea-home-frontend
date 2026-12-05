@@ -40,6 +40,7 @@ import MarketingRoute from './components/MarketingRoute';
 import AnalyticsFinancialDashboard from './pages/AnalyticsFinancialDashboard';
 import ApartmentInquiryDashboard from './pages/ApartmentInquiryDashboard';
 import AdminAgentDashboard from './pages/AdminAgentDashboard';
+import AdminShell from './components/admin/AdminShell';
 import BlogPage from './pages/BlogPage';
 import UserDashboard from './pages/UserDashboard';
 import TrackAppliedApartmentsPage from './pages/TrackAppliedApartmentsPage';
@@ -186,84 +187,44 @@ const App: React.FC = () => {
                             <Route path="/agents" element={<FindAgentPage />} />
                             <Route path="/find-agent" element={<FindAgentPage />} />
                             <Route path="/agent/:agentId" element={<AgentProfilePage />} />
-                            <Route path="/admin" element={
+                            {/* Admin shell keeps Quick Actions left panel on every admin section */}
+                            <Route element={
                               <AdminRoute>
-                                <AdminDashboard />
+                                <AdminShell />
                               </AdminRoute>
-                            } />
-                            <Route path="/admin/settings" element={
-                              <AdminRoute>
-                                <AdminSettingsPage />
-                              </AdminRoute>
-                            } />
-                            <Route path="/admin/seamail" element={
-                              <AdminRoute>
-                                <SeamailPage />
-                              </AdminRoute>
-                            } />
+                            }>
+                              <Route path="/admin" element={<AdminDashboard />} />
+                              <Route path="/admin/users" element={<UserManagementDashboard />} />
+                              <Route path="/admin/furniture" element={<AdminFurnitureManagement />} />
+                              <Route path="/admin/property-management" element={<PropertyManagementPage />} />
+                              <Route path="/admin/analytics-financial" element={<AnalyticsFinancialDashboard />} />
+                              <Route path="/admin/apartments-inquiries" element={<ApartmentInquiryDashboard />} />
+                              <Route path="/admin/homepage-property-requests" element={<HomepagePropertyRequestsDashboard />} />
+                              <Route path="/admin/agent-management" element={<AdminAgentDashboard />} />
+                              <Route path="/admin/news-blog" element={<NewsBlogDashboard />} />
+                              <Route path="/admin/applied-apartments" element={<AppliedApartmentsDashboard />} />
+                              <Route path="/admin/settings" element={<AdminSettingsPage />} />
+                              <Route path="/admin/seamail" element={<SeamailPage />} />
+                              <Route path="/user-management" element={<UserManagementDashboard />} />
+                              <Route path="/analytics" element={<AnalyticsFinancialDashboard />} />
+                              <Route path="/inquiries" element={<ApartmentInquiryDashboard />} />
+                              <Route path="/ChatSpot" element={<ChatSpotDashboard />} />
+                            </Route>
+                            <Route element={
+                              <MarketingRoute>
+                                <AdminShell />
+                              </MarketingRoute>
+                            }>
+                              <Route path="/marketing" element={<MarketingDashboard />} />
+                            </Route>
                             <Route path="/settings" element={
                               <AdminRoute>
                                 <AdminSettingsPage />
                               </AdminRoute>
                             } />
-                            <Route path="/admin/users" element={
-                              <AdminRoute>
-                                <UserManagementDashboard />
-                              </AdminRoute>
-                            } />
-                            <Route path="/admin/furniture" element={
-                              <AdminRoute>
-                                <AdminFurnitureManagement />
-                              </AdminRoute>
-                            } />
-                            <Route path="/admin/property-management" element={
-                              <AdminRoute>
-                                <PropertyManagementPage />
-                              </AdminRoute>
-                            } />
-                            <Route path="/admin/analytics-financial" element={
-                              <AdminRoute>
-                                <AnalyticsFinancialDashboard />
-                              </AdminRoute>
-                            } />
-                            <Route path="/admin/apartments-inquiries" element={
-                              <AdminRoute>
-                                <ApartmentInquiryDashboard />
-                              </AdminRoute>
-                            } />
-                            <Route path="/admin/homepage-property-requests" element={
-                              <AdminRoute>
-                                <HomepagePropertyRequestsDashboard />
-                              </AdminRoute>
-                            } />
-                            <Route path="/admin/agent-management" element={
-                              <AdminRoute>
-                                <AdminAgentDashboard />
-                              </AdminRoute>
-                            } />
-                            <Route path="/user-management" element={
-                              <AdminRoute>
-                                <UserManagementDashboard />
-                              </AdminRoute>
-                            } />
                             <Route path="/support" element={
                               <AdminRoute>
                                 <SupportAgentDashboard />
-                              </AdminRoute>
-                            } />
-                            <Route path="/marketing" element={
-                              <MarketingRoute>
-                                <MarketingDashboard />
-                              </MarketingRoute>
-                            } />
-                            <Route path="/analytics" element={
-                              <AdminRoute>
-                                <AnalyticsFinancialDashboard />
-                              </AdminRoute>
-                            } />
-                            <Route path="/inquiries" element={
-                              <AdminRoute>
-                                <ApartmentInquiryDashboard />
                               </AdminRoute>
                             } />
                             <Route path="/blog" element={<BlogPage />} />
@@ -306,16 +267,6 @@ const App: React.FC = () => {
                             } />
                             {/* Legacy route - redirect to company-specific URL */}
                             <Route path="/company-dashboard" element={<Navigate to="/" replace />} />
-                            <Route path="/admin/news-blog" element={
-                              <AdminRoute>
-                                <NewsBlogDashboard />
-                              </AdminRoute>
-                            } />
-                            <Route path="/ChatSpot" element={
-                              <ProtectedRoute>
-                                <ChatSpotDashboard />
-                              </ProtectedRoute>
-                            } />
                             <Route path="/seamail" element={
                               <ProtectedRoute>
                                 <SeamailPage />
@@ -382,13 +333,6 @@ const App: React.FC = () => {
                               <FurnitureVendorRoute>
                                 <FurnitureVendorDashboard />
                               </FurnitureVendorRoute>
-                            } />
-
-                            {/* Applied Apartments Dashboard */}
-                            <Route path="/admin/applied-apartments" element={
-                              <AdminRoute>
-                                <AppliedApartmentsDashboard />
-                              </AdminRoute>
                             } />
 
                             {/* About and Contact Pages */}
