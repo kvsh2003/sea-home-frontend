@@ -621,7 +621,7 @@ const CompanyDashboard: React.FC = () => {
     );
   }
 
-  const siteHeaderOffset = isMobile ? 48 : 68;
+  const siteHeaderOffset = isMobile ? 52 : 74;
 
   return (
     <Layout style={{ minHeight: '100vh', background: '#f5f5f5' }} className="company-dashboard">

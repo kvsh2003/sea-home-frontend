@@ -837,58 +837,20 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
         zIndex: 1000,
         transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)'
       }}>
-        {/* Left - Logo and Text with Unique Design */}
+        {/* Left - Brand logo only (name + slogan are in the artwork) */}
         <div style={{ display: 'flex', alignItems: 'center' }}>
-          <Link to="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: isMobile ? '6px' : '10px' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: isMobile ? '1px' : '3px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? '8px' : '10px' }}>
-                <img 
-                  src="/logo-image.png" 
-                  alt={translate('app.logoAlt', 'SeaHome Net Logo')} 
-                  style={{ 
-                    height: isMobile ? '26px' : isTablet ? '32px' : '34px'
-                  }}
-                />
-                <span 
-                  style={{ 
-                    fontSize: isMobile ? '1.1rem' : isTablet ? '1.3rem' : '1.4rem', 
-                    fontWeight: '800',
-                    letterSpacing: isMobile ? '0.5px' : '0.8px',
-                    color: '#006994',
-                    fontFamily: '"Poppins", "Montserrat", "Raleway", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-                    lineHeight: isMobile ? 1.1 : 1.2,
-                    background: 'linear-gradient(135deg, #006994 0%, #00a8cc 50%, #006994 100%)',
-                    WebkitBackgroundClip: 'text',
-                    WebkitTextFillColor: 'transparent',
-                    backgroundClip: 'text',
-                    textTransform: 'uppercase'
-                  }}
-                >
-                  {translate('app.name', 'SeaHome Net')}
-                </span>
-              </div>
-              <div 
-                style={{ 
-                        color: '#dc2626',
-                  fontSize: isMobile ? '0.6rem' : isTablet ? '0.7rem' : '0.75rem',
-                  fontWeight: '600',
-                  letterSpacing: isMobile ? '1.5px' : '3px',
-                  textTransform: 'uppercase',
-                  opacity: 0.85,
-                  fontFamily: '"Roboto", sans-serif',
-                  textShadow: '1px 1px 2px rgba(102, 126, 234, 0.2)',
-                  marginLeft: isMobile ? '1px' : '2px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  lineHeight: isMobile ? 1.2 : 1.4
-                }}
-              >
-                <span style={{ color: '#ff6b6b' }}>✦</span>
-                <span>{translate('app.tagline', 'Your Dream Home in Japan')}</span>
-                <span style={{ color: '#ff6b6b' }}>✦</span>
-              </div>
-            </div>
+          <Link to="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center' }}>
+            <img
+              src="/logo-image.png"
+              alt={translate('app.logoAlt', 'SeaHome Net Logo')}
+              style={{
+                height: isMobile ? '34px' : isTablet ? '42px' : '46px',
+                width: 'auto',
+                maxWidth: isMobile ? '170px' : isTablet ? '230px' : '270px',
+                objectFit: 'contain',
+                display: 'block',
+              }}
+            />
           </Link>
         </div>
 
@@ -2363,7 +2325,7 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
       {/* Spacer to push content below fixed header */}
       {!noSpacer && (
         <div style={{ 
-          height: isMobile ? '48px' : '68px',
+          height: isMobile ? '52px' : isTablet ? '66px' : '74px',
           width: '100%'
         }} />
       )}
