@@ -84,7 +84,6 @@ import {
   companyNameToSlug,
   validateCompanySlug,
   getCompanyDashboardUrl,
-  getCompanySeamailUrl,
   getAuthUserId,
   normalizeCompanyDashboardSection,
 } from '../utils/companyUtils';
@@ -223,9 +222,6 @@ const CompanyDashboard: React.FC = () => {
   const [visitRequests, setVisitRequests] = useState<VisitRequest[]>([]);
   const [visitRequestsLoading, setVisitRequestsLoading] = useState(false);
   const [apartmentApplications, setApartmentApplications] = useState<any[]>([]);
-  const [companyEmails, setCompanyEmails] = useState<any[]>([]);
-  const [creatingEmail, setCreatingEmail] = useState(false);
-  const [emailForm] = Form.useForm();
   const [selectedTab, setSelectedTab] = useState(routeSection);
 
   const buildDashboardUrl = (displayName: string, section: string = 'overview') => {
@@ -311,9 +307,6 @@ const CompanyDashboard: React.FC = () => {
               setLogoPreview(data.data.logo);
             }
 
-            // Load company emails
-            loadCompanyEmails();
-            
             // Validate URL matches /{name}/{userId}/company-dashboard/{section}
             const expectedUrl = getCompanyDashboardUrl(
               companyNameFromApi,
@@ -554,75 +547,6 @@ const CompanyDashboard: React.FC = () => {
     }
   };
 
-  // Load company emails
-  const loadCompanyEmails = async () => {
-    try {
-      const token = localStorage.getItem('seahome_token');
-      const response = await fetch(`${API_BASE_URL}/companies/my-company/emails`, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
-      });
-      
-      if (response.ok) {
-        const data = await response.json();
-        if (data.success) {
-          setCompanyEmails(data.data || []);
-        }
-      }
-    } catch (error) {
-      console.error('Error loading company emails:', error);
-    }
-  };
-
-  // Create company email
-  const handleCreateEmail = async (values: any) => {
-    try {
-      setCreatingEmail(true);
-      const token = localStorage.getItem('seahome_token');
-      const response = await fetch(`${API_BASE_URL}/companies/my-company/emails`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          localPart: values.localPart
-        })
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        if (data.success) {
-          message.success(`Email ${data.data.email} created successfully!`);
-          emailForm.resetFields();
-          loadCompanyEmails();
-        } else {
-          message.error(data.message || 'Failed to create email');
-        }
-      } else {
-        const errorData = await response.json().catch(() => ({}));
-        message.error(errorData.message || 'Failed to create email');
-      }
-    } catch (error) {
-      console.error('Error creating company email:', error);
-      message.error('Failed to create company email. Please try again.');
-    } finally {
-      setCreatingEmail(false);
-    }
-  };
-
-  // Get company domain from company name
-  const getCompanyDomain = () => {
-    if (!companyInfo?.name) return 'company.jp';
-    const slug = companyInfo.name
-      .toLowerCase()
-      .replace(/[^a-z0-9]/g, '')
-      .replace(/\s+/g, '');
-    return `${slug}.jp`;
-  };
-
   // Menu items for sidebar
   const menuItems = [
     {
@@ -654,11 +578,6 @@ const CompanyDashboard: React.FC = () => {
       key: 'visit-requests',
       icon: <EyeOutlined />,
       label: t('companyDashboard.menu.visitRequests', 'Visit Requests')
-    },
-    {
-      key: 'seamail',
-      icon: <MailOutlined />,
-      label: t('companyDashboard.menu.seamail', 'Seamail')
     },
     {
       key: 'chat',
@@ -1761,157 +1680,6 @@ const CompanyDashboard: React.FC = () => {
                     </Card>
               </Col>
             </Row>
-                                </div>
-                </div>
-</TabPane>
-
-              <TabPane tab={t('companyDashboard.tabs.seamail', 'Seamail')} key="seamail">
-                <div className="company-page-panel">
-                  <CompanySectionHeader
-                    icon={<MailOutlined />}
-                    title="Seamail"
-                    subtitle="Secure messaging with tenants and inquiries"
-                    iconBg="linear-gradient(135deg, #0ea5e9, #0284c7)"
-                  />
-                  <div className="company-page-section-body">
-                <Row gutter={[16, 16]}>
-                  <Col xs={24} lg={12}>
-                    <Card title={
-                      <Space>
-                        <MailOutlined style={{ color: '#1890ff' }} />
-                        <span>{t('companyDashboard.seamail.title', 'Seamail')}</span>
-                      </Space>
-                    }>
-                      <div style={{ marginBottom: 24 }}>
-                        <Text type="secondary">
-                          {t('companyDashboard.seamail.description', 'Your secure messaging system for communication with tenants and inquiries.')}
-                        </Text>
-                      </div>
-                      <div style={{ marginTop: 32 }}>
-                        <Button 
-                          type="primary" 
-                          size="large" 
-                          icon={<MailOutlined />} 
-                          block
-                          onClick={() => {
-                            if (companyInfo?.name) {
-                              const seamailUrl = getCompanySeamailUrl(companyInfo.name);
-                              navigate(seamailUrl);
-                            } else {
-                              message.warning('Company information not loaded. Please try again.');
-                            }
-                          }}
-                        >
-                          {t('companyDashboard.seamail.openSeamail', 'Open Seamail')}
-                        </Button>
-                      </div>
-                    </Card>
-                  </Col>
-                  <Col xs={24} lg={12}>
-                    <Card title={
-                      <Space>
-                        <MailOutlined style={{ color: '#52c41a' }} />
-                        <span>Create Company Email</span>
-                      </Space>
-                    }>
-                      <Form
-                        form={emailForm}
-                        layout="vertical"
-                        onFinish={handleCreateEmail}
-                      >
-                        <Form.Item
-                          name="localPart"
-                          label={
-                            <div>
-                              <Text strong>Email Address</Text>
-                              <div style={{ fontSize: '12px', color: '#666', marginTop: 4 }}>
-                                <Text type="secondary">@{getCompanyDomain()}</Text>
-                              </div>
-                            </div>
-                          }
-                          rules={[
-                            { required: true, message: 'Please enter email name (e.g., info, contact, sales)' },
-                            { 
-                              pattern: /^[a-zA-Z0-9._-]{2,50}$/, 
-                              message: 'Email name must be 2-50 characters (letters, numbers, dots, hyphens, underscores only)' 
-                            }
-                          ]}
-                          help="Enter the email name (e.g., 'info', 'contact', 'sales'). The full email will be: name@companyname.jp"
-                        >
-                          <Input
-                            placeholder="info, contact, sales, etc."
-                            addonAfter={`@${getCompanyDomain()}`}
-                            style={{ textTransform: 'lowercase' }}
-                            onChange={(e) => {
-                              const value = e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g, '');
-                              emailForm.setFieldsValue({ localPart: value });
-                            }}
-                          />
-                        </Form.Item>
-                        <Form.Item>
-                          <Button 
-                            type="primary" 
-                            htmlType="submit" 
-                            loading={creatingEmail}
-                            block
-                            icon={<PlusOutlined />}
-                          >
-                            Create Email Address
-                          </Button>
-                        </Form.Item>
-                      </Form>
-                    </Card>
-                  </Col>
-                  <Col xs={24}>
-                    <Card title={
-                      <Space>
-                        <MailOutlined />
-                        <span>Your Company Email Addresses</span>
-                        <Badge count={companyEmails.length} showZero />
-                      </Space>
-                    }>
-                      {companyEmails.length > 0 ? (
-                        <List
-                          dataSource={companyEmails}
-                          renderItem={(item: any, index: number) => (
-                            <List.Item>
-                              <List.Item.Meta
-                                avatar={<Avatar icon={<MailOutlined />} style={{ backgroundColor: '#1890ff' }} />}
-                                title={
-                                  <div>
-                                    <Text strong style={{ fontSize: 16 }}>{item.email}</Text>
-                                  </div>
-                                }
-                                description={
-                                  <div>
-                                    <Text type="secondary">Created: {dayjs(item.createdAt).format('MMM D, YYYY h:mm A')}</Text>
-                                  </div>
-                                }
-                              />
-                              <Space>
-                                <Button 
-                                  type="link" 
-                                  icon={<MailOutlined />}
-                                  onClick={() => {
-                                    navigator.clipboard.writeText(item.email);
-                                    message.success(`Email ${item.email} copied to clipboard!`);
-                                  }}
-                                >
-                                  Copy
-                                </Button>
-                              </Space>
-                            </List.Item>
-                          )}
-                        />
-                      ) : (
-                        <Empty
-                          description="No company email addresses created yet"
-                          image={Empty.PRESENTED_IMAGE_SIMPLE}
-                        />
-                      )}
-                    </Card>
-                  </Col>
-                </Row>
                                 </div>
                 </div>
 </TabPane>

@@ -1032,21 +1032,12 @@ const SeamailPage: React.FC = () => {
                     type="link"
                     size="small"
                     onClick={async () => {
-                      // Navigate to company dashboard seamail section
-                      const pathParts = location.pathname.split('/');
-                      const companyName = pathParts[1];
-                      if (companyName && companyName !== 'admin' && companyName !== 'seamail') {
-                        const { getCompanyDashboardUrl: toDash } = await import('../utils/companyUtils');
-                        navigate(toDash(companyName, user?.id || user?._id, 'seamail'));
+                      // Seamail section removed from company dashboard — go to overview
+                      if (user?.name && (user.id || user._id)) {
+                        const { getCompanyDashboardUrl } = await import('../utils/companyUtils');
+                        navigate(getCompanyDashboardUrl(user.name, user.id || user._id, 'overview'));
                       } else {
-                        // Try to get company name from user or API
-                        if (user?.name && user.name.trim() && user.name !== 'company') {
-                          const { getCompanyDashboardUrl } = await import('../utils/companyUtils');
-                          navigate(getCompanyDashboardUrl(user.name, user.id || user._id, 'seamail'));
-                        } else {
-                          // Fallback to user dashboard
-                          navigate('/user-dashboard');
-                        }
+                        navigate('/user-dashboard');
                       }
                     }}
                   >
