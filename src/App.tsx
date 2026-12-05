@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, useLocation, Navigate, Outlet } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import { ConfigProvider, App as AntApp } from 'antd';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { AuthProvider } from './contexts/AuthContext';
@@ -74,40 +74,12 @@ import SeamailPage from './pages/SeamailPage';
 import TermsAcceptanceModal from './components/TermsAcceptanceModal';
 import GoogleTranslateWrapper from './components/GoogleTranslateWrapper';
 
-import { Navbar } from './layouts/Navbar';
-import { Footer } from './layouts/Footer';
-import { SLHomepage } from './pages/SLHomepage';
-import { JapanRentalPage } from './pages/JapanHomepage';
-import { BuyPage } from './pages/BuyPage';
-import { InvestPage } from './pages/InvestPage';
-import { CountryPage } from './pages/CountryPage';
-import { HomePagePublic } from './pages/HomePagePublic';
-
-// Layout wrapper for public pages — shows Navbar + Footer from layouts
-const NavbarFooterLayout: React.FC = () => {
-  return (
-    <div className="min-h-screen bg-white text-slate-800 antialiased font-sans selection:bg-blue-500 selection:text-white flex flex-col">
-      <Navbar />
-      <div className="flex-1">
-        <Outlet />
-      </div>
-      <Footer />
-    </div>
-  );
-};
-
 // Conditional Header component that hides header on dashboard pages
 const ConditionalHeader: React.FC = () => {
   const location = useLocation();
 
-  // Define routes where header should NOT be shown (dashboard and alternate public marketing pages)
+  // Define routes where header should NOT be shown (dashboard pages)
   const hiddenHeaderRoutes = [
-    '/public-home',
-    '/buy',
-    '/invest',
-    '/country',
-    '/sl-homepage',
-    '/japan-rental',
     '/user-dashboard',
     '/admin',
     '/company-dashboard',
@@ -127,13 +99,10 @@ const ConditionalHeader: React.FC = () => {
 
   // Check if current path starts with any of the hidden header routes
   const shouldHideHeader = hiddenHeaderRoutes.some(route => {
-    if (route === '/') {
-      return location.pathname === '/';
-    }
     return location.pathname === route || location.pathname.startsWith(route + '/');
   }) || isCompanySpecificRoute;
 
-  // Don't render header on dashboard and public landing pages
+  // Don't render header on dashboard pages
   if (shouldHideHeader) {
     return null;
   }
@@ -168,19 +137,8 @@ const App: React.FC = () => {
                           <GoToTop />
                           <CartWrapper />
                           <Routes>
-                            {/* ── ORIGINAL SEAHOME HOME (Ant Design + site Header) ── */}
                             <Route path="/" element={<HomePage />} />
                             <Route path="/home" element={<HomePage />} />
-                            {/* ── ALTERNATE PUBLIC MARKETING PAGES (Tailwind Navbar/Footer) ── */}
-                            <Route element={<NavbarFooterLayout />}>
-                              <Route path="/public-home" element={<HomePagePublic />} />
-                              <Route path="/buy" element={<BuyPage />} />
-                              <Route path="/invest" element={<InvestPage />} />
-                              <Route path="/country/:countryId" element={<CountryPage />} />
-                              <Route path="/sl-homepage" element={<SLHomepage />} />
-                              <Route path="/japan-rental" element={<JapanRentalPage />} />
-                            </Route>
-                            {/* ── EXISTING APP ROUTES (original layout) ── */}
                             <Route path="/properties" element={<PropertyListPage />} />
                             <Route path="/buy-properties" element={<BuyPropertiesPage />} />
                             <Route path="/share-apartments" element={<ShareApartmentsPage />} />
