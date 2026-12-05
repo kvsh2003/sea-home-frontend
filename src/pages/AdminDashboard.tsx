@@ -75,6 +75,8 @@ import {
   SearchOutlined,
   FilterOutlined,
   MenuOutlined,
+  MenuFoldOutlined,
+  MenuUnfoldOutlined,
   LogoutOutlined,
   DashboardOutlined,
   ReloadOutlined,
@@ -200,6 +202,7 @@ const AdminDashboard: React.FC = () => {
   // Mobile detection
   const [isMobile, setIsMobile] = useState(false);
   const [sidebarVisible, setSidebarVisible] = useState(false);
+  const [quickPanelOpen, setQuickPanelOpen] = useState(true);
   const [activeQuickAction, setActiveQuickAction] = useState<string | null>(null);
   const mainPanelRef = useRef<HTMLElement | null>(null);
   
@@ -1392,62 +1395,34 @@ const AdminDashboard: React.FC = () => {
     });
   };
 
-  const renderQuickActionCards = (compact = false) => (
-    <div style={{ display: 'grid', gap: compact ? 12 : 16 }}>
+  const renderQuickActionNav = (opts?: { compactLabels?: boolean; closeDrawerOnClick?: boolean }) => (
+    <nav className="admin-side-panel-nav" aria-label={t('adminDashboard.quickActions.title', 'Quick Actions')}>
       {quickActions.map((action) => {
         const isActive = activeQuickAction === action.key;
         return (
-          <Card
+          <button
             key={action.key}
-            hoverable
-            className={`admin-quick-action-card${isActive ? ' active' : ''}`}
-            style={{
-              borderRadius: 12,
-              border: isActive ? '1px solid rgba(102, 126, 234, 0.45)' : 'none',
-              boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
-              background: isActive
-                ? 'linear-gradient(135deg, rgba(102,126,234,0.12), rgba(255,255,255,0.9))'
-                : 'linear-gradient(135deg, rgba(255,255,255,0.9), rgba(255,255,255,0.7))',
-              backdropFilter: 'blur(10px)',
-              cursor: 'pointer',
-              transition: 'all 0.3s ease'
-            }}
-            styles={{
-              body: {
-                padding: compact ? '16px' : '20px'
-              }
-            }}
+            type="button"
+            className={`admin-side-nav-item${isActive ? ' is-active' : ''}`}
+            title={`${action.title} — ${action.description}`}
             onClick={() => {
               handleQuickActionClick(action);
-              if (compact) setSidebarVisible(false);
+              if (opts?.closeDrawerOnClick) setSidebarVisible(false);
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', marginBottom: 8 }}>
-              <div style={{
-                width: compact ? 32 : 40,
-                height: compact ? 32 : 40,
-                borderRadius: compact ? 8 : 10,
-                background: action.color,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginRight: 12
-              }}>
-                <div style={{ color: '#fff', fontSize: compact ? 16 : 18 }}>
-                  {action.icon}
-                </div>
-              </div>
-              <Title level={5} style={{ margin: 0, color: '#1f1f1f', fontSize: compact ? '14px' : undefined }}>
-                {action.title}
-              </Title>
-            </div>
-            <Text type="secondary" style={{ fontSize: compact ? 11 : 12, lineHeight: 1.4 }}>
-              {action.description}
-            </Text>
-          </Card>
+            <span className="admin-side-nav-icon" style={{ background: action.color }}>
+              {action.icon}
+            </span>
+            {!opts?.compactLabels && (
+              <span className="admin-side-nav-copy">
+                <span className="admin-side-nav-label">{action.title}</span>
+                <span className="admin-side-nav-desc">{action.description}</span>
+              </span>
+            )}
+          </button>
         );
       })}
-    </div>
+    </nav>
   );
 
   return (
@@ -1473,12 +1448,23 @@ const AdminDashboard: React.FC = () => {
         gap: isMobile ? '8px' : '0'
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          {isMobile && (
+          {isMobile ? (
             <Button 
               type="text" 
               icon={<MenuOutlined />} 
               onClick={() => setSidebarVisible(true)}
               size="small"
+            />
+          ) : (
+            <Button
+              type="text"
+              className="admin-side-panel-toggle"
+              icon={quickPanelOpen ? <MenuFoldOutlined /> : <MenuUnfoldOutlined />}
+              onClick={() => setQuickPanelOpen((open) => !open)}
+              title={quickPanelOpen
+                ? t('adminDashboard.quickActions.collapse', 'Close quick actions panel')
+                : t('adminDashboard.quickActions.expand', 'Open quick actions panel')}
+              style={{ color: '#475569', background: '#eef2ff', border: '1px solid #e0e7ff' }}
             />
           )}
           <Text strong style={{ fontSize: isMobile ? '16px' : '18px', color: '#667eea' }}>
@@ -1573,19 +1559,30 @@ const AdminDashboard: React.FC = () => {
 
       <div className="admin-dashboard-body">
         {!isMobile && (
-          <aside className="admin-quick-actions-panel" aria-label={t('adminDashboard.quickActions.title', 'Quick Actions')}>
-            <div style={{ padding: '24px 20px' }}>
-              <Title level={4} style={{ 
-                marginBottom: 24, 
-                textAlign: 'center',
-                background: 'linear-gradient(135deg, #1890ff, #722ed1)', 
-                WebkitBackgroundClip: 'text', 
-                WebkitTextFillColor: 'transparent'
-              }}>
-                {t('adminDashboard.quickActions.title', 'Quick Actions')}
-              </Title>
-              {renderQuickActionCards(false)}
+          <aside
+            className={`admin-side-panel${quickPanelOpen ? '' : ' is-collapsed'}`}
+            aria-label={t('adminDashboard.quickActions.title', 'Quick Actions')}
+          >
+            <div className="admin-side-panel-header">
+              {quickPanelOpen && (
+                <div className="admin-side-panel-title-wrap">
+                  <Title level={5} className="admin-side-panel-title">
+                    {t('adminDashboard.quickActions.title', 'Quick Actions')}
+                  </Title>
+                  <span className="admin-side-panel-subtitle">
+                    {t('adminDashboard.quickActions.subtitle', 'Admin tools & shortcuts')}
+                  </span>
+                </div>
+              )}
+              <Button
+                type="text"
+                className="admin-side-panel-toggle"
+                icon={quickPanelOpen ? <MenuFoldOutlined /> : <MenuUnfoldOutlined />}
+                onClick={() => setQuickPanelOpen((open) => !open)}
+                aria-label={quickPanelOpen ? 'Collapse panel' : 'Expand panel'}
+              />
             </div>
+            {renderQuickActionNav({ compactLabels: !quickPanelOpen })}
           </aside>
         )}
 
@@ -1603,7 +1600,13 @@ const AdminDashboard: React.FC = () => {
                 overflow: 'hidden',
                 height: '100%',
                 display: 'flex',
-                flexDirection: 'column'
+                flexDirection: 'column',
+                background: '#0f172a'
+              },
+              header: {
+                background: '#0f172a',
+                color: '#f8fafc',
+                borderBottom: '1px solid rgba(148, 163, 184, 0.16)'
               },
               wrapper: {
                 height: '100vh'
@@ -1614,12 +1617,13 @@ const AdminDashboard: React.FC = () => {
               overflowY: 'auto', 
               overflowX: 'hidden',
               height: '100%',
-              padding: '16px',
               WebkitOverflowScrolling: 'touch',
-              flex: 1
+              flex: 1,
+              display: 'flex',
+              flexDirection: 'column'
             }}>
-              {renderQuickActionCards(true)}
-              <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+              {renderQuickActionNav({ closeDrawerOnClick: true })}
+              <div style={{ marginTop: 'auto', padding: 16 }}>
                 <Button
                   type="default"
                   danger
