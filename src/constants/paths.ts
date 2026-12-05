@@ -67,7 +67,7 @@ export const paths = {
   adminSettings: '/settings',
   
   // Other
-  chatSpot: '/ChatSpot',
+
   applicationForm: '/application-form',
   companyApplication: (id: string) => `/company-application/${id}`,
   buyNewHouse: '/buy-new-house',

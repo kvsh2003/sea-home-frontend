@@ -524,12 +524,12 @@ const ApplicationFormPage: React.FC = () => {
         setSelectedApartment(response.data);
       } else {
         message.error('Failed to load apartment details');
-        navigate('/ChatSpot');
+        navigate('/');
       }
     } catch (error) {
       console.error('Error fetching apartment:', error);
       message.error('Failed to load apartment details');
-      navigate('/ChatSpot');
+      navigate('/');
     } finally {
       setLoading(false);
     }
@@ -1562,10 +1562,10 @@ const ApplicationFormPage: React.FC = () => {
           <div style={{ marginBottom: 24 }}>
             <Button 
               icon={<ArrowLeftOutlined />} 
-              onClick={() => navigate('/ChatSpot')}
+              onClick={() => navigate('/')}
               style={{ marginBottom: 16 }}
             >
-              Back to ChatSpot
+              Back to Home
             </Button>
             
             {selectedApartment && (

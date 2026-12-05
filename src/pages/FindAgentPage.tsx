@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Card, Row, Col, Input, Select, Button, Rate, Tag, Avatar, Space, Typography, Divider, Badge, Grid, Spin, message } from 'antd';
-import { SearchOutlined, StarOutlined, PhoneOutlined, MailOutlined, EnvironmentOutlined, TrophyOutlined, MessageOutlined, UserOutlined, CalendarOutlined, CheckCircleOutlined, GlobalOutlined } from '@ant-design/icons';
+import { SearchOutlined, StarOutlined, PhoneOutlined, MailOutlined, EnvironmentOutlined, TrophyOutlined, UserOutlined, CalendarOutlined, CheckCircleOutlined, GlobalOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import Footer from '../components/Footer';
 import { API_BASE_URL } from '../config/api';
@@ -1001,26 +1001,6 @@ const FindAgentPage: React.FC = () => {
                     >
                       {t('home.findAgent.viewProfile', 'View Profile')}
                     </Button>
-                    <Button 
-                      type="default" 
-                      size="small"
-                      icon={<MessageOutlined />}
-                      style={{ 
-                        flex: 1,
-                        borderRadius: '6px',
-                        background: '#ffffff',
-                        color: '#000000',
-                        border: '1px solid #dc2626',
-                        fontSize: isSmallMobile ? '12px' : '13px',
-                        boxShadow: '0 0 10px rgba(220, 38, 38, 0.5), 0 0 20px rgba(220, 38, 38, 0.3)'
-                      }}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        navigate(`/ChatSpot?agentId=${agent.id}&agentName=${encodeURIComponent(agent.name)}`);
-                      }}
-                    >
-                      {t('home.findAgent.messageAgent', 'Message Agent')}
-                    </Button>
                   </div>
                 </Card>
               </Col>
@@ -1188,26 +1168,6 @@ const FindAgentPage: React.FC = () => {
                       }}
                     >
                       {t('home.findAgent.viewProfile', 'View Profile')}
-                    </Button>
-                    <Button 
-                      type="default" 
-                      size="small"
-                      icon={<MessageOutlined />}
-                      style={{ 
-                        flex: 1,
-                        borderRadius: '6px',
-                        background: '#ffffff',
-                        color: '#000000',
-                        border: '1px solid #dc2626',
-                        fontSize: isSmallMobile ? '12px' : '13px',
-                        boxShadow: '0 0 10px rgba(220, 38, 38, 0.5), 0 0 20px rgba(220, 38, 38, 0.3)'
-                      }}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        navigate(`/ChatSpot?agentId=${agent.id}&agentName=${encodeURIComponent(agent.name)}`);
-                      }}
-                    >
-                      {t('home.findAgent.messageAgent', 'Message Agent')}
                     </Button>
                   </div>
                 </Card>

@@ -965,33 +965,15 @@ const PropertyDetailPage: React.FC = () => {
     }
   };
 
-  // Handle Contact Agent button click - redirect to ChatSpot
   const handleContactAgent = () => {
     if (!apartment) return;
-
-    // Get agent information from apartment data
-    const agentName = apartment.agentName || t('propertyDetail.agentName', 'Agent Name');
     const agentEmail = apartment.contactEmail || '';
-
-    // Store property and agent information for ChatSpot
-    const chatspotData = {
-      propertyId: apartment._id,
-      propertyTitle: apartment.title,
-      propertyLocation: apartment.location,
-      propertyRent: apartment.rent,
-      agentName: agentName,
-      agentEmail: agentEmail,
-      timestamp: new Date().toISOString()
-    };
-
-    // Store in localStorage for ChatSpot to access
-    localStorage.setItem('chatspot_property_inquiry', JSON.stringify(chatspotData));
-
-    // Show success message
-    message.success(t('propertyDetail.contactModal.redirectingToChatSpot', { agentName }));
-
-    // Navigate to ChatSpot
-    navigate('/ChatSpot');
+    const agentName = apartment.agentName || t('propertyDetail.agentName', 'Agent Name');
+    if (agentEmail) {
+      window.location.href = `mailto:${agentEmail}?subject=${encodeURIComponent('Inquiry about ' + (apartment.title || 'property'))}`;
+      return;
+    }
+    message.info(t('propertyDetail.contactModal.noChat', { agentName }) || `Please contact ${agentName} via the inquiry form or listed contact details.`);
   };
 
   if (loading) {

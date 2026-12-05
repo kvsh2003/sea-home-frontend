@@ -9,7 +9,6 @@ export const COMPANY_DASHBOARD_SECTIONS = [
   'inquiries',
   'appointments',
   'visit-requests',
-  'chat',
   'billing',
   'earnings',
   'analytics',

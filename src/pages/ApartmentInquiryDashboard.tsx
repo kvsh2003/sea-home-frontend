@@ -683,7 +683,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
 
         if (response.success) {
           console.log('✅ Request status updated to in-progress');
-          message.success(t('apartmentInquiries.statusUpdatedRedirecting', 'Request status updated to in-progress! Redirecting to ChatSpot...'));
+          message.success(t('apartmentInquiries.statusUpdated', 'Request status updated to in-progress!'));
           
           // Update the local state immediately
           setPropertyRequests(prev => 
@@ -703,40 +703,9 @@ const ApartmentInquiryDashboard: React.FC = () => {
         }
       } else {
         // If already in-progress, just show success message
-        message.success(t('apartmentInquiries.redirectingToChatSpot', 'Redirecting to ChatSpot...'));
+        message.success(t('apartmentInquiries.contactViaInquiry', 'You can continue with the inquiry details below.'));
       }
-      
-      // Navigate to ChatSpot after a short delay
-      setTimeout(() => {
-        // Ensure user is properly authenticated before navigating
-        const token = getAuthToken();
-        const user = getUserData();
-        
-        if (!token || !user) {
-          message.error(t('apartmentInquiries.authRequired', 'Authentication required. Please log in again.'));
-          return;
-        }
-        
-        console.log('🔍 Navigating to ChatSpot with user data:', JSON.parse(user));
-        
-        // Pass customer information as URL parameters
-        const customerInfo: Record<string, string> = {
-          customerId: request.customerId || '',
-          customerName: request.customerName,
-          customerEmail: request.customerEmail,
-          requestId: request._id,
-          city: request.city,
-          status: request.status
-        };
-        
-        // Add seahomeEmail only if it exists
-        if (request.seahomeEmail) {
-          customerInfo.seahomeEmail = request.seahomeEmail;
-        }
-        
-        const queryParams = new URLSearchParams(customerInfo).toString();
-        navigate(`/ChatSpot?${queryParams}`);
-      }, 1500);
+
       
     } catch (error) {
       console.error('❌ Error processing request:', error);
@@ -1509,7 +1478,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
                               onClick={() => handleStartProcessing(record)}
                               icon={<MessageOutlined />}
                             >
-                              {t('apartmentInquiries.goToChatSpot', 'Go to ChatSpot')}
+                              {t('apartmentInquiries.processRequest', 'Process')}
                             </Button>
                             <Popconfirm
                               title={t('apartmentInquiries.deleteRequestTitle', 'Delete this request?')}
@@ -1861,7 +1830,7 @@ const ApartmentInquiryDashboard: React.FC = () => {
                               onClick={() => handleStartProcessing(record)}
                               icon={<MessageOutlined />}
                             >
-                              Go to ChatSpot
+                              Process
                             </Button>
                             <Popconfirm
                               title={t('apartmentInquiries.deleteRequestTitle', 'Delete this request?')}

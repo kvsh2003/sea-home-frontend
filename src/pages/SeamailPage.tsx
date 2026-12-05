@@ -437,11 +437,7 @@ const SeamailPage: React.FC = () => {
       icon: <SettingOutlined />,
       label: 'Settings'
     },
-    {
-      key: 'chat',
-      icon: <MessageOutlined />,
-      label: 'Chat / Google Chat'
-    },
+
     {
       key: 'meet',
       icon: <VideoCameraOutlined />,
@@ -471,8 +467,6 @@ const SeamailPage: React.FC = () => {
       message.info('Search functionality coming soon');
     } else if (key === 'settings') {
       message.info('Settings page coming soon');
-    } else if (key === 'chat') {
-      navigate('/ChatSpot');
     } else if (key === 'meet') {
       message.info('Google Meet integration coming soon');
     } else if (key === 'spaces') {

@@ -1347,24 +1347,6 @@ const AgentDashboard: React.FC = () => {
     }
   };
 
-  // Handle starting chat with customer
-  const handleStartChat = (request: PropertyRequest) => {
-    // Store customer info for ChatSpot
-    const customerInfo = {
-      customerId: request._id,
-      customerName: request.customerName,
-      customerEmail: request.customerEmail,
-      agentId: agent?.id,
-      agentName: agent?.name,
-      requestType: 'property_request'
-    };
-    
-    localStorage.setItem('chatspot_customer_info', JSON.stringify(customerInfo));
-    
-    // Navigate to ChatSpot
-    navigate('/ChatSpot');
-  };
-
   // Handle removing property request
   const handleRemovePropertyRequest = async (request: PropertyRequest) => {
     try {
@@ -1695,14 +1677,7 @@ const AgentDashboard: React.FC = () => {
               Get Business
             </Button>
           ) : record.assignedAgent === agent?.id ? (
-            <Button 
-              type="primary" 
-              size="small"
-              icon={<MessageOutlined />}
-              onClick={() => handleStartChat(record)}
-            >
-              Chat
-            </Button>
+            <Tag color="green">Assigned to You</Tag>
           ) : (
             <Tag color="orange">Assigned to Another Agent</Tag>
           )}
@@ -1877,7 +1852,7 @@ const AgentDashboard: React.FC = () => {
                 agentEmail: agentEmail,
                 agentName: agentName
               }).toString();
-              navigate(`/ChatSpot?${queryParams}`);
+              message.info('Chat is not available on this platform.');
             }}
           >
             Contact
@@ -2519,7 +2494,7 @@ const AgentDashboard: React.FC = () => {
         title="Communications"
         extra={
           <Space>
-            <Button icon={<PlusOutlined />} type="primary" onClick={() => navigate('/ChatSpot')}>
+            <Button icon={<PlusOutlined />} type="primary" onClick={() => message.info('Chat is not available on this platform.')}>
               Send Message
             </Button>
             <Button icon={<MailOutlined />}>
@@ -3799,17 +3774,12 @@ const AgentDashboard: React.FC = () => {
                     Get Business
                   </Button>
                 ) : request.assignedAgent === agent?.id ? (
-                  <Button 
-                    type="primary" 
-                    block
-                    icon={<MessageOutlined />}
-                    onClick={() => {
-                      handleStartChat(request);
-                      setRequestDetailVisible(false);
-                    }}
-                  >
-                    Start Chat with Customer
-                  </Button>
+                  <Alert
+                    message="Assigned to You"
+                    description="Contact the customer by email or phone. In-app chat is not available."
+                    type="success"
+                    showIcon
+                  />
                 ) : (
                   <Alert
                     message="Already Assigned"
@@ -3872,7 +3842,7 @@ const AgentDashboard: React.FC = () => {
                   agentName: agentName
                 }).toString();
                 setClientViewModalVisible(false);
-                navigate(`/ChatSpot?${queryParams}`);
+                message.info('Chat is not available on this platform.');
               }
             }}
           >

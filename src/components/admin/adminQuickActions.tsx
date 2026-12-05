@@ -4,7 +4,6 @@ import {
   HomeOutlined,
   FileAddOutlined,
   ShoppingOutlined,
-  MessageOutlined,
   StarOutlined,
   EditOutlined,
   BarChartOutlined,
@@ -78,14 +77,6 @@ export const ADMIN_QUICK_ACTIONS: AdminQuickAction[] = [
     description: 'Manage all furniture listings and inventory',
     color: '#fa8c16',
     icon: <ShoppingOutlined />,
-  },
-  {
-    key: 'chatspot',
-    path: '/ChatSpot',
-    title: 'ChatSpot',
-    description: 'Monitor and manage chat communications',
-    color: '#722ed1',
-    icon: <MessageOutlined />,
   },
   {
     key: 'marketing',

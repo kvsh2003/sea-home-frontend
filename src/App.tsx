@@ -47,7 +47,6 @@ import TrackAppliedApartmentsPage from './pages/TrackAppliedApartmentsPage';
 import PropertyListingPage from './pages/PropertyListingPage';
 import CompanyDashboard from './pages/CompanyDashboard';
 import NewsBlogDashboard from './pages/NewsBlogDashboard';
-import ChatSpotDashboard from './pages/ChatSpotDashboard';
 import ApplicationFormPage from './pages/ApplicationFormPage';
 import CompanyApplicationView from './pages/CompanyApplicationView';
 import CompanySignupPage from './pages/CompanySignupPage';
@@ -87,7 +86,6 @@ const ConditionalHeader: React.FC = () => {
     '/furniture-vendor-dashboard',
     '/furniture-vendor/dashboard',
     '/marketing',
-    '/ChatSpot',
     '/seamail',
     '/admin/seamail',
     '/settings',
@@ -170,7 +168,6 @@ const App: React.FC = () => {
                               <Route path="/user-management" element={<UserManagementDashboard />} />
                               <Route path="/analytics" element={<AnalyticsFinancialDashboard />} />
                               <Route path="/inquiries" element={<ApartmentInquiryDashboard />} />
-                              <Route path="/ChatSpot" element={<ChatSpotDashboard />} />
                             </Route>
                             <Route element={
                               <MarketingRoute>

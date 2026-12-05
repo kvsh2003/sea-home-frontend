@@ -347,8 +347,12 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
 
     // Handle notification based on type
     if (notification.type === 'communication') {
-      // Navigate to ChatSpot
-      window.location.href = '/ChatSpot';
+      // Chat system removed — open communications/dashboard instead
+      if (user?.name) {
+        window.location.href = getUserDashboardUrl(user.name);
+      } else {
+        window.location.href = '/user-dashboard';
+      }
     } else if (notification.type === 'property_request') {
       // Navigate to user dashboard
       if (user?.name) {

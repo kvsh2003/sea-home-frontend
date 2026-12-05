@@ -580,11 +580,6 @@ const CompanyDashboard: React.FC = () => {
       label: t('companyDashboard.menu.visitRequests', 'Visit Requests')
     },
     {
-      key: 'chat',
-      icon: <MessageOutlined />,
-      label: t('companyDashboard.menu.chat', 'Chat')
-    },
-    {
       key: 'billing',
       icon: <CreditCardOutlined />,
       label: t('companyDashboard.menu.billing', 'Billing Informations')
@@ -1683,31 +1678,6 @@ const CompanyDashboard: React.FC = () => {
                                 </div>
                 </div>
 </TabPane>
-
-              <TabPane tab={t('companyDashboard.tabs.chat', 'Chat')} key="chat">
-                <div className="company-page-panel">
-                  <CompanySectionHeader
-                    icon={<MessageOutlined />}
-                    title={t('companyDashboard.chat.title', 'Chat')}
-                    subtitle={t('companyDashboard.chat.description', 'Real-time chat with your tenants, inquiries, and team members.')}
-                    iconBg="linear-gradient(135deg, #14b8a6, #0d9488)"
-                  />
-                  <div className="company-page-section-body">
-                    <div className="company-page-empty">
-                      <MessageOutlined />
-                      <Title level={4}>{t('companyDashboard.chat.title', 'Chat')}</Title>
-                      <Text type="secondary">
-                        {t('companyDashboard.chat.description', 'Real-time chat with your tenants, inquiries, and team members.')}
-                      </Text>
-                      <div style={{ marginTop: 24 }}>
-                        <Button type="primary" size="large" icon={<MessageOutlined />}>
-                          {t('companyDashboard.chat.startChatting', 'Start Chatting')}
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </TabPane>
 
               <TabPane tab={t('companyDashboard.tabs.billing', 'Billing Informations')} key="billing">
                 <div className="company-page-panel">
