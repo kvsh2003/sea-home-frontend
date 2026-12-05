@@ -100,9 +100,9 @@ const NavbarFooterLayout: React.FC = () => {
 const ConditionalHeader: React.FC = () => {
   const location = useLocation();
 
-  // Define routes where header should NOT be shown (dashboard and public landing pages)
+  // Define routes where header should NOT be shown (dashboard and alternate public marketing pages)
   const hiddenHeaderRoutes = [
-    '/',
+    '/public-home',
     '/buy',
     '/invest',
     '/country',
@@ -168,17 +168,19 @@ const App: React.FC = () => {
                           <GoToTop />
                           <CartWrapper />
                           <Routes>
-                            {/* ── PUBLIC PAGES (with Navbar + Footer from layouts) ── */}
+                            {/* ── ORIGINAL SEAHOME HOME (Ant Design + site Header) ── */}
+                            <Route path="/" element={<HomePage />} />
+                            <Route path="/home" element={<HomePage />} />
+                            {/* ── ALTERNATE PUBLIC MARKETING PAGES (Tailwind Navbar/Footer) ── */}
                             <Route element={<NavbarFooterLayout />}>
-                              <Route path="/" element={<HomePagePublic />} />
+                              <Route path="/public-home" element={<HomePagePublic />} />
                               <Route path="/buy" element={<BuyPage />} />
                               <Route path="/invest" element={<InvestPage />} />
                               <Route path="/country/:countryId" element={<CountryPage />} />
                               <Route path="/sl-homepage" element={<SLHomepage />} />
                               <Route path="/japan-rental" element={<JapanRentalPage />} />
                             </Route>
-                            {/* ── EXISTING APP ROUTES (keep original layout) ── */}
-                            <Route path="/home" element={<HomePage />} />
+                            {/* ── EXISTING APP ROUTES (original layout) ── */}
                             <Route path="/properties" element={<PropertyListPage />} />
                             <Route path="/buy-properties" element={<BuyPropertiesPage />} />
                             <Route path="/share-apartments" element={<ShareApartmentsPage />} />
