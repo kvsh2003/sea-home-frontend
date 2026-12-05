@@ -87,9 +87,9 @@ import propertyRequestService from '../services/propertyRequestService';
 import { apartmentApplicationAdminService } from '../services/apartmentApplicationService';
 import communicationService from '../services/communicationService';
 import companyService from '../services/companyService';
+import './AdminDashboard.admin-shell.css';
 
 const { Title, Text } = Typography;
-const { Header: AntHeader, Content, Sider } = Layout;
 const { Search } = Input;
 const { Option } = Select;
 const AGENT_TASKS_STORAGE_KEY = 'seahome_agent_tasks';
@@ -200,6 +200,8 @@ const AdminDashboard: React.FC = () => {
   // Mobile detection
   const [isMobile, setIsMobile] = useState(false);
   const [sidebarVisible, setSidebarVisible] = useState(false);
+  const [activeQuickAction, setActiveQuickAction] = useState<string | null>(null);
+  const mainPanelRef = useRef<HTMLElement | null>(null);
   
   useEffect(() => {
     const checkIsMobile = () => {
@@ -1286,6 +1288,8 @@ const AdminDashboard: React.FC = () => {
 
   const quickActions = [
     {
+      key: 'users',
+      path: '/admin/users',
       title: t('adminDashboard.quickActions.userManagement', 'User Management'),
       icon: <UserAddOutlined />,
       color: '#1890ff',
@@ -1293,6 +1297,8 @@ const AdminDashboard: React.FC = () => {
       action: () => navigate('/admin/users')
     },
     {
+      key: 'property-management',
+      path: '/admin/property-management',
       title: t('adminDashboard.quickActions.propertyManagement', 'Property Management'),
       icon: <HomeOutlined />,
       color: '#1890ff',
@@ -1300,6 +1306,8 @@ const AdminDashboard: React.FC = () => {
       action: () => navigate('/admin/property-management')
     },
     {
+      key: 'apartment-inquiries',
+      path: '/admin/apartments-inquiries',
       title: t('adminDashboard.quickActions.apartmentInquiries', 'Apartment Inquiries'),
       icon: <FileAddOutlined />,
       color: '#faad14',
@@ -1307,13 +1315,19 @@ const AdminDashboard: React.FC = () => {
       action: () => navigate('/admin/apartments-inquiries')
     },
     {
+      key: 'applied-apartments',
+      path: '/admin/applied-apartments',
       title: t('adminDashboard.quickActions.appliedApartments', 'Applied Apartments'),
       icon: <FileAddOutlined />,
       color: '#52c41a',
       description: t('adminDashboard.quickActions.appliedApartmentsDesc', 'View and manage apartment applications'),
-      action: () => navigate('/admin/applied-apartments')
+      action: () => {
+        setActiveTab('applied-properties');
+      }
     },
     {
+      key: 'housing-requests',
+      path: '/admin/homepage-property-requests',
       title: t('adminDashboard.quickActions.housingRequests', 'Housing Requests'),
       icon: <HomeOutlined />,
       color: '#1890ff',
@@ -1321,13 +1335,19 @@ const AdminDashboard: React.FC = () => {
       action: () => navigate('/admin/homepage-property-requests')
     },
     {
+      key: 'furniture',
+      path: '/admin/furniture',
       title: t('adminDashboard.quickActions.furnitureManagement', 'Furniture Management'),
       icon: <ShoppingOutlined />,
       color: '#fa8c16',
       description: t('adminDashboard.quickActions.furnitureManagementDesc', 'Manage all furniture listings and inventory'),
-      action: () => navigate('/admin/furniture')
+      action: () => {
+        setActiveTab('furniture');
+      }
     },
     {
+      key: 'chatspot',
+      path: '/ChatSpot',
       title: t('adminDashboard.quickActions.chatSpot', 'ChatSpot'),
       icon: <MessageOutlined />,
       color: '#722ed1',
@@ -1335,6 +1355,8 @@ const AdminDashboard: React.FC = () => {
       action: () => navigate('/ChatSpot')
     },
     {
+      key: 'marketing',
+      path: '/marketing',
       title: t('adminDashboard.quickActions.marketing', 'Marketing'),
       icon: <StarOutlined />,
       color: '#eb2f96',
@@ -1342,6 +1364,8 @@ const AdminDashboard: React.FC = () => {
       action: () => navigate('/marketing')
     },
     {
+      key: 'news-blog',
+      path: '/admin/news-blog',
       title: t('adminDashboard.quickActions.newsBlog', 'News & Blog'),
       icon: <EditOutlined />,
       color: '#13c2c2',
@@ -1349,6 +1373,8 @@ const AdminDashboard: React.FC = () => {
       action: () => navigate('/admin/news-blog')
     },
     {
+      key: 'analytics',
+      path: '/admin/analytics-financial',
       title: t('adminDashboard.quickActions.analyticsFinancial', 'Analytics & Financial'),
       icon: <BarChartOutlined />,
       color: '#52c41a',
@@ -1357,8 +1383,76 @@ const AdminDashboard: React.FC = () => {
     }
   ];
 
+  const handleQuickActionClick = (action: typeof quickActions[number]) => {
+    setActiveQuickAction(action.key);
+    action.action();
+    // Keep focus in the independently scrolling main panel
+    requestAnimationFrame(() => {
+      mainPanelRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  };
+
+  const renderQuickActionCards = (compact = false) => (
+    <div style={{ display: 'grid', gap: compact ? 12 : 16 }}>
+      {quickActions.map((action) => {
+        const isActive = activeQuickAction === action.key;
+        return (
+          <Card
+            key={action.key}
+            hoverable
+            className={`admin-quick-action-card${isActive ? ' active' : ''}`}
+            style={{
+              borderRadius: 12,
+              border: isActive ? '1px solid rgba(102, 126, 234, 0.45)' : 'none',
+              boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
+              background: isActive
+                ? 'linear-gradient(135deg, rgba(102,126,234,0.12), rgba(255,255,255,0.9))'
+                : 'linear-gradient(135deg, rgba(255,255,255,0.9), rgba(255,255,255,0.7))',
+              backdropFilter: 'blur(10px)',
+              cursor: 'pointer',
+              transition: 'all 0.3s ease'
+            }}
+            styles={{
+              body: {
+                padding: compact ? '16px' : '20px'
+              }
+            }}
+            onClick={() => {
+              handleQuickActionClick(action);
+              if (compact) setSidebarVisible(false);
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', marginBottom: 8 }}>
+              <div style={{
+                width: compact ? 32 : 40,
+                height: compact ? 32 : 40,
+                borderRadius: compact ? 8 : 10,
+                background: action.color,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                marginRight: 12
+              }}>
+                <div style={{ color: '#fff', fontSize: compact ? 16 : 18 }}>
+                  {action.icon}
+                </div>
+              </div>
+              <Title level={5} style={{ margin: 0, color: '#1f1f1f', fontSize: compact ? '14px' : undefined }}>
+                {action.title}
+              </Title>
+            </div>
+            <Text type="secondary" style={{ fontSize: compact ? 11 : 12, lineHeight: 1.4 }}>
+              {action.description}
+            </Text>
+          </Card>
+        );
+      })}
+    </div>
+  );
+
   return (
-    <Layout className="admin-dashboard" style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }}>
+    <Layout className="admin-dashboard" style={{ background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }}>
+      <div className="admin-dashboard-chrome">
       {/* Use the same Header component as home page */}
       <Header />
       
@@ -1373,8 +1467,7 @@ const AdminDashboard: React.FC = () => {
         alignItems: 'center',
         justifyContent: 'space-between',
         marginTop: '0',
-        position: 'sticky',
-        top: isMobile ? '56px' : '64px',
+        position: 'relative',
         zIndex: 999,
         flexWrap: isMobile ? 'wrap' : 'nowrap',
         gap: isMobile ? '8px' : '0'
@@ -1476,85 +1569,34 @@ const AdminDashboard: React.FC = () => {
           )}
         </Space>
       </div>
+      </div>
 
-      <Layout style={{ padding: isMobile ? '8px' : '24px', background: 'transparent', marginTop: isMobile ? '0' : '0' }}>
+      <div className="admin-dashboard-body">
         {!isMobile && (
-          <Sider width={300} style={{ 
-          background: 'rgba(255, 255, 255, 0.95)', 
-          borderRadius: 16, 
-          boxShadow: '0 8px 32px rgba(0,0,0,0.1)',
-          backdropFilter: 'blur(10px)',
-          border: '1px solid rgba(255,255,255,0.2)',
-          marginRight: 24
-        }}>
-          <div style={{ padding: '32px 24px' }}>
-            <Title level={4} style={{ 
-              marginBottom: 32, 
-              textAlign: 'center',
-              background: 'linear-gradient(135deg, #1890ff, #722ed1)', 
-              WebkitBackgroundClip: 'text', 
-              WebkitTextFillColor: 'transparent'
-            }}>
-              {t('adminDashboard.quickActions.title', 'Quick Actions')}
-            </Title>
-            <div style={{ display: 'grid', gap: 16 }}>
-              {quickActions.map((action, index) => (
-                <Card
-                  key={index}
-                  hoverable
-                  style={{ 
-                    borderRadius: 12,
-                    border: 'none',
-                    boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
-                    background: 'linear-gradient(135deg, rgba(255,255,255,0.9), rgba(255,255,255,0.7))',
-                    backdropFilter: 'blur(10px)',
-                    cursor: 'pointer',
-                    transition: 'all 0.3s ease'
-                  }}
-                  styles={{
-          body: {
-            padding: '20px'
-          }
-        }}
-                  onClick={action.action}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', marginBottom: 8 }}>
-                    <div style={{ 
-                      width: 40, 
-                      height: 40, 
-                      borderRadius: 10, 
-                      background: action.color, 
-                      display: 'flex', 
-                      alignItems: 'center', 
-                      justifyContent: 'center',
-                      marginRight: 12
-                                         }}>
-                       <div style={{ color: '#fff', fontSize: 18 }}>
-                         {action.icon}
-                       </div>
-                     </div>
-                    <Title level={5} style={{ margin: 0, color: '#1f1f1f' }}>
-                      {action.title}
-                    </Title>
-                  </div>
-                  <Text type="secondary" style={{ fontSize: 12, lineHeight: 1.4 }}>
-                    {action.description}
-                  </Text>
-                </Card>
-              ))}
+          <aside className="admin-quick-actions-panel" aria-label={t('adminDashboard.quickActions.title', 'Quick Actions')}>
+            <div style={{ padding: '24px 20px' }}>
+              <Title level={4} style={{ 
+                marginBottom: 24, 
+                textAlign: 'center',
+                background: 'linear-gradient(135deg, #1890ff, #722ed1)', 
+                WebkitBackgroundClip: 'text', 
+                WebkitTextFillColor: 'transparent'
+              }}>
+                {t('adminDashboard.quickActions.title', 'Quick Actions')}
+              </Title>
+              {renderQuickActionCards(false)}
             </div>
-          </div>
-        </Sider>
+          </aside>
         )}
 
         {/* Mobile Sidebar Drawer */}
         {isMobile && (
           <Drawer
-            title={t('adminDashboard.menu', 'Menu')}
+            title={t('adminDashboard.quickActions.title', 'Quick Actions')}
             placement="left"
             onClose={() => setSidebarVisible(false)}
             open={sidebarVisible}
-            width={280}
+            width={300}
             styles={{ 
               body: { 
                 padding: '0',
@@ -1576,55 +1618,7 @@ const AdminDashboard: React.FC = () => {
               WebkitOverflowScrolling: 'touch',
               flex: 1
             }}>
-              <div style={{ display: 'grid', gap: 12 }}>
-                {quickActions.map((action, index) => (
-                  <Card
-                    key={index}
-                    hoverable
-                    style={{ 
-                      borderRadius: 12,
-                      border: 'none',
-                      boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
-                      background: 'linear-gradient(135deg, rgba(255,255,255,0.9), rgba(255,255,255,0.7))',
-                      backdropFilter: 'blur(10px)',
-                      cursor: 'pointer',
-                      transition: 'all 0.3s ease'
-                    }}
-                    styles={{
-                      body: {
-                        padding: '16px'
-                      }
-                    }}
-                    onClick={() => {
-                      action.action();
-                      setSidebarVisible(false);
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', marginBottom: 8 }}>
-                      <div style={{ 
-                        width: 32, 
-                        height: 32, 
-                        borderRadius: 8, 
-                        background: action.color, 
-                        display: 'flex', 
-                        alignItems: 'center', 
-                        justifyContent: 'center',
-                        marginRight: 12
-                      }}>
-                        <div style={{ color: '#fff', fontSize: 16 }}>
-                          {action.icon}
-                        </div>
-                      </div>
-                      <Title level={5} style={{ margin: 0, color: '#1f1f1f', fontSize: '14px' }}>
-                        {action.title}
-                      </Title>
-                    </div>
-                    <Text type="secondary" style={{ fontSize: 11, lineHeight: 1.4 }}>
-                      {action.description}
-                    </Text>
-                  </Card>
-                ))}
-              </div>
+              {renderQuickActionCards(true)}
               <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <Button
                   type="default"
@@ -1654,21 +1648,14 @@ const AdminDashboard: React.FC = () => {
           </Drawer>
         )}
 
-        <Content style={{ 
-          background: 'rgba(255, 255, 255, 0.95)', 
-          borderRadius: isMobile ? 8 : 16, 
-          boxShadow: '0 8px 32px rgba(0,0,0,0.1)',
-          backdropFilter: 'blur(10px)',
-          border: '1px solid rgba(255,255,255,0.2)',
-          padding: 0,
-          overflow: 'hidden',
-          marginLeft: isMobile ? 0 : 24
-        }}>
+        <main className="admin-dashboard-main" ref={mainPanelRef}>
           <Tabs
             activeKey={activeTab}
             onChange={(key) => {
               console.log('🔄 Tab changed to:', key);
               setActiveTab(key);
+              setActiveQuickAction(null);
+              mainPanelRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
             }}
             style={{ padding: isMobile ? '12px' : '24px' }}
             tabBarStyle={{ 
@@ -2849,8 +2836,8 @@ const AdminDashboard: React.FC = () => {
               }
             ]}
           />
-        </Content>
-      </Layout>
+        </main>
+      </div>
 
       {/* Property Details Modal */}
       <Modal

@@ -1,0 +1,88 @@
+.admin-dashboard {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+.admin-dashboard-chrome {
+  flex-shrink: 0;
+}
+
+.admin-dashboard-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+  padding: 16px 24px 24px;
+  gap: 16px;
+  box-sizing: border-box;
+}
+
+.admin-quick-actions-panel {
+  flex: 0 0 300px;
+  width: 300px;
+  max-width: 300px;
+  min-height: 0;
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 16px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  scrollbar-width: thin;
+}
+
+.admin-quick-actions-panel::-webkit-scrollbar {
+  width: 6px;
+}
+
+.admin-quick-actions-panel::-webkit-scrollbar-thumb {
+  background: rgba(102, 126, 234, 0.35);
+  border-radius: 8px;
+}
+
+.admin-dashboard-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 16px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  scrollbar-width: thin;
+}
+
+.admin-dashboard-main::-webkit-scrollbar {
+  width: 6px;
+}
+
+.admin-dashboard-main::-webkit-scrollbar-thumb {
+  background: rgba(102, 126, 234, 0.35);
+  border-radius: 8px;
+}
+
+.admin-quick-action-card.active {
+  box-shadow: 0 0 0 2px #667eea, 0 4px 12px rgba(0, 0, 0, 0.08) !important;
+}
+
+@media (max-width: 768px) {
+  .admin-dashboard-body {
+    padding: 8px;
+    gap: 0;
+  }
+
+  .admin-dashboard-main {
+    border-radius: 8px;
+  }
+}
