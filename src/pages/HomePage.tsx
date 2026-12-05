@@ -2711,7 +2711,6 @@ out skel qt;`;
                 { name: 'VillageHouse', image: '/Untitled design (18).png' },
                 { name: 'Leopalace', image: '/Untitled design (19).png' },
                 { name: 'Athome', image: '/Untitled design (20).png' },
-                { name: 'Seahome', image: '/Untitled design (21).png' },
                 { name: 'United Homes', image: '/Untitled design (22).png' },
                 { name: 'SUUMO', image: '/Untitled design (23).png' }
               ].map((company, index) => (
