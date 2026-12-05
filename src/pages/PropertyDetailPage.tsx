@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, useNavigate } from 'react-router-dom';
 import { normalizeImageUrl } from '../utils/imageUrl';
+import type { CarouselRef } from 'antd/es/carousel';
 import { 
   Typography, 
   Row, 
@@ -107,6 +108,7 @@ const PropertyDetailPage: React.FC = () => {
   const [isFavorited, setIsFavorited] = useState<boolean>(false);
   const [imageModalVisible, setImageModalVisible] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const carouselRef = useRef<CarouselRef>(null);
   const [isMobile, setIsMobile] = useState(false);
 
   // Mobile detection
@@ -928,25 +930,35 @@ const PropertyDetailPage: React.FC = () => {
     }
   };
 
-  // Handle image modal navigation
+  // Handle image modal / carousel navigation
   const handleImageClick = (index: number) => {
     setCurrentImageIndex(index);
+    carouselRef.current?.goTo(index, false);
     setImageModalVisible(true);
+  };
+
+  const goToImage = (index: number) => {
+    setCurrentImageIndex(index);
+    carouselRef.current?.goTo(index, false);
   };
 
   const handlePreviousImage = () => {
     if (apartment?.images && apartment.images.length > 0) {
-      setCurrentImageIndex((prev) => 
-        prev === 0 ? apartment.images.length - 1 : prev - 1
-      );
+      setCurrentImageIndex((prev) => {
+        const next = prev === 0 ? apartment.images.length - 1 : prev - 1;
+        carouselRef.current?.goTo(next, false);
+        return next;
+      });
     }
   };
 
   const handleNextImage = () => {
     if (apartment?.images && apartment.images.length > 0) {
-      setCurrentImageIndex((prev) => 
-        prev === apartment.images.length - 1 ? 0 : prev + 1
-      );
+      setCurrentImageIndex((prev) => {
+        const next = prev === apartment.images.length - 1 ? 0 : prev + 1;
+        carouselRef.current?.goTo(next, false);
+        return next;
+      });
     }
   };
 
@@ -1052,36 +1064,91 @@ const PropertyDetailPage: React.FC = () => {
       <Row gutter={[24, 24]}>
         {/* Main Content */}
         <Col xs={24} lg={16}>
-          {/* Image Carousel */}
+          {/* Image Carousel + thumbnails */}
           <Card style={{ marginBottom: 24 }}>
             {apartment?.images && apartment.images.length > 0 ? (
-              <Carousel autoplay>
-                {apartment.images.map((image, index) => (
-                  <div key={index}>
-                    <img 
-                      src={normalizeImageUrl(image)} 
-                      alt={`${apartment?.title || 'Property'} - Image ${index + 1}`}
-                      style={{ 
-                        width: '100%', 
-                        height: '400px', 
-                        objectFit: 'cover',
-                        cursor: 'pointer',
-                        transition: 'transform 0.2s ease'
-                      }}
-                      onClick={() => handleImageClick(index)}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.transform = 'scale(1.02)';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.transform = 'scale(1)';
-                      }}
-                      onError={(e) => {
-                        e.currentTarget.src = '/no-image.svg';
-                      }}
-                    />
+              <>
+                <Carousel
+                  ref={carouselRef}
+                  autoplay
+                  dots
+                  afterChange={(current) => setCurrentImageIndex(current)}
+                >
+                  {apartment.images.map((image, index) => (
+                    <div key={index}>
+                      <img 
+                        src={normalizeImageUrl(image)} 
+                        alt={`${apartment?.title || 'Property'} - Image ${index + 1}`}
+                        style={{ 
+                          width: '100%', 
+                          height: isMobile ? '260px' : '400px', 
+                          objectFit: 'cover',
+                          cursor: 'pointer',
+                          transition: 'transform 0.2s ease'
+                        }}
+                        onClick={() => handleImageClick(index)}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.transform = 'scale(1.02)';
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.transform = 'scale(1)';
+                        }}
+                        onError={(e) => {
+                          e.currentTarget.src = '/no-image.svg';
+                        }}
+                      />
+                    </div>
+                  ))}
+                </Carousel>
+
+                {apartment.images.length > 1 && (
+                  <div
+                    style={{
+                      display: 'flex',
+                      gap: isMobile ? 6 : 8,
+                      marginTop: 12,
+                      overflowX: 'auto',
+                      paddingBottom: 4,
+                      WebkitOverflowScrolling: 'touch',
+                    }}
+                  >
+                    {apartment.images.map((image, index) => (
+                      <button
+                        key={`thumb-${index}`}
+                        type="button"
+                        onClick={() => goToImage(index)}
+                        aria-label={`Show image ${index + 1}`}
+                        style={{
+                          padding: 0,
+                          border: index === currentImageIndex ? '2px solid #1890ff' : '2px solid transparent',
+                          borderRadius: 8,
+                          overflow: 'hidden',
+                          cursor: 'pointer',
+                          background: 'transparent',
+                          flexShrink: 0,
+                          opacity: index === currentImageIndex ? 1 : 0.72,
+                          transition: 'opacity 0.2s ease, border-color 0.2s ease',
+                          lineHeight: 0,
+                        }}
+                      >
+                        <img
+                          src={normalizeImageUrl(image)}
+                          alt={`Thumbnail ${index + 1}`}
+                          style={{
+                            width: isMobile ? 64 : 84,
+                            height: isMobile ? 48 : 64,
+                            objectFit: 'cover',
+                            display: 'block',
+                          }}
+                          onError={(e) => {
+                            e.currentTarget.src = '/no-image.svg';
+                          }}
+                        />
+                      </button>
+                    ))}
                   </div>
-                ))}
-              </Carousel>
+                )}
+              </>
             ) : (
               <div style={{ 
                 width: '100%', 
@@ -3168,7 +3235,7 @@ const PropertyDetailPage: React.FC = () => {
                       background: 'transparent',
                       flexShrink: 0
                     }}
-                    onClick={() => setCurrentImageIndex(index)}
+                    onClick={() => goToImage(index)}
                     onError={(e) => {
                       e.currentTarget.src = '/no-image.svg';
                     }}
