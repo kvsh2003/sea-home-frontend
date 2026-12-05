@@ -116,7 +116,8 @@ interface PropertyInfo {
 }
 
 const PropertyListingPage: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const tp = (key: string, fallback?: string) => t(`listProperty.${key}`, fallback || key);
   const navigate = useNavigate();
   const { companyName } = useParams<{ companyName?: string }>();
   const [searchParams] = useSearchParams();
@@ -285,30 +286,30 @@ const PropertyListingPage: React.FC = () => {
 
   const steps = (skipCompanyRegistration || canCreateProperty) ? [
     {
-      title: 'Property Details',
+      title: tp('stepProperty', 'Property Details'),
       icon: <HomeOutlined />,
-      description: 'Add property information'
+      description: tp('stepPropertyDesc', 'Add property information')
     },
     {
-      title: 'Review & Submit',
+      title: tp('stepReview', 'Review & Submit'),
       icon: <CheckCircleOutlined />,
-      description: 'Review and publish'
+      description: tp('stepReviewDesc', 'Review and publish')
     }
   ] : [
     {
-      title: 'Company Information',
+      title: tp('stepCompany', 'Company Registration'),
       icon: <BankOutlined />,
-      description: 'Register your company'
+      description: tp('stepCompanyDesc', 'Register your company')
     },
     {
-      title: 'Property Details',
+      title: tp('stepProperty', 'Property Details'),
       icon: <HomeOutlined />,
-      description: 'Add property information'
+      description: tp('stepPropertyDesc', 'Add property information')
     },
     {
-      title: 'Review & Submit',
+      title: tp('stepReview', 'Review & Submit'),
       icon: <CheckCircleOutlined />,
-      description: 'Review and publish'
+      description: tp('stepReviewDesc', 'Review and publish')
     }
   ];
 
@@ -1032,10 +1033,10 @@ const PropertyListingPage: React.FC = () => {
     }
     
     return (
-      <Card title="Company Registration" style={{ marginBottom: 24 }}>
+      <Card title={tp('companyRegistration', 'Company Registration')} style={{ marginBottom: 24 }}>
         <Alert
-          message="Company Account Creation"
-          description="By listing your property, we'll automatically create a company account for you. You can use these credentials to log in and manage your listings in the future."
+          message={tp('companyAccountCreation', 'Company Account Creation')}
+          description={tp('companyAccountDesc', "By listing your property, we'll automatically create a company account for you. You can use these credentials to log in and manage your listings in the future.")}
           type="info"
           showIcon
           style={{ marginBottom: 24 }}
@@ -1050,30 +1051,30 @@ const PropertyListingPage: React.FC = () => {
           <Col xs={24} md={12}>
             <Form.Item
               name="companyName"
-              label="Company Name"
-              rules={[{ required: true, message: 'Please enter company name' }]}
+              label={tp('companyName', 'Company Name')}
+              rules={[{ required: true, message: tp('companyNameRequired', 'Please enter company name') }]}
             >
-              <Input placeholder="Enter your company name" size="large" />
+              <Input placeholder={tp('companyNamePlaceholder', 'Enter your company name')} size="large" />
             </Form.Item>
           </Col>
           <Col xs={24} md={12}>
             <Form.Item
               name="email"
-              label="Email Address"
+              label={tp('emailAddress', 'Email Address')}
               rules={[
-                { required: true, message: 'Please enter email address' },
-                { type: 'email', message: 'Please enter a valid email' }
+                { required: true, message: tp('emailRequired', 'Please enter email address') },
+                { type: 'email', message: tp('emailInvalid', 'Please enter a valid email') }
               ]}
             >
-              <Input placeholder="Enter company email" size="large" />
+              <Input placeholder={tp('emailPlaceholder', 'Enter company email')} size="large" />
             </Form.Item>
           </Col>
         </Row>
 
-        <Form.Item label="Room Numbers (optional)">
+        <Form.Item label={tp('roomNumbersOptional', 'Room Numbers (optional)')}>
           <div style={{ marginBottom: 8 }}>
             <Text type="secondary" style={{ fontSize: '12px' }}>
-              Add up to 15 room numbers (e.g., 101, 402, 5A)
+              {tp('roomNumbersHint', 'Add up to 15 room numbers (e.g., 101, 402, 5A)')}
             </Text>
           </div>
           <Form.List name="roomNumbers">
@@ -1086,9 +1087,9 @@ const PropertyListingPage: React.FC = () => {
                         {...restField}
                         name={name}
                         style={{ marginBottom: 0 }}
-                        rules={[{ required: true, message: 'Please enter room number' }]}
+                        rules={[{ required: true, message: tp('roomNumberRequired', 'Please enter room number') }]}
                       >
-                        <Input placeholder="Enter room number (e.g., 101)" size="large" />
+                        <Input placeholder={tp('roomNumberPlaceholder', 'Enter room number (e.g., 101)')} size="large" />
                       </Form.Item>
                     </Col>
                     <Col xs={24} md={4}>
@@ -1112,7 +1113,7 @@ const PropertyListingPage: React.FC = () => {
                       icon={<PlusOutlined />}
                       size="large"
                     >
-                      Add Room Number
+                      {tp('addRoomNumber', 'Add Room Number')}
                     </Button>
                   </Form.Item>
                 )}
@@ -1125,19 +1126,19 @@ const PropertyListingPage: React.FC = () => {
           <Col xs={24} md={12}>
             <Form.Item
               name="password"
-              label="Password"
+              label={tp('password', 'Password')}
               rules={[
                 { required: true, message: 'Please enter password' },
                 { min: 8, message: 'Password must be at least 8 characters' }
               ]}
             >
-              <Input.Password placeholder="Create a password" size="large" />
+              <Input.Password placeholder={tp('passwordPlaceholder', 'Create a password')} size="large" />
             </Form.Item>
           </Col>
           <Col xs={24} md={12}>
             <Form.Item
               name="confirmPassword"
-              label="Confirm Password"
+              label={tp('confirmPassword', 'Confirm Password')}
               rules={[
                 { required: true, message: 'Please confirm password' },
                 ({ getFieldValue }) => ({
@@ -1145,12 +1146,12 @@ const PropertyListingPage: React.FC = () => {
                     if (!value || getFieldValue('password') === value) {
                       return Promise.resolve();
                     }
-                    return Promise.reject(new Error('Passwords do not match'));
+                    return Promise.reject(new Error(tp('passwordsNotMatch', 'Passwords do not match')));
                   },
                 }),
               ]}
             >
-              <Input.Password placeholder="Confirm password" size="large" />
+              <Input.Password placeholder={tp('confirmPasswordPlaceholder', 'Confirm password')} size="large" />
             </Form.Item>
           </Col>
         </Row>
@@ -1159,38 +1160,38 @@ const PropertyListingPage: React.FC = () => {
           <Col xs={24} md={12}>
             <Form.Item
               name="website"
-              label="Website (Optional)"
+              label={tp('websiteOptional', 'Website (Optional)')}
             >
-              <Input placeholder="Enter company website" size="large" />
+              <Input placeholder={tp('websitePlaceholder', 'Enter company website')} size="large" />
             </Form.Item>
           </Col>
         </Row>
 
         <Form.Item
           name="address"
-          label="Address"
+          label={tp('address', 'Address')}
           rules={[{ required: true, message: 'Please enter address' }]}
         >
-          <Input placeholder="Enter company address" size="large" />
+          <Input placeholder={tp('addressPlaceholder', 'Enter company address')} size="large" />
         </Form.Item>
 
         <Row gutter={16}>
           <Col xs={24} md={12}>
             <Form.Item
               name="city"
-              label="City"
+              label={tp('city', 'City')}
               rules={[{ required: true, message: 'Please enter city' }]}
             >
-              <Input placeholder="Enter city" size="large" />
+              <Input placeholder={tp('cityPlaceholder', 'Enter city')} size="large" />
             </Form.Item>
           </Col>
           <Col xs={24} md={12}>
             <Form.Item
               name="prefecture"
-              label="Prefecture"
+              label={tp('prefecture', 'Prefecture')}
               rules={[{ required: true, message: 'Please select prefecture' }]}
             >
-              <Select placeholder="Select prefecture" size="large">
+              <Select placeholder={tp('prefecturePlaceholder', 'Select prefecture')} size="large">
                 {prefectures.map(pref => (
                   <Option key={pref} value={pref}>{pref}</Option>
                 ))}
@@ -1201,17 +1202,17 @@ const PropertyListingPage: React.FC = () => {
 
         <Form.Item
           name="description"
-          label="Company Description (Optional)"
+          label={tp('companyDescriptionOptional', 'Company Description (Optional)')}
         >
           <TextArea 
             rows={4} 
-            placeholder="Tell us about your company..."
+            placeholder={tp('companyDescriptionPlaceholder', 'Tell us about your company...')}
           />
         </Form.Item>
 
         <Form.Item>
           <Button type="primary" htmlType="submit" size="large" block>
-            Continue to Property Details
+            {tp('continueToProperty', 'Continue to Property Details')}
           </Button>
         </Form.Item>
       </Form>
@@ -1223,7 +1224,7 @@ const PropertyListingPage: React.FC = () => {
     // Check if user has permission to create properties
     if (!canCreateProperty) {
       return (
-        <Card title="Property Information" style={{ marginBottom: 24 }}>
+        <Card title={tp('propertyInformation', 'Property Information')} style={{ marginBottom: 24 }}>
           <Alert
             message="Access Denied"
             description="Only admin and company users can create property listings. Please contact an administrator to upgrade your account."
@@ -1235,7 +1236,7 @@ const PropertyListingPage: React.FC = () => {
     }
 
     return (
-      <Card title="Property Information" style={{ marginBottom: 24 }}>
+      <Card title={tp('propertyInformation', 'Property Information')} style={{ marginBottom: 24 }}>
         <Form
           form={propertyForm}
           layout="vertical"
@@ -1245,19 +1246,19 @@ const PropertyListingPage: React.FC = () => {
           <Col xs={24} md={16}>
             <Form.Item
               name="title"
-              label="Property Title"
-              rules={[{ required: true, message: 'Please enter property title' }]}
+              label={tp('propertyTitle', 'Property Title')}
+              rules={[{ required: true, message: tp('propertyTitleRequired', 'Please enter property title') }]}
             >
-              <Input placeholder="Enter property title" size="large" />
+              <Input placeholder={tp('propertyTitlePlaceholder', 'Enter property title')} size="large" />
             </Form.Item>
           </Col>
           <Col xs={24} md={8}>
             <Form.Item
               name="propertyType"
-              label="Property Type"
-              rules={[{ required: true, message: 'Please select property type' }]}
+              label={tp('propertyType', 'Property Type')}
+              rules={[{ required: true, message: tp('propertyTypeRequired', 'Please select property type') }]}
             >
-              <Select placeholder="Select type" size="large">
+              <Select placeholder={tp('propertyTypePlaceholder', 'Select type')} size="large">
                 {propertyTypes.map(type => (
                   <Option key={type} value={type}>{type}</Option>
                 ))}
@@ -1268,27 +1269,26 @@ const PropertyListingPage: React.FC = () => {
 
         <Form.Item
           name="propertyOwnerCompany"
-          label="Property Owner Company"
-          rules={[{ required: true, message: 'Please select property owner company' }]}
+          label={tp('propertyOwnerCompany', 'Property Owner Company')}
+          rules={[{ required: true, message: tp('propertyOwnerCompanyRequired', 'Please select property owner company') }]}
         >
-          <Select placeholder="Select Property Owner Company" size="large">
-            <Option value="Seahome">Seahome</Option>
-            <Option value="Leopalace21">Leopalace21</Option>
-            <Option value="Apaman-shop">Apaman-shop</Option>
-            <Option value="United">United</Option>
-            <Option value="Eiburu">Eiburu</Option>
-            <Option value="Other">Other</Option>
+                    <Select placeholder={tp('propertyOwnerCompanyPlaceholder', 'Select Property Owner Company')} size="large">
+            {['Seahome', 'Leopalace21', 'Apaman-shop', 'United', 'Eiburu', 'Village House', 'Other'].map((company) => (
+              <Option key={company} value={company}>
+                {tp(`ownerCompanies.${company}`, company)}
+              </Option>
+            ))}
           </Select>
         </Form.Item>
 
         <Form.Item
           name="visaType"
-          label="Visa Types Accepted"
-          rules={[{ required: true, message: 'Please select at least one visa type' }]}
+          label={tp('visaTypesAccepted', 'Visa Types Accepted')}
+          rules={[{ required: true, message: tp('visaTypesRequired', 'Please select at least one visa type') }]}
         >
           <Select
             mode="multiple"
-            placeholder="Select visa types"
+            placeholder={tp('visaTypesPlaceholder', 'Select visa types')}
             size="large"
             style={{ width: '100%' }}
             optionLabelProp="label"
@@ -1305,7 +1305,7 @@ const PropertyListingPage: React.FC = () => {
           <Col xs={24} md={12}>
             <Form.Item
               name="initialCost"
-              label="Initial Cost (Japanese Yen)"
+              label={tp('initialCostYen', 'Initial Cost (Japanese Yen)')}
               rules={[{ required: true, message: 'Please enter initial cost' }]}
             >
               <InputNumber 
@@ -1320,7 +1320,7 @@ const PropertyListingPage: React.FC = () => {
           <Col xs={24} md={12}>
             <Form.Item
               name="rent"
-              label="Rent (Japanese Yen)"
+              label={tp('rentYen', 'Rent (Japanese Yen)')}
               rules={[{ required: true, message: 'Please enter rent amount' }]}
             >
               <InputNumber 
@@ -1338,7 +1338,7 @@ const PropertyListingPage: React.FC = () => {
           <Col xs={24} md={12}>
             <Form.Item
               name="maintenanceFee"
-              label="Maintenance Fee (Japanese Yen)"
+              label={tp('maintenanceFeeYen', 'Maintenance Fee (Japanese Yen)')}
               rules={[{ required: false, message: 'Please enter maintenance fee' }]}
             >
               <InputNumber 
@@ -1353,7 +1353,7 @@ const PropertyListingPage: React.FC = () => {
           <Col xs={24} md={12}>
             <Form.Item
               name="keyMoney"
-              label="Key Money (Japanese Yen)"
+              label={tp('keyMoneyYen', 'Key Money (Japanese Yen)')}
               rules={[{ required: false, message: 'Please enter key money amount' }]}
             >
               <InputNumber 
@@ -1368,7 +1368,7 @@ const PropertyListingPage: React.FC = () => {
         </Row>
 
         <Form.Item
-          label="Rent Description"
+          label={tp('rentDescription', 'Rent Description')}
           required
           rules={[
             {
@@ -1400,7 +1400,7 @@ const PropertyListingPage: React.FC = () => {
                         style={{ marginBottom: 0 }}
                       >
                         <Input 
-                          placeholder="e.g., Electricity, Water, Internet, etc."
+                          placeholder={tp('rentItemPlaceholder', 'e.g., Electricity, Water, Internet, etc.')}
                           size="large"
                         />
                       </Form.Item>
@@ -1443,7 +1443,7 @@ const PropertyListingPage: React.FC = () => {
                       icon={<PlusOutlined />}
                       size="large"
                     >
-                      Add Rent Item
+                      {tp('addRentItem', 'Add Rent Item')}
                     </Button>
                   </Form.Item>
                 )}
@@ -1453,7 +1453,7 @@ const PropertyListingPage: React.FC = () => {
         </Form.Item>
 
         <Form.Item
-          label="Initial Cost Description"
+          label={tp('initialCostDescription', 'Initial Cost Description')}
           required
           rules={[
             {
@@ -1485,7 +1485,7 @@ const PropertyListingPage: React.FC = () => {
                         style={{ marginBottom: 0 }}
                       >
                         <Input 
-                          placeholder="e.g., Deposit, Key Money, Agency Fee, etc."
+                          placeholder={tp('initialCostItemPlaceholder', 'e.g., Deposit, Key Money, Agency Fee, etc.')}
                           size="large"
                         />
                       </Form.Item>
@@ -1528,7 +1528,7 @@ const PropertyListingPage: React.FC = () => {
                       icon={<PlusOutlined />}
                       size="large"
                     >
-                      Add Initial Cost Item
+                      {tp('addInitialCostItem', 'Add Initial Cost Item')}
                     </Button>
                   </Form.Item>
                 )}
@@ -1541,10 +1541,10 @@ const PropertyListingPage: React.FC = () => {
            <Col xs={24} md={6}>
              <Form.Item
                name="layout"
-               label="Layout"
-               rules={[{ required: true, message: 'Please select layout' }]}
+               label={tp('layout', 'Layout')}
+               rules={[{ required: true, message: tp('layoutRequired', 'Please select layout') }]}
              >
-               <Select placeholder="Select layout" size="large">
+               <Select placeholder={tp('layoutPlaceholder', 'Select layout')} size="large">
                  {layoutTypes.map(layout => (
                    <Option key={layout} value={layout}>{layout}</Option>
                  ))}
@@ -1554,8 +1554,8 @@ const PropertyListingPage: React.FC = () => {
            <Col xs={24} md={6}>
              <Form.Item
                name="bedrooms"
-               label="Bedrooms"
-               rules={[{ required: true, message: 'Please enter number of bedrooms' }]}
+               label={tp('bedrooms', 'Bedrooms')}
+               rules={[{ required: true, message: tp('bedroomsRequired', 'Please enter number of bedrooms') }]}
              >
                <InputNumber 
                  min={0} 
@@ -1570,8 +1570,8 @@ const PropertyListingPage: React.FC = () => {
            <Col xs={24} md={6}>
              <Form.Item
                name="area"
-               label="Area (sqm)"
-               rules={[{ required: true, message: 'Please enter area' }]}
+               label={tp('areaSqm', 'Area (sqm)')}
+               rules={[{ required: true, message: tp('areaRequired', 'Please enter area') }]}
              >
                <InputNumber 
                  min={1} 
@@ -1587,11 +1587,11 @@ const PropertyListingPage: React.FC = () => {
            <Col xs={24} md={12}>
              <Form.Item
                name="availableFrom"
-               label="Available From"
-               rules={[{ required: true, message: 'Please select available date' }]}
+               label={tp('availableFrom', 'Available From')}
+               rules={[{ required: true, message: tp('availableFromRequired', 'Please select available date') }]}
              >
                <DatePicker 
-                 placeholder="Select date" 
+                 placeholder={tp('selectDate', 'Select date')} 
                  style={{ width: '100%' }} 
                  size="large"
                />
@@ -1600,10 +1600,10 @@ const PropertyListingPage: React.FC = () => {
            <Col xs={24} md={12}>
              <Form.Item
                name="availableTo"
-               label="Available To (Optional)"
+               label={tp('availableToOptional', 'Available To (Optional)')}
              >
                <DatePicker 
-                 placeholder="Select date" 
+                 placeholder={tp('selectDate', 'Select date')} 
                  style={{ width: '100%' }} 
                  size="large"
                />
@@ -1613,11 +1613,11 @@ const PropertyListingPage: React.FC = () => {
 
                  <Form.Item
            name="address"
-           label="Property Address"
-           rules={[{ required: true, message: 'Please enter property address' }]}
+           label={tp('propertyAddress', 'Property Address')}
+           rules={[{ required: true, message: tp('propertyAddressRequired', 'Please enter property address') }]}
          >
            <Input 
-              placeholder="Enter property address" 
+              placeholder={tp('propertyAddressPlaceholder', 'Enter property address')} 
               size="large"
             />
          </Form.Item>
@@ -1626,7 +1626,7 @@ const PropertyListingPage: React.FC = () => {
 
                                    <Form.Item
             name="googleMapsUrl"
-            label="Google Maps URL"
+            label={tp('googleMapsUrl', 'Google Maps URL')}
             rules={[
               { required: true, message: 'Please enter Google Maps URL' },
               { type: 'url', message: 'Please enter a valid URL' }
@@ -1634,7 +1634,7 @@ const PropertyListingPage: React.FC = () => {
           >
             <div>
               <Input 
-                placeholder="https://maps.google.com/..." 
+                placeholder={tp('googleMapsPlaceholder', 'https://maps.google.com/...')} 
                 size="large"
                 addonBefore="🗺️"
                 onBlur={async (e) => {
@@ -1666,7 +1666,7 @@ const PropertyListingPage: React.FC = () => {
             </div>
           </Form.Item>
 
-        <Form.Item label="Nearby Stations">
+        <Form.Item label={tp('nearbyStations', 'Nearby Stations')}>
           <div style={{ marginBottom: 16 }}>
             <Text type="secondary">
               Add up to 4 nearby train stations with walking distance (in minutes)
@@ -1770,9 +1770,14 @@ const PropertyListingPage: React.FC = () => {
 
         <Form.Item
           name="amenities"
-          label="Amenities"
+          label={tp('amenities', 'Amenities')}
         >
-          <Checkbox.Group options={amenities} />
+          <Checkbox.Group
+            options={amenities.map((amenity) => ({
+              label: tp(`amenitiesList.${amenity}`, amenity),
+              value: amenity,
+            }))}
+          />
         </Form.Item>
 
         <Divider orientation="left">{t('additionalDetails') === 'additionalDetails' ? 'Additional Details' : t('additionalDetails')}</Divider>
@@ -1793,15 +1798,15 @@ const PropertyListingPage: React.FC = () => {
 
         <Form.Item
           name="images"
-          label="Property Images (Up to 15 images)"
+          label={tp('propertyImages', 'Property Images (Up to 15 images)')}
           rules={[
             {
               validator: (_, value) => {
                 if (!imageFileList || imageFileList.length === 0) {
-                  return Promise.reject(new Error('Please upload at least one property image'));
+                  return Promise.reject(new Error(tp('imagesRequired', 'Please upload at least one property image')));
                 }
                 if (imageFileList.length > 15) {
-                  return Promise.reject(new Error('Maximum 15 images allowed'));
+                  return Promise.reject(new Error(tp('imagesMax', 'Maximum 15 images allowed')));
                 }
                 return Promise.resolve();
               }
@@ -1939,10 +1944,10 @@ const PropertyListingPage: React.FC = () => {
           <Col xs={24} md={12}>
             <Form.Item
               name="contactEmail"
-              label="Contact Email"
+              label={tp('contactEmail', 'Contact Email')}
               rules={[
                 { required: true, message: 'Please enter contact email' },
-                { type: 'email', message: 'Please enter a valid email' }
+                { type: 'email', message: tp('emailInvalid', 'Please enter a valid email') }
               ]}
             >
               <Input 
@@ -1959,11 +1964,11 @@ const PropertyListingPage: React.FC = () => {
            <>
              <Form.Item
                name="agentId"
-               label="Select Agent"
+               label={tp('selectAgent', 'Select Agent')}
                rules={[{ required: true, message: 'Please select an agent' }]}
              >
                <Select
-                 placeholder="Select an agent"
+                 placeholder={tp('selectAgentPlaceholder', 'Select an agent')}
                  size="large"
                  loading={loadingAgents}
                  onChange={handleAgentChange}
@@ -1982,10 +1987,10 @@ const PropertyListingPage: React.FC = () => {
 
              <Form.Item
                name="agentName"
-               label="Agent Name"
+               label={tp('agentName', 'Agent Name')}
                rules={[{ required: true, message: 'Please enter agent name' }]}
              >
-               <Input placeholder="Agent name will be auto-filled" size="large" disabled />
+               <Input placeholder={tp('agentNamePlaceholder', 'Agent name will be auto-filled')} size="large" disabled />
              </Form.Item>
            </>
          )}
@@ -1993,10 +1998,10 @@ const PropertyListingPage: React.FC = () => {
          {/* For company users, show a read-only field indicating the company */}
          {user?.role === 'company' && (
            <Form.Item
-             label="Company"
+             label={tp('company', 'Company')}
            >
              <Input 
-               value={user?.name || 'Your Company'} 
+               value={user?.name || tp('yourCompany', 'Your Company')} 
                size="large" 
                disabled 
                style={{ backgroundColor: '#f5f5f5' }}
@@ -2007,10 +2012,10 @@ const PropertyListingPage: React.FC = () => {
         <Form.Item>
           <Space>
             <Button onClick={() => setCurrentStep(0)} size="large">
-              Back
+              {tp('back', 'Back')}
             </Button>
             <Button type="primary" htmlType="submit" size="large">
-              Review & Submit
+              {tp('reviewAndSubmit', 'Review & Submit')}
             </Button>
           </Space>
         </Form.Item>
@@ -2020,10 +2025,10 @@ const PropertyListingPage: React.FC = () => {
   };
 
   const renderReviewStep = () => (
-    <Card title="Property Details" style={{ marginBottom: 24 }}>
+    <Card title={tp('propertyDetails', 'Property Details')} style={{ marginBottom: 24 }}>
       <Alert
-        message="Ready to Publish"
-        description="Please review all information before submitting. Your property will be published immediately after submission."
+        message={tp('readyToPublish', 'Ready to Publish')}
+        description={tp('readyToPublishDesc', 'Please review all information before submitting. Your property will be published immediately after submission.')}
         type="success"
         showIcon
         style={{ marginBottom: 24 }}
@@ -2032,21 +2037,21 @@ const PropertyListingPage: React.FC = () => {
       <Row gutter={24}>
         {!(skipCompanyRegistration || canCreateProperty) && (
           <Col xs={24} md={12}>
-            <Card title="Company Information" size="small" style={{ marginBottom: 16 }}>
-              <p><strong>Company:</strong> {companyForm.getFieldValue('companyName')}</p>
-              <p><strong>Email:</strong> {companyForm.getFieldValue('email')}</p>
+            <Card title={tp('companyInformation', 'Company Information')} size="small" style={{ marginBottom: 16 }}>
+              <p><strong>{tp('company', 'Company')}:</strong> {companyForm.getFieldValue('companyName')}</p>
+              <p><strong>{tp('emailAddress', 'Email')}:</strong> {companyForm.getFieldValue('email')}</p>
               {/* Phone removed from company info */}
-              <p><strong>Address:</strong> {companyForm.getFieldValue('address')}</p>
-              <p><strong>City:</strong> {companyForm.getFieldValue('city')}</p>
-              <p><strong>Prefecture:</strong> {companyForm.getFieldValue('prefecture')}</p>
+              <p><strong>{tp('address', 'Address')}:</strong> {companyForm.getFieldValue('address')}</p>
+              <p><strong>{tp('city', 'City')}:</strong> {companyForm.getFieldValue('city')}</p>
+              <p><strong>{tp('prefecture', 'Prefecture')}:</strong> {companyForm.getFieldValue('prefecture')}</p>
             </Card>
           </Col>
         )}
         <Col xs={24} md={(skipCompanyRegistration || canCreateProperty) ? 24 : 12}>
-          <Card title="Property Information" size="small" style={{ marginBottom: 16 }}>
-              <p><strong>Title:</strong> {propertyFormData?.title || propertyForm.getFieldValue('title')}</p>
-              <p><strong>Type:</strong> {propertyFormData?.propertyType || propertyForm.getFieldValue('propertyType')}</p>
-              <div><strong>Visa Types Accepted:</strong> 
+          <Card title={tp('propertyInformation', 'Property Information')} size="small" style={{ marginBottom: 16 }}>
+              <p><strong>{tp('titleLabel', 'Title')}:</strong> {propertyFormData?.title || propertyForm.getFieldValue('title')}</p>
+              <p><strong>{tp('typeLabel', 'Type')}:</strong> {propertyFormData?.propertyType || propertyForm.getFieldValue('propertyType')}</p>
+              <div><strong>{tp('visaTypesAccepted', 'Visa Types Accepted')}:</strong> 
                 {(propertyFormData?.visaType || propertyForm.getFieldValue('visaType') || []).length > 0 ? (
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
                     {(propertyFormData?.visaType || propertyForm.getFieldValue('visaType') || []).map((visa: string, idx: number) => (
@@ -2054,14 +2059,14 @@ const PropertyListingPage: React.FC = () => {
                     ))}
                   </div>
                 ) : (
-                  <span style={{ color: '#999' }}>None selected</span>
+                  <span style={{ color: '#999' }}>{tp('noneSelected', 'None selected')}</span>
                 )}
               </div>
-              <p><strong>Layout:</strong> {propertyFormData?.layout || propertyForm.getFieldValue('layout')}</p>
-                             <p><strong>Initial Cost:</strong> ¥{(propertyFormData?.initialCost || propertyForm.getFieldValue('initialCost'))?.toLocaleString()}</p>
+              <p><strong>{tp('layout', 'Layout')}:</strong> {propertyFormData?.layout || propertyForm.getFieldValue('layout')}</p>
+                             <p><strong>{tp('initialCostYen', 'Initial Cost')}:</strong> ¥{(propertyFormData?.initialCost || propertyForm.getFieldValue('initialCost'))?.toLocaleString()}</p>
                {(propertyFormData?.initialCostItems || propertyForm.getFieldValue('initialCostItems') || []).length > 0 && (
                  <div>
-                   <p><strong>Initial Cost Items:</strong></p>
+                   <p><strong>{tp('initialCostDescription', 'Initial Cost Items')}:</strong></p>
                    <div style={{ marginLeft: '16px' }}>
                      {(propertyFormData?.initialCostItems || propertyForm.getFieldValue('initialCostItems') || []).map((item: RentItem, index: number) => (
                        <div key={index} style={{ 
@@ -2078,12 +2083,12 @@ const PropertyListingPage: React.FC = () => {
                    </div>
                  </div>
                )}
-               <p><strong>Rent:</strong> ¥{(propertyFormData?.rent || propertyForm.getFieldValue('rent'))?.toLocaleString()}</p>
-               <p><strong>Maintenance Fee:</strong> ¥{(propertyFormData?.maintenanceFee || propertyForm.getFieldValue('maintenanceFee') || 0)?.toLocaleString()}</p>
-               <p><strong>Key Money:</strong> ¥{(propertyFormData?.keyMoney || propertyForm.getFieldValue('keyMoney') || 0)?.toLocaleString()}</p>
+               <p><strong>{tp('rentYen', 'Rent')}:</strong> ¥{(propertyFormData?.rent || propertyForm.getFieldValue('rent'))?.toLocaleString()}</p>
+               <p><strong>{tp('maintenanceFeeYen', 'Maintenance Fee')}:</strong> ¥{(propertyFormData?.maintenanceFee || propertyForm.getFieldValue('maintenanceFee') || 0)?.toLocaleString()}</p>
+               <p><strong>{tp('keyMoneyYen', 'Key Money')}:</strong> ¥{(propertyFormData?.keyMoney || propertyForm.getFieldValue('keyMoney') || 0)?.toLocaleString()}</p>
               {(propertyFormData?.rentItems || propertyForm.getFieldValue('rentItems') || []).length > 0 && (
                 <div>
-                  <p><strong>Rent Items:</strong></p>
+                  <p><strong>{tp('rentDescription', 'Rent Items')}:</strong></p>
                   <div style={{ marginLeft: '16px' }}>
                     {(propertyFormData?.rentItems || propertyForm.getFieldValue('rentItems') || []).map((item: RentItem, index: number) => (
                       <div key={index} style={{ 
@@ -2100,13 +2105,13 @@ const PropertyListingPage: React.FC = () => {
                   </div>
                 </div>
               )}
-                             <p><strong>Bedrooms:</strong> {propertyFormData?.bedrooms || propertyForm.getFieldValue('bedrooms')}</p>
-               <p><strong>Area:</strong> {propertyFormData?.area || propertyForm.getFieldValue('area')} sqm</p>
-                             <p><strong>Address:</strong> {propertyFormData?.address || propertyForm.getFieldValue('address')}</p>
-                <p><strong>Google Maps:</strong> <a href={propertyFormData?.googleMapsUrl || propertyForm.getFieldValue('googleMapsUrl')} target="_blank" rel="noopener noreferrer">View on Map</a></p>
+                             <p><strong>{tp('bedrooms', 'Bedrooms')}:</strong> {propertyFormData?.bedrooms || propertyForm.getFieldValue('bedrooms')}</p>
+               <p><strong>{tp('areaSqm', 'Area')}:</strong> {propertyFormData?.area || propertyForm.getFieldValue('area')} sqm</p>
+                             <p><strong>{tp('address', 'Address')}:</strong> {propertyFormData?.address || propertyForm.getFieldValue('address')}</p>
+                <p><strong>{tp('googleMapsUrl', 'Google Maps')}:</strong> <a href={propertyFormData?.googleMapsUrl || propertyForm.getFieldValue('googleMapsUrl')} target="_blank" rel="noopener noreferrer">View on Map</a></p>
                {(propertyFormData?.roomNumbers || propertyForm.getFieldValue('roomNumbers') || []).length > 0 && (
                  <div>
-                   <p><strong>Room Numbers:</strong></p>
+                   <p><strong>{tp('roomNumbersOptional', 'Room Numbers')}:</strong></p>
                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                      {(propertyFormData?.roomNumbers || propertyForm.getFieldValue('roomNumbers') || []).map((room: string, idx: number) => (
                        <Tag key={idx}>{room}</Tag>
@@ -2114,11 +2119,11 @@ const PropertyListingPage: React.FC = () => {
                    </div>
                  </div>
                )}
-                <p><strong>Contact Email:</strong> {propertyFormData?.contactEmail || propertyForm.getFieldValue('contactEmail')}</p>
-                <p><strong>Agent Name:</strong> {propertyFormData?.agentName || propertyForm.getFieldValue('agentName')}</p>
+                <p><strong>{tp('contactEmail', 'Contact Email')}:</strong> {propertyFormData?.contactEmail || propertyForm.getFieldValue('contactEmail')}</p>
+                <p><strong>{tp('agentName', 'Agent Name')}:</strong> {propertyFormData?.agentName || propertyForm.getFieldValue('agentName')}</p>
               {stations.length > 0 && (
                 <div>
-                  <p><strong>Nearby Stations:</strong></p>
+                  <p><strong>{tp('nearbyStations', 'Nearby Stations')}:</strong></p>
                   <ul style={{ margin: '8px 0', paddingLeft: '20px' }}>
                     {stations.map((station, index) => (
                       <li key={index}>
@@ -2164,7 +2169,7 @@ const PropertyListingPage: React.FC = () => {
             loading={uploading}
             onClick={handleFinalSubmit}
           >
-            {uploading ? 'Publishing...' : 'Publish Property'}
+            {uploading ? t('common.loading', 'Publishing...') : tp('publishProperty', 'Publish Property')}
           </Button>
         </Space>
       </Form.Item>
@@ -2240,10 +2245,10 @@ const PropertyListingPage: React.FC = () => {
     <React.Fragment>
       <Layout style={{ minHeight: '100vh', background: '#f5f5f5' }}>
       <Content style={{ padding: '24px' }}>
-        <div style={{ maxWidth: 1200, margin: '0 auto' }}>
+        <div style={{ maxWidth: 1200, margin: '0 auto' }} key={i18n.language}>
           <div style={{ textAlign: 'center', marginBottom: 32 }}>
             <Title level={2} style={{ color: '#1890ff', marginBottom: 8 }}>
-              {(skipCompanyRegistration || canCreateProperty) ? 'List Your Apartment' : 'List Your Property on SeaHome Net'}
+              {(skipCompanyRegistration || canCreateProperty) ? tp('titleApartment', 'List Your Apartment') : tp('title', 'List Your Property on SeaHome Net')}
             </Title>
             <Text type="secondary">
               {(skipCompanyRegistration || canCreateProperty)
@@ -2253,10 +2258,10 @@ const PropertyListingPage: React.FC = () => {
             </Text>
             {isAuthenticated && (
               <Alert
-                message={`You are logged in as ${user?.role || 'user'}`}
+                message={tp('loggedInAs', 'You are logged in as {{role}}').replace('{{role}}', user?.role || 'user')}
                 description={user?.role === 'admin' || user?.role === 'company' 
-                  ? "You can proceed directly to listing your property."
-                  : "Only admin and company users can create property listings."
+                  ? tp('canProceed', 'You can proceed directly to listing your property.')
+                  : tp('onlyAdminCompany', 'Only admin and company users can create property listings.')
                 }
                 type={user?.role === 'admin' || user?.role === 'company' ? "success" : "warning"}
                 showIcon
