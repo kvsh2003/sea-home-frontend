@@ -4,7 +4,6 @@ import {
   Typography, 
   Row, 
   Col, 
-  Card, 
   Button, 
   Table, 
   Tag, 
@@ -14,8 +13,6 @@ import {
   Input, 
   Select, 
   message,
-  Spin,
-  Empty,
   Badge,
   Tooltip,
   Popconfirm,
@@ -31,16 +28,12 @@ import {
   EditOutlined, 
   DeleteOutlined, 
   EyeOutlined,
-  MoreOutlined,
-  StarOutlined,
-  DollarOutlined,
   StockOutlined,
-  UserOutlined,
-  FilterOutlined,
   ReloadOutlined
 } from '@ant-design/icons';
 import { furnitureService, furnitureAdminService, Furniture } from '../services/furnitureService';
 import { normalizeImageUrl } from '../utils/imageUrl';
+import '../components/admin/adminPage.css';
 
 const { Title, Text } = Typography;
 const { Option } = Select;
@@ -330,44 +323,50 @@ const AdminFurnitureManagement: React.FC = () => {
   ];
 
   return (
-    <div style={{ padding: '24px', background: '#f5f5f5', minHeight: '100vh' }}>
-      <div style={{ 
-        maxWidth: '1400px', 
-        margin: '0 auto',
-        background: 'white',
-        borderRadius: '12px',
-        padding: '24px',
-        boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
-      }}>
-        {/* Header */}
-        <div style={{ marginBottom: '24px' }}>
-          <Title level={2} style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <ShoppingOutlined style={{ color: '#fa8c16' }} />
-            Furniture Management
-          </Title>
-          <Text type="secondary">
-            Manage all furniture listings across the platform
-          </Text>
-        </div>
-
-        {/* Filters and Search */}
-        <Card style={{ marginBottom: '24px' }}>
-          <Row gutter={[16, 16]} align="middle">
-            <Col xs={24} sm={12} md={8}>
+    <div className="admin-page">
+      <div className="admin-page-stack">
+        <section className="admin-page-section">
+          <div className="admin-page-section-header">
+            <div className="admin-page-title-wrap">
+              <span className="admin-page-title-icon" style={{ background: 'linear-gradient(135deg, #f97316, #ea580c)' }}>
+                <ShoppingOutlined />
+              </span>
+              <div>
+                <Title level={3} className="admin-page-title">
+                  Furniture Management
+                </Title>
+                <span className="admin-page-subtitle">
+                  Manage all furniture listings across the platform
+                </span>
+              </div>
+            </div>
+            <Space wrap>
+              <Button icon={<ReloadOutlined />} onClick={loadFurniture} loading={loading}>
+                Refresh
+              </Button>
+              <Button
+                type="primary"
+                icon={<PlusOutlined />}
+                onClick={() => window.open('/furniture-vendor/dashboard', '_blank')}
+              >
+                Add Furniture
+              </Button>
+            </Space>
+          </div>
+          <div className="admin-page-section-body" style={{ borderTop: '1px solid #eef2f7' }}>
+            <div className="admin-page-toolbar">
               <Search
                 placeholder="Search furniture..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                style={{ width: '100%' }}
                 prefix={<SearchOutlined />}
+                allowClear
               />
-            </Col>
-            <Col xs={24} sm={12} md={4}>
               <Select
                 placeholder="Category"
-                value={selectedCategory}
+                value={selectedCategory || undefined}
                 onChange={setSelectedCategory}
-                style={{ width: '100%' }}
+                style={{ width: 160, minWidth: 140 }}
                 allowClear
               >
                 <Option value="sofa">Sofa</Option>
@@ -378,13 +377,11 @@ const AdminFurnitureManagement: React.FC = () => {
                 <Option value="lighting">Lighting</Option>
                 <Option value="decor">Decor</Option>
               </Select>
-            </Col>
-            <Col xs={24} sm={12} md={4}>
               <Select
                 placeholder="Status"
-                value={selectedStatus}
+                value={selectedStatus || undefined}
                 onChange={setSelectedStatus}
-                style={{ width: '100%' }}
+                style={{ width: 160, minWidth: 140 }}
                 allowClear
               >
                 <Option value="active">Active</Option>
@@ -392,199 +389,165 @@ const AdminFurnitureManagement: React.FC = () => {
                 <Option value="out_of_stock">Out of Stock</Option>
                 <Option value="discontinued">Discontinued</Option>
               </Select>
-            </Col>
-            <Col xs={24} sm={12} md={4}>
-              <Button 
-                icon={<ReloadOutlined />} 
-                onClick={loadFurniture}
-                style={{ width: '100%' }}
+            </div>
+          </div>
+        </section>
+
+        <section className="admin-page-section">
+          <div className="admin-page-section-body">
+            <div className="admin-page-stat-grid">
+              <div className="admin-page-stat">
+                <span className="admin-page-stat-label">Total Furniture</span>
+                <span className="admin-page-stat-value" style={{ color: '#2563eb' }}>{furniture.length}</span>
+              </div>
+              <div className="admin-page-stat">
+                <span className="admin-page-stat-label">Active</span>
+                <span className="admin-page-stat-value" style={{ color: '#16a34a' }}>
+                  {furniture.filter(f => f.status === 'active').length}
+                </span>
+              </div>
+              <div className="admin-page-stat">
+                <span className="admin-page-stat-label">Low Stock</span>
+                <span className="admin-page-stat-value" style={{ color: '#d97706' }}>
+                  {furniture.filter(f => f.stock < 10).length}
+                </span>
+              </div>
+              <div className="admin-page-stat">
+                <span className="admin-page-stat-label">Featured</span>
+                <span className="admin-page-stat-value" style={{ color: '#ea580c' }}>
+                  {furniture.filter(f => f.isFeatured).length}
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="admin-page-section">
+          <div className="admin-page-section-body admin-page-table-wrap">
+            <Table
+              columns={columns}
+              dataSource={filteredFurniture}
+              rowKey="_id"
+              loading={loading}
+              pagination={{
+                pageSize: 10,
+                showSizeChanger: true,
+                showQuickJumper: true,
+                showTotal: (total, range) =>
+                  `${range[0]}-${range[1]} of ${total} furniture items`
+              }}
+              scroll={{ x: 1200 }}
+            />
+          </div>
+        </section>
+      </div>
+
+      <Modal
+        title="Edit Furniture"
+        open={editModalVisible}
+        onCancel={() => {
+          setEditModalVisible(false);
+          editForm.resetFields();
+        }}
+        onOk={() => editForm.submit()}
+        width={600}
+      >
+        <Form
+          form={editForm}
+          layout="vertical"
+          onFinish={handleUpdate}
+        >
+          <Row gutter={16}>
+            <Col span={12}>
+              <Form.Item
+                name="name"
+                label="Product Name"
+                rules={[{ required: true, message: 'Please enter product name' }]}
               >
-                Refresh
-              </Button>
+                <Input />
+              </Form.Item>
             </Col>
-            <Col xs={24} sm={12} md={4}>
-              <Button 
-                type="primary" 
-                icon={<PlusOutlined />} 
-                onClick={() => window.open('/furniture-vendor/dashboard', '_blank')}
-                style={{ width: '100%' }}
+            <Col span={12}>
+              <Form.Item
+                name="price"
+                label="Price (¥)"
+                rules={[{ required: true, message: 'Please enter price' }]}
               >
-                Add Furniture
-              </Button>
+                <InputNumber min={0} style={{ width: '100%' }} />
+              </Form.Item>
             </Col>
           </Row>
-        </Card>
 
-        {/* Statistics */}
-        <Row gutter={[16, 16]} style={{ marginBottom: '24px' }}>
-          <Col xs={24} sm={6}>
-            <Card>
-              <div style={{ textAlign: 'center' }}>
-                <Title level={3} style={{ margin: 0, color: '#1890ff' }}>
-                  {furniture.length}
-                </Title>
-                <Text type="secondary">Total Furniture</Text>
-              </div>
-            </Card>
-          </Col>
-          <Col xs={24} sm={6}>
-            <Card>
-              <div style={{ textAlign: 'center' }}>
-                <Title level={3} style={{ margin: 0, color: '#52c41a' }}>
-                  {furniture.filter(f => f.status === 'active').length}
-                </Title>
-                <Text type="secondary">Active</Text>
-              </div>
-            </Card>
-          </Col>
-          <Col xs={24} sm={6}>
-            <Card>
-              <div style={{ textAlign: 'center' }}>
-                <Title level={3} style={{ margin: 0, color: '#faad14' }}>
-                  {furniture.filter(f => f.stock < 10).length}
-                </Title>
-                <Text type="secondary">Low Stock</Text>
-              </div>
-            </Card>
-          </Col>
-          <Col xs={24} sm={6}>
-            <Card>
-              <div style={{ textAlign: 'center' }}>
-                <Title level={3} style={{ margin: 0, color: '#fa8c16' }}>
-                  {furniture.filter(f => f.isFeatured).length}
-                </Title>
-                <Text type="secondary">Featured</Text>
-              </div>
-            </Card>
-          </Col>
-        </Row>
-
-        {/* Furniture Table */}
-        <Card>
-          <Table
-            columns={columns}
-            dataSource={filteredFurniture}
-            rowKey="_id"
-            loading={loading}
-            pagination={{
-              pageSize: 10,
-              showSizeChanger: true,
-              showQuickJumper: true,
-              showTotal: (total, range) => 
-                `${range[0]}-${range[1]} of ${total} furniture items`
-            }}
-            scroll={{ x: 1200 }}
-          />
-        </Card>
-
-        {/* Edit Modal */}
-        <Modal
-          title="Edit Furniture"
-          open={editModalVisible}
-          onCancel={() => {
-            setEditModalVisible(false);
-            editForm.resetFields();
-          }}
-          onOk={() => editForm.submit()}
-          width={600}
-        >
-          <Form
-            form={editForm}
-            layout="vertical"
-            onFinish={handleUpdate}
+          <Form.Item
+            name="description"
+            label="Description"
+            rules={[{ required: true, message: 'Please enter description' }]}
           >
-            <Row gutter={16}>
-              <Col span={12}>
-                <Form.Item
-                  name="name"
-                  label="Product Name"
-                  rules={[{ required: true, message: 'Please enter product name' }]}
-                >
-                  <Input />
-                </Form.Item>
-              </Col>
-              <Col span={12}>
-                <Form.Item
-                  name="price"
-                  label="Price (¥)"
-                  rules={[{ required: true, message: 'Please enter price' }]}
-                >
-                  <InputNumber min={0} style={{ width: '100%' }} />
-                </Form.Item>
-              </Col>
-            </Row>
+            <Input.TextArea rows={3} />
+          </Form.Item>
 
-            <Form.Item
-              name="description"
-              label="Description"
-              rules={[{ required: true, message: 'Please enter description' }]}
-            >
-              <Input.TextArea rows={3} />
-            </Form.Item>
+          <Row gutter={16}>
+            <Col span={8}>
+              <Form.Item
+                name="category"
+                label="Category"
+                rules={[{ required: true, message: 'Please select category' }]}
+              >
+                <Select>
+                  <Option value="sofa">Sofa</Option>
+                  <Option value="chair">Chair</Option>
+                  <Option value="table">Table</Option>
+                  <Option value="bed">Bed</Option>
+                  <Option value="storage">Storage</Option>
+                  <Option value="lighting">Lighting</Option>
+                  <Option value="decor">Decor</Option>
+                </Select>
+              </Form.Item>
+            </Col>
+            <Col span={8}>
+              <Form.Item name="brand" label="Brand">
+                <Input />
+              </Form.Item>
+            </Col>
+            <Col span={8}>
+              <Form.Item
+                name="stock"
+                label="Stock"
+                rules={[{ required: true, message: 'Please enter stock' }]}
+              >
+                <InputNumber min={0} style={{ width: '100%' }} />
+              </Form.Item>
+            </Col>
+          </Row>
 
-            <Row gutter={16}>
-              <Col span={8}>
-                <Form.Item
-                  name="category"
-                  label="Category"
-                  rules={[{ required: true, message: 'Please select category' }]}
-                >
-                  <Select>
-                    <Option value="sofa">Sofa</Option>
-                    <Option value="chair">Chair</Option>
-                    <Option value="table">Table</Option>
-                    <Option value="bed">Bed</Option>
-                    <Option value="storage">Storage</Option>
-                    <Option value="lighting">Lighting</Option>
-                    <Option value="decor">Decor</Option>
-                  </Select>
-                </Form.Item>
-              </Col>
-              <Col span={8}>
-                <Form.Item name="brand" label="Brand">
-                  <Input />
-                </Form.Item>
-              </Col>
-              <Col span={8}>
-                <Form.Item
-                  name="stock"
-                  label="Stock"
-                  rules={[{ required: true, message: 'Please enter stock' }]}
-                >
-                  <InputNumber min={0} style={{ width: '100%' }} />
-                </Form.Item>
-              </Col>
-            </Row>
-
-            <Row gutter={16}>
-              <Col span={8}>
-                <Form.Item
-                  name="status"
-                  label="Status"
-                  rules={[{ required: true, message: 'Please select status' }]}
-                >
-                  <Select>
-                    <Option value="active">Active</Option>
-                    <Option value="inactive">Inactive</Option>
-                    <Option value="out_of_stock">Out of Stock</Option>
-                    <Option value="discontinued">Discontinued</Option>
-                  </Select>
-                </Form.Item>
-              </Col>
-              <Col span={8}>
-                <Form.Item name="isFeatured" label="Featured" valuePropName="checked">
-                  <Switch />
-                </Form.Item>
-              </Col>
-              <Col span={8}>
-                <Form.Item name="isBestSeller" label="Best Seller" valuePropName="checked">
-                  <Switch />
-                </Form.Item>
-              </Col>
-            </Row>
-          </Form>
-        </Modal>
-      </div>
+          <Row gutter={16}>
+            <Col span={8}>
+              <Form.Item
+                name="status"
+                label="Status"
+                rules={[{ required: true, message: 'Please select status' }]}
+              >
+                <Select>
+                  <Option value="active">Active</Option>
+                  <Option value="inactive">Inactive</Option>
+                  <Option value="out_of_stock">Out of Stock</Option>
+                  <Option value="discontinued">Discontinued</Option>
+                </Select>
+              </Form.Item>
+            </Col>
+            <Col span={8}>
+              <Form.Item name="isFeatured" label="Featured" valuePropName="checked">
+                <Switch />
+              </Form.Item>
+            </Col>
+            <Col span={8}>
+              <Form.Item name="isBestSeller" label="Best Seller" valuePropName="checked">
+                <Switch />
+              </Form.Item>
+            </Col>
+          </Row>
+        </Form>
+      </Modal>
     </div>
   );
 };

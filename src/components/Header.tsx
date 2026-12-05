@@ -83,7 +83,11 @@ interface Property {
   images: string[];
 }
 
-const Header: React.FC = () => {
+type HeaderProps = {
+  noSpacer?: boolean;
+};
+
+const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
   const { t } = useTranslation();
   const { user, isAuthenticated, login, logout, signup, googleLogin } = useAuth();
   const navigate = useNavigate();
@@ -2352,10 +2356,12 @@ const Header: React.FC = () => {
       />
       
       {/* Spacer to push content below fixed header */}
-      <div style={{ 
-        height: isMobile ? '48px' : '68px',
-        width: '100%'
-      }} />
+      {!noSpacer && (
+        <div style={{ 
+          height: isMobile ? '48px' : '68px',
+          width: '100%'
+        }} />
+      )}
     </>
   );
 };

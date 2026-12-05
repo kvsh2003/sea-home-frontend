@@ -2,10 +2,6 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { 
-  Layout, 
-  Row, 
-  Col, 
-  Card, 
   Typography, 
   Button, 
   Space, 
@@ -39,9 +35,9 @@ import {
 import apartmentService from '../services/apartmentService';
 import { normalizeImageUrl } from '../utils/imageUrl';
 import { useAuth } from '../contexts/AuthContext';
+import '../components/admin/adminPage.css';
 
 const { Title, Text } = Typography;
-const { Content } = Layout;
 const { Search } = Input;
 const { Option } = Select;
 
@@ -356,56 +352,48 @@ const PropertyManagementPage: React.FC = () => {
   ];
 
   return (
-    <Layout style={{ minHeight: 'auto', background: 'transparent' }}>
-      <Content style={{ padding: '24px', maxWidth: '1400px', margin: '0 auto', width: '100%' }}>
-        {/* Header */}
-        <Card style={{ marginBottom: 24 }}>
-          <Row justify="space-between" align="middle">
-            <Col>
-              <Space>
-                <Button
-                  icon={<ArrowLeftOutlined />}
-                  onClick={() => navigate('/admin')}
-                  style={{ marginRight: 16 }}
-                >
-                  {translate('adminDashboard.backToDashboard', 'Back to Dashboard')}
-                </Button>
-                <Title level={2} style={{ margin: 0 }}>
+    <div className="admin-page">
+      <div className="admin-page-stack">
+        <section className="admin-page-section">
+          <div className="admin-page-section-header">
+            <div className="admin-page-title-wrap">
+              <span className="admin-page-title-icon" style={{ background: 'linear-gradient(135deg, #2563eb, #0ea5e9)' }}>
+                <HomeOutlined />
+              </span>
+              <div>
+                <Title level={3} className="admin-page-title">
                   {translate('adminDashboard.propertyManagement', 'Property Management')}
                 </Title>
-              </Space>
-            </Col>
-            <Col>
-              <Button
-                icon={<ReloadOutlined />}
-                onClick={fetchProperties}
-                loading={loading}
-              >
+                <span className="admin-page-subtitle">
+                  {translate('adminDashboard.totalProperties', 'Total Properties')}: {filteredProperties.length}
+                </span>
+              </div>
+            </div>
+            <Space wrap>
+              <Button icon={<ArrowLeftOutlined />} onClick={() => navigate('/admin')}>
+                {translate('adminDashboard.backToDashboard', 'Back to Dashboard')}
+              </Button>
+              <Button type="primary" icon={<ReloadOutlined />} onClick={fetchProperties} loading={loading}>
                 {translate('adminDashboard.refresh', 'Refresh')}
               </Button>
-            </Col>
-          </Row>
-        </Card>
+            </Space>
+          </div>
+        </section>
 
-        {/* Filters */}
-        <Card style={{ marginBottom: 24 }}>
-          <Row gutter={[16, 16]}>
-            <Col xs={24} sm={12} md={12}>
+        <section className="admin-page-section">
+          <div className="admin-page-section-body">
+            <div className="admin-page-toolbar">
               <Search
                 placeholder={translate('adminDashboard.searchProperties', 'Search properties by title, location, or layout...')}
                 allowClear
                 enterButton={<SearchOutlined />}
-                size="large"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 onSearch={(value) => setSearchTerm(value)}
               />
-            </Col>
-            <Col xs={24} sm={12} md={6}>
               <Select
                 placeholder={translate('adminDashboard.filterByStatus', 'Filter by Status')}
-                style={{ width: '100%' }}
-                size="large"
+                style={{ width: 200, minWidth: 160 }}
                 value={statusFilter}
                 onChange={setStatusFilter}
               >
@@ -415,103 +403,98 @@ const PropertyManagementPage: React.FC = () => {
                 <Option value="rejected">{translate('adminDashboard.statusRejected', 'REJECTED')}</Option>
                 <Option value="sold">{translate('adminDashboard.statusSold', 'SOLD')}</Option>
               </Select>
-            </Col>
-            <Col xs={24} sm={24} md={6}>
-              <Text type="secondary">
-                {translate('adminDashboard.totalProperties', 'Total Properties')}: <Text strong>{filteredProperties.length}</Text>
-              </Text>
-            </Col>
-          </Row>
-        </Card>
+            </div>
+          </div>
+        </section>
 
-        {/* Properties Table */}
-        <Card>
-          <Spin spinning={loading}>
-            {filteredProperties.length > 0 ? (
-              <Table
-                columns={columns}
-                dataSource={filteredProperties}
-                rowKey="_id"
-                pagination={{
-                  pageSize: 10,
-                  showSizeChanger: true,
-                  showTotal: (total) => `${translate('adminDashboard.showing', 'Showing')} ${total} ${translate('adminDashboard.properties', 'properties')}`
-                }}
-                scroll={{ x: 1200 }}
-              />
-            ) : (
-              <Empty
-                description={translate('adminDashboard.noProperties', 'No properties found')}
-                image={Empty.PRESENTED_IMAGE_SIMPLE}
-              />
-            )}
-          </Spin>
-        </Card>
+        <section className="admin-page-section">
+          <div className="admin-page-section-body admin-page-table-wrap">
+            <Spin spinning={loading}>
+              {filteredProperties.length > 0 ? (
+                <Table
+                  columns={columns}
+                  dataSource={filteredProperties}
+                  rowKey="_id"
+                  pagination={{
+                    pageSize: 10,
+                    showSizeChanger: true,
+                    showTotal: (total) => `${translate('adminDashboard.showing', 'Showing')} ${total} ${translate('adminDashboard.properties', 'properties')}`
+                  }}
+                  scroll={{ x: 1200 }}
+                />
+              ) : (
+                <Empty
+                  description={translate('adminDashboard.noProperties', 'No properties found')}
+                  image={Empty.PRESENTED_IMAGE_SIMPLE}
+                />
+              )}
+            </Spin>
+          </div>
+        </section>
+      </div>
 
-        {/* Property Details Modal */}
-        <Modal
-          title={translate('adminDashboard.propertyDetails', 'Property Details')}
-          open={modalVisible}
-          onCancel={() => {
+      <Modal
+        title={translate('adminDashboard.propertyDetails', 'Property Details')}
+        open={modalVisible}
+        onCancel={() => {
+          setModalVisible(false);
+          setSelectedProperty(null);
+        }}
+        footer={[
+          <Button key="close" onClick={() => {
             setModalVisible(false);
             setSelectedProperty(null);
-          }}
-          footer={[
-            <Button key="close" onClick={() => {
-              setModalVisible(false);
-              setSelectedProperty(null);
-            }}>
-              {translate('adminDashboard.close', 'Close')}
-            </Button>,
-            <Button
-              key="view"
-              type="primary"
-              icon={<EyeOutlined />}
-              onClick={() => {
-                if (selectedProperty) {
-                  navigate(`/property/${selectedProperty._id}`);
-                }
-              }}
-            >
-              {translate('adminDashboard.viewProperty', 'View Property')}
-            </Button>
-          ]}
-          width={800}
-        >
-          {selectedProperty && (
-            <Descriptions bordered column={1}>
-              <Descriptions.Item label={translate('adminDashboard.propertyTitle', 'Title')}>
-                {selectedProperty.title}
-              </Descriptions.Item>
-              <Descriptions.Item label={translate('adminDashboard.propertyDescription', 'Description')}>
-                {selectedProperty.description}
-              </Descriptions.Item>
-              <Descriptions.Item label={translate('adminDashboard.propertyLocation', 'Location')}>
-                {selectedProperty.location || selectedProperty.propertyAddress}
-              </Descriptions.Item>
-              <Descriptions.Item label={translate('adminDashboard.propertyLayout', 'Layout')}>
-                {selectedProperty.layout}
-              </Descriptions.Item>
-              <Descriptions.Item label={translate('adminDashboard.propertyRent', 'Rent')}>
-                ¥{selectedProperty.rent?.toLocaleString() || '0'}
-              </Descriptions.Item>
-              <Descriptions.Item label={translate('adminDashboard.propertyStatus', 'Status')}>
-                <Tag color={selectedProperty.status === 'active' ? 'green' : selectedProperty.status === 'rejected' ? 'red' : 'orange'}>
-                  {selectedProperty.status.toUpperCase()}
-                </Tag>
-              </Descriptions.Item>
-              <Descriptions.Item label={translate('adminDashboard.propertyCompany', 'Company')}>
-                {typeof selectedProperty.company === 'object' && selectedProperty.company?.name
-                  ? selectedProperty.company.name
-                  : typeof selectedProperty.company === 'string'
-                  ? selectedProperty.company
-                  : translate('adminDashboard.unknownCompany', 'Unknown')}
-              </Descriptions.Item>
-            </Descriptions>
-          )}
-        </Modal>
-      </Content>
-    </Layout>
+          }}>
+            {translate('adminDashboard.close', 'Close')}
+          </Button>,
+          <Button
+            key="view"
+            type="primary"
+            icon={<EyeOutlined />}
+            onClick={() => {
+              if (selectedProperty) {
+                navigate(`/property/${selectedProperty._id}`);
+              }
+            }}
+          >
+            {translate('adminDashboard.viewProperty', 'View Property')}
+          </Button>
+        ]}
+        width={800}
+      >
+        {selectedProperty && (
+          <Descriptions bordered column={1}>
+            <Descriptions.Item label={translate('adminDashboard.propertyTitle', 'Title')}>
+              {selectedProperty.title}
+            </Descriptions.Item>
+            <Descriptions.Item label={translate('adminDashboard.propertyDescription', 'Description')}>
+              {selectedProperty.description}
+            </Descriptions.Item>
+            <Descriptions.Item label={translate('adminDashboard.propertyLocation', 'Location')}>
+              {selectedProperty.location || selectedProperty.propertyAddress}
+            </Descriptions.Item>
+            <Descriptions.Item label={translate('adminDashboard.propertyLayout', 'Layout')}>
+              {selectedProperty.layout}
+            </Descriptions.Item>
+            <Descriptions.Item label={translate('adminDashboard.propertyRent', 'Rent')}>
+              ¥{selectedProperty.rent?.toLocaleString() || '0'}
+            </Descriptions.Item>
+            <Descriptions.Item label={translate('adminDashboard.propertyStatus', 'Status')}>
+              <Tag color={selectedProperty.status === 'active' ? 'green' : selectedProperty.status === 'rejected' ? 'red' : 'orange'}>
+                {selectedProperty.status.toUpperCase()}
+              </Tag>
+            </Descriptions.Item>
+            <Descriptions.Item label={translate('adminDashboard.propertyCompany', 'Company')}>
+              {typeof selectedProperty.company === 'object' && selectedProperty.company?.name
+                ? selectedProperty.company.name
+                : typeof selectedProperty.company === 'string'
+                ? selectedProperty.company
+                : translate('adminDashboard.unknownCompany', 'Unknown')}
+            </Descriptions.Item>
+          </Descriptions>
+        )}
+      </Modal>
+    </div>
   );
 };
 

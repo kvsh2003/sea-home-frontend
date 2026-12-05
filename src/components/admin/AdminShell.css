@@ -6,6 +6,14 @@
   overflow: hidden;
   background: #eef1f7;
   box-sizing: border-box;
+  /* Fixed site header height — keep shell flush under it */
+  padding-top: 68px;
+}
+
+@media (max-width: 768px) {
+  .admin-shell {
+    padding-top: 48px;
+  }
 }
 
 .admin-shell-chrome {
@@ -14,10 +22,9 @@
 }
 
 .admin-shell-topbar {
-  background: rgba(255, 255, 255, 0.96);
+  background: #ffffff;
   border-bottom: 1px solid #e2e8f0;
-  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.04);
-  padding: 10px 16px;
+  padding: 8px 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;

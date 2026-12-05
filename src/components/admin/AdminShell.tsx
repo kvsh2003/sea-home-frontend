@@ -90,7 +90,7 @@ const AdminShell: React.FC = () => {
     <AdminShellContext.Provider value={contextValue}>
       <div className="admin-shell">
         <div className="admin-shell-chrome">
-          <Header />
+          <Header noSpacer />
           <div className="admin-shell-topbar">
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               {isMobile ? (
