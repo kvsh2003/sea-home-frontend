@@ -1036,13 +1036,13 @@ const SeamailPage: React.FC = () => {
                       const pathParts = location.pathname.split('/');
                       const companyName = pathParts[1];
                       if (companyName && companyName !== 'admin' && companyName !== 'seamail') {
-                        navigate(`/${companyName}/company-dashboard?tab=seamail`);
+                        const { getCompanyDashboardUrl: toDash } = await import('../utils/companyUtils');
+                        navigate(toDash(companyName, user?.id || user?._id, 'seamail'));
                       } else {
                         // Try to get company name from user or API
                         if (user?.name && user.name.trim() && user.name !== 'company') {
                           const { getCompanyDashboardUrl } = await import('../utils/companyUtils');
-                          const url = getCompanyDashboardUrl(user.name);
-                          navigate(`${url}?tab=seamail`);
+                          navigate(getCompanyDashboardUrl(user.name, user.id || user._id, 'seamail'));
                         } else {
                           // Fallback to user dashboard
                           navigate('/user-dashboard');

@@ -41,7 +41,7 @@ const MarketingRoute: React.FC<MarketingRouteProps> = ({ children }) => {
       return <Navigate to="/furniture-vendor/dashboard" replace />;
     } else if (user.role === 'company') {
       if (user.name && user.name.trim() && user.name !== 'company') {
-        const companyDashboardUrl = getCompanyDashboardUrl(user.name);
+        const companyDashboardUrl = getCompanyDashboardUrl(user.name, user.id || user._id);
         return <Navigate to={companyDashboardUrl} replace />;
       }
       const userDashboardUrl = user.name ? getUserDashboardUrl(user.name) : '/user-dashboard';

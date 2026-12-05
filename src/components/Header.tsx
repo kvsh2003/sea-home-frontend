@@ -112,7 +112,7 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
             // No token, use fallback
             if (user?.name) {
               const { getCompanyDashboardUrl } = await import('../utils/companyUtils');
-              setCompanyDashboardUrl(getCompanyDashboardUrl(user.name));
+              setCompanyDashboardUrl(getCompanyDashboardUrl(user.name, user.id || user._id));
             }
             return;
           }
@@ -128,14 +128,14 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
             const data = await response.json();
             if (data.success && data.data?.name) {
               const { getCompanyDashboardUrl } = await import('../utils/companyUtils');
-              setCompanyDashboardUrl(getCompanyDashboardUrl(data.data.name));
+              setCompanyDashboardUrl(getCompanyDashboardUrl(data.data.name, user?.id || user?._id));
               return;
             }
           } else if (response.status === 404) {
             // Company endpoint not found, use fallback silently
             if (user?.name) {
               const { getCompanyDashboardUrl } = await import('../utils/companyUtils');
-              setCompanyDashboardUrl(getCompanyDashboardUrl(user.name));
+              setCompanyDashboardUrl(getCompanyDashboardUrl(user.name, user.id || user._id));
             }
             return;
           }
@@ -143,14 +143,14 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
           // Silently handle error and use fallback
           if (user?.name) {
             const { getCompanyDashboardUrl } = await import('../utils/companyUtils');
-            setCompanyDashboardUrl(getCompanyDashboardUrl(user.name));
+            setCompanyDashboardUrl(getCompanyDashboardUrl(user.name, user.id || user._id));
           }
           return;
         }
         // Fallback to user name or default
         if (user?.name) {
           const { getCompanyDashboardUrl } = await import('../utils/companyUtils');
-          setCompanyDashboardUrl(getCompanyDashboardUrl(user.name));
+          setCompanyDashboardUrl(getCompanyDashboardUrl(user.name, user.id || user._id));
         }
       } else {
         // Reset to default if not a company user
@@ -588,7 +588,8 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
                   const { companyNameToSlug } = await import('../utils/companyUtils');
                   const slug = companyNameToSlug(data.data.name);
                   if (slug && slug !== 'company') {
-                    window.location.href = `/${slug}/company-dashboard`;
+                    const { getCompanyDashboardUrl: buildDashUrl } = await import('../utils/companyUtils');
+                    window.location.href = buildDashUrl(data.data.name, loggedInUser?.id || loggedInUser?._id, 'overview');
                     return;
                   }
                 }
@@ -599,7 +600,7 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
                 const { companyNameToSlug } = await import('../utils/companyUtils');
                 const slug = companyNameToSlug(loggedInUser.name);
                 if (slug && slug !== 'company') {
-                  window.location.href = `/${slug}/company-dashboard`;
+                  window.location.href = `/${slug}/${loggedInUser?.id || loggedInUser?._id}/company-dashboard/overview`;
                   return;
                 }
               }
@@ -694,7 +695,7 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
                     const data = await response.json();
                     if (data.success && data.data?.name) {
                       const { getCompanyDashboardUrl: getUrl } = await import('../utils/companyUtils');
-                      const url = getUrl(data.data.name);
+                      const url = getUrl(data.data.name, result.user?.id || result.user?._id || user?.id || user?._id);
                       navigate(url);
                       return;
                     }
@@ -703,7 +704,7 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
                   // If company name not found, try using user name
                   if (result.user?.name) {
                     const { getCompanyDashboardUrl: getUrl } = await import('../utils/companyUtils');
-                    const url = getUrl(result.user.name);
+                    const url = getUrl(result.user.name, result.user.id || result.user._id);
                     const slug = url.split('/')[1]; // Extract slug from URL
                     if (slug && slug !== 'company') {
                       navigate(url);

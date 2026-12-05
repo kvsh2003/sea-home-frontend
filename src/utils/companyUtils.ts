@@ -2,53 +2,83 @@
  * Utility functions for company-related operations
  */
 
+export const COMPANY_DASHBOARD_SECTIONS = [
+  'overview',
+  'properties',
+  'applied-properties',
+  'inquiries',
+  'appointments',
+  'visit-requests',
+  'seamail',
+  'chat',
+  'billing',
+  'earnings',
+  'analytics',
+  'usage-limit',
+  'documents',
+  'settings',
+] as const;
+
+export type CompanyDashboardSection = (typeof COMPANY_DASHBOARD_SECTIONS)[number];
+
 /**
- * Converts a company name to a URL-friendly slug
- * @param companyName - The company name to convert
- * @returns URL-friendly slug
+ * Converts a company/user name to a URL-friendly slug
  */
 export const companyNameToSlug = (companyName: string): string => {
   if (!companyName || typeof companyName !== 'string') {
     return '';
   }
-  
+
   const slug = companyName
     .toLowerCase()
     .trim()
-    .replace(/[^\w\s-]/g, '') // Remove special characters
-    .replace(/\s+/g, '-') // Replace spaces with hyphens
-    .replace(/-+/g, '-') // Replace multiple hyphens with single hyphen
-    .replace(/^-+|-+$/g, ''); // Remove leading/trailing hyphens
-  
+    .replace(/[^\w\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
   return slug || '';
 };
 
-/**
- * Generates company dashboard URL
- * @param companyName - The company name
- * @returns Company dashboard URL
- */
-export const getCompanyDashboardUrl = (companyName: string): string => {
-  if (!companyName || typeof companyName !== 'string' || !companyName.trim()) {
-    // Return user dashboard if company name is not available
-    return '/user-dashboard';
+export const getAuthUserId = (user?: { id?: string; _id?: string } | null): string => {
+  if (!user) return '';
+  return String(user.id || user._id || '').trim();
+};
+
+export const normalizeCompanyDashboardSection = (section?: string | null): CompanyDashboardSection => {
+  const value = (section || 'overview').toLowerCase().trim();
+  if ((COMPANY_DASHBOARD_SECTIONS as readonly string[]).includes(value)) {
+    return value as CompanyDashboardSection;
   }
-  
-  const slug = companyNameToSlug(companyName);
-  
-  if (!slug || slug === 'company') {
-    // Return user dashboard if slug is invalid
-    return '/user-dashboard';
-  }
-  
-  return `/${slug}/company-dashboard`;
+  return 'overview';
 };
 
 /**
- * Validates if a company name slug matches the actual company name
- * @param slug - URL slug
- * @param companyName - Actual company name
- * @returns true if they match
+ * Generates company dashboard URL:
+ * /{userName}/{userId}/company-dashboard/{section}
+ */
+export const getCompanyDashboardUrl = (
+  userName: string,
+  userId?: string,
+  section: string = 'overview'
+): string => {
+  if (!userName || typeof userName !== 'string' || !userName.trim()) {
+    return '/user-dashboard';
+  }
+
+  const slug = companyNameToSlug(userName);
+  const id = (userId || '').trim();
+
+  if (!slug || slug === 'company' || !id) {
+    return '/user-dashboard';
+  }
+
+  const sec = normalizeCompanyDashboardSection(section);
+  return `/${slug}/${id}/company-dashboard/${sec}`;
+};
+
+/**
+ * Validates if a company/user name slug matches the actual name
  */
 export const validateCompanySlug = (slug: string, companyName: string): boolean => {
   const expectedSlug = companyNameToSlug(companyName);
@@ -57,8 +87,6 @@ export const validateCompanySlug = (slug: string, companyName: string): boolean 
 
 /**
  * Generates company Seamail URL
- * @param companyName - The company name
- * @returns Company Seamail URL
  */
 export const getCompanySeamailUrl = (companyName: string): string => {
   const slug = companyNameToSlug(companyName);

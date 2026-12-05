@@ -636,7 +636,7 @@ const UserDashboard: React.FC = () => {
             if (response.ok) {
               const data = await response.json();
               if (data.success && data.data?.name) {
-                const companyDashboardUrl = getCompanyDashboardUrl(data.data.name);
+                const companyDashboardUrl = getCompanyDashboardUrl(data.data.name, user.id || user._id);
                 navigate(companyDashboardUrl, { replace: true });
                 return;
               }
@@ -645,7 +645,7 @@ const UserDashboard: React.FC = () => {
           
           // Fallback: use user name if available
           if (user.name && user.name.trim() && user.name !== 'company') {
-            const companyDashboardUrl = getCompanyDashboardUrl(user.name);
+            const companyDashboardUrl = getCompanyDashboardUrl(user.name, user.id || user._id);
             navigate(companyDashboardUrl, { replace: true });
             return;
           }

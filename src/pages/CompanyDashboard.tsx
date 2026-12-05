@@ -80,7 +80,14 @@ import {
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import dayjs from 'dayjs';
-import { companyNameToSlug, validateCompanySlug, getCompanyDashboardUrl, getCompanySeamailUrl } from '../utils/companyUtils';
+import {
+  companyNameToSlug,
+  validateCompanySlug,
+  getCompanyDashboardUrl,
+  getCompanySeamailUrl,
+  getAuthUserId,
+  normalizeCompanyDashboardSection,
+} from '../utils/companyUtils';
 import { API_BASE_URL } from '../config/api';
 import apartmentService from '../services/apartmentService';
 import inquiryService from '../services/inquiryService';
@@ -187,8 +194,12 @@ interface AppointmentData {
 const CompanyDashboard: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { companyName } = useParams<{ companyName: string }>();
+  const params = useParams<{ userName?: string; userId?: string; section?: string; companyName?: string }>();
+  const routeUserName = params.userName || params.companyName;
+  const routeUserId = params.userId;
+  const routeSection = normalizeCompanyDashboardSection(params.section);
   const { user, isAuthenticated } = useAuth();
+  const authUserId = getAuthUserId(user);
   const [loading, setLoading] = useState(true);
   const [companyInfo, setCompanyInfo] = useState<{ name: string } | null>(null);
   const [stats, setStats] = useState<DashboardStats>({
@@ -215,7 +226,33 @@ const CompanyDashboard: React.FC = () => {
   const [companyEmails, setCompanyEmails] = useState<any[]>([]);
   const [creatingEmail, setCreatingEmail] = useState(false);
   const [emailForm] = Form.useForm();
-  const [selectedTab, setSelectedTab] = useState('overview');
+  const [selectedTab, setSelectedTab] = useState(routeSection);
+
+  const buildDashboardUrl = (displayName: string, section: string = 'overview') => {
+    const id = authUserId || routeUserId || '';
+    return getCompanyDashboardUrl(displayName, id, section);
+  };
+
+  const goToSection = (sectionKey: string) => {
+    const section = normalizeCompanyDashboardSection(sectionKey);
+    setSelectedTab(section);
+    const displayName = companyInfo?.name || user?.name || routeUserName || '';
+    if (displayName && (authUserId || routeUserId)) {
+      navigate(buildDashboardUrl(displayName, section), { replace: false });
+    }
+  };
+
+  // Keep selected tab in sync with URL section param
+  useEffect(() => {
+    if (params.section || routeUserId) {
+      setSelectedTab(routeSection);
+      return;
+    }
+    // Legacy /:companyName/company-dashboard → new path with overview
+    if (params.companyName && user?.name && authUserId) {
+      navigate(getCompanyDashboardUrl(params.companyName, authUserId, 'overview'), { replace: true });
+    }
+  }, [params.section, params.companyName, routeSection, routeUserId, user?.name, authUserId, navigate]);
   const [propertyModalVisible, setPropertyModalVisible] = useState(false);
   const [inquiryModalVisible, setInquiryModalVisible] = useState(false);
   const [selectedInquiry, setSelectedInquiry] = useState<InquiryData | null>(null);
@@ -277,19 +314,19 @@ const CompanyDashboard: React.FC = () => {
             // Load company emails
             loadCompanyEmails();
             
-            // Validate URL slug matches company name
-            if (companyName) {
-              if (!validateCompanySlug(companyName, companyNameFromApi)) {
-                // Redirect to correct URL
-                const correctUrl = getCompanyDashboardUrl(companyNameFromApi);
-                navigate(correctUrl, { replace: true });
-                setLoading(false);
-                return;
-              }
-            } else {
-              // No company name in URL, redirect to correct URL
-              const correctUrl = getCompanyDashboardUrl(companyNameFromApi);
-              navigate(correctUrl, { replace: true });
+            // Validate URL matches /{name}/{userId}/company-dashboard/{section}
+            const expectedUrl = getCompanyDashboardUrl(
+              companyNameFromApi,
+              authUserId,
+              routeSection
+            );
+            const nameOk = routeUserName
+              ? validateCompanySlug(routeUserName, companyNameFromApi)
+              : false;
+            const idOk = Boolean(routeUserId && authUserId && routeUserId === authUserId);
+
+            if (!nameOk || !idOk || !params.section) {
+              navigate(expectedUrl, { replace: true });
               setLoading(false);
               return;
             }
@@ -304,11 +341,15 @@ const CompanyDashboard: React.FC = () => {
           }
         } else if (response.status === 404) {
           // Company not found, try using user name as fallback
-          if (user?.name) {
+          if (user?.name && authUserId) {
             const fallbackCompanyName = user.name;
             setCompanyInfo({ name: fallbackCompanyName });
-            const correctUrl = getCompanyDashboardUrl(fallbackCompanyName);
-            if (!companyName || !validateCompanySlug(companyName, fallbackCompanyName)) {
+            const correctUrl = getCompanyDashboardUrl(fallbackCompanyName, authUserId, routeSection);
+            const nameOk = routeUserName
+              ? validateCompanySlug(routeUserName, fallbackCompanyName)
+              : false;
+            const idOk = Boolean(routeUserId && routeUserId === authUserId);
+            if (!nameOk || !idOk || !params.section) {
               navigate(correctUrl, { replace: true });
               setLoading(false);
               return;
@@ -337,11 +378,15 @@ const CompanyDashboard: React.FC = () => {
       } catch (error) {
         console.error('Error fetching company info:', error);
         // Fallback to user name if API fails
-        if (user?.name) {
+        if (user?.name && authUserId) {
           const fallbackCompanyName = user.name;
           setCompanyInfo({ name: fallbackCompanyName });
-          const correctUrl = getCompanyDashboardUrl(fallbackCompanyName);
-          if (!companyName || !validateCompanySlug(companyName, fallbackCompanyName)) {
+          const correctUrl = getCompanyDashboardUrl(fallbackCompanyName, authUserId, routeSection);
+          const nameOk = routeUserName
+            ? validateCompanySlug(routeUserName, fallbackCompanyName)
+            : false;
+          const idOk = Boolean(routeUserId && routeUserId === authUserId);
+          if (!nameOk || !idOk || !params.section) {
             navigate(correctUrl, { replace: true });
             setLoading(false);
             return;
@@ -368,7 +413,7 @@ const CompanyDashboard: React.FC = () => {
         navigate('/');
       }
     }
-  }, [isAuthenticated, user, companyName, navigate]);
+  }, [isAuthenticated, user, routeUserName, routeUserId, routeSection, params.section, authUserId, navigate]);
 
   // Check if mobile
   useEffect(() => {
@@ -688,7 +733,7 @@ const CompanyDashboard: React.FC = () => {
             mode="inline"
             selectedKeys={[selectedTab]}
             items={menuItems}
-            onClick={({ key }) => setSelectedTab(key)}
+            onClick={({ key }) => goToSection(key)}
             style={{ borderRight: 0, fontSize: '13px' }}
             theme="dark"
             className="company-dashboard-menu"
@@ -718,7 +763,7 @@ const CompanyDashboard: React.FC = () => {
           selectedKeys={[selectedTab]}
           items={menuItems}
           onClick={({ key }) => {
-            setSelectedTab(key);
+            goToSection(key);
             setSidebarVisible(false);
           }}
           style={{ borderRight: 0, fontSize: '13px' }}
@@ -792,7 +837,7 @@ const CompanyDashboard: React.FC = () => {
         <div className="company-page">
             <Tabs 
               activeKey={selectedTab} 
-              onChange={setSelectedTab}
+              onChange={(key) => goToSection(key)}
               className="company-page-tabs"
               renderTabBar={() => <></>}
             >
@@ -844,7 +889,7 @@ const CompanyDashboard: React.FC = () => {
                       subtitle={`${properties.length} total listings`}
                       iconBg="linear-gradient(135deg, #0ea5e9, #2563eb)"
                       extra={
-                        <Button type="link" onClick={() => setSelectedTab('properties')}>
+                        <Button type="link" onClick={() => goToSection('properties')}>
                           {t('companyDashboard.properties.viewAll', 'View All')}
                         </Button>
                       }
@@ -2200,7 +2245,7 @@ const CompanyDashboard: React.FC = () => {
                                 if (values.companyName && values.companyName !== companyInfo?.name) {
                                   setCompanyInfo({ name: values.companyName });
                                   // Redirect to new URL if company name changed
-                                  const newUrl = getCompanyDashboardUrl(values.companyName);
+                                  const newUrl = getCompanyDashboardUrl(values.companyName, authUserId, selectedTab);
                                   navigate(newUrl, { replace: true });
                                 }
                                 // Refresh dashboard data

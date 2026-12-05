@@ -53,7 +53,7 @@ const FurnitureVendorRoute: React.FC<FurnitureVendorRouteProps> = ({ children })
       console.log('🔄 Redirecting company to company dashboard');
       // Try to get company name from user object
       if (user.name && user.name.trim() && user.name !== 'company') {
-        const companyDashboardUrl = getCompanyDashboardUrl(user.name);
+        const companyDashboardUrl = getCompanyDashboardUrl(user.name, user.id || user._id);
         return <Navigate to={companyDashboardUrl} replace />;
       }
       // If no company name available, redirect to user dashboard

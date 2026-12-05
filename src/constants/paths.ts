@@ -45,12 +45,12 @@ export const paths = {
   listProperty: '/list-property',
   
   // Company
-  companyDashboard: (companyName?: string) => {
-    if (companyName) {
-      const { companyNameToSlug } = require('../utils/companyUtils');
-      return `/${companyNameToSlug(companyName)}/company-dashboard`;
+  companyDashboard: (userName?: string, userId?: string, section: string = 'overview') => {
+    if (userName && userId) {
+      const { getCompanyDashboardUrl } = require('../utils/companyUtils');
+      return getCompanyDashboardUrl(userName, userId, section);
     }
-    return '/user-dashboard'; // Fallback to user dashboard if company name not available
+    return '/user-dashboard';
   },
   companySignup: '/company-signup',
   

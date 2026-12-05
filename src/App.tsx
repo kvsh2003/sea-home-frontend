@@ -94,8 +94,10 @@ const ConditionalHeader: React.FC = () => {
     '/application-form',
   ];
 
-  // Check for company-specific routes (e.g., /company-name/seamail, /company-name/company-dashboard)
-  const isCompanySpecificRoute = /^\/[^/]+\/(seamail|company-dashboard|list-property)/.test(location.pathname);
+  // Company-specific routes: /:name/:id/company-dashboard/:section and legacy /:name/(seamail|...)
+  const isCompanySpecificRoute =
+    /^\/[^/]+\/[^/]+\/company-dashboard(\/|$)/.test(location.pathname) ||
+    /^\/[^/]+\/(seamail|company-dashboard|list-property)(\/|$)/.test(location.pathname);
 
   // Check if current path starts with any of the hidden header routes
   const shouldHideHeader = hiddenHeaderRoutes.some(route => {
@@ -220,12 +222,22 @@ const App: React.FC = () => {
                                 <PropertyListingPage />
                               </ProtectedRoute>
                             } />
+                            <Route path="/:userName/:userId/company-dashboard/:section" element={
+                              <CompanyRoute>
+                                <CompanyDashboard />
+                              </CompanyRoute>
+                            } />
+                            <Route path="/:userName/:userId/company-dashboard" element={
+                              <CompanyRoute>
+                                <CompanyDashboard />
+                              </CompanyRoute>
+                            } />
+                            {/* Legacy: /:companyName/company-dashboard → handled inside CompanyDashboard redirect */}
                             <Route path="/:companyName/company-dashboard" element={
                               <CompanyRoute>
                                 <CompanyDashboard />
                               </CompanyRoute>
                             } />
-                            {/* Legacy route - redirect to company-specific URL */}
                             <Route path="/company-dashboard" element={<Navigate to="/" replace />} />
                             <Route path="/seamail" element={
                               <ProtectedRoute>

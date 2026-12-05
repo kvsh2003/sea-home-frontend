@@ -39,7 +39,7 @@ const AdminRoute: React.FC<AdminRouteProps> = ({ children }) => {
     } else if (user.role === 'company') {
       // Try to get company name from user object
       if (user.name && user.name.trim() && user.name !== 'company') {
-        const companyDashboardUrl = getCompanyDashboardUrl(user.name);
+        const companyDashboardUrl = getCompanyDashboardUrl(user.name, user.id || user._id);
         return <Navigate to={companyDashboardUrl} replace />;
       }
       // If no company name available, redirect to user dashboard

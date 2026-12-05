@@ -589,7 +589,10 @@ const CompanySignupPage: React.FC = () => {
         setTimeout(() => {
           if (companyName) {
             const { getCompanyDashboardUrl } = require('../utils/companyUtils');
-            const companyDashboardUrl = getCompanyDashboardUrl(companyName);
+            const companyDashboardUrl = getCompanyDashboardUrl(
+              companyName,
+              userData?._id || userData?.id
+            );
             navigate(companyDashboardUrl);
           } else {
             // Fallback to user dashboard if company name not available
