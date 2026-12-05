@@ -81,7 +81,6 @@ const ConditionalHeader: React.FC = () => {
   const hiddenHeaderRoutes = [
     '/user-dashboard',
     '/admin',
-    '/company-dashboard',
     '/agent-dashboard',
     '/furniture-vendor-dashboard',
     '/furniture-vendor/dashboard',
@@ -92,10 +91,9 @@ const ConditionalHeader: React.FC = () => {
     '/application-form',
   ];
 
-  // Company-specific routes: /:name/:id/company-dashboard/:section and legacy /:name/(seamail|...)
+  // Keep header hidden on legacy company seamail / list-property routes (not company dashboard)
   const isCompanySpecificRoute =
-    /^\/[^/]+\/[^/]+\/company-dashboard(\/|$)/.test(location.pathname) ||
-    /^\/[^/]+\/(seamail|company-dashboard|list-property)(\/|$)/.test(location.pathname);
+    /^\/[^/]+\/(seamail|list-property)(\/|$)/.test(location.pathname);
 
   // Check if current path starts with any of the hidden header routes
   const shouldHideHeader = hiddenHeaderRoutes.some(route => {

@@ -602,7 +602,7 @@ const CompanyDashboard: React.FC = () => {
     {
       key: 'documents',
       icon: <FolderOutlined />,
-      label: t('companyDashboard.menu.documents', 'Documents')
+      label: t('companyDashboard.menu.documents', 'Digital documents')
     },
     {
       key: 'settings',
@@ -621,6 +621,8 @@ const CompanyDashboard: React.FC = () => {
     );
   }
 
+  const siteHeaderOffset = isMobile ? 48 : 68;
+
   return (
     <Layout style={{ minHeight: '100vh', background: '#f5f5f5' }} className="company-dashboard">
       {/* Desktop Sidebar */}
@@ -630,9 +632,9 @@ const CompanyDashboard: React.FC = () => {
           className="company-dashboard-sidebar"
           style={{
             position: 'fixed',
-            height: '100vh',
+            height: `calc(100vh - ${siteHeaderOffset}px)`,
             left: 0,
-            top: 0,
+            top: siteHeaderOffset,
             zIndex: 998,
             overflowY: 'auto',
             scrollbarWidth: 'none',
@@ -701,7 +703,7 @@ const CompanyDashboard: React.FC = () => {
             justifyContent: 'space-between',
             height: isMobile ? '56px' : '64px',
             position: 'sticky',
-            top: 0,
+            top: siteHeaderOffset,
             zIndex: 999,
             lineHeight: 'normal',
           }}
@@ -1872,28 +1874,28 @@ const CompanyDashboard: React.FC = () => {
                 </div>
 </TabPane>
 
-              <TabPane tab={t('companyDashboard.tabs.documents', 'Documents')} key="documents">
+              <TabPane tab={t('companyDashboard.tabs.documents', 'Digital documents')} key="documents">
                 <div className="company-page-panel">
                   <CompanySectionHeader
                     icon={<FolderOutlined />}
-                    title="Documents"
-                    subtitle="Manage your company documents, contracts, and important files."
+                    title={t('companyDashboard.documents.title', 'Digital documents')}
+                    subtitle={t('companyDashboard.documents.description', 'Manage your company documents, contracts, and important files.')}
                     iconBg="linear-gradient(135deg, #64748b, #475569)"
                   />
                   <div className="company-page-section-body">
                     <div className="company-page-empty">
                       <FolderOutlined />
-                      <Title level={4}>Documents</Title>
+                      <Title level={4}>{t('companyDashboard.documents.title', 'Digital documents')}</Title>
                       <Text type="secondary">
-                        Manage your company documents, contracts, and important files.
+                        {t('companyDashboard.documents.description', 'Manage your company documents, contracts, and important files.')}
                       </Text>
                       <div style={{ marginTop: 24 }}>
                         <Space>
                           <Button type="primary" size="large" icon={<UploadOutlined />}>
-                            Upload Document
+                            {t('companyDashboard.documents.uploadDocument', 'Upload Document')}
                           </Button>
                           <Button size="large" icon={<FolderOutlined />}>
-                            View All Documents
+                            {t('companyDashboard.documents.viewAllDocuments', 'View All Documents')}
                           </Button>
                         </Space>
                       </div>

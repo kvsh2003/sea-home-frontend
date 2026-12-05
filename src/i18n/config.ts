@@ -2382,7 +2382,7 @@ const enTranslations: Record<string, any> = {
       earnings: 'Earnings',
       analytics: 'Analytics',
       usageLimit: 'Usage Limit',
-      documents: 'Documents',
+      documents: 'Digital documents',
       settings: 'Settings'
     },
     stats: {
@@ -2413,7 +2413,7 @@ const enTranslations: Record<string, any> = {
       earnings: 'Earnings',
       analytics: 'Analytics',
       usageLimit: 'Usage Limit',
-      documents: 'Documents',
+      documents: 'Digital documents',
       settings: 'Settings'
     },
     properties: {
@@ -2537,7 +2537,7 @@ const enTranslations: Record<string, any> = {
       upgradePlan: 'Upgrade Plan'
     },
     documents: {
-      title: 'Documents',
+      title: 'Digital documents',
       description: 'Manage your company documents, contracts, and important files.',
       uploadDocument: 'Upload Document',
       viewAllDocuments: 'View All Documents'
@@ -5395,7 +5395,7 @@ const jaTranslations: Record<string, any> = {
       earnings: '収益',
       analytics: '分析',
       usageLimit: '使用制限',
-      documents: '書類',
+      documents: 'デジタル書類',
       settings: '設定'
     },
     stats: {
@@ -5426,7 +5426,7 @@ const jaTranslations: Record<string, any> = {
       earnings: '収益',
       analytics: '分析',
       usageLimit: '使用制限',
-      documents: '書類',
+      documents: 'デジタル書類',
       settings: '設定'
     },
     properties: {
@@ -5550,7 +5550,7 @@ const jaTranslations: Record<string, any> = {
       upgradePlan: 'プランをアップグレード'
     },
     documents: {
-      title: '書類',
+      title: 'デジタル書類',
       description: '会社の書類、契約書、重要なファイルを管理します。',
       uploadDocument: '書類をアップロード',
       viewAllDocuments: 'すべての書類を見る'
