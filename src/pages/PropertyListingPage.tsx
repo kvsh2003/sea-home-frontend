@@ -258,7 +258,7 @@ const PropertyListingPage: React.FC = () => {
         }
       } catch (error) {
         console.error('Error fetching agents:', error);
-        message.error('Failed to load agents');
+        message.error(tp('failedLoadAgents', 'Failed to load agents'));
       } finally {
         setLoadingAgents(false);
       }
@@ -366,7 +366,7 @@ const PropertyListingPage: React.FC = () => {
 
       if (!response.ok) {
         const errorData = await response.json();
-        message.error(errorData.message || 'Failed to register company account');
+        message.error(errorData.message || tp('failedRegisterCompany', 'Failed to register company account'));
         return;
       }
 
@@ -384,18 +384,18 @@ const PropertyListingPage: React.FC = () => {
 
       if (!loginResponse.ok) {
         const errorData = await loginResponse.json();
-        message.error(errorData.message || 'Failed to login after registration');
+        message.error(errorData.message || tp('failedLoginAfterRegister', 'Failed to login after registration'));
         return;
       }
 
       const loginData = await loginResponse.json();
       setAuthToken(loginData.token);
       
-      message.success('Company account created and logged in successfully!');
+      message.success(tp('companyCreatedSuccess', 'Company account created and logged in successfully!'));
       setCurrentStep(1);
     } catch (error) {
       console.error('Error registering company:', error);
-      message.error('Failed to register company account. Please try again.');
+      message.error(tp('failedRegisterRetry', 'Failed to register company account. Please try again.'));
     }
   };
 
@@ -404,7 +404,7 @@ const PropertyListingPage: React.FC = () => {
     console.log(values)
     // Validate that at least one image is uploaded
     if (!imageFileList || imageFileList.length === 0) {
-      message.error('Please upload at least one property image');
+      message.error(tp('pleaseUploadImage', 'Please upload at least one property image'));
       return;
     }
     
@@ -431,21 +431,21 @@ const PropertyListingPage: React.FC = () => {
       
       // Check if user is authenticated through AuthContext
       if (!isAuthenticated || !user) {
-        message.error('Please log in to create a property listing');
+        message.error(tp('pleaseLoginToCreate', 'Please log in to create a property listing'));
         setUploading(false);
         return;
       }
 
       // Check if user has the correct role
       if (user.role !== 'admin' && user.role !== 'company') {
-        message.error('Only admin and company users can create property listings');
+        message.error(tp('onlyAdminCompanyShort', 'Only admin and company users can create property listings'));
         setUploading(false);
         return;
       }
       
       // Validate that at least one image is uploaded
       if (!imageFileList || imageFileList.length === 0) {
-        message.error('Please upload at least one property image');
+        message.error(tp('pleaseUploadImage', 'Please upload at least one property image'));
         setUploading(false);
         return;
       }
@@ -455,7 +455,7 @@ const PropertyListingPage: React.FC = () => {
         await propertyForm.validateFields();
       } catch (validationError) {
         console.error('❌ Form validation failed:', validationError);
-        message.error('Please fill out all required fields correctly');
+        message.error(tp('fillRequiredFields', 'Please fill out all required fields correctly'));
         setUploading(false);
         return;
       }
@@ -474,7 +474,7 @@ const PropertyListingPage: React.FC = () => {
       
       // Ensure propertyValues is not null
       if (!propertyValues) {
-        message.error('Please fill out all required property information');
+        message.error(tp('fillRequiredPropertyInfo', 'Please fill out all required property information'));
         setUploading(false);
         return;
       }
@@ -491,7 +491,7 @@ const PropertyListingPage: React.FC = () => {
         console.error('❌ Missing required fields:', missingFields);
         console.error('📋 Current form values:', formValues);
         console.error('📋 Stored property data:', propertyFormData);
-        message.error(`Please fill out all required fields: ${missingFields.join(', ')}`);
+        message.error(tp('fillRequiredFieldsNamed', 'Please fill out all required fields: {{fields}}').replace('{{fields}}', missingFields.join(', ')));
         setUploading(false);
         return;
       }
@@ -528,7 +528,7 @@ const PropertyListingPage: React.FC = () => {
       if (!coordinates) {
         console.log('❌ No coordinates available for property location');
         // Show a more helpful error message with options
-        message.error('Could not extract coordinates from the Google Maps URL. Please try a different URL format or provide coordinates manually using the manual input option below.');
+        message.error(tp('coordsExtractFailed', 'Could not extract coordinates from the Google Maps URL. Please try a different URL format or provide coordinates manually using the manual input option below.'));
         
         // Show manual coordinate input modal
         setShowManualCoordinateInput(true);
@@ -571,7 +571,7 @@ const PropertyListingPage: React.FC = () => {
       
       const apartmentData: ApartmentData = {
          title: propertyValues.title,
-  description: propertyValues.description || propertyValues.title || 'No description provided',
+  description: propertyValues.description || propertyValues.title || tp('noDescriptionProvided', 'No description provided'),
   type: propertyValues.propertyType,
   rent: propertyValues.rent,
   deposit: propertyValues.initialCost || 0,
@@ -596,7 +596,7 @@ const PropertyListingPage: React.FC = () => {
   initialCostItems: propertyValues.initialCostItems || [],
   nearbyStations: stations.map(s => ({
     name: s.name,
-    line: s.line || 'Train Station',
+    line: s.line || tp('trainStationFallback', 'Train Station'),
     distanceKm: s.distance || 0,
     walkingMinutes: s.walkingTime || 0
   })),
@@ -628,7 +628,7 @@ const PropertyListingPage: React.FC = () => {
         // Also store in localStorage as fallback
         localStorage.setItem('pendingNewApartment', JSON.stringify(response.data));
         
-        message.success('Property listed successfully and saved to database!');
+        message.success(tp('propertyListedSuccess', 'Property listed successfully and saved to database!'));
         setSuccessModalVisible(true);
         
         // Check if user came from admin dashboard
@@ -648,7 +648,7 @@ const PropertyListingPage: React.FC = () => {
           }
         }, 3000);
       } else {
-        message.error('Failed to save property to database');
+        message.error(tp('failedSaveProperty', 'Failed to save property to database'));
       }
       
     } catch (error: any) {
@@ -668,7 +668,7 @@ const PropertyListingPage: React.FC = () => {
       
       // Handle specific authentication errors
       if (error.response?.status === 401) {
-        message.error('Your session has expired. Please log in again.');
+        message.error(tp('sessionExpired', 'Your session has expired. Please log in again.'));
         // Don't clear localStorage immediately, let the user try again
         return;
       }
@@ -677,7 +677,7 @@ const PropertyListingPage: React.FC = () => {
       if (error.response?.data?.message?.includes('File too large') || 
           error.response?.data?.message?.includes('File size exceeds') ||
           error.response?.data?.code === 'LIMIT_FILE_SIZE') {
-        message.error('One or more images are too large. Maximum file size is 4.9MB per image. Please compress or resize your images before uploading.', 10);
+        message.error(tp('imagesTooLarge', 'One or more images are too large. Maximum file size is 4.9MB per image. Please compress or resize your images before uploading.'), 10);
         setUploading(false);
         return;
       }
@@ -697,35 +697,35 @@ const PropertyListingPage: React.FC = () => {
         if (errorData?.errors && Array.isArray(errorData.errors) && errorData.errors.length > 0) {
           const errorMessages = errorData.errors.map((e: string) => e).join(', ');
           console.error('❌ Validation errors:', errorMessages);
-          message.error(`Validation errors: ${errorMessages}`);
+          message.error(`${tp('fillRequiredFields', 'Please fill out all required fields correctly')}: ${errorMessages}`);
         } else if (errorData?.message?.includes('images')) {
-          message.error(`Image upload error: ${errorData.message}`);
+          message.error(errorData.message || tp('failedListProperty', 'Failed to list property. Please try again.'));
         } else if (errorData?.message) {
           console.error('❌ Error message:', errorData.message);
-          message.error(`Validation error: ${errorData.message}`);
+          message.error(errorData.message || tp('fillRequiredFields', 'Please fill out all required fields correctly'));
         } else {
           console.error('❌ Unknown validation error');
-          message.error('Please check your form data and try again. Check console for details.');
+          message.error(tp('checkFormData', 'Please check your form data and try again. Check console for details.'));
         }
         return;
       }
       
       // Handle other specific errors
       if (error.response?.status === 403) {
-        message.error('Access denied. You do not have permission to create property listings.');
+        message.error(tp('accessDeniedCreate', 'Access denied. You do not have permission to create property listings.'));
         return;
       }
       
       // Handle 500 errors with more detail
       if (error.response?.status === 500) {
         const errorData = error.response?.data;
-        const errorMessage = errorData?.error || errorData?.message || error.message || 'Server error occurred. Please check the console for details.';
+        const errorMessage = errorData?.error || errorData?.message || error.message || tp('serverError', 'Server error occurred. Please check the console for details.');
         console.error('❌ Server error details:', errorData);
-        message.error(`Server error: ${errorMessage}`);
+        message.error(errorMessage);
         return;
       }
       
-      const errorMessage = error.response?.data?.message || error.message || 'Failed to list property. Please try again.';
+      const errorMessage = error.response?.data?.message || error.message || tp('failedListProperty', 'Failed to list property. Please try again.');
       message.error(errorMessage);
     } finally {
       setUploading(false);
@@ -734,7 +734,7 @@ const PropertyListingPage: React.FC = () => {
 
   const handleAddStation = () => {
     if (stations.length >= 4) {
-      message.warning('Maximum 4 stations allowed');
+      message.warning(tp('maxStations', 'Maximum 4 stations allowed'));
       return;
     }
     setStations([...stations, { name: '', line: '', distance: 0, walkingTime: 0 }]);
@@ -1011,9 +1011,9 @@ const PropertyListingPage: React.FC = () => {
       propertyForm.setFieldsValue(formUpdates);
       
       if (extractedCoords) {
-        message.success('Address and coordinates extracted from Google Maps URL!');
+        message.success(tp('addressAndCoordsExtracted', 'Address and coordinates extracted from Google Maps URL!'));
       } else {
-        message.success('Address extracted from Google Maps URL!');
+        message.success(tp('addressExtracted', 'Address extracted from Google Maps URL!'));
       }
     } else if (extractedCoords) {
       // Even if no address was extracted, update coordinates
@@ -1021,7 +1021,7 @@ const PropertyListingPage: React.FC = () => {
         latitude: extractedCoords.latitude,
         longitude: extractedCoords.longitude
       });
-      message.success('Coordinates extracted from Google Maps URL!');
+      message.success(tp('coordsExtracted', 'Coordinates extracted from Google Maps URL!'));
     }
   };
 
@@ -1128,8 +1128,8 @@ const PropertyListingPage: React.FC = () => {
               name="password"
               label={tp('password', 'Password')}
               rules={[
-                { required: true, message: 'Please enter password' },
-                { min: 8, message: 'Password must be at least 8 characters' }
+                { required: true, message: tp('passwordRequired', 'Please enter password') },
+                { min: 8, message: tp('passwordMin', 'Password must be at least 8 characters') }
               ]}
             >
               <Input.Password placeholder={tp('passwordPlaceholder', 'Create a password')} size="large" />
@@ -1140,7 +1140,7 @@ const PropertyListingPage: React.FC = () => {
               name="confirmPassword"
               label={tp('confirmPassword', 'Confirm Password')}
               rules={[
-                { required: true, message: 'Please confirm password' },
+                { required: true, message: tp('confirmPasswordRequired', 'Please confirm password') },
                 ({ getFieldValue }) => ({
                   validator(_, value) {
                     if (!value || getFieldValue('password') === value) {
@@ -1170,7 +1170,7 @@ const PropertyListingPage: React.FC = () => {
         <Form.Item
           name="address"
           label={tp('address', 'Address')}
-          rules={[{ required: true, message: 'Please enter address' }]}
+          rules={[{ required: true, message: tp('addressRequired', 'Please enter address') }]}
         >
           <Input placeholder={tp('addressPlaceholder', 'Enter company address')} size="large" />
         </Form.Item>
@@ -1180,7 +1180,7 @@ const PropertyListingPage: React.FC = () => {
             <Form.Item
               name="city"
               label={tp('city', 'City')}
-              rules={[{ required: true, message: 'Please enter city' }]}
+              rules={[{ required: true, message: tp('cityRequired', 'Please enter city') }]}
             >
               <Input placeholder={tp('cityPlaceholder', 'Enter city')} size="large" />
             </Form.Item>
@@ -1189,11 +1189,11 @@ const PropertyListingPage: React.FC = () => {
             <Form.Item
               name="prefecture"
               label={tp('prefecture', 'Prefecture')}
-              rules={[{ required: true, message: 'Please select prefecture' }]}
+              rules={[{ required: true, message: tp('prefectureRequired', 'Please select prefecture') }]}
             >
               <Select placeholder={tp('prefecturePlaceholder', 'Select prefecture')} size="large">
                 {prefectures.map(pref => (
-                  <Option key={pref} value={pref}>{pref}</Option>
+                  <Option key={pref} value={pref}>{tp(`prefectures.${pref}`, pref)}</Option>
                 ))}
               </Select>
             </Form.Item>
@@ -1226,8 +1226,8 @@ const PropertyListingPage: React.FC = () => {
       return (
         <Card title={tp('propertyInformation', 'Property Information')} style={{ marginBottom: 24 }}>
           <Alert
-            message="Access Denied"
-            description="Only admin and company users can create property listings. Please contact an administrator to upgrade your account."
+            message={tp('accessDenied', 'Access Denied')}
+            description={tp('accessDeniedDesc', 'Only admin and company users can create property listings. Please contact an administrator to upgrade your account.')}
             type="error"
             showIcon
           />
@@ -1294,8 +1294,8 @@ const PropertyListingPage: React.FC = () => {
             optionLabelProp="label"
           >
             {visaTypes.map(type => (
-              <Option key={type} value={type} label={type}>
-                {type}
+              <Option key={type} value={type} label={tp(`visaTypes.${type}`, type)}>
+                {tp(`visaTypes.${type}`, type)}
               </Option>
             ))}
           </Select>
@@ -1306,7 +1306,7 @@ const PropertyListingPage: React.FC = () => {
             <Form.Item
               name="initialCost"
               label={tp('initialCostYen', 'Initial Cost (Japanese Yen)')}
-              rules={[{ required: true, message: 'Please enter initial cost' }]}
+              rules={[{ required: true, message: tp('initialCostRequired', 'Please enter initial cost') }]}
             >
               <InputNumber 
                 min={0} 
@@ -1321,7 +1321,7 @@ const PropertyListingPage: React.FC = () => {
             <Form.Item
               name="rent"
               label={tp('rentYen', 'Rent (Japanese Yen)')}
-              rules={[{ required: true, message: 'Please enter rent amount' }]}
+              rules={[{ required: true, message: tp('rentRequired', 'Please enter rent amount') }]}
             >
               <InputNumber 
                 min={0} 
@@ -1339,7 +1339,7 @@ const PropertyListingPage: React.FC = () => {
             <Form.Item
               name="maintenanceFee"
               label={tp('maintenanceFeeYen', 'Maintenance Fee (Japanese Yen)')}
-              rules={[{ required: false, message: 'Please enter maintenance fee' }]}
+              rules={[{ required: false, message: tp('maintenanceFeeRequired', 'Please enter maintenance fee') }]}
             >
               <InputNumber 
                 min={0} 
@@ -1354,7 +1354,7 @@ const PropertyListingPage: React.FC = () => {
             <Form.Item
               name="keyMoney"
               label={tp('keyMoneyYen', 'Key Money (Japanese Yen)')}
-              rules={[{ required: false, message: 'Please enter key money amount' }]}
+              rules={[{ required: false, message: tp('keyMoneyRequired', 'Please enter key money amount') }]}
             >
               <InputNumber 
                 min={0} 
@@ -1375,7 +1375,7 @@ const PropertyListingPage: React.FC = () => {
               validator: async (_, value) => {
                 const rentItems = propertyForm.getFieldValue('rentItems') || [];
                 if (!rentItems || rentItems.length === 0) {
-                  throw new Error('Please add at least one rent item');
+                  throw new Error(tp('addAtLeastOneRentItem', 'Please add at least one rent item'));
                 }
               }
             }
@@ -1396,7 +1396,7 @@ const PropertyListingPage: React.FC = () => {
                       <Form.Item
                         {...restField}
                         name={[name, 'information']}
-                        rules={[{ required: true, message: 'Please enter information' }]}
+                        rules={[{ required: true, message: tp('enterInformation', 'Please enter information') }]}
                         style={{ marginBottom: 0 }}
                       >
                         <Input 
@@ -1409,11 +1409,11 @@ const PropertyListingPage: React.FC = () => {
                       <Form.Item
                         {...restField}
                         name={[name, 'price']}
-                        rules={[{ required: true, message: 'Please enter price' }]}
+                        rules={[{ required: true, message: tp('enterPrice', 'Please enter price') }]}
                         style={{ marginBottom: 0 }}
                       >
                         <InputNumber 
-                          placeholder="¥0"
+                          placeholder={tp('pricePlaceholder', '¥0')}
                           style={{ width: '100%' }} 
                           size="large"
                           formatter={value => `¥ ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
@@ -1460,7 +1460,7 @@ const PropertyListingPage: React.FC = () => {
               validator: async (_, value) => {
                 const initialCostItems = propertyForm.getFieldValue('initialCostItems') || [];
                 if (!initialCostItems || initialCostItems.length === 0) {
-                  throw new Error('Please add at least one initial cost item');
+                  throw new Error(tp('addAtLeastOneInitialCostItem', 'Please add at least one initial cost item'));
                 }
               }
             }
@@ -1481,7 +1481,7 @@ const PropertyListingPage: React.FC = () => {
                       <Form.Item
                         {...restField}
                         name={[name, 'information']}
-                        rules={[{ required: true, message: 'Please enter information' }]}
+                        rules={[{ required: true, message: tp('enterInformation', 'Please enter information') }]}
                         style={{ marginBottom: 0 }}
                       >
                         <Input 
@@ -1494,11 +1494,11 @@ const PropertyListingPage: React.FC = () => {
                       <Form.Item
                         {...restField}
                         name={[name, 'price']}
-                        rules={[{ required: true, message: 'Please enter price' }]}
+                        rules={[{ required: true, message: tp('enterPrice', 'Please enter price') }]}
                         style={{ marginBottom: 0 }}
                       >
                         <InputNumber 
-                          placeholder="¥0"
+                          placeholder={tp('pricePlaceholder', '¥0')}
                           style={{ width: '100%' }} 
                           size="large"
                           formatter={value => `¥ ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
@@ -1628,8 +1628,8 @@ const PropertyListingPage: React.FC = () => {
             name="googleMapsUrl"
             label={tp('googleMapsUrl', 'Google Maps URL')}
             rules={[
-              { required: true, message: 'Please enter Google Maps URL' },
-              { type: 'url', message: 'Please enter a valid URL' }
+              { required: true, message: tp('googleMapsUrlRequired', 'Please enter Google Maps URL') },
+              { type: 'url', message: tp('validUrlRequired', 'Please enter a valid URL') }
             ]}
           >
             <div>
@@ -1651,7 +1651,7 @@ const PropertyListingPage: React.FC = () => {
                 }}
               />
               <div style={{ marginTop: 4, fontSize: '12px', color: '#666' }}>
-                💡 Tip: Paste a Google Maps URL and press Enter or click outside to automatically fill the address field below
+                {tp('googleMapsTip', 'Tip: Paste a Google Maps URL and press Enter or click outside to automatically fill the address field below')}
               </div>
               <div style={{ marginTop: 8 }}>
                 <Button 
@@ -1660,7 +1660,7 @@ const PropertyListingPage: React.FC = () => {
                   onClick={() => setShowManualCoordinateInput(true)}
                   style={{ fontSize: '12px' }}
                 >
-                  📍 Enter Coordinates Manually
+                  {tp('enterCoordinatesManually', 'Enter Coordinates Manually')}
                 </Button>
               </div>
             </div>
@@ -1669,7 +1669,7 @@ const PropertyListingPage: React.FC = () => {
         <Form.Item label={tp('nearbyStations', 'Nearby Stations')}>
           <div style={{ marginBottom: 16 }}>
             <Text type="secondary">
-              Add up to 4 nearby train stations with walking distance (in minutes)
+              {tp('stationsHint', 'Add up to 4 nearby train stations with walking distance (in minutes)')}
             </Text>
           </div>
           
@@ -1684,9 +1684,7 @@ const PropertyListingPage: React.FC = () => {
                   danger 
                   size="small"
                   onClick={() => handleRemoveStation(index)}
-                >
-                  Remove
-                </Button>
+                >{tp('remove', 'Remove')}</Button>
               }
             >
               <Row gutter={16}>
@@ -1780,16 +1778,16 @@ const PropertyListingPage: React.FC = () => {
           />
         </Form.Item>
 
-        <Divider orientation="left">{t('additionalDetails') === 'additionalDetails' ? 'Additional Details' : t('additionalDetails')}</Divider>
+        <Divider orientation="left">{tp('additionalDetailsOptional', 'Additional Details')}</Divider>
         
         <Form.Item
           name="additionalDetails"
-          label={t('additionalDetailsLabel') === 'additionalDetailsLabel' ? 'Additional Details (Optional)' : t('additionalDetailsLabel')}
-          tooltip={t('additionalDetailsTooltip') === 'additionalDetailsTooltip' ? 'Add any additional information about the property that doesn\'t fit into the above fields' : t('additionalDetailsTooltip')}
+          label={tp('additionalDetailsOptional', 'Additional Details (Optional)')}
+          tooltip={tp('additionalDetailsTooltip', "Add any additional information about the property that doesn't fit into the above fields")}
         >
           <TextArea
             rows={6}
-            placeholder={t('additionalDetailsPlaceholder') === 'additionalDetailsPlaceholder' ? 'Enter any additional details about the property, such as special features, nearby attractions, building rules, etc.' : t('additionalDetailsPlaceholder')}
+            placeholder={tp('additionalDetailsPlaceholder', 'Enter any additional details about the property, such as special features, nearby attractions, building rules, etc.')}
             showCount
             maxLength={2000}
             size="large"
@@ -1853,7 +1851,7 @@ const PropertyListingPage: React.FC = () => {
             beforeUpload={(file) => {
               const isImage = file.type.startsWith('image/');
               if (!isImage) {
-                message.error('You can only upload image files!');
+                message.error(tp('onlyImageFiles', 'You can only upload image files!'));
                 return false;
               }
               
@@ -1861,12 +1859,12 @@ const PropertyListingPage: React.FC = () => {
               const maxSizeMB = 4.9;
               const fileSizeMB = file.size / 1024 / 1024;
               if (fileSizeMB > maxSizeMB) {
-                message.error(`Image "${file.name}" is too large (${fileSizeMB.toFixed(2)}MB). Maximum size is ${maxSizeMB}MB per image. Please compress or resize the image.`);
+                message.error(tp('imageTooLargeNamed', 'Image "{{name}}" is too large ({{size}}MB). Maximum size is {{max}}MB per image. Please compress or resize the image.').replace('{{name}}', file.name).replace('{{size}}', fileSizeMB.toFixed(2)).replace('{{max}}', String(maxSizeMB)));
                 return false;
               }
               
               if (imageFileList.length >= 15) {
-                message.warning('Maximum 15 images allowed. Only the first 15 will be saved.');
+                message.warning(tp('maxImagesWarning', 'Maximum 15 images allowed. Only the first 15 will be saved.'));
                 return false;
               }
               
@@ -1903,7 +1901,7 @@ const PropertyListingPage: React.FC = () => {
               setImageFileList(limitedFileList);
               
               if (fileList.length > 15) {
-                message.warning('Maximum 15 images allowed. Only the first 15 will be saved.');
+                message.warning(tp('maxImagesWarning', 'Maximum 15 images allowed. Only the first 15 will be saved.'));
               }
             }}
             onRemove={(file) => {
@@ -1923,19 +1921,19 @@ const PropertyListingPage: React.FC = () => {
             {imageFileList.length < 15 && (
               <div>
                 <PlusOutlined />
-                <div style={{ marginTop: 8 }}>Upload</div>
+                <div style={{ marginTop: 8 }}>{tp('upload', 'Upload')}</div>
                 <div style={{ fontSize: '12px', color: '#999', marginTop: 4 }}>
-                  Max 15 images
+                  {tp('max15Images', 'Max 15 images')}
                 </div>
               </div>
             )}
           </Upload>
           <div style={{ marginTop: 8, fontSize: '12px', color: '#666' }}>
-            Upload up to 15 high-quality images of your property. Supported formats: JPG, PNG, GIF. Max file size: 4.9MB per image (to ensure successful upload).
+            {tp('imagesUploadHint', 'Upload up to 15 high-quality images of your property. Supported formats: JPG, PNG, GIF. Max file size: 4.9MB per image (to ensure successful upload).')}
           </div>
           {imageFileList.length > 0 && (
             <div style={{ marginTop: 8, fontSize: '12px', color: '#52c41a' }}>
-              ✓ {imageFileList.length} image{imageFileList.length > 1 ? 's' : ''} uploaded successfully
+              {tp('imagesUploaded', '{{count}} image(s) uploaded successfully').replace('{{count}}', String(imageFileList.length))}
             </div>
           )}
         </Form.Item>
@@ -1946,12 +1944,12 @@ const PropertyListingPage: React.FC = () => {
               name="contactEmail"
               label={tp('contactEmail', 'Contact Email')}
               rules={[
-                { required: true, message: 'Please enter contact email' },
+                { required: true, message: tp('contactEmailRequired', 'Please enter contact email') },
                 { type: 'email', message: tp('emailInvalid', 'Please enter a valid email') }
               ]}
             >
               <Input 
-                placeholder={companyEmail || user?.email || "Contact email will be auto-filled"} 
+                placeholder={companyEmail || user?.email || tp('contactEmailPlaceholder', 'Contact email will be auto-filled')} 
                 size="large" 
                 disabled 
               />
@@ -1965,7 +1963,7 @@ const PropertyListingPage: React.FC = () => {
              <Form.Item
                name="agentId"
                label={tp('selectAgent', 'Select Agent')}
-               rules={[{ required: true, message: 'Please select an agent' }]}
+               rules={[{ required: true, message: tp('selectAgentRequired', 'Please select an agent') }]}
              >
                <Select
                  placeholder={tp('selectAgentPlaceholder', 'Select an agent')}
@@ -1988,7 +1986,7 @@ const PropertyListingPage: React.FC = () => {
              <Form.Item
                name="agentName"
                label={tp('agentName', 'Agent Name')}
-               rules={[{ required: true, message: 'Please enter agent name' }]}
+               rules={[{ required: true, message: tp('agentNameRequired', 'Please enter agent name') }]}
              >
                <Input placeholder={tp('agentNamePlaceholder', 'Agent name will be auto-filled')} size="large" disabled />
              </Form.Item>
@@ -2108,7 +2106,7 @@ const PropertyListingPage: React.FC = () => {
                              <p><strong>{tp('bedrooms', 'Bedrooms')}:</strong> {propertyFormData?.bedrooms || propertyForm.getFieldValue('bedrooms')}</p>
                <p><strong>{tp('areaSqm', 'Area')}:</strong> {propertyFormData?.area || propertyForm.getFieldValue('area')} sqm</p>
                              <p><strong>{tp('address', 'Address')}:</strong> {propertyFormData?.address || propertyForm.getFieldValue('address')}</p>
-                <p><strong>{tp('googleMapsUrl', 'Google Maps')}:</strong> <a href={propertyFormData?.googleMapsUrl || propertyForm.getFieldValue('googleMapsUrl')} target="_blank" rel="noopener noreferrer">View on Map</a></p>
+                <p><strong>{tp('googleMapsUrl', 'Google Maps')}:</strong> <a href={propertyFormData?.googleMapsUrl || propertyForm.getFieldValue('googleMapsUrl')} target="_blank" rel="noopener noreferrer">{tp('viewOnMap', 'View on Map')}</a></p>
                {(propertyFormData?.roomNumbers || propertyForm.getFieldValue('roomNumbers') || []).length > 0 && (
                  <div>
                    <p><strong>{tp('roomNumbersOptional', 'Room Numbers')}:</strong></p>
@@ -2135,7 +2133,7 @@ const PropertyListingPage: React.FC = () => {
               )}
               {imageFileList.length > 0 && (
                 <div>
-                  <p><strong>Property Images ({imageFileList.length} uploaded):</strong></p>
+                  <p><strong>{tp('propertyImagesCount', 'Property Images ({{count}} uploaded)').replace('{{count}}', String(imageFileList.length))}:</strong></p>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '8px' }}>
                     {imageFileList.map((file, index) => (
                       <div key={file.uid} style={{ width: '80px', height: '80px', position: 'relative' }}>
@@ -2169,7 +2167,7 @@ const PropertyListingPage: React.FC = () => {
             loading={uploading}
             onClick={handleFinalSubmit}
           >
-            {uploading ? t('common.loading', 'Publishing...') : tp('publishProperty', 'Publish Property')}
+            {uploading ? tp('publishing', 'Publishing...') : tp('publishProperty', 'Publish Property')}
           </Button>
         </Space>
       </Form.Item>
@@ -2187,11 +2185,11 @@ const PropertyListingPage: React.FC = () => {
                 Authentication Required
               </Title>
               <Paragraph>
-                You need to be logged in to create property listings. Please log in with a company or admin account.
+                {tp('loginRequiredListing', 'You need to be logged in to create property listings. Please log in with a company or admin account.')}
               </Paragraph>
               <Alert
-                message="Login Instructions"
-                description="Open your browser console (F12) and run the login script to authenticate with test credentials."
+                message={tp('loginInstructions', 'Login Instructions')}
+                description={tp('loginInstructionsDesc', 'Open your browser console (F12) and run the login script to authenticate with test credentials.')}
                 type="info"
                 showIcon
                 style={{ marginBottom: 16 }}
@@ -2229,7 +2227,7 @@ const PropertyListingPage: React.FC = () => {
 "}\n" +
 "testLogin();";
                   navigator.clipboard.writeText(script);
-                  message.success('Login script copied to clipboard! Paste it in your browser console.');
+                  message.success(tp('loginInstructionsDesc', 'Open your browser console (F12) and run the login script to authenticate with test credentials.'));
                 }}
               >
                 Copy Login Script
@@ -2252,8 +2250,8 @@ const PropertyListingPage: React.FC = () => {
             </Title>
             <Text type="secondary">
               {(skipCompanyRegistration || canCreateProperty)
-                ? 'Add your apartment to our listings and start receiving inquiries'
-                : 'Join thousands of property owners in Japan and reach millions of potential tenants'
+                ? tp('subtitleApartment', 'Add your apartment to our listings and start receiving inquiries')
+                : tp('subtitle', 'Join thousands of property owners in Japan and reach millions of potential tenants')
               }
             </Text>
             {isAuthenticated && (
@@ -2303,7 +2301,7 @@ const PropertyListingPage: React.FC = () => {
           )}
 
           <Modal
-            title="Success!"
+            title={tp('successTitle', 'Success!')}
             open={successModalVisible}
             footer={null}
             closable={false}
@@ -2311,18 +2309,18 @@ const PropertyListingPage: React.FC = () => {
           >
             <div style={{ textAlign: 'center' }}>
               <CheckCircleOutlined style={{ fontSize: 64, color: '#52c41a', marginBottom: 16 }} />
-              <Title level={3}>Property Listed Successfully!</Title>
+              <Title level={3}>{tp('listedSuccessfully', 'Property Listed Successfully!')}</Title>
               <Paragraph>
                 {(skipCompanyRegistration || canCreateProperty)
-                  ? 'Your property has been published on SeaHome Net.'
-                  : 'Your property has been published on SeaHome Net. We\'ve created a company account for you.'
+                  ? tp('publishedOnly', 'Your property has been published on SeaHome Net.')
+                  : tp('publishedWithAccount', "Your property has been published on SeaHome Net. We've created a company account for you.")
                 }
               </Paragraph>
               <Progress percent={100} status="success" />
               <Paragraph>
                 {(skipCompanyRegistration || canCreateProperty)
-                  ? 'Redirecting to apartments dashboard...'
-                  : 'Redirecting to your company dashboard...'
+                  ? tp('redirectingApartments', 'Redirecting to apartments dashboard...')
+                  : tp('redirectingCompany', 'Redirecting to your company dashboard...')
                 }
               </Paragraph>
             </div>
@@ -2330,7 +2328,7 @@ const PropertyListingPage: React.FC = () => {
 
           {/* Manual Coordinate Input Modal */}
           <Modal
-            title="Enter Coordinates Manually"
+            title={tp('coordsModalTitle', 'Enter Coordinates Manually')}
             open={showManualCoordinateInput}
             onCancel={() => setShowManualCoordinateInput(false)}
             onOk={() => {
@@ -2339,11 +2337,11 @@ const PropertyListingPage: React.FC = () => {
                 // Retry the form submission with manual coordinates
                 handleFinalSubmit();
               } else {
-                message.error('Please enter valid coordinates');
+                message.error(tp('enterValidCoordinates', 'Please enter valid coordinates'));
               }
             }}
-            okText="Use These Coordinates"
-            cancelText="Cancel"
+            okText={tp('useTheseCoordinates', 'Use These Coordinates')}
+            cancelText={tp('cancel', 'Cancel')}
             centered
           >
             <div style={{ padding: '20px 0' }}>
@@ -2355,10 +2353,10 @@ const PropertyListingPage: React.FC = () => {
               <Row gutter={16}>
                 <Col span={12}>
                   <div style={{ marginBottom: '8px' }}>
-                    <Text strong>Latitude</Text>
+                    <Text strong>{tp('latitude', 'Latitude')}</Text>
                   </div>
                   <Input
-                    placeholder="e.g., 35.6762"
+                    placeholder={tp('latitudePlaceholder', 'e.g., 35.6762')}
                     type="number"
                     step="any"
                     value={manualCoordinates?.latitude || ''}
@@ -2373,10 +2371,10 @@ const PropertyListingPage: React.FC = () => {
                 </Col>
                 <Col span={12}>
                   <div style={{ marginBottom: '8px' }}>
-                    <Text strong>Longitude</Text>
+                    <Text strong>{tp('longitude', 'Longitude')}</Text>
                   </div>
                   <Input
-                    placeholder="e.g., 139.6503"
+                    placeholder={tp('longitudePlaceholder', 'e.g., 139.6503')}
                     type="number"
                     step="any"
                     value={manualCoordinates?.longitude || ''}
@@ -2393,10 +2391,10 @@ const PropertyListingPage: React.FC = () => {
               
               <div style={{ marginTop: '16px', padding: '12px', background: '#f5f5f5', borderRadius: '6px' }}>
                 <Text type="secondary" style={{ fontSize: '12px' }}>
-                  💡 <strong>How to get coordinates:</strong><br/>
-                  1. Open Google Maps and search for your property location<br/>
-                  2. Right-click on the exact location and select "What's here?"<br/>
-                  3. Copy the coordinates that appear in the search box
+                  💡 <strong>{tp('coordsHowTo', 'How to get coordinates:')}</strong><br/>
+                  {tp('coordsStep1', '1. Open Google Maps and search for your property location')}<br/>
+                  {tp('coordsStep2', '2. Right-click on the exact location and select "What\'s here?"')}<br/>
+                  {tp('coordsStep3', '3. Copy the coordinates that appear in the search box')}
                 </Text>
               </div>
             </div>

@@ -93,7 +93,7 @@ const ConditionalHeader: React.FC = () => {
 
   // Keep header hidden on legacy company seamail / list-property routes (not company dashboard)
   const isCompanySpecificRoute =
-    /^\/[^/]+\/(seamail|list-property)(\/|$)/.test(location.pathname);
+    /^\/[^/]+\/seamail(\/|$)/.test(location.pathname);
 
   // Check if current path starts with any of the hidden header routes
   const shouldHideHeader = hiddenHeaderRoutes.some(route => {
