@@ -450,23 +450,16 @@ const PropertyDetailPage: React.FC = () => {
     contactForm.resetFields();
   };
 
-  // Require SeaHome Email before opening the visit request modal
   const handleOpenVisitRequest = () => {
     if (!user) {
       message.error(t('propertyDetail.visitRequestModal.loginRequired'));
       return;
     }
-    if (!user.seahomeEmail) {
-      message.warning(t('propertyDetail.visitRequestModal.seahomeEmailRequired'));
-      navigate('/user-dashboard?section=communications&from=visit');
-      return;
-    }
 
-    // Prefill form with user data
     visitRequestForm.setFieldsValue({
       name: user.name || '',
       phone: user.phone || '',
-      email: user.seahomeEmail || user.email || ''
+      email: user.email || ''
     });
 
     setVisitRequestModalVisible(true);
@@ -477,20 +470,12 @@ const PropertyDetailPage: React.FC = () => {
       message.error(t('propertyDetail.visitRequestModal.loginRequired'));
       return;
     }
-    if (!user.seahomeEmail) {
-      message.warning(t('propertyDetail.visitRequestModal.seahomeEmailWarning'));
-      setVisitRequestModalVisible(false);
-      navigate('/user-dashboard?section=communications&from=visit');
-      return;
-    }
-
     try {
       console.log('🔍 Submitting visit request with data:', {
         apartment: apartment._id,
         user: user._id || user.id,
         userEmail: user.email,
-        seahomeEmail: user.seahomeEmail,
-        apartmentData: {
+                apartmentData: {
           title: apartment.title,
           location: apartment.location,
           propertyAddress: apartment.propertyAddress
@@ -2075,9 +2060,8 @@ const PropertyDetailPage: React.FC = () => {
               { required: true, message: 'Please enter your email' },
               { type: 'email', message: 'Please enter a valid email' }
             ]}
-            extra={user?.seahomeEmail ? 'This is your SeaHome Email and will be used for communications.' : undefined}
-          >
-            <Input placeholder="Enter your email address" disabled={!!user?.seahomeEmail} />
+            >
+            <Input placeholder="Enter your email address" disabled={!!user?.email} />
           </Form.Item>
 
           <Row gutter={16}>

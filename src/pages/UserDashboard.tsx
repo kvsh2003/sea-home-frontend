@@ -916,21 +916,17 @@ const UserDashboard: React.FC = () => {
   }, [user]);
 
   useEffect(() => {
-    // Auto-select sections via query params (e.g. ?section=communications&from=visit)
+    // Legacy communications / SeaHome-mail URLs no longer apply — send users to overview
     try {
       const params = new URLSearchParams(window.location.search);
       const section = params.get('section');
-      const from = params.get('from');
       if (section === 'communications' && userName) {
-        navigate(getUserDashboardSectionUrl(userName, 'communications'));
-        if (from === 'visit' && !user?.seahomeEmail) {
-          message.info('Create your SeaHome Email to request a property visit.');
-        }
+        navigate(getUserDashboardSectionUrl(userName, 'overview'));
       }
     } catch (e) {
       // ignore if URLSearchParams not available
     }
-  }, [userName, navigate, user?.seahomeEmail]);
+  }, [userName, navigate]);
 
   // Load user feedback
   const loadUserFeedback = () => {
@@ -2783,12 +2779,6 @@ const UserDashboard: React.FC = () => {
       icon: <CalendarOutlined />,
       label: t('userDashboard.menu.bookings')
     },
-    // Seamail
-    {
-      key: 'communications',
-      icon: <MessageOutlined />,
-      label: t('userDashboard.menu.communications', 'Seamail')
-    },
     // Divider - Property Management
     {
       type: 'divider' as const,
@@ -3193,24 +3183,6 @@ const UserDashboard: React.FC = () => {
               {!isMobile && <span style={{ marginLeft: '8px', fontSize: '14px' }}>Feedback</span>}
             </Button>
 
-            {!isMobile && (
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-                {user?.seahomeEmail && (
-                  <div style={{ marginBottom: '4px' }}>
-                    <Typography.Text type="secondary" style={{ fontSize: '13px', lineHeight: '1.2', margin: 0 }}>
-                      <MailOutlined style={{ marginRight: '6px' }} />
-                      {user.seahomeEmail}
-                    </Typography.Text>
-                    {user?.seahomeId && (
-                      <Typography.Text type="secondary" style={{ fontSize: '13px', lineHeight: '1.2', margin: '0 0 0 16px' }}>
-                        <IdcardOutlined style={{ marginRight: '6px' }} />
-                        ID: {user.seahomeId}
-                      </Typography.Text>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
             <Avatar
               size={isMobile ? 'default' : 'large'}
               src={user?.avatar && user.avatar.trim() !== '' ? user.avatar : undefined}
@@ -5518,220 +5490,9 @@ const UserDashboard: React.FC = () => {
               </Row>
             </div>
           )}
-          {selectedMenu === 'communications' && (
+          {/* Shared user modals (SeaHome mail creation removed from user side) */}
+          {(
             <div>
-              {/* SeaHome Email Creation Section */}
-              <Card 
-                title={t('userDashboard.communications.seahomeEmailAddress')} 
-                style={{ marginBottom: 16, borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                extra={
-                  <Space>
-                    <MailOutlined style={{ color: '#1890ff' }} />
-                    <Text strong>{t('userDashboard.communications.yourUniqueSeahomeEmail')}</Text>
-                  </Space>
-                }
-              >
-                <Row gutter={[16, 16]} align="middle">
-                  <Col xs={24} md={12}>
-                    <div>
-                      <Text strong>{t('userDashboard.communications.currentSeahomeEmail')}</Text>
-                      <div style={{ marginTop: 8 }}>
-                        {user?.seahomeEmail ? (
-                          <div>
-                            <Tag color="blue" style={{ fontSize: '14px', padding: '8px 12px' }}>
-                              <MailOutlined style={{ marginRight: 8 }} />
-                              {user.seahomeEmail}
-                            </Tag>
-                            <div style={{ marginTop: 8 }}>
-                              <Text type="secondary">
-                                <IdcardOutlined style={{ marginRight: 4 }} />
-                                {t('userDashboard.communications.id')} {user.seahomeId}
-                              </Text>
-                            </div>
-                            <div style={{ marginTop: 8 }}>
-                              {user?.seahomeEmailChanged ? (
-                                <Tag color="orange" icon={<LockOutlined />} style={{ fontSize: '12px' }}>
-                                  Permanent Email (Cannot be changed)
-                                </Tag>
-                              ) : (
-                                <Tag color="green" icon={<CheckCircleOutlined />} style={{ fontSize: '12px' }}>
-                                  {t('userDashboard.communications.savedAndPersistent')}
-                                </Tag>
-                              )}
-                            </div>
-                          </div>
-                        ) : (
-                          // Show alert only if user doesn't have email (check actual user data, not localStorage flag)
-                          !user?.seahomeEmail && (
-                            <Alert
-                              message={t('userDashboard.communications.noSeahomeEmailAssigned')}
-                              description={t('userDashboard.communications.noSeahomeEmailMessage')}
-                              type="warning"
-                              showIcon
-                              style={{ marginTop: 8 }}
-                            />
-                          )
-                        )}
-                      </div>
-                    </div>
-                  </Col>
-                  <Col xs={24} md={12}>
-                    <div style={{ textAlign: 'right' }}>
-                      {!user?.seahomeEmail ? (
-                        <Button 
-                          type="primary" 
-                          size="large"
-                          icon={<PlusOutlined />}
-                          onClick={handleCreateSeaHomeEmail}
-                          loading={creatingEmail}
-                          style={{ borderRadius: 6 }}
-                        >
-                          {t('userDashboard.communications.createSeahomeEmail')}
-                        </Button>
-                      ) : (
-                        <Space>
-                          <Button 
-                            type="primary"
-                            icon={<MailOutlined />}
-                            onClick={handleCopySeaHomeEmail}
-                          >
-                            {t('userDashboard.communications.copyEmail')}
-                          </Button>
-                          <Button 
-                            type="default"
-                            icon={<MailOutlined />}
-                            onClick={() => navigate('/seamail')}
-                          >
-                            Check My Email
-                          </Button>
-                          {!user?.seahomeEmailChanged && (
-                            <Button 
-                              type="default"
-                              icon={<EditOutlined />}
-                              onClick={handleChangeSeaHomeEmail}
-                            >
-                              Change Email
-                            </Button>
-                          )}
-                        </Space>
-                      )}
-                    </div>
-                  </Col>
-                </Row>
-                
-                {user?.seahomeEmail && (
-                  <>
-                    <Divider />
-                    <div>
-                      <Text strong>{t('userDashboard.communications.howToUse')}</Text>
-                      <List
-                        size="small"
-                        style={{ marginTop: 8 }}
-                        dataSource={[
-                          t('userDashboard.communications.useItem1'),
-                          t('userDashboard.communications.useItem2'),
-                          t('userDashboard.communications.useItem3'),
-                          t('userDashboard.communications.useItem4'),
-                          t('userDashboard.communications.useItem5')
-                        ]}
-                        renderItem={(item) => (
-                          <List.Item>
-                            <List.Item.Meta
-                              avatar={<CheckOutlined style={{ color: '#52c41a' }} />}
-                              title={<Text>{item}</Text>}
-                            />
-                          </List.Item>
-                        )}
-                      />
-                    </div>
-                  </>
-                )}
-              </Card>
-
-              {/* Change SeaHome Email Modal */}
-              <Modal
-                title={t('userDashboard.communications.changeSeahomeEmail')}
-                open={changeEmailModalVisible}
-                onCancel={() => setChangeEmailModalVisible(false)}
-                footer={null}
-                width={500}
-              >
-                <Form
-                  form={changeEmailForm}
-                  layout="vertical"
-                  onFinish={handleChangeEmailSubmit}
-                >
-                  <Alert
-                    message="Important: One-Time Email Change"
-                    description="You can only change your Seamail email once. After this change, your email will be permanent and cannot be changed again. Please choose carefully."
-                    type="warning"
-                    showIcon
-                    style={{ marginBottom: 16 }}
-                  />
-                  <Alert
-                    message={t('userDashboard.communications.emailNameGuidelines')}
-                    description={t('userDashboard.communications.emailNameGuidelinesDesc')}
-                    type="info"
-                    showIcon
-                    style={{ marginBottom: 16 }}
-                  />
-                  
-                  <Form.Item
-                    label={t('userDashboard.communications.newEmailName')}
-                    name="emailName"
-                    rules={[
-                      { required: true, message: t('userDashboard.communications.enterEmailName') },
-                      { 
-                        pattern: /^[a-zA-Z0-9.]+$/, 
-                        message: t('userDashboard.communications.onlyLettersNumbers')
-                      },
-                      { 
-                        min: 3, 
-                        message: t('userDashboard.communications.emailNameMinLength')
-                      },
-                      { 
-                        max: 20, 
-                        message: t('userDashboard.communications.emailNameMaxLength')
-                      },
-                      {
-                        validator: async (_, value) => {
-                          if (!value || value.length < 3) {
-                            return Promise.resolve();
-                          }
-                          const isAvailable = await checkEmailAvailability(value);
-                          if (!isAvailable) {
-                            return Promise.reject(new Error('This email is already in use by another user. Please choose a different email name.'));
-                          }
-                          return Promise.resolve();
-                        }
-                      }
-                    ]}
-                    extra={t('userDashboard.communications.emailNameExtra')}
-                  >
-                    <Input 
-                      placeholder={t('userDashboard.communications.enterEmailNamePlaceholder')} 
-                      addonAfter="@seahomenet.com"
-                    />
-                  </Form.Item>
-
-                  <Form.Item>
-                    <Space>
-                      <Button 
-                        type="primary" 
-                        htmlType="submit" 
-                        loading={changingEmail}
-                        icon={<EditOutlined />}
-                      >
-                        {t('userDashboard.communications.changeEmail')}
-                      </Button>
-                      <Button onClick={() => setChangeEmailModalVisible(false)}>
-                        {t('userDashboard.communications.cancel')}
-                      </Button>
-                    </Space>
-                  </Form.Item>
-                </Form>
-              </Modal>
-
               {/* Calendar Date Details Modal */}
               <Modal
                 title={`Bookings & Visit Requests - ${selectedCalendarDate?.format('MMMM DD, YYYY')}`}
@@ -8086,16 +7847,6 @@ const UserDashboard: React.FC = () => {
                           <Text strong>Role</Text>
                           <br />
                           <Tag color="blue">{user?.role ? user.role.charAt(0).toUpperCase() + user.role.slice(1) : 'User'}</Tag>
-                        </div>
-                        <div style={{ marginBottom: 16 }}>
-                          <Text strong>SeaHome Email</Text>
-                          <br />
-                          <Text>{user?.seahomeEmail || 'Not created'}</Text>
-                        </div>
-                        <div style={{ marginBottom: 16 }}>
-                          <Text strong>SeaHome ID</Text>
-                          <br />
-                          <Text code>{user?.seahomeId || 'Not available'}</Text>
                         </div>
                         <div style={{ marginBottom: 16 }}>
                           <Text strong>Verification Status</Text>
