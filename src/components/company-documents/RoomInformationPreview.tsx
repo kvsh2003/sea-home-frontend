@@ -6,6 +6,8 @@ type Props = {
   logoSrc: string;
   stampSrc?: string;
   stampSize?: number;
+  stampOffsetX?: number;
+  stampOffsetY?: number;
   stampStyle?: React.CSSProperties;
 };
 
@@ -14,6 +16,8 @@ const RoomInformationPreview: React.FC<Props> = ({
   logoSrc,
   stampSrc,
   stampSize = 84,
+  stampOffsetX = 0,
+  stampOffsetY = 0,
   stampStyle,
 }) => {
   return (
@@ -117,6 +121,7 @@ const RoomInformationPreview: React.FC<Props> = ({
           style={{
             width: stampSize,
             height: stampSize,
+            transform: `translate(${stampOffsetX}px, ${stampOffsetY}px)`,
             ...(stampStyle || { right: 48, bottom: 72 }),
           }}
         />

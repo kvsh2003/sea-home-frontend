@@ -6,9 +6,18 @@ type Props = {
   logoSrc: string;
   stampSrc?: string;
   stampSize?: number;
+  stampOffsetX?: number;
+  stampOffsetY?: number;
 };
 
-const InvoicePreview: React.FC<Props> = ({ data, logoSrc, stampSrc, stampSize = 84 }) => {
+const InvoicePreview: React.FC<Props> = ({
+  data,
+  logoSrc,
+  stampSrc,
+  stampSize = 84,
+  stampOffsetX = 0,
+  stampOffsetY = 0,
+}) => {
   return (
     <div className="cdocs-a4 inv-sheet" data-doc-kind="invoice">
       <div className="inv-top">
@@ -45,7 +54,11 @@ const InvoicePreview: React.FC<Props> = ({ data, logoSrc, stampSrc, stampSize = 
               className="inv-stamp"
               src={stampSrc}
               alt="Digital stamp"
-              style={{ width: stampSize, height: stampSize }}
+              style={{
+                width: stampSize,
+                height: stampSize,
+                transform: `translate(${stampOffsetX}px, ${stampOffsetY}px)`,
+              }}
             />
           ) : null}
         </div>

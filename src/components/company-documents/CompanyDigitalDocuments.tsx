@@ -21,6 +21,11 @@ import {
   FileAddOutlined,
   FileTextOutlined,
   PlusOutlined,
+  MinusOutlined,
+  ArrowUpOutlined,
+  ArrowDownOutlined,
+  ArrowLeftOutlined,
+  ArrowRightOutlined,
   SaveOutlined,
   UploadOutlined,
 } from '@ant-design/icons';
@@ -36,6 +41,9 @@ import {
   DEFAULT_STAMP_SIZE,
   MAX_STAMP_SIZE,
   MIN_STAMP_SIZE,
+  STAMP_MOVE_STEP,
+  STAMP_OFFSET_MAX,
+  STAMP_OFFSET_MIN,
   DigitalDocKind,
   DigitalDocumentRecord,
   InvoiceData,
@@ -81,7 +89,17 @@ const CompanyDigitalDocuments: React.FC<Props> = ({ userId, companyName, wideEdi
   const [logoDataUrl, setLogoDataUrl] = useState(DEFAULT_ROOM_LOGO);
   const [stampDataUrl, setStampDataUrl] = useState(DEFAULT_STAMP);
   const [stampSize, setStampSize] = useState(DEFAULT_STAMP_SIZE);
+  const [stampOffsetX, setStampOffsetX] = useState(0);
+  const [stampOffsetY, setStampOffsetY] = useState(0);
   const [exporting, setExporting] = useState(false);
+
+  const clampStampOffset = (value: number) =>
+    Math.max(STAMP_OFFSET_MIN, Math.min(STAMP_OFFSET_MAX, value));
+
+  const nudgeStamp = (axis: 'x' | 'y', delta: number) => {
+    if (axis === 'x') setStampOffsetX((prev) => clampStampOffset(prev + delta));
+    else setStampOffsetY((prev) => clampStampOffset(prev + delta));
+  };
   const previewRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -111,6 +129,8 @@ const CompanyDigitalDocuments: React.FC<Props> = ({ userId, companyName, wideEdi
     }
     setStampDataUrl(DEFAULT_STAMP);
     setStampSize(DEFAULT_STAMP_SIZE);
+    setStampOffsetX(0);
+    setStampOffsetY(0);
     setMode('edit');
   };
 
@@ -122,6 +142,8 @@ const CompanyDigitalDocuments: React.FC<Props> = ({ userId, companyName, wideEdi
     setLogoDataUrl(record.logoDataUrl || (record.kind === 'invoice' ? DEFAULT_INVOICE_LOGO : DEFAULT_ROOM_LOGO));
     setStampDataUrl(record.stampDataUrl || DEFAULT_STAMP);
     setStampSize(record.stampSize || DEFAULT_STAMP_SIZE);
+    setStampOffsetX(record.stampOffsetX || 0);
+    setStampOffsetY(record.stampOffsetY || 0);
     if (record.kind === 'room-information') {
       setRoomData(record.data as RoomInformationData);
     } else {
@@ -141,8 +163,22 @@ const CompanyDigitalDocuments: React.FC<Props> = ({ userId, companyName, wideEdi
       logoDataUrl,
       stampDataUrl,
       stampSize,
+      stampOffsetX,
+      stampOffsetY,
     }),
-    [editingId, kind, name, isTemplate, roomData, invoiceData, logoDataUrl, stampDataUrl, stampSize]
+    [
+      editingId,
+      kind,
+      name,
+      isTemplate,
+      roomData,
+      invoiceData,
+      logoDataUrl,
+      stampDataUrl,
+      stampSize,
+      stampOffsetX,
+      stampOffsetY,
+    ]
   );
 
   const saveRecord = (asTemplate: boolean) => {
@@ -325,6 +361,63 @@ const CompanyDigitalDocuments: React.FC<Props> = ({ userId, companyName, wideEdi
                         [MAX_STAMP_SIZE]: 'L',
                       }}
                     />
+                  </div>
+                  <div style={{ marginTop: 14 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
+                      <Text>Stamp position</Text>
+                      <Text type="secondary">
+                        X {stampOffsetX} / Y {stampOffsetY}
+                      </Text>
+                    </div>
+                    <div className="cdocs-stamp-move">
+                      <span />
+                      <Button
+                        icon={<ArrowUpOutlined />}
+                        onClick={() => nudgeStamp('y', -STAMP_MOVE_STEP)}
+                        title={`Up ${STAMP_MOVE_STEP}px`}
+                      />
+                      <span />
+                      <Button
+                        icon={<ArrowLeftOutlined />}
+                        onClick={() => nudgeStamp('x', -STAMP_MOVE_STEP)}
+                        title={`Left ${STAMP_MOVE_STEP}px`}
+                      />
+                      <Button
+                        onClick={() => {
+                          setStampOffsetX(0);
+                          setStampOffsetY(0);
+                        }}
+                        title="Reset position"
+                      >
+                        Reset
+                      </Button>
+                      <Button
+                        icon={<ArrowRightOutlined />}
+                        onClick={() => nudgeStamp('x', STAMP_MOVE_STEP)}
+                        title={`Right ${STAMP_MOVE_STEP}px`}
+                      />
+                      <span />
+                      <Button
+                        icon={<ArrowDownOutlined />}
+                        onClick={() => nudgeStamp('y', STAMP_MOVE_STEP)}
+                        title={`Down ${STAMP_MOVE_STEP}px`}
+                      />
+                      <span />
+                    </div>
+                    <div style={{ marginTop: 8, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      <Button size="small" icon={<MinusOutlined />} onClick={() => nudgeStamp('x', -STAMP_MOVE_STEP)}>
+                        Left −
+                      </Button>
+                      <Button size="small" icon={<PlusOutlined />} onClick={() => nudgeStamp('x', STAMP_MOVE_STEP)}>
+                        Right +
+                      </Button>
+                      <Button size="small" icon={<MinusOutlined />} onClick={() => nudgeStamp('y', -STAMP_MOVE_STEP)}>
+                        Up −
+                      </Button>
+                      <Button size="small" icon={<PlusOutlined />} onClick={() => nudgeStamp('y', STAMP_MOVE_STEP)}>
+                        Down +
+                      </Button>
+                    </div>
                   </div>
                 </>
               ) : null}
@@ -826,6 +919,8 @@ const CompanyDigitalDocuments: React.FC<Props> = ({ userId, companyName, wideEdi
                   logoSrc={logoDataUrl}
                   stampSrc={stampDataUrl || undefined}
                   stampSize={stampSize}
+                  stampOffsetX={stampOffsetX}
+                  stampOffsetY={stampOffsetY}
                 />
               ) : (
                 <InvoicePreview
@@ -833,6 +928,8 @@ const CompanyDigitalDocuments: React.FC<Props> = ({ userId, companyName, wideEdi
                   logoSrc={logoDataUrl}
                   stampSrc={stampDataUrl || undefined}
                   stampSize={stampSize}
+                  stampOffsetX={stampOffsetX}
+                  stampOffsetY={stampOffsetY}
                 />
               )}
             </div>

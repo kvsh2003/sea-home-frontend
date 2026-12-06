@@ -549,3 +549,16 @@
   border-radius: 6px;
   padding: 4px;
 }
+
+.cdocs-stamp-move {
+  display: grid;
+  grid-template-columns: repeat(3, 56px);
+  gap: 6px;
+  justify-content: center;
+  align-items: center;
+}
+
+.cdocs-stamp-move .ant-btn {
+  min-width: 56px;
+  padding-inline: 6px;
+}
