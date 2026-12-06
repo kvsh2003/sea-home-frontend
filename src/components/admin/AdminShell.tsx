@@ -2,7 +2,6 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from '
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Avatar, Button, Drawer, Space, Typography } from 'antd';
 import {
-  MailOutlined,
   MenuFoldOutlined,
   MenuOutlined,
   MenuUnfoldOutlined,
@@ -132,12 +131,6 @@ const AdminShell: React.FC = () => {
               >
                 {isMobile ? 'List' : 'List New Apartment'}
               </Button>
-              <Button
-                type="text"
-                icon={<MailOutlined />}
-                onClick={() => navigate('/admin/seamail')}
-                title="Seamail"
-              />
               <Button
                 type="text"
                 icon={<SettingOutlined />}

@@ -86,7 +86,6 @@ import notificationService from '../services/notificationService';
 import inquiryService from '../services/inquiryService';
 import propertyRequestService from '../services/propertyRequestService';
 import { apartmentApplicationAdminService } from '../services/apartmentApplicationService';
-import communicationService from '../services/communicationService';
 import companyService from '../services/companyService';
 
 const { Title, Text } = Typography;

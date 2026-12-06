@@ -768,7 +768,7 @@ const UserDashboard: React.FC = () => {
         timestamp: message.timestamp,
         icon: <MessageOutlined />,
         color: '#1890ff',
-        actionUrl: '/user-dashboard?menu=communications'
+        actionUrl: '/user-dashboard?menu=overview'
       });
     });
     
@@ -2267,7 +2267,7 @@ const UserDashboard: React.FC = () => {
   const handleChangeSeaHomeEmail = () => {
     // Check if email has already been changed
     if (user?.seahomeEmailChanged) {
-      message.warning('You can only change your Seamail email once. Your current email is permanent and cannot be changed again.');
+      message.warning('You can only change your SeaHome email once. Your current email is permanent and cannot be changed again.');
       return;
     }
     setChangeEmailModalVisible(true);

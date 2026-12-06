@@ -809,7 +809,7 @@ const AppliedApartmentsDashboard: React.FC = () => {
             <Card title="Documents">
               <Alert
                 message="Documents Information"
-                description="Required documents will be sent by the applicant via email through the Seamail system after application submission."
+                description="Required documents will be emailed by the applicant to SeaHome Admin after application submission."
                 type="info"
                 showIcon
                 style={{ marginBottom: 16 }}

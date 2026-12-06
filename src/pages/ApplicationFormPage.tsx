@@ -1643,7 +1643,7 @@ const ApplicationFormPage: React.FC = () => {
           {/* Information Alert */}
           <Alert
             message="Application Information"
-            description="Please ensure all information provided is accurate and complete. Incomplete applications may delay the approval process. After submission, you will be redirected to Chat in Chat to send your required documents."
+            description="Please ensure all information provided is accurate and complete. Incomplete applications may delay the approval process. After submission, email the required documents to SeaHome Admin using your registered email address."
             type="info"
             showIcon
             style={{ marginTop: 24 }}
@@ -1657,17 +1657,13 @@ const ApplicationFormPage: React.FC = () => {
         open={redirectModalVisible}
         onOk={() => {
           setRedirectModalVisible(false);
-          navigate('/seamail', { 
-            state: { 
-              message: `Please send the following required documents to SeaHome Admin via Seamail System:\n\n• Resident Card (Copy) - Copy of your resident card (e.g., Alien Registration Card)\n• School ID Card (if applicable) - Copy of your school ID card (if you are a student)\n• Passport (Copy) - Copy of your passport (pages 1-4 and 5-8)\n• Bank Book (Last 3 Months) - Last 3 months of bank statements or bank book\n• Salary Sheets (Last 3 Months) - Last 3 months of salary sheets or employment letter`
-            } 
-          });
+          navigate('/track-applied-apartments');
         }}
         onCancel={() => {
           setRedirectModalVisible(false);
-          navigate('/seamail');
+          navigate('/track-applied-apartments');
         }}
-        okText="Go to Seamail"
+        okText="Track Application"
         cancelText="Close"
         width={600}
       >
@@ -1677,7 +1673,7 @@ const ApplicationFormPage: React.FC = () => {
             description={
               <div>
                 <p style={{ marginBottom: 16 }}>
-                  Your application has been submitted successfully! Please send the following required documents to SeaHome Admin via Seamail System:
+                  Your application has been submitted successfully! Please email the following required documents to SeaHome Admin:
                 </p>
                 <ul style={{ marginLeft: 20, marginBottom: 16 }}>
                   <li><strong>Resident Card (Copy)</strong> - Copy of your resident card (e.g., Alien Registration Card)</li>
@@ -1687,7 +1683,7 @@ const ApplicationFormPage: React.FC = () => {
                   <li><strong>Salary Sheets (Last 3 Months)</strong> - Last 3 months of salary sheets or employment letter</li>
                 </ul>
                 <p style={{ marginBottom: 0 }}>
-                  Click "Go to Seamail" to open the Seamail page and send your documents.
+                  You can track your application status from your dashboard.
                 </p>
               </div>
             }

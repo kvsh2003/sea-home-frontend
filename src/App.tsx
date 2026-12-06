@@ -69,7 +69,6 @@ import VerifyEmailPage from './pages/VerifyEmailPage';
 import TermsPage from './pages/TermsPage';
 import PrivacyPage from './pages/PrivacyPage';
 import AdminSettingsPage from './pages/AdminSettingsPage';
-import SeamailPage from './pages/SeamailPage';
 import TermsAcceptanceModal from './components/TermsAcceptanceModal';
 import GoogleTranslateWrapper from './components/GoogleTranslateWrapper';
 
@@ -85,20 +84,14 @@ const ConditionalHeader: React.FC = () => {
     '/furniture-vendor-dashboard',
     '/furniture-vendor/dashboard',
     '/marketing',
-    '/seamail',
-    '/admin/seamail',
     '/settings',
     '/application-form',
   ];
 
-  // Keep header hidden on legacy company seamail / list-property routes (not company dashboard)
-  const isCompanySpecificRoute =
-    /^\/[^/]+\/seamail(\/|$)/.test(location.pathname);
-
   // Check if current path starts with any of the hidden header routes
   const shouldHideHeader = hiddenHeaderRoutes.some(route => {
     return location.pathname === route || location.pathname.startsWith(route + '/');
-  }) || isCompanySpecificRoute;
+  });
 
   // Don't render header on dashboard pages
   if (shouldHideHeader) {
@@ -162,7 +155,6 @@ const App: React.FC = () => {
                               <Route path="/admin/news-blog" element={<NewsBlogDashboard />} />
                               <Route path="/admin/applied-apartments" element={<AppliedApartmentsDashboard />} />
                               <Route path="/admin/settings" element={<AdminSettingsPage />} />
-                              <Route path="/admin/seamail" element={<SeamailPage />} />
                               <Route path="/user-management" element={<UserManagementDashboard />} />
                               <Route path="/analytics" element={<AnalyticsFinancialDashboard />} />
                               <Route path="/inquiries" element={<ApartmentInquiryDashboard />} />
@@ -234,16 +226,6 @@ const App: React.FC = () => {
                               </CompanyRoute>
                             } />
                             <Route path="/company-dashboard" element={<Navigate to="/" replace />} />
-                            <Route path="/seamail" element={
-                              <ProtectedRoute>
-                                <SeamailPage />
-                              </ProtectedRoute>
-                            } />
-                            <Route path="/:companyName/seamail" element={
-                              <CompanyRoute>
-                                <SeamailPage />
-                              </CompanyRoute>
-                            } />
                             <Route path="/application-form" element={
                               <ProtectedRoute>
                                 <ApplicationFormPage />

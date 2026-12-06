@@ -69,7 +69,7 @@ const AdminSettingsPage: React.FC = () => {
   const handleChangeSeaHomeEmail = () => {
     // Check if email has already been changed
     if (user?.seahomeEmailChanged) {
-      message.warning('You can only change your Seamail email once. Your current email is permanent and cannot be changed again.');
+      message.warning('You can only change your SeaHome email once. Your current email is permanent and cannot be changed again.');
       return;
     }
     if (!user?.seahomeEmail) {
