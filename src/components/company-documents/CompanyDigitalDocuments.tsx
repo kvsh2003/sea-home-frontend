@@ -3,6 +3,7 @@ import {
   Button,
   Empty,
   Input,
+  Slider,
   Space,
   Table,
   Tabs,
@@ -32,6 +33,9 @@ import {
   DEFAULT_INVOICE_LOGO,
   DEFAULT_ROOM_LOGO,
   DEFAULT_STAMP,
+  DEFAULT_STAMP_SIZE,
+  MAX_STAMP_SIZE,
+  MIN_STAMP_SIZE,
   DigitalDocKind,
   DigitalDocumentRecord,
   InvoiceData,
@@ -74,6 +78,7 @@ const CompanyDigitalDocuments: React.FC<Props> = ({ userId, companyName }) => {
   const [invoiceData, setInvoiceData] = useState<InvoiceData>(defaultInvoiceData());
   const [logoDataUrl, setLogoDataUrl] = useState(DEFAULT_ROOM_LOGO);
   const [stampDataUrl, setStampDataUrl] = useState(DEFAULT_STAMP);
+  const [stampSize, setStampSize] = useState(DEFAULT_STAMP_SIZE);
   const [exporting, setExporting] = useState(false);
   const previewRef = useRef<HTMLDivElement>(null);
 
@@ -103,6 +108,7 @@ const CompanyDigitalDocuments: React.FC<Props> = ({ userId, companyName }) => {
       setLogoDataUrl(DEFAULT_INVOICE_LOGO);
     }
     setStampDataUrl(DEFAULT_STAMP);
+    setStampSize(DEFAULT_STAMP_SIZE);
     setMode('edit');
   };
 
@@ -113,6 +119,7 @@ const CompanyDigitalDocuments: React.FC<Props> = ({ userId, companyName }) => {
     setIsTemplate(record.isTemplate);
     setLogoDataUrl(record.logoDataUrl || (record.kind === 'invoice' ? DEFAULT_INVOICE_LOGO : DEFAULT_ROOM_LOGO));
     setStampDataUrl(record.stampDataUrl || DEFAULT_STAMP);
+    setStampSize(record.stampSize || DEFAULT_STAMP_SIZE);
     if (record.kind === 'room-information') {
       setRoomData(record.data as RoomInformationData);
     } else {
@@ -131,8 +138,9 @@ const CompanyDigitalDocuments: React.FC<Props> = ({ userId, companyName }) => {
       data: kind === 'room-information' ? roomData : invoiceData,
       logoDataUrl,
       stampDataUrl,
+      stampSize,
     }),
-    [editingId, kind, name, isTemplate, roomData, invoiceData, logoDataUrl, stampDataUrl]
+    [editingId, kind, name, isTemplate, roomData, invoiceData, logoDataUrl, stampDataUrl, stampSize]
   );
 
   const saveRecord = (asTemplate: boolean) => {
@@ -291,7 +299,33 @@ const CompanyDigitalDocuments: React.FC<Props> = ({ userId, companyName }) => {
                   Remove stamp
                 </Button>
               </div>
-              {stampDataUrl ? <img className="cdocs-asset-preview" src={stampDataUrl} alt="Stamp preview" /> : null}
+              {stampDataUrl ? (
+                <>
+                  <img
+                    className="cdocs-asset-preview"
+                    src={stampDataUrl}
+                    alt="Stamp preview"
+                    style={{ width: Math.min(stampSize, 120), height: Math.min(stampSize, 120) }}
+                  />
+                  <div style={{ marginTop: 12 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                      <Text>Stamp size</Text>
+                      <Text type="secondary">{stampSize}px</Text>
+                    </div>
+                    <Slider
+                      min={MIN_STAMP_SIZE}
+                      max={MAX_STAMP_SIZE}
+                      value={stampSize}
+                      onChange={(value) => setStampSize(Array.isArray(value) ? value[0] : value)}
+                      marks={{
+                        [MIN_STAMP_SIZE]: 'S',
+                        [DEFAULT_STAMP_SIZE]: 'M',
+                        [MAX_STAMP_SIZE]: 'L',
+                      }}
+                    />
+                  </div>
+                </>
+              ) : null}
             </div>
 
             {kind === 'room-information' ? (
@@ -674,9 +708,19 @@ const CompanyDigitalDocuments: React.FC<Props> = ({ userId, companyName }) => {
           <div className="cdocs-preview-panel">
             <div ref={previewRef}>
               {kind === 'room-information' ? (
-                <RoomInformationPreview data={roomData} logoSrc={logoDataUrl} stampSrc={stampDataUrl || undefined} />
+                <RoomInformationPreview
+                  data={roomData}
+                  logoSrc={logoDataUrl}
+                  stampSrc={stampDataUrl || undefined}
+                  stampSize={stampSize}
+                />
               ) : (
-                <InvoicePreview data={invoiceData} logoSrc={logoDataUrl} stampSrc={stampDataUrl || undefined} />
+                <InvoicePreview
+                  data={invoiceData}
+                  logoSrc={logoDataUrl}
+                  stampSrc={stampDataUrl || undefined}
+                  stampSize={stampSize}
+                />
               )}
             </div>
           </div>

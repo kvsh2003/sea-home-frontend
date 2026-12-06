@@ -5,10 +5,17 @@ type Props = {
   data: RoomInformationData;
   logoSrc: string;
   stampSrc?: string;
+  stampSize?: number;
   stampStyle?: React.CSSProperties;
 };
 
-const RoomInformationPreview: React.FC<Props> = ({ data, logoSrc, stampSrc, stampStyle }) => {
+const RoomInformationPreview: React.FC<Props> = ({
+  data,
+  logoSrc,
+  stampSrc,
+  stampSize = 84,
+  stampStyle,
+}) => {
   return (
     <div className="cdocs-a4 ri-sheet" data-doc-kind="room-information">
       <div className="ri-header">
@@ -103,7 +110,16 @@ const RoomInformationPreview: React.FC<Props> = ({ data, logoSrc, stampSrc, stam
       <div className="ri-disclaimer">{data.disclaimer}</div>
 
       {stampSrc ? (
-        <img className="ri-stamp" src={stampSrc} alt="Digital stamp" style={stampStyle || { right: 48, bottom: 72 }} />
+        <img
+          className="ri-stamp"
+          src={stampSrc}
+          alt="Digital stamp"
+          style={{
+            width: stampSize,
+            height: stampSize,
+            ...(stampStyle || { right: 48, bottom: 72 }),
+          }}
+        />
       ) : null}
     </div>
   );

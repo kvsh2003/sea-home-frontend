@@ -86,7 +86,13 @@ export type DigitalDocumentRecord = {
   data: RoomInformationData | InvoiceData;
   logoDataUrl: string;
   stampDataUrl: string;
+  /** Digital stamp width/height in px (default 84) */
+  stampSize?: number;
 };
+
+export const DEFAULT_STAMP_SIZE = 84;
+export const MIN_STAMP_SIZE = 40;
+export const MAX_STAMP_SIZE = 180;
 
 export const DEFAULT_ROOM_LOGO = '/doc-assets/seahome-logo.png';
 export const DEFAULT_INVOICE_LOGO = '/doc-assets/seahome-logo-invoice.png';
