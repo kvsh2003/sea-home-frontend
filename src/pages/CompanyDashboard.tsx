@@ -93,6 +93,7 @@ import inquiryService from '../services/inquiryService';
 import appointmentService from '../services/appointmentService';
 import visitRequestService, { VisitRequest } from '../services/visitRequestService';
 import { apartmentApplicationService } from '../services/apartmentApplicationService';
+import CompanyDigitalDocuments from '../components/company-documents/CompanyDigitalDocuments';
 import './CompanyDashboard.css';
 
 const { Header, Sider, Content } = Layout;
@@ -1879,27 +1880,17 @@ const CompanyDashboard: React.FC = () => {
                   <CompanySectionHeader
                     icon={<FolderOutlined />}
                     title={t('companyDashboard.documents.title', 'Digital documents')}
-                    subtitle={t('companyDashboard.documents.description', 'Manage your company documents, contracts, and important files.')}
+                    subtitle={t(
+                      'companyDashboard.documents.description',
+                      'Create Room Information and Invoice documents manually, save templates, add logo and digital stamp.'
+                    )}
                     iconBg="linear-gradient(135deg, #64748b, #475569)"
                   />
                   <div className="company-page-section-body">
-                    <div className="company-page-empty">
-                      <FolderOutlined />
-                      <Title level={4}>{t('companyDashboard.documents.title', 'Digital documents')}</Title>
-                      <Text type="secondary">
-                        {t('companyDashboard.documents.description', 'Manage your company documents, contracts, and important files.')}
-                      </Text>
-                      <div style={{ marginTop: 24 }}>
-                        <Space>
-                          <Button type="primary" size="large" icon={<UploadOutlined />}>
-                            {t('companyDashboard.documents.uploadDocument', 'Upload Document')}
-                          </Button>
-                          <Button size="large" icon={<FolderOutlined />}>
-                            {t('companyDashboard.documents.viewAllDocuments', 'View All Documents')}
-                          </Button>
-                        </Space>
-                      </div>
-                    </div>
+                    <CompanyDigitalDocuments
+                      userId={authUserId || routeUserId || 'company'}
+                      companyName={companyInfo?.name || user?.name || routeUserName}
+                    />
                   </div>
                 </div>
               </TabPane>
