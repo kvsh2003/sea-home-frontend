@@ -422,6 +422,24 @@
   line-height: 1.55;
 }
 
+.inv-banks .inv-bank-en {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.inv-banks .inv-bank-ja {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.inv-banks.inv-banks-ja-left .inv-bank-ja {
+  grid-column: 1;
+}
+
+.inv-banks.inv-banks-ja-left .inv-bank-en {
+  grid-column: 2;
+}
+
 .inv-banks strong {
   display: block;
   margin-bottom: 4px;

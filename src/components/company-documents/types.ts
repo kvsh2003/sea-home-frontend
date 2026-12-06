@@ -75,6 +75,8 @@ export type InvoiceData = {
   bankEnLines: string[];
   bankJaTitle: string;
   bankJaLines: string[];
+  /** Which side to show 口座情報 (JA). Default right (matches original invoice). */
+  bankJaSide?: 'left' | 'right';
 };
 
 export type DigitalDocumentRecord = {
@@ -206,4 +208,5 @@ export const defaultInvoiceData = (): InvoiceData => ({
     '株式会社シーホーム',
     'カ）シーホーム　',
   ],
+  bankJaSide: 'right',
 });

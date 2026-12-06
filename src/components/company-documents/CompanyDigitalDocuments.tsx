@@ -680,6 +680,35 @@ const CompanyDigitalDocuments: React.FC<Props> = ({ userId, companyName }) => {
                     }
                   />
                 </label>
+                <div>
+                  <Text strong>口座情報 position</Text>
+                  <div style={{ marginTop: 8 }}>
+                    <Space>
+                      <Button
+                        type={(invoiceData.bankJaSide || 'right') === 'left' ? 'primary' : 'default'}
+                        onClick={() => setInvoiceData({ ...invoiceData, bankJaSide: 'left' })}
+                      >
+                        Move left
+                      </Button>
+                      <Button
+                        type={(invoiceData.bankJaSide || 'right') === 'right' ? 'primary' : 'default'}
+                        onClick={() => setInvoiceData({ ...invoiceData, bankJaSide: 'right' })}
+                      >
+                        Move right
+                      </Button>
+                      <Button
+                        onClick={() =>
+                          setInvoiceData({
+                            ...invoiceData,
+                            bankJaSide: (invoiceData.bankJaSide || 'right') === 'right' ? 'left' : 'right',
+                          })
+                        }
+                      >
+                        Swap with EN
+                      </Button>
+                    </Space>
+                  </div>
+                </div>
                 <label>
                   10% subtotal / tax
                   <Space>
