@@ -587,16 +587,10 @@ const CompanyDigitalDocuments: React.FC<Props> = ({ userId, companyName }) => {
                   />
                 </label>
                 <label>
-                  Total amount
+                  Total amount (top summary)
                   <Input
                     value={invoiceData.totalAmount}
-                    onChange={(e) =>
-                      setInvoiceData({
-                        ...invoiceData,
-                        totalAmount: e.target.value,
-                        grandTotal: e.target.value,
-                      })
-                    }
+                    onChange={(e) => setInvoiceData({ ...invoiceData, totalAmount: e.target.value })}
                   />
                 </label>
                 <Text strong>Line items</Text>
@@ -636,6 +630,119 @@ const CompanyDigitalDocuments: React.FC<Props> = ({ userId, companyName }) => {
                 >
                   Add line
                 </Button>
+
+                <Text strong>Tax summary (Tax Rate / Subtotal / Tax / Total Amount)</Text>
+                <div className="cdocs-line-editor-row" style={{ gridTemplateColumns: '1fr 1fr 1fr 1.2fr' }}>
+                  <Input
+                    addonBefore="Rate hdr"
+                    value={invoiceData.taxSummaryHeaders.taxRate}
+                    onChange={(e) =>
+                      setInvoiceData({
+                        ...invoiceData,
+                        taxSummaryHeaders: { ...invoiceData.taxSummaryHeaders, taxRate: e.target.value },
+                      })
+                    }
+                  />
+                  <Input
+                    addonBefore="Subtotal hdr"
+                    value={invoiceData.taxSummaryHeaders.subtotal}
+                    onChange={(e) =>
+                      setInvoiceData({
+                        ...invoiceData,
+                        taxSummaryHeaders: { ...invoiceData.taxSummaryHeaders, subtotal: e.target.value },
+                      })
+                    }
+                  />
+                  <Input
+                    addonBefore="Tax hdr"
+                    value={invoiceData.taxSummaryHeaders.tax}
+                    onChange={(e) =>
+                      setInvoiceData({
+                        ...invoiceData,
+                        taxSummaryHeaders: { ...invoiceData.taxSummaryHeaders, tax: e.target.value },
+                      })
+                    }
+                  />
+                  <Input
+                    addonBefore="Total hdr"
+                    value={invoiceData.taxSummaryHeaders.total}
+                    onChange={(e) =>
+                      setInvoiceData({
+                        ...invoiceData,
+                        taxSummaryHeaders: { ...invoiceData.taxSummaryHeaders, total: e.target.value },
+                      })
+                    }
+                  />
+                </div>
+                <label>
+                  Total Amount (summary box)
+                  <Input
+                    value={invoiceData.grandTotal}
+                    onChange={(e) => setInvoiceData({ ...invoiceData, grandTotal: e.target.value })}
+                  />
+                </label>
+                {invoiceData.taxRows.map((row, idx) => (
+                  <div className="cdocs-line-editor-row" key={`tax-row-${idx}`} style={{ gridTemplateColumns: '0.8fr 1fr 1fr auto' }}>
+                    <Input
+                      addonBefore="Rate"
+                      value={row.rate}
+                      onChange={(e) => {
+                        const taxRows = [...invoiceData.taxRows];
+                        taxRows[idx] = { ...taxRows[idx], rate: e.target.value };
+                        setInvoiceData({ ...invoiceData, taxRows });
+                      }}
+                    />
+                    <Input
+                      addonBefore="Subtotal"
+                      value={row.subtotal}
+                      onChange={(e) => {
+                        const taxRows = [...invoiceData.taxRows];
+                        taxRows[idx] = { ...taxRows[idx], subtotal: e.target.value };
+                        setInvoiceData({ ...invoiceData, taxRows });
+                      }}
+                    />
+                    <Input
+                      addonBefore="Tax"
+                      value={row.tax}
+                      onChange={(e) => {
+                        const taxRows = [...invoiceData.taxRows];
+                        taxRows[idx] = { ...taxRows[idx], tax: e.target.value };
+                        setInvoiceData({ ...invoiceData, taxRows });
+                      }}
+                    />
+                    <Button
+                      danger
+                      onClick={() =>
+                        setInvoiceData({
+                          ...invoiceData,
+                          taxRows: invoiceData.taxRows.filter((_, i) => i !== idx),
+                        })
+                      }
+                    >
+                      -
+                    </Button>
+                  </div>
+                ))}
+                <Button
+                  size="small"
+                  icon={<PlusOutlined />}
+                  onClick={() =>
+                    setInvoiceData({
+                      ...invoiceData,
+                      taxRows: [...invoiceData.taxRows, { rate: '0%', subtotal: '¥0', tax: '¥0' }],
+                    })
+                  }
+                >
+                  Add tax rate row
+                </Button>
+                <label>
+                  Tax note
+                  <Input
+                    value={invoiceData.taxNote}
+                    onChange={(e) => setInvoiceData({ ...invoiceData, taxNote: e.target.value })}
+                  />
+                </label>
+
                 <label>
                   Note
                   <Input value={invoiceData.note} onChange={(e) => setInvoiceData({ ...invoiceData, note: e.target.value })} />
@@ -705,27 +812,6 @@ const CompanyDigitalDocuments: React.FC<Props> = ({ userId, companyName }) => {
                     </Space>
                   </div>
                 </div>
-                <label>
-                  10% subtotal / tax
-                  <Space>
-                    <Input
-                      value={invoiceData.taxRows[0]?.subtotal}
-                      onChange={(e) => {
-                        const taxRows = [...invoiceData.taxRows];
-                        taxRows[0] = { ...taxRows[0], subtotal: e.target.value };
-                        setInvoiceData({ ...invoiceData, taxRows });
-                      }}
-                    />
-                    <Input
-                      value={invoiceData.taxRows[0]?.tax}
-                      onChange={(e) => {
-                        const taxRows = [...invoiceData.taxRows];
-                        taxRows[0] = { ...taxRows[0], tax: e.target.value };
-                        setInvoiceData({ ...invoiceData, taxRows });
-                      }}
-                    />
-                  </Space>
-                </label>
               </Space>
             )}
           </div>
