@@ -118,13 +118,11 @@ const InvoicePreview: React.FC<Props> = ({ data, logoSrc, stampSrc, stampSize = 
             <div key={`ben-${idx}`}>{line}</div>
           ))}
         </div>
-        <div className="inv-bank-ja-row">
-          <div className="inv-bank-ja">
-            <strong>{data.bankJaTitle}</strong>
-            {data.bankJaLines.map((line, idx) => (
-              <div key={`bja-${idx}`}>{line}</div>
-            ))}
-          </div>
+        <div className="inv-bank-ja">
+          <strong>{data.bankJaTitle}</strong>
+          {data.bankJaLines.map((line, idx) => (
+            <div key={`bja-${idx}`}>{line}</div>
+          ))}
         </div>
       </div>
     </div>

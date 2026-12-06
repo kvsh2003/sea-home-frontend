@@ -414,43 +414,58 @@
 }
 
 .inv-banks {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-rows: auto;
+  align-items: start;
+  column-gap: 16px;
   margin-top: 18px;
   font-size: 13px;
   line-height: 1.55;
-  position: relative;
-  min-height: 120px;
-}
-
-.inv-banks .inv-bank-en {
-  max-width: 48%;
-}
-
-.inv-bank-ja-row {
-  display: flex;
   width: 100%;
 }
 
-.inv-banks-ja-left .inv-bank-ja-row {
-  justify-content: flex-start;
-}
-
-.inv-banks-ja-middle .inv-bank-ja-row {
-  justify-content: center;
-}
-
-.inv-banks-ja-right .inv-bank-ja-row {
-  justify-content: flex-end;
-}
-
+.inv-banks .inv-bank-en,
 .inv-banks .inv-bank-ja {
-  max-width: 48%;
+  min-width: 0;
   text-align: left;
 }
 
+/* Default / right: EN left column, JA right column — same row */
+.inv-banks-ja-right .inv-bank-en {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.inv-banks-ja-right .inv-bank-ja {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+}
+
+/* Left corner: JA left, EN right — same row */
+.inv-banks-ja-left .inv-bank-ja {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: start;
+}
+
+.inv-banks-ja-left .inv-bank-en {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+}
+
+/* Middle: EN left, JA center — same row */
+.inv-banks-ja-middle .inv-bank-en {
+  grid-column: 1;
+  grid-row: 1;
+}
+
 .inv-banks-ja-middle .inv-bank-ja {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: center;
   text-align: center;
 }
 
