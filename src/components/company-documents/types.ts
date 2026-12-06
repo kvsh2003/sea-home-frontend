@@ -75,8 +75,8 @@ export type InvoiceData = {
   bankEnLines: string[];
   bankJaTitle: string;
   bankJaLines: string[];
-  /** Which side to show 口座情報 (JA). Default right (matches original invoice). */
-  bankJaSide?: 'left' | 'right';
+  /** Document corner/area for 口座情報 (JA): left | middle | right. Default right. */
+  bankJaSide?: 'left' | 'middle' | 'right';
 };
 
 export type DigitalDocumentRecord = {

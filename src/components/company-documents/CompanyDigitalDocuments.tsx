@@ -681,30 +681,26 @@ const CompanyDigitalDocuments: React.FC<Props> = ({ userId, companyName }) => {
                   />
                 </label>
                 <div>
-                  <Text strong>口座情報 position</Text>
+                  <Text strong>口座情報 position (document corner)</Text>
                   <div style={{ marginTop: 8 }}>
-                    <Space>
+                    <Space wrap>
                       <Button
                         type={(invoiceData.bankJaSide || 'right') === 'left' ? 'primary' : 'default'}
                         onClick={() => setInvoiceData({ ...invoiceData, bankJaSide: 'left' })}
                       >
-                        Move left
+                        Left corner
+                      </Button>
+                      <Button
+                        type={(invoiceData.bankJaSide || 'right') === 'middle' ? 'primary' : 'default'}
+                        onClick={() => setInvoiceData({ ...invoiceData, bankJaSide: 'middle' })}
+                      >
+                        Middle
                       </Button>
                       <Button
                         type={(invoiceData.bankJaSide || 'right') === 'right' ? 'primary' : 'default'}
                         onClick={() => setInvoiceData({ ...invoiceData, bankJaSide: 'right' })}
                       >
-                        Move right
-                      </Button>
-                      <Button
-                        onClick={() =>
-                          setInvoiceData({
-                            ...invoiceData,
-                            bankJaSide: (invoiceData.bankJaSide || 'right') === 'right' ? 'left' : 'right',
-                          })
-                        }
-                      >
-                        Swap with EN
+                        Right corner
                       </Button>
                     </Space>
                   </div>
