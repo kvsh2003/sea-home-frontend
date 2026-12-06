@@ -19,8 +19,14 @@
   align-items: start;
 }
 
+/* Sidebar closed: give manual details the wider column so all fields show clearly */
+.cdocs-editor-layout-wide {
+  grid-template-columns: minmax(560px, 1.35fr) minmax(420px, 0.9fr);
+}
+
 @media (max-width: 1100px) {
-  .cdocs-editor-layout {
+  .cdocs-editor-layout,
+  .cdocs-editor-layout-wide {
     grid-template-columns: 1fr;
   }
 }
@@ -32,6 +38,30 @@
   padding: 16px;
   max-height: calc(100vh - 220px);
   overflow: auto;
+}
+
+.cdocs-form-panel-wide {
+  max-height: calc(100vh - 180px);
+  padding: 20px 22px;
+}
+
+.cdocs-form-panel-wide .cdocs-fee-editor-row {
+  grid-template-columns: 1.6fr 1fr auto;
+}
+
+.cdocs-form-panel-wide .cdocs-line-editor-row {
+  grid-template-columns: 1.8fr 48px 0.9fr 0.8fr 0.9fr auto;
+}
+
+.cdocs-form-panel-wide label {
+  display: block;
+  width: 100%;
+}
+
+.cdocs-form-panel-wide .ant-input,
+.cdocs-form-panel-wide .ant-input-affix-wrapper,
+.cdocs-form-panel-wide textarea.ant-input {
+  width: 100%;
 }
 
 .cdocs-preview-panel {

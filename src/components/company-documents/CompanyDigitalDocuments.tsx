@@ -53,6 +53,8 @@ const { TextArea } = Input;
 type Props = {
   userId: string;
   companyName?: string;
+  /** When company sidebar is closed, expand the manual details panel */
+  wideEditPanel?: boolean;
 };
 
 type EditorMode = 'list' | 'edit';
@@ -67,7 +69,7 @@ const readFileAsDataUrl = (file: File): Promise<string> =>
 
 const newId = () => `doc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
-const CompanyDigitalDocuments: React.FC<Props> = ({ userId, companyName }) => {
+const CompanyDigitalDocuments: React.FC<Props> = ({ userId, companyName, wideEditPanel = false }) => {
   const [docs, setDocs] = useState<DigitalDocumentRecord[]>([]);
   const [mode, setMode] = useState<EditorMode>('list');
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -264,8 +266,8 @@ const CompanyDigitalDocuments: React.FC<Props> = ({ userId, companyName }) => {
           </Space>
         </div>
 
-        <div className="cdocs-editor-layout">
-          <div className="cdocs-form-panel">
+        <div className={`cdocs-editor-layout${wideEditPanel ? ' cdocs-editor-layout-wide' : ''}`}>
+          <div className={`cdocs-form-panel${wideEditPanel ? ' cdocs-form-panel-wide' : ''}`}>
             <Title level={5} style={{ marginTop: 0 }}>
               Manual details
             </Title>
