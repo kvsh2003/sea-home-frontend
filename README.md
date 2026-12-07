@@ -42,7 +42,7 @@ A comprehensive real estate platform built with React, TypeScript, and Ant Desig
 3. **Start development server**
 
    ```bash
-   npm start
+   npm run dev
    ```
 
 4. **Build for production**

@@ -247,7 +247,7 @@ const currentLang = i18n.language; // 'en' or 'ja'
 npm install react-i18next i18next i18next-browser-languagedetector
 
 # Start development server
-npm start
+npm run dev
 
 # Build for production
 npm run build

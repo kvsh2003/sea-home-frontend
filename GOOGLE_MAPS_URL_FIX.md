@@ -71,7 +71,7 @@ REACT_APP_GOOGLE_MAPS_API_KEY=YOUR_ACTUAL_API_KEY_HERE
    - Add your domains: `http://localhost:3000/*`, `https://yourdomain.com/*`
 
 ### 3. Test the Implementation
-1. Restart your development server: `npm start`
+1. Restart your development server: `npm run dev`
 2. Navigate to a property detail page
 3. Check browser console for coordinate extraction logs
 4. Verify the map displays the correct location

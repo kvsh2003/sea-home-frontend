@@ -13,7 +13,7 @@
 2. Set restrictions to "None" (for testing)
 3. Copy the new key
 4. Update .env.local file
-5. Restart server with: npm start
+5. Restart server with: npm run dev
 
 
 

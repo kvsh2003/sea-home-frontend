@@ -32,7 +32,7 @@
 
 ### Step 4: Restart Development Server
 1. Stop the current server (Ctrl+C in terminal)
-2. Run: `npm start`
+2. Run: `npm run dev`
 3. Refresh your browser
 
 ## The Google Map will appear immediately after these steps!

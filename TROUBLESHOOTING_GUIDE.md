@@ -31,7 +31,7 @@ The 404 error for `POST /api/furniture` suggests:
 #### **Step 1: Start Backend Server**
 ```bash
 cd "C:\Websites\seahome net frontend\seahome-net-backend"
-npm start
+npm run dev
 ```
 
 #### **Step 2: Verify Backend is Running**
@@ -58,7 +58,7 @@ npm start
 # Stop any running backend processes
 # Then start fresh
 cd "C:\Websites\seahome net frontend\seahome-net-backend"
-npm start
+npm run dev
 ```
 
 #### **Fix 2: Clear Browser Cache**
@@ -98,7 +98,7 @@ console.log('Vendor:', localStorage.getItem('seahome_furniture_vendor'));
 ```bash
 cd "C:\Websites\seahome net frontend\seahome-net-backend"
 npm install
-npm start
+npm run dev
 ```
 
 #### **Solution 2: Port Conflict**

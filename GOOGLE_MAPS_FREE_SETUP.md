@@ -53,7 +53,7 @@ REACT_APP_GOOGLE_MAPS_API_KEY=YOUR_ACTUAL_API_KEY_HERE
 
 2. Restart your development server:
 ```bash
-npm start
+npm run dev
 ```
 
 ## 🔒 Security Best Practices
