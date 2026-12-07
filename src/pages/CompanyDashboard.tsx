@@ -260,8 +260,6 @@ const CompanyDashboard: React.FC = () => {
   const [savingSettings, setSavingSettings] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [sidebarVisible, setSidebarVisible] = useState(false);
-  /** Desktop company menu open/close */
-  const [sidebarOpen, setSidebarOpen] = useState(true);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [logoFile, setLogoFile] = useState<File | null>(null);
 
@@ -626,20 +624,12 @@ const CompanyDashboard: React.FC = () => {
 
   const siteHeaderOffset = isMobile ? 52 : 74;
 
-  const desktopSidebarWidth = sidebarOpen ? 248 : 0;
-
   return (
-    <Layout
-      style={{ minHeight: '100vh', background: '#f5f5f5' }}
-      className={`company-dashboard${sidebarOpen || isMobile ? '' : ' company-dashboard-sidebar-closed'}`}
-    >
+    <Layout style={{ minHeight: '100vh', background: '#f5f5f5' }} className="company-dashboard">
       {/* Desktop Sidebar */}
       {!isMobile && (
         <Sider
           width={248}
-          collapsedWidth={0}
-          collapsed={!sidebarOpen}
-          trigger={null}
           className="company-dashboard-sidebar"
           style={{
             position: 'fixed',
@@ -648,7 +638,6 @@ const CompanyDashboard: React.FC = () => {
             top: siteHeaderOffset,
             zIndex: 998,
             overflowY: 'auto',
-            overflowX: 'hidden',
             scrollbarWidth: 'none',
             msOverflowStyle: 'none',
           }}
@@ -701,11 +690,10 @@ const CompanyDashboard: React.FC = () => {
       </Drawer>
 
       <Layout style={{ 
-        marginLeft: isMobile ? 0 : desktopSidebarWidth, 
+        marginLeft: isMobile ? 0 : 248, 
         padding: 0, 
         minHeight: '100vh',
         background: '#eef2f7',
-        transition: 'margin-left 0.2s ease',
       }}>
         <Header
           className="company-dash-topbar"
@@ -721,22 +709,16 @@ const CompanyDashboard: React.FC = () => {
             lineHeight: 'normal',
           }}
         >
-          {/* Left Side: Menu open/close */}
+          {/* Left Side: Mobile Menu Toggle */}
           <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? '8px' : '12px' }}>
-            <Button
-              type="text"
-              icon={
-                isMobile
-                  ? (sidebarVisible ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />)
-                  : (sidebarOpen ? <MenuFoldOutlined /> : <MenuUnfoldOutlined />)
-              }
-              onClick={() => {
-                if (isMobile) setSidebarVisible(!sidebarVisible);
-                else setSidebarOpen(!sidebarOpen);
-              }}
-              title={isMobile ? 'Menu' : (sidebarOpen ? 'Close company menu' : 'Open company menu')}
-              style={{ fontSize: '18px' }}
-            />
+            {isMobile && (
+              <Button
+                type="text"
+                icon={sidebarVisible ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+                onClick={() => setSidebarVisible(!sidebarVisible)}
+                style={{ fontSize: '18px' }}
+              />
+            )}
             <Title level={4} style={{ margin: 0, color: '#1890ff' }}>
               <BankOutlined style={{ marginRight: 8 }} />
               {t('companyDashboard.title', 'Company Dashboard')}
@@ -1908,7 +1890,6 @@ const CompanyDashboard: React.FC = () => {
                     <CompanyDigitalDocuments
                       userId={authUserId || routeUserId || 'company'}
                       companyName={companyInfo?.name || user?.name || routeUserName}
-                      wideEditPanel={!isMobile && !sidebarOpen}
                     />
                   </div>
                 </div>

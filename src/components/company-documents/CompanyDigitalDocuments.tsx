@@ -21,11 +21,6 @@ import {
   FileAddOutlined,
   FileTextOutlined,
   PlusOutlined,
-  MinusOutlined,
-  ArrowUpOutlined,
-  ArrowDownOutlined,
-  ArrowLeftOutlined,
-  ArrowRightOutlined,
   SaveOutlined,
   UploadOutlined,
 } from '@ant-design/icons';
@@ -41,9 +36,6 @@ import {
   DEFAULT_STAMP_SIZE,
   MAX_STAMP_SIZE,
   MIN_STAMP_SIZE,
-  STAMP_MOVE_STEP,
-  STAMP_OFFSET_MAX,
-  STAMP_OFFSET_MIN,
   DigitalDocKind,
   DigitalDocumentRecord,
   InvoiceData,
@@ -61,8 +53,6 @@ const { TextArea } = Input;
 type Props = {
   userId: string;
   companyName?: string;
-  /** When company sidebar is closed, expand the manual details panel */
-  wideEditPanel?: boolean;
 };
 
 type EditorMode = 'list' | 'edit';
@@ -77,7 +67,7 @@ const readFileAsDataUrl = (file: File): Promise<string> =>
 
 const newId = () => `doc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
-const CompanyDigitalDocuments: React.FC<Props> = ({ userId, companyName, wideEditPanel = false }) => {
+const CompanyDigitalDocuments: React.FC<Props> = ({ userId, companyName }) => {
   const [docs, setDocs] = useState<DigitalDocumentRecord[]>([]);
   const [mode, setMode] = useState<EditorMode>('list');
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -89,17 +79,7 @@ const CompanyDigitalDocuments: React.FC<Props> = ({ userId, companyName, wideEdi
   const [logoDataUrl, setLogoDataUrl] = useState(DEFAULT_ROOM_LOGO);
   const [stampDataUrl, setStampDataUrl] = useState(DEFAULT_STAMP);
   const [stampSize, setStampSize] = useState(DEFAULT_STAMP_SIZE);
-  const [stampOffsetX, setStampOffsetX] = useState(0);
-  const [stampOffsetY, setStampOffsetY] = useState(0);
   const [exporting, setExporting] = useState(false);
-
-  const clampStampOffset = (value: number) =>
-    Math.max(STAMP_OFFSET_MIN, Math.min(STAMP_OFFSET_MAX, value));
-
-  const nudgeStamp = (axis: 'x' | 'y', delta: number) => {
-    if (axis === 'x') setStampOffsetX((prev) => clampStampOffset(prev + delta));
-    else setStampOffsetY((prev) => clampStampOffset(prev + delta));
-  };
   const previewRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -129,8 +109,6 @@ const CompanyDigitalDocuments: React.FC<Props> = ({ userId, companyName, wideEdi
     }
     setStampDataUrl(DEFAULT_STAMP);
     setStampSize(DEFAULT_STAMP_SIZE);
-    setStampOffsetX(0);
-    setStampOffsetY(0);
     setMode('edit');
   };
 
@@ -142,8 +120,6 @@ const CompanyDigitalDocuments: React.FC<Props> = ({ userId, companyName, wideEdi
     setLogoDataUrl(record.logoDataUrl || (record.kind === 'invoice' ? DEFAULT_INVOICE_LOGO : DEFAULT_ROOM_LOGO));
     setStampDataUrl(record.stampDataUrl || DEFAULT_STAMP);
     setStampSize(record.stampSize || DEFAULT_STAMP_SIZE);
-    setStampOffsetX(record.stampOffsetX || 0);
-    setStampOffsetY(record.stampOffsetY || 0);
     if (record.kind === 'room-information') {
       setRoomData(record.data as RoomInformationData);
     } else {
@@ -163,22 +139,8 @@ const CompanyDigitalDocuments: React.FC<Props> = ({ userId, companyName, wideEdi
       logoDataUrl,
       stampDataUrl,
       stampSize,
-      stampOffsetX,
-      stampOffsetY,
     }),
-    [
-      editingId,
-      kind,
-      name,
-      isTemplate,
-      roomData,
-      invoiceData,
-      logoDataUrl,
-      stampDataUrl,
-      stampSize,
-      stampOffsetX,
-      stampOffsetY,
-    ]
+    [editingId, kind, name, isTemplate, roomData, invoiceData, logoDataUrl, stampDataUrl, stampSize]
   );
 
   const saveRecord = (asTemplate: boolean) => {
@@ -302,8 +264,8 @@ const CompanyDigitalDocuments: React.FC<Props> = ({ userId, companyName, wideEdi
           </Space>
         </div>
 
-        <div className={`cdocs-editor-layout${wideEditPanel ? ' cdocs-editor-layout-wide' : ''}`}>
-          <div className={`cdocs-form-panel${wideEditPanel ? ' cdocs-form-panel-wide' : ''}`}>
+        <div className="cdocs-editor-layout">
+          <div className="cdocs-form-panel">
             <Title level={5} style={{ marginTop: 0 }}>
               Manual details
             </Title>
@@ -361,63 +323,6 @@ const CompanyDigitalDocuments: React.FC<Props> = ({ userId, companyName, wideEdi
                         [MAX_STAMP_SIZE]: 'L',
                       }}
                     />
-                  </div>
-                  <div style={{ marginTop: 14 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-                      <Text>Stamp position</Text>
-                      <Text type="secondary">
-                        X {stampOffsetX} / Y {stampOffsetY}
-                      </Text>
-                    </div>
-                    <div className="cdocs-stamp-move">
-                      <span />
-                      <Button
-                        icon={<ArrowUpOutlined />}
-                        onClick={() => nudgeStamp('y', -STAMP_MOVE_STEP)}
-                        title={`Up ${STAMP_MOVE_STEP}px`}
-                      />
-                      <span />
-                      <Button
-                        icon={<ArrowLeftOutlined />}
-                        onClick={() => nudgeStamp('x', -STAMP_MOVE_STEP)}
-                        title={`Left ${STAMP_MOVE_STEP}px`}
-                      />
-                      <Button
-                        onClick={() => {
-                          setStampOffsetX(0);
-                          setStampOffsetY(0);
-                        }}
-                        title="Reset position"
-                      >
-                        Reset
-                      </Button>
-                      <Button
-                        icon={<ArrowRightOutlined />}
-                        onClick={() => nudgeStamp('x', STAMP_MOVE_STEP)}
-                        title={`Right ${STAMP_MOVE_STEP}px`}
-                      />
-                      <span />
-                      <Button
-                        icon={<ArrowDownOutlined />}
-                        onClick={() => nudgeStamp('y', STAMP_MOVE_STEP)}
-                        title={`Down ${STAMP_MOVE_STEP}px`}
-                      />
-                      <span />
-                    </div>
-                    <div style={{ marginTop: 8, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                      <Button size="small" icon={<MinusOutlined />} onClick={() => nudgeStamp('x', -STAMP_MOVE_STEP)}>
-                        Left −
-                      </Button>
-                      <Button size="small" icon={<PlusOutlined />} onClick={() => nudgeStamp('x', STAMP_MOVE_STEP)}>
-                        Right +
-                      </Button>
-                      <Button size="small" icon={<MinusOutlined />} onClick={() => nudgeStamp('y', -STAMP_MOVE_STEP)}>
-                        Up −
-                      </Button>
-                      <Button size="small" icon={<PlusOutlined />} onClick={() => nudgeStamp('y', STAMP_MOVE_STEP)}>
-                        Down +
-                      </Button>
-                    </div>
                   </div>
                 </>
               ) : null}
@@ -682,10 +587,16 @@ const CompanyDigitalDocuments: React.FC<Props> = ({ userId, companyName, wideEdi
                   />
                 </label>
                 <label>
-                  Total amount (top summary)
+                  Total amount
                   <Input
                     value={invoiceData.totalAmount}
-                    onChange={(e) => setInvoiceData({ ...invoiceData, totalAmount: e.target.value })}
+                    onChange={(e) =>
+                      setInvoiceData({
+                        ...invoiceData,
+                        totalAmount: e.target.value,
+                        grandTotal: e.target.value,
+                      })
+                    }
                   />
                 </label>
                 <Text strong>Line items</Text>
@@ -725,119 +636,6 @@ const CompanyDigitalDocuments: React.FC<Props> = ({ userId, companyName, wideEdi
                 >
                   Add line
                 </Button>
-
-                <Text strong>Tax summary (Tax Rate / Subtotal / Tax / Total Amount)</Text>
-                <div className="cdocs-line-editor-row" style={{ gridTemplateColumns: '1fr 1fr 1fr 1.2fr' }}>
-                  <Input
-                    addonBefore="Rate hdr"
-                    value={invoiceData.taxSummaryHeaders.taxRate}
-                    onChange={(e) =>
-                      setInvoiceData({
-                        ...invoiceData,
-                        taxSummaryHeaders: { ...invoiceData.taxSummaryHeaders, taxRate: e.target.value },
-                      })
-                    }
-                  />
-                  <Input
-                    addonBefore="Subtotal hdr"
-                    value={invoiceData.taxSummaryHeaders.subtotal}
-                    onChange={(e) =>
-                      setInvoiceData({
-                        ...invoiceData,
-                        taxSummaryHeaders: { ...invoiceData.taxSummaryHeaders, subtotal: e.target.value },
-                      })
-                    }
-                  />
-                  <Input
-                    addonBefore="Tax hdr"
-                    value={invoiceData.taxSummaryHeaders.tax}
-                    onChange={(e) =>
-                      setInvoiceData({
-                        ...invoiceData,
-                        taxSummaryHeaders: { ...invoiceData.taxSummaryHeaders, tax: e.target.value },
-                      })
-                    }
-                  />
-                  <Input
-                    addonBefore="Total hdr"
-                    value={invoiceData.taxSummaryHeaders.total}
-                    onChange={(e) =>
-                      setInvoiceData({
-                        ...invoiceData,
-                        taxSummaryHeaders: { ...invoiceData.taxSummaryHeaders, total: e.target.value },
-                      })
-                    }
-                  />
-                </div>
-                <label>
-                  Total Amount (summary box)
-                  <Input
-                    value={invoiceData.grandTotal}
-                    onChange={(e) => setInvoiceData({ ...invoiceData, grandTotal: e.target.value })}
-                  />
-                </label>
-                {invoiceData.taxRows.map((row, idx) => (
-                  <div className="cdocs-line-editor-row" key={`tax-row-${idx}`} style={{ gridTemplateColumns: '0.8fr 1fr 1fr auto' }}>
-                    <Input
-                      addonBefore="Rate"
-                      value={row.rate}
-                      onChange={(e) => {
-                        const taxRows = [...invoiceData.taxRows];
-                        taxRows[idx] = { ...taxRows[idx], rate: e.target.value };
-                        setInvoiceData({ ...invoiceData, taxRows });
-                      }}
-                    />
-                    <Input
-                      addonBefore="Subtotal"
-                      value={row.subtotal}
-                      onChange={(e) => {
-                        const taxRows = [...invoiceData.taxRows];
-                        taxRows[idx] = { ...taxRows[idx], subtotal: e.target.value };
-                        setInvoiceData({ ...invoiceData, taxRows });
-                      }}
-                    />
-                    <Input
-                      addonBefore="Tax"
-                      value={row.tax}
-                      onChange={(e) => {
-                        const taxRows = [...invoiceData.taxRows];
-                        taxRows[idx] = { ...taxRows[idx], tax: e.target.value };
-                        setInvoiceData({ ...invoiceData, taxRows });
-                      }}
-                    />
-                    <Button
-                      danger
-                      onClick={() =>
-                        setInvoiceData({
-                          ...invoiceData,
-                          taxRows: invoiceData.taxRows.filter((_, i) => i !== idx),
-                        })
-                      }
-                    >
-                      -
-                    </Button>
-                  </div>
-                ))}
-                <Button
-                  size="small"
-                  icon={<PlusOutlined />}
-                  onClick={() =>
-                    setInvoiceData({
-                      ...invoiceData,
-                      taxRows: [...invoiceData.taxRows, { rate: '0%', subtotal: '¥0', tax: '¥0' }],
-                    })
-                  }
-                >
-                  Add tax rate row
-                </Button>
-                <label>
-                  Tax note
-                  <Input
-                    value={invoiceData.taxNote}
-                    onChange={(e) => setInvoiceData({ ...invoiceData, taxNote: e.target.value })}
-                  />
-                </label>
-
                 <label>
                   Note
                   <Input value={invoiceData.note} onChange={(e) => setInvoiceData({ ...invoiceData, note: e.target.value })} />
@@ -882,31 +680,27 @@ const CompanyDigitalDocuments: React.FC<Props> = ({ userId, companyName, wideEdi
                     }
                   />
                 </label>
-                <div>
-                  <Text strong>口座情報 position (document corner)</Text>
-                  <div style={{ marginTop: 8 }}>
-                    <Space wrap>
-                      <Button
-                        type={(invoiceData.bankJaSide || 'right') === 'left' ? 'primary' : 'default'}
-                        onClick={() => setInvoiceData({ ...invoiceData, bankJaSide: 'left' })}
-                      >
-                        Left corner
-                      </Button>
-                      <Button
-                        type={(invoiceData.bankJaSide || 'right') === 'middle' ? 'primary' : 'default'}
-                        onClick={() => setInvoiceData({ ...invoiceData, bankJaSide: 'middle' })}
-                      >
-                        Middle
-                      </Button>
-                      <Button
-                        type={(invoiceData.bankJaSide || 'right') === 'right' ? 'primary' : 'default'}
-                        onClick={() => setInvoiceData({ ...invoiceData, bankJaSide: 'right' })}
-                      >
-                        Right corner
-                      </Button>
-                    </Space>
-                  </div>
-                </div>
+                <label>
+                  10% subtotal / tax
+                  <Space>
+                    <Input
+                      value={invoiceData.taxRows[0]?.subtotal}
+                      onChange={(e) => {
+                        const taxRows = [...invoiceData.taxRows];
+                        taxRows[0] = { ...taxRows[0], subtotal: e.target.value };
+                        setInvoiceData({ ...invoiceData, taxRows });
+                      }}
+                    />
+                    <Input
+                      value={invoiceData.taxRows[0]?.tax}
+                      onChange={(e) => {
+                        const taxRows = [...invoiceData.taxRows];
+                        taxRows[0] = { ...taxRows[0], tax: e.target.value };
+                        setInvoiceData({ ...invoiceData, taxRows });
+                      }}
+                    />
+                  </Space>
+                </label>
               </Space>
             )}
           </div>
@@ -919,8 +713,6 @@ const CompanyDigitalDocuments: React.FC<Props> = ({ userId, companyName, wideEdi
                   logoSrc={logoDataUrl}
                   stampSrc={stampDataUrl || undefined}
                   stampSize={stampSize}
-                  stampOffsetX={stampOffsetX}
-                  stampOffsetY={stampOffsetY}
                 />
               ) : (
                 <InvoicePreview
@@ -928,8 +720,6 @@ const CompanyDigitalDocuments: React.FC<Props> = ({ userId, companyName, wideEdi
                   logoSrc={logoDataUrl}
                   stampSrc={stampDataUrl || undefined}
                   stampSize={stampSize}
-                  stampOffsetX={stampOffsetX}
-                  stampOffsetY={stampOffsetY}
                 />
               )}
             </div>

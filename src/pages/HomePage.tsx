@@ -1601,8 +1601,10 @@ out skel qt;`;
           <div className="container" style={{ 
             maxWidth: '1200px', 
             margin: '0 auto', 
-            padding: isMobile ? '0 4px' : '0 16px',
             paddingTop: isMobile ? '80px' : '0',
+            paddingRight: isMobile ? '4px' : '16px',
+            paddingBottom: '0',
+            paddingLeft: isMobile ? '4px' : '16px',
             width: '100%'
           }}>
             <Row gutter={isMobile ? [12, 12] : [24, 24]} align="middle">
@@ -2689,10 +2691,12 @@ out skel qt;`;
             }}>
               <Title level={isMobile ? 3 : 2} style={{ 
                 color: '#dc2626',
-                margin: 0,
+                marginTop: 0,
+                marginRight: 0,
+                marginLeft: 0,
+                marginBottom: '12px',
                 fontSize: isMobile ? '1.5rem' : '2.5rem',
-                fontWeight: 'bold',
-                marginBottom: '12px'
+                fontWeight: 'bold'
               }}>
                 {translate('home.partnerCompanies.title', 'Our Partner Companies')}
               </Title>
@@ -2827,10 +2831,12 @@ out skel qt;`;
                   
                   <Title level={isMobile ? 2 : 1} style={{ 
                     color: '#ffffff',
-                    margin: 0,
+                    marginTop: 0,
+                    marginRight: 0,
+                    marginLeft: 0,
+                    marginBottom: '16px',
                     fontSize: isMobile ? '1.75rem' : '2.75rem',
                     fontWeight: 'bold',
-                    marginBottom: '16px',
                     lineHeight: '1.2'
                   }}>
                     {translate('home.joinPartner.title', 'Join With Us as Our Partner Company')}
@@ -4343,11 +4349,13 @@ out skel qt;`;
             </Title>
             <Paragraph style={{ 
               textAlign: 'center', 
+              marginTop: 0,
+              marginRight: 'auto',
               marginBottom: isMobile ? 40 : 60,
+              marginLeft: 'auto',
               color: 'rgba(255,255,255,0.9)',
               fontSize: isMobile ? '16px' : '18px',
-              maxWidth: '800px',
-              margin: '0 auto 40px auto'
+              maxWidth: '800px'
             }}>
               {translate('agents.subtitle', 'Our experienced agents are here to help you find your perfect property')}
             </Paragraph>
@@ -4474,11 +4482,13 @@ out skel qt;`;
             </Title>
             <Paragraph style={{ 
               textAlign: 'center', 
+              marginTop: 0,
+              marginRight: 'auto',
               marginBottom: isMobile ? 40 : 60,
+              marginLeft: 'auto',
               color: '#666',
               fontSize: isMobile ? '16px' : '18px',
-              maxWidth: '600px',
-              margin: '0 auto 40px auto'
+              maxWidth: '600px'
             }}>
               {translate('blog.subtitle', 'Expert insights, guides, and tips for living in Japan')}
             </Paragraph>
@@ -4754,12 +4764,13 @@ out skel qt;`;
             </Title>
             <Paragraph style={{ 
               textAlign: 'center', 
+              marginTop: isMobile ? '16px' : '24px',
+              marginRight: 'auto',
               marginBottom: isMobile ? 48 : 64,
+              marginLeft: 'auto',
               color: '#6b7280',
               fontSize: isMobile ? '13px' : '16px',
-              maxWidth: 800,
-              margin: '0 auto',
-              marginTop: isMobile ? '16px' : '24px'
+              maxWidth: 800
             }}>
               {translate('apartmentLayouts.subtitle', 'Understanding Japanese apartment layouts')}
             </Paragraph>
@@ -4992,9 +5003,11 @@ out skel qt;`;
             <Paragraph style={{ 
               color: 'rgba(255,255,255,0.9)', 
               fontSize: isMobile ? '16px' : '18px', 
+              marginTop: 0,
+              marginRight: 'auto',
               marginBottom: '32px',
+              marginLeft: 'auto',
               maxWidth: '600px',
-              margin: '0 auto 32px auto',
               lineHeight: 1.6
             }}>
               {translate('cta.subtitle', 'Start your property search today or get in touch with our expert agents')}

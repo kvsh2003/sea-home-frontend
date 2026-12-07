@@ -17,9 +17,11 @@ function useQuery() {
 
 const VerifyEmailPage: React.FC = () => {
 	const { t } = useTranslation();
+	const location = useLocation();
 	const query = useQuery();
 	const navigate = useNavigate();
 	const { user } = useAuth();
+	const locationState = (location.state as { devOtp?: string; emailSent?: boolean } | null) || null;
 	const [email, setEmail] = useState(query.get('email') || '');
 	const [panelOpen, setPanelOpen] = useState(true);
 
@@ -63,6 +65,8 @@ const VerifyEmailPage: React.FC = () => {
 					<OtpPanel
 						open={panelOpen && !!email}
 						email={email}
+						initialDevOtp={locationState?.devOtp}
+						initialEmailSent={locationState?.emailSent}
 						onVerified={async (verificationResult?: any) => { 
 							message.success(translate('verifyEmail.verified', 'Email verified successfully!'));     
 							

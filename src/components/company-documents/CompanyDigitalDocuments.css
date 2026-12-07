@@ -19,14 +19,8 @@
   align-items: start;
 }
 
-/* Sidebar closed: give manual details the wider column so all fields show clearly */
-.cdocs-editor-layout-wide {
-  grid-template-columns: minmax(560px, 1.35fr) minmax(420px, 0.9fr);
-}
-
 @media (max-width: 1100px) {
-  .cdocs-editor-layout,
-  .cdocs-editor-layout-wide {
+  .cdocs-editor-layout {
     grid-template-columns: 1fr;
   }
 }
@@ -38,30 +32,6 @@
   padding: 16px;
   max-height: calc(100vh - 220px);
   overflow: auto;
-}
-
-.cdocs-form-panel-wide {
-  max-height: calc(100vh - 180px);
-  padding: 20px 22px;
-}
-
-.cdocs-form-panel-wide .cdocs-fee-editor-row {
-  grid-template-columns: 1.6fr 1fr auto;
-}
-
-.cdocs-form-panel-wide .cdocs-line-editor-row {
-  grid-template-columns: 1.8fr 48px 0.9fr 0.8fr 0.9fr auto;
-}
-
-.cdocs-form-panel-wide label {
-  display: block;
-  width: 100%;
-}
-
-.cdocs-form-panel-wide .ant-input,
-.cdocs-form-panel-wide .ant-input-affix-wrapper,
-.cdocs-form-panel-wide textarea.ant-input {
-  width: 100%;
 }
 
 .cdocs-preview-panel {
@@ -445,62 +415,11 @@
 
 .inv-banks {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  grid-template-rows: auto;
-  align-items: start;
-  column-gap: 16px;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
   margin-top: 18px;
   font-size: 13px;
   line-height: 1.55;
-  width: 100%;
-}
-
-.inv-banks .inv-bank-en,
-.inv-banks .inv-bank-ja {
-  min-width: 0;
-  text-align: left;
-}
-
-/* Default / right: EN left column, JA right column — same row */
-.inv-banks-ja-right .inv-bank-en {
-  grid-column: 1;
-  grid-row: 1;
-}
-
-.inv-banks-ja-right .inv-bank-ja {
-  grid-column: 3;
-  grid-row: 1;
-  justify-self: end;
-}
-
-/* Left corner: JA left, EN right — same row */
-.inv-banks-ja-left .inv-bank-ja {
-  grid-column: 1;
-  grid-row: 1;
-  justify-self: start;
-}
-
-.inv-banks-ja-left .inv-bank-en {
-  grid-column: 3;
-  grid-row: 1;
-  justify-self: end;
-}
-
-/* Middle: EN left, JA center — same row */
-.inv-banks-ja-middle .inv-bank-en {
-  grid-column: 1;
-  grid-row: 1;
-}
-
-.inv-banks-ja-middle .inv-bank-ja {
-  grid-column: 2;
-  grid-row: 1;
-  justify-self: center;
-  text-align: center;
-}
-
-.inv-banks-ja-middle .inv-bank-ja strong {
-  text-align: center;
 }
 
 .inv-banks strong {
@@ -548,17 +467,4 @@
   border: 1px solid #e2e8f0;
   border-radius: 6px;
   padding: 4px;
-}
-
-.cdocs-stamp-move {
-  display: grid;
-  grid-template-columns: repeat(3, 56px);
-  gap: 6px;
-  justify-content: center;
-  align-items: center;
-}
-
-.cdocs-stamp-move .ant-btn {
-  min-width: 56px;
-  padding-inline: 6px;
 }

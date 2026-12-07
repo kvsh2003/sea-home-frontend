@@ -6,18 +6,9 @@ type Props = {
   logoSrc: string;
   stampSrc?: string;
   stampSize?: number;
-  stampOffsetX?: number;
-  stampOffsetY?: number;
 };
 
-const InvoicePreview: React.FC<Props> = ({
-  data,
-  logoSrc,
-  stampSrc,
-  stampSize = 84,
-  stampOffsetX = 0,
-  stampOffsetY = 0,
-}) => {
+const InvoicePreview: React.FC<Props> = ({ data, logoSrc, stampSrc, stampSize = 84 }) => {
   return (
     <div className="cdocs-a4 inv-sheet" data-doc-kind="invoice">
       <div className="inv-top">
@@ -54,11 +45,7 @@ const InvoicePreview: React.FC<Props> = ({
               className="inv-stamp"
               src={stampSrc}
               alt="Digital stamp"
-              style={{
-                width: stampSize,
-                height: stampSize,
-                transform: `translate(${stampOffsetX}px, ${stampOffsetY}px)`,
-              }}
+              style={{ width: stampSize, height: stampSize }}
             />
           ) : null}
         </div>
@@ -124,14 +111,14 @@ const InvoicePreview: React.FC<Props> = ({
         </div>
       </div>
 
-      <div className={`inv-banks inv-banks-ja-${data.bankJaSide || 'right'}`}>
-        <div className="inv-bank-en">
+      <div className="inv-banks">
+        <div>
           <strong>{data.bankEnTitle}</strong>
           {data.bankEnLines.map((line, idx) => (
             <div key={`ben-${idx}`}>{line}</div>
           ))}
         </div>
-        <div className="inv-bank-ja">
+        <div>
           <strong>{data.bankJaTitle}</strong>
           {data.bankJaLines.map((line, idx) => (
             <div key={`bja-${idx}`}>{line}</div>

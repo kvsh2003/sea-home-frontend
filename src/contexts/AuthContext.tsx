@@ -7,7 +7,15 @@ import { getUserId as getUserIDUtil, User } from '../utils/userUtils';
 interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
-  login: (email: string, password: string) => Promise<{ success: boolean; message?: string; user?: User }>;
+  login: (email: string, password: string) => Promise<{
+    success: boolean;
+    message?: string;
+    user?: User;
+    code?: string;
+    email?: string;
+    otp?: string;
+    emailSent?: boolean;
+  }>;
   googleLogin: (accessToken: string) => Promise<{ success: boolean; message?: string; user?: User }>;
   logout: () => void;
   signup: (userData: User & { password: string }) => Promise<{ success: boolean; message?: string; data?: any }>;
@@ -44,7 +52,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   const login = async (email: string, password: string) => {
     try {
-      setLoading(true);
       const response = await fetch(`${API_BASE_URL}/auth/login`, {
         method: 'POST',
         headers: {
@@ -53,9 +60,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         body: JSON.stringify({ email, password }),
       });
 
-      const data = await response.json();
+      let data: any = null;
+      try {
+        data = await response.json();
+      } catch {
+        data = null;
+      }
 
-      if (data.success) {
+      if (response.ok && data?.success) {
         // Store token first
         setAuthToken(data.token);
         
@@ -131,22 +143,21 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       } else {
         return { 
           success: false, 
-          message: data.message,
-          code: data.code,
-          email: data.email
+          message: data?.message || `Login failed (${response.status})`,
+          code: data?.code,
+          email: data?.email,
+          otp: data?.otp,
+          emailSent: data?.emailSent,
         };
       }
     } catch (error) {
       console.error('Login error:', error);
       return { success: false, message: 'Login failed' };
-    } finally {
-      setLoading(false);
     }
   };
 
   const googleLogin = async (accessToken: string) => {
     try {
-      setLoading(true);
       const response = await fetch(`${API_BASE_URL}/auth/google`, {
         method: 'POST',
         headers: {
@@ -219,8 +230,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     } catch (error) {
       console.error('Google login error:', error);
       return { success: false, message: 'Google authentication failed' };
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -417,7 +426,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   }, []);
 
   const signup = async (userData: User & { password: string }): Promise<{ success: boolean; message?: string; data?: any }> => {
-    setLoading(true);
     try {
       const response = await fetch(`${API_BASE_URL}/auth/register`, {
         method: 'POST',
@@ -494,8 +502,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     } catch (error) {
       console.error('Signup error:', error);
       return { success: false, message: 'Network error. Please check your connection and try again.' };
-    } finally {
-      setLoading(false);
     }
   };
 
