@@ -22,7 +22,6 @@ A comprehensive real estate platform built with React, TypeScript, and Ant Desig
 - **Routing**: React Router DOM
 - **Charts**: Recharts
 - **Real-time**: Socket.io
-- **Deployment**: Azure Static Web Apps
 
 ## Getting Started
 
@@ -87,13 +86,9 @@ REACT_APP_API_URL=http://localhost:5000/api npm run build
 
 ## Deployment
 
-This project is configured for automatic deployment to Azure Static Web Apps via GitHub Actions.
+Netlify deployment configuration is available in [netlify.toml](./netlify.toml).
 
 **Status**: 🌐 API Configuration Updated - Local & Azure Ready!
-
-## Live Demo
-
-Visit: https://polite-glacier-0f9561e00.1.azurestaticapps.net/
 
 ## License
 
