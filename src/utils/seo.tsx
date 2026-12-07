@@ -21,7 +21,7 @@ export const updateSEO = (props: SEOProps) => {
     title = 'SeaHome Net - Your Dream Home in Japan',
     description = 'Find your perfect apartment in Japan. We provide comprehensive real estate services with multilingual support for foreigners.',
     keywords = 'apartments Japan, rent Japan, Japan real estate, Tokyo apartments, Japan housing',
-    image = '/images/seahome-og-image.jpg',
+    image = '/logo-image.png',
     url = window.location.href,
     type = 'website',
     siteName = 'SeaHome Net',
@@ -119,7 +119,7 @@ export const generateOrganizationStructuredData = () => {
     '@type': 'Organization',
     name: 'SeaHome Net',
     url: window.location.origin,
-    logo: `${window.location.origin}/images/logo.png`,
+    logo: `${window.location.origin}/logo-image.png`,
     description: 'Your trusted partner in finding your dream home in Japan. We provide comprehensive real estate services with multilingual support.',
     address: {
       '@type': 'PostalAddress',

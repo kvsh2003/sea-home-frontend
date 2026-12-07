@@ -14,28 +14,48 @@ const warnOnce = (key: string, ...args: any[]) => {
   console.warn(...args);
 };
 
+const isLoopbackHost = (hostname: string): boolean => {
+  const normalized = String(hostname || '').toLowerCase();
+  return normalized === 'localhost' || normalized === '127.0.0.1';
+};
+
+const isEnvUrlSafeForCurrentHost = (candidate: string): boolean => {
+  if (typeof window === 'undefined') return true;
+  const frontendHost = window.location.hostname;
+  try {
+    const url = new URL(candidate);
+    if (!isLoopbackHost(frontendHost) && isLoopbackHost(url.hostname)) {
+      return false;
+    }
+    return true;
+  } catch {
+    return true;
+  }
+};
+
 export const ENV_CONFIG = {
   // API Configuration
   API: {
     get BASE_URL() {
       if (process.env.REACT_APP_API_URL) {
         const candidate = process.env.REACT_APP_API_URL;
-        // When running frontend on localhost, prefer local backend unless explicitly allowed.
-        if (typeof window !== 'undefined' && window.location.hostname === 'localhost') {
+        if (!isEnvUrlSafeForCurrentHost(candidate)) {
+          warnOnce(
+            'ignore_api_url_localhost',
+            '⚠️ Ignoring localhost REACT_APP_API_URL on non-localhost host:',
+            candidate
+          );
+        } else if (typeof window !== 'undefined' && isLoopbackHost(window.location.hostname)) {
           const allowRemote = process.env.REACT_APP_ALLOW_REMOTE_API_ON_LOCALHOST === 'true';
-          if (!allowRemote) {
-            try {
-              const host = new URL(candidate).hostname;
-              if (host && host !== 'localhost' && host !== '127.0.0.1') {
-                // Intentionally ignore remote API URL on localhost unless explicitly allowed.
-              } else {
-                return candidate;
-              }
-            } catch {
-              // If it's not a valid URL, still use it as-is
+          if (allowRemote) {
+            return candidate;
+          }
+          try {
+            const host = new URL(candidate).hostname;
+            if (!host || isLoopbackHost(host)) {
               return candidate;
             }
-          } else {
+          } catch {
             return candidate;
           }
         } else {
@@ -48,7 +68,7 @@ export const ENV_CONFIG = {
         const hostname = window.location.hostname;
         console.log('🔍 Environment Detection:', { hostname, protocol: window.location.protocol });
         
-        if (hostname === 'localhost') {
+        if (isLoopbackHost(hostname)) {
           return 'https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net/api';
         }
         
@@ -67,14 +87,23 @@ export const ENV_CONFIG = {
     },
     get SOCKET_URL() {
       if (process.env.REACT_APP_SOCKET_URL) {
-        return process.env.REACT_APP_SOCKET_URL;
+        const candidate = process.env.REACT_APP_SOCKET_URL;
+        if (!isEnvUrlSafeForCurrentHost(candidate)) {
+          warnOnce(
+            'ignore_socket_url_localhost',
+            '⚠️ Ignoring localhost REACT_APP_SOCKET_URL on non-localhost host:',
+            candidate
+          );
+        } else {
+          return candidate;
+        }
       }
       
       // Runtime environment detection
       if (typeof window !== 'undefined') {
         const hostname = window.location.hostname;
         
-        if (hostname === 'localhost') {
+        if (isLoopbackHost(hostname)) {
           return 'wss://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net';
         }
         
@@ -99,28 +128,17 @@ export const ENV_CONFIG = {
         if (typeof window !== 'undefined') {
           try {
             const url = new URL(candidate);
-            const candidateHost = String(url.hostname || '').toLowerCase();
-            const frontendHost = String(window.location.hostname || '').toLowerCase();
-
-            // Never allow localhost/loopback upload URLs when running on a real domain (HTTPS).
-            // This causes Mixed Content + "loopback address space" blocks in browsers.
-            if (
-              frontendHost !== 'localhost' &&
-              frontendHost !== '127.0.0.1' &&
-              (candidateHost === 'localhost' || candidateHost === '127.0.0.1')
-            ) {
+            if (!isEnvUrlSafeForCurrentHost(candidate)) {
               // Ignore and fall back to runtime detection below
-            } else {
-            // Compare host INCLUDING port (so https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net is allowed when frontend is localhost:3000)
-            if (url.host && url.host !== window.location.host) {
+            } else if (url.host && url.host !== window.location.host) {
               return candidate;
-            }
-            // If same host as frontend, ignore and fall back to runtime detection below
-            warnOnce(
-              'ignore_upload_url_same_host',
-              '⚠️ Ignoring REACT_APP_UPLOAD_URL because it matches frontend host:',
-              candidate
-            );
+            } else {
+              // If same host as frontend, ignore and fall back to runtime detection below
+              warnOnce(
+                'ignore_upload_url_same_host',
+                '⚠️ Ignoring REACT_APP_UPLOAD_URL because it matches frontend host:',
+                candidate
+              );
             }
           } catch {
             // If it's not a valid URL, still use it as-is
@@ -135,7 +153,7 @@ export const ENV_CONFIG = {
       if (typeof window !== 'undefined') {
         const hostname = window.location.hostname;
         
-        if (hostname === 'localhost') {
+        if (isLoopbackHost(hostname)) {
           return 'https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net';
         }
         
