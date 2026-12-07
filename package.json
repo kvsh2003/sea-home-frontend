@@ -31,9 +31,9 @@
   "scripts": {
     "dev": "react-scripts start",
     "start": "react-scripts start",
-    "build": "set CI=false && set DISABLE_ESLINT_PLUGIN=true && set SKIP_PREFLIGHT_CHECK=true && set GENERATE_SOURCEMAP=false && react-scripts build",
-    "build:deploy": "set CI=false && set DISABLE_ESLINT_PLUGIN=true && set SKIP_PREFLIGHT_CHECK=true && set GENERATE_SOURCEMAP=false && set EXTEND_ESLINT=false && react-scripts build",
-    "build:production": "set \"CI=false\" && set \"DISABLE_ESLINT_PLUGIN=true\" && set \"SKIP_PREFLIGHT_CHECK=true\" && set \"GENERATE_SOURCEMAP=false\" && set \"EXTEND_ESLINT=false\" && set \"ESLINT_NO_DEV_ERRORS=true\" && react-scripts build",
+    "build": "cross-env CI=false DISABLE_ESLINT_PLUGIN=true SKIP_PREFLIGHT_CHECK=true GENERATE_SOURCEMAP=false react-scripts build",
+    "build:deploy": "cross-env CI=false DISABLE_ESLINT_PLUGIN=true SKIP_PREFLIGHT_CHECK=true GENERATE_SOURCEMAP=false EXTEND_ESLINT=false react-scripts build",
+    "build:production": "cross-env CI=false DISABLE_ESLINT_PLUGIN=true SKIP_PREFLIGHT_CHECK=true GENERATE_SOURCEMAP=false EXTEND_ESLINT=false ESLINT_NO_DEV_ERRORS=true react-scripts build",
     "test": "react-scripts test",
     "eject": "react-scripts eject"
   },

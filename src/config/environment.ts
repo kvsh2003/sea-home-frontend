@@ -1,4 +1,11 @@
 // Environment Configuration - Centralized settings for the entire application
+const PRODUCTION_API_URL =
+  'https://seahome-net-backend-bmfxgagvbrhbf8eb.japanwest-01.azurewebsites.net/api';
+const PRODUCTION_SOCKET_URL =
+  'wss://seahome-net-backend-bmfxgagvbrhbf8eb.japanwest-01.azurewebsites.net';
+const PRODUCTION_UPLOAD_URL =
+  'https://seahome-net-backend-bmfxgagvbrhbf8eb.japanwest-01.azurewebsites.net';
+
 const __warnedOnce = new Set<string>();
 const warnOnce = (key: string, ...args: any[]) => {
   if (__warnedOnce.has(key)) return;
@@ -47,17 +54,16 @@ export const ENV_CONFIG = {
         
         // Production custom domain(s)
         if (hostname === 'seahomenet.com' || hostname === 'www.seahomenet.com') {
-          return 'https://seahome-net-backend-bmfxgagvbrhbf8eb.japanwest-01.azurewebsites.net/api';
+          return PRODUCTION_API_URL;
         }
 
         // Azure Static Web App
         if (hostname.includes('azurestaticapps.net')) {
-          return 'https://seahome-net-backend-bmfxgagvbrhbf8eb.japanwest-01.azurewebsites.net/api';
+          return PRODUCTION_API_URL;
         }
       }
       
-      // Default to localhost for development
-      return 'https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net/api';
+      return PRODUCTION_API_URL;
     },
     get SOCKET_URL() {
       if (process.env.REACT_APP_SOCKET_URL) {
@@ -69,22 +75,21 @@ export const ENV_CONFIG = {
         const hostname = window.location.hostname;
         
         if (hostname === 'localhost') {
-          return 'ws://https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net';
+          return 'wss://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net';
         }
         
         // Production custom domain(s)
         if (hostname === 'seahomenet.com' || hostname === 'www.seahomenet.com') {
-          return 'wss://seahome-net-backend-bmfxgagvbrhbf8eb.japanwest-01.azurewebsites.net';
+          return PRODUCTION_SOCKET_URL;
         }
 
         // Azure Static Web App - use wss for secure WebSocket
         if (hostname.includes('azurestaticapps.net')) {
-          return 'wss://seahome-net-backend-bmfxgagvbrhbf8eb.japanwest-01.azurewebsites.net';
+          return PRODUCTION_SOCKET_URL;
         }
       }
       
-      // Default to localhost for development
-      return 'ws://https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net';
+      return PRODUCTION_SOCKET_URL;
     },
     get UPLOAD_URL() {
       // If an explicit upload URL is provided, use it unless it's pointing to the
@@ -136,17 +141,16 @@ export const ENV_CONFIG = {
         
         // Production custom domain(s)
         if (hostname === 'seahomenet.com' || hostname === 'www.seahomenet.com') {
-          return 'https://seahome-net-backend-bmfxgagvbrhbf8eb.japanwest-01.azurewebsites.net';
+          return PRODUCTION_UPLOAD_URL;
         }
 
         // Azure Static Web App
         if (hostname.includes('azurestaticapps.net')) {
-          return 'https://seahome-net-backend-bmfxgagvbrhbf8eb.japanwest-01.azurewebsites.net';
+          return PRODUCTION_UPLOAD_URL;
         }
       }
       
-      // Default to localhost for development
-      return 'https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net';
+      return PRODUCTION_UPLOAD_URL;
     },
   },
 

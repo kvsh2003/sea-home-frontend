@@ -86,7 +86,24 @@ REACT_APP_API_URL=http://localhost:5000/api npm run build
 
 ## Deployment
 
-Netlify deployment configuration is available in [netlify.toml](./netlify.toml).
+### Vercel
+
+Vercel should detect this Create React App project automatically.
+
+- Build command: `npm run build`
+- Output directory: `build`
+- Install command: `npm install`
+
+In the Vercel project settings, add production environment variables for the active backend:
+
+- `REACT_APP_API_URL` — API URL ending in `/api`
+- `REACT_APP_SOCKET_URL` — secure WebSocket URL beginning with `wss://`
+- `REACT_APP_UPLOAD_URL` — backend base URL for uploads
+- `REACT_APP_GOOGLE_CLIENT_ID` — Google OAuth client ID, if using Google sign-in
+
+After adding variables, redeploy. Add your custom domain in Vercel and configure the DNS records Vercel provides. Also add the domain to the backend's CORS allowlist and to the Google OAuth authorized JavaScript origins.
+
+Netlify deployment configuration remains available in [netlify.toml](./netlify.toml).
 
 **Status**: 🌐 API Configuration Updated - Local & Azure Ready!
 
