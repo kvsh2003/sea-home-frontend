@@ -39,12 +39,9 @@ const ContactPage: React.FC = () => {
     updateSEO({
       title: `${contactTitle} | SeaHome Net`,
       description: contactSubtitle,
-      url: window.location.href,
+      canonicalPath: '/contact',
       type: 'website'
     });
-
-    // Update document title
-    document.title = `${contactTitle} | SeaHome Net`;
   }, [t]);
 
   const handleSubmit = async (values: any) => {

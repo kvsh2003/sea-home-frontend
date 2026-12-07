@@ -26,7 +26,13 @@ import {
 } from '@ant-design/icons';
 import Footer from '../components/Footer';
 import blogService from '../services/blogService';
-import { updateSEO, addStructuredData, generatePropertyStructuredData } from '../utils/seo';
+import {
+  updateSEO,
+  addStructuredData,
+  generateArticleStructuredData,
+  generateBreadcrumbStructuredData,
+  DEFAULT_OG_IMAGE,
+} from '../utils/seo';
 
 const { Title, Paragraph, Text } = Typography;
 
@@ -571,21 +577,42 @@ const BlogArticlePage: React.FC = () => {
       const blogLabel = t('blogArticle.blog', 'Blog');
       const blogTitle = post.title || blogLabel;
       const blogDescription = post.excerpt || post.content?.substring(0, 160) || t('blog.subtitle', 'Expert insights, guides, and tips for living in Japan');
-      const blogImage = post.image || `${window.location.origin}/images/seahome-og-image.jpg`;
-      const blogUrl = `${window.location.origin}/blog/${post.id}`;
+      const blogImage = post.image || DEFAULT_OG_IMAGE;
+      const canonicalPath = `/blog/${post.id}`;
 
       // Update SEO with translated values (not keys)
       updateSEO({
         title: `${blogTitle} - ${blogLabel} | SeaHome Net`,
         description: blogDescription,
         image: blogImage,
-        url: blogUrl,
+        canonicalPath,
         type: 'article',
+        publishedTime: post.publishDate,
+        author: post.author?.name,
         keywords: post.tags?.join(', ') || 'Japan apartments, real estate, living in Japan'
       });
 
-      // Update document title with translated value
-      document.title = `${blogTitle} - ${blogLabel} | SeaHome Net`;
+      addStructuredData(
+        generateArticleStructuredData({
+          title: blogTitle,
+          description: blogDescription,
+          image: blogImage,
+          url: canonicalPath,
+          publishDate: post.publishDate,
+          authorName: post.author?.name,
+          keywords: post.tags,
+        }),
+        'detail'
+      );
+
+      addStructuredData(
+        generateBreadcrumbStructuredData([
+          { name: 'Home', path: '/' },
+          { name: 'Blog', path: '/blog' },
+          { name: blogTitle, path: canonicalPath },
+        ]),
+        'breadcrumbs'
+      );
     }
   }, [post, t]);
 

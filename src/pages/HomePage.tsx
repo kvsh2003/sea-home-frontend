@@ -1614,7 +1614,7 @@ out skel qt;`;
                   textAlign: 'center',
                   padding: isMobile ? '8px 0' : '0'
                 }}>
-                  <Title level={isMobile ? 3 : 1} style={{ 
+                  <Title level={1} style={{ 
                     color: 'white', 
                     marginBottom: isMobile ? 8 : 16,
                     marginTop: isMobile ? '22px' : '20px',
@@ -2829,7 +2829,7 @@ out skel qt;`;
                     {translate('home.joinPartner.badge', 'Partnership Opportunity')}
                   </div>
                   
-                  <Title level={isMobile ? 2 : 1} style={{ 
+                  <Title level={2} style={{ 
                     color: '#ffffff',
                     marginTop: 0,
                     marginRight: 0,
@@ -3022,7 +3022,7 @@ out skel qt;`;
               position: 'relative'
             }}>
               {/* Main Title with Gradient */}
-              <Title level={isMobile ? 3 : 1} style={{ 
+              <Title level={2} style={{ 
                 marginBottom: isMobile ? 8 : 16,
                 fontSize: isMobile ? '1.8rem' : '3rem',
                 fontWeight: 800,
@@ -3775,7 +3775,7 @@ out skel qt;`;
                 position: 'relative'
               }}>
                 {/* Main Title with Gradient */}
-                <Title level={isMobile ? 3 : 1} style={{ 
+                <Title level={2} style={{ 
                   marginBottom: isMobile ? 8 : 16,
                   fontSize: isMobile ? '1.8rem' : '3rem',
                   fontWeight: 800,

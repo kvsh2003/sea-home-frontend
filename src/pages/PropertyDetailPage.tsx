@@ -80,6 +80,13 @@ import { Property, PropertyType, ApartmentType } from '../types/Property';
 import apartmentService, { Apartment, Company, NearbyStation } from '../services/apartmentService';
 import visitRequestService from '../services/visitRequestService';
 import favoritesService from '../services/favoritesService';
+import {
+  updateSEO,
+  addStructuredData,
+  generatePropertyStructuredData,
+  generateBreadcrumbStructuredData,
+  DEFAULT_OG_IMAGE,
+} from '../utils/seo';
 import dayjs, { Dayjs } from 'dayjs';
 
 const { Title, Text, Paragraph } = Typography;
@@ -422,6 +429,74 @@ const PropertyDetailPage: React.FC = () => {
 
     loadProperty();
   }, [id]);
+
+  // Update SEO metadata and RealEstateListing JSON-LD when property loads
+  useEffect(() => {
+    if (!apartment) return;
+    const locationText = cleanAddress(apartment.location || '');
+    const priceValue =
+      typeof apartment.rent === 'number' && apartment.rent > 0
+        ? apartment.rent
+        : 0;
+    const priceLabel =
+      priceValue > 0 ? `¥${priceValue.toLocaleString()}` : '';
+    const images = (apartment.images || [])
+      .map((img: any) => normalizeImageUrl(img))
+      .filter(Boolean);
+    const primaryImage = images[0] || DEFAULT_OG_IMAGE;
+    const rawDesc =
+      apartment.description ||
+      `${apartment.title} in ${locationText}. Browse photos, nearby stations, and details on SeaHome Net.`;
+    const description =
+      rawDesc.length > 155 ? `${rawDesc.slice(0, 152).trim()}...` : rawDesc;
+    const canonicalPath = `/property/${apartment._id || id}`;
+
+    updateSEO({
+      title: `${apartment.title}${priceLabel ? ` (${priceLabel})` : ''} | ${locationText} | SeaHome Net`,
+      description,
+      image: primaryImage,
+      canonicalPath,
+      keywords: [
+        apartment.title,
+        locationText,
+        apartment.type,
+        apartment.layout,
+        'Japan apartment',
+        'SeaHome Net',
+      ]
+        .filter(Boolean)
+        .join(', '),
+    });
+
+    addStructuredData(
+      generatePropertyStructuredData({
+        title: apartment.title,
+        description,
+        price: priceValue,
+        currency: 'JPY',
+        location: locationText,
+        images: images.length > 0 ? images : [DEFAULT_OG_IMAGE],
+        url: canonicalPath,
+        availability:
+          apartment.status === 'active'
+            ? 'https://schema.org/InStock'
+            : 'https://schema.org/OutOfStock',
+        propertyType: apartment.type,
+        area: apartment.area,
+        rooms: apartment.bedrooms,
+      }),
+      'detail'
+    );
+
+    addStructuredData(
+      generateBreadcrumbStructuredData([
+        { name: 'Home', path: '/' },
+        { name: 'Properties', path: '/properties' },
+        { name: apartment.title, path: canonicalPath },
+      ]),
+      'breadcrumbs'
+    );
+  }, [apartment, id, cleanAddress]);
 
   // Listen for favorites changes to update button state
   useEffect(() => {
@@ -1028,7 +1103,7 @@ const PropertyDetailPage: React.FC = () => {
       <div style={{ marginBottom: 24 }}>
         <Row justify="space-between" align="middle">
           <Col>
-            <Title level={2} style={{ margin: 0 }}>
+            <Title level={1} style={{ margin: 0, fontSize: '30px' }}>
               {apartment?.title || t('propertyDetail.propertyTitle')}
             </Title>
             <Space style={{ marginTop: 8 }}>

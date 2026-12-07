@@ -71,6 +71,7 @@ import PrivacyPage from './pages/PrivacyPage';
 import AdminSettingsPage from './pages/AdminSettingsPage';
 import TermsAcceptanceModal from './components/TermsAcceptanceModal';
 import GoogleTranslateWrapper from './components/GoogleTranslateWrapper';
+import RouteSEO from './components/RouteSEO';
 
 // Conditional Header component that hides header on dashboard pages
 const ConditionalHeader: React.FC = () => {
@@ -119,6 +120,7 @@ const App: React.FC = () => {
                 <CartProvider>
                   <CurrencyProvider>
                     <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+                      <RouteSEO />
                       <ScrollToTop />
                       <RoleBasedRedirect>
                         <div className="App">

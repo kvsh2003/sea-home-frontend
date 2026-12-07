@@ -45,6 +45,13 @@ import { furnitureService, Furniture } from '../services/furnitureService';
 import { useCart } from '../contexts/CartContext';
 import CartPanel from '../components/CartPanel';
 import { getUploadUrl } from '../config/environment';
+import {
+  updateSEO,
+  addStructuredData,
+  generateFurnitureStructuredData,
+  generateBreadcrumbStructuredData,
+  DEFAULT_OG_IMAGE,
+} from '../utils/seo';
 
 const { Title, Text, Paragraph } = Typography;
 
@@ -65,6 +72,52 @@ const FurnitureDetailPage: React.FC = () => {
       loadFurniture();
     }
   }, [id]);
+
+  useEffect(() => {
+    if (!furniture) return;
+    const canonicalPath = `/furniture/${furniture._id || id}`;
+    const images = [furniture.thumbnail, ...(furniture.images || [])].filter(Boolean);
+    const rawDesc =
+      furniture.description ||
+      `Shop ${furniture.name} for your apartment in Japan on SeaHome Net.`;
+    const description =
+      rawDesc.length > 155 ? `${rawDesc.slice(0, 152).trim()}...` : rawDesc;
+
+    updateSEO({
+      title: `${furniture.name} | Furniture in Japan | SeaHome Net`,
+      description,
+      image: images[0] || DEFAULT_OG_IMAGE,
+      canonicalPath,
+      keywords: [furniture.name, furniture.category, 'Japan furniture', 'SeaHome Net']
+        .filter(Boolean)
+        .join(', '),
+    });
+
+    addStructuredData(
+      generateFurnitureStructuredData({
+        name: furniture.name,
+        description,
+        price: furniture.price,
+        currency: 'JPY',
+        images: images.length > 0 ? images : [DEFAULT_OG_IMAGE],
+        url: canonicalPath,
+        brand: furniture.vendor?.companyName || 'SeaHome Net',
+        rating: furniture.rating,
+        reviewCount: furniture.reviewCount,
+        inStock: furniture.status !== 'out_of_stock',
+      }),
+      'detail'
+    );
+
+    addStructuredData(
+      generateBreadcrumbStructuredData([
+        { name: 'Home', path: '/' },
+        { name: 'Furniture', path: '/furniture' },
+        { name: furniture.name, path: canonicalPath },
+      ]),
+      'breadcrumbs'
+    );
+  }, [furniture, id]);
 
   // Helper function to normalize image URLs
   const normalizeImageUrl = (url: string): string => {
@@ -301,7 +354,7 @@ const FurnitureDetailPage: React.FC = () => {
                 </div>
 
                 {/* Title and rating */}
-                <Title level={2} style={{ marginBottom: '8px' }}>
+                <Title level={1} style={{ marginBottom: '8px', fontSize: '30px' }}>
                   {furniture.name}
                 </Title>
                 

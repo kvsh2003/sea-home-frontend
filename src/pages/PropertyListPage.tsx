@@ -532,7 +532,7 @@ const PropertyListPage: React.FC = () => {
       <div style={{ maxWidth: '1400px', margin: '0 auto', padding: '0 20px' }}>
         <Row justify="space-between" align="middle" style={{ marginBottom: 24 }}>
           <Col>
-            <Title level={2} className="section-title" style={{ margin: 0 }}>
+            <Title level={1} className="section-title" style={{ margin: 0, fontSize: '30px' }}>
               {translate('propertyList.title', 'Properties')}
             </Title>
             <Text className="section-subtitle" style={{ display: 'block', marginTop: '12px' }}>

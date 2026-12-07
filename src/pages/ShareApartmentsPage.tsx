@@ -493,7 +493,7 @@ const ShareApartmentsPage: React.FC = () => {
             <div>
               <div style={{ marginBottom: 24, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16 }}>
                 <div>
-                  <Title level={2} style={{ margin: 0 }}>
+                  <Title level={1} style={{ margin: 0, fontSize: '30px' }}>
                     {translate('shareApartments.title', 'Share Apartments')}
                   </Title>
                   <Text type="secondary" style={{ fontSize: 14 }}>

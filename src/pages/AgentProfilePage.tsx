@@ -61,6 +61,13 @@ import {
 import Footer from '../components/Footer';
 import { API_BASE_URL } from '../config/api';
 import '../styles/agent-profile.css';
+import {
+  updateSEO,
+  addStructuredData,
+  generateAgentStructuredData,
+  generateBreadcrumbStructuredData,
+  DEFAULT_OG_IMAGE,
+} from '../utils/seo';
 
 const { Title, Paragraph, Text } = Typography;
 const { TextArea } = Input;
@@ -738,6 +745,56 @@ const AgentProfilePage: React.FC = () => {
       setAgent(null);
     }
   }, [agentId]);
+
+  useEffect(() => {
+    if (!agent) return;
+    const canonicalPath = `/agent/${agent.id || agentId}`;
+    const rawBio =
+      agent.bio ||
+      `${agent.name} - ${agent.position} in ${agent.location} at SeaHome Net.`;
+    const description =
+      rawBio.length > 155 ? `${rawBio.slice(0, 152).trim()}...` : rawBio;
+
+    updateSEO({
+      title: `${agent.name} - ${agent.position} | SeaHome Net`,
+      description,
+      image: agent.image || DEFAULT_OG_IMAGE,
+      canonicalPath,
+      keywords: [
+        agent.name,
+        agent.location,
+        ...(agent.specializations || []),
+        'Japan real estate agent',
+        'SeaHome Net',
+      ]
+        .filter(Boolean)
+        .join(', '),
+    });
+
+    addStructuredData(
+      generateAgentStructuredData({
+        name: agent.name,
+        jobTitle: agent.position,
+        description,
+        image: agent.image || DEFAULT_OG_IMAGE,
+        url: canonicalPath,
+        email: agent.email,
+        telephone: agent.phone,
+        location: agent.location,
+        languages: agent.languages,
+      }),
+      'detail'
+    );
+
+    addStructuredData(
+      generateBreadcrumbStructuredData([
+        { name: 'Home', path: '/' },
+        { name: 'Agents', path: '/agents' },
+        { name: agent.name, path: canonicalPath },
+      ]),
+      'breadcrumbs'
+    );
+  }, [agent, agentId]);
 
   const handleContactSubmit = async (values: any) => {
     try {

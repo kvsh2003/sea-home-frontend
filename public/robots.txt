@@ -1,4 +1,21 @@
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /user-dashboard
+Disallow: /user-management
+Disallow: /analytics
+Disallow: /inquiries
+Disallow: /marketing
+Disallow: /settings
+Disallow: /support
+Disallow: /agent-dashboard
+Disallow: /company-dashboard
+Disallow: /furniture-vendor
+Disallow: /checkout
+Disallow: /verify-email
+Disallow: /application-form
+Disallow: /company-application
+Disallow: /track-applied-apartments
+Disallow: /list-property
 
 Sitemap: https://www.seahomenet.com/sitemap.xml
