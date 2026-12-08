@@ -1,10 +1,10 @@
 // Environment Configuration - Centralized settings for the entire application
 const PRODUCTION_API_URL =
-  'https://seahome-net-backend-bmfxgagvbrhbf8eb.japanwest-01.azurewebsites.net/api';
+  'https://seahomenet-backend-user-and-control-panel-production.up.railway.app/api';
 const PRODUCTION_SOCKET_URL =
-  'wss://seahome-net-backend-bmfxgagvbrhbf8eb.japanwest-01.azurewebsites.net';
+  'wss://seahomenet-backend-user-and-control-panel-production.up.railway.app';
 const PRODUCTION_UPLOAD_URL =
-  'https://seahome-net-backend-bmfxgagvbrhbf8eb.japanwest-01.azurewebsites.net';
+  'https://seahomenet-backend-user-and-control-panel-production.up.railway.app';
 
 const __warnedOnce = new Set<string>();
 const warnOnce = (key: string, ...args: any[]) => {
@@ -69,16 +69,11 @@ export const ENV_CONFIG = {
         console.log('🔍 Environment Detection:', { hostname, protocol: window.location.protocol });
         
         if (isLoopbackHost(hostname)) {
-          return 'https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net/api';
+          return 'http://localhost:5000/api';
         }
         
         // Production custom domain(s)
         if (hostname === 'seahomenet.com' || hostname === 'www.seahomenet.com') {
-          return PRODUCTION_API_URL;
-        }
-
-        // Azure Static Web App
-        if (hostname.includes('azurestaticapps.net')) {
           return PRODUCTION_API_URL;
         }
       }
@@ -104,16 +99,11 @@ export const ENV_CONFIG = {
         const hostname = window.location.hostname;
         
         if (isLoopbackHost(hostname)) {
-          return 'wss://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net';
+          return 'ws://localhost:5000';
         }
         
         // Production custom domain(s)
         if (hostname === 'seahomenet.com' || hostname === 'www.seahomenet.com') {
-          return PRODUCTION_SOCKET_URL;
-        }
-
-        // Azure Static Web App - use wss for secure WebSocket
-        if (hostname.includes('azurestaticapps.net')) {
           return PRODUCTION_SOCKET_URL;
         }
       }
@@ -154,16 +144,11 @@ export const ENV_CONFIG = {
         const hostname = window.location.hostname;
         
         if (isLoopbackHost(hostname)) {
-          return 'https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net';
+          return 'http://localhost:5000';
         }
         
         // Production custom domain(s)
         if (hostname === 'seahomenet.com' || hostname === 'www.seahomenet.com') {
-          return PRODUCTION_UPLOAD_URL;
-        }
-
-        // Azure Static Web App
-        if (hostname.includes('azurestaticapps.net')) {
           return PRODUCTION_UPLOAD_URL;
         }
       }

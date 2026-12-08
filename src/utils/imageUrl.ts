@@ -49,13 +49,20 @@ export function normalizeImageUrl(input: any): string {
       // ignore parse failures; keep original
     }
 
-    // Swap localhost upload base in production
-    if (
-      normalized.startsWith('https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net') &&
-      typeof window !== 'undefined' &&
-      window.location.hostname !== 'localhost'
-    ) {
-      return normalized.replace('https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net', getUploadUrl());
+    // Swap localhost or legacy Azure upload base in production
+    try {
+      const u = new URL(normalized);
+      if (
+        (u.hostname.endsWith('.azurewebsites.net') ||
+          ((u.hostname === 'localhost' || u.hostname === '127.0.0.1') &&
+            typeof window !== 'undefined' &&
+            window.location.hostname !== 'localhost' &&
+            window.location.hostname !== '127.0.0.1'))
+      ) {
+        return `${getUploadUrl()}${u.pathname}${u.search}`;
+      }
+    } catch {
+      // ignore parse failures; keep original
     }
     return normalized;
   }

@@ -122,12 +122,12 @@ const FurnitureDetailPage: React.FC = () => {
   // Helper function to normalize image URLs
   const normalizeImageUrl = (url: string): string => {
     if (!url) return url;
-    // If URL is already a full URL and not localhost, return as is
-    if (url.startsWith('https://')) return url;
     // If URL is localhost and we're in production, replace with production URL
-    if (url.startsWith('https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net') && window.location.hostname !== 'localhost') {
-      return url.replace('https://seahome-net-d4gyc8d6e5cmbjh8.japanwest-01.azurewebsites.net', getUploadUrl());
+    if ((url.startsWith('http://localhost:5000') || url.startsWith('http://localhost:4500')) && window.location.hostname !== 'localhost') {
+      return url.replace(/^http:\/\/localhost:(?:5000|4500)/, getUploadUrl());
     }
+    // If URL is already a full URL, return as is
+    if (url.startsWith('https://')) return url;
     // If URL is a relative path, prepend upload URL
     if (url.startsWith('/uploads/')) {
       return `${getUploadUrl()}${url}`;

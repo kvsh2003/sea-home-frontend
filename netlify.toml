@@ -7,8 +7,8 @@
   DISABLE_ESLINT_PLUGIN = "true"
   SKIP_PREFLIGHT_CHECK = "true"
   GENERATE_SOURCEMAP = "false"
-  REACT_APP_API_URL = "https://sh-net-backend-czcgbqg3daevhwff.japanwest-01.azurewebsites.net/api"
-  REACT_APP_SOCKET_URL = "wss://sh-net-backend-czcgbqg3daevhwff.japanwest-01.azurewebsites.net"
+  REACT_APP_API_URL = "https://seahomenet-backend-user-and-control-panel-production.up.railway.app/api"
+  REACT_APP_SOCKET_URL = "wss://seahomenet-backend-user-and-control-panel-production.up.railway.app"
 
 [[redirects]]
   from = "/*"
