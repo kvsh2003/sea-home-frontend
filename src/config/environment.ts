@@ -1,10 +1,10 @@
 // Environment Configuration - Centralized settings for the entire application
 const PRODUCTION_API_URL =
-  'https://seahomenet-backend-user-and-control-panel-production.up.railway.app/api';
+  'https://kaishi-nihon-backend-new-production-2ca78f85.up.railway.app/api';
 const PRODUCTION_SOCKET_URL =
-  'wss://seahomenet-backend-user-and-control-panel-production.up.railway.app';
+  'wss://kaishi-nihon-backend-new-production-2ca78f85.up.railway.app';
 const PRODUCTION_UPLOAD_URL =
-  'https://seahomenet-backend-user-and-control-panel-production.up.railway.app';
+  'https://kaishi-nihon-backend-new-production-2ca78f85.up.railway.app';
 
 const __warnedOnce = new Set<string>();
 const warnOnce = (key: string, ...args: any[]) => {
