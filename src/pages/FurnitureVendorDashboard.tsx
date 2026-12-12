@@ -313,8 +313,8 @@ const FurnitureVendorDashboard: React.FC = () => {
   const normalizeImageUrl = (url: string): string => {
     if (!url) return url;
     // If URL is localhost and we're in production, replace with production URL
-    if ((url.startsWith('http://localhost:5000') || url.startsWith('http://localhost:4500')) && window.location.hostname !== 'localhost') {
-      return url.replace(/^http:\/\/localhost:(?:5000|4500)/, getUploadUrl());
+    if (url.startsWith('http://localhost:5001') && window.location.hostname !== 'localhost') {
+      return url.replace(/^http:\/\/localhost:5001/, getUploadUrl());
     }
     // If URL is already a full URL, return as is
     if (url.startsWith('https://')) return url;
@@ -760,9 +760,9 @@ const FurnitureVendorDashboard: React.FC = () => {
               return '';
             }
             // Existing URL - ensure it's not localhost in production
-            if ((img.url.startsWith('http://localhost:5000') || img.url.startsWith('http://localhost:4500')) && window.location.hostname !== 'localhost') {
+            if (img.url.startsWith('http://localhost:5001') && window.location.hostname !== 'localhost') {
               // Replace localhost with production URL
-              return img.url.replace(/^http:\/\/localhost:(?:5000|4500)/, getUploadUrl());
+              return img.url.replace(/^http:\/\/localhost:5001/, getUploadUrl());
             }
             if (img.url.startsWith('http://') || img.url.startsWith('https://')) {
               return img.url;
@@ -813,9 +813,9 @@ const FurnitureVendorDashboard: React.FC = () => {
               return '';
             }
             // Existing URL - ensure it's not localhost in production
-            if ((file.url.startsWith('http://localhost:5000') || file.url.startsWith('http://localhost:4500')) && window.location.hostname !== 'localhost') {
+            if (file.url.startsWith('http://localhost:5001') && window.location.hostname !== 'localhost') {
               // Replace localhost with production URL
-              return file.url.replace(/^http:\/\/localhost:(?:5000|4500)/, getUploadUrl());
+              return file.url.replace(/^http:\/\/localhost:5001/, getUploadUrl());
             }
             if (file.url.startsWith('http://') || file.url.startsWith('https://')) {
               return file.url;

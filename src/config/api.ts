@@ -3,7 +3,7 @@ import { ENV_CONFIG, getApiUrl, getSocketUrl, getUploadUrl } from './environment
 // API Configuration
 export const API_CONFIG = {
   // Local development URL
-  LOCAL_URL: 'http://localhost:5000/api',
+  LOCAL_URL: 'http://localhost:5001/api',
   
   // Determine which URL to use based on environment
   getApiUrl: () => {

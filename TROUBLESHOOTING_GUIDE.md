@@ -22,7 +22,7 @@
 ### **Root Cause Analysis**
 The 404 error for `POST /api/furniture` suggests:
 
-1. **Backend Server Not Running**: The backend server might not be running on port 5000
+1. **Backend Server Not Running**: The backend server might not be running on port 5001
 2. **Route Configuration Issue**: The furniture routes might not be properly registered
 3. **Authentication Issue**: The vendor might not be properly authenticated
 
@@ -35,8 +35,8 @@ npm run dev
 ```
 
 #### **Step 2: Verify Backend is Running**
-- Check if backend is running on `http://localhost:5000`
-- Test with: `curl http://localhost:5000/api/furniture` (should return furniture list)
+- Check if backend is running on `http://localhost:5001`
+- Test with: `curl http://localhost:5001/api/furniture` (should return furniture list)
 
 #### **Step 3: Check Authentication**
 - Verify furniture vendor is logged in
@@ -69,13 +69,13 @@ npm run dev
 #### **Fix 3: Check API Base URL**
 Verify the API base URL is correct in:
 - `seahome-net-frontend/src/config/api.ts`
-- Should point to `http://localhost:5000` for development
+- Should point to `http://localhost:5001` for development
 
 ### **Verification Steps**
 
 #### **1. Backend Health Check**
 ```bash
-curl http://localhost:5000/api/furniture
+curl http://localhost:5001/api/furniture
 ```
 Should return furniture list or empty array.
 
@@ -102,10 +102,10 @@ npm run dev
 ```
 
 #### **Solution 2: Port Conflict**
-If port 5000 is busy:
+If port 5001 is busy:
 ```bash
-# Kill process on port 5000
-netstat -ano | findstr :5000
+# Kill process on port 5001
+netstat -ano | findstr :5001
 taskkill /PID <PID_NUMBER> /F
 ```
 
@@ -121,7 +121,7 @@ If CORS errors appear:
 
 ### **Expected Behavior After Fix**
 
-1. **Backend Running**: Server starts on port 5000
+1. **Backend Running**: Server starts on port 5001
 2. **Authentication Working**: Vendor can login and token is stored
 3. **Furniture Creation**: Form submission works without 404 error
 4. **Success Message**: "Furniture created successfully" appears

@@ -918,7 +918,7 @@ const PropertyDetailPage: React.FC = () => {
         }, 2000);
       } else if (error.code === 'ERR_NETWORK' || error.message === 'Network Error') {
         // Handle network errors
-        message.error('Cannot connect to the server. Please make sure the backend server is running on port 5000.');
+        message.error('Cannot connect to the server. Please make sure the backend server is running on port 5001.');
         console.error('❌ Network Error: Backend server may not be running or not accessible');
       } else if (error.response?.status === 400 && error.response?.data?.errors) {
         // Handle validation errors with specific field messages

@@ -90,7 +90,7 @@ export const ENV_CONFIG = {
         console.log('🔍 Environment Detection:', { hostname, protocol: window.location.protocol });
         
         if (isLoopbackHost(hostname)) {
-          return 'http://localhost:5000/api';
+          return 'http://localhost:5001/api';
         }
         
         // Production custom domain(s)
@@ -126,7 +126,7 @@ export const ENV_CONFIG = {
         const hostname = window.location.hostname;
         
         if (isLoopbackHost(hostname)) {
-          return 'ws://localhost:5000';
+          return 'ws://localhost:5001';
         }
         
         // Production custom domain(s)
@@ -177,7 +177,7 @@ export const ENV_CONFIG = {
         const hostname = window.location.hostname;
         
         if (isLoopbackHost(hostname)) {
-          return 'http://localhost:5000';
+          return 'http://localhost:5001';
         }
         
         // Production custom domain(s)

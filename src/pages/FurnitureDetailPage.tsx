@@ -123,8 +123,8 @@ const FurnitureDetailPage: React.FC = () => {
   const normalizeImageUrl = (url: string): string => {
     if (!url) return url;
     // If URL is localhost and we're in production, replace with production URL
-    if ((url.startsWith('http://localhost:5000') || url.startsWith('http://localhost:4500')) && window.location.hostname !== 'localhost') {
-      return url.replace(/^http:\/\/localhost:(?:5000|4500)/, getUploadUrl());
+    if (url.startsWith('http://localhost:5001') && window.location.hostname !== 'localhost') {
+      return url.replace(/^http:\/\/localhost:5001/, getUploadUrl());
     }
     // If URL is already a full URL, return as is
     if (url.startsWith('https://')) return url;

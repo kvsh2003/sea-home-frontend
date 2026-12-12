@@ -51,7 +51,7 @@ A comprehensive real estate platform built with React, TypeScript, and Ant Desig
 
 ## API Configuration
 
-Local development uses `http://localhost:5000`. Production defaults to the Render backend configured in the backend repository's `render.yaml`. If Render assigns a different service URL, override the defaults with the Vercel environment variables below.
+Local development uses `http://localhost:5001`. Production defaults to the Render backend configured in the backend repository's `render.yaml`. If Render assigns a different service URL, override the defaults with the Vercel environment variables below.
 
 ## Deployment
 
