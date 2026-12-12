@@ -20,9 +20,11 @@ import ApplicationTracking from '../components/ApplicationTracking';
 import UserPropertiesSection from '../components/user-dashboard/UserPropertiesSection';
 import CompanyRequestModal from '../components/user-dashboard/CompanyRequestModal';
 import FeedbackRequestModal from '../components/user-dashboard/FeedbackRequestModal';
+import WithdrawalRequestModal from '../components/user-dashboard/WithdrawalRequestModal';
 import propertyRequestService from '../services/propertyRequestService';
 import housingRequestService from '../services/housingRequestService';
 import feedbackService, { FeedbackRecord } from '../services/feedbackService';
+import withdrawalService, { WithdrawalRequest } from '../services/withdrawalService';
 import  './UserDashboard.css';
 
 import appointmentService, { Appointment } from '../services/appointmentService';
@@ -106,7 +108,6 @@ import {
   KeyOutlined,
   IdcardOutlined,
   BankOutlined,
-  WalletOutlined,
   GiftOutlined,
   TrophyOutlined,
   FireOutlined,
@@ -146,7 +147,6 @@ import {
   FallOutlined,
   MinusOutlined,
   QuestionOutlined,
-  InfoCircleOutlined,
   ExclamationCircleOutlined,
   CheckCircleOutlined,
   CloseCircleOutlined,
@@ -491,15 +491,6 @@ interface Earnings {
   propertyName?: string;
 }
 
-interface Withdrawal {
-  id: string;
-  amount: number;
-  method: 'bank' | 'paypal' | 'stripe' | 'crypto';
-  status: 'pending' | 'processing' | 'completed' | 'failed';
-  date: string;
-  accountDetails: string;
-}
-
 interface PropertyRequest {
   _id: string;
   customerId?: string;
@@ -695,9 +686,10 @@ const UserDashboard: React.FC = () => {
   const [creatingFriendPropertyRequest, setCreatingFriendPropertyRequest] = useState(false);
   const [friendPropertyRequests, setFriendPropertyRequests] = useState<FriendPropertyRequest[]>([]);
   const [earnings, setEarnings] = useState<Earnings[]>([]);
-  const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
+  const [withdrawals, setWithdrawals] = useState<WithdrawalRequest[]>([]);
+  const [withdrawalLoading, setWithdrawalLoading] = useState(false);
+  const [withdrawalError, setWithdrawalError] = useState('');
   const [withdrawalModalVisible, setWithdrawalModalVisible] = useState(false);
-  const [withdrawalForm] = Form.useForm();
   const [workWithUsModalVisible, setWorkWithUsModalVisible] = useState(false);
   const [commentModalVisible, setCommentModalVisible] = useState(false);
   const [propertyRequests, setPropertyRequests] = useState<PropertyRequest[]>([]);
@@ -837,14 +829,30 @@ const UserDashboard: React.FC = () => {
     // Add withdrawal activities
     withdrawals.forEach(withdrawal => {
       activities.push({
-        id: `withdrawal-${withdrawal.id}`,
+        id: `withdrawal-${withdrawal._id}`,
         type: 'withdrawal',
-        title: withdrawal.status === 'completed' ? t('userDashboard.recentActivity.withdrawalCompleted') : withdrawal.status === 'pending' ? t('userDashboard.recentActivity.withdrawalPending') : t('userDashboard.recentActivity.withdrawalFailed'),
-        description: `$${withdrawal.amount} to ${withdrawal.accountDetails}`,
-        timestamp: withdrawal.date,
-        status: withdrawal.status as any,
+        title: withdrawal.status === 'completed'
+          ? t('userDashboard.recentActivity.withdrawalCompleted')
+          : withdrawal.status === 'rejected'
+            ? t('userDashboard.recentActivity.withdrawalFailed')
+            : withdrawal.status === 'pending'
+              ? t('userDashboard.recentActivity.withdrawalPending')
+              : t('userDashboard.recentActivity.withdrawalApproved', 'Withdrawal Approved'),
+        description: `¥${withdrawal.amount.toLocaleString()} via ${withdrawal.method}`,
+        timestamp: withdrawal.createdAt,
+        status: withdrawal.status === 'completed'
+          ? 'completed'
+          : withdrawal.status === 'rejected'
+            ? 'failed'
+            : 'pending',
         icon: <DollarOutlined />,
-        color: withdrawal.status === 'completed' ? '#52c41a' : withdrawal.status === 'failed' ? '#ff4d4f' : '#faad14',
+        color: withdrawal.status === 'completed'
+          ? '#52c41a'
+          : withdrawal.status === 'rejected'
+            ? '#ff4d4f'
+            : withdrawal.status === 'approved'
+              ? '#1890ff'
+              : '#faad14',
         actionUrl: '/user-dashboard?menu=earnings'
       });
     });
@@ -961,6 +969,33 @@ const UserDashboard: React.FC = () => {
   useEffect(() => {
     if (selectedMenu === 'feedback-reviews' && user) {
       loadUserFeedback();
+    }
+  }, [selectedMenu, user]);
+
+  const loadMyWithdrawalRequests = async () => {
+    if (!user) {
+      setWithdrawals([]);
+      setWithdrawalError('');
+      return;
+    }
+
+    setWithdrawalLoading(true);
+    setWithdrawalError('');
+    try {
+      setWithdrawals(await withdrawalService.getMyRequests());
+    } catch (error) {
+      setWithdrawals([]);
+      setWithdrawalError(
+        error instanceof Error ? error.message : 'Failed to load withdrawal requests.'
+      );
+    } finally {
+      setWithdrawalLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (selectedMenu === 'earnings' && user) {
+      void loadMyWithdrawalRequests();
     }
   }, [selectedMenu, user]);
 
@@ -1925,22 +1960,6 @@ const UserDashboard: React.FC = () => {
     }
   };
 
-  const handleWithdrawalSubmit = (values: any) => {
-    console.log('Withdrawal form values:', values);
-    const newWithdrawal: Withdrawal = {
-      id: Date.now().toString(),
-      amount: values.amount,
-      method: values.method,
-      status: 'pending',
-      date: new Date().toISOString().split('T')[0],
-      accountDetails: values.accountDetails
-    };
-    setWithdrawals(prev => [newWithdrawal, ...prev]);
-    message.success('Withdrawal request submitted successfully! You will receive your payment within 3-5 business days.');
-    setWithdrawalModalVisible(false);
-    withdrawalForm.resetFields();
-  };
-
   const handleWorkWithUsClick = () => {
     setWorkWithUsModalVisible(true);
   };
@@ -2728,10 +2747,8 @@ const UserDashboard: React.FC = () => {
 
   // Calculate total earnings
   const totalEarnings = earnings.reduce((sum, earning) => sum + earning.amount, 0);
-  const totalPaid = earnings.filter(e => e.status === 'paid').reduce((sum, earning) => sum + earning.amount, 0);
   const totalPending = earnings.filter(e => e.status === 'pending' || e.status === 'approved').reduce((sum, earning) => sum + earning.amount, 0);
   const totalWithdrawn = withdrawals.filter(w => w.status === 'completed').reduce((sum, withdrawal) => sum + withdrawal.amount, 0);
-  const availableBalance = totalPaid - totalWithdrawn;
 
 
 
@@ -6096,7 +6113,7 @@ const UserDashboard: React.FC = () => {
 
               {/* Earnings Statistics */}
               <Row gutter={[12, 12]} style={{ marginBottom: 12 }}>
-                <Col xs={24} sm={12} md={6}>
+                <Col xs={24} sm={12} md={8}>
                   <Card bodyStyle={{ padding: '12px 16px' }} style={{ borderRadius: 6, boxShadow: '0 2px 4px rgba(0,0,0,0.08)' }}>
                     <Statistic
                       title={<span style={{ fontSize: '12px' }}>Total Earnings</span>}
@@ -6106,17 +6123,7 @@ const UserDashboard: React.FC = () => {
                     />
                   </Card>
                 </Col>
-                <Col xs={24} sm={12} md={6}>
-                  <Card bodyStyle={{ padding: '12px 16px' }} style={{ borderRadius: 6, boxShadow: '0 2px 4px rgba(0,0,0,0.08)' }}>
-                    <Statistic
-                      title={<span style={{ fontSize: '12px' }}>Available Balance</span>}
-                      value={availableBalance}
-                      valueStyle={{ color: '#1890ff', fontSize: '18px' }}
-                      prefix={<WalletOutlined style={{ fontSize: '14px' }} />}
-                    />
-                  </Card>
-                </Col>
-                <Col xs={24} sm={12} md={6}>
+                <Col xs={24} sm={12} md={8}>
                   <Card bodyStyle={{ padding: '12px 16px' }} style={{ borderRadius: 6, boxShadow: '0 2px 4px rgba(0,0,0,0.08)' }}>
                     <Statistic
                       title={<span style={{ fontSize: '12px' }}>Pending Earnings</span>}
@@ -6126,7 +6133,7 @@ const UserDashboard: React.FC = () => {
                     />
                   </Card>
                 </Col>
-                <Col xs={24} sm={12} md={6}>
+                <Col xs={24} sm={12} md={8}>
                   <Card bodyStyle={{ padding: '12px 16px' }} style={{ borderRadius: 6, boxShadow: '0 2px 4px rgba(0,0,0,0.08)' }}>
                     <Statistic
                       title={<span style={{ fontSize: '12px' }}>Total Withdrawn</span>}
@@ -6282,7 +6289,6 @@ const UserDashboard: React.FC = () => {
                           icon={<GiftOutlined />}
                           type="primary"
                           onClick={() => setWithdrawalModalVisible(true)}
-                          disabled={availableBalance <= 0}
                           size="small"
                           style={{ 
                             width: '100%', 
@@ -6312,6 +6318,10 @@ const UserDashboard: React.FC = () => {
                         </Button>
                         <Button
                           icon={<HistoryOutlined />}
+                          onClick={() => document.getElementById('withdrawal-history')?.scrollIntoView({
+                            behavior: 'smooth',
+                            block: 'start',
+                          })}
                           size="small"
                           style={{ width: '100%', borderRadius: 4, fontWeight: '500', fontSize: '12px' }}
                         >
@@ -6336,7 +6346,7 @@ const UserDashboard: React.FC = () => {
                         </div>
                         <div style={{ display: 'flex', alignItems: 'flex-start' }}>
                           <CheckCircleOutlined style={{ color: '#52c41a', marginRight: 6, fontSize: '11px', marginTop: 2 }} />
-                          <Text style={{ fontSize: 11, lineHeight: '1.4' }}>If you are able to introduce more than 5+ introductions per month, you will get ¥15,000 per each introduction. Withdraw anytime with multiple payment options</Text>
+                          <Text style={{ fontSize: 11, lineHeight: '1.4' }}>If you are able to introduce more than 5+ introductions per month, you will get ¥15,000 per each introduction. Withdrawal requests require admin verification and approval.</Text>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'flex-start' }}>
                           <CheckCircleOutlined style={{ color: '#52c41a', marginRight: 6, fontSize: '11px', marginTop: 2 }} />
@@ -6347,6 +6357,83 @@ const UserDashboard: React.FC = () => {
                   </Space>
                 </Col>
               </Row>
+
+              <Card
+                id="withdrawal-history"
+                title={t('userDashboard.earnings.withdrawalHistory', 'Withdrawal History')}
+                extra={
+                  <Button
+                    icon={<ReloadOutlined />}
+                    loading={withdrawalLoading}
+                    onClick={() => { void loadMyWithdrawalRequests(); }}
+                  >
+                    {t('userDashboard.feedbackReviews.refresh', 'Refresh')}
+                  </Button>
+                }
+                style={{ marginTop: 16 }}
+              >
+                {withdrawalError && (
+                  <Alert
+                    type="error"
+                    showIcon
+                    message={withdrawalError}
+                    style={{ marginBottom: 16 }}
+                  />
+                )}
+                <Table
+                  rowKey="_id"
+                  size="small"
+                  loading={withdrawalLoading}
+                  dataSource={withdrawals}
+                  locale={{
+                    emptyText: t(
+                      'userDashboard.earnings.noWithdrawals',
+                      'No withdrawal requests yet'
+                    ),
+                  }}
+                  columns={[
+                    {
+                      title: t('userDashboard.earnings.amountLabel', 'Amount'),
+                      dataIndex: 'amount',
+                      key: 'amount',
+                      render: (amount: number) => `¥${amount.toLocaleString()}`,
+                    },
+                    {
+                      title: t('userDashboard.earnings.method', 'Method'),
+                      dataIndex: 'method',
+                      key: 'method',
+                      render: (method: WithdrawalRequest['method']) =>
+                        t(`userDashboard.earnings.${method}`, method),
+                    },
+                    {
+                      title: t('userDashboard.earnings.status', 'Status'),
+                      dataIndex: 'status',
+                      key: 'status',
+                      render: (status: WithdrawalRequest['status']) => (
+                        <Tag
+                          color={
+                            status === 'completed'
+                              ? 'green'
+                              : status === 'rejected'
+                                ? 'red'
+                                : status === 'approved'
+                                  ? 'blue'
+                                  : 'orange'
+                          }
+                        >
+                          {t(`userDashboard.earnings.withdrawalStatus.${status}`, status)}
+                        </Tag>
+                      ),
+                    },
+                    {
+                      title: t('userDashboard.earnings.date', 'Date'),
+                      dataIndex: 'createdAt',
+                      key: 'createdAt',
+                      render: (createdAt: string) => dayjs(createdAt).format('MMM DD, YYYY'),
+                    },
+                  ]}
+                />
+              </Card>
             </div>
           )}
 
@@ -8107,129 +8194,11 @@ const UserDashboard: React.FC = () => {
             </Form>
           </Modal>
 
-          {/* Withdrawal Modal */}
-          <Modal
-            title={
-              <div style={{ display: 'flex', alignItems: 'center' }}>
-                <BankOutlined style={{ color: '#1890ff', marginRight: 8, fontSize: 20 }} />
-                <span>Withdraw Earnings</span>
-              </div>
-            }
+          <WithdrawalRequestModal
             open={withdrawalModalVisible}
-            onCancel={() => {
-              setWithdrawalModalVisible(false);
-              withdrawalForm.resetFields();
-            }}
-            footer={null}
-            width={500}
-            style={{ borderRadius: 8 }}
-          >
-            <div style={{ marginBottom: 24 }}>
-              <Alert
-                message="Available Balance"
-                description={`You have ¥${availableBalance.toLocaleString()} available for withdrawal.`}
-                type="info"
-                showIcon
-                style={{ marginBottom: 16 }}
-              />
-              
-              <Card style={{ backgroundColor: '#f6ffed', borderColor: '#b7eb8f' }}>
-                <div style={{ display: 'flex', alignItems: 'center', marginBottom: 8 }}>
-                  <InfoCircleOutlined style={{ color: '#52c41a', marginRight: 8 }} />
-                  <Text strong style={{ color: '#52c41a' }}>Withdrawal Information</Text>
-                </div>
-                <ul style={{ margin: 0, paddingLeft: 20 }}>
-                  <li>Minimum withdrawal: ¥5,000</li>
-                  <li>Processing time: 3-5 business days</li>
-                  <li>No withdrawal fees</li>
-                  <li>Multiple payment methods available</li>
-                </ul>
-              </Card>
-            </div>
-
-            <Form
-              form={withdrawalForm}
-              layout="vertical"
-              onFinish={handleWithdrawalSubmit}
-            >
-              <Form.Item
-                label="Withdrawal Amount"
-                name="amount"
-                rules={[
-                  { required: true, message: 'Please enter withdrawal amount' },
-                  { 
-                    validator: (_, value) => {
-                      if (value && value < 5000) {
-                        return Promise.reject('Minimum withdrawal amount is ¥5,000');
-                      }
-                      if (value && value > availableBalance) {
-                        return Promise.reject('Amount exceeds available balance');
-                      }
-                      return Promise.resolve();
-                    }
-                  }
-                ]}
-              >
-                <Input 
-                  placeholder="Enter amount (minimum ¥5,000)"
-                  prefix="¥"
-                  type="number"
-                  max={availableBalance}
-                />
-              </Form.Item>
-
-              <Form.Item
-                label="Payment Method"
-                name="method"
-                rules={[{ required: true, message: 'Please select payment method' }]}
-              >
-                <Select placeholder="Select payment method">
-                  <Option value="bank">Bank Transfer</Option>
-                  <Option value="paypal">PayPal</Option>
-                  <Option value="stripe">Stripe</Option>
-                  <Option value="crypto">Cryptocurrency</Option>
-                </Select>
-              </Form.Item>
-
-              <Form.Item
-                label="Account Details"
-                name="accountDetails"
-                rules={[{ required: true, message: 'Please enter account details' }]}
-              >
-                <Input.TextArea 
-                  rows={3} 
-                  placeholder="Enter your account details (bank account, PayPal email, crypto address, etc.)"
-                />
-              </Form.Item>
-
-              <div style={{ textAlign: 'center', marginTop: 24 }}>
-                <Space size="middle">
-                  <Button
-                    onClick={() => {
-                      setWithdrawalModalVisible(false);
-                      withdrawalForm.resetFields();
-                    }}
-                    style={{ borderRadius: 6 }}
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="primary"
-                    htmlType="submit"
-                    icon={<BankOutlined />}
-                    style={{ 
-                      borderRadius: 6, 
-                      backgroundColor: '#1890ff', 
-                      borderColor: '#1890ff',
-                      fontWeight: '500'
-                    }}
-                  >
-                    Submit Withdrawal
-                  </Button>
-                </Space>
-              </div>
-            </Form>
-          </Modal>
+            onClose={() => setWithdrawalModalVisible(false)}
+            onSubmitted={() => { void loadMyWithdrawalRequests(); }}
+          />
 
           <CompanyRequestModal
             open={workWithUsModalVisible}

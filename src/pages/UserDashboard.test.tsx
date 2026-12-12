@@ -3,8 +3,10 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import CompanyRequestModal from '../components/user-dashboard/CompanyRequestModal';
 import FeedbackRequestModal from '../components/user-dashboard/FeedbackRequestModal';
+import WithdrawalRequestModal from '../components/user-dashboard/WithdrawalRequestModal';
 import companyService from '../services/companyService';
 import feedbackService from '../services/feedbackService';
+import withdrawalService from '../services/withdrawalService';
 
 jest.mock('antd', () => {
   const actual = jest.requireActual('antd');
@@ -34,6 +36,16 @@ jest.mock('../services/feedbackService', () => ({
   },
 }));
 
+jest.mock('../services/withdrawalService', () => ({
+  __esModule: true,
+  default: {
+    createRequest: jest.fn(),
+    getMyRequests: jest.fn(),
+    getAdminRequests: jest.fn(),
+    reviewRequest: jest.fn(),
+  },
+}));
+
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (_key: string, fallback: string) => fallback,
@@ -42,6 +54,7 @@ jest.mock('react-i18next', () => ({
 
 const requestCompanyRole = companyService.requestCompanyRole as jest.Mock;
 const submitFeedback = feedbackService.submitFeedback as jest.Mock;
+const createWithdrawalRequest = withdrawalService.createRequest as jest.Mock;
 
 beforeAll(() => {
   window.matchMedia = (query: string) =>
@@ -96,6 +109,18 @@ const fillFeedbackForm = () => {
   });
   fireEvent.change(screen.getByLabelText('Message'), {
     target: { value: 'Please add dark mode.' },
+  });
+};
+
+const fillWithdrawalForm = () => {
+  fireEvent.change(screen.getByLabelText('Withdrawal amount'), {
+    target: { value: '5000' },
+  });
+  fireEvent.change(screen.getByLabelText('Payment method'), {
+    target: { value: 'bank' },
+  });
+  fireEvent.change(screen.getByLabelText('Account details'), {
+    target: { value: 'Test account 1234' },
   });
 };
 
@@ -177,5 +202,64 @@ describe('company partnership application', () => {
       expect(onClose).toHaveBeenCalled();
       expect(onSubmitted).toHaveBeenCalled();
     });
+  });
+
+  it('createsAndReloadsPendingWithdrawalWhenEarningsAreEmpty', async () => {
+    createWithdrawalRequest.mockResolvedValue({
+      _id: 'withdrawal-1',
+      amount: 5000,
+      method: 'bank',
+      status: 'pending',
+      accountDetails: 'Test account 1234',
+      createdAt: '2026-12-13T00:00:00.000Z',
+    });
+    const onClose = jest.fn();
+    const onSubmitted = jest.fn();
+    render(
+      <WithdrawalRequestModal
+        open
+        onClose={onClose}
+        onSubmitted={onSubmitted}
+      />
+    );
+
+    expect(screen.getByText(/subject to admin verification and approval/i)).toBeInTheDocument();
+    expect(screen.queryByText(/available balance/i)).not.toBeInTheDocument();
+    fillWithdrawalForm();
+    fireEvent.click(screen.getByRole('button', { name: 'Submit withdrawal request' }));
+
+    await waitFor(() => {
+      expect(createWithdrawalRequest).toHaveBeenCalledWith({
+        amount: 5000,
+        method: 'bank',
+        accountDetails: 'Test account 1234',
+      });
+      expect(onClose).toHaveBeenCalled();
+      expect(onSubmitted).toHaveBeenCalled();
+    });
+  });
+
+  it('keepsWithdrawalDialogOpenOnApiFailure', async () => {
+    createWithdrawalRequest.mockRejectedValue(
+      new Error('You already have a pending or approved withdrawal request')
+    );
+    const onClose = jest.fn();
+    render(
+      <WithdrawalRequestModal
+        open
+        onClose={onClose}
+        onSubmitted={jest.fn()}
+      />
+    );
+
+    fillWithdrawalForm();
+    fireEvent.click(screen.getByRole('button', { name: 'Submit withdrawal request' }));
+
+    expect(
+      await screen.findByText('You already have a pending or approved withdrawal request')
+    ).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Account details')).toHaveValue('Test account 1234');
   });
 });

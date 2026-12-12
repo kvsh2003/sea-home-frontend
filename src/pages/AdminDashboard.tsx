@@ -87,6 +87,7 @@ import inquiryService from '../services/inquiryService';
 import propertyRequestService from '../services/propertyRequestService';
 import { apartmentApplicationAdminService } from '../services/apartmentApplicationService';
 import companyService from '../services/companyService';
+import WithdrawalReviewSection from '../components/admin/WithdrawalReviewSection';
 
 const { Title, Text } = Typography;
 const { Search } = Input;
@@ -1145,7 +1146,7 @@ const AdminDashboard: React.FC = () => {
           </Popconfirm>
         </Space>
       )
-    }
+    },
   ];
 
   const furnitureColumns = [
@@ -2467,6 +2468,21 @@ const AdminDashboard: React.FC = () => {
                     </Card>
                   </div>
                 )
+              },
+              {
+                key: 'withdrawals',
+                label: (
+                  <span style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    fontWeight: 500
+                  }}>
+                    <DollarOutlined />
+                    {t('adminDashboard.tabs.withdrawals', 'Withdrawals')}
+                  </span>
+                ),
+                children: <WithdrawalReviewSection />
               }
             ]}
           />
