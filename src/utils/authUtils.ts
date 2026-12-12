@@ -35,6 +35,7 @@ export const clearAllAuthData = () => {
   // Clear all possible authentication keys
   const authKeys = [
     'seahome_token',
+    'seahome_refresh_token',
     'seahome_user', 
     'seahome_user_id',
     'seahome_agent',

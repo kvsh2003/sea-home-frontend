@@ -1,8 +1,9 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { getAuthToken, setAuthToken, removeAuthToken, getUserData, setUserData, removeUserData } from '../config/environment';
+import { getAuthToken, setAuthToken, removeAuthToken, getRefreshToken, setRefreshToken, removeRefreshToken, getUserData, setUserData, removeUserData } from '../config/environment';
 import { API_BASE_URL } from '../config/api';
 import { clearAllAuthData, checkBackendAvailability, validateTokenWithBackend, isJwtExpired } from '../utils/authUtils';
 import { getUserId as getUserIDUtil, User } from '../utils/userUtils';
+import { authService } from '../services/authService';
 
 interface AuthContextType {
   user: User | null;
@@ -17,7 +18,7 @@ interface AuthContextType {
     emailSent?: boolean;
   }>;
   googleLogin: (accessToken: string) => Promise<{ success: boolean; message?: string; user?: User }>;
-  logout: () => void;
+  logout: () => Promise<void>;
   signup: (userData: User & { password: string }) => Promise<{ success: boolean; message?: string; data?: any }>;
   updateUser: (userData: Partial<User>) => void;
   loading: boolean;
@@ -70,6 +71,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       if (response.ok && data?.success) {
         // Store token first
         setAuthToken(data.token);
+        if (data.refreshToken) setRefreshToken(data.refreshToken);
         
         // Fetch full user profile to get all fields including seahomeEmail
         try {
@@ -171,6 +173,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       if (data.success && data.token) {
         // Store token first
         setAuthToken(data.token);
+        if (data.refreshToken) setRefreshToken(data.refreshToken);
         
         // Fetch full user profile to get all fields including seahomeEmail and avatar
         try {
@@ -233,12 +236,22 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   };
 
-  const logout = () => {
+  const logout = async () => {
     // Preserve avatar before clearing user data
     const currentUser = user;
     const avatarToPreserve = currentUser?.avatar;
+
+    const accessToken = getAuthToken();
+    if (accessToken) {
+      try {
+        await authService.logout(accessToken);
+      } catch (error) {
+        console.warn('Backend logout failed; clearing local session.', error);
+      }
+    }
     
     removeAuthToken();
+    removeRefreshToken();
     removeUserData();
     setUser(null);
     setIsAuthenticated(false);

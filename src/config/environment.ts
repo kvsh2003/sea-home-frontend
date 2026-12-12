@@ -193,6 +193,7 @@ export const ENV_CONFIG = {
   // Authentication Configuration
   AUTH: {
     TOKEN_KEY: process.env.REACT_APP_AUTH_TOKEN_KEY || 'seahome_token',
+    REFRESH_TOKEN_KEY: process.env.REACT_APP_REFRESH_TOKEN_KEY || 'seahome_refresh_token',
     USER_KEY: process.env.REACT_APP_USER_KEY || 'seahome_user',
     USER_ID_KEY: process.env.REACT_APP_USER_ID_KEY || 'seahome_user_id',
   },
@@ -248,6 +249,18 @@ export const setAuthToken = (token: string) => {
 
 export const removeAuthToken = () => {
   localStorage.removeItem(ENV_CONFIG.AUTH.TOKEN_KEY);
+};
+
+export const getRefreshToken = () => {
+  return localStorage.getItem(ENV_CONFIG.AUTH.REFRESH_TOKEN_KEY);
+};
+
+export const setRefreshToken = (token: string) => {
+  localStorage.setItem(ENV_CONFIG.AUTH.REFRESH_TOKEN_KEY, token);
+};
+
+export const removeRefreshToken = () => {
+  localStorage.removeItem(ENV_CONFIG.AUTH.REFRESH_TOKEN_KEY);
 };
 
 export const getUserData = () => {

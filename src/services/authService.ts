@@ -2,6 +2,33 @@ import axios from 'axios';
 import { API_BASE_URL } from '../config/api';
 
 export const authService = {
+  async logout(accessToken: string) {
+    const response = await fetch(`${API_BASE_URL}/auth/logout`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+      },
+    });
+    if (!response.ok) {
+      const data = await response.json().catch(() => null);
+      throw new Error(data?.message || 'Logout failed');
+    }
+    return response.json();
+  },
+
+  async refresh(refreshToken: string) {
+    const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refreshToken }),
+    });
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !data?.success) {
+      throw new Error(data?.message || 'Token refresh failed');
+    }
+    return data;
+  },
   // Request password reset
   async forgotPassword(email: string) {
     try {
