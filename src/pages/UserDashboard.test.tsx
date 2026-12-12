@@ -2,7 +2,9 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import CompanyRequestModal from '../components/user-dashboard/CompanyRequestModal';
+import FeedbackRequestModal from '../components/user-dashboard/FeedbackRequestModal';
 import companyService from '../services/companyService';
+import feedbackService from '../services/feedbackService';
 
 jest.mock('antd', () => {
   const actual = jest.requireActual('antd');
@@ -24,6 +26,14 @@ jest.mock('../services/companyService', () => ({
   default: { requestCompanyRole: jest.fn() },
 }));
 
+jest.mock('../services/feedbackService', () => ({
+  __esModule: true,
+  default: {
+    submitFeedback: jest.fn(),
+    getMyFeedback: jest.fn(),
+  },
+}));
+
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (_key: string, fallback: string) => fallback,
@@ -31,6 +41,21 @@ jest.mock('react-i18next', () => ({
 }));
 
 const requestCompanyRole = companyService.requestCompanyRole as jest.Mock;
+const submitFeedback = feedbackService.submitFeedback as jest.Mock;
+
+beforeAll(() => {
+  window.matchMedia = (query: string) =>
+    ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: jest.fn(),
+      removeListener: jest.fn(),
+      addEventListener: jest.fn(),
+      removeEventListener: jest.fn(),
+      dispatchEvent: jest.fn(),
+    }) as MediaQueryList;
+});
 
 const fillCompanyForm = () => {
   fireEvent.change(screen.getByLabelText('Company name'), {
@@ -62,9 +87,22 @@ const fillCompanyForm = () => {
   });
 };
 
+const fillFeedbackForm = () => {
+  fireEvent.change(screen.getByLabelText('Subject'), {
+    target: { value: 'App feedback' },
+  });
+  fireEvent.change(screen.getByLabelText('Category'), {
+    target: { value: 'suggestion' },
+  });
+  fireEvent.change(screen.getByLabelText('Message'), {
+    target: { value: 'Please add dark mode.' },
+  });
+};
+
 describe('company partnership application', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    localStorage.removeItem('seahome_feedback');
   });
 
   it('keepsCompanyFormOpenWhenRequestFails', async () => {
@@ -84,5 +122,60 @@ describe('company partnership application', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
     await waitFor(() => expect(requestCompanyRole).toHaveBeenCalled());
+  });
+
+  it('keepsFeedbackFormOpenWhenApiFails', async () => {
+    submitFeedback.mockResolvedValue({
+      success: false,
+      message: 'Feedback could not be saved',
+    });
+    const onClose = jest.fn();
+    render(
+      <FeedbackRequestModal
+        open
+        onClose={onClose}
+        onSubmitted={jest.fn()}
+      />
+    );
+
+    fillFeedbackForm();
+    fireEvent.click(screen.getByRole('button', { name: 'Submit feedback' }));
+
+    expect(await screen.findByText('Feedback could not be saved')).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Subject')).toHaveValue('App feedback');
+    expect(screen.getByLabelText('Category')).toHaveValue('suggestion');
+    expect(screen.getByLabelText('Message')).toHaveValue('Please add dark mode.');
+    expect(localStorage.getItem('seahome_feedback')).toBeNull();
+  });
+
+  it('submitsFeedbackAndRefreshesHistoryAfterSuccess', async () => {
+    submitFeedback.mockResolvedValue({
+      success: true,
+      message: 'Feedback submitted',
+    });
+    const onClose = jest.fn();
+    const onSubmitted = jest.fn();
+    render(
+      <FeedbackRequestModal
+        open
+        onClose={onClose}
+        onSubmitted={onSubmitted}
+      />
+    );
+
+    fillFeedbackForm();
+    fireEvent.click(screen.getByRole('button', { name: 'Submit feedback' }));
+
+    await waitFor(() => {
+      expect(submitFeedback).toHaveBeenCalledWith({
+        subject: 'App feedback',
+        category: 'suggestion',
+        message: 'Please add dark mode.',
+      });
+      expect(onClose).toHaveBeenCalled();
+      expect(onSubmitted).toHaveBeenCalled();
+    });
   });
 });

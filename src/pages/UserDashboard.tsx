@@ -19,10 +19,11 @@ import { apartmentApplicationService } from '../services/apartmentApplicationSer
 import ApplicationTracking from '../components/ApplicationTracking';
 import UserPropertiesSection from '../components/user-dashboard/UserPropertiesSection';
 import CompanyRequestModal from '../components/user-dashboard/CompanyRequestModal';
+import FeedbackRequestModal from '../components/user-dashboard/FeedbackRequestModal';
 import propertyRequestService from '../services/propertyRequestService';
 import housingRequestService from '../services/housingRequestService';
-import feedbackService from '../services/feedbackService';
-import './UserDashboard.css';
+import feedbackService, { FeedbackRecord } from '../services/feedbackService';
+import  './UserDashboard.css';
 
 import appointmentService, { Appointment } from '../services/appointmentService';
 import visitRequestService, { VisitRequest } from '../services/visitRequestService';
@@ -681,7 +682,9 @@ const UserDashboard: React.FC = () => {
 
   const [favourites, setFavourites] = useState<FavoriteProperty[]>([]);
   const [loading, setLoading] = useState(false);
-  const [userFeedback, setUserFeedback] = useState<any[]>([]);
+  const [userFeedback, setUserFeedback] = useState<FeedbackRecord[]>([]);
+  const [feedbackLoading, setFeedbackLoading] = useState(false);
+  const [feedbackError, setFeedbackError] = useState('');
 
   const [introduceModalVisible, setIntroduceModalVisible] = useState(false);
   const [introduceForm] = Form.useForm();
@@ -697,8 +700,6 @@ const UserDashboard: React.FC = () => {
   const [withdrawalForm] = Form.useForm();
   const [workWithUsModalVisible, setWorkWithUsModalVisible] = useState(false);
   const [commentModalVisible, setCommentModalVisible] = useState(false);
-  const [commentForm] = Form.useForm();
-  const [submittingComment, setSubmittingComment] = useState(false);
   const [propertyRequests, setPropertyRequests] = useState<PropertyRequest[]>([]);
   
   // Property requests filter and sort state
@@ -930,11 +931,29 @@ const UserDashboard: React.FC = () => {
   }, [userName, navigate]);
 
   // Load user feedback
-  const loadUserFeedback = () => {
-    if (user) {
-      const userId = getUserId(user) || user._id || '';
-      const feedback = feedbackService.getUserFeedback(userId);
-      setUserFeedback(feedback);
+  const loadUserFeedback = async () => {
+    if (!user) {
+      setUserFeedback([]);
+      setFeedbackError('');
+      return;
+    }
+
+    setFeedbackLoading(true);
+    setFeedbackError('');
+    try {
+      const result = await feedbackService.getMyFeedback();
+      if (result.success && Array.isArray(result.data)) {
+        setUserFeedback(result.data);
+        setFeedbackError('');
+      } else {
+        setUserFeedback([]);
+        setFeedbackError(result.message || 'Failed to load feedback. Please try again.');
+      }
+    } catch (error) {
+      setUserFeedback([]);
+      setFeedbackError(error instanceof Error ? error.message : 'Failed to load feedback. Please try again.');
+    } finally {
+      setFeedbackLoading(false);
     }
   };
 
@@ -1924,44 +1943,6 @@ const UserDashboard: React.FC = () => {
 
   const handleWorkWithUsClick = () => {
     setWorkWithUsModalVisible(true);
-  };
-
-  const handleCommentSubmit = async (values: any) => {
-    if (!user) {
-      message.error('Please log in to submit feedback');
-      return;
-    }
-
-    try {
-      setSubmittingComment(true);
-      const userId = getUserId(user) || user._id || '';
-      const result = await feedbackService.submitFeedback(
-        {
-          subject: values.subject,
-          message: values.message,
-          category: values.category || 'general',
-          rating: values.rating
-        },
-        userId,
-        user.name || user.email || 'User',
-        user.email || ''
-      );
-
-      if (result.success) {
-        message.success('Thank you for your feedback! We appreciate your input.');
-        setCommentModalVisible(false);
-        commentForm.resetFields();
-        // Refresh feedback list
-        loadUserFeedback();
-      } else {
-        message.error(result.message || 'Failed to submit feedback. Please try again.');
-      }
-    } catch (error: any) {
-      console.error('Error submitting comment:', error);
-      message.error('Failed to submit feedback. Please try again.');
-    } finally {
-      setSubmittingComment(false);
-    }
   };
 
   // Manual refresh function for property requests
@@ -7829,6 +7810,7 @@ const UserDashboard: React.FC = () => {
                       icon={<StarOutlined />}
                       size="large"
                       style={{ width: '100%', borderRadius: 6, borderColor: '#faad14', color: '#faad14' }}
+                      onClick={() => setCommentModalVisible(true)}
                     >
                       {t('userDashboard.feedbackReviews.writeReviewButton', 'Write Review')}
                     </Button>
@@ -7845,16 +7827,19 @@ const UserDashboard: React.FC = () => {
                     </div>
                     <Button
                       icon={<ReloadOutlined />}
-                      onClick={loadUserFeedback}
+                      onClick={() => { void loadUserFeedback(); }}
                       size="small"
                     >
                       {t('userDashboard.feedbackReviews.refresh', 'Refresh')}
                     </Button>
                   </div>
                 }
+                loading={feedbackLoading}
                 style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)', marginTop: 24 }}
               >
-                {userFeedback.length === 0 ? (
+                {feedbackError ? (
+                  <Alert type="error" showIcon message={feedbackError} />
+                ) : userFeedback.length === 0 ? (
                   <Empty
                     description={t('userDashboard.feedbackReviews.noFeedback', 'No feedback submitted yet. Be the first to share your thoughts!')}
                     image={Empty.PRESENTED_IMAGE_SIMPLE}
@@ -7862,8 +7847,9 @@ const UserDashboard: React.FC = () => {
                 ) : (
                   <List
                     dataSource={userFeedback}
-                    renderItem={(feedback: any) => (
+                    renderItem={(feedback) => (
                       <List.Item
+                        key={feedback._id}
                         style={{
                           border: '1px solid #f0f0f0',
                           borderRadius: 8,
@@ -7873,16 +7859,12 @@ const UserDashboard: React.FC = () => {
                         }}
                       >
                         <List.Item.Meta
-                          avatar={
-                            <Avatar style={{ backgroundColor: '#1890ff' }}>
-                              {feedback.userName?.charAt(0)?.toUpperCase() || 'U'}
-                            </Avatar>
-                          }
+                          avatar={<Avatar icon={<CommentOutlined />} style={{ backgroundColor: '#1890ff' }} />}
                           title={
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                               <Text strong>{feedback.subject || t('userDashboard.feedbackReviews.noSubject', 'No Subject')}</Text>
                               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                {feedback.rating && (
+                                {feedback.rating !== undefined && (
                                   <Rate disabled defaultValue={feedback.rating} style={{ fontSize: 14 }} />
                                 )}
                                 <Tag color={feedback.category === 'compliment' ? 'green' : feedback.category === 'complaint' ? 'red' : 'blue'}>
@@ -7897,7 +7879,7 @@ const UserDashboard: React.FC = () => {
                                 {feedback.message}
                               </Paragraph>
                               <Text type="secondary" style={{ fontSize: 12 }}>
-                                {dayjs(feedback.timestamp).format('YYYY-MM-DD HH:mm')}
+                                {dayjs(feedback.createdAt).format('YYYY-MM-DD HH:mm')}
                               </Text>
                             </div>
                           }
@@ -8254,118 +8236,11 @@ const UserDashboard: React.FC = () => {
             onClose={() => setWorkWithUsModalVisible(false)}
           />
 
-          {/* Comment/Feedback Modal */}
-          <Modal
-            title={
-              <div style={{ textAlign: 'center' }}>
-                <CommentOutlined style={{ fontSize: 24, color: '#dc2626', marginRight: 8 }} />
-                <span style={{ fontSize: 18, fontWeight: '600', color: '#dc2626' }}>
-                  Share Your Feedback
-                </span>
-              </div>
-            }
+          <FeedbackRequestModal
             open={commentModalVisible}
-            onCancel={() => {
-              setCommentModalVisible(false);
-              commentForm.resetFields();
-            }}
-            footer={null}
-            width={600}
-            centered
-            style={{ borderRadius: 12 }}
-          >
-            <div style={{ marginBottom: 24 }}>
-              <Alert
-                message="We Value Your Opinion"
-                description="Your feedback helps us improve our service. Please share your thoughts, suggestions, or report any issues you've encountered."
-                type="info"
-                showIcon
-                style={{ borderRadius: 8, marginBottom: 16 }}
-              />
-            </div>
-
-            <Form
-              form={commentForm}
-              layout="vertical"
-              onFinish={handleCommentSubmit}
-            >
-              <Form.Item
-                label="Subject"
-                name="subject"
-                rules={[{ required: true, message: 'Please enter a subject' }]}
-              >
-                <Input placeholder="Brief description of your feedback" />
-              </Form.Item>
-
-              <Form.Item
-                label="Category"
-                name="category"
-                initialValue="general"
-              >
-                <Select placeholder="Select category">
-                  <Option value="general">General Feedback</Option>
-                  <Option value="compliment">Compliment</Option>
-                  <Option value="suggestion">Suggestion</Option>
-                  <Option value="bug_report">Bug Report</Option>
-                  <Option value="complaint">Complaint</Option>
-                  <Option value="feature_request">Feature Request</Option>
-                </Select>
-              </Form.Item>
-
-              <Form.Item
-                label="Rating (Optional)"
-                name="rating"
-                help="Rate your overall experience with our service"
-              >
-                <Rate allowHalf />
-              </Form.Item>
-
-              <Form.Item
-                label="Your Feedback"
-                name="message"
-                rules={[
-                  { required: true, message: 'Please enter your feedback' },
-                  { min: 10, message: 'Please provide at least 10 characters' }
-                ]}
-              >
-                <Input.TextArea 
-                  rows={6} 
-                  placeholder="Please share your thoughts, suggestions, or report any issues. Your feedback is valuable to us!"
-                  showCount
-                  maxLength={1000}
-                />
-              </Form.Item>
-
-              <div style={{ textAlign: 'center', marginTop: 24 }}>
-                <Space size="middle">
-                  <Button
-                    onClick={() => {
-                      setCommentModalVisible(false);
-                      commentForm.resetFields();
-                    }}
-                    style={{ borderRadius: 6 }}
-                    disabled={submittingComment}
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="primary"
-                    htmlType="submit"
-                    icon={<CommentOutlined />}
-                    loading={submittingComment}
-                    style={{ 
-                      borderRadius: 6, 
-                      backgroundColor: '#dc2626', 
-                      borderColor: '#dc2626',
-                      fontWeight: '500'
-                    }}
-                  >
-                    Submit Feedback
-                  </Button>
-                </Space>
-              </div>
-            </Form>
-          </Modal>
+            onClose={() => setCommentModalVisible(false)}
+            onSubmitted={() => { void loadUserFeedback(); }}
+          />
         </Content>
       </Layout>
 
