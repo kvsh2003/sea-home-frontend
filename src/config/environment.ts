@@ -1,3 +1,5 @@
+/// <reference types="node" />
+
 // Environment Configuration - Centralized settings for the entire application
 const PRODUCTION_API_URL =
   'https://seahomenet-backend.onrender.com/api';
