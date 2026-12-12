@@ -46,6 +46,10 @@ export interface ApartmentData {
   status?: 'active' | 'rejected' | 'applied' | 'sold';
 }
 
+export type ApartmentUpdateData = Omit<Partial<ApartmentData>, 'images'> & {
+  images?: string[];
+};
+
 
 export interface Company {
   _id: string;
@@ -257,7 +261,7 @@ class ApartmentService {
   }
 
   // Update apartment
-  async updateApartment(id: string, apartmentData: Partial<ApartmentData>) {
+  async updateApartment(id: string, apartmentData: ApartmentUpdateData) {
     try {
       const token = getAuthToken();
       if (!token) {
