@@ -18,6 +18,7 @@ import apartmentService from '../services/apartmentService';
 import { apartmentApplicationService } from '../services/apartmentApplicationService';
 import ApplicationTracking from '../components/ApplicationTracking';
 import UserPropertiesSection from '../components/user-dashboard/UserPropertiesSection';
+import CompanyRequestModal from '../components/user-dashboard/CompanyRequestModal';
 import propertyRequestService from '../services/propertyRequestService';
 import housingRequestService from '../services/housingRequestService';
 import feedbackService from '../services/feedbackService';
@@ -695,7 +696,6 @@ const UserDashboard: React.FC = () => {
   const [withdrawalModalVisible, setWithdrawalModalVisible] = useState(false);
   const [withdrawalForm] = Form.useForm();
   const [workWithUsModalVisible, setWorkWithUsModalVisible] = useState(false);
-  const [workWithUsForm] = Form.useForm();
   const [commentModalVisible, setCommentModalVisible] = useState(false);
   const [commentForm] = Form.useForm();
   const [submittingComment, setSubmittingComment] = useState(false);
@@ -2187,13 +2187,6 @@ const UserDashboard: React.FC = () => {
     return filtered;
   }, [propertyRequests, propertyRequestSearchTerm, propertyRequestStatusFilter, propertyRequestSortBy]);
 
-  const handleWorkWithUsSubmit = (values: any) => {
-    console.log('Work with us form values:', values);
-    message.success('Your application to work with us as a company has been submitted successfully! Our admin team will review your application and contact you within 3-5 business days.');
-    setWorkWithUsModalVisible(false);
-    workWithUsForm.resetFields();
-  };
-
   // SeaHome Email handlers
   const handleCreateSeaHomeEmail = async () => {
     setCreatingEmail(true);
@@ -3281,6 +3274,13 @@ const UserDashboard: React.FC = () => {
                   }}>
                     {t('userDashboard.welcomeMessage')}
                   </Paragraph>
+                  <Button
+                    icon={<TeamOutlined />}
+                    onClick={handleWorkWithUsClick}
+                    style={{ marginTop: 16 }}
+                  >
+                    {t('userDashboard.companyRequest.open', 'Work with us as a company')}
+                  </Button>
                 </div>
               </div>
 
@@ -8249,193 +8249,10 @@ const UserDashboard: React.FC = () => {
             </Form>
           </Modal>
 
-          {/* Work with Us as Company Modal */}
-          <Modal
-            title={
-              <div style={{ textAlign: 'center' }}>
-                <TeamOutlined style={{ fontSize: 24, color: '#722ed1', marginRight: 8 }} />
-                <span style={{ fontSize: 18, fontWeight: '600', color: '#722ed1' }}>
-                  Work with Us as Company
-                </span>
-              </div>
-            }
+          <CompanyRequestModal
             open={workWithUsModalVisible}
-            onCancel={() => setWorkWithUsModalVisible(false)}
-            footer={null}
-            width={600}
-            centered
-            style={{ borderRadius: 12 }}
-          >
-            <div style={{ marginBottom: 24 }}>
-              <Alert
-                message="Company Partnership Application"
-                description="Join SeaHome Net as a property management company and start listing your properties. Our admin team will review your application and contact you within 3-5 business days."
-                type="info"
-                showIcon
-                style={{ borderRadius: 8, marginBottom: 16 }}
-              />
-              
-              <Card style={{ borderRadius: 8, backgroundColor: '#f8f9fa' }}>
-                <Title level={5} style={{ color: '#722ed1', marginBottom: 16 }}>
-                  <TrophyOutlined style={{ marginRight: 8 }} />
-                  Benefits of Working with Us
-                </Title>
-                <ul style={{ margin: 0, paddingLeft: 20 }}>
-                  <li>List unlimited properties on our platform</li>
-                  <li>Access to thousands of potential tenants</li>
-                  <li>Professional property management tools</li>
-                  <li>Dedicated support team</li>
-                  <li>Competitive commission rates</li>
-                  <li>Marketing and promotional support</li>
-                </ul>
-              </Card>
-            </div>
-
-            <Form
-              form={workWithUsForm}
-              layout="vertical"
-              onFinish={handleWorkWithUsSubmit}
-            >
-              <Row gutter={16}>
-                <Col span={12}>
-                  <Form.Item
-                    label="Company Name"
-                    name="companyName"
-                    rules={[{ required: true, message: 'Please enter company name' }]}
-                  >
-                    <Input placeholder="Enter your company name" />
-                  </Form.Item>
-                </Col>
-                <Col span={12}>
-                  <Form.Item
-                    label="Business Type"
-                    name="businessType"
-                    rules={[{ required: true, message: 'Please select business type' }]}
-                  >
-                    <Select placeholder="Select business type">
-                      <Option value="real_estate">Real Estate Agency</Option>
-                      <Option value="property_management">Property Management</Option>
-                      <Option value="construction">Construction Company</Option>
-                      <Option value="investment">Investment Company</Option>
-                      <Option value="other">Other</Option>
-                    </Select>
-                  </Form.Item>
-                </Col>
-              </Row>
-
-              <Row gutter={16}>
-                <Col span={12}>
-                  <Form.Item
-                    label="Contact Person"
-                    name="contactPerson"
-                    rules={[{ required: true, message: 'Please enter contact person name' }]}
-                  >
-                    <Input placeholder="Enter contact person name" />
-                  </Form.Item>
-                </Col>
-                <Col span={12}>
-                  <Form.Item
-                    label="Phone Number"
-                    name="phoneNumber"
-                    rules={[{ required: true, message: 'Please enter phone number' }]}
-                  >
-                    <Input placeholder="Enter phone number" />
-                  </Form.Item>
-                </Col>
-              </Row>
-
-              <Form.Item
-                label="Email Address"
-                name="email"
-                rules={[
-                  { required: true, message: 'Please enter email address' },
-                  { type: 'email', message: 'Please enter a valid email address' }
-                ]}
-              >
-                <Input placeholder="Enter email address" />
-              </Form.Item>
-
-              <Form.Item
-                label="Company Address"
-                name="address"
-                rules={[{ required: true, message: 'Please enter company address' }]}
-              >
-                <Input.TextArea 
-                  rows={3} 
-                  placeholder="Enter your company's full address"
-                />
-              </Form.Item>
-
-              <Row gutter={16}>
-                <Col span={12}>
-                  <Form.Item
-                    label="Years in Business"
-                    name="yearsInBusiness"
-                    rules={[{ required: true, message: 'Please enter years in business' }]}
-                  >
-                    <Input placeholder="e.g., 5" type="number" min={1} />
-                  </Form.Item>
-                </Col>
-                <Col span={12}>
-                  <Form.Item
-                    label="Number of Properties"
-                    name="numberOfProperties"
-                    rules={[{ required: true, message: 'Please enter number of properties' }]}
-                  >
-                    <Input placeholder="e.g., 50" type="number" min={1} />
-                  </Form.Item>
-                </Col>
-              </Row>
-
-              <Form.Item
-                label="Why do you want to work with SeaHome Net?"
-                name="motivation"
-                rules={[{ required: true, message: 'Please tell us why you want to work with us' }]}
-              >
-                <Input.TextArea 
-                  rows={4} 
-                  placeholder="Tell us about your motivation and goals for partnering with SeaHome Net..."
-                />
-              </Form.Item>
-
-              <Form.Item
-                label="Additional Information"
-                name="additionalInfo"
-              >
-                <Input.TextArea 
-                  rows={3} 
-                  placeholder="Any additional information about your company, experience, or special requirements..."
-                />
-              </Form.Item>
-
-              <div style={{ textAlign: 'center', marginTop: 24 }}>
-                <Space size="middle">
-                  <Button
-                    onClick={() => {
-                      setWorkWithUsModalVisible(false);
-                      workWithUsForm.resetFields();
-                    }}
-                    style={{ borderRadius: 6 }}
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="primary"
-                    htmlType="submit"
-                    icon={<TeamOutlined />}
-                    style={{ 
-                      borderRadius: 6, 
-                      backgroundColor: '#722ed1', 
-                      borderColor: '#722ed1',
-                      fontWeight: '500'
-                    }}
-                  >
-                    Submit Application
-                  </Button>
-                </Space>
-              </div>
-            </Form>
-          </Modal>
+            onClose={() => setWorkWithUsModalVisible(false)}
+          />
 
           {/* Comment/Feedback Modal */}
           <Modal

@@ -36,7 +36,83 @@ export interface CompanyApplication {
   updatedAt: string;
 }
 
+export interface CompanyRequestInput {
+  companyName: string;
+  businessType: string;
+  contactPerson: string;
+  phoneNumber: string;
+  email: string;
+  address: string;
+  yearsInBusiness: string | number;
+  numberOfProperties: string | number;
+  motivation: string;
+  additionalInfo?: string;
+}
+
+export type CompanyRequestResponse =
+  | {
+      success: true;
+      data: {
+        _id: string;
+        name: string;
+        status: 'pending' | 'approved' | 'rejected';
+      };
+      message: string;
+    }
+  | { success: false; message: string };
+
 const companyService = {
+  requestCompanyRole: async (
+    input: CompanyRequestInput
+  ): Promise<CompanyRequestResponse> => {
+    const response = await fetch(`${API_BASE_URL}/companies/request`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({
+        name: input.companyName,
+        businessType: input.businessType,
+        contactPerson: input.contactPerson,
+        phone: input.phoneNumber,
+        email: input.email,
+        address: input.address,
+        yearsInBusiness: Number(input.yearsInBusiness),
+        numberOfProperties: input.numberOfProperties,
+        motivation: input.motivation,
+        additionalInfo: input.additionalInfo,
+      }),
+    });
+
+    const result = await response.json();
+    if (!response.ok || result?.success !== true) {
+      return {
+        success: false,
+        message: result?.message || 'Unable to submit company application.',
+      };
+    }
+
+    const company = result.data;
+    if (
+      typeof company?._id !== 'string' ||
+      typeof company?.name !== 'string' ||
+      !['pending', 'approved', 'rejected'].includes(company?.status)
+    ) {
+      return {
+        success: false,
+        message: 'The server returned an invalid company application.',
+      };
+    }
+
+    return {
+      success: true,
+      data: {
+        _id: company._id,
+        name: company.name,
+        status: company.status,
+      },
+      message: result.message || 'Company application submitted for review.',
+    };
+  },
+
   // Get all company applications (admin only)
   getAllCompanies: async (): Promise<{ success: boolean; data: CompanyApplication[] }> => {
     try {
