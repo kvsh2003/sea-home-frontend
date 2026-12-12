@@ -356,7 +356,7 @@ class AgentService {
   // Send communication
   async sendCommunication(communicationData: Partial<Communication>): Promise<{ success: boolean; data?: Communication; message?: string }> {
     try {
-      const response = await axios.post(`${API_BASE_URL}/agent/communications`, communicationData, {
+      const response = await axios.post(`${API_BASE_URL}/communications/send`, communicationData, {
         headers: this.getAuthHeaders()
       });
       return response.data;
@@ -437,4 +437,4 @@ class AgentService {
 }
 
 const agentService = new AgentService();
-export default agentService; 
+export default agentService;

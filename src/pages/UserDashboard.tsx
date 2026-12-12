@@ -2696,7 +2696,7 @@ const UserDashboard: React.FC = () => {
         const formData = new FormData();
         formData.append('avatar', profileImageFile);
 
-        const response = await fetch(`${API_BASE_URL}/api/users/${getUserId(user)}/upload-avatar`, {
+        const response = await fetch(`${API_BASE_URL}/users/${getUserId(user)}/upload-avatar`, {
           method: 'POST',
           headers: {
             'Authorization': `Bearer ${token}`,

@@ -78,7 +78,8 @@ export const validateTokenWithBackend = async (token: string): Promise<boolean> 
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 second timeout
     
-    const response = await fetch(`${API_BASE_URL}/auth/validate`, {
+    // The backend validates JWTs through its authenticated profile endpoint.
+    const response = await fetch(`${API_BASE_URL}/users/profile`, {
       method: 'GET',
       headers: {
         'Authorization': `Bearer ${token}`,

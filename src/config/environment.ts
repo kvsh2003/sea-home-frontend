@@ -1,10 +1,10 @@
 // Environment Configuration - Centralized settings for the entire application
 const PRODUCTION_API_URL =
-  'https://kaishi-nihon-backend-new-production-2ca78f85.up.railway.app/api';
+  'https://seahomenet-backend.onrender.com/api';
 const PRODUCTION_SOCKET_URL =
-  'wss://kaishi-nihon-backend-new-production-2ca78f85.up.railway.app';
+  'wss://seahomenet-backend.onrender.com';
 const PRODUCTION_UPLOAD_URL =
-  'https://kaishi-nihon-backend-new-production-2ca78f85.up.railway.app';
+  'https://seahomenet-backend.onrender.com';
 
 const __warnedOnce = new Set<string>();
 const warnOnce = (key: string, ...args: any[]) => {
@@ -33,6 +33,19 @@ const isEnvUrlSafeForCurrentHost = (candidate: string): boolean => {
   }
 };
 
+const isExpectedRenderUrl = (candidate: string, expected: string): boolean => {
+  if (typeof window === 'undefined' || isLoopbackHost(window.location.hostname)) return true;
+  try {
+    const candidateUrl = new URL(candidate);
+    const expectedUrl = new URL(expected);
+    const normalizePath = (pathname: string) => pathname.replace(/\/+$/, '') || '/';
+    return candidateUrl.origin === expectedUrl.origin &&
+      normalizePath(candidateUrl.pathname) === normalizePath(expectedUrl.pathname);
+  } catch {
+    return false;
+  }
+};
+
 export const ENV_CONFIG = {
   // API Configuration
   API: {
@@ -43,6 +56,12 @@ export const ENV_CONFIG = {
           warnOnce(
             'ignore_api_url_localhost',
             '⚠️ Ignoring localhost REACT_APP_API_URL on non-localhost host:',
+            candidate
+          );
+        } else if (!isExpectedRenderUrl(candidate, PRODUCTION_API_URL)) {
+          warnOnce(
+            'ignore_non_render_api_url',
+            '⚠️ Ignoring REACT_APP_API_URL because production must use the configured Render backend:',
             candidate
           );
         } else if (typeof window !== 'undefined' && isLoopbackHost(window.location.hostname)) {
@@ -89,6 +108,12 @@ export const ENV_CONFIG = {
             '⚠️ Ignoring localhost REACT_APP_SOCKET_URL on non-localhost host:',
             candidate
           );
+        } else if (!isExpectedRenderUrl(candidate, PRODUCTION_SOCKET_URL)) {
+          warnOnce(
+            'ignore_non_render_socket_url',
+            '⚠️ Ignoring REACT_APP_SOCKET_URL because production must use the configured Render backend:',
+            candidate
+          );
         } else {
           return candidate;
         }
@@ -120,6 +145,12 @@ export const ENV_CONFIG = {
             const url = new URL(candidate);
             if (!isEnvUrlSafeForCurrentHost(candidate)) {
               // Ignore and fall back to runtime detection below
+            } else if (!isExpectedRenderUrl(candidate, PRODUCTION_UPLOAD_URL)) {
+              warnOnce(
+                'ignore_non_render_upload_url',
+                '⚠️ Ignoring REACT_APP_UPLOAD_URL because production must use the configured Render backend:',
+                candidate
+              );
             } else if (url.host && url.host !== window.location.host) {
               return candidate;
             } else {
