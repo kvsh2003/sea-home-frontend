@@ -181,6 +181,30 @@ export interface FurnitureFilters {
   status?: string;
 }
 
+interface FurniturePagination {
+  current: number;
+  pageSize: number;
+  total: number;
+  pages: number;
+}
+
+const getFurniturePagination = (
+  pagination: Partial<FurniturePagination> | undefined,
+  filters: FurnitureFilters | undefined,
+  furniture: Furniture[]
+): FurniturePagination => {
+  const current = pagination?.current ?? filters?.page ?? 1;
+  const pageSize = pagination?.pageSize ?? filters?.limit ?? 12;
+  const total = pagination?.total ?? furniture.length;
+
+  return {
+    current,
+    pageSize,
+    total,
+    pages: pagination?.pages ?? (pageSize > 0 ? Math.ceil(total / pageSize) : 0)
+  };
+};
+
 // Public Services
 export const furnitureService = {
   // Get all furniture (public)
@@ -191,19 +215,39 @@ export const furnitureService = {
       // Handle both array and object response formats
       if (response.data) {
         if (Array.isArray(response.data)) {
-          return { furniture: response.data, success: true };
+          return {
+            furniture: response.data,
+            success: true,
+            pagination: getFurniturePagination(undefined, filters, response.data)
+          };
         } else if (response.data.furniture) {
-          return response.data;
+          return {
+            ...response.data,
+            pagination: getFurniturePagination(response.data.pagination, filters, response.data.furniture)
+          };
         } else if (response.data.data && Array.isArray(response.data.data)) {
-          return { furniture: response.data.data, success: true };
+          return {
+            furniture: response.data.data,
+            success: true,
+            pagination: getFurniturePagination(response.data.pagination, filters, response.data.data)
+          };
         }
       }
-      return { furniture: [], success: true };
+      return {
+        furniture: [],
+        success: true,
+        pagination: getFurniturePagination(undefined, filters, [])
+      };
     } catch (error: any) {
       // Handle 503 Service Unavailable (database connection issues)
       if (error.response?.status === 503) {
         console.warn('⚠️ Database connection unavailable, returning empty furniture list');
-        return { furniture: [], success: false, message: 'Service temporarily unavailable' };
+        return {
+          furniture: [],
+          success: false,
+          message: 'Service temporarily unavailable',
+          pagination: getFurniturePagination(undefined, filters, [])
+        };
       }
       console.error('❌ Error fetching furniture:', error);
       throw error;
