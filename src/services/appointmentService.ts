@@ -93,9 +93,9 @@ class AppointmentService {
   }
 
   // Update appointment status
-  async updateAppointmentStatus(appointmentId: string, status: string) {
+  async updateAppointmentStatus(appointmentId: string, status: 'confirmed' | 'cancelled') {
     try {
-      const response = await axios.patch(`${API_BASE_URL}/appointments/${appointmentId}/status`, { status }, {
+      const response = await axios.put(`${API_BASE_URL}/appointments/${appointmentId}/${status === 'confirmed' ? 'confirm' : 'cancel'}`, {}, {
         headers: this.getAuthHeaders(),
       });
       return response.data;
@@ -121,7 +121,7 @@ class AppointmentService {
   // Cancel appointment
   async cancelAppointment(appointmentId: string) {
     try {
-      const response = await axios.delete(`${API_BASE_URL}/appointments/${appointmentId}`, {
+      const response = await axios.put(`${API_BASE_URL}/appointments/${appointmentId}/cancel`, {}, {
         headers: this.getAuthHeaders(),
       });
       return response.data;

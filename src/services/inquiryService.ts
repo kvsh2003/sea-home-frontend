@@ -87,7 +87,7 @@ class InquiryService {
   // Update inquiry status
   async updateInquiryStatus(inquiryId: string, status: string) {
     try {
-      const response = await axios.patch(`${API_BASE_URL}/inquiries/${inquiryId}/status`, { status }, {
+      const response = await axios.put(`${API_BASE_URL}/inquiries/${inquiryId}/status`, { status }, {
         headers: this.getAuthHeaders(),
       });
       return response.data;

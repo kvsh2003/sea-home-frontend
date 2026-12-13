@@ -77,11 +77,18 @@ export interface FurnitureVendor {
 
 export interface VendorRegistrationData {
   companyName: string;
+  businessLicense: string;
   email: string;
   password: string;
   contactPerson: string;
   phone: string;
-  address: string;
+  address: {
+    street: string;
+    city: string;
+    state: string;
+    zipCode: string;
+    country: string;
+  };
   website?: string;
   description?: string;
 }
@@ -111,7 +118,10 @@ export interface VendorStats {
 export const furnitureVendorService = {
   // Register vendor
   register: async (data: VendorRegistrationData) => {
-    const response = await axios.post(`${API_BASE_URL}/furniture-vendors/register`, data);
+    const response = await axios.post(`${API_BASE_URL}/furniture-vendors/register`, {
+      ...data,
+      name: data.contactPerson,
+    });
     return response.data;
   },
 

@@ -194,7 +194,7 @@ export const getApplyApartments = async () => {
   try {
     console.log('🔍 Fetching apply apartments data...');
     
-    const response = await api.get('/property-requests/apply-apartments');
+    const response = await api.get('/apartment-applications/company');
     
     console.log('✅ Apply apartments data fetched:', response.data);
     
@@ -227,7 +227,7 @@ export const getApplicationById = async (applicationId: string) => {
   try {
     console.log('🔍 Fetching application by ID:', applicationId);
     
-    const response = await api.get(`/property-requests/apply-apartments/${applicationId}`);
+    const response = await api.get(`/apartment-applications/${applicationId}`);
     
     console.log('✅ Application data fetched:', response.data);
     

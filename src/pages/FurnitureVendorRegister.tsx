@@ -51,7 +51,10 @@ const FurnitureVendorRegister: React.FC = () => {
     try {
       setLoading(true);
       await register(values);
-      message.success(t('furnitureVendorRegister.registerSuccess'));
+      message.success(t(
+        'furnitureVendorRegister.pendingApproval',
+        'Registration submitted. Sign in after administrator approval.'
+      ));
       navigate('/furniture-vendor/login');
     } catch (error: any) {
       message.error(error.response?.data?.message || t('furnitureVendorRegister.registerFailed'));
@@ -97,7 +100,7 @@ const FurnitureVendorRegister: React.FC = () => {
                     🏪 Easy Setup
                   </Title>
                   <Text style={{ color: 'rgba(255, 255, 255, 0.8)' }}>
-                    Quick registration process with instant dashboard access
+                    Quick registration process with dashboard access after administrator approval
                   </Text>
                 </div>
                 <div>
@@ -227,19 +230,69 @@ const FurnitureVendorRegister: React.FC = () => {
               </Row>
 
               <Form.Item
-                name="address"
-                label="Business Address"
-                rules={[
-                  { required: true, message: 'Please enter your business address' },
-                  { min: 10, message: 'Address must be at least 10 characters' }
-                ]}
+                name="businessLicense"
+                label="Business License"
+                rules={[{ required: true, message: 'Please enter your business license' }]}
               >
-                <TextArea
-                  placeholder="Enter your complete business address"
-                  rows={3}
+                <Input
+                  prefix={<ShoppingOutlined />}
+                  placeholder="Business license number"
+                  size="large"
                   style={{ borderRadius: '8px' }}
                 />
               </Form.Item>
+
+              <Form.Item
+                name={['address', 'street']}
+                label="Street Address"
+                rules={[{ required: true, message: 'Please enter your street address' }]}
+              >
+                <Input
+                  prefix={<HomeOutlined />}
+                  placeholder="Street address"
+                  size="large"
+                  style={{ borderRadius: '8px' }}
+                />
+              </Form.Item>
+
+              <Row gutter={16}>
+                <Col xs={24} sm={12}>
+                  <Form.Item
+                    name={['address', 'city']}
+                    label="City"
+                    rules={[{ required: true, message: 'Please enter your city' }]}
+                  >
+                    <Input placeholder="City" size="large" style={{ borderRadius: '8px' }} />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={12}>
+                  <Form.Item
+                    name={['address', 'state']}
+                    label="State / Prefecture"
+                    rules={[{ required: true, message: 'Please enter your state or prefecture' }]}
+                  >
+                    <Input placeholder="State / Prefecture" size="large" style={{ borderRadius: '8px' }} />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={12}>
+                  <Form.Item
+                    name={['address', 'zipCode']}
+                    label="Postal Code"
+                    rules={[{ required: true, message: 'Please enter your postal code' }]}
+                  >
+                    <Input placeholder="Postal code" size="large" style={{ borderRadius: '8px' }} />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={12}>
+                  <Form.Item
+                    name={['address', 'country']}
+                    label="Country"
+                    rules={[{ required: true, message: 'Please enter your country' }]}
+                  >
+                    <Input placeholder="Country" size="large" style={{ borderRadius: '8px' }} />
+                  </Form.Item>
+                </Col>
+              </Row>
 
               <Form.Item
                 name="website"
