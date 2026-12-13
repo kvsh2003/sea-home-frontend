@@ -1,3 +1,4 @@
+import { motion } from 'framer-motion';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import i18n from 'i18next';
@@ -738,7 +739,81 @@ out skel qt;`;
   const [furnitureLoading, setFurnitureLoading] = useState(false);
   const [mobileMenuVisible, setMobileMenuVisible] = useState(false);
   const [contactModalVisible, setContactModalVisible] = useState(false);
+  const [requestModalVisible, setRequestModalVisible] = useState(false);
+  const [filterModalVisible, setFilterModalVisible] = useState(false);
+  const [activeShowcaseIdx, setActiveShowcaseIdx] = useState(0);
+  const [activeStepIdx, setActiveStepIdx] = useState(0);
   const [contactForm] = Form.useForm();
+
+  useEffect(() => {
+    const handleOpenContact = () => setContactModalVisible(true);
+    window.addEventListener('open-contact-modal', handleOpenContact);
+    return () => window.removeEventListener('open-contact-modal', handleOpenContact);
+  }, []);
+
+  const openAuthModal = (tab: 'login' | 'signup') => {
+    window.dispatchEvent(new CustomEvent('open-auth-modal', { detail: { tab } }));
+  };
+
+  const solteraGallery = [
+    {
+      src: '/sea-home/Japan/01_Japanese_Garden_Apartments.jpg',
+      country: 'Japan',
+      title: 'Japanese Garden Apartments',
+      caption: 'Serene architectural living surrounded by curated greenery in Tokyo & Kyoto.',
+    },
+    {
+      src: '/sea-home/Japan/02_Modern_Residential_Apartments.jpg',
+      country: 'Japan',
+      title: 'Modern Residential Apartments',
+      caption: 'Minimalist urban residences engineered for comfort, light, and daily efficiency.',
+    },
+    {
+      src: '/sea-home/Japan/03_Tokyo_Luxury_Apartments.jpg',
+      country: 'Japan',
+      title: 'Tokyo Luxury Apartments',
+      caption: 'Elevated skyline suites with bilingual concierge and turnkey relocation support.',
+    },
+    {
+      src: '/sea-home/Sri_Lanka/01_Colombo_Luxury_Apartments.jpg',
+      country: 'Sri Lanka',
+      title: 'Colombo Luxury Apartments',
+      caption: 'Contemporary metropolitan residences in the heart of Colombo.',
+    },
+    {
+      src: '/sea-home/Sri_Lanka/02_Tropical_Modern_Apartments.jpg',
+      country: 'Sri Lanka',
+      title: 'Tropical Modern Apartments',
+      caption: 'Open-air tropical minimalism blending warm timber, glass, and coastal breeze.',
+    },
+    {
+      src: '/sea-home/Sri_Lanka/03_Tropical_Garden_Apartments.jpg',
+      country: 'Sri Lanka',
+      title: 'Tropical Garden Apartments',
+      caption: 'Lush private sanctuaries designed for effortless island living.',
+    },
+  ];
+
+  const solteraSteps = [
+    {
+      num: '01',
+      title: 'INITIAL CONSULTATION',
+      image: '/sea-home/Sri_Lanka/02_Tropical_Modern_Apartments.jpg',
+      desc: 'We analyze your relocation goals, budget, visa requirements, and preferred neighborhoods across Japan or Sri Lanka to define the most efficient path forward.',
+    },
+    {
+      num: '02',
+      title: 'CURATED PROPERTY MATCHING',
+      image: '/sea-home/Japan/02_Modern_Residential_Apartments.jpg',
+      desc: 'Our bilingual specialists shortlist verified apartments and villas matching your layout, commute, and lifestyle—complete with transparent upfront cost breakdowns.',
+    },
+    {
+      num: '03',
+      title: 'SEAMLESS MOVE-IN & SUPPORT',
+      image: '/sea-home/Sri_Lanka/03_Tropical_Garden_Apartments.jpg',
+      desc: 'From contract signing and guarantor coordination to furniture setup and utility activation, we handle every detail so you can move in stress-free.',
+    },
+  ];
   const [isMobile, setIsMobile] = useState(false);
   const [featuredPrefecture, setFeaturedPrefecture] = useState<string | undefined>(undefined);
   const [featuredCity, setFeaturedCity] = useState<string | undefined>(undefined);
@@ -1466,371 +1541,641 @@ out skel qt;`;
   
 
   return (
-    <Layout className="home-page" style={{ position: 'relative', overflow: 'hidden' }}>
-      {/* Snow Effect */}
-      <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', pointerEvents: 'none', zIndex: 9998 }}>
-        {snowflakes.map((flake) => (
-          <div
-            key={flake.id}
-            className="snowflake"
+    <Layout className="home-page soltera-page" style={{ position: "relative", overflow: "hidden", background: "#ffffff" }}>
+      <Content style={{ padding: 0, margin: 0, background: "#ffffff" }}>
+        {/* ================================================================
+            HERO SECTION — 100% SOLTERA 1st-Image Layout + 2nd-Image Hero Pods
+            ================================================================ */}
+        <section
+          style={{
+            position: "relative",
+            width: "100%",
+            minHeight: isMobile ? "640px" : "760px",
+            borderRadius: isMobile ? "0 0 24px 24px" : "0 0 40px 40px",
+            overflow: "hidden",
+            backgroundImage: "url('/sea-home/Futuristic Pods in a Wildflower Meadow.png')",
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "space-between",
+            padding: isMobile ? "92px 18px 28px" : "104px 48px 44px",
+          }}
+        >
+          {/* Background Hero Video with Default Poster Image */}
+          <video
+            autoPlay
+            loop
+            muted
+            playsInline
+            poster="/sea-home/Futuristic Pods in a Wildflower Meadow.png"
             style={{
-              left: `${flake.left}%`,
-              fontSize: `${flake.size}px`,
-              animationDuration: `${flake.animationDuration}s`,
-              animationDelay: `${flake.delay}s`
+              position: "absolute",
+              inset: 0,
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              zIndex: 0,
+              pointerEvents: "none",
             }}
           >
-            ❄
-          </div>
-        ))}
-      </div>
+            <source src="/sea-home/Creating_real_estate_video_sequence_8448d1a6.mp4" type="video/mp4" />
+          </video>
 
-      {/* Header */}
-      <Header style={{ 
-        background: '#fff', 
-        padding: '0', 
-        height: '0',
-        boxShadow: 'none',
-        position: 'sticky',
-        top: 0,
-        zIndex: 1000
-      }}>
-      </Header>
+          {/* Subtle top & bottom gradient scrim for crisp legibility */}
+          <div
+            style={{
+              position: "absolute",
+              inset: 0,
+              zIndex: 1,
+              background:
+                "linear-gradient(180deg, rgba(15, 23, 35, 0.34) 0%, rgba(15, 23, 35, 0.08) 42%, rgba(10, 14, 10, 0.62) 100%)",
+              pointerEvents: "none",
+            }}
+          />
 
-
-
-      <Content style={{ padding: 0, margin: 0 }}>
-        {/* (Removed) Standalone Search Section (below nav, above hero) */}
-
-        {/* Hero Section */}
-        <div className="hero-section" style={{
-          background: `linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url('/road-7704729_1280.jpg')`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-          backgroundRepeat: 'no-repeat',
-          color: 'white',
-          padding: isMobile ? '12px 12px' : '120px 0',
-          textAlign: 'center',
-          position: 'relative',
-          overflow: 'hidden',
-          marginTop: isMobile ? '-8px' : 0,
-          minHeight: isMobile ? '400px' : '700px',
-          display: 'flex',
-          alignItems: 'center'
-        }}>
-          {/* Hero Top Search */}
-          <div style={{
-            position: 'absolute',
-            top: isMobile ? 12 : 96,
-            left: isMobile ? 12 : 32,
-            transform: 'none',
-            width: isMobile ? 'calc(100vw - 144px)' : 'min(520px, calc(100vw - 400px))',
-            padding: 0,
-            zIndex: 3
-          }}>
-            <div style={{ position: 'relative' }}>
-              <Input
-                prefix={<SearchOutlined style={{ color: '#999' }} />}
-                placeholder={translate('hero.searchPlaceholder', 'Search for properties, locations, or keywords...')}
-                value={heroSearchValue}
-                onChange={(e) => handleHeroSearch(e.target.value)}
-                onBlur={handleHeroSearchBlur}
-                size={isMobile ? 'middle' : 'middle'}
-                allowClear
-                style={{
-                  borderRadius: 999,
-                  height: isMobile ? 40 : 38,
-                  backgroundColor: 'rgba(255,255,255,0.96)',
-                  border: '1px solid #f0f0f0',
-                  boxShadow: '0 4px 10px rgba(0,0,0,0.08)',
-                  width: '100%'
-                }}
-              />
-              {heroSearchVisible && (heroSearchValue.trim() !== '' || heroLoadingSearch) && (
-                <div style={{
-                  position: 'absolute',
-                  top: '100%',
-                  left: 0,
-                  right: 0,
-                  backgroundColor: '#fff',
-                  border: '1px solid #d9d9d9',
-                  borderRadius: 12,
-                  boxShadow: '0 6px 20px rgba(0,0,0,0.12)',
-                  zIndex: 4,
-                  maxHeight: 320,
-                  overflow: 'auto'
-                }}>
-                  {heroLoadingSearch ? (
-                    <div style={{ padding: '12px', textAlign: 'center', color: '#999' }}>{t('home.searching')}</div>
-                  ) : heroSearchOptions.length > 0 ? (
-                    heroSearchOptions.map((property) => property && (
-                      <div
-                        key={property._id}
-                        style={{ padding: '12px', cursor: 'pointer', borderBottom: '1px solid #f0f0f0', display: 'flex', alignItems: 'center', backgroundColor: '#fff' }}
-                        onMouseEnter={(e) => { (e.currentTarget as HTMLDivElement).style.backgroundColor = '#f5f5f5'; }}
-                        onMouseLeave={(e) => { (e.currentTarget as HTMLDivElement).style.backgroundColor = '#fff'; }}
-                        onClick={() => handleHeroPropertySelect(property._id)}
-                      >
-                        {property.images && property.images.length > 0 && (
-                          <img
-                            src={normalizeImageUrl(property.images[0])}
-                            alt={property.title || 'Property'}
-                            style={{ width: 48, height: 36, objectFit: 'cover', borderRadius: 6, marginRight: 12 }}
-                          />
-                        )}
-                        <div style={{ flex: 1 }}>
-                          <div style={{ fontWeight: 600, fontSize: '14px', color: '#000', marginBottom: 2 }}>
-                            {property.title || t('home.untitledProperty')}
-                          </div>
-                          <div style={{ fontSize: '12px', color: '#666', marginBottom: 2 }}>
-                            {(property.location || t('home.locationTbd'))} • {(property.layout || t('home.layoutTbd'))}
-                          </div>
-                          <div style={{ fontSize: '12px', color: '#dc2626', fontWeight: 600 }}>
-                            ¥{(property.rent || 0).toLocaleString()}/month
-                          </div>
-                        </div>
-                      </div>
-                    ))
-                  ) : heroSearchValue.trim() ? (
-                    <div style={{ padding: '12px', textAlign: 'center', color: '#999' }}>{t('home.noPropertiesFound')}</div>
-                  ) : null}
-                </div>
-              )}
+          {/* Giant Display Wordmark across the Sky (SOLTERA Style) */}
+          <div
+            style={{
+              position: "relative",
+              zIndex: 2,
+              textAlign: "center",
+              margin: isMobile ? "24px 0" : "12px 0 0",
+              pointerEvents: "none",
+            }}
+          >
+            <div
+              style={{
+                fontSize: "clamp(42px, 11vw, 148px)",
+                fontWeight: 700,
+                letterSpacing: "-0.04em",
+                lineHeight: 0.9,
+                color: "rgba(255, 255, 255, 0.94)",
+                textShadow: "0 12px 48px rgba(0, 0, 0, 0.14)",
+                userSelect: "none",
+              }}
+            >
+              SEAHOMENET
             </div>
           </div>
-          <div className="container" style={{ 
-            maxWidth: '1200px', 
-            margin: '0 auto', 
-            paddingTop: isMobile ? '80px' : '0',
-            paddingRight: isMobile ? '4px' : '16px',
-            paddingBottom: '0',
-            paddingLeft: isMobile ? '4px' : '16px',
-            width: '100%'
-          }}>
-            <Row gutter={isMobile ? [12, 12] : [24, 24]} align="middle">
-              {/* Left Side - Content */}
-              <Col xs={24} lg={24}>
-                <div style={{ 
-                  textAlign: 'center',
-                  padding: isMobile ? '8px 0' : '0'
-                }}>
-                  <Title level={1} style={{ 
-                    color: 'white', 
-                    marginBottom: isMobile ? 8 : 16,
-                    marginTop: isMobile ? '22px' : '20px',
-                    fontSize: isMobile ? '1.8rem' : '3.5rem',
-                    fontWeight: 'bold',
-                    lineHeight: 1.2,
-                    textShadow: '2px 2px 4px rgba(0,0,0,0.5)',
-                    padding: isMobile ? '0 8px' : '0'
-                  }}>
-                    {translate('hero.title', 'SeaHome Net:')}{' '}
-                    <span style={{ color: '#ffffff', textShadow: '2px 2px 4px rgba(220, 38, 38, 0.8)' }}>{translate('hero.titleHighlight', 'Your Gateway to')}</span>{' '}
-                    {translate('hero.titleEnd', 'Dream Homes in Japan')}
-                  </Title>
-                  <Paragraph style={{ 
-                    color: 'white', 
-                    fontSize: isMobile ? '14px' : '20px', 
-                    marginBottom: isMobile ? 20 : 32,
-                    opacity: 0.95,
-                    lineHeight: 1.6,
-                    textShadow: '1px 1px 2px rgba(0,0,0,0.5)',
-                    padding: isMobile ? '0 12px' : '0'
-                  }}>
-                    {translate('hero.subtitle', 'Discover beautiful properties across Japan with multilingual support and expert guidance')}
-                  </Paragraph>
-                  
-                  {/* Feature Tags */}
-                  <Space wrap style={{ 
-                    marginBottom: isMobile ? 20 : 32,
-                    justifyContent: 'center',
-                    gap: isMobile ? '8px' : '12px'
-                  }}>
-                    <Tag 
-                      color="red" 
-                      style={{ 
-                        color: '#ffffff', 
-                        fontSize: isMobile ? '11px' : '14px',
-                        padding: isMobile ? '4px 8px' : '8px 16px',
-                        borderRadius: '20px',
-                        border: 'none',
-                        backgroundColor: '#dc2626',
-                        boxShadow: '0 2px 8px rgba(220, 38, 38, 0.3)'
-                      }}
-                    >
-                      <GlobalOutlined /> {translate('hero.forForeigners', 'For Foreigners')}
-                    </Tag>
-                    <Tag 
-                      color="red" 
-                      style={{ 
-                        color: '#ffffff', 
-                        fontSize: isMobile ? '11px' : '14px',
-                        padding: isMobile ? '4px 8px' : '8px 16px',
-                        borderRadius: '20px',
-                        border: 'none',
-                        backgroundColor: '#dc2626',
-                        boxShadow: '0 2px 8px rgba(220, 38, 38, 0.3)'
-                      }}
-                    >
-                      <MessageOutlined /> {translate('hero.multilingual', 'Multilingual Support')}
-                    </Tag>
-                    
 
-                    <Tag 
-                      color="red" 
-                      style={{ 
-                        color: '#ffffff', 
-                        fontSize: isMobile ? '11px' : '14px',
-                        padding: isMobile ? '4px 8px' : '8px 16px',
-                        borderRadius: '20px',
-                        border: 'none',
-                        backgroundColor: '#dc2626',
-                        boxShadow: '0 2px 8px rgba(220, 38, 38, 0.3)'
-                      }}
-                    >
-                      <BuildOutlined /> {translate('hero.topPartners', 'Top Partners')}
-                    </Tag>
-                  </Space>
-                  
+          {/* Hero Bottom Row: Left Headline + Action Triggers | Right Floating Stat Badges */}
+          <div
+            style={{
+              position: "relative",
+              zIndex: 3,
+              maxWidth: 1320,
+              width: "100%",
+              margin: "0 auto",
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "flex-end",
+              justifyContent: "space-between",
+              gap: 28,
+            }}
+          >
+            {/* Bottom-Left Headline & Form Trigger Buttons */}
+            <div style={{ maxWidth: 580 }}>
+              <p
+                style={{
+                  color: "rgba(255, 255, 255, 0.9)",
+                  fontSize: isMobile ? 13 : 15,
+                  lineHeight: 1.5,
+                  margin: "0 0 12px 0",
+                  maxWidth: 420,
+                }}
+              >
+                Modern living is more than a location. It simplifies relocation and gives you verified homes across Japan &amp; Sri Lanka today.
+              </p>
+              <h1
+                style={{
+                  color: "#ffffff",
+                  fontSize: "clamp(32px, 4.6vw, 58px)",
+                  fontWeight: 600,
+                  lineHeight: 1.02,
+                  letterSpacing: "-0.03em",
+                  margin: "0 0 22px 0",
+                  textTransform: "uppercase",
+                }}
+              >
+                FIND YOUR HOME
+                <br />
+                SMARTLY
+              </h1>
 
+              {/* Button Triggers for All Landing Page Forms */}
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+                <button
+                  type="button"
+                  className="sol-pill-btn"
+                  onClick={() => setRequestModalVisible(true)}
+                >
+                  <span>Submit Property Request</span>
+                  <span className="sol-arrow-circle">→</span>
+                </button>
+                <button
+                  type="button"
+                  className="sol-pill-btn-light"
+                  onClick={() => setFilterModalVisible(true)}
+                >
+                  <span>Filter Properties</span>
+                  <span className="sol-arrow-circle">→</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Bottom-Right Floating White Stat Badges (SOLTERA Style) */}
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 14, alignItems: "flex-end" }}>
+              <div
+                style={{
+                  background: "rgba(255, 255, 255, 0.96)",
+                  backdropFilter: "blur(12px)",
+                  borderRadius: 22,
+                  padding: "20px 22px",
+                  width: isMobile ? "calc(50% - 7px)" : 190,
+                  boxShadow: "0 16px 40px rgba(0,0,0,0.16)",
+                }}
+              >
+                <div style={{ fontSize: 22, fontWeight: 700, color: "#0b0b0b", letterSpacing: "-0.02em" }}>
+                  10+ YEARS
                 </div>
-              </Col>
+                <div style={{ fontSize: 12, color: "#6e6e6e", marginTop: 6, lineHeight: 1.4 }}>
+                  A decade of expertise in Japan &amp; Sri Lanka residential living.
+                </div>
+              </div>
 
-
-            </Row>
-          </div>
-        </div>
-
-        {/* Agent Service Section */}
-        <div style={{
-          background: 'linear-gradient(135deg, #ffffff 0%, #fee2e2 100%)',
-          padding: isMobile ? '40px 16px' : '80px 32px',
-          position: 'relative'
-        }}>
-          <div style={{
-            maxWidth: '1200px',
-            margin: '0 auto'
-          }}>
-            <Row gutter={isMobile ? [24, 24] : [48, 48]} align="middle">
-              {/* Left Side - Description */}
-              <Col xs={24} md={12}>
-                <div style={{
-                  padding: isMobile ? '0' : '20px'
-                }}>
-                  <Title level={isMobile ? 3 : 2} style={{
-                    color: '#dc2626',
-                    marginBottom: isMobile ? '16px' : '24px',
-                    fontSize: isMobile ? '1.5rem' : '2.5rem',
-                    fontWeight: 'bold'
-                  }}>
-                    {translate('home.agentService.title', 'Find Your Perfect Apartment in Japan')}
-                  </Title>
-                  <Paragraph style={{
-                    fontSize: isMobile ? '14px' : '18px',
-                    color: '#333',
-                    lineHeight: 1.8,
-                    marginBottom: isMobile ? '20px' : '32px'
-                  }}>
-                    {translate('home.agentService.description', 'For an agent to find your apartment in Japan anywhere you need, or by using the below property request section you can request directly to our companies to find you valuable living space in Japan. Our experienced real estate agents are here to help you navigate the Japanese rental market with ease.')}
-                  </Paragraph>
-                  <div style={{
-                    marginTop: isMobile ? '20px' : '32px'
-                  }}>
-                    <Link to="/find-agent">
-                      <Button
-                        type="default"
-                        size="large"
-                        icon={<CustomerServiceOutlined />}
-                        style={{
-                          height: isMobile ? '44px' : '52px',
-                          fontSize: isMobile ? '14px' : '16px',
-                          fontWeight: 600,
-                          borderRadius: '8px',
-                          padding: isMobile ? '0 24px' : '0 32px',
-                          background: '#ffffff',
-                          color: '#000000',
-                          border: '1px solid #dc2626',
-                          boxShadow: '0 0 10px rgba(220, 38, 38, 0.5), 0 0 20px rgba(220, 38, 38, 0.3)',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '8px'
-                        }}
-                      >
-                        {translate('home.agentService.contactAgents', 'Contact with Agents')}
-                      </Button>
-                    </Link>
+              <div
+                style={{
+                  background: "rgba(255, 255, 255, 0.96)",
+                  backdropFilter: "blur(12px)",
+                  borderRadius: 22,
+                  padding: 12,
+                  width: isMobile ? "calc(50% - 7px)" : 210,
+                  boxShadow: "0 16px 40px rgba(0,0,0,0.16)",
+                }}
+              >
+                <img
+                  src="/sea-home/Japan/01_Japanese_Garden_Apartments.jpg"
+                  alt="Japan Residences"
+                  style={{
+                    width: "100%",
+                    height: 82,
+                    objectFit: "cover",
+                    borderRadius: 14,
+                    marginBottom: 10,
+                  }}
+                />
+                <div style={{ padding: "0 6px 4px" }}>
+                  <div style={{ fontSize: 17, fontWeight: 700, color: "#0b0b0b", letterSpacing: "-0.02em" }}>
+                    1,500+ HOMES
+                  </div>
+                  <div style={{ fontSize: 12, color: "#6e6e6e", marginTop: 4, lineHeight: 1.35 }}>
+                    Verified apartments &amp; villas ready for move-in.
                   </div>
                 </div>
-              </Col>
-              
-              {/* Right Side - Image */}
-              <Col xs={24} md={12}>
-                <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-                  <img
-                    src="/imgi_77_woman-pointing-temp-adju.png"
-                    alt={translate('home.agentService.imageAlt', 'Real Estate Agent Service')}
-                    style={{
-                      width: isMobile ? '70%' : '60%',
-                      height: 'auto',
-                      display: 'block',
-                      maxWidth: '400px'
-                    }}
-                    onError={(e) => {
-                      // Fallback to placeholder if image doesn't exist
-                      (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=800&h=600&fit=crop';
-                    }}
-                  />
-                </div>
-              </Col>
-            </Row>
-            
-            {/* Arrow pointing to Submit Request Section */}
-            <div style={{
-              textAlign: 'center',
-              marginTop: isMobile ? '32px' : '48px',
-              animation: 'bounce 2s infinite'
-            }}>
-              <Text style={{
-                fontSize: isMobile ? '14px' : '16px',
-                color: '#dc2626',
-                fontWeight: 500,
-                display: 'block',
-                marginBottom: '12px'
-              }}>
-                {translate('home.agentService.scrollDown', 'Scroll down to submit your property request')}
-              </Text>
-              <ArrowDownOutlined style={{
-                fontSize: isMobile ? '32px' : '48px',
-                color: '#dc2626',
-                cursor: 'pointer',
-                animation: 'bounce 2s infinite'
-              }} 
-              onClick={() => {
-                const submitPanel = document.querySelector('.submit-request-panel');
-                if (submitPanel) {
-                  submitPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }
-              }}
-              />
+              </div>
             </div>
           </div>
-          
-          {/* Add CSS animation for bounce */}
-          <style>{`
-            @keyframes bounce {
-              0%, 20%, 50%, 80%, 100% {
-                transform: translateY(0);
-              }
-              40% {
-                transform: translateY(-10px);
-              }
-              60% {
-                transform: translateY(-5px);
-              }
-            }
-          `}</style>
-        </div>
+        </section>
 
+        {/* ================================================================
+            SECTION 2 — THE BENEFITS OF SEAHOME (Japan & Sri Lanka Cards)
+            ================================================================ */}
+        <motion.section initial={{ opacity: 0, y: 36 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.15 }} transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }} style={{ maxWidth: 1320, margin: "0 auto", padding: isMobile ? "56px 18px" : "88px 48px" }}>
+          <Row gutter={[32, 32]} align="top">
+            <Col xs={24} md={8}>
+              <div className="sol-eyebrow">
+                <span className="sol-eyebrow-dot" />
+                <span>THE BENEFITS OF SEAHOME</span>
+              </div>
+            </Col>
+            <Col xs={24} md={16}>
+              <h2 className="sol-heading" style={{ marginBottom: 18 }}>
+                Choose us to simplify relocation and secure verified residences.{" "}
+                <span className="sol-heading-muted">
+                  Trust a partner that delivers reliable, transparent living across Japan &amp; Sri Lanka.
+                </span>
+              </h2>
+              <p style={{ color: "#6e6e6e", fontSize: 15, lineHeight: 1.65, maxWidth: 620, marginBottom: 24 }}>
+                Finding a home abroad shouldn&apos;t feel complex. With SeaHome, you get curated apartments, bilingual contract guidance, and end-to-end move-in support tailored to your timeline.
+              </p>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
+                <button
+                  type="button"
+                  className="sol-pill-btn"
+                  onClick={() => setRequestModalVisible(true)}
+                >
+                  <span>Submit Request</span>
+                  <span className="sol-arrow-circle">→</span>
+                </button>
+                <button
+                  type="button"
+                  className="sol-pill-btn-outline"
+                  onClick={() => setContactModalVisible(true)}
+                >
+                  Get in touch
+                </button>
+              </div>
+            </Col>
+          </Row>
+
+          {/* Two Asymmetric Destination Stat Cards (Japan & Sri Lanka) */}
+          <Row gutter={[20, 20]} style={{ marginTop: 44 }}>
+            <Col xs={24} lg={10}>
+              <div
+                className="sol-card"
+                style={{
+                  display: "flex",
+                  flexDirection: isMobile ? "column" : "row",
+                  gap: 20,
+                  height: "100%",
+                  alignItems: "stretch",
+                }}
+              >
+                <img
+                  src="/sea-home/Japan/01_Japanese_Garden_Apartments.jpg"
+                  alt="Japan Residences"
+                  style={{
+                    width: isMobile ? "100%" : "46%",
+                    height: isMobile ? 200 : 220,
+                    objectFit: "cover",
+                    borderRadius: 18,
+                  }}
+                />
+                <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", flex: 1 }}>
+                  <div>
+                    <div style={{ fontSize: 32, fontWeight: 600, letterSpacing: "-0.03em", color: "#0b0b0b" }}>
+                      JAPAN
+                    </div>
+                    <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: "0.06em", color: "#5c5c5c", marginTop: 4 }}>
+                      TOKYO • OSAKA • KYOTO
+                    </div>
+                  </div>
+                  <p style={{ fontSize: 13, color: "#6e6e6e", lineHeight: 1.55, margin: "16px 0 0" }}>
+                    Foreigner-friendly apartments, share houses, and luxury garden residences with zero-stress visa &amp; guarantor assistance.
+                  </p>
+                </div>
+              </div>
+            </Col>
+
+            <Col xs={24} lg={14}>
+              <div
+                className="sol-card"
+                style={{
+                  display: "flex",
+                  flexDirection: isMobile ? "column" : "row",
+                  gap: 24,
+                  height: "100%",
+                  alignItems: "stretch",
+                }}
+              >
+                <img
+                  src="/sea-home/Sri_Lanka/01_Colombo_Luxury_Apartments.jpg"
+                  alt="Sri Lanka Residences"
+                  style={{
+                    width: isMobile ? "100%" : "54%",
+                    height: isMobile ? 200 : 220,
+                    objectFit: "cover",
+                    borderRadius: 18,
+                  }}
+                />
+                <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", flex: 1 }}>
+                  <div>
+                    <div style={{ fontSize: 32, fontWeight: 600, letterSpacing: "-0.03em", color: "#0b0b0b" }}>
+                      SRI LANKA
+                    </div>
+                    <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: "0.06em", color: "#5c5c5c", marginTop: 4 }}>
+                      COLOMBO • TROPICAL MODERN
+                    </div>
+                  </div>
+                  <p style={{ fontSize: 13, color: "#6e6e6e", lineHeight: 1.55, margin: "16px 0 0" }}>
+                    Architectural apartments and lush tropical garden sanctuaries crafted for contemporary island living and investment.
+                  </p>
+                </div>
+              </div>
+            </Col>
+          </Row>
+        </motion.section>
+
+        {/* ================================================================
+            SECTION 3 — ENGINEERED FOR MODERN LIVING (All 6 Japan & Sri Lanka Photos)
+            ================================================================ */}
+        <motion.section initial={{ opacity: 0, y: 36 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.15 }} transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }} style={{ maxWidth: 1320, margin: "0 auto", padding: isMobile ? "40px 18px 56px" : "48px 48px 96px" }}>
+          <div className="sol-eyebrow">
+            <span className="sol-eyebrow-dot" />
+            <span>ENGINEERED FOR MODERN LIVING</span>
+          </div>
+          <h2 className="sol-heading" style={{ maxWidth: 960, marginBottom: 24 }}>
+            Reduce relocation friction and secure your ideal home. Our curated residences deliver architectural comfort, prime access, and long-term value.
+          </h2>
+          <div style={{ marginBottom: 40, display: "flex", flexWrap: "wrap", gap: 12 }}>
+            <button
+              type="button"
+              className="sol-pill-btn"
+              onClick={() => setFilterModalVisible(true)}
+            >
+              <span>Filter Properties</span>
+              <span className="sol-arrow-circle">→</span>
+            </button>
+            <button
+              type="button"
+              className="sol-pill-btn-outline"
+              onClick={() => navigate("/properties")}
+            >
+              Browse All Listings
+            </button>
+          </div>
+
+          <Row gutter={[24, 24]} align="stretch">
+            {/* Left Side: Two Clean Feature Cards + Thumbnail Switcher */}
+            <Col xs={24} lg={10} style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 20 }}>
+              <Row gutter={[16, 16]}>
+                <Col xs={12}>
+                  <div className="sol-card" style={{ height: "100%", padding: 22 }}>
+                    <div
+                      style={{
+                        width: 40,
+                        height: 40,
+                        borderRadius: "50%",
+                        background: "#ffffff",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        marginBottom: 24,
+                        fontSize: 16,
+                        color: "#0b0b0b",
+                      }}
+                    >
+                      <HomeOutlined />
+                    </div>
+                    <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: "0.04em", color: "#0b0b0b", marginBottom: 8 }}>
+                      VERIFIED HOMES
+                    </div>
+                    <p style={{ fontSize: 12.5, color: "#6e6e6e", lineHeight: 1.55, margin: 0 }}>
+                      Every residence in Japan and Sri Lanka is inspected for quality, transparent pricing, and legal clarity.
+                    </p>
+                  </div>
+                </Col>
+                <Col xs={12}>
+                  <div className="sol-card" style={{ height: "100%", padding: 22 }}>
+                    <div
+                      style={{
+                        width: 40,
+                        height: 40,
+                        borderRadius: "50%",
+                        background: "#ffffff",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        marginBottom: 24,
+                        fontSize: 16,
+                        color: "#0b0b0b",
+                      }}
+                    >
+                      <GlobalOutlined />
+                    </div>
+                    <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: "0.04em", color: "#0b0b0b", marginBottom: 8 }}>
+                      BILINGUAL TECH
+                    </div>
+                    <p style={{ fontSize: 12.5, color: "#6e6e6e", lineHeight: 1.55, margin: 0 }}>
+                      Smart search, instant housing requests, and dedicated multilingual advisors from inquiry to key handover.
+                    </p>
+                  </div>
+                </Col>
+              </Row>
+
+              {/* Interactive 6-Image Selector (Japan + Sri Lanka Folders) */}
+              <div className="sol-card" style={{ padding: 16 }}>
+                <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", color: "#8f8f8f", marginBottom: 12 }}>
+                  CURATED GALLERY — JAPAN &amp; SRI LANKA
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
+                  {solteraGallery.map((item, idx) => (
+                    <button
+                      key={item.src}
+                      type="button"
+                      onClick={() => setActiveShowcaseIdx(idx)}
+                      style={{
+                        padding: 0,
+                        border: idx === activeShowcaseIdx ? "2px solid #0b0b0b" : "2px solid transparent",
+                        borderRadius: 12,
+                        overflow: "hidden",
+                        cursor: "pointer",
+                        background: "none",
+                        opacity: idx === activeShowcaseIdx ? 1 : 0.72,
+                        transition: "all 0.2s ease",
+                      }}
+                    >
+                      <img
+                        src={item.src}
+                        alt={item.title}
+                        style={{ width: "100%", height: 64, objectFit: "cover", display: "block" }}
+                      />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </Col>
+
+            {/* Right Side: Large Rounded Showcase Photo with Caption Bar */}
+            <Col xs={24} lg={14}>
+              <div
+                style={{
+                  position: "relative",
+                  borderRadius: 28,
+                  overflow: "hidden",
+                  height: isMobile ? 340 : 450,
+                  background: "#0b0b0b",
+                }}
+              >
+                <img
+                  src={solteraGallery[activeShowcaseIdx].src}
+                  alt={solteraGallery[activeShowcaseIdx].title}
+                  style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                />
+                <div
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    background: "linear-gradient(180deg, rgba(0,0,0,0.05) 45%, rgba(0,0,0,0.72) 100%)",
+                  }}
+                />
+                <div
+                  style={{
+                    position: "absolute",
+                    top: 20,
+                    left: 20,
+                    background: "rgba(255,255,255,0.92)",
+                    color: "#0b0b0b",
+                    borderRadius: 9999,
+                    padding: "6px 14px",
+                    fontSize: 12,
+                    fontWeight: 600,
+                  }}
+                >
+                  {solteraGallery[activeShowcaseIdx].country} — {solteraGallery[activeShowcaseIdx].title}
+                </div>
+                <div
+                  style={{
+                    position: "absolute",
+                    bottom: 24,
+                    left: 24,
+                    right: 24,
+                    color: "#ffffff",
+                  }}
+                >
+                  <p style={{ fontSize: 14, color: "rgba(255,255,255,0.9)", maxWidth: 420, margin: "0 0 14px" }}>
+                    &ldquo;{solteraGallery[activeShowcaseIdx].caption}&rdquo;
+                  </p>
+                  <div style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 12, color: "rgba(255,255,255,0.8)" }}>
+                    <span>0{activeShowcaseIdx + 1}</span>
+                    <div style={{ flex: 1, height: 2, background: "rgba(255,255,255,0.25)", borderRadius: 2, overflow: "hidden" }}>
+                      <div
+                        style={{
+                          width: `${((activeShowcaseIdx + 1) / solteraGallery.length) * 100}%`,
+                          height: "100%",
+                          background: "#ffffff",
+                          transition: "width 0.3s ease",
+                        }}
+                      />
+                    </div>
+                    <span>0{solteraGallery.length}</span>
+                  </div>
+                </div>
+              </div>
+            </Col>
+          </Row>
+        </motion.section>
+
+        {/* ================================================================
+            SECTION 4 — HOW IT WORKS (STEP BY STEP — Reference Image 1 Bottom)
+            ================================================================ */}
+        <motion.section
+          initial={{ opacity: 0, y: 36 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.15 }}
+          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+          style={{
+            background: "#f5f5f5",
+            borderRadius: isMobile ? 24 : 40,
+            margin: isMobile ? "0 12px 48px" : "0 24px 72px",
+            padding: isMobile ? "44px 18px" : "76px 48px",
+          }}
+        >
+          <div style={{ maxWidth: 1280, margin: "0 auto" }}>
+            <Row gutter={[32, 24]} align="top" style={{ marginBottom: 40 }}>
+              <Col xs={24} md={8}>
+                <div className="sol-eyebrow">
+                  <span className="sol-eyebrow-dot" />
+                  <span>HOW IT WORKS (STEP BY STEP)</span>
+                </div>
+              </Col>
+              <Col xs={24} md={16}>
+                <h2 className="sol-heading">
+                  We deliver a complete process from planning to move-in with consistent results.{" "}
+                  <span className="sol-heading-muted">
+                    Each step is designed for clarity and long-term peace of mind.
+                  </span>
+                </h2>
+              </Col>
+            </Row>
+
+            {/* Step Card */}
+            <div
+              style={{
+                background: "#ffffff",
+                borderRadius: 28,
+                padding: isMobile ? 16 : 24,
+                boxShadow: "0 12px 36px rgba(0,0,0,0.04)",
+              }}
+            >
+              <Row gutter={[28, 24]} align="middle">
+                <Col xs={24} md={11}>
+                  <img
+                    src={solteraSteps[activeStepIdx].image}
+                    alt={solteraSteps[activeStepIdx].title}
+                    style={{
+                      width: "100%",
+                      height: isMobile ? 220 : 320,
+                      objectFit: "cover",
+                      borderRadius: 20,
+                      display: "block",
+                    }}
+                  />
+                </Col>
+                <Col xs={24} md={13} style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", minHeight: isMobile ? "auto" : 300 }}>
+                  <div>
+                    <div style={{ fontSize: 36, fontWeight: 600, color: "#0b0b0b", letterSpacing: "-0.03em", lineHeight: 1 }}>
+                      {solteraSteps[activeStepIdx].num}
+                    </div>
+                    <div style={{ fontSize: 15, fontWeight: 700, letterSpacing: "0.04em", color: "#0b0b0b", marginTop: 10 }}>
+                      {solteraSteps[activeStepIdx].title}
+                    </div>
+                  </div>
+
+                  <p style={{ fontSize: 14.5, color: "#6e6e6e", lineHeight: 1.7, margin: "24px 0" }}>
+                    {solteraSteps[activeStepIdx].desc}
+                  </p>
+
+                  <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+                    <div style={{ display: "flex", gap: 8 }}>
+                      {solteraSteps.map((s, idx) => (
+                        <button
+                          key={s.num}
+                          type="button"
+                          onClick={() => setActiveStepIdx(idx)}
+                          style={{
+                            padding: "8px 16px",
+                            borderRadius: 9999,
+                            border: "1px solid",
+                            borderColor: idx === activeStepIdx ? "#0b0b0b" : "#e0e0e0",
+                            background: idx === activeStepIdx ? "#0b0b0b" : "#ffffff",
+                            color: idx === activeStepIdx ? "#ffffff" : "#5c5c5c",
+                            fontSize: 12,
+                            fontWeight: 600,
+                            cursor: "pointer",
+                          }}
+                        >
+                          Step {s.num}
+                        </button>
+                      ))}
+                    </div>
+
+                    <button
+                      type="button"
+                      className="sol-pill-btn"
+                      onClick={() => setRequestModalVisible(true)}
+                    >
+                      <span>Start Your Request</span>
+                      <span className="sol-arrow-circle">→</span>
+                    </button>
+                  </div>
+                </Col>
+              </Row>
+            </div>
+          </div>
+        </motion.section>
+
+        {/* Button-Triggered Submit Property Request Modal */}
+        <Modal
+          wrapClassName="sol-modal"
+          open={requestModalVisible}
+          onCancel={() => setRequestModalVisible(false)}
+          footer={null}
+          width={isMobile ? "96%" : 980}
+          centered
+          title={
+            <div>
+              <div className="sol-eyebrow" style={{ marginBottom: 6 }}>
+                <span className="sol-eyebrow-dot" />
+                <span>HOUSING REQUEST FORM</span>
+              </div>
+              <div style={{ fontSize: 22, fontWeight: 600, color: "#0b0b0b" }}>
+                Submit Your Property Request
+              </div>
+            </div>
+          }
+        >
         {/* Submit Request Panel */}
         <div className="submit-request-panel" style={{ 
           marginTop: isMobile ? '-20px' : '-40px',
@@ -2673,310 +3018,29 @@ out skel qt;`;
                 </div>
                   </div>
                   
-        {/* Join With Us as Our Partner Company Section */}
-        <div style={{ 
-          padding: isMobile ? '60px 0' : '100px 0', 
-          background: 'linear-gradient(135deg, #dc2626 0%, #991b1b 100%)',
-          position: 'relative',
-          overflow: 'hidden'
-        }}>
-          {/* Decorative Background Elements */}
-          <div style={{
-            position: 'absolute',
-            top: '-50px',
-            right: '-50px',
-            width: '300px',
-            height: '300px',
-            background: 'rgba(255, 255, 255, 0.1)',
-            borderRadius: '50%',
-            zIndex: 0
-          }} />
-          <div style={{
-            position: 'absolute',
-            bottom: '-50px',
-            left: '-50px',
-            width: '300px',
-            height: '300px',
-            background: 'rgba(255, 255, 255, 0.08)',
-            borderRadius: '50%',
-            zIndex: 0
-          }} />
-          
-          <div style={{ 
-            maxWidth: '1200px', 
-            margin: '0 auto', 
-            padding: isMobile ? '0 16px' : '0 32px',
-            position: 'relative',
-            zIndex: 1
-          }}>
-            <Row gutter={[isMobile ? 0 : 48, isMobile ? 32 : 0]} align="middle">
-              {/* Left Side - Content */}
-              <Col xs={24} lg={14}>
-                <div style={{ color: '#ffffff' }}>
-                  <div style={{
-                    display: 'inline-block',
-                    background: 'rgba(255, 255, 255, 0.2)',
-                    padding: '8px 16px',
-                    borderRadius: '20px',
-                    marginBottom: '16px',
-                    fontSize: isMobile ? '12px' : '14px',
-                    fontWeight: '500',
-                    backdropFilter: 'blur(10px)'
-                  }}>
-                    {translate('home.joinPartner.badge', 'Partnership Opportunity')}
+
+        </Modal>
+
+        {/* Preserved Advanced Apartment Filter Modal */}
+        <Modal
+              wrapClassName="sol-modal"
+              open={filterModalVisible}
+              onCancel={() => setFilterModalVisible(false)}
+              footer={null}
+              width={isMobile ? "96%" : 980}
+              centered
+              title={
+                <div>
+                  <div className="sol-eyebrow" style={{ marginBottom: 6 }}>
+                    <span className="sol-eyebrow-dot" />
+                    <span>PROPERTY SEARCH</span>
                   </div>
-                  
-                  <Title level={2} style={{ 
-                    color: '#ffffff',
-                    marginTop: 0,
-                    marginRight: 0,
-                    marginLeft: 0,
-                    marginBottom: '16px',
-                    fontSize: isMobile ? '1.75rem' : '2.75rem',
-                    fontWeight: 'bold',
-                    lineHeight: '1.2'
-                  }}>
-                    {translate('home.joinPartner.title', 'Join With Us as Our Partner Company')}
-                  </Title>
-                  
-                  <Paragraph style={{ 
-                    color: 'rgba(255, 255, 255, 0.9)',
-                    fontSize: isMobile ? '15px' : '18px',
-                    marginBottom: '32px',
-                    lineHeight: '1.6'
-                  }}>
-                    {translate('home.joinPartner.description', 'Partner with SeaHome Net and expand your reach to thousands of international tenants looking for properties in Japan. Join our network of trusted real estate partners and grow your business.')}
-                  </Paragraph>
-
-                  {/* Benefits List */}
-                  <div style={{ marginBottom: '32px' }}>
-                    {[
-                      { 
-                        icon: <GlobalOutlined style={{ fontSize: '20px' }} />, 
-                        text: translate('home.joinPartner.benefit1', 'Reach International Tenants')
-                      },
-                      { 
-                        icon: <BarChartOutlined style={{ fontSize: '20px' }} />, 
-                        text: translate('home.joinPartner.benefit2', 'Advanced Analytics Dashboard')
-                      },
-                      { 
-                        icon: <TeamOutlined style={{ fontSize: '20px' }} />, 
-                        text: translate('home.joinPartner.benefit3', 'Dedicated Support Team')
-                      },
-                      { 
-                        icon: <DollarOutlined style={{ fontSize: '20px' }} />, 
-                        text: translate('home.joinPartner.benefit4', 'Competitive Commission Rates')
-                      }
-                    ].map((benefit, index) => (
-                      <div key={index} style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        marginBottom: '12px',
-                        color: '#ffffff'
-                      }}>
-                        <div style={{
-                          width: '36px',
-                          height: '36px',
-                          borderRadius: '50%',
-                          background: 'rgba(255, 255, 255, 0.2)',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          marginRight: '12px',
-                          flexShrink: 0
-                        }}>
-                          {benefit.icon}
-                        </div>
-                        <Text style={{ 
-                          color: '#ffffff',
-                          fontSize: isMobile ? '14px' : '16px'
-                        }}>
-                          {benefit.text}
-                        </Text>
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* CTA Button */}
-                  <Button
-                    type="primary"
-                    size="large"
-                    onClick={() => {
-                      navigate('/company-signup');
-                    }}
-                    style={{
-                      background: '#ffffff',
-                      color: '#dc2626',
-                      border: 'none',
-                      height: isMobile ? '48px' : '56px',
-                      padding: isMobile ? '0 32px' : '0 48px',
-                      fontSize: isMobile ? '16px' : '18px',
-                      fontWeight: '600',
-                      borderRadius: '8px',
-                      boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
-                      transition: 'all 0.3s ease'
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.transform = 'translateY(-2px)';
-                      e.currentTarget.style.boxShadow = '0 6px 20px rgba(0, 0, 0, 0.2)';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.transform = 'translateY(0)';
-                      e.currentTarget.style.boxShadow = '0 4px 12px rgba(0, 0, 0, 0.15)';
-                    }}
-                  >
-                    {translate('home.joinPartner.cta', 'Apply Now')}
-                    <RightOutlined style={{ marginLeft: '8px' }} />
-                  </Button>
-                </div>
-              </Col>
-
-              {/* Right Side - Visual Element */}
-              <Col xs={24} lg={10}>
-                <div style={{
-                  display: 'flex',
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                  position: 'relative'
-                }}>
-                  <div style={{
-                    width: '100%',
-                    maxWidth: isMobile ? '100%' : '500px',
-                    borderRadius: '20px',
-                    overflow: 'hidden',
-                    boxShadow: '0 8px 32px rgba(0, 0, 0, 0.2)',
-                    background: 'rgba(255, 255, 255, 0.05)',
-                    backdropFilter: 'blur(10px)',
-                    border: '2px solid rgba(255, 255, 255, 0.2)',
-                    transition: 'all 0.3s ease'
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.transform = 'translateY(-4px)';
-                    e.currentTarget.style.boxShadow = '0 12px 40px rgba(0, 0, 0, 0.3)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.transform = 'translateY(0)';
-                    e.currentTarget.style.boxShadow = '0 8px 32px rgba(0, 0, 0, 0.2)';
-                  }}
-                  >
-                    <img 
-                      src="/partner companies.png" 
-                      alt="Partner Companies"
-                      style={{
-                        width: '100%',
-                        height: 'auto',
-                        display: 'block',
-                        borderRadius: '18px'
-                      }}
-                    />
+                  <div style={{ fontSize: 22, fontWeight: 600, color: "#0b0b0b" }}>
+                    Advanced Apartment Filter
                   </div>
                 </div>
-              </Col>
-            </Row>
-          </div>
-        </div>
-
-        {/* Featured Properties */}
-        <div className="featured-properties-advanced" style={{ 
-          padding: isMobile ? '40px 0' : '100px 0', 
-          background: 'linear-gradient(135deg, #ffffff 0%, #fef2f2 50%, #ffffff 100%)',
-          position: 'relative',
-          overflow: 'hidden'
-        }}>
-          {/* Decorative Background Elements */}
-          <div style={{
-            position: 'absolute',
-            top: '-100px',
-            right: '-100px',
-            width: '400px',
-            height: '400px',
-            background: 'radial-gradient(circle, rgba(220, 38, 38, 0.08) 0%, transparent 70%)',
-            borderRadius: '50%',
-            zIndex: 0
-          }} />
-          <div style={{
-            position: 'absolute',
-            bottom: '-150px',
-            left: '-150px',
-            width: '500px',
-            height: '500px',
-            background: 'radial-gradient(circle, rgba(220, 38, 38, 0.06) 0%, transparent 70%)',
-            borderRadius: '50%',
-            zIndex: 0
-          }} />
-          
-          <div className="container" style={{ 
-            maxWidth: '1200px', 
-            margin: '0 auto', 
-            padding: isMobile ? '0 16px' : '0 24px',
-            position: 'relative',
-            zIndex: 1
-          }}>
-            {/* Creative Header Section */}
-            <div style={{
-              textAlign: 'center', 
-              marginBottom: isMobile ? 32 : 60,
-              position: 'relative'
-            }}>
-              {/* Main Title with Gradient */}
-              <Title level={2} style={{ 
-                marginBottom: isMobile ? 8 : 16,
-                fontSize: isMobile ? '1.8rem' : '3rem',
-                fontWeight: 800,
-                background: 'linear-gradient(135deg, #dc2626 0%, #ef4444 50%, #dc2626 100%)',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-                backgroundClip: 'text',
-                lineHeight: 1.2,
-                letterSpacing: '-0.5px',
-                position: 'relative',
-                display: 'inline-block'
-            }}>
-              {translate('featuredProperties.title', 'Featured Properties')}
-                {/* Decorative Underline */}
-                <div style={{
-                  position: 'absolute',
-                  bottom: '-8px',
-                  left: '50%',
-                  transform: 'translateX(-50%)',
-                  width: '80px',
-                  height: '4px',
-                  background: 'linear-gradient(90deg, transparent 0%, #dc2626 50%, transparent 100%)',
-                  borderRadius: '2px'
-                }} />
-            </Title>
-              
-              {/* Subtitle with Icon */}
-              <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '12px',
-                marginTop: isMobile ? 16 : 24
-              }}>
-                <div style={{
-                  width: '2px',
-                  height: '40px',
-                  background: 'linear-gradient(180deg, transparent 0%, #dc2626 50%, transparent 100%)'
-                }} />
-            <Paragraph style={{ 
-                  margin: 0,
-              color: '#666',
-                  fontSize: isMobile ? '14px' : '18px',
-                  fontWeight: 400,
-                  maxWidth: '600px',
-                  lineHeight: 1.6
-            }}>
-              {translate('featuredProperties.subtitle', 'Discover our handpicked selection of premium properties')}
-            </Paragraph>
-                <div style={{
-                  width: '2px',
-                  height: '40px',
-                  background: 'linear-gradient(180deg, transparent 0%, #dc2626 50%, transparent 100%)'
-                }} />
-              </div>
-            </div>
-
+              }
+            >
             {/* Advanced Apartment Filter - Creative Card Design */}
             <div style={{ 
               marginBottom: isMobile ? 32 : 48,
@@ -3558,1403 +3622,434 @@ out skel qt;`;
             </div>
 
             
-            {loading ? (
-              <div style={{ textAlign: 'center', padding: isMobile ? '32px' : '60px' }}>
-                <Spin size={isMobile ? 'default' : 'large'} />
-                <div style={{ marginTop: isMobile ? 12 : 16 }}>
-                  <Text type="secondary" style={{ fontSize: isMobile ? '14px' : '16px' }}>
-                    {translate('featuredProperties.loading', 'Loading properties...')}
-                  </Text>
+
+            </Modal>
+
+        {/* ================================================================
+            PARTNER COMPANY SECTION — SOLTERA Dark Architectural Card
+            ================================================================ */}
+        <motion.section
+          initial={{ opacity: 0, y: 36 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.15 }}
+          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+          style={{ maxWidth: 1320, margin: "0 auto", padding: isMobile ? "24px 18px 56px" : "24px 48px 88px" }}
+        >
+          <div
+            style={{
+              background: "#0b0b0b",
+              color: "#ffffff",
+              borderRadius: isMobile ? 24 : 36,
+              padding: isMobile ? "36px 20px" : "56px 52px",
+              overflow: "hidden",
+            }}
+          >
+            <Row gutter={[40, 32]} align="middle">
+              <Col xs={24} lg={13}>
+                <div style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: "#a3a3a3", marginBottom: 16 }}>
+                  <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#ffffff", display: "inline-block" }} />
+                  <span>PARTNERSHIP OPPORTUNITY</span>
                 </div>
-              </div>
-            ) : featuredProperties.length > 0 ? (
-              <Row gutter={isMobile ? [12, 12] : [16, 16]}>
-                {featuredProperties.map(property => (
-                  <Col xs={24} sm={12} md={6} lg={6} xl={6} key={property.id}>
-                    <PropertyCard property={property} compact featured={true} />
-                  </Col>
-                ))}
-              </Row>
-            ) : (
-              <div style={{ textAlign: 'center', padding: isMobile ? '20px' : '40px' }}>
-                <Text type="secondary" style={{ fontSize: isMobile ? '14px' : '16px' }}>
-                  {translate('featuredProperties.noProperties', 'No properties found')}
-                </Text>
-                <div style={{ marginTop: isMobile ? 12 : 16 }}>
-                  <Button 
-                    type="default" 
-                    onClick={() => navigate('/properties')}
-                    style={{
-                      background: '#ffffff',
-                      color: '#000000',
-                      border: '1px solid #dc2626',
-                      borderRadius: isMobile ? '6px' : '8px',
-                      fontSize: isMobile ? '14px' : '16px',
-                      height: isMobile ? '36px' : '40px',
-                      boxShadow: '0 0 10px rgba(220, 38, 38, 0.5), 0 0 20px rgba(220, 38, 38, 0.3)'
-                    }}
-                  >
-                    {translate('featuredProperties.browseAll', 'Browse All Properties')}
-                  </Button>
-                </div>
-              </div>
-            )}
-            
-            {featuredProperties.length > 0 && (
-              <div style={{ textAlign: 'center', marginTop: isMobile ? 20 : 40 }}>
-                <Button 
-                  type="default" 
-                  size={isMobile ? 'middle' : 'large'} 
-                  onClick={() => navigate('/properties')}
-                  style={{
-                    background: '#ffffff',
-                    color: '#000000',
-                    border: '1px solid #dc2626',
-                    borderRadius: isMobile ? '8px' : '8px',
-                    padding: isMobile ? '8px 20px' : '12px 32px',
-                    fontSize: isMobile ? '14px' : '16px',
-                    height: isMobile ? '40px' : '48px',
-                    boxShadow: '0 0 10px rgba(220, 38, 38, 0.5), 0 0 20px rgba(220, 38, 38, 0.3)'
-                  }}
-                >
-                  {translate('featuredProperties.viewAll', 'View All Properties')}
-                </Button>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Featured Furniture Section */}
-        {furniture.length > 0 && (
-          <div className="featured-furniture-section" style={{ 
-            padding: isMobile ? '60px 0' : '100px 0', 
-            background: `linear-gradient(rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.85)), url('/home-2486092_1280.jpg')`,
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
-            backgroundRepeat: 'no-repeat',
-            backgroundAttachment: 'fixed',
-            position: 'relative',
-            overflow: 'hidden'
-          }}>
-            {/* Decorative Background Elements */}
-            <div style={{
-              position: 'absolute',
-              top: '-80px',
-              left: '-80px',
-              width: '300px',
-              height: '300px',
-              background: 'radial-gradient(circle, rgba(220, 38, 38, 0.08) 0%, transparent 70%)',
-              borderRadius: '50%',
-              zIndex: 0
-            }} />
-            <div style={{
-              position: 'absolute',
-              bottom: '-120px',
-              right: '-120px',
-              width: '400px',
-              height: '400px',
-              background: 'radial-gradient(circle, rgba(220, 38, 38, 0.06) 0%, transparent 70%)',
-              borderRadius: '50%',
-              zIndex: 0
-            }} />
-
-            <div className="container" style={{ 
-              maxWidth: '1200px', 
-              margin: '0 auto', 
-              padding: isMobile ? '0 16px' : '0 24px',
-              position: 'relative',
-              zIndex: 1
-            }}>
-              {/* Creative Header Section */}
-              <div style={{
-                textAlign: 'center',
-                marginBottom: isMobile ? 32 : 60,
-                position: 'relative'
-              }}>
-                {/* Main Title with Gradient */}
-                <Title level={2} style={{ 
-                  marginBottom: isMobile ? 8 : 16,
-                  fontSize: isMobile ? '1.8rem' : '3rem',
-                  fontWeight: 800,
-                  background: 'linear-gradient(135deg, #dc2626 0%, #ef4444 50%, #dc2626 100%)',
-                  WebkitBackgroundClip: 'text',
-                  WebkitTextFillColor: 'transparent',
-                  backgroundClip: 'text',
-                  lineHeight: 1.2,
-                  letterSpacing: '-0.5px',
-                  position: 'relative',
-                  display: 'inline-block'
-                }}>
-                  {translate('furniture.title', 'Furniture')}
-                  {/* Decorative Underline */}
-                  <div style={{
-                    position: 'absolute',
-                    bottom: '-8px',
-                    left: '50%',
-                    transform: 'translateX(-50%)',
-                    width: '80px',
-                    height: '4px',
-                    background: 'linear-gradient(90deg, transparent 0%, #dc2626 50%, transparent 100%)',
-                    borderRadius: '2px'
-                  }} />
-                </Title>
-                
-                {/* Subtitle with Icon */}
-                <div style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '12px',
-                  marginTop: isMobile ? 16 : 24
-                }}>
-                  <div style={{
-                    width: '2px',
-                    height: '40px',
-                    background: 'linear-gradient(180deg, transparent 0%, #dc2626 50%, transparent 100%)'
-                  }} />
-                  <Paragraph style={{ 
-                    margin: 0,
-                    color: '#666',
-                    fontSize: isMobile ? '14px' : '18px',
-                    fontWeight: 400,
-                    maxWidth: '600px',
-                    lineHeight: 1.6
-                  }}>
-                    {translate('furniture.subtitle', 'Discover premium furniture for your home')}
-                  </Paragraph>
-                  <div style={{
-                    width: '2px',
-                    height: '40px',
-                    background: 'linear-gradient(180deg, transparent 0%, #dc2626 50%, transparent 100%)'
-                  }} />
-                </div>
-              </div>
-
-              {furnitureLoading ? (
-                <div style={{ textAlign: 'center', padding: '60px 0' }}>
-                  <Spin size="large" />
-                  <div style={{ marginTop: '16px' }}>
-                    <Text type="secondary">{translate('furniture.loading', 'Loading furniture...')}</Text>
-                  </div>
-                </div>
-              ) : (
-                <>
-                  <div style={{
-                    position: 'relative',
-                    marginTop: isMobile ? 24 : 40
-                  }}>
-                    <Row gutter={isMobile ? [16, 20] : [20, 28]}>
-                      {furniture.slice(0, 8).map((product, index) => (
-                        <Col xs={24} sm={12} md={6} lg={6} xl={6} key={product._id}>
-                          <div style={{
-                            position: 'relative',
-                            height: '100%',
-                            transition: 'transform 0.3s ease',
-                            transform: `translateY(${index % 2 === 0 ? '0' : '10px'})`
-                          }}
-                          onMouseEnter={(e) => {
-                            e.currentTarget.style.transform = 'translateY(-8px)';
-                          }}
-                          onMouseLeave={(e) => {
-                            e.currentTarget.style.transform = `translateY(${index % 2 === 0 ? '0' : '10px'})`;
-                          }}
-                          >
-                          <Card
-                          hoverable
-                          style={{ 
-                            borderRadius: '12px',
-                            overflow: 'hidden',
-                            height: '100%',
-                            boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-                            border: 'none'
-                          }}
-                          cover={
-                            <div style={{ position: 'relative', height: '150px', overflow: 'hidden' }}>
-                              <img
-                                alt={product.name}
-                                src={normalizeImageUrl(product.thumbnail)}
-                                style={{
-                                  width: '100%',
-                                  height: '100%',
-                                  objectFit: 'cover'
-                                }}
-                                onError={(e) => {
-                                  const img = e.currentTarget;
-                                  img.onerror = null;
-                                  img.src = '/no-image.svg';
-                                }}
-                              />
-                              {/* Status badges */}
-                              <div style={{ position: 'absolute', top: '6px', left: '6px' }}>
-                                {product.isNewProduct && (
-                                  <Tag color="green" style={{ margin: '0 0 3px 0', display: 'block', fontSize: '10px', padding: '2px 6px' }}>
-                                    {translate('furniture.new', 'New')}
-                                  </Tag>
-                                )}
-                                {product.isFeatured && (
-                                  <Tag color="gold" style={{ margin: '0 0 3px 0', display: 'block', fontSize: '10px', padding: '2px 6px' }}>
-                                    {translate('furniture.featured', 'Featured')}
-                                  </Tag>
-                                )}
-                                {product.isBestSeller && (
-                                  <Tag color="red" style={{ margin: 0, display: 'block', fontSize: '10px', padding: '2px 6px' }}>
-                                    {translate('furniture.bestSeller', 'Best Seller')}
-                                  </Tag>
-                                )}
-                              </div>
-                            </div>
-                          }
-                          styles={{
-                            body: {
-                              padding: '12px'
-                            }
-                          }}
-                        >
-                          <div style={{ marginBottom: '6px' }}>
-                            <Tag color="blue" style={{ fontSize: '9px', padding: '1px 6px' }}>
-                              {translate(`furniture.categories.${product.category.toLowerCase()}`, product.category.toUpperCase())}
-                            </Tag>
-                          </div>
-                          
-                          <Title level={5} style={{ 
-                            margin: '0 0 6px 0', 
-                            fontSize: isMobile ? '13px' : '14px',
-                            height: '36px',
-                            overflow: 'hidden',
-                            display: '-webkit-box',
-                            WebkitLineClamp: 2,
-                            WebkitBoxOrient: 'vertical',
-                            lineHeight: '1.3'
-                          }}>
-                            {product.name}
-                          </Title>
-                          
-                          <div style={{ marginBottom: '8px' }}>
-                            <Space align="center">
-                              <Rate disabled value={product.rating} style={{ fontSize: isMobile ? '11px' : '12px' }} />
-                              <Text type="secondary" style={{ fontSize: isMobile ? '10px' : '11px' }}>
-                                ({product.reviewCount})
-                              </Text>
-                            </Space>
-                          </div>
-                          
-                          <div style={{ marginBottom: '8px' }}>
-                            <Text strong style={{ fontSize: isMobile ? '15px' : '16px', color: '#ff6b35' }}>
-                                ¥{product.price.toLocaleString()}
-                              </Text>
-                          </div>
-
-                          <div style={{ marginBottom: '10px' }}>
-                            <Space>
-                              <Avatar size="small" icon={<UserOutlined />} style={{ width: '20px', height: '20px', fontSize: '10px' }} />
-                              <Text type="secondary" style={{ fontSize: isMobile ? '10px' : '11px' }}>
-                                {product.vendor?.companyName}
-                              </Text>
-                            </Space>
-                          </div>
-                          
-                          <div style={{ 
-                            display: 'flex', 
-                            gap: '8px',
-                            marginTop: '8px'
-                          }}>
-                            <Button
-                              type="default"
-                              size="small"
-                              onClick={() => navigate(`/furniture/${product._id}`)}
-                              style={{ 
-                                flex: 1,
-                                borderRadius: '6px',
-                                background: '#ffffff',
-                                color: '#000000',
-                                border: '1px solid #dc2626',
-                                height: isMobile ? '32px' : '34px',
-                                fontSize: isMobile ? '12px' : '13px',
-                                boxShadow: '0 0 10px rgba(220, 38, 38, 0.5), 0 0 20px rgba(220, 38, 38, 0.3)'
-                              }}
-                            >
-                              {translate('furniture.viewDetails', 'View Details')}
-                            </Button>
-                            <Button
-                              type="default"
-                              size="small"
-                              onClick={() => navigate(`/furniture/${product._id}`)}
-                              style={{ 
-                                flex: 1,
-                                borderRadius: '6px',
-                                background: 'linear-gradient(135deg, #dc2626 0%, #ef4444 100%)',
-                                color: '#ffffff',
-                                border: 'none',
-                                height: isMobile ? '32px' : '34px',
-                                fontSize: isMobile ? '12px' : '13px',
-                                fontWeight: 600
-                              }}
-                            >
-                              {translate('furniture.button', 'Buy Now')}
-                            </Button>
-                          </div>
-                        </Card>
-                        </div>
-                      </Col>
-                    ))}
-                  </Row>
-                  </div>
-
-                  <div style={{ 
-                    textAlign: 'center', 
-                    marginTop: isMobile ? 32 : 60,
-                    position: 'relative'
-                  }}>
-                    {/* Decorative Line */}
-                    <div style={{
-                      position: 'absolute',
-                      top: '50%',
-                      left: 0,
-                      right: 0,
-                      height: '1px',
-                      background: 'linear-gradient(90deg, transparent 0%, rgba(220, 38, 38, 0.2) 20%, rgba(220, 38, 38, 0.2) 80%, transparent 100%)',
-                      zIndex: 0
-                    }} />
-                    <Button
-                      type="default"
-                      size={isMobile ? 'middle' : 'large'}
-                      onClick={() => navigate('/furniture')}
-                      style={{
-                        background: '#ffffff',
-                        color: '#000000',
-                        border: '1px solid #dc2626',
-                        borderRadius: '8px',
-                        padding: '0 32px',
-                        height: '48px',
-                        fontSize: '16px',
-                        fontWeight: 'bold',
-                        boxShadow: '0 0 10px rgba(220, 38, 38, 0.5), 0 0 20px rgba(220, 38, 38, 0.3)'
-                      }}
-                    >
-                      {translate('furniture.viewAll', 'View All Furniture')}
-                    </Button>
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Buy, Rent, Sell Section */}
-        <div className="buy-rent-sell-section" style={{ 
-          padding: isMobile ? '60px 0' : '100px 0', 
-          background: '#f8f9fa' 
-        }}>
-          <div className="container" style={{ 
-            maxWidth: '1200px', 
-            margin: '0 auto', 
-            padding: isMobile ? '0 12px' : '0 16px' 
-          }}>
-            <Title level={2} style={{ 
-              textAlign: 'center', 
-              marginBottom: '8px',
-              fontSize: isMobile ? '1.8rem' : '2.5rem',
-              fontWeight: 'bold',
-              color: '#1f2937'
-            }}>
-              {translate('services.title', 'Our Services')}
-            </Title>
-            <Paragraph style={{ 
-                  textAlign: 'center', 
-              color: '#6b7280',
-              fontSize: isMobile ? '16px' : '18px',
-              maxWidth: '800px',
-              margin: '0 auto 60px auto'
-            }}>
-              {translate('services.subtitle', 'Comprehensive real estate solutions for all your needs')}
-            </Paragraph>
-
-            <Row gutter={isMobile ? [16, 24] : [32, 32]}>
-              {/* Buy a home */}
-              <Col xs={24} md={8}>
-                <Card 
-                  hoverable
-                  onClick={() => navigate('/buy-home')}
-                  style={{ 
-                  borderRadius: '16px',
-                    boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
-                    border: 'none',
-                    height: '100%',
-                    overflow: 'hidden',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    cursor: 'pointer'
-                  }}
-                  cover={
-                    <div style={{ 
-                      height: 200, 
-                      background: 'linear-gradient(rgba(0,0,0,0.3), rgba(0,0,0,0.3)), url("https://images.unsplash.com/photo-1560518883-ce09059eeffa?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80")',
-                      backgroundSize: 'cover',
-                      backgroundPosition: 'center',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      position: 'relative'
-                    }}>
-                      <div style={{
-                        position: 'absolute',
-                        top: 16,
-                        left: 16,
-                        background: '#ef4444',
-                        color: 'white',
-                        padding: '8px 16px',
-                        borderRadius: '8px',
-                        fontSize: '14px',
-                        fontWeight: 'bold'
-                      }}>
-                        {translate('services.buy.badge', 'Buy')}
-                      </div>
+                <h2 style={{ fontSize: "clamp(28px, 3.6vw, 44px)", fontWeight: 500, lineHeight: 1.12, letterSpacing: "-0.03em", color: "#ffffff", margin: "0 0 18px" }}>
+                  Join With Us as Our Partner Company
+                </h2>
+                <p style={{ fontSize: 15, color: "#a3a3a3", lineHeight: 1.65, marginBottom: 28, maxWidth: 540 }}>
+                  Partner with SeaHome and expand your reach to thousands of international tenants looking for verified residences in Japan &amp; Sri Lanka.
+                </p>
+                <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: 12, marginBottom: 32 }}>
+                  {[
+                    "Reach International Tenants",
+                    "Advanced Analytics Dashboard",
+                    "Dedicated Support Team",
+                    "Competitive Commission Rates",
+                  ].map((item) => (
+                    <div key={item} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13.5, color: "#e5e5e5" }}>
+                      <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#ffffff", flexShrink: 0 }} />
+                      <span>{item}</span>
                     </div>
-                  }
-                  styles={{
-                    body: {
-                      padding: '24px',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      flex: 1
-                    }
-                  }}
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  className="sol-pill-btn-light"
+                  onClick={() => navigate("/company-signup")}
                 >
-                  <Title level={3} style={{ 
-                    marginBottom: '12px',
-                    fontSize: isMobile ? '1.2rem' : '1.5rem',
-                    color: '#1f2937'
-                  }}>
-                    {translate('services.buy.title', 'Buy a Home')}
-                  </Title>
-                  <Paragraph style={{ 
-                    color: '#6b7280',
-                    marginBottom: '24px',
-                    lineHeight: 1.6,
-                    flex: 1
-                  }}>
-                    {translate('services.buy.description', 'Find your dream home with our expert guidance and extensive property listings.')}
-                  </Paragraph>
-                  <Button 
-                    type="primary" 
-                    size="large"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      navigate('/buy-home');
-                    }}
-                    style={{
-                      background: 'linear-gradient(135deg, #1890ff 0%, #0050b3 100%)',
-                      color: '#ffffff',
-                      border: 'none',
-                      borderRadius: '8px',
-                      fontWeight: 600,
-                      marginTop: 'auto',
-                      boxShadow: '0 4px 12px rgba(24, 144, 255, 0.3)'
-                    }}
-                  >
-                    {translate('services.buy.button', 'Buy Now')}
-                  </Button>
-                </Card>
+                  <span>Apply Now</span>
+                  <span className="sol-arrow-circle">→</span>
+                </button>
               </Col>
-
-              {/* Rent a home */}
-              <Col xs={24} md={8}>
-                <Card 
-                  hoverable
-                  style={{ 
-                  borderRadius: '16px',
-                    boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
-                    border: 'none',
-                    height: '100%',
-                    overflow: 'hidden',
-                    display: 'flex',
-                    flexDirection: 'column'
-                  }}
-                  cover={
-                    <div style={{ 
-                      height: 200, 
-                      background: 'linear-gradient(rgba(0,0,0,0.3), rgba(0,0,0,0.3)), url("https://images.unsplash.com/photo-1502005229762-cf1b2da7c5d6?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80")',
-                      backgroundSize: 'cover',
-                      backgroundPosition: 'center',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      position: 'relative'
-                    }}>
-                      <div style={{
-                        position: 'absolute',
-                        top: 16,
-                        left: 16,
-                        background: '#10b981',
-                        color: 'white',
-                        padding: '8px 16px',
-                        borderRadius: '8px',
-                        fontSize: '14px',
-                        fontWeight: 'bold'
-                      }}>
-                        {translate('services.rent.badge', 'Rent')}
-                      </div>
-                    </div>
-                  }
-                  styles={{
-                    body: {
-                      padding: '24px',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      flex: 1
-                    }
-                  }}
-                >
-                  <Title level={3} style={{ 
-                    marginBottom: '12px',
-                    fontSize: isMobile ? '1.2rem' : '1.5rem',
-                    color: '#1f2937'
-                  }}>
-                    {translate('services.rent.title', 'Rent a Home')}
-                  </Title>
-                  <Paragraph style={{ 
-                    color: '#6b7280',
-                    marginBottom: '24px',
-                    lineHeight: 1.6,
-                    flex: 1
-                  }}>
-                    {translate('services.rent.description', 'Discover rental properties that match your lifestyle and budget.')}
-                  </Paragraph>
-                  <Button 
-                    type="primary" 
-                    size="large"
-                    onClick={() => navigate('/properties?type=rent')}
-                    style={{
-                      background: 'linear-gradient(135deg, #52c41a 0%, #389e0d 100%)',
-                      color: '#ffffff',
-                      border: 'none',
-                      borderRadius: '8px',
-                      fontWeight: 600,
-                      marginTop: 'auto',
-                      boxShadow: '0 4px 12px rgba(82, 196, 26, 0.3)'
-                    }}
-                  >
-                    {translate('services.rent.button', 'Rent Now')}
-                  </Button>
-                </Card>
-              </Col>
-
-              {/* Sell a home */}
-              <Col xs={24} md={8}>
-                <Card 
-                  hoverable
-                  style={{ 
-                  borderRadius: '16px',
-                    boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
-                    border: 'none',
-                    height: '100%',
-                    overflow: 'hidden',
-                    display: 'flex',
-                    flexDirection: 'column'
-                  }}
-                  cover={
-                    <div style={{ 
-                      height: 200, 
-                      background: 'linear-gradient(rgba(0,0,0,0.3), rgba(0,0,0,0.3)), url("https://images.unsplash.com/photo-1582407947304-fd86f028f716?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80")',
-                      backgroundSize: 'cover',
-                      backgroundPosition: 'center',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      position: 'relative'
-                    }}>
-                      <div style={{
-                        position: 'absolute',
-                        top: 16,
-                        left: 16,
-                        background: '#f59e0b',
-                        color: 'white',
-                        padding: '8px 16px',
-                        borderRadius: '8px',
-                        fontSize: '14px',
-                        fontWeight: 'bold'
-                      }}>
-                        {translate('services.manage.badge', 'Manage')}
-                      </div>
-                    </div>
-                  }
-                  styles={{
-                    body: {
-                      padding: '24px',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      flex: 1
-                    }
-                  }}
-                >
-                  <Title level={3} style={{ 
-                    marginBottom: '12px',
-                    fontSize: isMobile ? '1.2rem' : '1.5rem',
-                    color: '#1f2937'
-                  }}>
-                    {translate('services.manage.title', 'Manage Property')}
-                  </Title>
-                  <Paragraph style={{ 
-                    color: '#6b7280',
-                    marginBottom: '24px',
-                    lineHeight: 1.6,
-                    flex: 1
-                  }}>
-                    {translate('services.manage.description', 'Professional property management services to maximize your investment.')}
-                  </Paragraph>
-                  <Button 
-                    type="primary" 
-                    size="large"
-                    onClick={() => navigate('/contact')}
-                    style={{
-                      background: 'linear-gradient(135deg, #faad14 0%, #d48806 100%)',
-                      color: '#ffffff',
-                      border: 'none',
-                      borderRadius: '8px',
-                      fontWeight: 600,
-                      marginTop: 'auto',
-                      boxShadow: '0 4px 12px rgba(250, 173, 20, 0.3)'
-                    }}
-                  >
-                    {translate('services.manage.button', 'Learn More')}
-                  </Button>
-                </Card>
+              <Col xs={24} lg={11}>
+                <img
+                  src="/sea-home/Japan/03_Tokyo_Luxury_Apartments.jpg"
+                  alt="Partner with SeaHome"
+                  style={{ width: "100%", height: isMobile ? 240 : 340, objectFit: "cover", borderRadius: 22, display: "block" }}
+                />
               </Col>
             </Row>
           </div>
-        </div>
+        </motion.section>
 
-        {/* Meet Our Real Estate Agents Section */}
-        <div className="agents-section" style={{ 
-          padding: isMobile ? '60px 0' : '100px 0', 
-          background: 'linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%)',
-          color: 'white' 
-        }}>
-          <div className="container" style={{ 
-            maxWidth: '1200px', 
-            margin: '0 auto', 
-            padding: isMobile ? '0 12px' : '0 16px' 
-          }}>
-            <Title level={2} style={{ 
-              textAlign: 'center', 
-              marginBottom: '8px',
-              fontSize: isMobile ? '1.8rem' : '2.5rem',
-              fontWeight: 'bold',
-              color: 'white'
-            }}>
-              {translate('agents.title', 'Meet Our Real Estate Agents')}
-            </Title>
-            <Paragraph style={{ 
-              textAlign: 'center', 
-              marginTop: 0,
-              marginRight: 'auto',
-              marginBottom: isMobile ? 40 : 60,
-              marginLeft: 'auto',
-              color: 'rgba(255,255,255,0.9)',
-              fontSize: isMobile ? '16px' : '18px',
-              maxWidth: '800px'
-            }}>
-              {translate('agents.subtitle', 'Our experienced agents are here to help you find your perfect property')}
-            </Paragraph>
+        {/* ================================================================
+            FEATURED PROPERTIES — SOLTERA Clean Editorial Section
+            ================================================================ */}
+        <motion.section
+          initial={{ opacity: 0, y: 36 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.12 }}
+          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+          style={{ maxWidth: 1320, margin: "0 auto", padding: isMobile ? "32px 18px 56px" : "40px 48px 88px" }}
+        >
+          <Row gutter={[24, 24]} align="bottom" style={{ marginBottom: 36 }}>
+            <Col xs={24} md={14}>
+              <div className="sol-eyebrow">
+                <span className="sol-eyebrow-dot" />
+                <span>CURATED PORTFOLIO</span>
+              </div>
+              <h2 className="sol-heading">
+                Featured Properties.{" "}
+                <span className="sol-heading-muted">Handpicked residences ready for move-in.</span>
+              </h2>
+            </Col>
+            <Col xs={24} md={10} style={{ display: "flex", justifyContent: isMobile ? "flex-start" : "flex-end", gap: 10, flexWrap: "wrap" }}>
+              <button type="button" className="sol-pill-btn" onClick={() => setFilterModalVisible(true)}>
+                <span>Open Property Filter</span>
+                <span className="sol-arrow-circle">→</span>
+              </button>
+              <button type="button" className="sol-pill-btn-outline" onClick={() => navigate("/properties")}>
+                Browse All
+              </button>
+            </Col>
+          </Row>
 
-            {/* Agents Cards Container */}
-            {agentsLoading ? (
-              <Card style={{ 
-                background: 'white',
-                borderRadius: '16px',
-                boxShadow: '0 8px 32px rgba(0,0,0,0.1)',
-                padding: isMobile ? '24px' : '40px',
-                textAlign: 'center'
-              }}>
-                <Spin size="large" />
-                <div style={{ marginTop: '16px' }}>
-                  <Text type="secondary" style={{ color: '#666' }}>
-                    {translate('agents.loading', 'Loading agents...')}
-                  </Text>
-                </div>
-              </Card>
-            ) : agentsData.length > 0 ? (
-              <Card style={{ 
-                background: 'white',
-                borderRadius: '16px',
-                boxShadow: '0 8px 32px rgba(0,0,0,0.1)',
-                padding: isMobile ? '24px' : '40px'
-              }}>
-                <Row gutter={isMobile ? [16, 24] : [24, 24]}>
-                  {agentsData.map((agent) => (
-                  <Col xs={24} sm={12} lg={6} key={agent.id} style={{ display: 'flex' }}>
-                    <Card
-                      hoverable
-                      onClick={() => navigate(`/agent/${agent.profileId}`)}
-                      style={{ 
-                        textAlign: 'center',
-                        borderRadius: '12px',
-                        boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
-                        border: 'none',
-                        transition: 'all 0.3s ease',
-                        height: '100%',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        cursor: 'pointer'
-                      }}
-                      styles={{
-                        body: {
-                          padding: '20px',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          height: '100%'
-                        }
-                      }}
-                    >
-                      <Avatar 
-                        size={isMobile ? 80 : 100}
-                        src={agent.image}
-                        style={{ margin: '0 auto 16px', display: 'block' }}
-                      />
-                      <Title level={4} style={{ 
-                        color: '#1890ff', 
-                        margin: '0 0 8px 0',
-                        fontSize: isMobile ? '16px' : '18px',
-                        fontWeight: 'bold'
-                      }}>
-                        {agent.name}
-                  </Title>
-                      <Text style={{ 
-                        color: '#666', 
-                        fontSize: isMobile ? '12px' : '14px',
-                        display: 'block',
-                        marginBottom: '12px'
-                      }}>
-                        {agent.title}, {agent.company}
-                      </Text>
-                  <Paragraph style={{ 
-                        color: '#999', 
-                        fontSize: isMobile ? '12px' : '14px',
-                        textAlign: 'center',
-                        margin: '0 0 16px 0',
-                        lineHeight: 1.5,
-                        flex: 1
-                      }}>
-                        {agent.description}
-                  </Paragraph>
-                      <Link to={`/agent/${agent.profileId}`} style={{ alignSelf: 'center' }}>
-                        <Button 
-                          type="link" 
-                          style={{ 
-                            color: '#dc2626', 
-                            padding: 0,
-                            fontSize: isMobile ? '12px' : '14px'
-                          }}
-                        >
-                          {translate('agents.viewProfile', 'View Profile')}
-                        </Button>
-                      </Link>
-                    </Card>
-                  </Col>
-                  ))}
-                </Row>
-              </Card>
-            ) : null}
-          </div>
-        </div>
-
-        {/* News From Our Blog Section */}
-        <div className="blog-section" style={{ 
-          padding: isMobile ? '60px 0' : '100px 0', 
-          background: '#f8f9fa'
-        }}>
-          <div className="container" style={{ 
-            maxWidth: '1200px', 
-            margin: '0 auto', 
-            padding: isMobile ? '0 12px' : '0 16px' 
-          }}>
-            <Title level={2} style={{ 
-              textAlign: 'center', 
-              marginBottom: '8px',
-              fontSize: isMobile ? '1.8rem' : '2.5rem',
-              fontWeight: 'bold',
-              color: '#333'
-            }}>
-              {translate('blog.title', 'SeaHome Net Blog')}
-            </Title>
-            <Paragraph style={{ 
-              textAlign: 'center', 
-              marginTop: 0,
-              marginRight: 'auto',
-              marginBottom: isMobile ? 40 : 60,
-              marginLeft: 'auto',
-              color: '#666',
-              fontSize: isMobile ? '16px' : '18px',
-              maxWidth: '600px'
-            }}>
-              {translate('blog.subtitle', 'Expert insights, guides, and tips for living in Japan')}
-            </Paragraph>
-
-            {blogLoading ? (
-              <Row gutter={isMobile ? [16, 24] : [24, 24]} justify="center">
-                <Col>
-                  <Spin size="large" />
-                </Col>
-              </Row>
-            ) : blogPosts.length > 0 ? (
-              <Row gutter={isMobile ? [16, 24] : [24, 24]}>
-                {blogPosts.map((post) => (
-                  <Col xs={24} sm={12} lg={6} key={post._id}>
-                    <Card 
-                      style={{ 
-                        height: '100%',
-                        borderRadius: '12px',
-                        boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
-                        overflow: 'hidden'
-                      }}
-                      cover={
-                        (post.media?.featuredImage || post.image) ? (
-                          <img 
-                            alt={post.title}
-                            src={post.media?.featuredImage || post.image}
-                            style={{ height: 200, objectFit: 'cover' }}
-                            onError={(e) => {
-                              // Hide image if it fails to load
-                              (e.target as HTMLImageElement).style.display = 'none';
-                            }}
-                          />
-                        ) : (
-                          <div style={{ 
-                            height: 200, 
-                            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            color: 'white',
-                            fontSize: '14px',
-                            fontWeight: 500
-                          }}>
-                            {post.title}
-                          </div>
-                        )
-                      }
-                    >
-                      <div style={{ padding: '16px' }}>
-                        <div style={{ 
-                          display: 'flex', 
-                          alignItems: 'center', 
-                          gap: '16px',
-                          marginBottom: '12px',
-                          fontSize: '12px',
-                          color: '#999'
-                        }}>
-                          <Space>
-                            <CalendarOutlined />
-                            <span>{dayjs(post.publishDate).format('MMMM DD, YYYY')}</span>
-                          </Space>
-                          <Space>
-                            <Tag color="blue">{post.category}</Tag>
-                          </Space>
-                        </div>
-                        <Title level={4} style={{ 
-                          margin: '0 0 12px 0',
-                          fontSize: isMobile ? '14px' : '16px',
-                          fontWeight: 'bold',
-                          lineHeight: 1.4
-                        }}>
-                          {post.title}
-                        </Title>
-                        <Paragraph style={{ 
-                          color: '#666',
-                          fontSize: isMobile ? '12px' : '14px',
-                          lineHeight: 1.5,
-                          margin: '0 0 16px 0'
-                        }}>
-                          {post.excerpt}
-                        </Paragraph>
-                        <Button 
-                          type="link" 
-                          style={{ 
-                            color: '#dc2626', 
-                            padding: 0,
-                            fontSize: isMobile ? '12px' : '14px',
-                            marginBottom: '12px'
-                          }}
-                          onClick={() => navigate(`/blog/${post._id}`)}
-                        >
-                          {t('blog.readMore')}
-                        </Button>
-                        <div style={{ 
-                          display: 'flex', 
-                          alignItems: 'center', 
-                          gap: '6px',
-                          fontSize: '12px',
-                          color: '#999'
-                        }}>
-                          <UserOutlined />
-                          <span>{t('blog.posts.by')} {post.author.name}</span>
-                        </div>
-                      </div>
-                    </Card>
-                  </Col>
-                ))}
-              </Row>
-            ) : (
-              <Row gutter={isMobile ? [16, 24] : [24, 24]} justify="center">
-                <Col>
-                  <Text type="secondary">{translate('blog.noPosts', 'No blog posts available')}</Text>
-                </Col>
-              </Row>
-            )}
-          </div>
-        </div>
-
-
-
-
-
-        {/* Testimonials Section */}
-        <div className="testimonials-section" style={{ 
-          padding: isMobile ? '40px 0' : '100px 0', 
-          background: '#f8f9fa',
-          position: 'relative'
-        }}>
-          <div className="container" style={{ 
-            maxWidth: '1200px', 
-            margin: '0 auto', 
-            padding: isMobile ? '0 12px' : '0 24px' 
-          }}>
-            <div style={{ textAlign: 'center', marginBottom: isMobile ? 24 : 60 }}>
-              <Title level={isMobile ? 3 : 2} style={{ 
-                marginBottom: isMobile ? 8 : 16,
-                fontSize: isMobile ? '1.5rem' : '2.5rem',
-                fontWeight: 'bold',
-                color: '#333'
-              }}>
-                {translate('testimonials.title', 'What Our Clients Say')}
-              </Title>
-              <Paragraph style={{ 
-                fontSize: isMobile ? '13px' : '18px', 
-                color: '#666',
-                maxWidth: '600px',
-                margin: '0 auto',
-                lineHeight: 1.6
-              }}>
-                {translate('testimonials.subtitle', 'Read testimonials from our satisfied clients')}
-              </Paragraph>
+          {loading ? (
+            <div style={{ textAlign: "center", padding: "64px 0" }}>
+              <Spin size="large" />
             </div>
-            
-            {testimonialsLoading ? (
-              <Row gutter={isMobile ? [16, 16] : [32, 32]} justify="center">
-                <Col>
-                  <Spin size="large" />
-                </Col>
-              </Row>
-            ) : testimonials.length > 0 ? (
-              <Row gutter={isMobile ? [16, 16] : [32, 32]}>
-                {testimonials.map((testimonial, index) => {
-                  const colors = ['#dc2626', '#52c41a', '#ef4444'];
-                  const color = colors[index % colors.length];
-                  
-                  return (
-                    <Col xs={24} md={8} key={testimonial._id}>
-                      <Card style={{ 
-                        textAlign: 'left', 
-                        borderRadius: isMobile ? '12px' : '16px', 
-                        boxShadow: '0 8px 32px rgba(0,0,0,0.08)',
-                        border: 'none',
-                        height: '100%',
-                        background: 'white',
-                        transition: 'all 0.3s ease',
-                        cursor: 'pointer',
-                        position: 'relative'
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.transform = 'translateY(-8px)';
-                        e.currentTarget.style.boxShadow = '0 16px 48px rgba(0,0,0,0.12)';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.transform = 'translateY(0)';
-                        e.currentTarget.style.boxShadow = '0 8px 32px rgba(0,0,0,0.08)';
-                      }}>
-                        <div style={{
-                          position: 'absolute',
-                          top: isMobile ? '12px' : '20px',
-                          left: isMobile ? '12px' : '20px',
-                          fontSize: isMobile ? '32px' : '48px',
-                          color: color,
-                          fontWeight: 'bold',
-                          opacity: 0.3
-                        }}>
-                          "
-                        </div>
-                        <div style={{ padding: isMobile ? '40px 12px 12px 12px' : '60px 20px 20px 20px' }}>
-                          <Paragraph style={{ 
-                            fontSize: isMobile ? '13px' : '16px', 
-                            lineHeight: 1.8, 
-                            color: '#333',
-                            marginBottom: isMobile ? 16 : 24,
-                            textAlign: 'left'
-                          }}>
-                            {testimonial.text}
-                          </Paragraph>
-                          <div style={{ 
-                            display: 'flex', 
-                            alignItems: 'center', 
-                            gap: isMobile ? '8px' : '12px'
-                          }}>
-                            <Avatar 
-                              size={isMobile ? 36 : 48} 
-                              src={testimonial.author?.avatar && testimonial.author.avatar.trim() !== '' ? testimonial.author.avatar : undefined}
-                              style={{ 
-                                border: `2px solid ${color}`,
-                                backgroundColor: '#1890ff'
-                              }}
-                            >
-                              {testimonial.author?.name?.charAt(0)?.toUpperCase() || 'C'}
-                            </Avatar>
-                            <div>
-                              <Text strong style={{ fontSize: isMobile ? '13px' : '16px', color: '#333' }}>
-                                {testimonial.author?.name || 'Client'}
-                              </Text>
-                              <br />
-                              <Text type="secondary" style={{ fontSize: isMobile ? '11px' : '14px' }}>
-                                {testimonial.author?.role || 'Client'}
-                              </Text>
-                            </div>
-                          </div>
-                        </div>
-                      </Card>
-                    </Col>
-                  );
-                })}
-              </Row>
-            ) : (
-              <Row gutter={isMobile ? [16, 16] : [32, 32]} justify="center">
-                <Col>
-                  <Text type="secondary">{translate('testimonials.noTestimonials', 'No testimonials available')}</Text>
-                </Col>
-              </Row>
-            )}
-          </div>
-        </div>
-
-
-        {/* Apartment Layouts Section */}
-        <div className="apartment-layouts-section" style={{ 
-          padding: isMobile ? '60px 0' : '100px 0', 
-          background: `linear-gradient(rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.92)), url('/apartment-buildings-1029150_1280.jpg')`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-          backgroundRepeat: 'no-repeat',
-          backgroundAttachment: 'fixed',
-          position: 'relative'
-        }}>
-          <div className="container" style={{ 
-            maxWidth: '1200px', 
-            margin: '0 auto', 
-            padding: isMobile ? '0 12px' : '0 24px' 
-          }}>
-            <Title level={isMobile ? 3 : 2} style={{ 
-              textAlign: 'center', 
-              marginBottom: isMobile ? 8 : 16,
-              fontSize: isMobile ? '1.6rem' : '2.4rem',
-              fontWeight: 'bold',
-              color: '#1f2937'
-            }}>
-              {translate('apartmentLayouts.title', 'Apartment Layouts')}
-            </Title>
-            <Paragraph style={{ 
-              textAlign: 'center', 
-              marginTop: isMobile ? '16px' : '24px',
-              marginRight: 'auto',
-              marginBottom: isMobile ? 48 : 64,
-              marginLeft: 'auto',
-              color: '#6b7280',
-              fontSize: isMobile ? '13px' : '16px',
-              maxWidth: 800
-            }}>
-              {translate('apartmentLayouts.subtitle', 'Understanding Japanese apartment layouts')}
-            </Paragraph>
-
-            <Row gutter={isMobile ? [12, 12] : [16, 16]}>
-              {[
-                { code: '1R', labelKey: 'apartmentLayouts.layouts.1R.label', descKey: 'apartmentLayouts.layouts.1R.desc' },
-                { code: '1K', labelKey: 'apartmentLayouts.layouts.1K.label', descKey: 'apartmentLayouts.layouts.1K.desc' },
-                { code: '1DK', labelKey: 'apartmentLayouts.layouts.1DK.label', descKey: 'apartmentLayouts.layouts.1DK.desc' },
-                { code: '1LDK', labelKey: 'apartmentLayouts.layouts.1LDK.label', descKey: 'apartmentLayouts.layouts.1LDK.desc' },
-                { code: '2K', labelKey: 'apartmentLayouts.layouts.2K.label', descKey: 'apartmentLayouts.layouts.2K.desc' },
-                { code: '2DK', labelKey: 'apartmentLayouts.layouts.2DK.label', descKey: 'apartmentLayouts.layouts.2DK.desc' },
-                { code: '2LDK', labelKey: 'apartmentLayouts.layouts.2LDK.label', descKey: 'apartmentLayouts.layouts.2LDK.desc' },
-                { code: '3K', labelKey: 'apartmentLayouts.layouts.3K.label', descKey: 'apartmentLayouts.layouts.3K.desc' },
-                { code: '3DK', labelKey: 'apartmentLayouts.layouts.3DK.label', descKey: 'apartmentLayouts.layouts.3DK.desc' },
-                { code: '3LDK', labelKey: 'apartmentLayouts.layouts.3LDK.label', descKey: 'apartmentLayouts.layouts.3LDK.desc' },
-                { code: '4LDK', labelKey: 'apartmentLayouts.layouts.4LDK.label', descKey: 'apartmentLayouts.layouts.4LDK.desc' },
-                { code: '5K+', labelKey: 'apartmentLayouts.layouts.5KPlus.label', descKey: 'apartmentLayouts.layouts.5KPlus.desc' },
-              ].map((item) => (
-                <Col xs={12} sm={8} lg={6} key={item.code}>
-                  <Card 
-                    hoverable
-                    style={{ 
-                      height: '100%', 
-                      borderRadius: 12, 
-                      border: 'none', 
-                      boxShadow: '0 6px 20px rgba(0,0,0,0.08)'
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                      <Tag color="#dc2626" style={{ fontSize: isMobile ? 12 : 14, padding: isMobile ? '2px 8px' : '4px 10px', borderRadius: 8 }}>{item.code}</Tag>
-                      <Text type="secondary" style={{ fontSize: isMobile ? 10 : 12 }}>{translate('apartmentLayouts.japanStandard', 'Japan Standard')}</Text>
-                    </div>
-                    <Title level={4} style={{ fontSize: isMobile ? '14px' : '16px', margin: '0 0 6px 0', color: '#111827' }}>{translate(item.labelKey, item.code)}</Title>
-                    <Paragraph style={{ fontSize: isMobile ? '12px' : '13px', color: '#4b5563', margin: 0 }}>{translate(item.descKey, `Description for ${item.code} layout`)}</Paragraph>
-                  </Card>
+          ) : featuredProperties.length > 0 ? (
+            <Row gutter={[20, 20]}>
+              {featuredProperties.slice(0, 6).map((property) => (
+                <Col xs={24} sm={12} lg={8} key={property.id}>
+                  <PropertyCard property={property} />
                 </Col>
               ))}
             </Row>
+          ) : (
+            <div
+              style={{
+                background: "#f5f5f5",
+                borderRadius: 24,
+                padding: "48px 24px",
+                textAlign: "center",
+              }}
+            >
+              <div style={{ fontSize: 16, fontWeight: 600, color: "#0b0b0b", marginBottom: 8 }}>
+                Explore Verified Listings Across Japan &amp; Sri Lanka
+              </div>
+              <p style={{ color: "#6e6e6e", fontSize: 14, marginBottom: 20 }}>
+                Use our advanced filter or submit a custom request to receive tailored matches.
+              </p>
+              <div style={{ display: "flex", justifyContent: "center", gap: 12, flexWrap: "wrap" }}>
+                <button type="button" className="sol-pill-btn" onClick={() => navigate("/properties")}>
+                  <span>Browse All Properties</span>
+                  <span className="sol-arrow-circle">→</span>
+                </button>
+                <button type="button" className="sol-pill-btn-outline" onClick={() => setRequestModalVisible(true)}>
+                  Submit Custom Request
+                </button>
+              </div>
+            </div>
+          )}
+        </motion.section>
+
+        {/* ================================================================
+            OUR SERVICES (Buy, Rent, Manage) — SOLTERA Monochrome Cards
+            ================================================================ */}
+        <motion.section
+          initial={{ opacity: 0, y: 36 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.15 }}
+          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+          style={{ maxWidth: 1320, margin: "0 auto", padding: isMobile ? "32px 18px 56px" : "40px 48px 88px" }}
+        >
+          <div className="sol-eyebrow">
+            <span className="sol-eyebrow-dot" />
+            <span>OUR SERVICES</span>
           </div>
-        </div>
-
-        {/* FAQ Section */}
-        <div className="faq-section" style={{ 
-          padding: isMobile ? '60px 0' : '100px 0', 
-          background: 'white'
-        }}>
-          <div className="container" style={{ 
-            maxWidth: '1000px', 
-            margin: '0 auto', 
-            padding: isMobile ? '0 12px' : '0 16px' 
-          }}>
-            <Title level={2} style={{ 
-              textAlign: 'center', 
-              marginBottom: '8px',
-              fontSize: isMobile ? '1.8rem' : '2.5rem',
-              fontWeight: 'bold',
-              color: '#1f2937'
-            }}>
-              {translate('faq.title', 'Frequently Asked Questions')}
-            </Title>
-            <Paragraph style={{ 
-              textAlign: 'center', 
-              color: '#6b7280',
-              fontSize: isMobile ? '16px' : '18px',
-              maxWidth: '800px',
-              margin: '0 auto 60px auto'
-            }}>
-              {translate('faq.subtitle', 'Find answers to common questions about our services')}
-                  </Paragraph>
-
-                  <div style={{ 
-              background: '#f8f9fa',
-              borderRadius: '16px',
-              padding: isMobile ? '24px' : '32px',
-              boxShadow: '0 4px 12px rgba(0,0,0,0.05)'
-            }}>
-              <Collapse
-                ghost
-                size="large"
-                className="faq-collapse"
-                style={{ 
-                  background: 'transparent',
-                  border: 'none'
-                }}
-                items={[
-                  {
-                    key: '1',
-                    label: (
-                      <span style={{ 
-                        color: '#dc2626', 
-                        fontSize: isMobile ? '16px' : '18px',
-                        fontWeight: 'bold'
-                      }}>
-                        {translate('faq.questions.search.q', 'How do I search for properties?')}
-                      </span>
-                    ),
-                    children: (
-                      <Paragraph style={{ 
-                        color: '#4b5563', 
-                        margin: 0,
-                        fontSize: isMobile ? '14px' : '16px',
-                        lineHeight: 1.6
-                      }}>
-                        {translate('faq.questions.search.a', 'You can search for properties using our search bar at the top of the page. Filter by location, price, size, and other criteria to find your perfect home.')}
-                  </Paragraph>
-                    )
-                  },
-                  {
-                    key: '2',
-                    label: (
-                      <span style={{ 
-                        color: '#dc2626', 
-                        fontSize: isMobile ? '16px' : '18px',
-                        fontWeight: 'bold'
-                      }}>
-                        {translate('faq.questions.documents.q', 'What documents do I need to rent a property?')}
-                      </span>
-                    ),
-                    children: (
-                      <Paragraph style={{ 
-                        color: '#4b5563', 
-                        margin: 0,
-                        fontSize: isMobile ? '14px' : '16px',
-                        lineHeight: 1.6
-                      }}>
-                        {translate('faq.questions.documents.a', 'Typically, you will need identification documents, proof of income, employment certificate, and a guarantor. Our agents will guide you through the specific requirements.')}
-                  </Paragraph>
-                    )
-                  },
-                  {
-                    key: '3',
-                    label: (
-                      <span style={{ 
-                        color: '#dc2626', 
-                        fontSize: isMobile ? '16px' : '18px',
-                        fontWeight: 'bold'
-                      }}>
-                        {translate('faq.questions.fees.q', 'What fees are involved in renting a property?')}
-                      </span>
-                    ),
-                    children: (
-                      <Paragraph style={{ 
-                        color: '#4b5563', 
-                        margin: 0,
-                        fontSize: isMobile ? '14px' : '16px',
-                        lineHeight: 1.6
-                      }}>
-                        {translate('faq.questions.fees.a', 'Common fees include security deposit, key money, agent fee, and insurance. The exact amounts vary by property and landlord. Our agents will provide a detailed breakdown.')}
-                      </Paragraph>
-                    )
-                  },
-                  {
-                    key: '4',
-                    label: (
-                      <span style={{ 
-                        color: '#dc2626', 
-                        fontSize: isMobile ? '16px' : '18px',
-                        fontWeight: 'bold'
-                      }}>
-                        {translate('faq.questions.viewings.q', 'Can I arrange property viewings?')}
-                      </span>
-                    ),
-                    children: (
-                      <Paragraph style={{ 
-                        color: '#4b5563', 
-                        margin: 0,
-                        fontSize: isMobile ? '14px' : '16px',
-                        lineHeight: 1.6
-                      }}>
-                        {translate('faq.questions.viewings.a', 'Yes! Contact our agents to schedule property viewings. We can arrange viewings at your convenience, including weekends and evenings.')}
-                      </Paragraph>
-                    )
-                  },
-                  {
-                    key: '5',
-                    label: (
-                      <span style={{ 
-                        color: '#dc2626', 
-                        fontSize: isMobile ? '16px' : '18px',
-                        fontWeight: 'bold'
-                      }}>
-                        {translate('faq.questions.support.q', 'Do you provide support in multiple languages?')}
-                      </span>
-                    ),
-                    children: (
-                      <Paragraph style={{ 
-                        color: '#4b5563', 
-                        margin: 0,
-                        fontSize: isMobile ? '14px' : '16px',
-                        lineHeight: 1.6
-                      }}>
-                        {translate('faq.questions.support.a', 'Yes, we offer multilingual support including English and Japanese. Our international agents are fluent in multiple languages to assist you.')}
-                      </Paragraph>
-                    )
-                  },
-                ]}
-                expandIconPosition="end"
-              />
+          <h2 className="sol-heading" style={{ marginBottom: 36, maxWidth: 780 }}>
+            Comprehensive real estate solutions{" "}
+            <span className="sol-heading-muted">for every stage of your journey.</span>
+          </h2>
+          <Row gutter={[20, 20]}>
+            {[
+              {
+                tag: "BUY",
+                title: "Buy a Home",
+                desc: "Find your dream residence or investment property with expert bilingual guidance and transparent legal support.",
+                img: "/sea-home/Japan/01_Japanese_Garden_Apartments.jpg",
+                cta: "Buy Now",
+                to: "/buy-properties",
+              },
+              {
+                tag: "RENT",
+                title: "Rent a Home",
+                desc: "Discover foreigner-friendly apartments and modern villas tailored to your commute, layout, and budget.",
+                img: "/sea-home/Sri_Lanka/01_Colombo_Luxury_Apartments.jpg",
+                cta: "Rent Now",
+                to: "/properties",
+              },
+              {
+                tag: "MANAGE",
+                title: "Manage Property",
+                desc: "End-to-end property management services designed to protect your asset and maximize long-term yield.",
+                img: "/sea-home/Japan/02_Modern_Residential_Apartments.jpg",
+                cta: "Learn More",
+                to: "/property-management",
+              },
+            ].map((svc) => (
+              <Col xs={24} md={8} key={svc.tag}>
+                <div className="sol-card" style={{ height: "100%", display: "flex", flexDirection: "column", padding: 16 }}>
+                  <div style={{ position: "relative", borderRadius: 18, overflow: "hidden", marginBottom: 18 }}>
+                    <img src={svc.img} alt={svc.title} style={{ width: "100%", height: 210, objectFit: "cover", display: "block" }} />
+                    <span style={{ position: "absolute", top: 12, left: 12, background: "#0b0b0b", color: "#ffffff", fontSize: 11, fontWeight: 600, letterSpacing: "0.06em", padding: "5px 12px", borderRadius: 9999 }}>
+                      {svc.tag}
+                    </span>
                   </div>
+                  <div style={{ padding: "0 6px 6px", display: "flex", flexDirection: "column", flex: 1, justifyContent: "space-between" }}>
+                    <div>
+                      <h3 style={{ fontSize: 20, fontWeight: 600, color: "#0b0b0b", margin: "0 0 8px", letterSpacing: "-0.02em" }}>{svc.title}</h3>
+                      <p style={{ fontSize: 13.5, color: "#6e6e6e", lineHeight: 1.6, margin: "0 0 20px" }}>{svc.desc}</p>
+                    </div>
+                    <button type="button" className="sol-pill-btn" onClick={() => navigate(svc.to)} style={{ alignSelf: "flex-start" }}>
+                      <span>{svc.cta}</span>
+                      <span className="sol-arrow-circle">→</span>
+                    </button>
+                  </div>
+                </div>
+              </Col>
+            ))}
+          </Row>
+        </motion.section>
 
-          </div>
-        </div>
+        {/* ================================================================
+            MEET OUR REAL ESTATE AGENTS & BLOG — SOLTERA Clean Split
+            ================================================================ */}
+        <motion.section
+          initial={{ opacity: 0, y: 36 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.15 }}
+          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+          style={{
+            background: "#f5f5f5",
+            borderRadius: isMobile ? 24 : 40,
+            margin: isMobile ? "0 12px 48px" : "0 24px 72px",
+            padding: isMobile ? "44px 18px" : "72px 48px",
+          }}
+        >
+          <div style={{ maxWidth: 1280, margin: "0 auto" }}>
+            <Row gutter={[24, 24]} align="bottom" style={{ marginBottom: 32 }}>
+              <Col xs={24} md={16}>
+                <div className="sol-eyebrow">
+                  <span className="sol-eyebrow-dot" />
+                  <span>EXPERT ADVISORS</span>
+                </div>
+                <h2 className="sol-heading">
+                  Meet Our Real Estate Agents.{" "}
+                  <span className="sol-heading-muted">Dedicated specialists across Japan &amp; Sri Lanka.</span>
+                </h2>
+              </Col>
+              <Col xs={24} md={8} style={{ display: "flex", justifyContent: isMobile ? "flex-start" : "flex-end" }}>
+                <button type="button" className="sol-pill-btn" onClick={() => navigate("/find-agent")}>
+                  <span>Find an Agent</span>
+                  <span className="sol-arrow-circle">→</span>
+                </button>
+              </Col>
+            </Row>
 
-        {/* CTA Section */}
-        <div className="cta-section" style={{
-          background: `linear-gradient(rgba(102, 126, 234, 0.7), rgba(118, 75, 162, 0.7)), url('/maple-6656343_1280.jpg')`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-          backgroundRepeat: 'no-repeat',
-          backgroundAttachment: 'fixed',
-          color: 'white',
-          padding: isMobile ? '60px 0' : '80px 0',
-          textAlign: 'center',
-          position: 'relative'
-        }}>
-          <div className="container" style={{ 
-            maxWidth: '1200px', 
-            margin: '0 auto', 
-            padding: isMobile ? '0 12px' : '0 24px' 
-          }}>
-            <Title level={2} style={{ 
-              color: 'white', 
-              marginBottom: '16px',
-              fontSize: isMobile ? '1.8rem' : '2.5rem',
-              fontWeight: 'bold'
-            }}>
-              {translate('cta.title', 'Ready to Find Your Dream Home?')}
-            </Title>
-            <Paragraph style={{ 
-              color: 'rgba(255,255,255,0.9)', 
-              fontSize: isMobile ? '16px' : '18px', 
-              marginTop: 0,
-              marginRight: 'auto',
-              marginBottom: '32px',
-              marginLeft: 'auto',
-              maxWidth: '600px',
-              lineHeight: 1.6
-            }}>
-              {translate('cta.subtitle', 'Start your property search today or get in touch with our expert agents')}
-            </Paragraph>
-            <Space size="large" wrap>
-              <Button 
-                type="default" 
-                size="large" 
-                onClick={() => navigate('/properties')}
-                style={{
-                  background: '#ffffff',
-                  color: '#000000',
-                  border: '1px solid #dc2626',
-                  borderRadius: '8px',
-                  padding: isMobile ? '12px 24px' : '12px 32px',
-                  fontWeight: '600',
-                  fontSize: '16px',
-                  height: '48px',
-                  boxShadow: '0 0 10px rgba(220, 38, 38, 0.5), 0 0 20px rgba(220, 38, 38, 0.3)'
-                }}
-              >
-                {translate('cta.browseButton', 'Browse Properties')}
-              </Button>
-              <Button 
-                type="default"
-                size="large" 
-                style={{ 
-                  background: '#ffffff',
-                  color: '#000000',
-                  border: '1px solid #dc2626',
-                  borderRadius: '8px',
-                  padding: isMobile ? '12px 24px' : '12px 32px',
-                  fontWeight: '600',
-                  fontSize: '16px',
-                  height: '48px',
-                  boxShadow: '0 0 10px rgba(220, 38, 38, 0.5), 0 0 20px rgba(220, 38, 38, 0.3)'
-                }}
-                onClick={() => setContactModalVisible(true)}
-              >
-                {translate('cta.contactButton', 'Contact Us')}
-              </Button>
-            </Space>
+            {agentsData && agentsData.length > 0 ? (
+              <Row gutter={[16, 16]}>
+                {agentsData.slice(0, 4).map((agent: any) => (
+                  <Col xs={24} sm={12} lg={6} key={agent._id}>
+                    <div
+                      onClick={() => navigate(`/agent/${agent._id}`)}
+                      style={{ background: "#ffffff", borderRadius: 22, padding: 18, cursor: "pointer", height: "100%" }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
+                        <Avatar size={48} src={agent.profileImage} style={{ background: "#0b0b0b", color: "#fff" }}>
+                          {agent.name?.charAt(0) || "A"}
+                        </Avatar>
+                        <div>
+                          <div style={{ fontWeight: 600, fontSize: 15, color: "#0b0b0b" }}>{agent.name}</div>
+                          <div style={{ fontSize: 12, color: "#6e6e6e" }}>{agent.companyName || "SeaHome Specialist"}</div>
+                        </div>
+                      </div>
+                      <div style={{ fontSize: 12.5, color: "#6e6e6e" }}>
+                        {agent.languages?.join(" • ") || "English • Japanese"}
+                      </div>
+                    </div>
+                  </Col>
+                ))}
+              </Row>
+            ) : (
+              <div style={{ background: "#ffffff", borderRadius: 22, padding: "28px 24px", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
+                <div>
+                  <div style={{ fontSize: 16, fontWeight: 600, color: "#0b0b0b" }}>Connect with a Bilingual Specialist</div>
+                  <div style={{ fontSize: 13.5, color: "#6e6e6e", marginTop: 4 }}>Our team is ready to assist with viewings, contracts, and relocation.</div>
+                </div>
+                <button type="button" className="sol-pill-btn-outline" onClick={() => setContactModalVisible(true)}>
+                  Schedule Consultation
+                </button>
+              </div>
+            )}
           </div>
-        </div>
+        </motion.section>
+
+        {/* ================================================================
+            APARTMENT LAYOUTS — SOLTERA Monochrome Grid (No Red Badges)
+            ================================================================ */}
+        <motion.section
+          initial={{ opacity: 0, y: 36 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.12 }}
+          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+          style={{ maxWidth: 1320, margin: "0 auto", padding: isMobile ? "32px 18px 56px" : "40px 48px 88px" }}
+        >
+          <div className="sol-eyebrow">
+            <span className="sol-eyebrow-dot" />
+            <span>FLOOR PLAN GUIDE</span>
+          </div>
+          <h2 className="sol-heading" style={{ marginBottom: 36 }}>
+            Apartment Layouts.{" "}
+            <span className="sol-heading-muted">Understanding Japanese residential standards.</span>
+          </h2>
+          <Row gutter={[16, 16]}>
+            {[
+              { code: "1R", desc: "A single room with combined living and sleeping space, typically with a compact kitchen area." },
+              { code: "1K", desc: "One main room plus a separate kitchen, partitioned from the living and sleeping area." },
+              { code: "1DK", desc: "One room plus a dining kitchen with dedicated space for a dining table." },
+              { code: "1LDK", desc: "One bedroom plus living, dining, and kitchen. Ideal for singles or couples." },
+              { code: "2K", desc: "Two rooms plus a separate kitchen. Suitable for roommates or home office setups." },
+              { code: "2DK", desc: "Two rooms plus a dining kitchen offering extra flexibility for living and dining." },
+              { code: "2LDK", desc: "Two bedrooms plus spacious living, dining, and kitchen. Comfortable for small families." },
+              { code: "3LDK+", desc: "Three or more bedrooms plus full living, dining, and kitchen for larger households." },
+            ].map((layout) => (
+              <Col xs={24} sm={12} lg={6} key={layout.code}>
+                <div className="sol-card" style={{ height: "100%", padding: 22 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+                    <span style={{ background: "#0b0b0b", color: "#ffffff", fontSize: 12, fontWeight: 700, padding: "4px 12px", borderRadius: 9999 }}>
+                      {layout.code}
+                    </span>
+                    <span style={{ fontSize: 11, color: "#8f8f8f", fontWeight: 500 }}>Japan Standard</span>
+                  </div>
+                  <div style={{ fontSize: 17, fontWeight: 600, color: "#0b0b0b", marginBottom: 6 }}>{layout.code}</div>
+                  <p style={{ fontSize: 13, color: "#6e6e6e", lineHeight: 1.55, margin: 0 }}>{layout.desc}</p>
+                </div>
+              </Col>
+            ))}
+          </Row>
+        </motion.section>
+
+        {/* ================================================================
+            FAQ SECTION — SOLTERA Clean Accordion (No Red Text)
+            ================================================================ */}
+        <motion.section
+          initial={{ opacity: 0, y: 36 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.15 }}
+          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+          style={{ maxWidth: 1080, margin: "0 auto", padding: isMobile ? "24px 18px 64px" : "32px 48px 96px" }}
+        >
+          <div className="sol-eyebrow">
+            <span className="sol-eyebrow-dot" />
+            <span>FREQUENTLY ASKED QUESTIONS</span>
+          </div>
+          <h2 className="sol-heading" style={{ marginBottom: 32 }}>
+            Clear answers{" "}
+            <span className="sol-heading-muted">before you move.</span>
+          </h2>
+          <Collapse
+            bordered={false}
+            expandIconPosition="end"
+            style={{ background: "transparent" }}
+            items={[
+              {
+                key: "1",
+                label: <span style={{ fontWeight: 600, fontSize: 15, color: "#0b0b0b" }}>What documents do I need to rent a property?</span>,
+                children: <p style={{ color: "#6e6e6e", margin: 0, lineHeight: 1.65 }}>Typically your passport, residence card (or COE/visa), proof of income or student enrollment, and emergency contact details. Our advisors guide you through every document.</p>,
+                style: { background: "#f5f5f5", borderRadius: 18, marginBottom: 12, padding: "6px 12px" },
+              },
+              {
+                key: "2",
+                label: <span style={{ fontWeight: 600, fontSize: 15, color: "#0b0b0b" }}>What fees are involved in renting a property?</span>,
+                children: <p style={{ color: "#6e6e6e", margin: 0, lineHeight: 1.65 }}>Upfront costs vary by property and may include security deposit, guarantor fee, fire insurance, and key money. We provide a transparent itemized breakdown before you apply.</p>,
+                style: { background: "#f5f5f5", borderRadius: 18, marginBottom: 12, padding: "6px 12px" },
+              },
+              {
+                key: "3",
+                label: <span style={{ fontWeight: 600, fontSize: 15, color: "#0b0b0b" }}>Can I arrange property viewings?</span>,
+                children: <p style={{ color: "#6e6e6e", margin: 0, lineHeight: 1.65 }}>Yes—both in-person and live video viewings are available for properties across Japan and Sri Lanka.</p>,
+                style: { background: "#f5f5f5", borderRadius: 18, marginBottom: 12, padding: "6px 12px" },
+              },
+              {
+                key: "4",
+                label: <span style={{ fontWeight: 600, fontSize: 15, color: "#0b0b0b" }}>Do you provide support in multiple languages?</span>,
+                children: <p style={{ color: "#6e6e6e", margin: 0, lineHeight: 1.65 }}>Yes, our team supports English, Japanese, and Sinhala so every step from search to contract signing is effortless.</p>,
+                style: { background: "#f5f5f5", borderRadius: 18, marginBottom: 12, padding: "6px 12px" },
+              },
+            ]}
+          />
+        </motion.section>
+
+        {/* ================================================================
+            READY TO FIND YOUR DREAM HOME CTA — SOLTERA Dark Editorial Banner
+            ================================================================ */}
+        <motion.section
+          initial={{ opacity: 0, y: 36 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.15 }}
+          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+          style={{ maxWidth: 1320, margin: "0 auto", padding: isMobile ? "0 18px 64px" : "0 48px 96px" }}
+        >
+          <div
+            style={{
+              position: "relative",
+              borderRadius: isMobile ? 24 : 36,
+              overflow: "hidden",
+              padding: isMobile ? "56px 24px" : "88px 48px",
+              textAlign: "center",
+              backgroundImage: "url('/sea-home/Sri_Lanka/03_Tropical_Garden_Apartments.jpg')",
+              backgroundSize: "cover",
+              backgroundPosition: "center",
+            }}
+          >
+            <div style={{ position: "absolute", inset: 0, background: "rgba(11, 11, 11, 0.62)" }} />
+            <div style={{ position: "relative", zIndex: 2, maxWidth: 680, margin: "0 auto" }}>
+              <h2 style={{ fontSize: "clamp(28px, 4vw, 48px)", fontWeight: 600, color: "#ffffff", letterSpacing: "-0.03em", margin: "0 0 14px" }}>
+                Ready to Find Your Dream Home?
+              </h2>
+              <p style={{ fontSize: 15, color: "rgba(255,255,255,0.85)", marginBottom: 28 }}>
+                Start your property search today or submit a custom request to our expert advisors.
+              </p>
+              <div style={{ display: "flex", justifyContent: "center", gap: 12, flexWrap: "wrap" }}>
+                <button type="button" className="sol-pill-btn-light" onClick={() => navigate("/properties")}>
+                  <span>Browse Properties</span>
+                  <span className="sol-arrow-circle">→</span>
+                </button>
+                <button type="button" className="sol-pill-btn" onClick={() => setContactModalVisible(true)}>
+                  <span>Contact Us</span>
+                  <span className="sol-arrow-circle">→</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </motion.section>
+
       </Content>
 
       <FooterComponent />
 
       {/* Contact Modal */}
       <Modal
+        wrapClassName="sol-modal"
         title={t('home.contactUs')}
         open={contactModalVisible}
         onCancel={() => setContactModalVisible(false)}

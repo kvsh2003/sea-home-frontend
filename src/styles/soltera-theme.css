@@ -1,0 +1,1513 @@
+/* ==========================================================================
+   SEAHOME — SOLTERA ARCHITECTURAL THEME
+   100% faithful to Reference Image 1 (SOLTERA), Image 2 (Hero Pods),
+   and Image 3 (Off/Menu Minimal Footer)
+   ========================================================================== */
+
+:root {
+  --sol-bg: #ffffff;
+  --sol-surface: #f5f5f5;
+  --sol-surface-soft: #f7f7f7;
+  --sol-surface-hover: #efefef;
+  --sol-ink: #0b0b0b;
+  --sol-ink-secondary: #5c5c5c;
+  --sol-ink-muted: #8f8f8f;
+  --sol-ink-faint: #b8b8b8;
+  --sol-border: #e8e8e8;
+  --sol-border-strong: #d4d4d4;
+  --sol-radius-xl: 32px;
+  --sol-radius-lg: 24px;
+  --sol-radius-md: 18px;
+  --sol-radius-sm: 12px;
+  --sol-pill: 9999px;
+  --sol-font: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+}
+
+/* Base overrides for landing & modals */
+.soltera-page {
+  background-color: var(--sol-bg);
+  color: var(--sol-ink);
+  font-family: var(--sol-font);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+/* Primary SOLTERA Pill Button (Black pill + white circular arrow) */
+.sol-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--sol-ink);
+  color: #ffffff !important;
+  border: 1px solid var(--sol-ink);
+  border-radius: var(--sol-pill);
+  padding: 6px 6px 6px 22px;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+  text-decoration: none;
+  line-height: 1;
+}
+
+.sol-pill-btn:hover {
+  background: #1f1f1f;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+}
+
+.sol-pill-btn .sol-arrow-circle {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #ffffff;
+  color: var(--sol-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  transition: transform 0.2s ease;
+  flex-shrink: 0;
+}
+
+.sol-pill-btn:hover .sol-arrow-circle {
+  transform: translateX(2px);
+}
+
+/* Secondary Light Pill Button (White pill + dark circular arrow) */
+.sol-pill-btn-light {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--sol-ink) !important;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: var(--sol-pill);
+  padding: 6px 6px 6px 20px;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+  text-decoration: none;
+  line-height: 1;
+  backdrop-filter: blur(12px);
+}
+
+.sol-pill-btn-light:hover {
+  background: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.sol-pill-btn-light .sol-arrow-circle {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--sol-ink);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  transition: transform 0.2s ease;
+  flex-shrink: 0;
+}
+
+.sol-pill-btn-light:hover .sol-arrow-circle {
+  transform: translateX(2px);
+}
+
+/* Outline Pill Button */
+.sol-pill-btn-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: transparent;
+  color: var(--sol-ink) !important;
+  border: 1px solid var(--sol-border-strong);
+  border-radius: var(--sol-pill);
+  padding: 10px 20px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-decoration: none;
+  line-height: 1;
+}
+
+.sol-pill-btn-outline:hover {
+  background: var(--sol-ink);
+  color: #ffffff !important;
+  border-color: var(--sol-ink);
+}
+
+/* Micro Eyebrow Label (like "❖ THE BENEFITS OF WIND POWER") */
+.sol-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sol-ink);
+  margin-bottom: 16px;
+}
+
+.sol-eyebrow-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--sol-ink);
+  display: inline-block;
+}
+
+/* Editorial Headline with Gray/Black Contrast */
+.sol-heading {
+  font-size: clamp(28px, 3.6vw, 44px);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  color: var(--sol-ink);
+  margin: 0;
+}
+
+.sol-heading-muted {
+  color: var(--sol-ink-muted);
+}
+
+/* Surface Cards */
+.sol-card {
+  background: var(--sol-surface);
+  border-radius: var(--sol-radius-lg);
+  padding: 20px;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.sol-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.06);
+}
+
+/* ==========================================================================
+   SOLTERA MODAL & FORM STYLING
+   Applies to AuthModal (Login/Register), Property Request Modal,
+   Advanced Filter Modal, and Contact Modal
+   ========================================================================== */
+.sol-modal .ant-modal-content {
+  border-radius: 28px !important;
+  padding: 32px !important;
+  background: #ffffff !important;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.16) !important;
+  border: 1px solid var(--sol-border) !important;
+  overflow: hidden;
+}
+
+.sol-modal .ant-modal-header {
+  background: transparent !important;
+  border-bottom: 1px solid var(--sol-border) !important;
+  padding: 0 0 18px 0 !important;
+  margin-bottom: 24px !important;
+}
+
+.sol-modal .ant-modal-title {
+  color: var(--sol-ink) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em !important;
+}
+
+.sol-modal .ant-modal-close {
+  top: 24px !important;
+  right: 24px !important;
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: 50% !important;
+  background: var(--sol-surface) !important;
+  color: var(--sol-ink) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.sol-modal .ant-modal-close:hover {
+  background: var(--sol-ink) !important;
+  color: #ffffff !important;
+}
+
+.sol-modal .ant-input,
+.sol-modal .ant-input-affix-wrapper,
+.sol-modal .ant-select-selector,
+.sol-modal .ant-input-number,
+.sol-modal textarea.ant-input {
+  border-radius: 14px !important;
+  border: 1px solid var(--sol-border) !important;
+  background: var(--sol-surface-soft) !important;
+  color: var(--sol-ink) !important;
+  transition: all 0.2s ease !important;
+}
+
+.sol-modal .ant-input:focus,
+.sol-modal .ant-input-affix-wrapper:focus,
+.sol-modal .ant-input-affix-wrapper-focused,
+.sol-modal .ant-select-focused .ant-select-selector,
+.sol-modal .ant-input-number-focused {
+  background: #ffffff !important;
+  border-color: var(--sol-ink) !important;
+  box-shadow: 0 0 0 3px rgba(11, 11, 11, 0.08) !important;
+}
+
+/* Prevent double border on inner <input> inside AntD affix-wrapper (prefix/suffix icons & Password) */
+.sol-modal .ant-input-affix-wrapper .ant-input,
+.sol-modal .ant-input-affix-wrapper .ant-input:focus {
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+}
+
+.sol-modal .ant-btn-primary {
+  background: var(--sol-ink) !important;
+  border-color: var(--sol-ink) !important;
+  color: #ffffff !important;
+  border-radius: var(--sol-pill) !important;
+  font-weight: 500 !important;
+  height: 46px !important;
+  box-shadow: none !important;
+}
+
+.sol-modal .ant-btn-primary:hover {
+  background: #222222 !important;
+  border-color: #222222 !important;
+}
+
+.sol-modal .ant-tabs-nav::before {
+  border-bottom: 1px solid var(--sol-border) !important;
+}
+
+.sol-modal .ant-tabs-tab {
+  color: var(--sol-ink-muted) !important;
+  font-weight: 500 !important;
+  font-size: 15px !important;
+}
+
+.sol-modal .ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: var(--sol-ink) !important;
+  font-weight: 600 !important;
+}
+
+.sol-modal .ant-tabs-ink-bar {
+  background: var(--sol-ink) !important;
+  height: 2px !important;
+}
+
+/* ==========================================================================
+   OFF/MENU MINIMAL FOOTER (Reference Image 3)
+   ========================================================================== */
+.sol-footer {
+  background: #f7f7f7;
+  color: var(--sol-ink);
+  padding: 96px 24px 32px;
+  position: relative;
+  overflow: hidden;
+  border-top: 1px solid var(--sol-border);
+}
+
+.sol-footer-wordmark {
+  font-size: clamp(72px, 18vw, 240px);
+  font-weight: 800;
+  letter-spacing: -0.055em;
+  line-height: 0.88;
+  text-align: center;
+  user-select: none;
+  background: linear-gradient(180deg, rgba(11, 11, 11, 0.22) 0%, rgba(11, 11, 11, 0.03) 88%, rgba(11, 11, 11, 0) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin: 48px 0 28px;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .sol-modal .ant-modal-content {
+    padding: 20px !important;
+    border-radius: 20px !important;
+  }
+  .sol-footer {
+    padding: 64px 16px 24px;
+  }
+}
+
+/* ==========================================================================
+   SOLTERA SPECIAL NAVBAR OVERRIDES
+   Clean architectural monochrome bar (no red/blue/purple clashes)
+   ========================================================================== */
+.sol-navbar {
+  background: rgba(255, 255, 255, 0.9) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  border-bottom: 1px solid #eaeaea !important;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.04) !important;
+}
+
+.sol-navbar .ant-btn,
+.sol-navbar button {
+  border-radius: 9999px !important;
+  border-color: #e6e6e6 !important;
+  color: #0b0b0b !important;
+  background: #f6f6f6 !important;
+  box-shadow: none !important;
+  transition: all 0.2s ease !important;
+}
+
+.sol-navbar .ant-btn:hover,
+.sol-navbar button:hover {
+  background: #0b0b0b !important;
+  color: #ffffff !important;
+  border-color: #0b0b0b !important;
+}
+
+.sol-navbar .ant-btn-primary {
+  background: #0b0b0b !important;
+  color: #ffffff !important;
+  border-color: #0b0b0b !important;
+}
+
+.sol-navbar .ant-avatar {
+  background: #0b0b0b !important;
+  color: #ffffff !important;
+}
+
+.sol-navbar .anticon {
+  color: inherit !important;
+}
+
+/* GoToTop button monochrome override */
+.ant-float-btn-primary .ant-float-btn-body,
+button[aria-label*="top" i] {
+  background: #0b0b0b !important;
+  color: #ffffff !important;
+}
+
+/* ==========================================================================
+   SOLTERA TRANSPARENT -> WHITE SCROLL NAVBAR (2nd Image Style)
+   Borderless nav links + clean dropdowns + overlay on Hero
+   ========================================================================== */
+.sol-navbar.sol-navbar-transparent {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-bottom: none !important;
+  box-shadow: none !important;
+}
+
+.sol-navbar.sol-navbar-scrolled {
+  background: rgba(255, 255, 255, 0.96) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  border-bottom: 1px solid #eaeaea !important;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.05) !important;
+}
+
+/* Remove borders & pill boxes from nav links */
+.sol-navbar .ant-menu,
+.sol-navbar .ant-menu-horizontal {
+  background: transparent !important;
+  border-bottom: none !important;
+}
+
+.sol-navbar .ant-menu-item,
+.sol-navbar .ant-menu-submenu,
+.sol-navbar .ant-menu-submenu-title,
+.sol-navbar .ant-btn:not(.ant-btn-primary),
+.sol-navbar button:not(.ant-btn-primary) {
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 9999px !important;
+}
+
+.sol-navbar.sol-navbar-transparent .ant-menu-item,
+.sol-navbar.sol-navbar-transparent .ant-menu-submenu-title,
+.sol-navbar.sol-navbar-transparent .ant-btn:not(.ant-btn-primary),
+.sol-navbar.sol-navbar-transparent button:not(.ant-btn-primary) {
+  color: #ffffff !important;
+}
+
+.sol-navbar.sol-navbar-transparent .ant-menu-item:hover,
+.sol-navbar.sol-navbar-transparent .ant-menu-submenu-title:hover,
+.sol-navbar.sol-navbar-transparent .ant-btn:not(.ant-btn-primary):hover {
+  background: rgba(255, 255, 255, 0.16) !important;
+  color: #ffffff !important;
+}
+
+.sol-navbar.sol-navbar-scrolled .ant-menu-item,
+.sol-navbar.sol-navbar-scrolled .ant-menu-submenu-title,
+.sol-navbar.sol-navbar-scrolled .ant-btn:not(.ant-btn-primary),
+.sol-navbar.sol-navbar-scrolled button:not(.ant-btn-primary) {
+  color: #0b0b0b !important;
+}
+
+.sol-navbar.sol-navbar-scrolled .ant-menu-item:hover,
+.sol-navbar.sol-navbar-scrolled .ant-menu-submenu-title:hover,
+.sol-navbar.sol-navbar-scrolled .ant-btn:not(.ant-btn-primary):hover {
+  background: #f3f3f3 !important;
+  color: #0b0b0b !important;
+}
+
+/* High-specificity override for Header inline styles (strip all pill boxes/borders) */
+.sol-navbar .desktop-navigation-menu .ant-menu-item,
+.sol-navbar .desktop-navigation-menu .ant-menu-submenu,
+.sol-navbar .desktop-navigation-menu .ant-menu-submenu-title,
+.sol-navbar .ant-select .ant-select-selector,
+.sol-navbar .ant-dropdown-trigger,
+.sol-navbar .ant-btn:not(.ant-btn-primary) {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.sol-navbar.sol-navbar-transparent,
+.sol-navbar.sol-navbar-transparent * {
+  border-color: transparent !important;
+}
+
+.sol-navbar.sol-navbar-transparent .desktop-navigation-menu .ant-menu-item,
+.sol-navbar.sol-navbar-transparent .desktop-navigation-menu .ant-menu-submenu-title,
+.sol-navbar.sol-navbar-transparent .ant-select-selection-item,
+.sol-navbar.sol-navbar-transparent .ant-select-arrow,
+.sol-navbar.sol-navbar-transparent .anticon:not(.ant-btn-primary .anticon) {
+  color: #ffffff !important;
+}
+
+.sol-navbar.sol-navbar-scrolled .desktop-navigation-menu .ant-menu-item,
+.sol-navbar.sol-navbar-scrolled .desktop-navigation-menu .ant-menu-submenu-title,
+.sol-navbar.sol-navbar-scrolled .ant-select-selection-item,
+.sol-navbar.sol-navbar-scrolled .ant-select-arrow,
+.sol-navbar.sol-navbar-scrolled .anticon:not(.ant-btn-primary .anticon) {
+  color: #0b0b0b !important;
+}
+
+/* ==========================================================================
+   IMAGE 1 (BARN SYSTEM) CREATIVE NAVBAR & DROPDOWN SUBMENUS
+   ========================================================================== */
+.sol-navbar .desktop-navigation-menu .ant-menu-item,
+.sol-navbar .desktop-navigation-menu .ant-menu-submenu-title {
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  letter-spacing: -0.01em !important;
+  padding: 0 16px !important;
+  transition: opacity 0.2s ease, background 0.2s ease !important;
+}
+
+/* Sleek Creative Dropdown Submenus (when hovering Properties / User / Language) */
+.ant-menu-submenu-popup .ant-menu,
+.ant-dropdown .ant-dropdown-menu {
+  background: rgba(255, 255, 255, 0.98) !important;
+  backdrop-filter: blur(20px) !important;
+  border-radius: 18px !important;
+  border: 1px solid #eaeaea !important;
+  padding: 8px !important;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.12) !important;
+  min-width: 210px !important;
+}
+
+.ant-menu-submenu-popup .ant-menu-item,
+.ant-dropdown .ant-dropdown-menu-item {
+  border-radius: 12px !important;
+  padding: 10px 14px !important;
+  font-size: 13.5px !important;
+  font-weight: 500 !important;
+  color: #262626 !important;
+  transition: all 0.18s ease !important;
+}
+
+.ant-menu-submenu-popup .ant-menu-item:hover,
+.ant-menu-submenu-popup .ant-menu-item-active,
+.ant-dropdown .ant-dropdown-menu-item:hover,
+.ant-dropdown .ant-dropdown-menu-item-active {
+  background: #0b0b0b !important;
+  color: #ffffff !important;
+}
+
+.ant-menu-submenu-popup .ant-menu-item:hover .anticon,
+.ant-dropdown .ant-dropdown-menu-item:hover .anticon {
+  color: #ffffff !important;
+}
+
+/* ==========================================================================
+   IMAGE 5 (SPARK PIXEL TEAM) MONOCHROME USER DASHBOARD THEME
+   100% crisp white/light-gray surfaces, #0b0b0b active states, no red/blue clash
+   ========================================================================== */
+.user-dashboard-container,
+.user-dashboard-layout,
+.user-dashboard-page {
+  background: #f9f9fa !important;
+  font-family: var(--sol-font) !important;
+  color: #0b0b0b !important;
+}
+
+/* Sidebar — clean #f7f7f8 surface with white active pill */
+.user-dashboard-container .ant-layout-sider,
+.user-dashboard-layout .ant-layout-sider,
+.user-dashboard-sider {
+  background: #f7f7f8 !important;
+  border-right: 1px solid #ececee !important;
+}
+
+.user-dashboard-container .ant-menu,
+.user-dashboard-layout .ant-menu {
+  background: transparent !important;
+  border-inline-end: none !important;
+}
+
+.user-dashboard-container .ant-menu-item,
+.user-dashboard-layout .ant-menu-item {
+  border-radius: 12px !important;
+  margin: 4px 10px !important;
+  width: calc(100% - 20px) !important;
+  color: #6b6b70 !important;
+  font-weight: 500 !important;
+  font-size: 13.5px !important;
+}
+
+.user-dashboard-container .ant-menu-item-selected,
+.user-dashboard-layout .ant-menu-item-selected {
+  background: #ffffff !important;
+  color: #0b0b0b !important;
+  font-weight: 600 !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06) !important;
+  border: 1px solid #ebebed !important;
+}
+
+.user-dashboard-container .ant-menu-item-selected .anticon,
+.user-dashboard-layout .ant-menu-item-selected .anticon {
+  color: #0b0b0b !important;
+}
+
+/* Dashboard Cards — crisp 1px #ebebed borders, subtle radius, clean white */
+.user-dashboard-container .ant-card,
+.user-dashboard-layout .ant-card {
+  border-radius: 18px !important;
+  border: 1px solid #ebebed !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02) !important;
+  background: #ffffff !important;
+}
+
+/* Replace red/blue primary buttons in UserDashboard with Image 5 dark #18181b pills */
+.user-dashboard-container .ant-btn-primary,
+.user-dashboard-layout .ant-btn-primary {
+  background: #18181b !important;
+  border-color: #18181b !important;
+  color: #ffffff !important;
+  border-radius: 10px !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+}
+
+.user-dashboard-container .ant-btn-primary:hover,
+.user-dashboard-layout .ant-btn-primary:hover {
+  background: #27272a !important;
+  border-color: #27272a !important;
+}
+
+/* Clean monochrome tables & inputs inside UserDashboard */
+.user-dashboard-container .ant-table-thead > tr > th,
+.user-dashboard-layout .ant-table-thead > tr > th {
+  background: #fafafa !important;
+  color: #8f8f95 !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.04em !important;
+  border-bottom: 1px solid #ececee !important;
+}
+
+.user-dashboard-container .ant-tag,
+.user-dashboard-layout .ant-tag {
+  border-radius: 9999px !important;
+  font-weight: 500 !important;
+}
+
+/* ==========================================================================
+   FLOATING BLACK PILL NAVBAR (Uploaded Reference Design)
+   Default black pill bg, NO icons on nav links, white circular logo,
+   white pill right CTA, fully responsive & animated
+   ========================================================================== */
+.sol-navbar,
+.sol-navbar.sol-navbar-transparent,
+.sol-navbar.sol-navbar-scrolled {
+  position: fixed !important;
+  top: 16px !important;
+  left: 50% !important;
+  right: auto !important;
+  transform: translateX(-50%) !important;
+  width: fit-content !important;
+  max-width: calc(100vw - 24px) !important;
+  background: #111111 !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 9999px !important;
+  padding: 6px 8px !important;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28), 0 4px 14px rgba(0, 0, 0, 0.16) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  gap: 12px !important;
+  animation: solPillDrop 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes solPillDrop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -18px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+/* White circular logo badge on the left */
+.sol-navbar > div:first-child a {
+  background: #ffffff !important;
+  border-radius: 9999px !important;
+  padding: 5px 12px !important;
+  height: 40px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.sol-navbar > div:first-child img {
+  height: 26px !important;
+  width: auto !important;
+}
+
+/* Hide ALL icons inside nav links (pure typography like reference image) */
+.sol-navbar .desktop-navigation-menu .anticon,
+.sol-navbar .desktop-navigation-menu svg {
+  display: none !important;
+}
+
+/* Pure white text nav items on black pill */
+.sol-navbar .desktop-navigation-menu .ant-menu-item,
+.sol-navbar .desktop-navigation-menu .ant-menu-submenu-title {
+  color: rgba(255, 255, 255, 0.86) !important;
+  background: transparent !important;
+  border: none !important;
+  font-size: 13.5px !important;
+  font-weight: 500 !important;
+  padding: 0 14px !important;
+  height: 38px !important;
+  line-height: 38px !important;
+  border-radius: 9999px !important;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease !important;
+}
+
+.sol-navbar .desktop-navigation-menu .ant-menu-item:hover,
+.sol-navbar .desktop-navigation-menu .ant-menu-submenu-title:hover {
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.12) !important;
+}
+
+/* White pill CTA button on the right (like ihyaet@gmail.com pill) */
+.sol-navbar .ant-btn-primary {
+  background: #ffffff !important;
+  border-color: #ffffff !important;
+  color: #0b0b0b !important;
+  border-radius: 9999px !important;
+  height: 40px !important;
+  padding: 0 20px !important;
+  font-weight: 600 !important;
+  font-size: 13.5px !important;
+  box-shadow: none !important;
+  transition: transform 0.2s ease, background 0.2s ease !important;
+}
+
+.sol-navbar .ant-btn-primary:hover {
+  background: #f2f2f2 !important;
+  color: #0b0b0b !important;
+  transform: scale(1.03);
+}
+
+.sol-navbar .ant-select-selection-item,
+.sol-navbar .ant-select-arrow,
+.sol-navbar .ant-btn:not(.ant-btn-primary) {
+  color: rgba(255, 255, 255, 0.88) !important;
+}
+
+/* Dark Pill Dropdown Submenus matching the floating black pill navbar */
+.ant-menu-submenu-popup .ant-menu,
+.ant-dropdown .ant-dropdown-menu {
+  background: #141414 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 20px !important;
+  padding: 8px !important;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4) !important;
+}
+
+.ant-menu-submenu-popup .ant-menu-item,
+.ant-dropdown .ant-dropdown-menu-item {
+  color: rgba(255, 255, 255, 0.85) !important;
+  border-radius: 12px !important;
+}
+
+.ant-menu-submenu-popup .ant-menu-item:hover,
+.ant-dropdown .ant-dropdown-menu-item:hover {
+  background: #ffffff !important;
+  color: #0b0b0b !important;
+}
+
+/* Smooth animated modals matching the black-pill theme */
+.sol-modal .ant-modal-content {
+  animation: solModalPop 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes solModalPop {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 768px) {
+  .sol-navbar,
+  .sol-navbar.sol-navbar-transparent,
+  .sol-navbar.sol-navbar-scrolled {
+    top: 12px !important;
+    width: calc(100vw - 24px) !important;
+    padding: 6px 8px !important;
+  }
+}
+
+/* ==========================================================================
+   SLIM WIDE MONOCHROME PILL NAVBAR POLISH
+   Lower height, wider pill, ZERO blue/red colors, sleek right-corner controls
+   ========================================================================== */
+.sol-navbar,
+.sol-navbar.sol-navbar-transparent,
+.sol-navbar.sol-navbar-scrolled {
+  top: 14px !important;
+  height: 48px !important;
+  min-height: 48px !important;
+  width: min(1040px, calc(100vw - 32px)) !important;
+  padding: 4px 6px !important;
+  background: rgba(14, 14, 15, 0.94) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+}
+
+/* Slimmer logo pill on left */
+.sol-navbar > div:first-child a {
+  height: 36px !important;
+  padding: 4px 12px !important;
+}
+
+.sol-navbar > div:first-child img {
+  height: 22px !important;
+}
+
+/* Force ALL nav text, links, spans, and icons to pure monochrome white (zero blue/red) */
+.sol-navbar a,
+.sol-navbar span,
+.sol-navbar .anticon,
+.sol-navbar .ant-menu-title-content,
+.sol-navbar .desktop-navigation-menu .ant-menu-item,
+.sol-navbar .desktop-navigation-menu .ant-menu-item a,
+.sol-navbar .desktop-navigation-menu .ant-menu-submenu-title {
+  color: rgba(255, 255, 255, 0.88) !important;
+  white-space: nowrap !important;
+}
+
+.sol-navbar .desktop-navigation-menu .ant-menu-item,
+.sol-navbar .desktop-navigation-menu .ant-menu-submenu-title {
+  height: 36px !important;
+  line-height: 36px !important;
+  padding: 0 14px !important;
+  font-size: 13.5px !important;
+}
+
+/* Clean monochrome circular icon buttons ($ currency, Bell notifications, Globe) */
+.sol-navbar .ant-btn-circle,
+.sol-navbar .ant-badge .ant-btn {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  color: #ffffff !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.sol-navbar .ant-btn-circle:hover,
+.sol-navbar .ant-badge .ant-btn:hover {
+  background: rgba(255, 255, 255, 0.18) !important;
+}
+
+/* Compact borderless language selector */
+.sol-navbar .ant-select-selector {
+  height: 34px !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-radius: 9999px !important;
+  padding: 0 12px !important;
+}
+
+/* Crisp White Right-Corner User / Dashboard Pill (no text wrapping, dark text) */
+.sol-navbar .ant-dropdown-trigger:last-child,
+.sol-navbar .ant-btn-primary {
+  background: #ffffff !important;
+  border: none !important;
+  border-radius: 9999px !important;
+  height: 36px !important;
+  padding: 2px 14px 2px 4px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+}
+
+.sol-navbar .ant-dropdown-trigger:last-child *,
+.sol-navbar .ant-btn-primary * {
+  color: #0b0b0b !important;
+  white-space: nowrap !important;
+}
+
+.sol-navbar .ant-dropdown-trigger:last-child .ant-avatar {
+  background: #0b0b0b !important;
+  color: #ffffff !important;
+  width: 28px !important;
+  height: 28px !important;
+  line-height: 28px !important;
+  font-size: 12px !important;
+}
+
+.sol-navbar .ant-dropdown-trigger:last-child .ant-avatar * {
+  color: #ffffff !important;
+}
+
+/* ==========================================================================
+   3-PART FLOATING NAVBAR (Left Logo | Center Black Pill | Right Black Pill)
+   Zero red/blue — 100% Black & White only
+   ========================================================================== */
+.sol-navbar,
+.sol-navbar.sol-navbar-transparent,
+.sol-navbar.sol-navbar-scrolled {
+  position: fixed !important;
+  top: 14px !important;
+  left: 0 !important;
+  right: 0 !important;
+  transform: none !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 0 clamp(16px, 3vw, 40px) !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  pointer-events: none;
+  animation: none !important;
+}
+
+.sol-navbar > * {
+  pointer-events: auto;
+}
+
+/* 1. LEFT CORNER: Logo with NO background */
+.sol-navbar > div:first-child a {
+  background: transparent !important;
+  padding: 0 !important;
+  height: auto !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.sol-navbar > div:first-child img {
+  height: 40px !important;
+  width: auto !important;
+  filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.25));
+}
+
+/* 2. CENTER: Floating Black Pill for Navigation Features */
+.sol-navbar .desktop-navigation-menu {
+  background: rgba(14, 14, 15, 0.94) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 9999px !important;
+  padding: 4px 8px !important;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+}
+
+/* 3. RIGHT CORNER: Floating Black Pill for Dashboard / Login / Controls */
+.sol-navbar > div:last-child {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+
+/* Force ZERO red/blue on ALL SVGs, icons, and text (100% Black & White only) */
+.sol-navbar svg,
+.sol-navbar svg path,
+.sol-navbar .anticon,
+.sol-navbar [style*="color"] {
+  color: #ffffff !important;
+  fill: currentColor !important;
+}
+
+/* Keep right-corner white Dashboard/Login pill crisp black text on white */
+.sol-navbar .ant-dropdown-trigger:last-child,
+.sol-navbar .ant-btn-primary {
+  background: #ffffff !important;
+  color: #0b0b0b !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2) !important;
+}
+
+.sol-navbar .ant-dropdown-trigger:last-child *,
+.sol-navbar .ant-dropdown-trigger:last-child svg,
+.sol-navbar .ant-btn-primary *,
+.sol-navbar .ant-btn-primary svg {
+  color: #0b0b0b !important;
+  fill: currentColor !important;
+}
+
+.sol-navbar .ant-dropdown-trigger:last-child .ant-avatar,
+.sol-navbar .ant-dropdown-trigger:last-child .ant-avatar * {
+  background: #0b0b0b !important;
+  color: #ffffff !important;
+}
+
+/* Dark floating pill style for language, $, and bell controls on right */
+.sol-navbar .ant-select-selector,
+.sol-navbar .ant-btn-circle,
+.sol-navbar .ant-badge .ant-btn {
+  background: rgba(14, 14, 15, 0.92) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  color: #ffffff !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2) !important;
+}
+
+/* ==========================================================================
+   CLEAN RIGHT CORNER: Remove Language, Currency ($), and Bell;
+   Cleanly align Login / Register / User Pill
+   ========================================================================== */
+.sol-navbar > div:last-child .ant-select,
+.sol-navbar > div:last-child .ant-badge,
+.sol-navbar > div:last-child .ant-btn-circle,
+.sol-navbar > div:last-child [aria-label*="currency" i],
+.sol-navbar > div:last-child [aria-label*="language" i] {
+  display: none !important;
+}
+
+.sol-navbar .ant-btn-primary {
+  padding: 0 22px !important;
+  height: 38px !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+/* ==========================================================================
+   REMOVE RED UNDERLINE & TURN ACTIVE/CLICKED NAV PILL SOLID WHITE
+   ========================================================================== */
+.sol-navbar .desktop-navigation-menu .ant-menu-item::after,
+.sol-navbar .desktop-navigation-menu .ant-menu-submenu::after {
+  display: none !important;
+  border-bottom: none !important;
+  content: none !important;
+}
+
+.sol-navbar .desktop-navigation-menu .ant-menu-item-selected,
+.sol-navbar .desktop-navigation-menu .ant-menu-submenu-selected > .ant-menu-submenu-title,
+.sol-navbar .desktop-navigation-menu .ant-menu-submenu-open > .ant-menu-submenu-title {
+  background: #ffffff !important;
+  color: #0b0b0b !important;
+}
+
+.sol-navbar .desktop-navigation-menu .ant-menu-item-selected *,
+.sol-navbar .desktop-navigation-menu .ant-menu-submenu-selected > .ant-menu-submenu-title *,
+.sol-navbar .desktop-navigation-menu .ant-menu-submenu-open > .ant-menu-submenu-title * {
+  color: #0b0b0b !important;
+}
+
+/* ==========================================================================
+   TRUE CENTER BLACK NAV PILL + HIDE REMAINING GLOBE ICON
+   ========================================================================== */
+@media (min-width: 1025px) {
+  .sol-navbar .desktop-navigation-menu {
+    position: absolute !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+  }
+}
+
+.sol-navbar > div:last-child .ant-dropdown-trigger:not(:last-child) {
+  display: none !important;
+}
+
+/* White pill background behind left SeaHomeNet logo (matching Login pill) */
+.sol-navbar > div:first-child a {
+  background: #ffffff !important;
+  border-radius: 9999px !important;
+  padding: 3px 16px !important;
+  height: 40px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2) !important;
+}
+
+.sol-navbar > div:first-child img {
+  height: 28px !important;
+  width: auto !important;
+  filter: none !important;
+}
+
+/* ==========================================================================
+   FIX GET STARTED PILL BUTTON + REMOVE EARTH/GLOBE ICON
+   ========================================================================== */
+.sol-navbar > div:last-child > .ant-dropdown-trigger:has(.anticon-global),
+.sol-navbar > div:last-child > div:has(.anticon-global) {
+  display: none !important;
+}
+
+.sol-navbar .sol-pill-btn {
+  background: #0b0b0b !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 9999px !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22) !important;
+}
+
+.sol-navbar .sol-pill-btn > span {
+  color: #ffffff !important;
+}
+
+.sol-navbar .sol-pill-btn .sol-arrow-circle {
+  background: #ffffff !important;
+  color: #0b0b0b !important;
+}
+
+/* Beat .sol-navbar button:not(.ant-btn-primary) specificity for Get Started */
+.sol-navbar button.sol-pill-btn:not(.ant-btn-primary) {
+  background: #0b0b0b !important;
+  background-color: #0b0b0b !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border-radius: 9999px !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25) !important;
+}
+
+/* ==========================================================================
+   UNIFY ALL NAVBAR PILLS TO EXACT 38px HEIGHT (MATCHING GET STARTED)
+   ========================================================================== */
+.sol-navbar > div:first-child a,
+.sol-navbar .desktop-navigation-menu,
+.sol-navbar .ant-btn-primary,
+.sol-navbar button.sol-pill-btn:not(.ant-btn-primary) {
+  height: 38px !important;
+  min-height: 38px !important;
+  box-sizing: border-box !important;
+}
+
+.sol-navbar .desktop-navigation-menu {
+  display: inline-flex !important;
+  align-items: center !important;
+  padding: 0 6px !important;
+}
+
+.sol-navbar .desktop-navigation-menu .ant-menu-item,
+.sol-navbar .desktop-navigation-menu .ant-menu-submenu-title {
+  height: 30px !important;
+  line-height: 30px !important;
+}
+
+.sol-navbar > div:first-child img {
+  height: 24px !important;
+}
+
+/* ==========================================================================
+   FULL-PAGE ANIMATED MOBILE MENU DRAWER (2nd Reference Image Style)
+   Warm #f4f1ec canvas, [ 01 ]–[ 06 ] uppercase editorial links + ↗ arrow
+   ========================================================================== */
+.mobile-menu-drawer .ant-drawer-content-wrapper {
+  width: 100vw !important;
+  max-width: 100vw !important;
+}
+
+.mobile-menu-drawer .ant-drawer-content {
+  background: #f4f1ec !important;
+  animation: solMobileMenuIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes solMobileMenuIn {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.mobile-menu-drawer .ant-drawer-header {
+  background: transparent !important;
+  border-bottom: none !important;
+  padding: 20px 24px 8px !important;
+}
+
+.mobile-menu-drawer .ant-drawer-close {
+  color: #1c1917 !important;
+  font-size: 20px !important;
+}
+
+.mobile-menu-drawer .ant-menu {
+  background: transparent !important;
+  border-inline-end: none !important;
+  counter-reset: nav-idx;
+  padding: 16px 12px !important;
+}
+
+.mobile-menu-drawer .ant-menu-item,
+.mobile-menu-drawer .ant-menu-submenu-title {
+  counter-increment: nav-idx;
+  height: auto !important;
+  line-height: 1.25 !important;
+  padding: 14px 16px !important;
+  margin: 4px 0 !important;
+  font-size: clamp(24px, 6.5vw, 34px) !important;
+  font-weight: 500 !important;
+  letter-spacing: -0.02em !important;
+  text-transform: uppercase !important;
+  color: #1c1917 !important;
+  background: transparent !important;
+  display: flex !important;
+  align-items: center !important;
+}
+
+.mobile-menu-drawer .ant-menu-item::before,
+.mobile-menu-drawer .ant-menu-submenu-title::before {
+  content: "[ 0" counter(nav-idx) " ]";
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.04em !important;
+  color: #57534e !important;
+  margin-right: 18px !important;
+  flex-shrink: 0;
+}
+
+.mobile-menu-drawer .ant-menu-item::after {
+  content: "↗" !important;
+  position: static !important;
+  border: none !important;
+  transform: none !important;
+  margin-left: 14px !important;
+  font-size: 22px !important;
+  font-weight: 300 !important;
+  color: #1c1917 !important;
+  opacity: 0.75;
+}
+
+.mobile-menu-drawer .ant-menu-item .anticon,
+.mobile-menu-drawer .ant-menu-submenu-title .anticon {
+  display: none !important;
+}
+
+/* ==========================================================================
+   MOBILE NAVBAR DRAWER — 2ND REFERENCE IMAGE STYLE (Clean Minimal Numbered)
+   ========================================================================== */
+.mobile-menu-drawer .ant-drawer-content {
+  background: #fafafa !important;
+}
+
+.mobile-menu-drawer .ant-drawer-close {
+  width: 38px !important;
+  height: 38px !important;
+  border-radius: 12px !important;
+  background: #f1f1f3 !important;
+  color: #0b0b0b !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.mobile-menu-drawer .ant-menu-item,
+.mobile-menu-drawer .ant-menu-submenu-title {
+  font-size: 19px !important;
+  font-weight: 500 !important;
+  text-transform: none !important;
+  letter-spacing: -0.01em !important;
+  color: #3f3f46 !important;
+  padding: 14px 18px !important;
+  border-radius: 14px !important;
+  margin: 4px 0 !important;
+}
+
+.mobile-menu-drawer .ant-menu-item-selected {
+  background: #f1f1f3 !important;
+  color: #0b0b0b !important;
+  font-weight: 600 !important;
+}
+
+.mobile-menu-drawer .ant-menu-item::before,
+.mobile-menu-drawer .ant-menu-submenu-title::before {
+  content: "0" counter(nav-idx);
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  color: #a1a1aa !important;
+  margin-right: 18px !important;
+}
+
+.mobile-menu-drawer .ant-menu-item-selected::before {
+  color: #0b0b0b !important;
+  font-weight: 600 !important;
+}
+
+.mobile-menu-drawer .ant-menu-item::after {
+  content: none !important;
+  display: none !important;
+}
+
+/* ==========================================================================
+   FIX DROPDOWN SUBMENU ITEM VERTICAL CENTERING ON HOVER
+   ========================================================================== */
+.ant-menu-submenu-popup .ant-menu-item,
+.ant-dropdown .ant-dropdown-menu-item {
+  display: flex !important;
+  align-items: center !important;
+  height: 40px !important;
+  line-height: 1.2 !important;
+  padding: 0 14px !important;
+  margin: 2px 0 !important;
+  border-radius: 12px !important;
+}
+
+/* ==========================================================================
+   LARGE WHITE-BG MOBILE MENU ICON + ANIMATED MENU OPENING
+   ========================================================================== */
+.sol-navbar > div:last-child button:has(.anticon-menu),
+.sol-navbar button[aria-label*="menu" i] {
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  border-radius: 9999px !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.sol-navbar > div:last-child button:has(.anticon-menu):active,
+.sol-navbar button[aria-label*="menu" i]:active {
+  transform: scale(0.92) !important;
+}
+
+.sol-navbar > div:last-child button:has(.anticon-menu) .anticon,
+.sol-navbar > div:last-child button:has(.anticon-menu) svg,
+.sol-navbar button[aria-label*="menu" i] .anticon,
+.sol-navbar button[aria-label*="menu" i] svg {
+  color: #0b0b0b !important;
+  fill: #0b0b0b !important;
+  font-size: 20px !important;
+  width: 20px !important;
+  height: 20px !important;
+}
+
+.mobile-menu-drawer .ant-menu-item {
+  animation: solMobileItemFade 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes solMobileItemFade {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* ==========================================================================
+   WIDE NO-SCROLL AUTH MODAL + MONOCHROME BLACK/WHITE GOOGLE BUTTON
+   ========================================================================== */
+.sol-modal .ant-modal-content {
+  padding: 24px 30px !important;
+}
+
+.sol-modal .ant-modal-header {
+  padding-bottom: 12px !important;
+  margin-bottom: 14px !important;
+}
+
+.sol-modal .ant-form-item {
+  margin-bottom: 12px !important;
+}
+
+.sol-modal .ant-divider {
+  margin: 10px 0 !important;
+}
+
+.sol-modal .ant-btn-default {
+  background: #ffffff !important;
+  border: 1px solid #d4d4d4 !important;
+  color: #0b0b0b !important;
+  border-radius: 9999px !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+}
+
+.sol-modal .ant-btn-default:hover {
+  background: #f5f5f5 !important;
+  border-color: #0b0b0b !important;
+  color: #0b0b0b !important;
+}
+
+/* ==========================================================================
+   MOBILE PROPERTIES HOVER-TO-EXPAND + FORCE SOLID WHITE MENU ICON BG
+   ========================================================================== */
+.mobile-props-group .mobile-props-list {
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  transform: translateY(-6px);
+  transition: max-height 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease, transform 0.28s ease;
+}
+
+.mobile-props-group:hover .mobile-props-list,
+.mobile-props-group:focus-within .mobile-props-list {
+  max-height: 320px;
+  opacity: 1;
+  transform: translateY(0);
+  margin-top: 10px;
+}
+
+.sol-navbar > div:last-child button.ant-btn {
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+}
+
+/* Rotate down arrow immediately on hover */
+.mobile-props-group:hover .mobile-props-arrow {
+  transform: rotate(180deg);
+}
+
+/* Make right-corner mobile menu pill wide (96px x 38px) matching left logo pill */
+.sol-navbar > div:last-child button.ant-btn {
+  width: 96px !important;
+  min-width: 96px !important;
+  height: 38px !important;
+  padding: 0 18px !important;
+  border-radius: 9999px !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2) !important;
+}
+
+/* Make Menu ▾ pill button solid black (#0b0b0b) with white text */
+.sol-navbar > div:last-child button.ant-btn {
+  background: #0b0b0b !important;
+  background-color: #0b0b0b !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+}
+
+.sol-navbar > div:last-child button.ant-btn span {
+  color: #ffffff !important;
+}
+
+/* ==========================================================================
+   FORGOT PASSWORD MODAL (PasswordReset) — SOLTERA MONOCHROME STYLING
+   ========================================================================== */
+.sol-modal .ant-alert-info {
+  background: #f7f7f8 !important;
+  border: 1px solid #e5e5e5 !important;
+  border-radius: 16px !important;
+}
+
+.sol-modal .ant-alert-info .ant-alert-icon,
+.sol-modal .ant-steps-item-process .ant-steps-item-icon,
+.sol-modal .ant-steps-item-finish .ant-steps-item-icon {
+  color: #0b0b0b !important;
+  border-color: #0b0b0b !important;
+}
+
+.sol-modal .ant-steps-item-process .ant-steps-item-icon > .ant-steps-icon {
+  color: #0b0b0b !important;
+}
+
+.sol-modal h2,
+.sol-modal h3,
+.sol-modal .ant-typography {
+  color: #0b0b0b !important;
+}
+
+/* ==========================================================================
+   GLOBAL ICON-TEXT SPACING, ALIGNMENT & MONOCHROME TABS FIX
+   ========================================================================== */
+.ant-tabs-tab-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+
+.ant-tabs-tab .anticon,
+.ant-tabs-tab-btn > span > .anticon {
+  margin-right: 8px !important;
+  vertical-align: middle !important;
+}
+
+.ant-tabs-tab-active .ant-tabs-tab-btn,
+.ant-tabs-tab:hover .ant-tabs-tab-btn {
+  color: #111827 !important;
+  font-weight: 600 !important;
+}
+
+.ant-tabs-ink-bar {
+  background: #111827 !important;
+}
+
+/* Global consistent icon-label spacing on buttons, menu items, tags & card titles */
+.ant-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.ant-menu-item .anticon,
+.ant-card-head-title .anticon,
+.ant-tag .anticon {
+  margin-right: 8px !important;
+}
+
+/* Unify Cancel & Save Changes button heights inside .sol-modal */
+.sol-modal .ant-btn-default,
+.sol-modal .ant-btn-primary {
+  height: 42px !important;
+  padding: 0 22px !important;
+  border-radius: 9999px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}

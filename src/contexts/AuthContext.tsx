@@ -1,9 +1,55 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import axios from 'axios';
 import { getAuthToken, setAuthToken, removeAuthToken, getRefreshToken, setRefreshToken, removeRefreshToken, getUserData, setUserData, removeUserData } from '../config/environment';
 import { API_BASE_URL } from '../config/api';
 import { clearAllAuthData, checkBackendAvailability, validateTokenWithBackend, isJwtExpired } from '../utils/authUtils';
 import { getUserId as getUserIDUtil, User } from '../utils/userUtils';
 import { authService } from '../services/authService';
+
+// Deduplicated refresh-token singleton (safe for backend refresh-token rotation)
+let activeRefreshPromise: Promise<string | null> | null = null;
+
+const getJwtExpiryMs = (token: string): number | null => {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return null;
+    const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+    return typeof payload?.exp === 'number' ? payload.exp * 1000 : null;
+  } catch {
+    return null;
+  }
+};
+
+export const refreshSessionAccessToken = async (): Promise<string | null> => {
+  if (activeRefreshPromise) {
+    return activeRefreshPromise;
+  }
+
+  activeRefreshPromise = (async () => {
+    const currentRefreshToken = getRefreshToken();
+    if (!currentRefreshToken) {
+      return null;
+    }
+    try {
+      const data = await authService.refresh(currentRefreshToken);
+      const newAccessToken = data?.token || data?.accessToken;
+      if (!newAccessToken) {
+        return null;
+      }
+      setAuthToken(newAccessToken);
+      if (data?.refreshToken) {
+        setRefreshToken(data.refreshToken);
+      }
+      return newAccessToken;
+    } catch {
+      return null;
+    } finally {
+      activeRefreshPromise = null;
+    }
+  })();
+
+  return activeRefreshPromise;
+};
 
 interface AuthContextType {
   user: User | null;
@@ -294,24 +340,30 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           console.log('✅ AuthContext - Found authentication data, setting authenticated state');
         }
 
-        // Avoid noisy 401 loops: if JWT is expired, clear it locally before calling the API.
-        if (isJwtExpired(token)) {
-          if (DEBUG_AUTH) {
-            // eslint-disable-next-line no-console
-            console.warn('🔒 Stored token is expired - clearing local auth and requiring login');
+        // If access token is expired, attempt silent refresh using refresh token before logging out
+        let activeToken = token;
+        if (isJwtExpired(activeToken)) {
+          const refreshedToken = await refreshSessionAccessToken();
+          if (refreshedToken) {
+            activeToken = refreshedToken;
+          } else {
+            if (DEBUG_AUTH) {
+              // eslint-disable-next-line no-console
+              console.warn('🔒 Stored token & refresh token expired - clearing local auth');
+            }
+            clearAllAuthData();
+            setUser(null);
+            setIsAuthenticated(false);
+            setLoading(false);
+            return;
           }
-          clearAllAuthData();
-          setUser(null);
-          setIsAuthenticated(false);
-          setLoading(false);
-          return;
         }
         
         // Fetch fresh user profile to ensure we have latest data including seahomeEmail
         try {
-          const profileResponse = await fetch(`${API_BASE_URL}/users/profile`, {
+          let profileResponse = await fetch(`${API_BASE_URL}/users/profile`, {
             headers: {
-              'Authorization': `Bearer ${token}`,
+              'Authorization': `Bearer ${activeToken}`,
               'Content-Type': 'application/json',
             },
           }).catch((fetchError: any) => {
@@ -323,6 +375,20 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             }
             throw fetchError;
           });
+
+          // If profile returned 401, attempt one silent refresh and retry
+          if (profileResponse && profileResponse.status === 401) {
+            const refreshedToken = await refreshSessionAccessToken();
+            if (refreshedToken) {
+              activeToken = refreshedToken;
+              profileResponse = await fetch(`${API_BASE_URL}/users/profile`, {
+                headers: {
+                  'Authorization': `Bearer ${activeToken}`,
+                  'Content-Type': 'application/json',
+                },
+              }).catch(() => null);
+            }
+          }
 
           // Handle 404 or other non-ok responses silently
           if (!profileResponse) {
@@ -449,6 +515,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           email: userData.email,
           password: userData.password,
           name: userData.name,
+          phone: userData.phone,
           role: userData.role || 'user',
         }),
       });
@@ -531,6 +598,88 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const getUserId = () => {
     return getUserIDUtil(user);
   };
+
+  // Global Axios 401 auto-refresh & retry interceptor
+  useEffect(() => {
+    const interceptorId = axios.interceptors.response.use(
+      (response) => response,
+      async (error) => {
+        const originalRequest = error?.config;
+        const status = error?.response?.status;
+        const url = String(originalRequest?.url || '');
+
+        if (
+          status === 401 &&
+          originalRequest &&
+          !originalRequest._retry &&
+          !url.includes('/auth/login') &&
+          !url.includes('/auth/register') &&
+          !url.includes('/auth/refresh')
+        ) {
+          originalRequest._retry = true;
+          const newToken = await refreshSessionAccessToken();
+          if (newToken) {
+            originalRequest.headers = {
+              ...(originalRequest.headers || {}),
+              Authorization: `Bearer ${newToken}`,
+            };
+            return axios(originalRequest);
+          }
+        }
+        return Promise.reject(error);
+      }
+    );
+
+    return () => {
+      axios.interceptors.response.eject(interceptorId);
+    };
+  }, []);
+
+  // Proactive background silent refresh before access token expires (2 min buffer)
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
+    let timerId: number | undefined;
+
+    const scheduleProactiveRefresh = () => {
+      const currentToken = getAuthToken();
+      if (!currentToken) return;
+      const expMs = getJwtExpiryMs(currentToken);
+      if (!expMs) return;
+
+      const refreshInMs = Math.max(15_000, expMs - Date.now() - 120_000);
+      timerId = window.setTimeout(async () => {
+        const refreshed = await refreshSessionAccessToken();
+        if (refreshed) {
+          scheduleProactiveRefresh();
+        }
+      }, refreshInMs);
+    };
+
+    const handleVisibilityOrFocus = async () => {
+      if (document.visibilityState === 'hidden') return;
+      const currentToken = getAuthToken();
+      if (!currentToken) return;
+      const expMs = getJwtExpiryMs(currentToken);
+      if (expMs && expMs - Date.now() <= 120_000) {
+        const refreshed = await refreshSessionAccessToken();
+        if (refreshed) {
+          if (timerId) window.clearTimeout(timerId);
+          scheduleProactiveRefresh();
+        }
+      }
+    };
+
+    scheduleProactiveRefresh();
+    window.addEventListener('focus', handleVisibilityOrFocus);
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+
+    return () => {
+      if (timerId) window.clearTimeout(timerId);
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+    };
+  }, [isAuthenticated]);
 
   const value = {
     user,

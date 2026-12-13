@@ -41,9 +41,20 @@ export interface ApartmentData {
   agentName?: string;
   contactEmail?: string;
   contactPhone?: string;
-  googleMapsUrl?: string; // optional but backend supports it
+  googleMapsUrl?: string;
+  listingPurpose?: string;
+  countryCode?: string;
+  currency?: string;
+  billingPeriod?: string;
+  areaUnit?: string;
+  region?: string;
+  postalCode?: string;
+  bathrooms?: number;
+  maxGuests?: number;
+  nearestStation?: string;
+  roadAccess?: string; // optional but backend supports it
   additionalDetails?: string; // optional additional details about the property
-  status?: 'active' | 'rejected' | 'applied' | 'sold';
+  status?: 'active' | 'inactive' | 'rejected' | 'applied' | 'sold';
 }
 
 export type ApartmentUpdateData = Omit<Partial<ApartmentData>, 'images'> & {
@@ -81,6 +92,17 @@ export interface Apartment {
   availableTo?: string;
   propertyAddress: string;
   googleMapsUrl?: string;
+  listingPurpose?: string;
+  countryCode?: string;
+  currency?: string;
+  billingPeriod?: string;
+  areaUnit?: string;
+  region?: string;
+  postalCode?: string;
+  bathrooms?: number;
+  maxGuests?: number;
+  nearestStation?: string;
+  roadAccess?: string;
   furnished: boolean;
   visaFriendly: boolean;
   petFriendly: boolean;
@@ -94,7 +116,7 @@ export interface Apartment {
   rentItems: RentItem[];
   initialCostItems: RentItem[];
   company: Company | string;
-  status: 'active' | 'rejected' | 'applied' | 'sold';
+  status: 'active' | 'inactive' | 'rejected' | 'applied' | 'sold';
   contactEmail?: string;
   contactPhone?: string;
   agentName?: string;

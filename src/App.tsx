@@ -9,6 +9,7 @@ import { CartProvider } from './contexts/CartContext';
 import { CurrencyProvider } from './contexts/CurrencyContext';
 import { ENV_CONFIG } from './config/environment';
 import './i18n/config';
+import './styles/soltera-theme.css';
 import Header from './components/Header';
 import GoToTop from './components/GoToTop';
 import ScrollToTop from './components/ScrollToTop';
@@ -73,29 +74,31 @@ import TermsAcceptanceModal from './components/TermsAcceptanceModal';
 import GoogleTranslateWrapper from './components/GoogleTranslateWrapper';
 import RouteSEO from './components/RouteSEO';
 
-// Conditional Header component that hides header on dashboard pages
+// Conditional Header component — renders navbar on all pages except internal dashboards
 const ConditionalHeader: React.FC = () => {
   const location = useLocation();
-
-  // Define routes where header should NOT be shown (dashboard pages)
-  const hiddenHeaderRoutes = [
-    '/user-dashboard',
-    '/admin',
-    '/agent-dashboard',
-    '/furniture-vendor-dashboard',
-    '/furniture-vendor/dashboard',
-    '/marketing',
-    '/settings',
-    '/application-form',
+  const dashboardRoutes = [
+    "/user-dashboard",
+    "/admin",
+    "/agent-dashboard",
+    "/furniture-vendor-dashboard",
+    "/furniture-vendor/dashboard",
+    "/marketing",
+    "/settings",
+    "/application-form",
   ];
 
-  // Check if current path starts with any of the hidden header routes
-  const shouldHideHeader = hiddenHeaderRoutes.some(route => {
-    return location.pathname === route || location.pathname.startsWith(route + '/');
-  });
+  const isDashboard =
+    dashboardRoutes.some(
+      (route) =>
+        location.pathname === route ||
+        location.pathname.startsWith(route + "/") ||
+        location.pathname.includes("/user-dashboard") ||
+        location.pathname.includes("/company-dashboard") ||
+        location.pathname.includes("/agent-dashboard")
+    );
 
-  // Don't render header on dashboard pages
-  if (shouldHideHeader) {
+  if (isDashboard) {
     return null;
   }
 
@@ -108,7 +111,7 @@ const App: React.FC = () => {
       <ConfigProvider
         theme={{
           token: {
-            colorPrimary: '#dc2626',
+            colorPrimary: "#dc2626",
             borderRadius: 6,
           },
         }}
@@ -119,7 +122,12 @@ const App: React.FC = () => {
               <FurnitureVendorAuthProvider>
                 <CartProvider>
                   <CurrencyProvider>
-                    <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+                    <Router
+                      future={{
+                        v7_startTransition: true,
+                        v7_relativeSplatPath: true,
+                      }}
+                    >
                       <RouteSEO />
                       <ScrollToTop />
                       <RoleBasedRedirect>
@@ -132,172 +140,341 @@ const App: React.FC = () => {
                           <Routes>
                             <Route path="/" element={<HomePage />} />
                             <Route path="/home" element={<HomePage />} />
-                            <Route path="/properties" element={<PropertyListPage />} />
-                            <Route path="/buy-properties" element={<BuyPropertiesPage />} />
-                            <Route path="/share-apartments" element={<ShareApartmentsPage />} />
-                            <Route path="/commercial-properties" element={<CommercialPropertiesPage />} />
-                            <Route path="/property/:id" element={<PropertyDetailPage />} />
+                            <Route
+                              path="/properties"
+                              element={<PropertyListPage />}
+                            />
+                            <Route
+                              path="/buy-properties"
+                              element={<BuyPropertiesPage />}
+                            />
+                            <Route
+                              path="/share-apartments"
+                              element={<ShareApartmentsPage />}
+                            />
+                            <Route
+                              path="/commercial-properties"
+                              element={<CommercialPropertiesPage />}
+                            />
+                            <Route
+                              path="/property/:id"
+                              element={<PropertyDetailPage />}
+                            />
                             <Route path="/agents" element={<FindAgentPage />} />
-                            <Route path="/find-agent" element={<FindAgentPage />} />
-                            <Route path="/agent/:agentId" element={<AgentProfilePage />} />
+                            <Route
+                              path="/find-agent"
+                              element={<FindAgentPage />}
+                            />
+                            <Route
+                              path="/agent/:agentId"
+                              element={<AgentProfilePage />}
+                            />
                             {/* Admin shell keeps Quick Actions left panel on every admin section */}
-                            <Route element={
-                              <AdminRoute>
-                                <AdminShell />
-                              </AdminRoute>
-                            }>
-                              <Route path="/admin" element={<AdminDashboard />} />
-                              <Route path="/admin/users" element={<UserManagementDashboard />} />
-                              <Route path="/admin/furniture" element={<AdminFurnitureManagement />} />
-                              <Route path="/admin/property-management" element={<PropertyManagementPage />} />
-                              <Route path="/admin/analytics-financial" element={<AnalyticsFinancialDashboard />} />
-                              <Route path="/admin/apartments-inquiries" element={<ApartmentInquiryDashboard />} />
-                              <Route path="/admin/homepage-property-requests" element={<HomepagePropertyRequestsDashboard />} />
-                              <Route path="/admin/agent-management" element={<AdminAgentDashboard />} />
-                              <Route path="/admin/news-blog" element={<NewsBlogDashboard />} />
-                              <Route path="/admin/applied-apartments" element={<AppliedApartmentsDashboard />} />
-                              <Route path="/admin/settings" element={<AdminSettingsPage />} />
-                              <Route path="/user-management" element={<UserManagementDashboard />} />
-                              <Route path="/analytics" element={<AnalyticsFinancialDashboard />} />
-                              <Route path="/inquiries" element={<ApartmentInquiryDashboard />} />
+                            <Route
+                              element={
+                                <AdminRoute>
+                                  <AdminShell />
+                                </AdminRoute>
+                              }
+                            >
+                              <Route
+                                path="/admin"
+                                element={<AdminDashboard />}
+                              />
+                              <Route
+                                path="/admin/users"
+                                element={<UserManagementDashboard />}
+                              />
+                              <Route
+                                path="/admin/furniture"
+                                element={<AdminFurnitureManagement />}
+                              />
+                              <Route
+                                path="/admin/property-management"
+                                element={<PropertyManagementPage />}
+                              />
+                              <Route
+                                path="/admin/analytics-financial"
+                                element={<AnalyticsFinancialDashboard />}
+                              />
+                              <Route
+                                path="/admin/apartments-inquiries"
+                                element={<ApartmentInquiryDashboard />}
+                              />
+                              <Route
+                                path="/admin/homepage-property-requests"
+                                element={<HomepagePropertyRequestsDashboard />}
+                              />
+                              <Route
+                                path="/admin/agent-management"
+                                element={<AdminAgentDashboard />}
+                              />
+                              <Route
+                                path="/admin/news-blog"
+                                element={<NewsBlogDashboard />}
+                              />
+                              <Route
+                                path="/admin/applied-apartments"
+                                element={<AppliedApartmentsDashboard />}
+                              />
+                              <Route
+                                path="/admin/settings"
+                                element={<AdminSettingsPage />}
+                              />
+                              <Route
+                                path="/user-management"
+                                element={<UserManagementDashboard />}
+                              />
+                              <Route
+                                path="/analytics"
+                                element={<AnalyticsFinancialDashboard />}
+                              />
+                              <Route
+                                path="/inquiries"
+                                element={<ApartmentInquiryDashboard />}
+                              />
                             </Route>
-                            <Route element={
-                              <MarketingRoute>
-                                <AdminShell />
-                              </MarketingRoute>
-                            }>
-                              <Route path="/marketing" element={<MarketingDashboard />} />
+                            <Route
+                              element={
+                                <MarketingRoute>
+                                  <AdminShell />
+                                </MarketingRoute>
+                              }
+                            >
+                              <Route
+                                path="/marketing"
+                                element={<MarketingDashboard />}
+                              />
                             </Route>
-                            <Route path="/settings" element={
-                              <AdminRoute>
-                                <AdminSettingsPage />
-                              </AdminRoute>
-                            } />
-                            <Route path="/support" element={
-                              <AdminRoute>
-                                <SupportAgentDashboard />
-                              </AdminRoute>
-                            } />
+                            <Route
+                              path="/settings"
+                              element={
+                                <AdminRoute>
+                                  <AdminSettingsPage />
+                                </AdminRoute>
+                              }
+                            />
+                            <Route
+                              path="/support"
+                              element={
+                                <AdminRoute>
+                                  <SupportAgentDashboard />
+                                </AdminRoute>
+                              }
+                            />
                             <Route path="/blog" element={<BlogPage />} />
-                            <Route path="/blog/:id" element={<BlogArticlePage />} />
-                            <Route path="/furniture" element={<FurniturePage />} />
-                            <Route path="/furniture/:id" element={<FurnitureDetailPage />} />
+                            <Route
+                              path="/blog/:id"
+                              element={<BlogArticlePage />}
+                            />
+                            <Route
+                              path="/furniture"
+                              element={<FurniturePage />}
+                            />
+                            <Route
+                              path="/furniture/:id"
+                              element={<FurnitureDetailPage />}
+                            />
                             {/* Dynamic user dashboard route - section in URL (e.g. /user-name/user-dashboard/overview) */}
-                            <Route path="/:userName/user-dashboard/:section?" element={
-                              <ProtectedRoute>
-                                <UserDashboard />
-                              </ProtectedRoute>
-                            } />
-                            {/* Legacy route - will be handled by RoleBasedRedirect to redirect to user-specific dashboard */}
-                            <Route path="/user-dashboard" element={
-                              <ProtectedRoute>
-                                <RoleBasedRedirect>
+                            <Route
+                              path="/:userName/user-dashboard/:section?"
+                              element={
+                                <ProtectedRoute>
                                   <UserDashboard />
-                                </RoleBasedRedirect>
-                              </ProtectedRoute>
-                            } />
-                            <Route path="/track-applied-apartments" element={
-                              <ProtectedRoute>
-                                <TrackAppliedApartmentsPage />
-                              </ProtectedRoute>
-                            } />
-                            <Route path="/:companyName/list-property" element={
-                              <CompanyRoute>
-                                <PropertyListingPage />
-                              </CompanyRoute>
-                            } />
-                            <Route path="/list-property" element={
-                              <ProtectedRoute>
-                                <PropertyListingPage />
-                              </ProtectedRoute>
-                            } />
-                            <Route path="/:userName/:userId/company-dashboard/:section" element={
-                              <CompanyRoute>
-                                <CompanyDashboard />
-                              </CompanyRoute>
-                            } />
-                            <Route path="/:userName/:userId/company-dashboard" element={
-                              <CompanyRoute>
-                                <CompanyDashboard />
-                              </CompanyRoute>
-                            } />
+                                </ProtectedRoute>
+                              }
+                            />
+                            {/* Legacy route - will be handled by RoleBasedRedirect to redirect to user-specific dashboard */}
+                            <Route
+                              path="/user-dashboard"
+                              element={
+                                <ProtectedRoute>
+                                  <RoleBasedRedirect>
+                                    <UserDashboard />
+                                  </RoleBasedRedirect>
+                                </ProtectedRoute>
+                              }
+                            />
+                            <Route
+                              path="/track-applied-apartments"
+                              element={
+                                <ProtectedRoute>
+                                  <TrackAppliedApartmentsPage />
+                                </ProtectedRoute>
+                              }
+                            />
+                            <Route
+                              path="/:companyName/list-property"
+                              element={
+                                <CompanyRoute>
+                                  <PropertyListingPage />
+                                </CompanyRoute>
+                              }
+                            />
+                            <Route
+                              path="/list-property"
+                              element={
+                                <ProtectedRoute>
+                                  <PropertyListingPage />
+                                </ProtectedRoute>
+                              }
+                            />
+                            <Route
+                              path="/:userName/:userId/company-dashboard/:section"
+                              element={
+                                <CompanyRoute>
+                                  <CompanyDashboard />
+                                </CompanyRoute>
+                              }
+                            />
+                            <Route
+                              path="/:userName/:userId/company-dashboard"
+                              element={
+                                <CompanyRoute>
+                                  <CompanyDashboard />
+                                </CompanyRoute>
+                              }
+                            />
                             {/* Legacy: /:companyName/company-dashboard → handled inside CompanyDashboard redirect */}
-                            <Route path="/:companyName/company-dashboard" element={
-                              <CompanyRoute>
-                                <CompanyDashboard />
-                              </CompanyRoute>
-                            } />
-                            <Route path="/company-dashboard" element={<Navigate to="/" replace />} />
-                            <Route path="/application-form" element={
-                              <ProtectedRoute>
-                                <ApplicationFormPage />
-                              </ProtectedRoute>
-                            } />
-                            <Route path="/company-application/:applicationId" element={
-                              <ProtectedRoute>
-                                <CompanyApplicationView />
-                              </ProtectedRoute>
-                            } />
-                            <Route path="/agent-signup" element={<Navigate to="/" replace />} />
-                            <Route path="/company-signup" element={<CompanySignupPage />} />
+                            <Route
+                              path="/:companyName/company-dashboard"
+                              element={
+                                <CompanyRoute>
+                                  <CompanyDashboard />
+                                </CompanyRoute>
+                              }
+                            />
+                            <Route
+                              path="/company-dashboard"
+                              element={<Navigate to="/" replace />}
+                            />
+                            <Route
+                              path="/application-form"
+                              element={
+                                <ProtectedRoute>
+                                  <ApplicationFormPage />
+                                </ProtectedRoute>
+                              }
+                            />
+                            <Route
+                              path="/company-application/:applicationId"
+                              element={
+                                <ProtectedRoute>
+                                  <CompanyApplicationView />
+                                </ProtectedRoute>
+                              }
+                            />
+                            <Route
+                              path="/agent-signup"
+                              element={<Navigate to="/" replace />}
+                            />
+                            <Route
+                              path="/company-signup"
+                              element={<CompanySignupPage />}
+                            />
                             {/* Dynamic agent dashboard route - each agent has unique URL */}
-                            <Route path="/:agentName/agent-dashboard" element={
-                              <AgentProtectedRoute>
-                                <AgentDashboard />
-                              </AgentProtectedRoute>
-                            } />
-                            <Route path="/:agentName/agent-dashboard/calendar" element={
-                              <AgentProtectedRoute>
-                                <AgentCalendarPage />
-                              </AgentProtectedRoute>
-                            } />
-                            {/* Legacy route - will redirect to agent-specific dashboard */}
-                            <Route path="/agent-dashboard" element={
-                              <AgentProtectedRoute>
-                                <AgentRedirect>
+                            <Route
+                              path="/:agentName/agent-dashboard"
+                              element={
+                                <AgentProtectedRoute>
                                   <AgentDashboard />
-                                </AgentRedirect>
-                              </AgentProtectedRoute>
-                            } />
-                            <Route path="/agent-dashboard/calendar" element={
-                              <AgentProtectedRoute>
-                                <AgentRedirect>
+                                </AgentProtectedRoute>
+                              }
+                            />
+                            <Route
+                              path="/:agentName/agent-dashboard/calendar"
+                              element={
+                                <AgentProtectedRoute>
                                   <AgentCalendarPage />
-                                </AgentRedirect>
-                              </AgentProtectedRoute>
-                            } />
-                            <Route path="/buy-new-house" element={<BuyNewHousePage />} />
+                                </AgentProtectedRoute>
+                              }
+                            />
+                            {/* Legacy route - will redirect to agent-specific dashboard */}
+                            <Route
+                              path="/agent-dashboard"
+                              element={
+                                <AgentProtectedRoute>
+                                  <AgentRedirect>
+                                    <AgentDashboard />
+                                  </AgentRedirect>
+                                </AgentProtectedRoute>
+                              }
+                            />
+                            <Route
+                              path="/agent-dashboard/calendar"
+                              element={
+                                <AgentProtectedRoute>
+                                  <AgentRedirect>
+                                    <AgentCalendarPage />
+                                  </AgentRedirect>
+                                </AgentProtectedRoute>
+                              }
+                            />
+                            <Route
+                              path="/buy-new-house"
+                              element={<BuyNewHousePage />}
+                            />
                             <Route path="/buy-home" element={<BuyHomePage />} />
-                            <Route path="/sell-property" element={<SellPropertyPage />} />
+                            <Route
+                              path="/sell-property"
+                              element={<SellPropertyPage />}
+                            />
 
                             {/* Furniture Vendor Routes */}
-                            <Route path="/furniture-vendor/login" element={<FurnitureVendorLogin />} />
-                            <Route path="/furniture-vendor-login" element={<FurnitureVendorLogin />} />
-                            <Route path="/furniture-vendor/register" element={<FurnitureVendorRegister />} />
-                            <Route path="/furniture-vendor-register" element={<FurnitureVendorRegister />} />
-                            <Route path="/furniture-vendor/dashboard" element={
-                              <FurnitureVendorRoute>
-                                <FurnitureVendorDashboard />
-                              </FurnitureVendorRoute>
-                            } />
-                            <Route path="/furniture-vendor-dashboard" element={
-                              <FurnitureVendorRoute>
-                                <FurnitureVendorDashboard />
-                              </FurnitureVendorRoute>
-                            } />
+                            <Route
+                              path="/furniture-vendor/login"
+                              element={<FurnitureVendorLogin />}
+                            />
+                            <Route
+                              path="/furniture-vendor-login"
+                              element={<FurnitureVendorLogin />}
+                            />
+                            <Route
+                              path="/furniture-vendor/register"
+                              element={<FurnitureVendorRegister />}
+                            />
+                            <Route
+                              path="/furniture-vendor-register"
+                              element={<FurnitureVendorRegister />}
+                            />
+                            <Route
+                              path="/furniture-vendor/dashboard"
+                              element={
+                                <FurnitureVendorRoute>
+                                  <FurnitureVendorDashboard />
+                                </FurnitureVendorRoute>
+                              }
+                            />
+                            <Route
+                              path="/furniture-vendor-dashboard"
+                              element={
+                                <FurnitureVendorRoute>
+                                  <FurnitureVendorDashboard />
+                                </FurnitureVendorRoute>
+                              }
+                            />
 
                             {/* About and Contact Pages */}
                             <Route path="/about" element={<AboutPage />} />
                             <Route path="/contact" element={<ContactPage />} />
 
                             {/* Checkout Page */}
-                            <Route path="/checkout" element={<CheckoutPage />} />
+                            <Route
+                              path="/checkout"
+                              element={<CheckoutPage />}
+                            />
                             <Route path="/terms" element={<TermsPage />} />
                             <Route path="/privacy" element={<PrivacyPage />} />
-                            <Route path="/verify-email" element={<VerifyEmailPage />} />
+                            <Route
+                              path="/verify-email"
+                              element={<VerifyEmailPage />}
+                            />
 
                             {/* Catch-all route to redirect invalid URLs to homepage */}
-                            <Route path="*" element={<Navigate to="/" replace />} />
+                            <Route
+                              path="*"
+                              element={<Navigate to="/" replace />}
+                            />
                           </Routes>
                         </div>
                       </RoleBasedRedirect>
@@ -313,4 +490,4 @@ const App: React.FC = () => {
   );
 };
 
-export default App; 
+export default App;

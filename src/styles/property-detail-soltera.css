@@ -1,0 +1,137 @@
+/* SOLTERA Monochrome Theme for Property Detail Page (/property/:id) */
+.property-detail-page {
+  padding: 100px 24px 64px !important;
+  max-width: 1240px !important;
+  margin: 0 auto !important;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  color: #0b0b0b;
+}
+
+.property-detail-page h1.ant-typography {
+  font-size: clamp(26px, 3vw, 36px) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.03em !important;
+  color: #0b0b0b !important;
+}
+
+/* Monochrome Cards */
+.property-detail-page .ant-card {
+  background: #f7f7f7 !important;
+  border: 1px solid #ececec !important;
+  border-radius: 22px !important;
+  box-shadow: none !important;
+  overflow: hidden;
+}
+
+.property-detail-page .ant-card-head {
+  background: transparent !important;
+  border-bottom: 1px solid #e8e8e8 !important;
+  padding: 16px 22px !important;
+}
+
+.property-detail-page .ant-card-head-title {
+  font-size: 16px !important;
+  font-weight: 600 !important;
+  color: #0b0b0b !important;
+  letter-spacing: -0.01em;
+}
+
+.property-detail-page .ant-card-body {
+  padding: 20px 22px !important;
+}
+
+/* Rounded Image Gallery */
+.property-detail-page .ant-carousel,
+.property-detail-page .ant-carousel .slick-slide img {
+  border-radius: 16px !important;
+}
+
+/* Monochrome Pill Buttons (overrides old red & green gradients) */
+.property-detail-page .ant-btn {
+  border-radius: 999px !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease !important;
+}
+
+.property-detail-page .ant-btn-primary {
+  background: #0b0b0b !important;
+  border: 1px solid #0b0b0b !important;
+  color: #ffffff !important;
+}
+
+.property-detail-page .ant-btn-primary:hover {
+  background: #262626 !important;
+  border-color: #262626 !important;
+  color: #ffffff !important;
+}
+
+.property-detail-page .ant-btn-default {
+  background: #ffffff !important;
+  border: 1px solid #d4d4d4 !important;
+  color: #0b0b0b !important;
+}
+
+.property-detail-page .ant-btn-default:hover {
+  background: #efefef !important;
+  border-color: #0b0b0b !important;
+  color: #0b0b0b !important;
+}
+
+/* Override inline red/green buttons in sidebar Take Action */
+.property-detail-page .ant-card .ant-btn[style*="52c41a"],
+.property-detail-page .ant-card .ant-btn[style*="389e0d"] {
+  background: #ffffff !important;
+  border: 1px solid #0b0b0b !important;
+  color: #0b0b0b !important;
+}
+
+.property-detail-page .ant-card .ant-btn[style*="dc2626"],
+.property-detail-page .ant-card .ant-btn[style*="ef4444"] {
+  background: #0b0b0b !important;
+  border: 1px solid #0b0b0b !important;
+  color: #ffffff !important;
+}
+
+/* Monochrome Tags */
+.property-detail-page .ant-tag {
+  border-radius: 999px !important;
+  padding: 3px 12px !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  border: 1px solid #e5e5e5 !important;
+  background: #ffffff !important;
+  color: #171717 !important;
+}
+
+/* Override red/blue/green price text to crisp black */
+.property-detail-page .ant-typography[style*="dc2626"],
+.property-detail-page .ant-typography[style*="rgb(220, 38, 38)"],
+.property-detail-page .ant-typography[style*="1890ff"],
+.property-detail-page .ant-typography[style*="52c41a"] {
+  color: #0b0b0b !important;
+}
+
+/* Clean Descriptions Table */
+.property-detail-page .ant-descriptions-view {
+  border-radius: 14px !important;
+  overflow: hidden;
+  border-color: #e8e8e8 !important;
+  background: #ffffff !important;
+}
+
+.property-detail-page .ant-descriptions-item-label {
+  background: #fafafa !important;
+  color: #6b7280 !important;
+  font-weight: 500 !important;
+}
+
+.property-detail-page .ant-descriptions-item-content {
+  color: #0b0b0b !important;
+}
+
+@media (max-width: 768px) {
+  .property-detail-page {
+    padding: 84px 14px 48px !important;
+  }
+}
