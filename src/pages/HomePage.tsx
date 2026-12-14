@@ -966,29 +966,45 @@ out skel qt;`;
               currency: 'JPY',
               location: cleanLocation,
               city: cleanCity,
-              propertyType: 'apartment',
+              propertyType: (apartment.type || 'apartment') as any,
               apartmentType: apartment.layout as any,
               bedrooms: bedrooms,
-              bathrooms: 0, // Backend doesn't have bathrooms field
+              bathrooms: (apartment as any).bathrooms ?? 1,
               size: apartment.area || 0,
-              sizeUnit: 'sqm',
+              sizeUnit: (apartment as any).areaUnit || 'sqm',
               images: apartment.images || [],
-              amenities: [], // Backend doesn't have amenities array
-              availableFrom: apartment.createdAt || new Date().toISOString(),
+              amenities: apartment.amenities || [],
+              availableFrom: apartment.availableFrom || apartment.createdAt || new Date().toISOString(),
               isAvailable: apartment.status === 'active',
               isFurnished: apartment.furnished || false,
-              hasParking: false, // Default value
-              hasGarden: false, // Default value
-              hasBalcony: false, // Default value
+              hasParking: false,
+              hasGarden: false,
+              hasBalcony: false,
               isPetFriendly: apartment.petFriendly || false,
               isStudentFriendly: apartment.visaFriendly || false,
               distanceToStation: undefined,
               visaTypes: apartment.visaFriendly ? ['student', 'work'] : [],
               contactInfo: {
-                name: apartment.company?.name || 'SeaHome Net',
-                email: apartment.company?.email || 'info@seahome.com',
-                phone: '+81 46 876 6363'
+                name: apartment.agentName || apartment.company?.name || 'SeaHome Net',
+                email: apartment.contactEmail || apartment.company?.email || 'info@seahome.com',
+                phone: apartment.contactPhone || '+81 46 876 6363'
               },
+              ...({
+                status: apartment.status,
+                furnished: Boolean(apartment.furnished),
+                visaFriendly: Boolean(apartment.visaFriendly),
+                petFriendly: Boolean(apartment.petFriendly),
+                noGuarantor: Boolean(apartment.noGuarantor),
+                listingPurpose: (apartment as any).listingPurpose || 'rent',
+                countryCode: (apartment as any).countryCode || 'JP',
+                currency: (apartment as any).currency || 'JPY',
+                billingPeriod: (apartment as any).billingPeriod || 'monthly',
+                areaUnit: (apartment as any).areaUnit || 'sqm',
+                region: (apartment as any).region,
+                postalCode: (apartment as any).postalCode,
+                agentName: apartment.agentName || apartment.company?.name,
+                additionalDetails: apartment.additionalDetails,
+              } as any),
               createdAt: apartment.createdAt || new Date().toISOString(),
               updatedAt: apartment.updatedAt || new Date().toISOString()
             };

@@ -49,7 +49,8 @@ const emptyListing: ListingFormValues = {
 const statusLabels: Record<Apartment['status'], string> = {
   applied: 'Awaiting review',
   active: 'Active',
-  inactive: 'Booking Disabled',
+  booking: 'Booking',
+  inactive: 'Inactive',
   rejected: 'Rejected',
   sold: 'Booked / Sold',
 };
@@ -57,6 +58,7 @@ const statusLabels: Record<Apartment['status'], string> = {
 const statusColors: Record<Apartment['status'], string> = {
   applied: 'gold',
   active: 'green',
+  booking: 'orange',
   inactive: 'default',
   rejected: 'red',
   sold: 'blue',
@@ -698,7 +700,8 @@ const UserPropertiesSection: React.FC = () => {
               >
                 <option value="all">All statuses</option>
                 <option value="active">Active</option>
-                <option value="inactive">Booking Disabled</option>
+                <option value="booking">Booking</option>
+                <option value="inactive">Inactive</option>
                 <option value="sold">Booked / Sold</option>
                 <option value="applied">Pending review</option>
                 <option value="rejected">Rejected</option>
@@ -904,6 +907,20 @@ const UserPropertiesSection: React.FC = () => {
                           {' '}/ {apartment.billingPeriod || 'month'}
                         </span>
                       )}
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 4 }}>
+                      <span style={{ fontSize: 12, fontWeight: 500, color: '#6B7280' }}>Status</span>
+                      <select
+                        aria-label={`Change status for ${apartment.title}`}
+                        value={apartment.status}
+                        onChange={(e) => void handleStatusChange(apartment, e.target.value as Apartment['status'])}
+                        style={{ ...inputStyle, width: 140, height: 30, padding: '0 10px', fontSize: 12, borderRadius: 999 }}
+                      >
+                        <option value="active">Active</option>
+                        <option value="booking">Booking</option>
+                        <option value="inactive">Inactive</option>
+                      </select>
                     </div>
 
                     <div style={{ display: 'flex', gap: 8, marginTop: 'auto', paddingTop: 10, borderTop: '1px solid #F3F4F6' }}>
@@ -2010,8 +2027,9 @@ const UserPropertiesSection: React.FC = () => {
                   onChange={(e) => handleStatusChange(viewingApartment, e.target.value as Apartment['status'])}
                   style={{ ...inputStyle, width: 'auto', height: 32, padding: '0 10px', fontSize: 12.5 }}
                 >
-                  <option value="active">Active (Booking Enabled)</option>
-                  <option value="inactive">Booking Disabled</option>
+                  <option value="active">Active</option>
+                  <option value="booking">Booking</option>
+                  <option value="inactive">Inactive</option>
                   <option value="sold">Booked / Sold</option>
                 </select>
                 <Button onClick={() => { openEditForm(viewingApartment); setViewingApartment(null); }}>

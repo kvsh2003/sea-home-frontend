@@ -54,7 +54,7 @@ export interface ApartmentData {
   nearestStation?: string;
   roadAccess?: string; // optional but backend supports it
   additionalDetails?: string; // optional additional details about the property
-  status?: 'active' | 'inactive' | 'rejected' | 'applied' | 'sold';
+  status?: 'active' | 'booking' | 'inactive' | 'rejected' | 'applied' | 'sold';
 }
 
 export type ApartmentUpdateData = Omit<Partial<ApartmentData>, 'images'> & {
@@ -116,7 +116,7 @@ export interface Apartment {
   rentItems: RentItem[];
   initialCostItems: RentItem[];
   company: Company | string;
-  status: 'active' | 'inactive' | 'rejected' | 'applied' | 'sold';
+  status: 'active' | 'booking' | 'inactive' | 'rejected' | 'applied' | 'sold';
   contactEmail?: string;
   contactPhone?: string;
   agentName?: string;

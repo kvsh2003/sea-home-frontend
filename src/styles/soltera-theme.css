@@ -1517,3 +1517,10 @@ button[aria-label*="top" i] {
   align-items: center !important;
   justify-content: center !important;
 }
+
+/* Card Wishlist & Share Icon Button Hover */
+.sol-card-icon-btn:hover {
+  background: #0b0b0b !important;
+  color: #ffffff !important;
+  transform: scale(1.08) !important;
+}

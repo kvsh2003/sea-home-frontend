@@ -2,8 +2,8 @@ import { ENV_CONFIG, getApiUrl, getSocketUrl, getUploadUrl } from './environment
 
 // API Configuration
 export const API_CONFIG = {
-  // Local development URL
-  LOCAL_URL: 'http://localhost:5001/api',
+  // Configured via .env (REACT_APP_API_URL)
+  LOCAL_URL: process.env.REACT_APP_API_URL || '',
   
   // Determine which URL to use based on environment
   getApiUrl: () => {

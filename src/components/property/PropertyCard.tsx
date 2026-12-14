@@ -22,6 +22,7 @@ import {
   WhatsAppOutlined
 } from '@ant-design/icons';
 import { Property } from '../../types/Property';
+import { getCountryConfig } from '../../config/countries';
 import favoritesService from '../../services/favoritesService';
 import { useCurrency } from '../../contexts/CurrencyContext';
 import { normalizeImageUrl } from '../../utils/imageUrl';
@@ -224,6 +225,9 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
   };
 
   const pAny = property as any;
+  const countryInfo = getCountryConfig(pAny.countryCode || 'JP');
+  const isBookingStatus = pAny.status === 'booking';
+  const isCardDisabled = isPropertyDisabled || isBookingStatus;
   const currencyCode = pAny.currency || 'JPY';
   const currencyPrefix = currencyCode === 'JPY' ? '¥' : `${currencyCode} `;
   const listingPurposeRaw = pAny.listingPurpose || (property.propertyType === 'apartment' ? 'rent' : 'sale');
@@ -266,7 +270,8 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
         background: '#f7f7f7',
         border: '1px solid #ececec',
         padding: compact ? 10 : 14,
-        opacity: isPropertyDisabled ? 0.78 : 1,
+        opacity: isCardDisabled ? 0.72 : 1,
+        cursor: isBookingStatus ? 'not-allowed' : undefined,
         position: 'relative',
       }}
     >
@@ -330,7 +335,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
               lineHeight: 1.2,
             }}
           >
-            {isPropertySold ? 'SOLD' : isPropertyApplied ? 'APPLIED' : purposeLabel}
+            {isBookingStatus ? 'BOOKING' : isPropertySold ? 'SOLD' : isPropertyApplied ? 'APPLIED' : purposeLabel}
           </span>
           <span
             style={{
@@ -362,38 +367,42 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
         >
           <Button
             type="text"
+            className="sol-card-icon-btn"
             aria-label="Save favourite"
-            icon={<HeartOutlined />}
+            icon={isFavorite ? <HeartFilled /> : <HeartOutlined />}
             onClick={handleFavoriteToggle}
             style={{
               background: isFavorite ? '#0b0b0b' : 'rgba(255,255,255,0.92)',
               border: 'none',
               borderRadius: '50%',
-              width: 32,
-              height: 32,
+              width: 34,
+              height: 34,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               color: isFavorite ? '#ffffff' : '#111111',
-              fontSize: 13,
+              fontSize: 14,
+              transition: 'all 0.2s ease',
             }}
           />
           <Dropdown menu={shareMenu} trigger={['click']}>
             <Button
               type="text"
+              className="sol-card-icon-btn"
               aria-label="Share property"
               icon={<ShareAltOutlined />}
               style={{
                 background: 'rgba(255,255,255,0.92)',
                 border: 'none',
                 borderRadius: '50%',
-                width: 32,
-                height: 32,
+                width: 34,
+                height: 34,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 color: '#111111',
-                fontSize: 13,
+                fontSize: 14,
+                transition: 'all 0.2s ease',
               }}
             />
           </Dropdown>
@@ -426,13 +435,13 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
           </h3>
           <div
             style={{
-              marginTop: 4,
-              fontSize: 13,
-              color: '#6b7280',
-              lineHeight: 1.4,
+              marginTop: 5,
+              fontSize: 12.5,
+              color: '#525252',
+              lineHeight: 1.45,
             }}
           >
-            {fullLocationLine}
+            <strong>Location:</strong> {fullLocationLine} • {countryInfo.flag} {countryInfo.name}
           </div>
         </div>
 
@@ -441,16 +450,16 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
           <p
             style={{
               margin: 0,
-              fontSize: 13,
+              fontSize: 12.5,
               color: '#737373',
-              lineHeight: 1.55,
+              lineHeight: 1.5,
               display: '-webkit-box',
               WebkitLineClamp: 2,
               WebkitBoxOrient: 'vertical',
               overflow: 'hidden',
             }}
           >
-            {property.description}
+            <strong style={{ color: '#404040' }}>Details:</strong> {property.description}
           </p>
         )}
 
@@ -478,7 +487,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
             }}
           >
             <HomeOutlined style={{ fontSize: 12, color: '#111111' }} />
-            {property.bedrooms || 0} bd
+            <span><strong>Bedrooms:</strong> {property.bedrooms || 0}</span>
           </span>
           <span
             style={{
@@ -493,7 +502,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
             }}
           >
             <UserOutlined style={{ fontSize: 12, color: '#111111' }} />
-            {property.bathrooms || 1} ba
+            <span><strong>Bathrooms:</strong> {property.bathrooms || 1}</span>
           </span>
           <span
             style={{
@@ -508,7 +517,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
             }}
           >
             <AreaChartOutlined style={{ fontSize: 12, color: '#111111' }} />
-            {property.size || 0} {pAny.areaUnit || property.sizeUnit || 'sqm'}
+            <span><strong>Area:</strong> {property.size || 0} {pAny.areaUnit || property.sizeUnit || 'sqm'}</span>
           </span>
           {(property.apartmentType || pAny.layout) && (
             <span
@@ -521,7 +530,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
                 color: '#111111',
               }}
             >
-              {property.apartmentType || pAny.layout}
+              <strong>Layout:</strong> {property.apartmentType || pAny.layout}
             </span>
           )}
         </div>
@@ -602,43 +611,65 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
             flexWrap: 'wrap',
           }}
         >
-          <Link to={`/property/${property.id}`} style={{ textDecoration: 'none' }}>
+          {isBookingStatus ? (
             <button
               type="button"
-              className="sol-pill-btn"
+              disabled
               style={{
                 height: 40,
-                padding: '4px 5px 4px 18px',
+                padding: '0 18px',
+                borderRadius: 999,
+                background: '#e5e5e5',
+                color: '#737373',
+                border: '1px solid #d4d4d4',
                 fontSize: 13.5,
+                fontWeight: 500,
+                cursor: 'not-allowed',
               }}
             >
-              <span>{translate('propertyCard.viewDetails', 'View Details')}</span>
-              <span className="sol-arrow-circle" style={{ width: 30, height: 30, fontSize: 13 }}>
-                →
-              </span>
+              Booking — Disabled
             </button>
-          </Link>
+          ) : (
+            <>
+              <Link to={`/property/${property.id}`} style={{ textDecoration: 'none' }}>
+                <button
+                  type="button"
+                  className="sol-pill-btn"
+                  style={{
+                    height: 40,
+                    padding: '4px 5px 4px 18px',
+                    fontSize: 13.5,
+                  }}
+                >
+                  <span>{translate('propertyCard.viewDetails', 'View Details')}</span>
+                  <span className="sol-arrow-circle" style={{ width: 30, height: 30, fontSize: 13 }}>
+                    →
+                  </span>
+                </button>
+              </Link>
 
-          {!isPropertyDisabled && (
-            <Link to={`/application-form?propertyId=${property.id}`} style={{ textDecoration: 'none' }}>
-              <button
-                type="button"
-                style={{
-                  height: 40,
-                  padding: '0 18px',
-                  borderRadius: 999,
-                  background: '#ffffff',
-                  color: '#0b0b0b',
-                  border: '1px solid #d4d4d4',
-                  fontSize: 13.5,
-                  fontWeight: 500,
-                  cursor: 'pointer',
-                  transition: 'background 0.2s ease, border-color 0.2s ease',
-                }}
-              >
-                {translate('propertyCard.applyNow', 'Apply Now')}
-              </button>
-            </Link>
+              {!isPropertyDisabled && (
+                <Link to={`/application-form?propertyId=${property.id}`} style={{ textDecoration: 'none' }}>
+                  <button
+                    type="button"
+                    style={{
+                      height: 40,
+                      padding: '0 18px',
+                      borderRadius: 999,
+                      background: '#ffffff',
+                      color: '#0b0b0b',
+                      border: '1px solid #d4d4d4',
+                      fontSize: 13.5,
+                      fontWeight: 500,
+                      cursor: 'pointer',
+                      transition: 'background 0.2s ease, border-color 0.2s ease',
+                    }}
+                  >
+                    {translate('propertyCard.applyNow', 'Apply Now')}
+                  </button>
+                </Link>
+              )}
+            </>
           )}
         </div>
       </div>
