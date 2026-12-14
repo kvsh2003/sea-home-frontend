@@ -1407,7 +1407,18 @@ out skel qt;`;
     }
   ];
 
-  // Filter featured properties based on all filters
+  const featuredSliderRef = React.useRef<HTMLDivElement | null>(null);
+  const scrollFeaturedSlider = (direction: "left" | "right") => {
+    const el = featuredSliderRef.current;
+    if (!el) return;
+    const distance = isMobile ? 310 : 420;
+    el.scrollBy({
+      left: direction === "left" ? -distance : distance,
+      behavior: "smooth",
+    });
+  };
+
+  // Filter featured properties based on all filters and randomize up to 6 per load
   const featuredProperties = useMemo(() => {
     let filtered = properties.filter(property => property.isAvailable);
     
@@ -3726,13 +3737,78 @@ out skel qt;`;
               <Spin size="large" />
             </div>
           ) : featuredProperties.length > 0 ? (
-            <Row gutter={[20, 20]}>
-              {featuredProperties.slice(0, 6).map((property) => (
-                <Col xs={24} sm={12} lg={8} key={property.id}>
-                  <PropertyCard property={property} />
-                </Col>
-              ))}
-            </Row>
+            <div style={{ position: "relative" }}>
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginBottom: 14 }}>
+                <button
+                  type="button"
+                  aria-label="Scroll properties left"
+                  onClick={() => scrollFeaturedSlider("left")}
+                  style={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: "50%",
+                    border: "1px solid #d4d4d4",
+                    background: "#ffffff",
+                    color: "#0b0b0b",
+                    fontSize: 16,
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  ←
+                </button>
+                <button
+                  type="button"
+                  aria-label="Scroll properties right"
+                  onClick={() => scrollFeaturedSlider("right")}
+                  style={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: "50%",
+                    border: "1px solid #0b0b0b",
+                    background: "#0b0b0b",
+                    color: "#ffffff",
+                    fontSize: 16,
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  →
+                </button>
+              </div>
+              <div
+                ref={featuredSliderRef}
+                style={{
+                  display: "flex",
+                  gap: 20,
+                  overflowX: "auto",
+                  scrollBehavior: "smooth",
+                  scrollSnapType: "x mandatory",
+                  padding: "10px 6px 18px",
+                  scrollbarWidth: "none",
+                }}
+              >
+                {[...featuredProperties]
+                  .sort(() => Math.random() - 0.5)
+                  .slice(0, 6)
+                  .map((property) => (
+                    <div
+                      key={property.id}
+                      style={{
+                        flex: isMobile ? "0 0 88%" : "0 0 calc(33.333% - 14px)",
+                        minWidth: isMobile ? 280 : 340,
+                        scrollSnapAlign: "start",
+                      }}
+                    >
+                      <PropertyCard property={property} />
+                    </div>
+                  ))}
+              </div>
+            </div>
           ) : (
             <div
               style={{

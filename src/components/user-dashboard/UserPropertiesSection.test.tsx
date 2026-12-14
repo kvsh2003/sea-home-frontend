@@ -103,7 +103,7 @@ describe('UserPropertiesSection', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'View' }));
 
-    expect(await screen.findByText('A sunny apartment near the station')).toBeInTheDocument();
+    expect((await screen.findAllByText('A sunny apartment near the station')).length).toBeGreaterThanOrEqual(1);
   });
 
   it('submitsListingAndRefreshes', async () => {

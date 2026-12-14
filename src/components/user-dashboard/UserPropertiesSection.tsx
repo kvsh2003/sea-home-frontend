@@ -1,5 +1,5 @@
 import React, { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Button, Card, Modal, Space, Tag, message } from 'antd';
+import { Alert, Button, Card, Modal, Pagination, Space, Tag, message } from 'antd';
 import { useTranslation } from 'react-i18next';
 import {
   SearchOutlined,
@@ -18,6 +18,7 @@ import apartmentService, {
   ApartmentData,
   ApartmentUpdateData,
 } from '../../services/apartmentService';
+import frontendMailService from '../../services/frontendMailService';
 import {
   INTERNATIONAL_COUNTRIES,
   ISO_CURRENCIES,
@@ -130,6 +131,10 @@ const UserPropertiesSection: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [typeFilter, setTypeFilter] = useState<string>('all');
+  const [purposeFilter, setPurposeFilter] = useState<string>('all');
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const PAGE_SIZE = 6;
 
   // Global Quick Listing State
   const [listingPurpose, setListingPurpose] = useState<'rent' | 'sale' | 'short_stay'>('rent');
@@ -228,15 +233,30 @@ const UserPropertiesSection: React.FC = () => {
   const filteredApartments = useMemo(() => {
     return apartments.filter((apt) => {
       const matchesStatus = statusFilter === 'all' || apt.status === statusFilter;
+      const matchesType =
+        typeFilter === 'all' || String(apt.type || '').toLowerCase() === typeFilter.toLowerCase();
+      const matchesPurpose =
+        purposeFilter === 'all' || (apt.listingPurpose || 'rent') === purposeFilter;
       const q = searchQuery.trim().toLowerCase();
       const matchesSearch =
         !q ||
         apt.title.toLowerCase().includes(q) ||
         apt.location.toLowerCase().includes(q) ||
-        apt.propertyAddress.toLowerCase().includes(q);
-      return matchesStatus && matchesSearch;
+        apt.propertyAddress.toLowerCase().includes(q) ||
+        (apt.region || '').toLowerCase().includes(q) ||
+        (apt.postalCode || '').toLowerCase().includes(q);
+      return matchesStatus && matchesType && matchesPurpose && matchesSearch;
     });
-  }, [apartments, searchQuery, statusFilter]);
+  }, [apartments, searchQuery, statusFilter, typeFilter, purposeFilter]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, statusFilter, typeFilter, purposeFilter]);
+
+  const paginatedApartments = useMemo(() => {
+    const start = (currentPage - 1) * PAGE_SIZE;
+    return filteredApartments.slice(start, start + PAGE_SIZE);
+  }, [filteredApartments, currentPage]);
 
   const handleCountryChange = (newCode: string) => {
     setCountryCode(newCode);
@@ -484,6 +504,14 @@ const UserPropertiesSection: React.FC = () => {
         if (!response?.success) {
           throw new Error('Apartment update failed');
         }
+        if (user?.email) {
+          void frontendMailService.sendPropertyNotificationEmail({
+            to: user.email,
+            userName: user.name,
+            action: 'updated',
+            apartment: response.data || { ...editingApartment, ...updateData },
+          });
+        }
       } else {
         const response = await apartmentService.createApartment({
           ...normalizedValues,
@@ -491,6 +519,14 @@ const UserPropertiesSection: React.FC = () => {
         });
         if (!response?.success) {
           throw new Error('Apartment creation failed');
+        }
+        if (user?.email) {
+          void frontendMailService.sendPropertyNotificationEmail({
+            to: user.email,
+            userName: user.name,
+            action: 'created',
+            apartment: response.data || normalizedValues,
+          });
         }
       }
 
@@ -513,6 +549,14 @@ const UserPropertiesSection: React.FC = () => {
       if (!response?.success) {
         throw new Error('Status update failed');
       }
+      if (user?.email) {
+        void frontendMailService.sendPropertyNotificationEmail({
+          to: user.email,
+          userName: user.name,
+          action: 'updated',
+          apartment: response.data || { ...apartment, status: nextStatus },
+        });
+      }
       message.success(`Property status updated to ${statusLabels[nextStatus]}`);
       setViewingApartment((prev) => (prev && prev._id === apartment._id ? { ...prev, status: nextStatus } : prev));
       await loadApartments();
@@ -532,6 +576,14 @@ const UserPropertiesSection: React.FC = () => {
       const response = await apartmentService.deleteApartment(apartment._id);
       if (!response?.success) {
         throw new Error('Apartment deletion failed');
+      }
+      if (user?.email) {
+        void frontendMailService.sendPropertyNotificationEmail({
+          to: user.email,
+          userName: user.name,
+          action: 'deleted',
+          apartment,
+        });
       }
       await loadApartments();
     } catch (error) {
@@ -613,7 +665,31 @@ const UserPropertiesSection: React.FC = () => {
                 style={{ ...inputStyle, paddingLeft: 34, height: 36, background: '#F9F9F9' }}
               />
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <select
+                aria-label="Filter by purpose"
+                value={purposeFilter}
+                onChange={(e) => setPurposeFilter(e.target.value)}
+                style={{ ...inputStyle, width: 140, height: 36, background: '#F9F9F9' }}
+              >
+                <option value="all">All purposes</option>
+                <option value="rent">For Rent</option>
+                <option value="sale">For Sale</option>
+                <option value="short_stay">Short Stay</option>
+              </select>
+              <select
+                aria-label="Filter by type"
+                value={typeFilter}
+                onChange={(e) => setTypeFilter(e.target.value)}
+                style={{ ...inputStyle, width: 150, height: 36, background: '#F9F9F9' }}
+              >
+                <option value="all">All types</option>
+                {PROPERTY_TYPES.map((pt) => (
+                  <option key={pt.value} value={pt.value}>
+                    {pt.label}
+                  </option>
+                ))}
+              </select>
               <select
                 aria-label="Filter by status"
                 value={statusFilter}
@@ -621,10 +697,11 @@ const UserPropertiesSection: React.FC = () => {
                 style={{ ...inputStyle, width: 160, height: 36, background: '#F9F9F9' }}
               >
                 <option value="all">All statuses</option>
-                <option value="active">Approved</option>
+                <option value="active">Active</option>
+                <option value="inactive">Booking Disabled</option>
+                <option value="sold">Booked / Sold</option>
                 <option value="applied">Pending review</option>
                 <option value="rejected">Rejected</option>
-                <option value="sold">Sold</option>
               </select>
               <div style={{ display: 'inline-flex', background: '#F4F4F5', padding: 3, borderRadius: 8, border: '1px solid #E4E4E7' }}>
                 <button
@@ -686,54 +763,178 @@ const UserPropertiesSection: React.FC = () => {
             </Button>
           </div>
         ) : viewMode === 'cards' ? (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(270px, 1fr))', gap: 16 }}>
-            {filteredApartments.map((apartment) => (
-              <div
-                key={apartment._id}
-                style={{
-                  border: '1px solid #ECEEF2',
-                  borderRadius: 14,
-                  overflow: 'hidden',
-                  background: '#FFFFFF',
-                  display: 'flex',
-                  flexDirection: 'column',
-                }}
-              >
-                <div style={{ position: 'relative', height: 168, background: '#F4F4F5' }}>
-                  {apartment.images?.[0] ? (
-                    <img
-                      src={apartment.images[0]}
-                      alt={apartment.title}
-                      style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                    />
-                  ) : (
-                    <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#A3A3A3', fontSize: 28 }}>
-                      <HomeOutlined />
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))', gap: 16 }}>
+            {paginatedApartments.map((apartment) => {
+              const cardCurrency = apartment.currency || 'JPY';
+              const cardPrefix = cardCurrency === 'JPY' ? '¥' : `${cardCurrency} `;
+              const cardPurpose = (apartment.listingPurpose || 'rent').replace('_', ' ').toUpperCase();
+              return (
+                <div
+                  key={apartment._id}
+                  style={{
+                    border: '1px solid #ECEEF2',
+                    borderRadius: 16,
+                    overflow: 'hidden',
+                    background: '#FFFFFF',
+                    display: 'flex',
+                    flexDirection: 'column',
+                  }}
+                >
+                  <div style={{ position: 'relative', height: 174, background: '#F4F4F5' }}>
+                    {apartment.images?.[0] ? (
+                      <img
+                        src={apartment.images[0]}
+                        alt={apartment.title}
+                        style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                      />
+                    ) : (
+                      <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#A3A3A3', fontSize: 28 }}>
+                        <HomeOutlined />
+                      </div>
+                    )}
+                    <div style={{ position: 'absolute', top: 10, left: 10, display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      <Tag color={statusColors[apartment.status]} style={{ margin: 0 }}>
+                        {text(`statusLabels.${apartment.status}`, statusLabels[apartment.status])}
+                      </Tag>
+                      <span style={{ background: '#111111', color: '#FFFFFF', fontSize: 10, fontWeight: 600, padding: '2px 8px', borderRadius: 999 }}>
+                        {cardPurpose}
+                      </span>
                     </div>
-                  )}
-                  <div style={{ position: 'absolute', top: 10, left: 10 }}>
-                    <Tag color={statusColors[apartment.status]}>
-                      {text(`statusLabels.${apartment.status}`, statusLabels[apartment.status])}
-                    </Tag>
+                    {Array.isArray(apartment.images) && apartment.images.length > 0 && (
+                      <span style={{ position: 'absolute', bottom: 8, right: 10, background: 'rgba(17,17,17,0.75)', color: '#FFFFFF', fontSize: 11, padding: '2px 8px', borderRadius: 999 }}>
+                        {apartment.images.length} photo{apartment.images.length > 1 ? 's' : ''}
+                      </span>
+                    )}
+                  </div>
+                  <div style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 8, flex: 1 }}>
+                    <div>
+                      <div style={{ fontSize: 15.5, fontWeight: 600, color: '#111827' }}>{apartment.title}</div>
+                      <div style={{ fontSize: 12.5, color: '#6B7280', marginTop: 2 }}>
+                        {[apartment.location, apartment.propertyAddress, apartment.region, apartment.postalCode]
+                          .filter(Boolean)
+                          .join(' • ')}
+                      </div>
+                    </div>
+
+                    {apartment.description && (
+                      <div
+                        style={{
+                          fontSize: 12.5,
+                          color: '#737373',
+                          lineHeight: 1.45,
+                          display: '-webkit-box',
+                          WebkitLineClamp: 2,
+                          WebkitBoxOrient: 'vertical',
+                          overflow: 'hidden',
+                        }}
+                      >
+                        {apartment.description}
+                      </div>
+                    )}
+
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, fontSize: 11.5, color: '#171717' }}>
+                      <span style={{ padding: '2px 8px', borderRadius: 999, background: '#F5F5F5', border: '1px solid #E5E5E5', textTransform: 'capitalize' }}>
+                        <strong>Type:</strong> {apartment.type}
+                      </span>
+                      <span style={{ padding: '2px 8px', borderRadius: 999, background: '#F5F5F5', border: '1px solid #E5E5E5' }}>
+                        <strong>Bedrooms:</strong> {apartment.bedrooms ?? 0}
+                      </span>
+                      {apartment.bathrooms !== undefined && (
+                        <span style={{ padding: '2px 8px', borderRadius: 999, background: '#F5F5F5', border: '1px solid #E5E5E5' }}>
+                          <strong>Bathrooms:</strong> {apartment.bathrooms}
+                        </span>
+                      )}
+                      <span style={{ padding: '2px 8px', borderRadius: 999, background: '#F5F5F5', border: '1px solid #E5E5E5' }}>
+                        <strong>Area:</strong> {apartment.area || 0} {apartment.areaUnit || 'sqm'}
+                      </span>
+                      {apartment.layout && (
+                        <span style={{ padding: '2px 8px', borderRadius: 999, background: '#F5F5F5', border: '1px solid #E5E5E5' }}>
+                          <strong>Layout:</strong> {apartment.layout}
+                        </span>
+                      )}
+                    </div>
+
+                    {(apartment.furnished || apartment.visaFriendly || apartment.petFriendly || apartment.noGuarantor) && (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                        {apartment.furnished && <Tag style={{ margin: 0, fontSize: 11 }}>Furnished</Tag>}
+                        {apartment.visaFriendly && <Tag style={{ margin: 0, fontSize: 11 }}>Visa Friendly</Tag>}
+                        {apartment.petFriendly && <Tag style={{ margin: 0, fontSize: 11 }}>Pet Friendly</Tag>}
+                        {apartment.noGuarantor && <Tag style={{ margin: 0, fontSize: 11 }}>No Guarantor</Tag>}
+                      </div>
+                    )}
+
+                    {apartment.additionalDetails && (
+                      <div style={{ fontSize: 12, color: '#4B5563', background: '#F9FAFB', padding: '6px 10px', borderRadius: 8, border: '1px solid #ECEEF2', wordBreak: 'break-word' }}>
+                        <strong>Additional Notes:</strong> {apartment.additionalDetails}
+                      </div>
+                    )}
+
+                    {Array.isArray(apartment.rentItems) && apartment.rentItems.length > 0 && (
+                      <div style={{ fontSize: 11.5, color: '#111827', background: '#F9FAFB', padding: '6px 10px', borderRadius: 8, border: '1px solid #ECEEF2' }}>
+                        <div style={{ fontSize: 10, fontWeight: 600, color: '#6B7280', textTransform: 'uppercase', marginBottom: 2 }}>
+                          Rent Description Items
+                        </div>
+                        {apartment.rentItems.map((item, idx) => (
+                          <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, wordBreak: 'break-word' }}>
+                            <span>{item.information}</span>
+                            <strong style={{ whiteSpace: 'nowrap' }}>{cardPrefix}{Number(item.price || 0).toLocaleString()}</strong>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {Array.isArray(apartment.initialCostItems) && apartment.initialCostItems.length > 0 && (
+                      <div style={{ fontSize: 11.5, color: '#111827', background: '#F9FAFB', padding: '6px 10px', borderRadius: 8, border: '1px solid #ECEEF2' }}>
+                        <div style={{ fontSize: 10, fontWeight: 600, color: '#6B7280', textTransform: 'uppercase', marginBottom: 2 }}>
+                          Initial Cost Description Items
+                        </div>
+                        {apartment.initialCostItems.map((item, idx) => (
+                          <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, wordBreak: 'break-word' }}>
+                            <span>{item.information}</span>
+                            <strong style={{ whiteSpace: 'nowrap' }}>{cardPrefix}{Number(item.price || 0).toLocaleString()}</strong>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    <div style={{ fontSize: 16.5, fontWeight: 700, color: '#111827', marginTop: 2 }}>
+                      {cardPrefix}{apartment.rent.toLocaleString()}
+                      {apartment.listingPurpose !== 'sale' && (
+                        <span style={{ fontSize: 12, fontWeight: 400, color: '#6B7280' }}>
+                          {' '}/ {apartment.billingPeriod || 'month'}
+                        </span>
+                      )}
+                    </div>
+
+                    <div style={{ display: 'flex', gap: 8, marginTop: 'auto', paddingTop: 10, borderTop: '1px solid #F3F4F6' }}>
+                      <Button
+                        size="small"
+                        type="primary"
+                        style={{ flex: 1, borderRadius: 999, background: '#111111', borderColor: '#111111', height: 32 }}
+                        onClick={() => setViewingApartment(apartment)}
+                      >
+                        {text('view', 'View')}
+                      </Button>
+                      <Button
+                        size="small"
+                        style={{ flex: 1, borderRadius: 999, height: 32 }}
+                        onClick={() => openEditForm(apartment)}
+                      >
+                        {text('edit', 'Edit')}
+                      </Button>
+                      <Button
+                        size="small"
+                        danger
+                        style={{ borderRadius: 999, height: 32, padding: '0 12px' }}
+                        onClick={() => void handleDelete(apartment)}
+                      >
+                        {text('delete', 'Delete')}
+                      </Button>
+                    </div>
                   </div>
                 </div>
-                <div style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 6, flex: 1 }}>
-                  <div style={{ fontSize: 15, fontWeight: 600, color: '#111827' }}>{apartment.title}</div>
-                  <div style={{ fontSize: 12.5, color: '#6B7280' }}>
-                    {apartment.location} • {apartment.propertyAddress}
-                  </div>
-                  <div style={{ fontSize: 16, fontWeight: 700, color: '#111827', marginTop: 2 }}>
-                    ¥{apartment.rent.toLocaleString()}
-                    <span style={{ fontSize: 12, fontWeight: 400, color: '#6B7280' }}> • {apartment.type}</span>
-                  </div>
-                  <div style={{ display: 'flex', gap: 8, marginTop: 'auto', paddingTop: 10, borderTop: '1px solid #F3F4F6' }}>
-                    <Button size="small" style={{ flex: 1 }} onClick={() => setViewingApartment(apartment)}>{text('view', 'View')}</Button>
-                    <Button size="small" style={{ flex: 1 }} onClick={() => openEditForm(apartment)}>{text('edit', 'Edit')}</Button>
-                    <Button size="small" danger onClick={() => void handleDelete(apartment)}>{text('delete', 'Delete')}</Button>
-                  </div>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         ) : (
           <div style={{ overflowX: 'auto' }}>
@@ -749,7 +950,7 @@ const UserPropertiesSection: React.FC = () => {
                 </tr>
               </thead>
               <tbody>
-                {filteredApartments.map((apartment) => (
+                {paginatedApartments.map((apartment) => (
                   <tr key={apartment._id} style={{ borderBottom: '1px solid #F0F0F2' }}>
                     <td style={{ padding: '14px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -785,6 +986,22 @@ const UserPropertiesSection: React.FC = () => {
                 ))}
               </tbody>
             </table>
+          </div>
+        )}
+
+        {filteredApartments.length > PAGE_SIZE && (
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginTop: 18, paddingTop: 14, borderTop: '1px solid #F0F0F2' }}>
+            <span style={{ fontSize: 12.5, color: '#6B7280' }}>
+              Showing {(currentPage - 1) * PAGE_SIZE + 1}–{Math.min(currentPage * PAGE_SIZE, filteredApartments.length)} of {filteredApartments.length} properties
+            </span>
+            <Pagination
+              current={currentPage}
+              pageSize={PAGE_SIZE}
+              total={filteredApartments.length}
+              onChange={(page) => setCurrentPage(page)}
+              showSizeChanger={false}
+              size="small"
+            />
           </div>
         )}
       </Card>
@@ -1150,7 +1367,7 @@ const UserPropertiesSection: React.FC = () => {
                     title="Property location map"
                     width="100%"
                     height="100%"
-                    style={{ border: 0 }}
+                    style={{ border: 0, height: 'calc(100% + 26px)' }}
                     loading="lazy"
                     src={`https://www.openstreetmap.org/export/embed.html?bbox=${longitude - 0.02}%2C${latitude - 0.02}%2C${longitude + 0.02}%2C${latitude + 0.02}&layer=mapnik&marker=${latitude}%2C${longitude}`}
                   />
@@ -1455,11 +1672,12 @@ const UserPropertiesSection: React.FC = () => {
                         <input
                           placeholder="e.g. Water Fee, Wi-Fi, Parking"
                           value={item.information}
-                          onChange={(e) =>
+                          onChange={(e) => {
+                            const val = e.currentTarget.value;
                             setRentItems((prev) =>
-                              prev.map((row, i) => (i === idx ? { ...row, information: e.currentTarget.value } : row))
-                            )
-                          }
+                              prev.map((row, i) => (i === idx ? { ...row, information: val } : row))
+                            );
+                          }}
                           style={inputStyle}
                         />
                         <input
@@ -1467,11 +1685,12 @@ const UserPropertiesSection: React.FC = () => {
                           min={0}
                           placeholder={`Price (${currency})`}
                           value={item.price}
-                          onChange={(e) =>
+                          onChange={(e) => {
+                            const val = Number(e.currentTarget.value) || 0;
                             setRentItems((prev) =>
-                              prev.map((row, i) => (i === idx ? { ...row, price: Number(e.currentTarget.value) || 0 } : row))
-                            )
-                          }
+                              prev.map((row, i) => (i === idx ? { ...row, price: val } : row))
+                            );
+                          }}
                           style={inputStyle}
                         />
                         <Button
@@ -1501,11 +1720,12 @@ const UserPropertiesSection: React.FC = () => {
                         <input
                           placeholder="e.g. Cleaning Fee, Lock Change, Agency Fee"
                           value={item.information}
-                          onChange={(e) =>
+                          onChange={(e) => {
+                            const val = e.currentTarget.value;
                             setInitialCostItems((prev) =>
-                              prev.map((row, i) => (i === idx ? { ...row, information: e.currentTarget.value } : row))
-                            )
-                          }
+                              prev.map((row, i) => (i === idx ? { ...row, information: val } : row))
+                            );
+                          }}
                           style={inputStyle}
                         />
                         <input
@@ -1513,11 +1733,12 @@ const UserPropertiesSection: React.FC = () => {
                           min={0}
                           placeholder={`Price (${currency})`}
                           value={item.price}
-                          onChange={(e) =>
+                          onChange={(e) => {
+                            const val = Number(e.currentTarget.value) || 0;
                             setInitialCostItems((prev) =>
-                              prev.map((row, i) => (i === idx ? { ...row, price: Number(e.currentTarget.value) || 0 } : row))
-                            )
-                          }
+                              prev.map((row, i) => (i === idx ? { ...row, price: val } : row))
+                            );
+                          }}
                           style={inputStyle}
                         />
                         <Button
@@ -1573,118 +1794,184 @@ const UserPropertiesSection: React.FC = () => {
         width={1020}
         title="Full Listing Preview"
       >
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: 22, alignItems: 'start' }}>
-          {/* Left Column: Photos + Description + Features */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            {previewUrls.length > 0 ? (
-              <div style={{ display: 'grid', gridTemplateColumns: previewUrls.length === 1 ? '1fr' : '2fr 1fr', gap: 8 }}>
-                <img
-                  src={previewUrls[0]}
-                  alt="Cover preview"
-                  style={{ width: '100%', height: 210, objectFit: 'cover', borderRadius: 12, border: '1px solid #E5E7EB' }}
-                />
-                {previewUrls.length > 1 && (
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
-                    {previewUrls.slice(1, 5).map((url, idx) => (
-                      <img
-                        key={idx}
-                        src={url}
-                        alt={`Photo ${idx + 2}`}
-                        style={{ width: '100%', height: 101, objectFit: 'cover', borderRadius: 8, border: '1px solid #E5E7EB' }}
-                      />
+        {(() => {
+          const allPreviewPhotos = [...existingImages, ...previewUrls];
+          const validRentItems = rentItems.filter((item) => item.information.trim() !== '');
+          const validInitialCostItems = initialCostItems.filter((item) => item.information.trim() !== '');
+
+          return (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: 22, alignItems: 'start' }}>
+              {/* Left Column: Photos + Description + Features + Cost Items */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                {allPreviewPhotos.length > 0 ? (
+                  <div style={{ display: 'grid', gridTemplateColumns: allPreviewPhotos.length === 1 ? '1fr' : '2fr 1fr', gap: 8 }}>
+                    <img
+                      src={allPreviewPhotos[0]}
+                      alt="Cover preview"
+                      style={{ width: '100%', height: 210, objectFit: 'cover', borderRadius: 12, border: '1px solid #E5E7EB' }}
+                    />
+                    {allPreviewPhotos.length > 1 && (
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+                        {allPreviewPhotos.slice(1, 5).map((url, idx) => (
+                          <img
+                            key={idx}
+                            src={url}
+                            alt={`Photo ${idx + 2}`}
+                            style={{ width: '100%', height: 101, objectFit: 'cover', borderRadius: 8, border: '1px solid #E5E7EB' }}
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div style={{ height: 160, borderRadius: 12, background: '#F4F4F5', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#9CA3AF', fontSize: 13 }}>
+                    No photos selected yet
+                  </div>
+                )}
+
+                <div>
+                  <div style={{ fontSize: 12.5, fontWeight: 600, color: '#111827', marginBottom: 4 }}>Description</div>
+                  <p style={{ margin: 0, fontSize: 13, color: '#4B5563', lineHeight: 1.55 }}>
+                    {formValues.description || 'No description provided yet.'}
+                  </p>
+                </div>
+
+                {additionalDetails.trim() && (
+                  <div style={{ fontSize: 13, color: '#4B5563', background: '#F9FAFB', padding: 10, borderRadius: 10, border: '1px solid #ECEEF2' }}>
+                    <strong>Additional Notes:</strong> {additionalDetails}
+                  </div>
+                )}
+
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                  {formValues.furnished && <Tag>Furnished</Tag>}
+                  {formValues.visaFriendly && <Tag>Visa Friendly</Tag>}
+                  {formValues.petFriendly && <Tag>Pet Friendly</Tag>}
+                  {formValues.noGuarantor && <Tag>No Guarantor</Tag>}
+                  {nearestStation && <Tag>Station: {nearestStation}</Tag>}
+                  {roadAccess && <Tag>Access: {roadAccess}</Tag>}
+                </div>
+
+                {validRentItems.length > 0 && (
+                  <div style={{ fontSize: 12.5, color: '#111827', background: '#F9FAFB', padding: 10, borderRadius: 10, border: '1px solid #ECEEF2' }}>
+                    <div style={{ fontSize: 11, fontWeight: 600, color: '#6B7280', textTransform: 'uppercase', marginBottom: 4 }}>
+                      Rent Description Items
+                    </div>
+                    {validRentItems.map((item, idx) => (
+                      <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0' }}>
+                        <span>{item.information}</span>
+                        <strong>{currency} {Number(item.price || 0).toLocaleString()}</strong>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {validInitialCostItems.length > 0 && (
+                  <div style={{ fontSize: 12.5, color: '#111827', background: '#F9FAFB', padding: 10, borderRadius: 10, border: '1px solid #ECEEF2' }}>
+                    <div style={{ fontSize: 11, fontWeight: 600, color: '#6B7280', textTransform: 'uppercase', marginBottom: 4 }}>
+                      Initial Cost Description Items
+                    </div>
+                    {validInitialCostItems.map((item, idx) => (
+                      <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0' }}>
+                        <span>{item.information}</span>
+                        <strong>{currency} {Number(item.price || 0).toLocaleString()}</strong>
+                      </div>
                     ))}
                   </div>
                 )}
               </div>
-            ) : (
-              <div style={{ height: 160, borderRadius: 12, background: '#F4F4F5', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#9CA3AF', fontSize: 13 }}>
-                No photos selected yet
-              </div>
-            )}
 
-            <div>
-              <div style={{ fontSize: 12.5, fontWeight: 600, color: '#111827', marginBottom: 4 }}>Description</div>
-              <p style={{ margin: 0, fontSize: 13, color: '#4B5563', lineHeight: 1.55 }}>
-                {formValues.description || 'No description provided yet.'}
-              </p>
-            </div>
-
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-              {formValues.furnished && <Tag>Furnished</Tag>}
-              {formValues.visaFriendly && <Tag>Visa Friendly</Tag>}
-              {formValues.petFriendly && <Tag>Pet Friendly</Tag>}
-              {formValues.noGuarantor && <Tag>No Guarantor</Tag>}
-              {nearestStation && <Tag>Station: {nearestStation}</Tag>}
-              {roadAccess && <Tag>Access: {roadAccess}</Tag>}
-            </div>
-          </div>
-
-          {/* Right Column: Title, Price, Specs, Location & Owner Contact */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <div>
-              <div style={{ fontSize: 20, fontWeight: 700, color: '#111827', lineHeight: 1.2 }}>
-                {formValues.title || 'Untitled Property'}
-              </div>
-              <div style={{ fontSize: 12.5, color: '#6B7280', marginTop: 4 }}>
-                {countryConfig.flag} {countryConfig.name} • {selectedTypeMeta.label} • {listingPurpose.replace('_', ' ').toUpperCase()}
-              </div>
-              <div style={{ fontSize: 22, fontWeight: 700, color: '#111827', marginTop: 8 }}>
-                {currency} {Number(formValues.rent || 0).toLocaleString()}
-                {listingPurpose !== 'sale' && <span style={{ fontSize: 13, fontWeight: 500, color: '#6B7280' }}> / {billingPeriod}</span>}
-              </div>
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, background: '#F9FAFB', padding: 12, borderRadius: 12, border: '1px solid #ECEEF2' }}>
-              <div>
-                <div style={{ fontSize: 11, color: '#6B7280' }}>Area</div>
-                <div style={{ fontSize: 13.5, fontWeight: 600, color: '#111827' }}>{formValues.area || 0} {areaUnit}</div>
-              </div>
-              {!isLand && (
-                <>
-                  <div>
-                    <div style={{ fontSize: 11, color: '#6B7280' }}>Layout</div>
-                    <div style={{ fontSize: 13.5, fontWeight: 600, color: '#111827' }}>{formValues.layout || '—'}</div>
+              {/* Right Column: Title, Price, Specs, Location & Owner Contact */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <div>
+                  <div style={{ fontSize: 20, fontWeight: 700, color: '#111827', lineHeight: 1.2 }}>
+                    {formValues.title || 'Untitled Property'}
                   </div>
-                  <div>
-                    <div style={{ fontSize: 11, color: '#6B7280' }}>Bedrooms</div>
-                    <div style={{ fontSize: 13.5, fontWeight: 600, color: '#111827' }}>{formValues.bedrooms}</div>
+                  <div style={{ fontSize: 12.5, color: '#6B7280', marginTop: 4 }}>
+                    {countryConfig.flag} {countryConfig.name} • {selectedTypeMeta.label} • {listingPurpose.replace('_', ' ').toUpperCase()}
                   </div>
-                  {!isCommercial && (
+                  <div style={{ fontSize: 22, fontWeight: 700, color: '#111827', marginTop: 8 }}>
+                    {currency} {Number(formValues.rent || 0).toLocaleString()}
+                    {listingPurpose !== 'sale' && <span style={{ fontSize: 13, fontWeight: 500, color: '#6B7280' }}> / {billingPeriod}</span>}
+                  </div>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, background: '#F9FAFB', padding: 12, borderRadius: 12, border: '1px solid #ECEEF2' }}>
+                  <div>
+                    <div style={{ fontSize: 11, color: '#6B7280' }}>Area</div>
+                    <div style={{ fontSize: 13.5, fontWeight: 600, color: '#111827' }}>{formValues.area || 0} {areaUnit}</div>
+                  </div>
+                  {!isLand && (
+                    <>
+                      <div>
+                        <div style={{ fontSize: 11, color: '#6B7280' }}>Layout</div>
+                        <div style={{ fontSize: 13.5, fontWeight: 600, color: '#111827' }}>{formValues.layout || '—'}</div>
+                      </div>
+                      <div>
+                        <div style={{ fontSize: 11, color: '#6B7280' }}>Bedrooms</div>
+                        <div style={{ fontSize: 13.5, fontWeight: 600, color: '#111827' }}>{formValues.bedrooms}</div>
+                      </div>
+                      {!isCommercial && (
+                        <div>
+                          <div style={{ fontSize: 11, color: '#6B7280' }}>Bathrooms</div>
+                          <div style={{ fontSize: 13.5, fontWeight: 600, color: '#111827' }}>{bathrooms}</div>
+                        </div>
+                      )}
+                    </>
+                  )}
+                  {listingPurpose === 'short_stay' && (
                     <div>
-                      <div style={{ fontSize: 11, color: '#6B7280' }}>Bathrooms</div>
-                      <div style={{ fontSize: 13.5, fontWeight: 600, color: '#111827' }}>{bathrooms}</div>
+                      <div style={{ fontSize: 11, color: '#6B7280' }}>Max Guests</div>
+                      <div style={{ fontSize: 13.5, fontWeight: 600, color: '#111827' }}>{maxGuests}</div>
                     </div>
                   )}
-                </>
-              )}
-              <div>
-                <div style={{ fontSize: 11, color: '#6B7280' }}>Available</div>
-                <div style={{ fontSize: 13.5, fontWeight: 600, color: '#111827' }}>{formValues.availableFrom ? String(formValues.availableFrom).slice(0, 10) : 'Immediate'}</div>
-              </div>
-            </div>
+                  <div>
+                    <div style={{ fontSize: 11, color: '#6B7280' }}>Available</div>
+                    <div style={{ fontSize: 13.5, fontWeight: 600, color: '#111827' }}>{formValues.availableFrom ? String(formValues.availableFrom).slice(0, 10) : 'Immediate'}</div>
+                  </div>
+                  {Number(deposit || 0) > 0 && (
+                    <div>
+                      <div style={{ fontSize: 11, color: '#6B7280' }}>Deposit</div>
+                      <div style={{ fontSize: 13.5, fontWeight: 600, color: '#111827' }}>{currency} {Number(deposit).toLocaleString()}</div>
+                    </div>
+                  )}
+                  {Number(keyMoney || 0) > 0 && (
+                    <div>
+                      <div style={{ fontSize: 11, color: '#6B7280' }}>Key Money</div>
+                      <div style={{ fontSize: 13.5, fontWeight: 600, color: '#111827' }}>{currency} {Number(keyMoney).toLocaleString()}</div>
+                    </div>
+                  )}
+                  {Number(maintenanceFee || 0) > 0 && (
+                    <div>
+                      <div style={{ fontSize: 11, color: '#6B7280' }}>Maintenance</div>
+                      <div style={{ fontSize: 13.5, fontWeight: 600, color: '#111827' }}>{currency} {Number(maintenanceFee).toLocaleString()}</div>
+                    </div>
+                  )}
+                </div>
 
-            <div>
-              <div style={{ fontSize: 12.5, fontWeight: 600, color: '#111827', marginBottom: 2 }}>Location &amp; Address</div>
-              <div style={{ fontSize: 13, color: '#4B5563' }}>
-                {[formValues.propertyAddress, formValues.location, region, postalCode, countryConfig.name].filter(Boolean).join(', ')}
-              </div>
-              <div style={{ fontSize: 11.5, color: '#6B7280', marginTop: 2 }}>
-                Map Pin: {latitude}, {longitude}
-              </div>
-            </div>
+                <div>
+                  <div style={{ fontSize: 12.5, fontWeight: 600, color: '#111827', marginBottom: 2 }}>Location &amp; Address</div>
+                  <div style={{ fontSize: 13, color: '#4B5563' }}>
+                    {[formValues.propertyAddress, formValues.location, region, postalCode, countryConfig.name].filter(Boolean).join(', ')}
+                  </div>
+                  <div style={{ fontSize: 11.5, color: '#6B7280', marginTop: 2 }}>
+                    Map Pin: {latitude}, {longitude}
+                  </div>
+                </div>
 
-            <div style={{ background: '#F9FAFB', border: '1px solid #ECEEF2', borderRadius: 12, padding: 12 }}>
-              <div style={{ fontSize: 11, fontWeight: 600, color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 6 }}>
-                Listed By (Property Owner)
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13, color: '#111827' }}>
-                <div><strong>Name:</strong> {user?.name || 'SeaHomeNet User'}</div>
-                <div><strong>Email:</strong> {user?.email || 'Not provided'}</div>
-                <div><strong>Phone:</strong> {user?.phone || 'Not provided'}</div>
+                <div style={{ background: '#F9FAFB', border: '1px solid #ECEEF2', borderRadius: 12, padding: 12 }}>
+                  <div style={{ fontSize: 11, fontWeight: 600, color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 6 }}>
+                    Listed By (Property Owner)
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13, color: '#111827' }}>
+                    <div><strong>Name:</strong> {user?.name || 'SeaHomeNet User'}</div>
+                    <div><strong>Email:</strong> {user?.email || 'Not provided'}</div>
+                    <div><strong>Phone:</strong> {user?.phone || 'Not provided'}</div>
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
-        </div>
+          );
+        })()}
       </Modal>
 
       {/* Property Details View Card */}

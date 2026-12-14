@@ -1582,14 +1582,8 @@ const UserDashboard: React.FC = () => {
     
     initializeSocket();
     
-    // Set up auto-refresh interval
-    let refreshTimer: NodeJS.Timeout;
-    if (autoRefresh) {
-      refreshTimer = setInterval(() => {
-        console.log('🔄 Auto-refreshing property requests...');
-        loadPropertyRequests();
-      }, refreshInterval);
-    }
+    // Auto-refresh interval disabled to prevent background API polling
+    let refreshTimer: NodeJS.Timeout | undefined;
     
     // Cleanup function
     return () => {
@@ -2167,17 +2161,7 @@ const UserDashboard: React.FC = () => {
     }
   };
 
-  // Handle auto-refresh interval changes
-  useEffect(() => {
-    if (autoRefresh) {
-      const timer = setInterval(() => {
-        console.log('🔄 Auto-refreshing property requests...');
-        handleRefreshPropertyRequests();
-      }, refreshInterval);
-      
-      return () => clearInterval(timer);
-    }
-  }, [autoRefresh, refreshInterval]);
+  // Auto-refresh interval disabled to prevent background API polling
 
   // Filter and sort property requests
   const filteredAndSortedPropertyRequests = useMemo(() => {

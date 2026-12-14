@@ -1101,14 +1101,35 @@ const PropertyDetailPage: React.FC = () => {
     <React.Fragment>
       <div className="property-detail-page" style={{ padding: '24px', maxWidth: '1200px', margin: '0 auto' }}>
       {/* Header Section */}
-      <div style={{ marginBottom: 24 }}>
-        <Row justify="space-between" align="middle">
-          <Col>
-            <Title level={1} style={{ margin: 0, fontSize: '30px' }}>
-              {apartment?.title || t('propertyDetail.propertyTitle')}
-            </Title>
-            <Space style={{ marginTop: 8 }}>
-                             <Tag icon={<EnvironmentOutlined />} color="blue">{cleanAddress(apartment?.location || '')}</Tag>
+      <div
+        style={{
+          marginBottom: 18,
+          padding: '16px 20px',
+          background: '#f7f7f7',
+          border: '1px solid #ececec',
+          borderRadius: 20,
+        }}
+      >
+        <Row justify="space-between" align="middle" gutter={[16, 12]}>
+          <Col xs={24} md={16}>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
+              <Title level={1} style={{ margin: 0, fontSize: '28px', lineHeight: 1.15 }}>
+                {apartment?.title || t('propertyDetail.propertyTitle')}
+              </Title>
+              <span style={{ fontSize: 20, fontWeight: 700, color: '#0b0b0b' }}>
+                {(apartment as any).currency && (apartment as any).currency !== 'JPY'
+                  ? `${(apartment as any).currency} `
+                  : '¥'}
+                {Number(apartment?.rent || 0).toLocaleString()}
+                {(apartment as any).listingPurpose !== 'sale' && (
+                  <span style={{ fontSize: 12.5, fontWeight: 500, color: '#737373' }}>
+                    /{(apartment as any).billingPeriod || 'month'}
+                  </span>
+                )}
+              </span>
+            </div>
+            <Space wrap size={6} style={{ marginTop: 10 }}>
+              <Tag icon={<EnvironmentOutlined />}>{cleanAddress(apartment?.location || '')}</Tag>
               <Tag color={apartment?.status === 'active' ? 'green' : 'red'}>
                 {apartment?.status === 'active' ? t('propertyDetail.statusActive') : apartment?.status === 'rejected' ? t('propertyDetail.statusRejected') : t('propertyDetail.statusUnknown')}
               </Tag>
@@ -1135,6 +1156,39 @@ const PropertyDetailPage: React.FC = () => {
             </Space>
           </Col>
         </Row>
+
+        <div
+          style={{
+            marginTop: 12,
+            paddingTop: 10,
+            borderTop: '1px solid #e8e8e8',
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: '8px 20px',
+            fontSize: 12,
+            color: '#6b7280',
+          }}
+        >
+          <span>
+            <strong style={{ color: '#111111' }}>{t('propertyDetail.propertyId') || 'Property ID'}:</strong> {apartment._id}
+          </span>
+          <span>
+            <strong style={{ color: '#111111' }}>{t('propertyDetail.listedDate') || 'Listed'}:</strong>{' '}
+            {new Date(apartment.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
+          </span>
+          <span>
+            <strong style={{ color: '#111111' }}>{t('propertyDetail.lastUpdated') || 'Updated'}:</strong>{' '}
+            {new Date(apartment.updatedAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
+          </span>
+          <span>
+            <strong style={{ color: '#111111' }}>{t('propertyDetail.company') || 'Listed By'}:</strong>{' '}
+            {typeof apartment.company === 'object' && apartment.company !== null
+              ? apartment.company.name
+              : typeof apartment.company === 'string'
+              ? apartment.company
+              : 'SeaHome Net'}
+          </span>
+        </div>
       </div>
 
       <Row gutter={[24, 24]}>
@@ -1662,7 +1716,7 @@ const PropertyDetailPage: React.FC = () => {
                             marginHeight={0}
                             marginWidth={0}
                             src={`https://www.openstreetmap.org/export/embed.html?bbox=${validLon - 0.01},${validLat - 0.01},${validLon + 0.01},${validLat + 0.01}&layer=mapnik&marker=${validLat},${validLon}`}
-                            style={{ border: 'none' }}
+                            style={{ border: 'none', height: 'calc(100% + 26px)' }}
                             title={t('propertyDetail.locationMap') || 'Property Location Map'}
                             allowFullScreen
                             loading="lazy"

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Modal, Form, Input, Button, message, Steps, Alert } from 'antd';
 import { MailOutlined, LockOutlined, CheckCircleOutlined, KeyOutlined } from '@ant-design/icons';
 import { authService } from '../../services/authService';
+import frontendMailService from '../../services/frontendMailService';
 
 interface PasswordResetProps {
   visible: boolean;
@@ -52,8 +53,16 @@ const PasswordReset: React.FC<PasswordResetProps> = ({ visible, onClose }) => {
       console.log('🔄 Requesting NEW password reset token for:', values.email, `(Request #${tokenRequestCount + 1})`);
       console.log('🔄 Previous token cleared. Requesting fresh token from backend...');
       
-      const response = await authService.forgotPassword(values.email);
+      const response: any = await authService.forgotPassword(values.email);
       setEmail(values.email);
+
+      if (response?.emailPayload?.token) {
+        await frontendMailService.sendPasswordResetEmail({
+          to: response.emailPayload.to || values.email,
+          userName: response.emailPayload.userName,
+          token: response.emailPayload.token,
+        });
+      }
       
       // In development, show the token in console and alert
       if (response.token) {

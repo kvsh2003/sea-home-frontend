@@ -14,12 +14,14 @@ import {
   Empty,
   message,
   Spin,
-  Input
+  Input,
+  Modal
 } from 'antd';
 import { FilterOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons';
 import PropertyCard from '../components/PropertyCard';
 import Footer from '../components/Footer';
 import { SearchFilters, ApartmentType, Property, PropertyType, VisaType } from '../types/Property';
+import { INTERNATIONAL_COUNTRIES, PROPERTY_TYPES } from '../config/countries';
 import apartmentService, { Apartment } from '../services/apartmentService';
 import { apartmentApplicationService } from '../services/apartmentApplicationService';
 import { useAuth } from '../contexts/AuthContext';
@@ -37,6 +39,14 @@ const PropertyListPage: React.FC = () => {
   const [sortOrder, setSortOrder] = useState<string>('newest');
   const [searchKeyword, setSearchKeyword] = useState<string>('');
   const [appliedApartmentIds, setAppliedApartmentIds] = useState<Set<string>>(new Set());
+  const [filterModalOpen, setFilterModalOpen] = useState<boolean>(false);
+  const [purposeFilter, setPurposeFilter] = useState<string | undefined>(undefined);
+  const [countryFilter, setCountryFilter] = useState<string | undefined>(undefined);
+  const [minBathrooms, setMinBathrooms] = useState<number | undefined>(undefined);
+  const [minArea, setMinArea] = useState<number | undefined>(undefined);
+  const [maxArea, setMaxArea] = useState<number | undefined>(undefined);
+  const [visaFriendlyOnly, setVisaFriendlyOnly] = useState<boolean>(false);
+  const [noGuarantorOnly, setNoGuarantorOnly] = useState<boolean>(false);
 
   // Helper function to handle missing translations
   // This function is recreated when 't' changes (when language changes)
@@ -102,7 +112,23 @@ const PropertyListPage: React.FC = () => {
       },
       createdAt: apiApartment.createdAt,
       updatedAt: apiApartment.updatedAt,
-      status: apiApartment.status as 'active' | 'applied' | 'sold' | 'rejected'
+      status: apiApartment.status as 'active' | 'applied' | 'sold' | 'rejected',
+      // Preserve global & amenity fields for accurate filtering and SOLTERA card display
+      ...({
+        furnished: Boolean(apiApartment.furnished),
+        visaFriendly: Boolean(apiApartment.visaFriendly),
+        petFriendly: Boolean(apiApartment.petFriendly),
+        noGuarantor: Boolean(apiApartment.noGuarantor),
+        listingPurpose: apiApartment.listingPurpose || 'rent',
+        countryCode: apiApartment.countryCode || 'JP',
+        currency: apiApartment.currency || 'JPY',
+        billingPeriod: apiApartment.billingPeriod || 'monthly',
+        areaUnit: apiApartment.areaUnit || 'sqm',
+        region: apiApartment.region,
+        postalCode: apiApartment.postalCode,
+        bathrooms: apiApartment.bathrooms ?? 1,
+        agentName: apiApartment.agentName,
+      } as any),
     };
     return convertedProperty;
   }, [translate]);
@@ -333,9 +359,6 @@ const PropertyListPage: React.FC = () => {
     // Check immediately
     checkForNewProperties();
 
-    // Check periodically (every 10 seconds instead of 2 seconds)
-    const interval = setInterval(checkForNewProperties, 10000);
-
     // Handle storage events (when localStorage changes in other tabs)
     const handleStorageChange = (event: StorageEvent) => {
       if (event.key === 'pendingNewApartment') {
@@ -347,7 +370,6 @@ const PropertyListPage: React.FC = () => {
 
     return () => {
       window.removeEventListener('storage', handleStorageChange);
-      clearInterval(interval);
     };
   }, []); // Remove fetchApartments from dependencies to prevent infinite loops
 
@@ -515,7 +537,38 @@ const PropertyListPage: React.FC = () => {
   const clearFilters = () => {
     setFilters({});
     setSearchKeyword('');
+    setPurposeFilter(undefined);
+    setCountryFilter(undefined);
+    setMinBathrooms(undefined);
+    setMinArea(undefined);
+    setMaxArea(undefined);
+    setVisaFriendlyOnly(false);
+    setNoGuarantorOnly(false);
   };
+
+  const enhancedFilteredProperties = useMemo(() => {
+    return filteredProperties.filter((p) => {
+      const pAny = p as any;
+      if (purposeFilter && (pAny.listingPurpose || 'rent') !== purposeFilter) return false;
+      if (countryFilter && (pAny.countryCode || 'JP') !== countryFilter) return false;
+      if (minBathrooms && (p.bathrooms || 0) < minBathrooms) return false;
+      if (minArea && (p.size || 0) < minArea) return false;
+      if (maxArea && (p.size || 0) > maxArea) return false;
+      if (visaFriendlyOnly && !pAny.visaFriendly) return false;
+      if (noGuarantorOnly && !pAny.noGuarantor) return false;
+      return true;
+    });
+  }, [filteredProperties, purposeFilter, countryFilter, minBathrooms, minArea, maxArea, visaFriendlyOnly, noGuarantorOnly]);
+
+  const activeFilterCount =
+    Object.keys(filters).length +
+    (purposeFilter ? 1 : 0) +
+    (countryFilter ? 1 : 0) +
+    (minBathrooms ? 1 : 0) +
+    (minArea ? 1 : 0) +
+    (maxArea ? 1 : 0) +
+    (visaFriendlyOnly ? 1 : 0) +
+    (noGuarantorOnly ? 1 : 0);
 
   const cities = Array.from(new Set(allProperties.map(p => p.city).filter(Boolean)));
   
@@ -528,379 +581,394 @@ const PropertyListPage: React.FC = () => {
   }, [allProperties]);
 
   return (
-    <div className="properties-page" style={{ padding: '40px 0 0 0' }}>
-      <div style={{ maxWidth: '1400px', margin: '0 auto', padding: '0 20px' }}>
-        <Row justify="space-between" align="middle" style={{ marginBottom: 24 }}>
-          <Col>
-            <Title level={1} className="section-title" style={{ margin: 0, fontSize: '30px' }}>
-              {translate('propertyList.title', 'Properties')}
-            </Title>
-            <Text className="section-subtitle" style={{ display: 'block', marginTop: '12px' }}>
-              {translate('propertyList.subtitle', 'Find your perfect home in Japan')}
-            </Text>
+    <div className="properties-page" style={{ padding: '88px 0 0 0', background: '#ffffff', minHeight: '100vh' }}>
+      <div style={{ maxWidth: 1320, margin: '0 auto', padding: '0 24px' }}>
+        {/* SOLTERA Monochrome Header */}
+        <Row justify="space-between" align="bottom" gutter={[16, 16]} style={{ marginBottom: 28 }}>
+          <Col xs={24} md={12}>
+            <div className="sol-eyebrow" style={{ marginBottom: 8 }}>
+              <span className="sol-eyebrow-dot" />
+              <span>CURATED PORTFOLIO</span>
+            </div>
+            <h1 className="sol-heading" style={{ margin: 0 }}>
+              {translate('propertyList.title', 'Properties.')}{' '}
+              <span className="sol-heading-muted">
+                {translate('propertyList.subtitle', 'Find your perfect home worldwide.')}
+              </span>
+            </h1>
           </Col>
-          <Col>
-            <Space size="middle">
-              {/* Search Bar - Smaller in right corner */}
-              <Input
-                size="small"
-                placeholder={translate('propertyList.searchPlaceholder', 'Search properties...')}
-                prefix={<SearchOutlined style={{ color: '#999', fontSize: '14px' }} />}
-                value={searchKeyword}
-                onChange={(e) => setSearchKeyword(e.target.value)}
-                allowClear
+          <Col xs={24} md={12} style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <Input
+              placeholder={translate('propertyList.searchPlaceholder', 'Search properties...')}
+              prefix={<SearchOutlined style={{ color: '#737373' }} />}
+              value={searchKeyword}
+              onChange={(e) => setSearchKeyword(e.target.value)}
+              allowClear
+              style={{
+                borderRadius: 999,
+                height: 40,
+                width: 240,
+                background: '#f7f7f7',
+                border: '1px solid #e5e5e5',
+              }}
+            />
+            <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
+              <select
+                aria-label={translate('propertyList.sortBy', 'Sort by')}
+                value={sortOrder}
+                onChange={(e) => setSortOrder(e.target.value)}
                 style={{
-                  borderRadius: '6px',
-                  fontSize: '13px',
-                  height: '32px',
-                  width: '250px'
+                  height: 40,
+                  padding: '0 38px 0 18px',
+                  borderRadius: 999,
+                  background: '#f7f7f7',
+                  border: '1px solid #e5e5e5',
+                  color: '#0b0b0b',
+                  fontSize: 13.5,
+                  fontWeight: 500,
+                  outline: 'none',
+                  cursor: 'pointer',
+                  appearance: 'none',
+                  WebkitAppearance: 'none',
                 }}
-              />
-              <Button 
-                type="primary" 
-                icon={<ReloadOutlined />} 
-                onClick={handleRefresh}
-                loading={refreshing}
-                size="small"
               >
-                {translate('propertyList.refresh', 'Refresh')}
-              </Button>
-            </Space>
-          </Col>
-        </Row>
-
-        <Row gutter={[32, 32]}>
-          {/* Filters Sidebar */}
-          <Col xs={24} md={8} lg={6}>
-            <Card 
-              title={<><FilterOutlined /> {translate('propertyList.filters.title', 'Filters')}</>} 
-              className="properties-filters"
-              style={{ position: 'sticky', top: 100 }}
+                <option value="newest">{translate('propertyList.sort.newestFirst', 'Newest First')}</option>
+                <option value="oldest">{translate('propertyList.sort.oldestFirst', 'Oldest First')}</option>
+                <option value="price-low">{translate('propertyList.sort.priceLowToHigh', 'Price: Low to High')}</option>
+                <option value="price-high">{translate('propertyList.sort.priceHighToLow', 'Price: High to Low')}</option>
+              </select>
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#0b0b0b"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                style={{ position: 'absolute', right: 14, pointerEvents: 'none' }}
+              >
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </div>
+            <button
+              type="button"
+              className="sol-pill-btn"
+              onClick={() => setFilterModalOpen(true)}
+              style={{ height: 40, padding: '4px 6px 4px 18px', fontSize: 13.5 }}
             >
-              {allProperties.length === 0 && (
-                <div style={{ marginBottom: 16, padding: 12, backgroundColor: '#f6ffed', border: '1px solid #b7eb8f', borderRadius: 6 }}>
-                  <Text type="secondary">
-                    {translate('propertyList.noPropertiesAvailable', 'No properties available yet. Add your first property to see it here!')}
-                  </Text>
-                </div>
-              )}
-              <Space direction="vertical" style={{ width: '100%' }} size="large">
-                {/* Search Bar */}
-                <div>
-                  <Text strong>{translate('propertyList.search', 'Search')}</Text>
-                  <Input
-                    placeholder={translate('propertyList.searchPlaceholder', 'Search properties...')}
-                    prefix={<SearchOutlined />}
-                    value={searchKeyword}
-                    onChange={(e) => setSearchKeyword(e.target.value)}
-                    style={{ marginTop: 8 }}
-                    allowClear
-                    onPressEnter={() => {
-                      // Trigger search on Enter key
-                      console.log('Search triggered:', searchKeyword);
-                    }}
-                  />
-                </div>
-
-                <Divider />
-
-                {/* Property Type */}
-                <div>
-                  <Text strong>{translate('propertyList.filters.propertyType', 'Property Type')}</Text>
-                  <Select
-                    mode="multiple"
-                    placeholder={translate('propertyList.filters.selectPropertyTypes', 'Select property types')}
-                    style={{ width: '100%', marginTop: 8 }}
-                    value={filters.propertyType || []}
-                    onChange={(value) => handleFilterChange('propertyType', value.length > 0 ? value : undefined)}
-                    allowClear
-                  >
-                    <Option value="apartment">{translate('propertyList.filters.apartment', 'Apartment')}</Option>
-                    <Option value="house">{translate('propertyList.filters.house', 'House')}</Option>
-                    <Option value="studio">{translate('propertyList.filters.studio', 'Studio')}</Option>
-                    <Option value="shared-room">{translate('propertyList.filters.sharedRoom', 'Shared Room')}</Option>
-                    <Option value="student-housing">{translate('propertyList.filters.studentHousing', 'Student Housing')}</Option>
-                    <Option value="short-term">{translate('propertyList.filters.shortTerm', 'Short Term')}</Option>
-                  </Select>
-                </div>
-
-                {/* Apartment Type */}
-                <div>
-                  <Text strong>{translate('propertyList.filters.apartmentType', 'Apartment Type')}</Text>
-                  <Select
-                    mode="multiple"
-                    placeholder={translate('propertyList.filters.selectApartmentTypes', 'Select apartment types')}
-                    style={{ width: '100%', marginTop: 8 }}
-                    value={filters.apartmentType || []}
-                    onChange={(value) => handleFilterChange('apartmentType', value.length > 0 ? value : undefined)}
-                    allowClear
-                  >
-                    <Option value="1R">1R</Option>
-                    <Option value="1K">1K</Option>
-                    <Option value="1DK">1DK</Option>
-                    <Option value="1LDK">1LDK</Option>
-                    <Option value="2K">2K</Option>
-                    <Option value="2DK">2DK</Option>
-                    <Option value="2LDK">2LDK</Option>
-                    <Option value="3K">3K</Option>
-                    <Option value="3DK">3DK</Option>
-                    <Option value="3LDK">3LDK</Option>
-                    <Option value="4K">4K</Option>
-                    <Option value="4DK">4DK</Option>
-                    <Option value="4LDK">4LDK</Option>
-                    <Option value="5K+">5K+</Option>
-                  </Select>
-                </div>
-
-                {/* City */}
-                <div>
-                  <Text strong>{translate('propertyList.filters.city', 'City')}</Text>
-                  <Select
-                    placeholder={translate('propertyList.filters.selectCity', 'Select city')}
-                    style={{ width: '100%', marginTop: 8 }}
-                    value={filters.city}
-                    onChange={(value) => handleFilterChange('city', value || undefined)}
-                    allowClear
-                    showSearch
-                    filterOption={(input, option) =>
-                      (option?.children as unknown as string)?.toLowerCase().includes(input.toLowerCase())
-                    }
-                  >
-                    {cities.map(city => (
-                      <Option key={city} value={city}>{city}</Option>
-                    ))}
-                  </Select>
-                </div>
-
-                {/* Station Name */}
-                <div>
-                  <Text strong>{translate('propertyList.filters.stationName', 'Station Name')}</Text>
-                  <Select
-                    placeholder={translate('propertyList.filters.selectStation', 'Select station')}
-                    style={{ width: '100%', marginTop: 8 }}
-                    value={filters.stationName}
-                    onChange={(value) => handleFilterChange('stationName', value || undefined)}
-                    allowClear
-                    showSearch
-                    filterOption={(input, option) =>
-                      (option?.children as unknown as string)?.toLowerCase().includes(input.toLowerCase())
-                    }
-                  >
-                    {stationNames.map(station => (
-                      <Option key={station} value={station}>{station}</Option>
-                    ))}
-                  </Select>
-                </div>
-
-                {/* Visa Type */}
-                <div>
-                  <Text strong>{translate('propertyList.filters.visaType', 'Visa Type')}</Text>
-                  <Select
-                    mode="multiple"
-                    placeholder={translate('propertyList.filters.selectVisaTypes', 'Select visa types')}
-                    style={{ width: '100%', marginTop: 8 }}
-                    value={filters.visaTypes || []}
-                    onChange={(value) => handleFilterChange('visaTypes', value.length > 0 ? value : undefined)}
-                    allowClear
-                  >
-                    <Option value="tourist">{translate('propertyList.filters.touristVisa', 'Tourist Visa')}</Option>
-                    <Option value="student">{translate('propertyList.filters.studentVisa', 'Student Visa')}</Option>
-                    <Option value="work">{translate('propertyList.filters.workVisa', 'Work Visa')}</Option>
-                    <Option value="spouse">{translate('propertyList.filters.spouseVisa', 'Spouse Visa')}</Option>
-                    <Option value="permanent-resident">{translate('propertyList.filters.permanentResident', 'Permanent Resident')}</Option>
-                    <Option value="business">{translate('propertyList.filters.businessVisa', 'Business Visa')}</Option>
-                    <Option value="working-holiday">{translate('propertyList.filters.workingHolidayVisa', 'Working Holiday Visa')}</Option>
-                    <Option value="specified-skilled-worker">{translate('propertyList.filters.specifiedSkilledWorker', 'Specified Skilled Worker')}</Option>
-                    <Option value="refugee">{translate('propertyList.filters.refugeeVisa', 'Refugee Visa')}</Option>
-                    <Option value="all">{translate('propertyList.filters.allVisaTypes', 'All Visa Types')}</Option>
-                  </Select>
-                </div>
-
-                {/* Price Range */}
-                <div>
-                  <Text strong>{translate('propertyList.filters.priceRange', 'Price Range (¥)')}</Text>
-                  <div style={{ marginTop: 8 }}>
-                    <InputNumber
-                      placeholder={translate('propertyList.filters.minPrice', 'Min price')}
-                      style={{ width: '100%', marginBottom: 8 }}
-                      value={filters.minPrice}
-                      onChange={(value) => handleFilterChange('minPrice', value || undefined)}
-                      min={0}
-                      formatter={(value) => value ? `¥ ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',') : ''}
-                      parser={(value) => {
-                        const parsed = value ? value.replace(/¥\s?|(,*)/g, '') : '';
-                        return parsed ? Number(parsed) : 0;
-                      }}
-                    />
-                    <InputNumber
-                      placeholder={translate('propertyList.filters.maxPrice', 'Max price')}
-                      style={{ width: '100%' }}
-                      value={filters.maxPrice}
-                      onChange={(value) => handleFilterChange('maxPrice', value || undefined)}
-                      min={0}
-                      formatter={(value) => value ? `¥ ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',') : ''}
-                      parser={(value) => {
-                        const parsed = value ? value.replace(/¥\s?|(,*)/g, '') : '';
-                        return parsed ? Number(parsed) : 0;
-                      }}
-                    />
-                  </div>
-                </div>
-
-                {/* Bedrooms */}
-                <div>
-                  <Text strong>{translate('propertyList.filters.minimumBedrooms', 'Minimum Bedrooms')}</Text>
-                  <Select
-                    placeholder={translate('propertyList.filters.selectBedrooms', 'Select bedrooms')}
-                    style={{ width: '100%', marginTop: 8 }}
-                    value={filters.bedrooms}
-                    onChange={(value) => handleFilterChange('bedrooms', value || undefined)}
-                    allowClear
-                  >
-                    <Option value={1}>{translate('propertyList.filters.oneBedroom', '1 Bedroom')}</Option>
-                    <Option value={2}>{translate('propertyList.filters.twoBedrooms', '2 Bedrooms')}</Option>
-                    <Option value={3}>{translate('propertyList.filters.threePlusBedrooms', '3+ Bedrooms')}</Option>
-                  </Select>
-                </div>
-
-                {/* Bathrooms filter removed - no bathroom data available */}
-
-                {/* Distance to Station */}
-                <div>
-                  <Text strong>{translate('propertyList.filters.distanceToStation', 'Distance to Station (on foot)')}</Text>
-                  <Select
-                    placeholder={translate('propertyList.filters.selectMaxWalkingTime', 'Select maximum walking time')}
-                    style={{ width: '100%', marginTop: 8 }}
-                    value={filters.distanceToStation}
-                    onChange={(value) => handleFilterChange('distanceToStation', value || undefined)}
-                    allowClear
-                  >
-                    <Option value={5}>{translate('propertyList.filters.fiveMinutes', '5 minutes')}</Option>
-                    <Option value={10}>{translate('propertyList.filters.tenMinutes', '10 minutes')}</Option>
-                    <Option value={15}>{translate('propertyList.filters.fifteenMinutes', '15 minutes')}</Option>
-                    <Option value={20}>{translate('propertyList.filters.twentyMinutes', '20 minutes')}</Option>
-                    <Option value={30}>{translate('propertyList.filters.thirtyMinutes', '30 minutes')}</Option>
-                    <Option value={60}>{translate('propertyList.filters.moreThanThirtyMinutes', 'More than 30 minutes')}</Option>
-                  </Select>
-                </div>
-
-                <Divider />
-
-                {/* Boolean Filters */}
-                <div>
-                  <Text strong>{translate('propertyList.filters.amenitiesAndFeatures', 'Amenities & Features')}</Text>
-                  <div style={{ marginTop: 8 }}>
-                    <Checkbox
-                      checked={filters.isFurnished === true}
-                      onChange={(e) => handleFilterChange('isFurnished', e.target.checked ? true : undefined)}
-                    >
-                      {translate('propertyList.filters.furnished', 'Furnished')}
-                    </Checkbox>
-                  </div>
-                  <div style={{ marginTop: 8 }}>
-                    <Checkbox
-                      checked={filters.hasParking === true}
-                      onChange={(e) => handleFilterChange('hasParking', e.target.checked ? true : undefined)}
-                    >
-                      {translate('propertyList.filters.parkingAvailable', 'Parking Available')}
-                    </Checkbox>
-                  </div>
-                  <div style={{ marginTop: 8 }}>
-                    <Checkbox
-                      checked={filters.isPetFriendly === true}
-                      onChange={(e) => handleFilterChange('isPetFriendly', e.target.checked ? true : undefined)}
-                    >
-                      {translate('propertyList.filters.petFriendly', 'Pet Friendly')}
-                    </Checkbox>
-                  </div>
-                  <div style={{ marginTop: 8 }}>
-                    <Checkbox
-                      checked={filters.isStudentFriendly === true}
-                      onChange={(e) => handleFilterChange('isStudentFriendly', e.target.checked ? true : undefined)}
-                    >
-                      {translate('propertyList.filters.studentFriendly', 'Student Friendly')}
-                    </Checkbox>
-                  </div>
-                </div>
-
-                <Button onClick={clearFilters} style={{ width: '100%' }}>
-                  {translate('propertyList.filters.clearAll', 'Clear All Filters')}
-                </Button>
-              </Space>
-            </Card>
-          </Col>
-
-          {/* Properties Grid */}
-          <Col xs={24} md={16} lg={18}>
-            <div className="properties-grid">
-              <div style={{ marginBottom: 24 }}>
-              <Row justify="space-between" align="middle">
-                <Col>
-                  <Text>
-                    {allProperties.length === 0 
-                      ? translate('propertyList.noPropertiesAvailable', 'No properties available yet')
-                      : translate('propertyList.showingProperties', `Showing ${filteredProperties.length} of ${allProperties.length} properties`)
-                    }
-                  </Text>
-                </Col>
-                <Col>
-                  <Space>
-                    <Select
-                      value={sortOrder}
-                      onChange={(value) => setSortOrder(value)}
-                      style={{ width: 180 }}
-                      placeholder={translate('propertyList.sortBy', 'Sort by')}
-                    >
-                      <Option value="newest">{translate('propertyList.sort.newestFirst', 'Newest First')}</Option>
-                      <Option value="oldest">{translate('propertyList.sort.oldestFirst', 'Oldest First')}</Option>
-                      <Option value="price-low">{translate('propertyList.sort.priceLowToHigh', 'Price: Low to High')}</Option>
-                      <Option value="price-high">{translate('propertyList.sort.priceHighToLow', 'Price: High to Low')}</Option>
-                    </Select>
-                  </Space>
-                </Col>
-              </Row>
-            </div>
-
-            {loading ? (
-              <div style={{ textAlign: 'center', padding: '60px 0' }}>
-                <Spin size="large" />
-                <div style={{ marginTop: 16 }}>
-                  <Text>{translate('propertyList.loadingProperties', 'Loading properties from database...')}</Text>
-                </div>
-              </div>
-            ) : filteredProperties.length > 0 ? (
-              <Row gutter={[16, 16]}>
-                {filteredProperties.map(property => (
-                  <Col xs={24} sm={12} md={8} lg={8} xl={8} key={`${property.id}-${i18n.language}`}>
-                    <PropertyCard 
-                      property={property} 
-                      isApplied={appliedApartmentIds.has(property.id)}
-                    />
-                  </Col>
-                ))}
-              </Row>
-            ) : (
-              <Empty
-                description={allProperties.length === 0 ? translate('propertyList.noPropertiesAvailable', 'No properties available yet') : translate('propertyList.noProperties', 'No properties match your filters')}
-                style={{ padding: '60px 0' }}
-              >
-                {allProperties.length === 0 ? null : (
-                  <Button type="primary" onClick={clearFilters}>
-                    {translate('propertyList.tryAdjusting', 'Try Adjusting Filters')}
-                  </Button>
-                )}
-              </Empty>
-            )}
-            </div>
+              <span>
+                <FilterOutlined style={{ marginRight: 6 }} />
+                Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+              </span>
+              <span className="sol-arrow-circle" style={{ width: 30, height: 30, fontSize: 13 }}>→</span>
+            </button>
+            <Button
+              shape="circle"
+              icon={<ReloadOutlined />}
+              onClick={handleRefresh}
+              loading={refreshing}
+              aria-label="Refresh properties"
+              style={{ width: 40, height: 40, borderColor: '#d4d4d4', color: '#0b0b0b' }}
+            />
           </Col>
         </Row>
+
+        {/* Results Count & Quick Clear */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20, flexWrap: 'wrap', gap: 10 }}>
+          <Text style={{ color: '#6b7280', fontSize: 13.5 }}>
+            {allProperties.length === 0
+              ? translate('propertyList.noPropertiesAvailable', 'No properties available yet')
+              : `Showing ${enhancedFilteredProperties.length} of ${allProperties.length} properties`}
+          </Text>
+          {(activeFilterCount > 0 || searchKeyword) && (
+            <Button size="small" onClick={clearFilters} style={{ borderRadius: 999 }}>
+              Clear All Filters ({activeFilterCount + (searchKeyword ? 1 : 0)})
+            </Button>
+          )}
+        </div>
+
+        {/* Full-Width SOLTERA Properties Grid */}
+        {loading ? (
+          <div style={{ textAlign: 'center', padding: '72px 0' }}>
+            <Spin size="large" />
+            <div style={{ marginTop: 16 }}>
+              <Text style={{ color: '#6b7280' }}>{translate('propertyList.loadingProperties', 'Loading properties...')}</Text>
+            </div>
+          </div>
+        ) : enhancedFilteredProperties.length > 0 ? (
+          <Row gutter={[20, 20]}>
+            {enhancedFilteredProperties.map((property) => (
+              <Col xs={24} sm={12} lg={8} key={`${property.id}-${i18n.language}`}>
+                <PropertyCard
+                  property={property}
+                  isApplied={appliedApartmentIds.has(property.id)}
+                />
+              </Col>
+            ))}
+          </Row>
+        ) : (
+          <Empty
+            description={
+              allProperties.length === 0
+                ? translate('propertyList.noPropertiesAvailable', 'No properties available yet')
+                : translate('propertyList.noProperties', 'No properties match your filters')
+            }
+            style={{ padding: '72px 0' }}
+          >
+            {allProperties.length > 0 && (
+              <Button type="primary" onClick={clearFilters} style={{ borderRadius: 999, background: '#0b0b0b', borderColor: '#0b0b0b' }}>
+                {translate('propertyList.tryAdjusting', 'Clear All Filters')}
+              </Button>
+            )}
+          </Empty>
+        )}
       </div>
 
-      <div style={{ marginTop: '60px' }}>
+      {/* Full-Featured SOLTERA Filter Modal */}
+      <Modal
+        wrapClassName="sol-modal"
+        open={filterModalOpen}
+        onCancel={() => setFilterModalOpen(false)}
+        centered
+        width={780}
+        title="Filter Properties"
+        footer={
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Button onClick={clearFilters} style={{ borderRadius: 999 }}>
+              Clear All
+            </Button>
+            <Button
+              type="primary"
+              onClick={() => setFilterModalOpen(false)}
+              style={{ borderRadius: 999, background: '#0b0b0b', borderColor: '#0b0b0b', padding: '0 24px' }}
+            >
+              Show {enhancedFilteredProperties.length} Properties
+            </Button>
+          </div>
+        }
+      >
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
+          <div>
+            <Text strong style={{ fontSize: 12.5 }}>Listing Purpose</Text>
+            <Select
+              placeholder="Any purpose"
+              style={{ width: '100%', marginTop: 6 }}
+              value={purposeFilter}
+              onChange={(val) => setPurposeFilter(val || undefined)}
+              allowClear
+            >
+              <Option value="rent">For Rent</Option>
+              <Option value="sale">For Sale</Option>
+              <Option value="short_stay">Short Stay</Option>
+            </Select>
+          </div>
+
+          <div>
+            <Text strong style={{ fontSize: 12.5 }}>Country</Text>
+            <Select
+              placeholder="Any country"
+              style={{ width: '100%', marginTop: 6 }}
+              value={countryFilter}
+              onChange={(val) => setCountryFilter(val || undefined)}
+              allowClear
+              showSearch
+            >
+              {INTERNATIONAL_COUNTRIES.map((c) => (
+                <Option key={c.code} value={c.code}>
+                  {c.flag} {c.name}
+                </Option>
+              ))}
+            </Select>
+          </div>
+
+          <div>
+            <Text strong style={{ fontSize: 12.5 }}>Property Type</Text>
+            <Select
+              mode="multiple"
+              placeholder="Any property type"
+              style={{ width: '100%', marginTop: 6 }}
+              value={filters.propertyType || []}
+              onChange={(value) => handleFilterChange('propertyType', value.length > 0 ? value : undefined)}
+              allowClear
+            >
+              {PROPERTY_TYPES.map((pt) => (
+                <Option key={pt.value} value={pt.value}>{pt.label}</Option>
+              ))}
+            </Select>
+          </div>
+
+          <div>
+            <Text strong style={{ fontSize: 12.5 }}>Layout / Apartment Type</Text>
+            <Select
+              mode="multiple"
+              placeholder="Any layout"
+              style={{ width: '100%', marginTop: 6 }}
+              value={filters.apartmentType || []}
+              onChange={(value) => handleFilterChange('apartmentType', value.length > 0 ? value : undefined)}
+              allowClear
+            >
+              {['1R', '1K', '1DK', '1LDK', '2K', '2DK', '2LDK', '3K', '3DK', '3LDK', '4LDK'].map((l) => (
+                <Option key={l} value={l}>{l}</Option>
+              ))}
+            </Select>
+          </div>
+
+          <div>
+            <Text strong style={{ fontSize: 12.5 }}>City</Text>
+            <Select
+              placeholder="Any city"
+              style={{ width: '100%', marginTop: 6 }}
+              value={filters.city}
+              onChange={(value) => handleFilterChange('city', value || undefined)}
+              allowClear
+              showSearch
+            >
+              {cities.map((city) => (
+                <Option key={city} value={city}>{city}</Option>
+              ))}
+            </Select>
+          </div>
+
+          <div>
+            <Text strong style={{ fontSize: 12.5 }}>Nearest Station</Text>
+            <Select
+              placeholder="Any station"
+              style={{ width: '100%', marginTop: 6 }}
+              value={filters.stationName}
+              onChange={(value) => handleFilterChange('stationName', value || undefined)}
+              allowClear
+              showSearch
+            >
+              {stationNames.map((station) => (
+                <Option key={station} value={station}>{station}</Option>
+              ))}
+            </Select>
+          </div>
+
+          <div>
+            <Text strong style={{ fontSize: 12.5 }}>Min Price</Text>
+            <InputNumber
+              placeholder="Min price"
+              style={{ width: '100%', marginTop: 6 }}
+              value={filters.minPrice}
+              onChange={(value) => handleFilterChange('minPrice', value || undefined)}
+              min={0}
+            />
+          </div>
+
+          <div>
+            <Text strong style={{ fontSize: 12.5 }}>Max Price</Text>
+            <InputNumber
+              placeholder="Max price"
+              style={{ width: '100%', marginTop: 6 }}
+              value={filters.maxPrice}
+              onChange={(value) => handleFilterChange('maxPrice', value || undefined)}
+              min={0}
+            />
+          </div>
+
+          <div>
+            <Text strong style={{ fontSize: 12.5 }}>Min Bedrooms</Text>
+            <Select
+              placeholder="Any"
+              style={{ width: '100%', marginTop: 6 }}
+              value={filters.bedrooms}
+              onChange={(value) => handleFilterChange('bedrooms', value || undefined)}
+              allowClear
+            >
+              <Option value={1}>1+ Bedroom</Option>
+              <Option value={2}>2+ Bedrooms</Option>
+              <Option value={3}>3+ Bedrooms</Option>
+              <Option value={4}>4+ Bedrooms</Option>
+            </Select>
+          </div>
+
+          <div>
+            <Text strong style={{ fontSize: 12.5 }}>Min Bathrooms</Text>
+            <Select
+              placeholder="Any"
+              style={{ width: '100%', marginTop: 6 }}
+              value={minBathrooms}
+              onChange={(value) => setMinBathrooms(value || undefined)}
+              allowClear
+            >
+              <Option value={1}>1+ Bathroom</Option>
+              <Option value={2}>2+ Bathrooms</Option>
+              <Option value={3}>3+ Bathrooms</Option>
+            </Select>
+          </div>
+
+          <div>
+            <Text strong style={{ fontSize: 12.5 }}>Min Area</Text>
+            <InputNumber
+              placeholder="Min area"
+              style={{ width: '100%', marginTop: 6 }}
+              value={minArea}
+              onChange={(value) => setMinArea(value || undefined)}
+              min={0}
+            />
+          </div>
+
+          <div>
+            <Text strong style={{ fontSize: 12.5 }}>Max Area</Text>
+            <InputNumber
+              placeholder="Max area"
+              style={{ width: '100%', marginTop: 6 }}
+              value={maxArea}
+              onChange={(value) => setMaxArea(value || undefined)}
+              min={0}
+            />
+          </div>
+        </div>
+
+        <Divider style={{ margin: '16px 0 12px' }} />
+        <Text strong style={{ fontSize: 12.5, display: 'block', marginBottom: 10 }}>Amenities &amp; Features</Text>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10 }}>
+          <Checkbox
+            checked={filters.isFurnished === true}
+            onChange={(e) => handleFilterChange('isFurnished', e.target.checked ? true : undefined)}
+          >
+            Furnished
+          </Checkbox>
+          <Checkbox
+            checked={visaFriendlyOnly}
+            onChange={(e) => setVisaFriendlyOnly(e.target.checked)}
+          >
+            Visa Friendly
+          </Checkbox>
+          <Checkbox
+            checked={filters.isPetFriendly === true}
+            onChange={(e) => handleFilterChange('isPetFriendly', e.target.checked ? true : undefined)}
+          >
+            Pet Friendly
+          </Checkbox>
+          <Checkbox
+            checked={noGuarantorOnly}
+            onChange={(e) => setNoGuarantorOnly(e.target.checked)}
+          >
+            No Guarantor
+          </Checkbox>
+          <Checkbox
+            checked={filters.hasParking === true}
+            onChange={(e) => handleFilterChange('hasParking', e.target.checked ? true : undefined)}
+          >
+            Parking Available
+          </Checkbox>
+          <Checkbox
+            checked={filters.isStudentFriendly === true}
+            onChange={(e) => handleFilterChange('isStudentFriendly', e.target.checked ? true : undefined)}
+          >
+            Student Friendly
+          </Checkbox>
+        </div>
+      </Modal>
+
+      <div style={{ marginTop: 64 }}>
         <Footer />
       </div>
     </div>
   );
 };
 
-export default PropertyListPage; 
+export default PropertyListPage;

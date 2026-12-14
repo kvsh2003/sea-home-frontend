@@ -758,6 +758,12 @@ button[aria-label*="top" i] {
   color: #0b0b0b !important;
 }
 
+.ant-menu-submenu-popup .ant-menu-item:hover .anticon,
+.ant-dropdown .ant-dropdown-menu-item:hover .anticon,
+.ant-dropdown .ant-dropdown-menu-item:hover svg {
+  color: #0b0b0b !important;
+}
+
 /* Smooth animated modals matching the black-pill theme */
 .sol-modal .ant-modal-content {
   animation: solModalPop 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;

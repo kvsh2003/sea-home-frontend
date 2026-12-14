@@ -200,7 +200,7 @@ const OtpPanel: React.FC<OtpPanelProps> = ({
 					showIcon
 					style={{ borderRadius: 14, marginBottom: 14 }}
 					message={`Local dev verification code: ${devOtp}`}
-					description="Configure SMTP_USER and SMTP_PASS in backend/.env to deliver real verification emails."
+					description="Ensure GOOGLE_EMAIL and GOOGLE_APP_PASSWORD are set in frontend/.env and restart the frontend server (npm start) to deliver real verification emails."
 				/>
 			)}
 			{error && <Alert type="error" showIcon style={{ borderRadius: 14, marginBottom: 14 }} message={error} />}

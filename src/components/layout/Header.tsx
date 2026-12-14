@@ -1035,25 +1035,18 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
       <div
         className={`sol-navbar ${scrolled ? 'sol-navbar-scrolled' : 'sol-navbar-transparent'}`}
         style={{
-          backdropFilter: scrolled
-            ? "blur(20px) saturate(180%)"
-            : "blur(10px) saturate(150%)",
-          WebkitBackdropFilter: scrolled
-            ? "blur(20px) saturate(180%)"
-            : "blur(10px) saturate(150%)",
+          backdropFilter: "none",
+          WebkitBackdropFilter: "none",
+          background: "#ffffff",
           borderTop: "none",
-          borderBottom: scrolled
-            ? "1px solid rgba(0, 0, 0, 0.08)"
-            : "1px solid rgba(0, 0, 0, 0.05)",
+          borderBottom: "none",
           padding: isMobile ? "4px 12px" : isTablet ? "10px 20px" : "12px 28px",
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
           width: "100%",
           boxSizing: "border-box",
-          boxShadow: scrolled
-            ? "0 8px 32px rgba(0, 0, 0, 0.12)"
-            : "0 4px 20px rgba(0, 0, 0, 0.08)",
+          boxShadow: "none",
           position: "fixed",
           top: 0,
           left: 0,
@@ -2316,7 +2309,7 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
         open={authModalVisible}
         onCancel={closeAuthModal}
         footer={null}
-        width={isMobile ? "94%" : 640}
+        width={isMobile ? "94%" : 720}
         centered
         style={{ top: isMobile ? 20 : undefined }}
       >
@@ -2390,6 +2383,13 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
                     layout="vertical"
                     onFinish={handleSignup}
                   >
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr",
+                        gap: "0 16px",
+                      }}
+                    >
                     <Form.Item
                       name="fullName"
                       label={t("header.authModal.fullName") || "Full Name"}
@@ -2401,6 +2401,7 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
                             "Please enter your full name",
                         },
                       ]}
+                      style={{ marginBottom: 12 }}
                     >
                       <Input
                         prefix={
@@ -2410,7 +2411,30 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
                           t("header.authModal.fullNamePlaceholder") ||
                           "Enter your full name"
                         }
-                        size={isMobile ? "middle" : "middle"}
+                        size="middle"
+                      />
+                    </Form.Item>
+
+                    <Form.Item
+                      name="phone"
+                      label="Phone Number"
+                      rules={[
+                        {
+                          required: true,
+                          message: "Please enter your phone number",
+                        },
+                        {
+                          pattern: /^[+]?[\d\s\-()]{7,20}$/,
+                          message: "Please enter a valid phone number",
+                        },
+                      ]}
+                      style={{ marginBottom: 12 }}
+                    >
+                      <Input
+                        prefix={<Phone size={14} strokeWidth={2} color="#999" />}
+                        placeholder="e.g. +81 90-1234-5678"
+                        size="middle"
+                        id="signup-phone"
                       />
                     </Form.Item>
 
@@ -2431,6 +2455,7 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
                             "Please enter a valid email",
                         },
                       ]}
+                      style={{ gridColumn: isMobile ? undefined : "1 / -1", marginBottom: 12 }}
                     >
                       <Input
                         prefix={<Mail size={14} strokeWidth={2} color="#999" />}
@@ -2438,37 +2463,8 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
                           t("header.authModal.emailPlaceholder") ||
                           "Enter your email"
                         }
-                        size={isMobile ? "middle" : "middle"}
+                        size="middle"
                         id="signup-email"
-                      />
-                    </Form.Item>
-
-                    <Form.Item
-                      name="phone"
-                      label={t("header.authModal.phone") || "Phone Number"}
-                      rules={[
-                        {
-                          required: true,
-                          message:
-                            t("header.authModal.enterPhone") ||
-                            "Please enter your phone number",
-                        },
-                        {
-                          pattern: /^[+]?[\d\s\-()]{7,20}$/,
-                          message:
-                            t("header.authModal.validPhone") ||
-                            "Please enter a valid phone number",
-                        },
-                      ]}
-                    >
-                      <Input
-                        prefix={<Phone size={14} strokeWidth={2} color="#999" />}
-                        placeholder={
-                          t("header.authModal.phonePlaceholder") ||
-                          "e.g. +81 90-1234-5678 or +94 77 123 4567"
-                        }
-                        size={isMobile ? "middle" : "middle"}
-                        id="signup-phone"
                       />
                     </Form.Item>
 
@@ -2489,6 +2485,7 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
                             "Password must be at least 6 characters",
                         },
                       ]}
+                      style={{ marginBottom: 12 }}
                     >
                       <Input.Password
                         prefix={<Lock size={14} strokeWidth={2} color="#999" />}
@@ -2496,7 +2493,7 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
                           t("header.authModal.passwordPlaceholder") ||
                           "Enter your password"
                         }
-                        size={isMobile ? "middle" : "middle"}
+                        size="middle"
                         id="signup-password"
                       />
                     </Form.Item>
@@ -2528,6 +2525,7 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
                           },
                         }),
                       ]}
+                      style={{ marginBottom: 12 }}
                     >
                       <Input.Password
                         prefix={<Lock size={14} strokeWidth={2} color="#999" />}
@@ -2535,10 +2533,11 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
                           t("header.authModal.confirmPasswordPlaceholder") ||
                           "Confirm your password"
                         }
-                        size={isMobile ? "middle" : "middle"}
+                        size="middle"
                         id="signup-confirm-password"
                       />
                     </Form.Item>
+                    </div>
 
                     <Form.Item
                       name="agreement"
@@ -2804,6 +2803,7 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
           style={{
             height: isMobile ? "52px" : isTablet ? "66px" : "74px",
             width: "100%",
+            background: "#ffffff",
           }}
         />
       )}

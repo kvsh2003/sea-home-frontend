@@ -257,7 +257,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
 
   return (
     <div
-      className="property-card sol-service-card"
+      className="property-card"
       style={{
         height: '100%',
         display: 'flex',
@@ -266,7 +266,6 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
         background: '#f7f7f7',
         border: '1px solid #ececec',
         padding: compact ? 10 : 14,
-        transition: 'transform 0.25s ease, box-shadow 0.25s ease',
         opacity: isPropertyDisabled ? 0.78 : 1,
         position: 'relative',
       }}
