@@ -17,7 +17,6 @@ import dayjs from 'dayjs';
 import apartmentService from '../services/apartmentService';
 import { apartmentApplicationService } from '../services/apartmentApplicationService';
 import ApplicationTracking from '../components/ApplicationTracking';
-import UserPropertiesSection from '../components/user-dashboard/UserPropertiesSection';
 import UserProfileSettingsSection from '../components/user-dashboard/UserProfileSettingsSection';
 import CompanyRequestModal from '../components/user-dashboard/CompanyRequestModal';
 import FeedbackRequestModal from '../components/user-dashboard/FeedbackRequestModal';
@@ -2803,11 +2802,6 @@ const UserDashboard: React.FC = () => {
       label: t('userDashboard.menu.propertyManagement', '🔹 Property Management'),
       children: [
         {
-          key: 'properties',
-          icon: <HomeOutlined />,
-          label: t('userDashboard.menu.properties')
-        },
-        {
           key: 'property-requests',
           icon: <FileTextOutlined />,
           label: t('userDashboard.menu.propertyRequests')
@@ -4492,8 +4486,6 @@ const UserDashboard: React.FC = () => {
 
           {selectedMenu === 'properties' && (
             <div>
-              <UserPropertiesSection />
-
               {/* Property Application Tracking */}
               {myApplications.length > 0 && (
                 <Card

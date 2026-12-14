@@ -1003,6 +1003,8 @@ out skel qt;`;
                 region: (apartment as any).region,
                 postalCode: (apartment as any).postalCode,
                 agentName: apartment.agentName || apartment.company?.name,
+                company: apartment.company,
+                companyLogo: apartment.company?.logo || apartment.company?.companyLogo || apartment.company?.avatar || '',
                 additionalDetails: apartment.additionalDetails,
               } as any),
               createdAt: apartment.createdAt || new Date().toISOString(),

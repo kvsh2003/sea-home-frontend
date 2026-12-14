@@ -30,7 +30,8 @@ import {
   Switch,
   Drawer,
   Descriptions,
-  Upload
+  Upload,
+  Popconfirm
 } from 'antd';
 import { 
   HomeOutlined, 
@@ -75,7 +76,8 @@ import {
   WalletOutlined,
   FolderOutlined,
   StopOutlined,
-  ThunderboltOutlined
+  ThunderboltOutlined,
+  LogoutOutlined
 } from '@ant-design/icons';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -89,6 +91,7 @@ import {
 } from '../utils/companyUtils';
 import { API_BASE_URL } from '../config/api';
 import apartmentService from '../services/apartmentService';
+import { frontendMailService } from '../services/frontendMailService';
 import inquiryService from '../services/inquiryService';
 import appointmentService from '../services/appointmentService';
 import visitRequestService, { VisitRequest } from '../services/visitRequestService';
@@ -192,16 +195,74 @@ interface AppointmentData {
 }
 
 const CompanyDashboard: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const [passwordForm] = Form.useForm();
+  const [changingPassword, setChangingPassword] = useState(false);
+  const [overviewTaskFilter, setOverviewTaskFilter] = useState<'all' | 'pending' | 'replied'>('all');
+
+  const handleChangePassword = async (values: { currentPassword: string; newPassword: string; confirmPassword: string }) => {
+    if (values.newPassword !== values.confirmPassword) {
+      message.error('New password and confirmation do not match');
+      return;
+    }
+    try {
+      setChangingPassword(true);
+      const token = localStorage.getItem('seahome_token');
+      const res = await fetch(`${API_BASE_URL}/users/change-password`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          currentPassword: values.currentPassword,
+          newPassword: values.newPassword,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success) {
+        message.error(data?.message || 'Failed to change password');
+        return;
+      }
+      message.success('Password updated successfully');
+      passwordForm.resetFields();
+    } catch {
+      message.error('Could not update password');
+    } finally {
+      setChangingPassword(false);
+    }
+  };
+
+  const handleLogoutAllDevices = async () => {
+    try {
+      const token = localStorage.getItem('seahome_token');
+      await fetch(`${API_BASE_URL}/auth/logout-all`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      message.success('Logged out from all devices');
+      await logout();
+      navigate('/');
+    } catch {
+      message.error('Failed to log out all devices');
+    }
+  };
+
+  const handleLanguageChange = (lng: 'en' | 'ja') => {
+    i18n.changeLanguage(lng);
+    localStorage.setItem('i18nextLng', lng);
+    message.success(lng === 'ja' ? '言語を日本語に変更しました' : 'Language switched to English');
+  };
   const navigate = useNavigate();
   const params = useParams<{ userName?: string; userId?: string; section?: string; companyName?: string }>();
   const routeUserName = params.userName || params.companyName;
   const routeUserId = params.userId;
   const routeSection = normalizeCompanyDashboardSection(params.section);
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, logout } = useAuth();
   const authUserId = getAuthUserId(user);
   const [loading, setLoading] = useState(true);
-  const [companyInfo, setCompanyInfo] = useState<{ name: string } | null>(null);
+  const [companyInfo, setCompanyInfo] = useState<{ name: string; email?: string; phone?: string; address?: string; logo?: string } | null>(null);
+  const [propertiesViewMode, setPropertiesViewMode] = useState<'cards' | 'table'>('cards');
   const [stats, setStats] = useState<DashboardStats>({
     totalProperties: 0,
     activeProperties: 0,
@@ -252,6 +313,22 @@ const CompanyDashboard: React.FC = () => {
   }, [params.section, params.companyName, routeSection, routeUserId, user?.name, authUserId, navigate]);
   const [propertyModalVisible, setPropertyModalVisible] = useState(false);
   const [inquiryModalVisible, setInquiryModalVisible] = useState(false);
+  const [previewProperty, setPreviewProperty] = useState<any | null>(null);
+  const [previewImageIdx, setPreviewImageIdx] = useState<number>(0);
+
+  const getMissingDraftFields = (record: any): string[] => {
+    const missing: string[] = [];
+    if (!record.title || String(record.title).trim() === '' || record.title === 'Untitled Property Draft') {
+      missing.push('Title');
+    }
+    if (!record.type) missing.push('Property Type');
+    if (!record.rent || Number(record.rent) <= 0) missing.push('Rent');
+    if (!record.layout) missing.push('Layout');
+    if (!record.area || Number(record.area) <= 0) missing.push('Area');
+    if (!record.propertyAddress && !record.location) missing.push('Address');
+    if (!Array.isArray(record.images) || record.images.length < 1) missing.push('At least 1 Photo');
+    return missing;
+  };
   const [selectedInquiry, setSelectedInquiry] = useState<InquiryData | null>(null);
   const [replyForm] = Form.useForm();
   const [profileForm] = Form.useForm();
@@ -291,7 +368,13 @@ const CompanyDashboard: React.FC = () => {
           const data = await response.json();
           if (data.success && data.data) {
             const companyNameFromApi = data.data.name;
-            setCompanyInfo({ name: companyNameFromApi });
+            setCompanyInfo({
+              name: companyNameFromApi,
+              email: data.data.email || user?.email || '',
+              phone: data.data.phone || '',
+              address: data.data.address || '',
+              logo: data.data.logo || '',
+            });
             
             // Update profile form with company data
             profileForm.setFieldsValue({
@@ -407,7 +490,7 @@ const CompanyDashboard: React.FC = () => {
         navigate('/');
       }
     }
-  }, [isAuthenticated, user, routeUserName, routeUserId, routeSection, params.section, authUserId, navigate]);
+  }, [isAuthenticated, user, routeUserName, routeUserId, authUserId, navigate]);
 
   // Check if mobile
   useEffect(() => {
@@ -548,81 +631,112 @@ const CompanyDashboard: React.FC = () => {
     }
   };
 
-  // Menu items for sidebar
+  // Categorized sidebar menu items (Spark Pixel Team layout)
   const menuItems = [
     {
-      key: 'overview',
-      icon: <DashboardOutlined />,
-      label: t('companyDashboard.menu.overview', 'Overview')
+      type: 'group' as const,
+      label: 'Main Menu',
+      children: [
+        {
+          key: 'overview',
+          icon: <DashboardOutlined />,
+          label: t('companyDashboard.menu.overview', 'Overview'),
+        },
+        {
+          key: 'properties',
+          icon: <HomeOutlined />,
+          label: t('companyDashboard.menu.properties', 'Properties'),
+        },
+        {
+          key: 'applied-properties',
+          icon: <ClockCircleOutlined />,
+          label: t('companyDashboard.menu.appliedProperties', 'Applied Properties'),
+        },
+      ],
     },
     {
-      key: 'properties',
-      icon: <HomeOutlined />,
-      label: t('companyDashboard.menu.properties', 'Properties')
+      type: 'group' as const,
+      label: 'Operations',
+      children: [
+        {
+          key: 'inquiries',
+          icon: <FileTextOutlined />,
+          label: t('companyDashboard.menu.inquiries', 'Inquiries'),
+        },
+        {
+          key: 'appointments',
+          icon: <CalendarOutlined />,
+          label: t('companyDashboard.menu.appointments', 'Appointments'),
+        },
+        {
+          key: 'visit-requests',
+          icon: <EyeOutlined />,
+          label: t('companyDashboard.menu.visitRequests', 'Visit Requests'),
+        },
+      ],
     },
     {
-      key: 'applied-properties',
-      icon: <ClockCircleOutlined />,
-      label: t('companyDashboard.menu.appliedProperties', 'Applied Properties')
+      type: 'group' as const,
+      label: 'Finance & Insights',
+      children: [
+        {
+          key: 'billing',
+          icon: <CreditCardOutlined />,
+          label: t('companyDashboard.menu.billing', 'Billing Informations'),
+        },
+        {
+          key: 'earnings',
+          icon: <DollarOutlined />,
+          label: t('companyDashboard.menu.earnings', 'Earnings'),
+        },
+        {
+          key: 'analytics',
+          icon: <BarChartOutlined />,
+          label: t('companyDashboard.menu.analytics', 'Analytics'),
+        },
+        {
+          key: 'usage-limit',
+          icon: <StopOutlined />,
+          label: t('companyDashboard.menu.usageLimit', 'Usage Limit'),
+        },
+      ],
     },
     {
-      key: 'inquiries',
-      icon: <FileTextOutlined />,
-      label: t('companyDashboard.menu.inquiries', 'Inquiries')
+      type: 'group' as const,
+      label: 'Workspace',
+      children: [
+        {
+          key: 'documents',
+          icon: <FolderOutlined />,
+          label: t('companyDashboard.menu.documents', 'Digital documents'),
+        },
+        {
+          key: 'settings',
+          icon: <SettingOutlined />,
+          label: t('companyDashboard.menu.settings', 'Settings'),
+        },
+      ],
     },
-    {
-      key: 'appointments',
-      icon: <CalendarOutlined />,
-      label: t('companyDashboard.menu.appointments', 'Appointments')
-    },
-    {
-      key: 'visit-requests',
-      icon: <EyeOutlined />,
-      label: t('companyDashboard.menu.visitRequests', 'Visit Requests')
-    },
-    {
-      key: 'billing',
-      icon: <CreditCardOutlined />,
-      label: t('companyDashboard.menu.billing', 'Billing Informations')
-    },
-    {
-      key: 'earnings',
-      icon: <DollarOutlined />,
-      label: t('companyDashboard.menu.earnings', 'Earnings')
-    },
-    {
-      key: 'analytics',
-      icon: <BarChartOutlined />,
-      label: t('companyDashboard.menu.analytics', 'Analytics')
-    },
-    {
-      key: 'usage-limit',
-      icon: <StopOutlined />,
-      label: t('companyDashboard.menu.usageLimit', 'Usage Limit')
-    },
-    {
-      key: 'documents',
-      icon: <FolderOutlined />,
-      label: t('companyDashboard.menu.documents', 'Digital documents')
-    },
-    {
-      key: 'settings',
-      icon: <SettingOutlined />,
-      label: t('companyDashboard.menu.settings', 'Settings')
-    }
   ];
 
-  if (loading) {
-    return (
-      <Layout style={{ minHeight: '100vh' }}>
-        <Content style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-          <Spin size="large" />
-        </Content>
-      </Layout>
-    );
-  }
+  const sectionTitleMap: Record<string, string> = {
+    overview: t('companyDashboard.menu.overview', 'Overview'),
+    properties: t('companyDashboard.menu.properties', 'Properties'),
+    'applied-properties': t('companyDashboard.menu.appliedProperties', 'Applied Properties'),
+    inquiries: t('companyDashboard.menu.inquiries', 'Inquiries'),
+    appointments: t('companyDashboard.menu.appointments', 'Appointments'),
+    'visit-requests': t('companyDashboard.menu.visitRequests', 'Visit Requests'),
+    billing: t('companyDashboard.menu.billing', 'Billing Informations'),
+    earnings: t('companyDashboard.menu.earnings', 'Earnings'),
+    analytics: t('companyDashboard.menu.analytics', 'Analytics'),
+    'usage-limit': t('companyDashboard.menu.usageLimit', 'Usage Limit'),
+    documents: t('companyDashboard.menu.documents', 'Digital documents'),
+    settings: t('companyDashboard.menu.settings', 'Settings'),
+  };
 
-  const siteHeaderOffset = isMobile ? 52 : 74;
+  // Removed full-screen blocking loading spinner so sidebar & tabs render instantaneously
+
+  const siteHeaderOffset = 0;
 
   return (
     <Layout style={{ minHeight: '100vh', background: '#f5f5f5' }} className="company-dashboard">
@@ -633,44 +747,87 @@ const CompanyDashboard: React.FC = () => {
           className="company-dashboard-sidebar"
           style={{
             position: 'fixed',
-            height: `calc(100vh - ${siteHeaderOffset}px)`,
+            height: '100vh',
             left: 0,
-            top: siteHeaderOffset,
+            top: 0,
             zIndex: 998,
-            overflowY: 'auto',
-            scrollbarWidth: 'none',
-            msOverflowStyle: 'none',
+            overflow: 'hidden',
           }}
         >
-          <div style={{ padding: '18px 16px 10px' }}>
-            <div style={{ color: '#f8fafc', fontWeight: 700, fontSize: 14 }}>Company Panel</div>
-            <div style={{ color: '#94a3b8', fontSize: 11, marginTop: 2 }}>Tools & shortcuts</div>
+          <div className="company-sidebar-brand" onClick={() => goToSection('overview')}>
+            <span className="company-sidebar-brand-icon">
+              <BankOutlined />
+            </span>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: 11, color: '#737373', fontWeight: 500, lineHeight: 1.2 }}>
+                Company Workspace
+              </div>
+              <div style={{ fontSize: 13.5, color: '#171717', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {companyInfo?.name || user?.name || 'SeaHomeNet'}
+              </div>
+            </div>
           </div>
+
           <Menu
             mode="inline"
             selectedKeys={[selectedTab]}
             items={menuItems}
             onClick={({ key }) => goToSection(key)}
-            style={{ borderRight: 0, fontSize: '13px' }}
-            theme="dark"
+            style={{ borderRight: 0, fontSize: '13.5px' }}
+            theme="light"
             className="company-dashboard-menu"
           />
+
+          <div className="company-sidebar-footer">
+            <div className="company-sidebar-profile">
+              <Avatar
+                size={32}
+                style={{ background: '#111827', color: '#ffffff', fontWeight: 600, flexShrink: 0 }}
+              >
+                {(user?.name || 'C').charAt(0).toUpperCase()}
+              </Avatar>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div style={{ fontSize: 12.5, fontWeight: 600, color: '#111827', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  {user?.name || 'Company Admin'}
+                </div>
+                <div style={{ fontSize: 11, color: '#6b7280', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  {user?.email || 'company@seahomenet.com'}
+                </div>
+              </div>
+            </div>
+            <button type="button" className="company-sidebar-footer-btn" onClick={() => navigate('/')}>
+              <HomeOutlined /> Back to Home
+            </button>
+            <button
+              type="button"
+              className="company-sidebar-footer-btn company-sidebar-logout-btn"
+              onClick={() => {
+                logout();
+                navigate('/');
+              }}
+            >
+              <LogoutOutlined /> Logout
+            </button>
+          </div>
         </Sider>
       )}
 
       {/* Mobile Drawer - Hamburger Menu */}
       <Drawer
+        rootClassName="company-mobile-drawer"
         title={
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <MenuFoldOutlined style={{ fontSize: '20px' }} />
-            <span style={{ fontSize: '18px', fontWeight: '600' }}>Company Dashboard</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <BankOutlined style={{ fontSize: 16, color: '#171717' }} />
+            <span style={{ fontSize: 15, fontWeight: 600, color: '#171717' }}>
+              {companyInfo?.name || 'Company Workspace'}
+            </span>
           </div>
         }
         placement="left"
         onClose={() => setSidebarVisible(false)}
         open={sidebarVisible}
-        bodyStyle={{ padding: 0 }}
-        width={280}
+        bodyStyle={{ padding: 0, display: 'flex', flexDirection: 'column' }}
+        width={272}
         zIndex={1000}
         closable={true}
         maskClosable={true}
@@ -683,74 +840,96 @@ const CompanyDashboard: React.FC = () => {
             goToSection(key);
             setSidebarVisible(false);
           }}
-          style={{ borderRight: 0, fontSize: '13px' }}
-          theme="dark"
+          style={{ borderRight: 0, fontSize: '13.5px' }}
+          theme="light"
           className="company-dashboard-menu"
         />
-      </Drawer>
-
-      <Layout style={{ 
-        marginLeft: isMobile ? 0 : 248, 
-        padding: 0, 
-        minHeight: '100vh',
-        background: '#eef2f7',
-      }}>
-        <Header
-          className="company-dash-topbar"
-          style={{
-            padding: isMobile ? '0 12px' : '0 16px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            height: isMobile ? '56px' : '64px',
-            position: 'sticky',
-            top: siteHeaderOffset,
-            zIndex: 999,
-            lineHeight: 'normal',
-          }}
-        >
-          {/* Left Side: Mobile Menu Toggle */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? '8px' : '12px' }}>
-            {isMobile && (
-              <Button
-                type="text"
-                icon={sidebarVisible ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
-                onClick={() => setSidebarVisible(!sidebarVisible)}
-                style={{ fontSize: '18px' }}
-              />
-            )}
-            <Title level={4} style={{ margin: 0, color: '#1890ff' }}>
-              <BankOutlined style={{ marginRight: 8 }} />
-              {t('companyDashboard.title', 'Company Dashboard')}
-            </Title>
-          </div>
-
-          {/* Right Side: Actions */}
-          <Space>
-            <Button 
-              type="primary" 
-              icon={<PlusOutlined />}
+        <div className="company-sidebar-footer">
+          <div className="company-sidebar-footer-actions">
+            <button type="button" className="company-sidebar-footer-btn" onClick={() => navigate('/')}>
+              <HomeOutlined /> Home
+            </button>
+            <button
+              type="button"
+              className="company-sidebar-footer-btn"
               onClick={() => {
-                if (companyInfo?.name) {
-                  const { getCompanyDashboardUrl } = require('../utils/companyUtils');
-                  const slug = companyNameToSlug(companyInfo.name);
-                  navigate(`/${slug}/list-property`);
-                } else {
-                  navigate('/list-property');
-                }
+                logout();
+                navigate('/');
               }}
             >
-              {t('companyDashboard.addNewProperty', 'Add New Property')}
-            </Button>
-            <Button 
-              icon={<ReloadOutlined />}
-              onClick={loadDashboardData}
-            >
-              {t('companyDashboard.refresh', 'Refresh')}
-            </Button>
-          </Space>
-        </Header>
-        <Content className="company-dash-content">
+              <LogoutOutlined /> Logout
+            </button>
+          </div>
+        </div>
+      </Drawer>
+
+      <Layout style={{
+        marginLeft: isMobile ? 0 : 248,
+        padding: 0,
+        minHeight: '100vh',
+        background: '#f4f5f7',
+      }}>
+        <div className="cd-sheet-wrap">
+          <div className="cd-white-sheet">
+            <div className="cd-breadcrumb-bar">
+              {/* Left Side: Mobile Menu Toggle + Breadcrumb */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                {isMobile && (
+                  <Button
+                    type="text"
+                    icon={sidebarVisible ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+                    onClick={() => setSidebarVisible(!sidebarVisible)}
+                    style={{ fontSize: 17, color: '#111827' }}
+                  />
+                )}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5 }}>
+                  <span style={{ color: '#6b7280', fontWeight: 500 }}>Dashboard</span>
+                  <span style={{ color: '#9ca3af' }}>›</span>
+                  <span style={{ color: '#111827', fontWeight: 600 }}>
+                    {sectionTitleMap[selectedTab] || 'Overview'}
+                  </span>
+                </div>
+              </div>
+
+              {/* Global Language Switcher (EN / 日本語) */}
+              <div style={{ display: 'inline-flex', alignItems: 'center', background: '#f4f5f7', padding: 3, borderRadius: 999, border: '1px solid #e5e7eb' }}>
+                <button
+                  type="button"
+                  onClick={() => handleLanguageChange('en')}
+                  style={{
+                    height: 26,
+                    padding: '0 10px',
+                    borderRadius: 999,
+                    border: 'none',
+                    background: !i18n.language?.startsWith('ja') ? '#111827' : 'transparent',
+                    color: !i18n.language?.startsWith('ja') ? '#ffffff' : '#6b7280',
+                    fontSize: 11.5,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  EN
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleLanguageChange('ja')}
+                  style={{
+                    height: 26,
+                    padding: '0 10px',
+                    borderRadius: 999,
+                    border: 'none',
+                    background: i18n.language?.startsWith('ja') ? '#111827' : 'transparent',
+                    color: i18n.language?.startsWith('ja') ? '#ffffff' : '#6b7280',
+                    fontSize: 11.5,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  日本語
+                </button>
+              </div>
+            </div>
+            <Content className="company-dash-content">
         <div className="company-page">
             <Tabs 
               activeKey={selectedTab} 
@@ -759,109 +938,378 @@ const CompanyDashboard: React.FC = () => {
               renderTabBar={() => <></>}
             >
               <TabPane tab={t('companyDashboard.tabs.overview', 'Overview')} key="overview">
-                <div className="company-page-stack">
-                  <section className="company-page-section">
-                    <CompanySectionHeader
-                      icon={<DashboardOutlined />}
-                      title={t('companyDashboard.tabs.overview', 'Overview')}
-                      subtitle={t('companyDashboard.welcome', 'Welcome back, {{name}}!', { name: user?.name || '' })}
-                      extra={
-                        <Button icon={<ReloadOutlined />} onClick={loadDashboardData}>
-                          {t('companyDashboard.refresh', 'Refresh')}
-                        </Button>
-                      }
-                    />
-                  </section>
-                  <section className="company-page-section">
-                    <div className="company-page-section-body">
-                      <div className="company-page-stat-grid">
-                        <div className="company-page-stat">
-                          <span className="company-page-stat-label">{t('companyDashboard.stats.totalProperties', 'Total Properties')}</span>
-                          <span className="company-page-stat-value" style={{ color: '#2563eb' }}>{stats.totalProperties}</span>
-                          <Progress
-                            percent={stats.totalProperties > 0 ? (stats.activeProperties / stats.totalProperties) * 100 : 0}
-                            size="small"
-                            status="active"
-                            showInfo={false}
-                          />
-                          <span className="company-page-stat-meta">{stats.activeProperties} active</span>
+                {(() => {
+                  const activeCount = properties.filter((p: any) => p.status === 'active').length;
+                  const draftCount = properties.filter((p: any) => p.status === 'draft').length;
+                  const bookingCount = properties.filter((p: any) => p.status === 'booking').length;
+                  const totalPortfolioRent = properties.reduce((sum: number, p: any) => sum + (Number(p.rent) || 0), 0);
+                  const profileChecks = [
+                    Boolean(companyInfo?.name || user?.name),
+                    Boolean(companyInfo?.email || user?.email),
+                    Boolean(companyInfo?.phone || user?.phone),
+                    Boolean(companyInfo?.address),
+                    Boolean(companyInfo?.logo),
+                    properties.length > 0,
+                  ];
+                  const profilePct = Math.round((profileChecks.filter(Boolean).length / profileChecks.length) * 100);
+                  const companyInitials = String(companyInfo?.name || user?.name || 'SH')
+                    .split(' ')
+                    .map((w) => w[0])
+                    .join('')
+                    .slice(0, 2)
+                    .toUpperCase();
+                  const filteredTasks = inquiries.filter((inq: any) => {
+                    if (overviewTaskFilter === 'pending') return inq.status !== 'replied' && inq.status !== 'resolved';
+                    if (overviewTaskFilter === 'replied') return inq.status === 'replied' || inq.status === 'resolved';
+                    return true;
+                  });
+
+                  return (
+                    <div className="company-page-stack" style={{ gap: 20 }}>
+                      {/* Hero Profile & KPI Banner (Editorial Reference Layout) */}
+                      <div
+                        style={{
+                          background: 'linear-gradient(125deg, #ffffff 52%, #f1f5f9 80%, #e0ebf8 100%)',
+                          border: '1px solid #eceef2',
+                          borderRadius: 20,
+                          padding: '22px 24px',
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16, marginBottom: 20 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+                            <div style={{ position: 'relative', width: 64, height: 64, flexShrink: 0 }}>
+                              <Progress
+                                type="circle"
+                                percent={profilePct}
+                                width={64}
+                                strokeWidth={6}
+                                strokeColor="#111827"
+                                trailColor="#e5e7eb"
+                                format={() =>
+                                  companyInfo?.logo ? (
+                                    <img
+                                      src={companyInfo.logo}
+                                      alt={companyInfo.name || 'Company'}
+                                      style={{ width: 46, height: 46, borderRadius: '50%', objectFit: 'cover', display: 'block', margin: '0 auto' }}
+                                    />
+                                  ) : (
+                                    <span style={{ fontSize: 18, fontWeight: 700, color: '#111827' }}>{companyInitials}</span>
+                                  )
+                                }
+                              />
+                            </div>
+                            <div>
+                              <div style={{ fontSize: 12, fontWeight: 600, color: '#6b7280', marginBottom: 2 }}>
+                                {companyInfo?.name || user?.name || 'Company Profile'} • {companyInfo?.email || user?.email}
+                              </div>
+                              <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+                                <span style={{ fontSize: 28, fontWeight: 800, color: '#111827', lineHeight: 1 }}>{profilePct}%</span>
+                                <span style={{ fontSize: 12.5, color: '#6b7280' }}>
+                                  {profilePct === 100 ? 'Profile complete' : 'Complete your company profile & logo to boost listing visibility'}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <Space wrap>
+                            <Button
+                              type="primary"
+                              style={{ borderRadius: 999, height: 38, padding: '0 18px', fontWeight: 600 }}
+                              onClick={() => goToSection('settings')}
+                            >
+                              Update Profile
+                            </Button>
+                            <Button
+                              style={{ borderRadius: 999, height: 38, padding: '0 18px', fontWeight: 600 }}
+                              onClick={() => {
+                                const slug = companyInfo?.name ? companyNameToSlug(companyInfo.name) : '';
+                                navigate(slug ? `/${slug}/list-property` : '/list-property');
+                              }}
+                            >
+                              + Add Property
+                            </Button>
+                          </Space>
                         </div>
-                        <div className="company-page-stat">
-                          <span className="company-page-stat-label">{t('companyDashboard.stats.totalAppointments', 'Total Appointments')}</span>
-                          <span className="company-page-stat-value" style={{ color: '#0891b2' }}>{stats.totalAppointments}</span>
-                          <span className="company-page-stat-meta">{stats.upcomingAppointments} {t('companyDashboard.stats.upcomingAppointments', 'upcoming')}</span>
-                        </div>
-                        <div className="company-page-stat">
-                          <span className="company-page-stat-label">{t('companyDashboard.stats.monthlyRevenue', 'Monthly Revenue')}</span>
-                          <span className="company-page-stat-value" style={{ color: '#16a34a' }}>¥{Number(stats.monthlyRevenue || 0).toLocaleString()}</span>
-                          <span className="company-page-stat-meta">{stats.totalRevenue} {t('companyDashboard.stats.totalRevenue', 'total revenue')}</span>
+
+                        {/* 4 Inner Stat Cards */}
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 12 }}>
+                          <div style={{ background: 'rgba(255,255,255,0.92)', border: '1px solid #eceef2', borderRadius: 14, padding: '14px 16px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12, color: '#6b7280', fontWeight: 500 }}>
+                              <HomeOutlined /> Total Properties
+                            </div>
+                            <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginTop: 8 }}>
+                              <span style={{ fontSize: 24, fontWeight: 800, color: '#111827' }}>{properties.length}</span>
+                              <span style={{ fontSize: 11.5, color: '#15803d', fontWeight: 600 }}>{activeCount} active</span>
+                            </div>
+                          </div>
+
+                          <div style={{ background: 'rgba(255,255,255,0.92)', border: '1px solid #eceef2', borderRadius: 14, padding: '14px 16px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12, color: '#6b7280', fontWeight: 500 }}>
+                              <FileTextOutlined /> Drafts &amp; Bookings
+                            </div>
+                            <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginTop: 8 }}>
+                              <span style={{ fontSize: 24, fontWeight: 800, color: '#111827' }}>{draftCount}</span>
+                              <span style={{ fontSize: 11.5, color: '#6b7280', fontWeight: 500 }}>drafts • {bookingCount} booking</span>
+                            </div>
+                          </div>
+
+                          <div style={{ background: 'rgba(255,255,255,0.92)', border: '1px solid #eceef2', borderRadius: 14, padding: '14px 16px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12, color: '#6b7280', fontWeight: 500 }}>
+                              <CalendarOutlined /> Inquiries &amp; Visits
+                            </div>
+                            <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginTop: 8 }}>
+                              <span style={{ fontSize: 24, fontWeight: 800, color: '#111827' }}>{inquiries.length + appointments.length}</span>
+                              <span style={{ fontSize: 11.5, color: '#6b7280', fontWeight: 500 }}>{stats.newInquiries} new</span>
+                            </div>
+                          </div>
+
+                          <div style={{ background: 'rgba(255,255,255,0.92)', border: '1px solid #eceef2', borderRadius: 14, padding: '14px 16px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12, color: '#6b7280', fontWeight: 500 }}>
+                              <DollarOutlined /> Portfolio Rent Value
+                            </div>
+                            <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 8 }}>
+                              <span style={{ fontSize: 22, fontWeight: 800, color: '#111827' }}>¥{totalPortfolioRent.toLocaleString()}</span>
+                              <span style={{ fontSize: 11.5, color: '#6b7280' }}>/mo</span>
+                            </div>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </section>
-                  <section className="company-page-section">
-                    <CompanySectionHeader
-                      icon={<HomeOutlined />}
-                      title={t('companyDashboard.properties.title', 'Recent Properties')}
-                      subtitle={`${properties.length} total listings`}
-                      iconBg="linear-gradient(135deg, #0ea5e9, #2563eb)"
-                      extra={
-                        <Button type="link" onClick={() => goToSection('properties')}>
-                          {t('companyDashboard.properties.viewAll', 'View All')}
-                        </Button>
-                      }
-                    />
-                    <div className="company-page-section-body company-page-table-wrap">
-                      <Table
-                        dataSource={properties.slice(0, 5)}
-                        columns={[
-    {
-      title: t('companyDashboard.properties.property', 'Property'),
-                            key: 'property',
-                            render: (record: PropertyData) => (
+
+                      {/* Recent Properties Card Strip */}
+                      <div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <span style={{ fontSize: 15.5, fontWeight: 700, color: '#111827' }}>Your Properties</span>
+                            <span style={{ padding: '2px 9px', borderRadius: 999, background: '#111827', color: '#ffffff', fontSize: 11.5, fontWeight: 700 }}>
+                              {properties.length}
+                            </span>
+                          </div>
+                          <Button type="link" style={{ color: '#111827', fontWeight: 600 }} onClick={() => goToSection('properties')}>
+                            View All →
+                          </Button>
+                        </div>
+
+                        {properties.length === 0 ? (
+                          <div style={{ background: '#ffffff', border: '1px dashed #d1d5db', borderRadius: 16, padding: 28, textAlign: 'center', color: '#6b7280' }}>
+                            No properties listed yet. Click <strong>+ Add Property</strong> to publish your first residence.
+                          </div>
+                        ) : (
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))', gap: 14 }}>
+                            {properties.slice(0, 3).map((prop: any) => {
+                              const cur = prop.currency || 'JPY';
+                              const pfx = cur === 'JPY' ? '¥' : `${cur} `;
+                              return (
+                                <div
+                                  key={prop._id}
+                                  onClick={() => { setPreviewImageIdx(0); setPreviewProperty(prop); }}
+                                  style={{
+                                    background: '#ffffff',
+                                    border: '1px solid #eceef2',
+                                    borderRadius: 16,
+                                    padding: 16,
+                                    cursor: 'pointer',
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    gap: 12,
+                                  }}
+                                >
+                                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                                      <Avatar
+                                        shape="square"
+                                        size={44}
+                                        src={prop.images?.[0]}
+                                        icon={<HomeOutlined />}
+                                        style={{ borderRadius: 10, flexShrink: 0, background: '#f4f5f7', color: '#111827' }}
+                                      />
+                                      <div style={{ minWidth: 0 }}>
+                                        <div style={{ fontSize: 14.5, fontWeight: 700, color: '#111827', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                          {prop.title}
+                                        </div>
+                                        <div style={{ fontSize: 12, color: '#6b7280', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                          {prop.type || 'Property'} • {prop.countryCode || 'JP'}
+                                        </div>
+                                      </div>
+                                    </div>
+                                    <span
+                                      style={{
+                                        padding: '3px 9px',
+                                        borderRadius: 999,
+                                        fontSize: 11,
+                                        fontWeight: 600,
+                                        background: prop.status === 'active' ? '#ecfdf5' : prop.status === 'booking' ? '#fffbeb' : '#f4f5f7',
+                                        color: prop.status === 'active' ? '#15803d' : prop.status === 'booking' ? '#b45309' : '#374151',
+                                        textTransform: 'capitalize',
+                                        flexShrink: 0,
+                                      }}
+                                    >
+                                      {prop.status || 'active'}
+                                    </span>
+                                  </div>
+
+                                  <div style={{ fontSize: 12.5, color: '#4b5563', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                    {[prop.propertyAddress, prop.location].filter(Boolean).join(' • ') || 'Location not set'}
+                                  </div>
+
+                                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 10, borderTop: '1px solid #f3f4f6', fontSize: 12.5 }}>
+                                    <div>
+                                      <div style={{ fontSize: 11, color: '#9ca3af' }}>Monthly Rent</div>
+                                      <strong style={{ color: '#111827' }}>{pfx}{Number(prop.rent || 0).toLocaleString()}</strong>
+                                    </div>
+                                    <div style={{ textAlign: 'right' }}>
+                                      <div style={{ fontSize: 11, color: '#9ca3af' }}>Specs</div>
+                                      <strong style={{ color: '#111827' }}>{prop.layout || '—'} • {prop.area || prop.size || 0}㎡</strong>
+                                    </div>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Bottom 2-Column Split: Active Listings Table + Recent Inquiries/Tasks */}
+                      <Row gutter={[16, 16]}>
+                        <Col xs={24} lg={15}>
+                          <div style={{ background: '#ffffff', border: '1px solid #eceef2', borderRadius: 16, padding: '16px 18px', height: '100%' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                <Avatar 
-                                  size="small" 
-                                  src={record.images?.[0]}
-                                  icon={<HomeOutlined />}
-          />
-          <div>
-                                  <div style={{ fontWeight: 500 }}>{record.title}</div>
-                                  <div style={{ fontSize: '12px', color: '#666' }}>
-                                    {record.layout} • {record.size}㎡
-          </div>
-        </div>
+                                <span style={{ fontSize: 15, fontWeight: 700, color: '#111827' }}>Active Listings &amp; Drafts</span>
+                                <span style={{ padding: '2px 8px', borderRadius: 999, background: '#111827', color: '#ffffff', fontSize: 11, fontWeight: 700 }}>
+                                  {properties.length}
+                                </span>
                               </div>
-                            ),
-                          },
-                          {
-                            title: 'Location',
-                            dataIndex: 'location',
-                            key: 'location',
-    },
-    {
-      title: 'Rent',
-      dataIndex: 'rent',
-      key: 'rent',
-                            render: (rent: number) => `¥${rent.toLocaleString()}`,
-    },
-    {
-      title: t('companyDashboard.properties.status', 'Status'),
-      dataIndex: 'status',
-      key: 'status',
-      render: (status: string) => (
-                              <Tag color={status === 'active' ? 'green' : status === 'pending' ? 'orange' : 'red'}>
-                                {status.toUpperCase()}
-        </Tag>
-                            ),
-                          },
-                        ]}
-                        pagination={false}
-                        size="small"
-                      />
+                            </div>
+                            <Table
+                              dataSource={properties.slice(0, 6)}
+                              rowKey="_id"
+                              columns={[
+                                {
+                                  title: 'Property',
+                                  key: 'property',
+                                  render: (record: any) => (
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                                      <Avatar size={34} shape="square" src={record.images?.[0]} icon={<HomeOutlined />} style={{ borderRadius: 8, background: '#f4f5f7', color: '#111827' }} />
+                                      <div>
+                                        <div style={{ fontWeight: 600, color: '#111827', fontSize: 13 }}>{record.title}</div>
+                                        <div style={{ fontSize: 11.5, color: '#6b7280' }}>{record.layout || '—'} • {record.area || record.size || 0}㎡</div>
+                                      </div>
+                                    </div>
+                                  ),
+                                },
+                                {
+                                  title: 'Country',
+                                  dataIndex: 'countryCode',
+                                  key: 'countryCode',
+                                  render: (c: string) => <span style={{ fontSize: 12.5, color: '#374151', fontWeight: 500 }}>{c || 'JP'}</span>,
+                                },
+                                {
+                                  title: 'Rent',
+                                  key: 'rent',
+                                  render: (record: any) => {
+                                    const pfx = (record.currency || 'JPY') === 'JPY' ? '¥' : `${record.currency} `;
+                                    return <strong style={{ color: '#111827' }}>{pfx}{Number(record.rent || 0).toLocaleString()}</strong>;
+                                  },
+                                },
+                                {
+                                  title: 'Status',
+                                  dataIndex: 'status',
+                                  key: 'status',
+                                  render: (status: string) => (
+                                    <span
+                                      style={{
+                                        padding: '3px 10px',
+                                        borderRadius: 999,
+                                        fontSize: 11,
+                                        fontWeight: 600,
+                                        background: status === 'active' ? '#ecfdf5' : status === 'booking' ? '#fffbeb' : '#f4f5f7',
+                                        color: status === 'active' ? '#15803d' : status === 'booking' ? '#b45309' : '#374151',
+                                        textTransform: 'uppercase',
+                                      }}
+                                    >
+                                      {status || 'active'}
+                                    </span>
+                                  ),
+                                },
+                              ]}
+                              pagination={false}
+                              size="small"
+                            />
+                          </div>
+                        </Col>
+
+                        <Col xs={24} lg={9}>
+                          <div style={{ background: '#ffffff', border: '1px solid #eceef2', borderRadius: 16, padding: '16px 18px', height: '100%' }}>
+                            <div style={{ fontSize: 15, fontWeight: 700, color: '#111827', marginBottom: 12 }}>
+                              Recent Inquiries &amp; Activity
+                            </div>
+                            <div style={{ display: 'flex', background: '#f4f5f7', padding: 3, borderRadius: 10, marginBottom: 14 }}>
+                              {(['all', 'pending', 'replied'] as const).map((tab) => (
+                                <button
+                                  key={tab}
+                                  type="button"
+                                  onClick={() => setOverviewTaskFilter(tab)}
+                                  style={{
+                                    flex: 1,
+                                    height: 28,
+                                    borderRadius: 8,
+                                    border: 'none',
+                                    background: overviewTaskFilter === tab ? '#ffffff' : 'transparent',
+                                    color: overviewTaskFilter === tab ? '#111827' : '#6b7280',
+                                    fontSize: 12,
+                                    fontWeight: overviewTaskFilter === tab ? 600 : 500,
+                                    cursor: 'pointer',
+                                    textTransform: 'capitalize',
+                                  }}
+                                >
+                                  {tab}
+                                </button>
+                              ))}
+                            </div>
+
+                            {filteredTasks.length === 0 ? (
+                              <div style={{ padding: '24px 12px', textAlign: 'center', color: '#9ca3af', fontSize: 13 }}>
+                                No inquiries in this view yet.
+                              </div>
+                            ) : (
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                                {filteredTasks.slice(0, 5).map((inq: any) => (
+                                  <div
+                                    key={inq._id}
+                                    onClick={() => goToSection('inquiries')}
+                                    style={{
+                                      padding: '10px 12px',
+                                      borderRadius: 12,
+                                      border: '1px solid #f1f2f4',
+                                      background: '#fafafa',
+                                      cursor: 'pointer',
+                                      display: 'flex',
+                                      justifyContent: 'space-between',
+                                      alignItems: 'center',
+                                      gap: 8,
+                                    }}
+                                  >
+                                    <div style={{ minWidth: 0 }}>
+                                      <div style={{ fontSize: 13, fontWeight: 600, color: '#111827', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                        {inq.subject || inq.message || 'Property Inquiry'}
+                                      </div>
+                                      <div style={{ fontSize: 11.5, color: '#6b7280' }}>
+                                        {inq.userName || inq.userEmail || 'User'}
+                                      </div>
+                                    </div>
+                                    <span style={{ padding: '2px 8px', borderRadius: 999, fontSize: 11, fontWeight: 600, background: inq.status === 'replied' ? '#ecfdf5' : '#fffbeb', color: inq.status === 'replied' ? '#15803d' : '#b45309' }}>
+                                      {inq.status || 'new'}
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        </Col>
+                      </Row>
                     </div>
-                  </section>
-                </div>
+                  );
+                })()}
               </TabPane>
 
               <TabPane tab={t('companyDashboard.tabs.properties', 'Properties')} key="properties">
@@ -872,23 +1320,313 @@ const CompanyDashboard: React.FC = () => {
                     subtitle={`${properties.length} properties`}
                     iconBg="linear-gradient(135deg, #2563eb, #0ea5e9)"
                     extra={
-                      <Button
-                        type="primary"
-                        icon={<PlusOutlined />}
-                        onClick={() => {
-                          if (companyInfo?.name) {
-                            const slug = companyNameToSlug(companyInfo.name);
-                            navigate(`/${slug}/list-property`);
-                          } else {
-                            navigate('/list-property');
-                          }
-                        }}
-                      >
-                        Add Property
-                      </Button>
+                      <Space wrap>
+                        <div style={{ display: 'inline-flex', background: '#f4f5f7', padding: 3, borderRadius: 8, border: '1px solid #e5e7eb' }}>
+                          <button
+                            type="button"
+                            onClick={() => setPropertiesViewMode('cards')}
+                            style={{
+                              height: 28,
+                              padding: '0 10px',
+                              borderRadius: 6,
+                              border: 'none',
+                              background: propertiesViewMode === 'cards' ? '#ffffff' : 'transparent',
+                              color: '#111827',
+                              fontSize: 12,
+                              fontWeight: propertiesViewMode === 'cards' ? 600 : 500,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            Cards
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setPropertiesViewMode('table')}
+                            style={{
+                              height: 28,
+                              padding: '0 10px',
+                              borderRadius: 6,
+                              border: 'none',
+                              background: propertiesViewMode === 'table' ? '#ffffff' : 'transparent',
+                              color: '#111827',
+                              fontSize: 12,
+                              fontWeight: propertiesViewMode === 'table' ? 600 : 500,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            Table
+                          </button>
+                        </div>
+                        <Button
+                          type="primary"
+                          icon={<PlusOutlined />}
+                          onClick={() => {
+                            if (companyInfo?.name) {
+                              const slug = companyNameToSlug(companyInfo.name);
+                              navigate(`/${slug}/list-property`);
+                            } else {
+                              navigate('/list-property');
+                            }
+                          }}
+                        >
+                          Add Property
+                        </Button>
+                      </Space>
                     }
                   />
                   <div className="company-page-section-body company-page-table-wrap">
+                {propertiesViewMode === 'cards' ? (
+                  properties.length === 0 ? (
+                    <Empty description="No properties yet" style={{ padding: '48px 0' }} />
+                  ) : (
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))', gap: 16 }}>
+                      {properties.map((record: any) => {
+                        const cardCurrency = record.currency || 'JPY';
+                        const cardPrefix = cardCurrency === 'JPY' ? '¥' : `${cardCurrency} `;
+                        const cardPurpose = (record.listingPurpose || 'rent').replace('_', ' ').toUpperCase();
+                        return (
+                          <div
+                            key={record._id}
+                            style={{
+                              border: '1px solid #eceef2',
+                              borderRadius: 16,
+                              overflow: 'hidden',
+                              background: '#ffffff',
+                              display: 'flex',
+                              flexDirection: 'column',
+                            }}
+                          >
+                            <div style={{ position: 'relative', height: 174, background: '#f4f4f5' }}>
+                              {record.images?.[0] ? (
+                                <img
+                                  src={record.images[0]}
+                                  alt={record.title}
+                                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                                />
+                              ) : (
+                                <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#a3a3a3', fontSize: 28 }}>
+                                  <HomeOutlined />
+                                </div>
+                              )}
+                              <div style={{ position: 'absolute', top: 10, left: 10, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                                <span
+                                  style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: 5,
+                                    height: 24,
+                                    padding: '0 10px',
+                                    borderRadius: 999,
+                                    fontSize: 10.5,
+                                    fontWeight: 700,
+                                    letterSpacing: '0.03em',
+                                    background: '#ffffff',
+                                    color: record.status === 'active' ? '#15803d' : record.status === 'booking' ? '#b45309' : '#374151',
+                                    border: '1px solid rgba(0,0,0,0.08)',
+                                  }}
+                                >
+                                  <span
+                                    style={{
+                                      width: 6,
+                                      height: 6,
+                                      borderRadius: '50%',
+                                      background: record.status === 'active' ? '#16a34a' : record.status === 'booking' ? '#d97706' : '#6b7280',
+                                    }}
+                                  />
+                                  {String(record.status || 'active').toUpperCase()}
+                                </span>
+                                {companyInfo?.logo && (
+                                  <span
+                                    style={{
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      gap: 5,
+                                      height: 24,
+                                      padding: '0 8px 0 3px',
+                                      borderRadius: 999,
+                                      background: '#ffffff',
+                                      border: '1px solid rgba(0,0,0,0.08)',
+                                      fontSize: 10.5,
+                                      fontWeight: 600,
+                                      color: '#111827',
+                                    }}
+                                  >
+                                    <img src={companyInfo.logo} alt={companyInfo.name || 'Company'} style={{ width: 18, height: 18, borderRadius: '50%', objectFit: 'cover' }} />
+                                    <span>{companyInfo.name || user?.name}</span>
+                                  </span>
+                                )}
+                              </div>
+                              {record.status === 'draft' && (() => {
+                                const expMs = record.draftExpiresAt
+                                  ? new Date(record.draftExpiresAt).getTime()
+                                  : (record.updatedAt ? new Date(record.updatedAt).getTime() + 48 * 60 * 60 * 1000 : Date.now() + 48 * 60 * 60 * 1000);
+                                const remMs = Math.max(0, expMs - Date.now());
+                                const h = Math.floor(remMs / (1000 * 60 * 60));
+                                const m = Math.floor((remMs % (1000 * 60 * 60)) / (1000 * 60));
+                                return (
+                                  <span style={{ position: 'absolute', bottom: 8, left: 10, background: 'rgba(17,24,39,0.82)', color: '#fef3c7', fontSize: 10.5, fontWeight: 600, padding: '3px 9px', borderRadius: 999 }}>
+                                    ⏳ Deletes in {h}h {m}m
+                                  </span>
+                                );
+                              })()}
+                              {Array.isArray(record.images) && record.images.length > 0 && (
+                                <span style={{ position: 'absolute', bottom: 8, right: 10, background: 'rgba(17,17,17,0.75)', color: '#ffffff', fontSize: 11, padding: '2px 8px', borderRadius: 999 }}>
+                                  {record.images.length} photo{record.images.length > 1 ? 's' : ''}
+                                </span>
+                              )}
+                            </div>
+                            <div style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 8, flex: 1 }}>
+                              <div>
+                                <div style={{ fontSize: 15.5, fontWeight: 600, color: '#111827' }}>{record.title}</div>
+                                <div style={{ fontSize: 12.5, color: '#6b7280', marginTop: 2 }}>
+                                  {[record.location, record.propertyAddress, record.region, record.postalCode].filter(Boolean).join(' • ')}
+                                </div>
+                              </div>
+
+                              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, fontSize: 11.5, color: '#171717' }}>
+                                {record.type && (
+                                  <span style={{ padding: '2px 8px', borderRadius: 999, background: '#f5f5f5', border: '1px solid #e5e5e5', textTransform: 'capitalize' }}>
+                                    <strong>Type:</strong> {record.type}
+                                  </span>
+                                )}
+                                <span style={{ padding: '2px 8px', borderRadius: 999, background: '#f5f5f5', border: '1px solid #e5e5e5' }}>
+                                  <strong>Bedrooms:</strong> {record.bedrooms ?? 0}
+                                </span>
+                                {record.bathrooms !== undefined && (
+                                  <span style={{ padding: '2px 8px', borderRadius: 999, background: '#f5f5f5', border: '1px solid #e5e5e5' }}>
+                                    <strong>Bathrooms:</strong> {record.bathrooms}
+                                  </span>
+                                )}
+                                <span style={{ padding: '2px 8px', borderRadius: 999, background: '#f5f5f5', border: '1px solid #e5e5e5' }}>
+                                  <strong>Area:</strong> {record.area ?? record.size ?? 0} {record.areaUnit || 'sqm'}
+                                </span>
+                                {record.layout && (
+                                  <span style={{ padding: '2px 8px', borderRadius: 999, background: '#f5f5f5', border: '1px solid #e5e5e5' }}>
+                                    <strong>Layout:</strong> {record.layout}
+                                  </span>
+                                )}
+                              </div>
+
+                              <div style={{ fontSize: 16.5, fontWeight: 700, color: '#111827', marginTop: 2 }}>
+                                {cardPrefix}{Number(record.rent || 0).toLocaleString()}
+                                {record.listingPurpose !== 'sale' && (
+                                  <span style={{ fontSize: 12, fontWeight: 400, color: '#6b7280' }}>
+                                    {' '}/ {record.billingPeriod || 'month'}
+                                  </span>
+                                )}
+                              </div>
+
+                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 4 }}>
+                                <span style={{ fontSize: 12, fontWeight: 500, color: '#6b7280' }}>Status</span>
+                                {(() => {
+                                  const missingForPublish = record.status === 'draft' ? getMissingDraftFields(record) : [];
+                                  const isIncompleteDraft = record.status === 'draft' && missingForPublish.length > 0;
+                                  return (
+                                    <Tooltip title={isIncompleteDraft ? `Complete required fields (${missingForPublish.join(', ')}) to publish` : ''}>
+                                      <Select
+                                        size="small"
+                                        value={record.status || 'active'}
+                                        style={{ width: 126 }}
+                                        onChange={async (nextStatus: any) => {
+                                          if (isIncompleteDraft && nextStatus !== 'draft') {
+                                            message.warning(`Complete all required fields before publishing: ${missingForPublish.join(', ')}`);
+                                            return;
+                                          }
+                                          try {
+                                            await apartmentService.updateApartment(record._id, { status: nextStatus });
+                                            message.success(`Status updated to ${nextStatus}`);
+                                            const notifyEmail = record.contactEmail || user?.email;
+                                            if (notifyEmail) {
+                                              frontendMailService.sendPropertyNotificationEmail({
+                                                to: notifyEmail,
+                                                userName: user?.name,
+                                                action: 'updated',
+                                                apartment: { ...record, status: nextStatus },
+                                              }).catch(() => {});
+                                            }
+                                            loadDashboardData();
+                                          } catch {
+                                            message.error('Failed to update status');
+                                          }
+                                        }}
+                                      >
+                                        {isIncompleteDraft ? (
+                                          <Select.Option value="draft">● Draft</Select.Option>
+                                        ) : (
+                                          <>
+                                            <Select.Option value="active">● Active</Select.Option>
+                                            <Select.Option value="booking">● Booking</Select.Option>
+                                            <Select.Option value="inactive">● Inactive</Select.Option>
+                                            <Select.Option value="draft">● Draft</Select.Option>
+                                          </>
+                                        )}
+                                      </Select>
+                                    </Tooltip>
+                                  );
+                                })()}
+                              </div>
+
+                              <div style={{ display: 'flex', gap: 8, marginTop: 'auto', paddingTop: 10, borderTop: '1px solid #f3f4f6' }}>
+                                <Button
+                                  size="small"
+                                  type="primary"
+                                  style={{ flex: 1, borderRadius: 999, height: 32 }}
+                                  onClick={() => {
+                                    setPreviewImageIdx(0);
+                                    setPreviewProperty(record);
+                                  }}
+                                >
+                                  View
+                                </Button>
+                                <Button
+                                  size="small"
+                                  style={{ flex: 1, borderRadius: 999, height: 32 }}
+                                  onClick={() => {
+                                    const editUrl = companyInfo?.name
+                                      ? `/${companyNameToSlug(companyInfo.name)}/list-property?edit=${record._id}`
+                                      : `/list-property?edit=${record._id}`;
+                                    navigate(editUrl);
+                                  }}
+                                >
+                                  Edit
+                                </Button>
+                                <Popconfirm
+                                  title="Delete this property?"
+                                  description="Are you sure you want to permanently delete this property?"
+                                  okText="Yes"
+                                  cancelText="No"
+                                  okButtonProps={{ danger: true }}
+                                  onConfirm={async () => {
+                                    try {
+                                      await apartmentService.deleteApartment(record._id);
+                                      message.success('Property deleted successfully');
+                                      const notifyEmail = record.contactEmail || user?.email;
+                                      if (notifyEmail) {
+                                        frontendMailService.sendPropertyNotificationEmail({
+                                          to: notifyEmail,
+                                          userName: user?.name,
+                                          action: 'deleted',
+                                          apartment: record,
+                                        }).catch(() => {});
+                                      }
+                                      loadDashboardData();
+                                    } catch {
+                                      message.error('Failed to delete property');
+                                    }
+                                  }}
+                                >
+                                  <Button size="small" danger style={{ borderRadius: 999, height: 32 }}>
+                                    Delete
+                                  </Button>
+                                </Popconfirm>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )
+                ) : (
                 <Table
                   dataSource={properties}
                   columns={[
@@ -1020,6 +1758,7 @@ const CompanyDashboard: React.FC = () => {
                     showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} properties`,
                   }}
                 />
+                )}
                                 </div>
                 </div>
 </TabPane>
@@ -1972,6 +2711,15 @@ const CompanyDashboard: React.FC = () => {
                               const data = await response.json();
                               if (data.success) {
                                 message.success('Company profile updated successfully!');
+                                setCompanyInfo((prev) => ({
+                                  ...(prev || { name: '' }),
+                                  name: values.companyName || prev?.name || '',
+                                  phone: values.phone ?? prev?.phone,
+                                  address: values.address ?? prev?.address,
+                                  logo: logoUrl || prev?.logo,
+                                }));
+                                if (logoUrl) setLogoPreview(logoUrl);
+                                setLogoFile(null);
                                 // Update company info state if name changed
                                 if (values.companyName && values.companyName !== companyInfo?.name) {
                                   setCompanyInfo({ name: values.companyName });
@@ -2055,21 +2803,41 @@ const CompanyDashboard: React.FC = () => {
                               maxCount={1}
                             >
                               {logoPreview ? (
-                                <div style={{ position: 'relative' }}>
-                                  <img src={logoPreview} alt="Company logo" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                                  <div style={{ position: 'absolute', top: 0, right: 0, background: 'rgba(0,0,0,0.5)', color: 'white', padding: '4px 8px', cursor: 'pointer', fontSize: '12px' }} onClick={(e) => {
-                                    e.stopPropagation();
-                                    setLogoPreview(null);
-                                    setLogoFile(null);
-                                    profileForm.setFieldsValue({ logo: '' });
-                                  }}>
-                                    Remove
-                                  </div>
+                                <div style={{ position: 'relative', width: 96, height: 96, borderRadius: 10, overflow: 'hidden' }}>
+                                  <img src={logoPreview} alt="Company logo" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                                  <button
+                                    type="button"
+                                    title="Remove logo"
+                                    style={{
+                                      position: 'absolute',
+                                      top: 4,
+                                      right: 4,
+                                      width: 22,
+                                      height: 22,
+                                      borderRadius: '50%',
+                                      border: 'none',
+                                      background: 'rgba(17, 24, 39, 0.8)',
+                                      color: '#ffffff',
+                                      cursor: 'pointer',
+                                      fontSize: 13,
+                                      lineHeight: '22px',
+                                      textAlign: 'center',
+                                      padding: 0,
+                                    }}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setLogoPreview(null);
+                                      setLogoFile(null);
+                                      profileForm.setFieldsValue({ logo: '' });
+                                    }}
+                                  >
+                                    ×
+                                  </button>
                                 </div>
                               ) : (
                                 <div>
-                                  <UploadOutlined style={{ fontSize: '24px', color: '#1890ff' }} />
-                                  <div style={{ marginTop: 8, color: '#666' }}>Upload Logo</div>
+                                  <UploadOutlined style={{ fontSize: 22, color: '#111827' }} />
+                                  <div style={{ marginTop: 8, color: '#6b7280', fontSize: 12 }}>Upload Logo</div>
                                 </div>
                               )}
                             </Upload>
@@ -2119,87 +2887,87 @@ const CompanyDashboard: React.FC = () => {
                     </Card>
                   </Col>
                   <Col xs={24} lg={12}>
-                    <Card title="Notification Settings">
-                      <Form 
-                        form={notificationForm}
-                        layout="vertical"
-                        initialValues={{
-                          emailNotifications: true,
-                          smsNotifications: false,
-                          newInquiryAlerts: true,
-                          appointmentReminders: true
-                        }}
-                        onFinish={async (values) => {
-                          try {
-                            setSavingSettings(true);
-                            // Save notification settings to localStorage or API
-                            const settings = {
-                              emailNotifications: values.emailNotifications,
-                              smsNotifications: values.smsNotifications,
-                              newInquiryAlerts: values.newInquiryAlerts,
-                              appointmentReminders: values.appointmentReminders
-                            };
-                            
-                            // Save to localStorage
-                            localStorage.setItem('company_notification_settings', JSON.stringify(settings));
-                            
-                            // Optionally save to API if endpoint exists
-                            try {
-                              const token = localStorage.getItem('seahome_token');
-                              await fetch(`${API_BASE_URL}/companies/notification-settings`, {
-                                method: 'PUT',
-                                headers: {
-                                  'Authorization': `Bearer ${token}`,
-                                  'Content-Type': 'application/json'
-                                },
-                                body: JSON.stringify(settings)
-                              });
-                            } catch (apiError) {
-                              // API endpoint might not exist, that's okay - we saved to localStorage
-                              console.log('Notification settings saved locally');
-                            }
-                            
-                            message.success('Notification settings saved successfully!');
-                          } catch (error) {
-                            console.error('Error saving notification settings:', error);
-                            message.error('Failed to save notification settings. Please try again.');
-                          } finally {
-                            setSavingSettings(false);
-                          }
-                        }}
-                      >
-                        <Form.Item 
-                          name="emailNotifications"
-                          label="Email Notifications"
-                          valuePropName="checked"
-                        >
-                          <Switch />
-                        </Form.Item>
-                        <Form.Item 
-                          name="smsNotifications"
-                          label="SMS Notifications"
-                          valuePropName="checked"
-                        >
-                          <Switch />
-                        </Form.Item>
-                        <Form.Item 
-                          name="newInquiryAlerts"
-                          label="New Inquiry Alerts"
-                          valuePropName="checked"
-                        >
-                          <Switch />
-                        </Form.Item>
-                        <Form.Item 
-                          name="appointmentReminders"
-                          label="Appointment Reminders"
-                          valuePropName="checked"
-                        >
-                          <Switch />
-                        </Form.Item>
-                        <Button type="primary" htmlType="submit" loading={savingSettings}>
-                          Save Settings
-                        </Button>
-                      </Form>
+          <Card title="Change Password">
+            <Form form={passwordForm} layout="vertical" onFinish={handleChangePassword}>
+              <Form.Item
+                name="currentPassword"
+                label="Current Password"
+                rules={[{ required: true, message: 'Please enter your current password' }]}
+              >
+                <Input.Password placeholder="Enter current password" />
+              </Form.Item>
+              <Form.Item
+                name="newPassword"
+                label="New Password"
+                rules={[
+                  { required: true, message: 'Please enter a new password' },
+                  { min: 8, message: 'Password must be at least 8 characters' },
+                ]}
+              >
+                <Input.Password placeholder="Minimum 8 characters (letters & numbers)" />
+              </Form.Item>
+              <Form.Item
+                name="confirmPassword"
+                label="Confirm New Password"
+                dependencies={['newPassword']}
+                rules={[
+                  { required: true, message: 'Please confirm your new password' },
+                  ({ getFieldValue }) => ({
+                    validator(_, value) {
+                      if (!value || getFieldValue('newPassword') === value) return Promise.resolve();
+                      return Promise.reject(new Error('Passwords do not match'));
+                    },
+                  }),
+                ]}
+              >
+                <Input.Password placeholder="Re-enter new password" />
+              </Form.Item>
+              <Button type="primary" htmlType="submit" loading={changingPassword}>
+                Update Password
+              </Button>
+            </Form>
+          </Card>
+
+          <Card title="Language & Session Security" style={{ marginTop: 16 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                <div>
+                  <div style={{ fontSize: 13.5, fontWeight: 600, color: '#111827' }}>Website Language</div>
+                  <div style={{ fontSize: 12, color: '#6b7280' }}>Switch interface between English and Japanese</div>
+                </div>
+                <Space>
+                  <Button
+                    type={!i18n.language?.startsWith('ja') ? 'primary' : 'default'}
+                    size="small"
+                    onClick={() => handleLanguageChange('en')}
+                  >
+                    English
+                  </Button>
+                  <Button
+                    type={i18n.language?.startsWith('ja') ? 'primary' : 'default'}
+                    size="small"
+                    onClick={() => handleLanguageChange('ja')}
+                  >
+                    日本語
+                  </Button>
+                </Space>
+              </div>
+              <div style={{ borderTop: '1px solid #f1f2f4', paddingTop: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                <div>
+                  <div style={{ fontSize: 13.5, fontWeight: 600, color: '#111827' }}>Active Sessions</div>
+                  <div style={{ fontSize: 12, color: '#6b7280' }}>Revoke tokens and sign out from all devices</div>
+                </div>
+                <Popconfirm
+                  title="Sign out from all devices?"
+                  okText="Yes"
+                  cancelText="No"
+                  okButtonProps={{ danger: true }}
+                  onConfirm={handleLogoutAllDevices}
+                >
+                  <Button danger size="small">Log Out All Devices</Button>
+                </Popconfirm>
+              </div>
+            </div>
           </Card>
         </Col>
       </Row>
@@ -2274,7 +3042,194 @@ const CompanyDashboard: React.FC = () => {
             </div>
           )}
         </Modal>
+
+        {/* Inline Property Preview Modal */}
+        <Modal
+          wrapClassName="sol-modal"
+          title={
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingRight: 44 }}>
+              <span style={{ fontSize: 16, fontWeight: 700, color: '#111827' }}>
+                {previewProperty?.title || 'Property Preview'}
+              </span>
+              <span style={{ fontSize: 12, fontWeight: 600, color: '#6b7280', textTransform: 'uppercase' }}>
+                {previewProperty?.status || 'active'}
+              </span>
+            </div>
+          }
+          open={!!previewProperty}
+          onCancel={() => setPreviewProperty(null)}
+          footer={null}
+          centered
+          width={960}
+        >
+          {previewProperty && (() => {
+            const imgs: string[] = Array.isArray(previewProperty.images) ? previewProperty.images.filter(Boolean) : [];
+            const safeIdx = previewImageIdx < imgs.length ? previewImageIdx : 0;
+            const cur = previewProperty.currency || 'JPY';
+            const prefix = cur === 'JPY' ? '¥' : `${cur} `;
+            return (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                {imgs.length > 0 ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <div style={{ width: '100%', height: 300, borderRadius: 14, overflow: 'hidden', border: '1px solid #eceef2', background: '#f4f5f7' }}>
+                      <img src={imgs[safeIdx]} alt={previewProperty.title} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                    </div>
+                    {imgs.length > 1 && (
+                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                        {imgs.map((src, i) => (
+                          <button
+                            key={i}
+                            type="button"
+                            onClick={() => setPreviewImageIdx(i)}
+                            style={{
+                              width: 78,
+                              height: 54,
+                              padding: 0,
+                              borderRadius: 8,
+                              overflow: 'hidden',
+                              border: i === safeIdx ? '2px solid #111827' : '1px solid #e5e7eb',
+                              cursor: 'pointer',
+                              background: '#f4f5f7',
+                            }}
+                          >
+                            <img src={src} alt={`Thumb ${i + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div style={{ padding: 24, borderRadius: 12, border: '1px dashed #d1d5db', background: '#fafafa', textAlign: 'center', color: '#6b7280', fontSize: 13 }}>
+                    No photos uploaded yet
+                  </div>
+                )}
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, paddingBottom: 12, borderBottom: '1px solid #eceef2' }}>
+                  <div>
+                    <div style={{ fontSize: 19, fontWeight: 700, color: '#111827' }}>{previewProperty.title}</div>
+                    <div style={{ fontSize: 13, color: '#6b7280', marginTop: 2 }}>
+                      {[previewProperty.propertyAddress, previewProperty.location].filter(Boolean).join(' • ') || '—'}
+                    </div>
+                  </div>
+                  <div style={{ fontSize: 22, fontWeight: 800, color: '#111827' }}>
+                    {prefix}{Number(previewProperty.rent || 0).toLocaleString()}
+                    <span style={{ fontSize: 12, fontWeight: 500, color: '#6b7280' }}> / {previewProperty.billingPeriod || 'month'}</span>
+                  </div>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12, background: '#fafafa', padding: 14, borderRadius: 12, border: '1px solid #eceef2', fontSize: 13 }}>
+                  <div><strong>Type:</strong> {previewProperty.type || '—'}</div>
+                  <div><strong>Layout:</strong> {previewProperty.layout || '—'}</div>
+                  <div><strong>Bedrooms:</strong> {previewProperty.bedrooms ?? 0}</div>
+                  <div><strong>Area:</strong> {previewProperty.area ?? 0} {previewProperty.areaUnit || 'sqm'}</div>
+                  <div><strong>Country:</strong> {previewProperty.countryCode || '—'}</div>
+                  <div><strong>Currency:</strong> {cur}</div>
+                  <div><strong>Initial Cost / Deposit:</strong> {prefix}{Number(previewProperty.deposit || 0).toLocaleString()}</div>
+                  <div><strong>Maintenance Fee:</strong> {prefix}{Number(previewProperty.maintenanceFee || 0).toLocaleString()}</div>
+                  <div><strong>Key Money:</strong> {prefix}{Number(previewProperty.keyMoney || 0).toLocaleString()}</div>
+                  <div><strong>Available From:</strong> {previewProperty.availableFrom ? new Date(previewProperty.availableFrom).toLocaleDateString() : '—'}</div>
+                  <div><strong>Available To:</strong> {previewProperty.availableTo ? new Date(previewProperty.availableTo).toLocaleDateString() : '—'}</div>
+                  <div><strong>City / Prefecture:</strong> {[previewProperty.city, previewProperty.prefecture].filter(Boolean).join(', ') || '—'}</div>
+                  <div><strong>Owner Company:</strong> {previewProperty.propertyOwnerCompany || previewProperty.agentName || '—'}</div>
+                  <div><strong>Contact Email:</strong> {previewProperty.contactEmail || '—'}</div>
+                  {Array.isArray(previewProperty.roomNumbers) && previewProperty.roomNumbers.filter(Boolean).length > 0 && (
+                    <div style={{ gridColumn: '1 / -1' }}><strong>Room Numbers:</strong> {previewProperty.roomNumbers.filter(Boolean).join(', ')}</div>
+                  )}
+                  {Array.isArray(previewProperty.visaType) && previewProperty.visaType.length > 0 && (
+                    <div style={{ gridColumn: '1 / -1' }}><strong>Visa Types Accepted:</strong> {previewProperty.visaType.join(', ')}</div>
+                  )}
+                </div>
+
+                {((Array.isArray(previewProperty.rentItems) && previewProperty.rentItems.length > 0) ||
+                  (Array.isArray(previewProperty.initialCostItems) && previewProperty.initialCostItems.length > 0)) && (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 12 }}>
+                    {Array.isArray(previewProperty.rentItems) && previewProperty.rentItems.length > 0 && (
+                      <div style={{ background: '#fafafa', padding: 14, borderRadius: 12, border: '1px solid #eceef2', fontSize: 13 }}>
+                        <div style={{ fontWeight: 700, color: '#111827', marginBottom: 8 }}>Rent Items</div>
+                        {previewProperty.rentItems.map((it: any, idx: number) => (
+                          <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0' }}>
+                            <span>{it.information}</span>
+                            <strong>{prefix}{Number(it.price || 0).toLocaleString()}</strong>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {Array.isArray(previewProperty.initialCostItems) && previewProperty.initialCostItems.length > 0 && (
+                      <div style={{ background: '#fafafa', padding: 14, borderRadius: 12, border: '1px solid #eceef2', fontSize: 13 }}>
+                        <div style={{ fontWeight: 700, color: '#111827', marginBottom: 8 }}>Initial Cost Items</div>
+                        {previewProperty.initialCostItems.map((it: any, idx: number) => (
+                          <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0' }}>
+                            <span>{it.information}</span>
+                            <strong>{prefix}{Number(it.price || 0).toLocaleString()}</strong>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {Array.isArray(previewProperty.nearbyStations) && previewProperty.nearbyStations.length > 0 && (
+                  <div style={{ background: '#fafafa', padding: 14, borderRadius: 12, border: '1px solid #eceef2', fontSize: 13 }}>
+                    <div style={{ fontWeight: 700, color: '#111827', marginBottom: 8 }}>Nearby Stations</div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                      {previewProperty.nearbyStations.map((st: any, idx: number) => (
+                        <div key={idx} style={{ display: 'flex', justifyContent: 'space-between' }}>
+                          <span><strong>{st.name}</strong>{st.line ? ` (${st.line})` : ''}</span>
+                          <span style={{ color: '#6b7280' }}>
+                            {st.walkingMinutes ? `${st.walkingMinutes} min walk` : ''}{st.distanceKm ? ` • ${st.distanceKm} km` : ''}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {Array.isArray(previewProperty.amenities) && previewProperty.amenities.length > 0 && (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                    {previewProperty.amenities.map((a: string) => (
+                      <span key={a} style={{ padding: '4px 10px', borderRadius: 999, background: '#18181b', color: '#ffffff', fontSize: 12 }}>
+                        ✓ {a}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                {(previewProperty.description || previewProperty.additionalDetails) && (
+                  <div style={{ fontSize: 13, color: '#374151', lineHeight: 1.6, background: '#fafafa', padding: 14, borderRadius: 12, border: '1px solid #eceef2' }}>
+                    {previewProperty.description && <div style={{ marginBottom: previewProperty.additionalDetails ? 8 : 0 }}>{previewProperty.description}</div>}
+                    {previewProperty.additionalDetails && <div style={{ color: '#4b5563', whiteSpace: 'pre-wrap' }}>{previewProperty.additionalDetails}</div>}
+                  </div>
+                )}
+
+                {(previewProperty.latitude || previewProperty.longitude || previewProperty.googleMapsUrl) && (
+                  <div style={{ background: '#fafafa', padding: 14, borderRadius: 12, border: '1px solid #eceef2' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, fontSize: 12.5 }}>
+                      <span><strong>Coordinates:</strong> {previewProperty.latitude ?? 35.6762}, {previewProperty.longitude ?? 139.6503}</span>
+                      {previewProperty.googleMapsUrl && (
+                        <a href={previewProperty.googleMapsUrl} target="_blank" rel="noopener noreferrer" style={{ color: '#111827', fontWeight: 600, textDecoration: 'underline' }}>
+                          Open in Google Maps ↗
+                        </a>
+                      )}
+                    </div>
+                    <div style={{ height: 210, borderRadius: 10, overflow: 'hidden', border: '1px solid #e5e7eb' }}>
+                      <iframe
+                        title="Property location preview"
+                        width="100%"
+                        height="100%"
+                        style={{ border: 0, display: 'block' }}
+                        loading="lazy"
+                        src={`https://maps.google.com/maps?q=${previewProperty.latitude ?? 35.6762},${previewProperty.longitude ?? 139.6503}&z=15&output=embed`}
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+        </Modal>
         </Content>
+          </div>
+        </div>
       </Layout>
     </Layout>
   );

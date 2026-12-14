@@ -1,67 +1,230 @@
-/* Company dashboard — full-bleed sections, no side gutters */
+/* ==========================================================================
+   COMPANY DASHBOARD — 100% MATCH TO USER DASHBOARD MONOCHROME DESIGN SYSTEM
+   Soft #F4F5F7 outer frame & sidebar + Pure #FFFFFF rounded content sheet
+   Clean breadcrumb bar, monochrome #111827 active pills, Home & Logout footer
+   ========================================================================== */
 
 .company-dashboard {
-  background: #eef2f7 !important;
+  background: #f4f5f7 !important;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif !important;
+  color: #111827 !important;
+  -webkit-font-smoothing: antialiased;
 }
 
-.company-dashboard-sidebar {
-  background: #0f172a !important;
-  border-right: 1px solid rgba(148, 163, 184, 0.16) !important;
+/* 1. SIDEBAR — Soft #F4F5F7 Background, Zero Scrollbars */
+.company-dashboard-sidebar,
+.company-dashboard .ant-layout-sider,
+.company-dashboard .ant-layout-sider-children {
+  background: #f4f5f7 !important;
+  border-right: none !important;
   box-shadow: none !important;
 }
 
-.company-dashboard-sidebar::-webkit-scrollbar {
-  display: none;
+.company-dashboard-sidebar .ant-layout-sider-children {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
 }
 
+.company-dashboard-sidebar::-webkit-scrollbar,
+.company-dashboard-menu::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+/* Sidebar Brand Card (Top) */
+.company-sidebar-brand {
+  margin: 14px 12px 8px;
+  padding: 10px 12px;
+  background: #ffffff;
+  border: 1px solid #eceef2;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+  transition: border-color 0.15s ease;
+}
+
+.company-sidebar-brand:hover {
+  border-color: #d1d5db;
+}
+
+.company-sidebar-brand-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: #111827;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  flex-shrink: 0;
+}
+
+/* Sidebar Menu */
 .company-dashboard-menu.ant-menu {
   background: transparent !important;
-  color: #e2e8f0 !important;
-  padding: 10px 8px !important;
+  color: #6b7280 !important;
+  padding: 4px 12px 12px !important;
+  border-inline-end: none !important;
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+.company-dashboard-menu.ant-menu .ant-menu-item-group-title {
+  padding: 12px 10px 4px !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.02em !important;
+  color: #9ca3af !important;
 }
 
 .company-dashboard-menu.ant-menu .ant-menu-item {
-  margin: 2px 0 !important;
-  width: 100% !important;
+  height: 36px !important;
+  line-height: 36px !important;
   border-radius: 10px !important;
-  height: 42px !important;
-  line-height: 42px !important;
-  color: #cbd5e1 !important;
+  margin: 2px 0 !important;
+  padding: 0 12px !important;
+  width: 100% !important;
+  color: #6b7280 !important;
+  font-weight: 500 !important;
+  font-size: 13.5px !important;
+  outline: none !important;
+  border: 1px solid transparent !important;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease !important;
 }
 
 .company-dashboard-menu.ant-menu .ant-menu-item .anticon {
-  color: #94a3b8 !important;
+  color: #6b7280 !important;
+  font-size: 14px !important;
+  margin-inline-end: 10px !important;
 }
 
 .company-dashboard-menu.ant-menu .ant-menu-item:hover {
-  background: rgba(148, 163, 184, 0.12) !important;
-  color: #f8fafc !important;
+  background: rgba(255, 255, 255, 0.7) !important;
+  color: #111827 !important;
+}
+
+.company-dashboard-menu.ant-menu .ant-menu-item:hover .anticon {
+  color: #111827 !important;
 }
 
 .company-dashboard-menu.ant-menu .ant-menu-item-selected {
-  background: rgba(37, 99, 235, 0.28) !important;
-  color: #fff !important;
+  background: #ffffff !important;
+  color: #111827 !important;
+  font-weight: 600 !important;
+  border: 1px solid #eceef2 !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
 }
 
 .company-dashboard-menu.ant-menu .ant-menu-item-selected .anticon {
-  color: #93c5fd !important;
+  color: #111827 !important;
 }
 
-.company-dash-topbar {
-  background: #ffffff !important;
-  border-bottom: 1px solid #e2e8f0 !important;
-  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.04) !important;
+.company-dashboard-menu.ant-menu .ant-menu-item::after {
+  display: none !important;
+}
+
+/* Sidebar Bottom Footer (UserDashboard Style) */
+.company-sidebar-footer {
+  padding: 10px 12px 14px;
+  border-top: 1px solid #e5e7eb;
+  background: #f4f5f7;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.company-sidebar-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: #ffffff;
+  border: 1px solid #eceef2;
+  border-radius: 10px;
+  margin-bottom: 2px;
+}
+
+.company-sidebar-footer-btn {
+  width: 100%;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #4b5563;
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.company-sidebar-footer-btn:hover {
+  background: #ffffff;
+  border-color: #eceef2;
+  color: #111827;
+}
+
+.company-sidebar-logout-btn {
+  background: #ffffff;
+  border-color: #e5e7eb;
+  color: #111827;
+  font-weight: 600;
+}
+
+.company-sidebar-logout-btn:hover {
+  background: #111827;
+  border-color: #111827;
+  color: #ffffff;
+}
+
+/* 2. MAIN WHITE ROUNDED CONTENT SHEET (Matches UserDashboard .ud-white-sheet) */
+.cd-sheet-wrap {
+  padding: 12px 12px 12px 0;
+  min-height: 100vh;
+  background: #f4f5f7;
+}
+
+.cd-white-sheet {
+  background: #ffffff;
+  border: 1px solid #eceef2;
+  border-radius: 18px;
+  min-height: calc(100vh - 24px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.02);
+}
+
+.cd-breadcrumb-bar {
+  height: 54px;
+  padding: 0 28px;
+  border-bottom: 1px solid #f1f2f4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #ffffff;
+  flex-shrink: 0;
 }
 
 .company-dash-content {
-  padding: 12px 12px 20px !important;
-  background: #eef2f7 !important;
-  min-height: calc(100vh - 140px);
+  padding: 24px 28px 36px !important;
+  background: #ffffff !important;
+  flex: 1;
 }
 
 .company-page {
   width: 100%;
-  max-width: none;
   margin: 0;
   box-sizing: border-box;
 }
@@ -69,16 +232,17 @@
 .company-page-stack {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 18px;
   width: 100%;
 }
 
+/* Cards & Sections */
 .company-page-section,
 .company-page-panel {
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #eceef2;
   border-radius: 14px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
   overflow: hidden;
   width: 100%;
 }
@@ -89,9 +253,9 @@
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  padding: 14px 16px;
-  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
-  border-bottom: 1px solid #eef2f7;
+  padding: 16px 20px;
+  background: #ffffff;
+  border-bottom: 1px solid #f3f4f6;
 }
 
 .company-page-title-wrap {
@@ -102,70 +266,88 @@
 }
 
 .company-page-title-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #fff;
-  font-size: 18px;
+  background: #f4f5f7 !important;
+  border: 1px solid #eceef2 !important;
+  color: #111827 !important;
+  font-size: 16px;
   flex-shrink: 0;
 }
 
 .company-page-title {
   margin: 0 !important;
-  font-size: 18px !important;
-  font-weight: 700 !important;
-  color: #0f172a !important;
-  line-height: 1.2 !important;
+  font-size: 16px !important;
+  font-weight: 600 !important;
+  color: #111827 !important;
+  line-height: 1.25 !important;
+  letter-spacing: -0.01em;
 }
 
 .company-page-subtitle {
   display: block;
   margin-top: 2px;
-  color: #64748b;
-  font-size: 12px;
+  color: #6b7280;
+  font-size: 12.5px;
 }
 
 .company-page-section-body {
-  padding: 14px 16px 16px;
+  padding: 18px 20px 20px;
 }
 
+/* KPI Stat Grid */
 .company-page-stat-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
 }
 
 .company-page-stat {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  padding: 14px 16px;
-  min-height: 96px;
+  background: #ffffff;
+  border: 1px solid #eceef2;
+  border-radius: 14px;
+  padding: 16px 18px;
+  min-height: 104px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .company-page-stat-label {
-  color: #64748b;
-  font-size: 12px;
+  color: #6b7280;
+  font-size: 11px;
   font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 .company-page-stat-value {
-  font-size: 24px;
-  font-weight: 750;
+  font-size: 25px;
+  font-weight: 700;
   line-height: 1.1;
+  color: #111827 !important;
+  letter-spacing: -0.02em;
 }
 
 .company-page-stat-meta {
-  color: #94a3b8;
+  color: #6b7280;
   font-size: 12px;
 }
 
+.company-dashboard .ant-progress-bg {
+  background-color: #18181b !important;
+}
+
+.company-dashboard .ant-progress-inner {
+  background-color: #f3f4f6 !important;
+}
+
+/* Hide default Tabs bar */
 .company-page-tabs > .ant-tabs-nav {
   display: none !important;
 }
@@ -179,7 +361,6 @@
   width: 100%;
 }
 
-/* Flatten nested cards/tables inside section bodies */
 .company-page-section-body > .ant-card,
 .company-page-table-wrap .ant-card {
   border: none !important;
@@ -192,37 +373,191 @@
   padding: 0 !important;
 }
 
-.company-page-table-wrap .ant-table-thead > tr > th {
-  background: #f8fafc !important;
-  color: #334155 !important;
-  font-weight: 650 !important;
-  border-bottom: 1px solid #e2e8f0 !important;
+/* 3. BUTTONS — Exact UserDashboard #18181B Monochrome Buttons */
+.company-dashboard .ant-btn {
+  border-radius: 8px !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.15s ease !important;
+}
+
+.company-dashboard .ant-btn-primary,
+.company-dashboard .ant-btn-dangerous {
+  background: #18181b !important;
+  border-color: #18181b !important;
+  color: #ffffff !important;
+}
+
+.company-dashboard .ant-btn-primary:hover,
+.company-dashboard .ant-btn-dangerous:hover {
+  background: #27272a !important;
+  border-color: #27272a !important;
+  color: #ffffff !important;
+}
+
+.company-dashboard .ant-btn-default {
+  background: #ffffff !important;
+  border: 1px solid #e5e7eb !important;
+  color: #111827 !important;
+}
+
+.company-dashboard .ant-btn-default:hover {
+  background: #f9fafb !important;
+  border-color: #d1d5db !important;
+  color: #111827 !important;
+}
+
+.company-dashboard .ant-btn-link {
+  color: #111827 !important;
+  font-weight: 500 !important;
+}
+
+.company-dashboard .ant-avatar {
+  background: #111827 !important;
+  color: #ffffff !important;
+  border-radius: 8px !important;
+}
+
+/* Override any legacy colored icons/text inside sub-tabs to monochrome */
+.company-dashboard .anticon[style*="1890ff"],
+.company-dashboard .anticon[style*="52c41a"],
+.company-dashboard .anticon[style*="722ed1"],
+.company-dashboard .anticon[style*="faad14"],
+.company-dashboard .anticon[style*="ff4d4f"],
+.company-dashboard .ant-typography[style*="1890ff"],
+.company-dashboard div[style*="color: rgb(24, 144, 255)"] {
+  color: #111827 !important;
+}
+
+/* Inputs, Selects & Forms */
+.company-dashboard .ant-input,
+.company-dashboard .ant-input-affix-wrapper,
+.company-dashboard .ant-input-number,
+.company-dashboard .ant-select-selector,
+.company-dashboard .ant-picker {
+  border-radius: 10px !important;
+  border: 1px solid #e5e7eb !important;
+  background: #ffffff !important;
+  color: #111827 !important;
+  box-shadow: none !important;
+}
+
+.company-dashboard .ant-input-affix-wrapper .ant-input {
+  border: none !important;
+}
+
+.company-dashboard .ant-input:focus,
+.company-dashboard .ant-input-affix-wrapper-focused,
+.company-dashboard .ant-select-focused .ant-select-selector,
+.company-dashboard .ant-picker-focused {
+  border-color: #111827 !important;
+  box-shadow: 0 0 0 2px rgba(17, 24, 39, 0.08) !important;
+}
+
+.company-dashboard .ant-form-item-label > label {
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  color: #111827 !important;
+}
+
+.company-dashboard .ant-switch-checked {
+  background: #18181b !important;
+}
+
+/* Tables */
+.company-dashboard .ant-table-thead > tr > th {
+  background: #f9fafb !important;
+  color: #6b7280 !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.04em !important;
+  border-bottom: 1px solid #eceef2 !important;
+  padding: 12px 16px !important;
+}
+
+.company-dashboard .ant-table-tbody > tr > td {
+  border-bottom: 1px solid #f3f4f6 !important;
+  color: #111827 !important;
+  font-size: 13.5px !important;
+  padding: 13px 16px !important;
+}
+
+.company-dashboard .ant-table-tbody > tr:hover > td {
+  background: #fafafa !important;
+}
+
+.company-dashboard .ant-tag {
+  border-radius: 999px !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  padding: 2px 10px !important;
+}
+
+.company-dashboard .ant-card {
+  border-radius: 14px !important;
+  border: 1px solid #eceef2 !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02) !important;
+}
+
+.company-dashboard .ant-card-head {
+  border-bottom: 1px solid #f3f4f6 !important;
+  min-height: 48px !important;
+  font-weight: 600 !important;
+  color: #111827 !important;
 }
 
 .company-page-empty {
   text-align: center;
-  padding: 48px 16px;
-  color: #64748b;
+  padding: 56px 16px;
+  color: #6b7280;
 }
 
 .company-page-empty .anticon {
-  font-size: 42px;
+  font-size: 38px;
   margin-bottom: 12px;
-  color: #94a3b8;
+  color: #9ca3af;
 }
 
-@media (max-width: 992px) {
+.company-mobile-drawer .ant-drawer-content,
+.company-mobile-drawer .ant-drawer-body {
+  background: #f4f5f7 !important;
+}
+
+@media (max-width: 1100px) {
   .company-page-stat-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 768px) {
+  .cd-sheet-wrap {
+    padding: 0;
+  }
+
+  .cd-white-sheet {
+    border-radius: 0;
+    border: none;
+    min-height: 100vh;
+  }
+
+  .cd-breadcrumb-bar {
+    padding: 0 14px;
+  }
+
   .company-dash-content {
-    padding: 10px !important;
+    padding: 14px !important;
+  }
+
+  .company-page-stat-grid {
+    grid-template-columns: 1fr;
   }
 
   .company-page-title {
-    font-size: 16px !important;
+    font-size: 15px !important;
   }
 }

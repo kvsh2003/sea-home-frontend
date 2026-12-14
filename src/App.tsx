@@ -95,7 +95,9 @@ const ConditionalHeader: React.FC = () => {
         location.pathname.startsWith(route + "/") ||
         location.pathname.includes("/user-dashboard") ||
         location.pathname.includes("/company-dashboard") ||
-        location.pathname.includes("/agent-dashboard")
+        location.pathname.includes("/agent-dashboard") ||
+        location.pathname.includes("/list-property") ||
+        location.pathname.includes("/edit-property")
     );
 
   if (isDashboard) {

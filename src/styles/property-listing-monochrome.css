@@ -1,0 +1,270 @@
+/* ==========================================================================
+   PROPERTY LISTING PAGE — 100% USER DASHBOARD MONOCHROME DESIGN SYSTEM
+   Soft #F4F5F7 canvas, #FFFFFF rounded cards, #18181B black buttons,
+   #E5E7EB hairline borders, aligned monochrome inputs & photo uploader.
+   ========================================================================== */
+
+.property-listing-monochrome {
+  background: #f4f5f7 !important;
+  min-height: 100vh !important;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif !important;
+  color: #111827 !important;
+  padding: 14px 24px 36px !important;
+}
+
+.property-listing-monochrome .ant-layout-content {
+  background: transparent !important;
+  padding: 0 !important;
+}
+
+.property-listing-monochrome .ant-card {
+  background: #ffffff !important;
+  border: 1px solid #eceef2 !important;
+  border-radius: 16px !important;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.02) !important;
+}
+
+.property-listing-monochrome .ant-card-head {
+  border-bottom: 1px solid #f1f2f4 !important;
+  padding: 16px 24px !important;
+  font-weight: 600 !important;
+  color: #111827 !important;
+}
+
+.property-listing-monochrome .ant-card-body {
+  padding: 18px 22px !important;
+}
+
+.property-listing-monochrome .ant-form-item {
+  margin-bottom: 14px !important;
+}
+
+/* Creative Monochrome Studio Section Panels (Amenities, Details, Photos) */
+.property-listing-monochrome .pl-section-panel {
+  background: #fafafa;
+  border: 1px solid #eceef2;
+  border-radius: 14px;
+  padding: 16px 18px;
+  margin-bottom: 16px;
+}
+
+.property-listing-monochrome .pl-section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.property-listing-monochrome .pl-section-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #111827;
+  line-height: 1.3;
+}
+
+.property-listing-monochrome .pl-section-sub {
+  font-size: 12px;
+  color: #6b7280;
+  margin-top: 2px;
+}
+
+.property-listing-monochrome .pl-count-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #111827;
+  white-space: nowrap;
+}
+
+.property-listing-monochrome .pl-amenity-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.property-listing-monochrome .pl-amenity-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  color: #374151;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  line-height: 1.2;
+}
+
+.property-listing-monochrome .pl-amenity-pill:hover {
+  border-color: #111827;
+  color: #111827;
+}
+
+.property-listing-monochrome .pl-amenity-pill.active {
+  background: #18181b;
+  border-color: #18181b;
+  color: #ffffff;
+}
+
+.property-listing-monochrome .pl-amenity-check {
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.85;
+}
+
+.property-listing-monochrome .pl-custom-amenity-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.property-listing-monochrome .pl-custom-amenity-row .ant-input {
+  flex: 1;
+}
+
+/* Monochrome Steps */
+.property-listing-monochrome .ant-steps-item-process .ant-steps-item-icon {
+  background: #18181b !important;
+  border-color: #18181b !important;
+}
+
+.property-listing-monochrome .ant-steps-item-finish .ant-steps-item-icon {
+  background: #f4f5f7 !important;
+  border-color: #18181b !important;
+}
+
+.property-listing-monochrome .ant-steps-item-finish .ant-steps-item-icon > .ant-steps-icon {
+  color: #18181b !important;
+}
+
+.property-listing-monochrome .ant-steps-item-finish > .ant-steps-item-container > .ant-steps-item-content > .ant-steps-item-title::after {
+  background-color: #18181b !important;
+}
+
+/* Monochrome Buttons */
+.property-listing-monochrome .ant-btn {
+  border-radius: 8px !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.property-listing-monochrome .ant-btn-primary {
+  background: #18181b !important;
+  border-color: #18181b !important;
+  color: #ffffff !important;
+}
+
+.property-listing-monochrome .ant-btn-primary:hover {
+  background: #27272a !important;
+  border-color: #27272a !important;
+  color: #ffffff !important;
+}
+
+.property-listing-monochrome .ant-btn-default,
+.property-listing-monochrome .ant-btn-dashed {
+  background: #ffffff !important;
+  border-color: #e5e7eb !important;
+  color: #111827 !important;
+}
+
+.property-listing-monochrome .ant-btn-default:hover,
+.property-listing-monochrome .ant-btn-dashed:hover {
+  background: #f9fafb !important;
+  border-color: #111827 !important;
+  color: #111827 !important;
+}
+
+/* Monochrome Inputs, Selects, Numbers & Pickers */
+.property-listing-monochrome .ant-input,
+.property-listing-monochrome .ant-input-affix-wrapper,
+.property-listing-monochrome .ant-input-number,
+.property-listing-monochrome .ant-select-selector,
+.property-listing-monochrome .ant-picker {
+  border-radius: 10px !important;
+  border-color: #e5e7eb !important;
+  background: #ffffff !important;
+  color: #111827 !important;
+  box-shadow: none !important;
+}
+
+.property-listing-monochrome .ant-input:focus,
+.property-listing-monochrome .ant-input-affix-wrapper-focused,
+.property-listing-monochrome .ant-input-number-focused,
+.property-listing-monochrome .ant-select-focused .ant-select-selector,
+.property-listing-monochrome .ant-picker-focused {
+  border-color: #111827 !important;
+  box-shadow: 0 0 0 2px rgba(17, 24, 39, 0.08) !important;
+}
+
+.property-listing-monochrome .ant-form-item-label > label {
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  color: #111827 !important;
+}
+
+.property-listing-monochrome .ant-checkbox-checked .ant-checkbox-inner {
+  background-color: #18181b !important;
+  border-color: #18181b !important;
+}
+
+/* Monochrome Photo Upload Area */
+.property-listing-monochrome .ant-upload.ant-upload-select-picture-card,
+.property-listing-monochrome .ant-upload-drag {
+  border-radius: 12px !important;
+  border: 1.5px dashed #d4d4d8 !important;
+  background: #fafafa !important;
+}
+
+.property-listing-monochrome .ant-upload.ant-upload-select-picture-card:hover,
+.property-listing-monochrome .ant-upload-drag:hover {
+  border-color: #111827 !important;
+}
+
+.property-listing-monochrome .ant-upload-list-picture-card .ant-upload-list-item {
+  border-radius: 10px !important;
+  border-color: #e5e7eb !important;
+}
+
+/* Monochrome Alerts & Tags */
+.property-listing-monochrome .ant-alert {
+  border-radius: 12px !important;
+  background: #f9fafb !important;
+  border: 1px solid #e5e7eb !important;
+}
+
+.property-listing-monochrome .ant-tag {
+  border-radius: 999px !important;
+  border: 1px solid #e5e7eb !important;
+  background: #f4f5f7 !important;
+  color: #111827 !important;
+}
+
+/* Override any inline blue/green/red text inside review step */
+.property-listing-monochrome span[style*="1890ff"],
+.property-listing-monochrome .anticon[style*="52c41a"] {
+  color: #111827 !important;
+}
+
+@media (max-width: 768px) {
+  .property-listing-monochrome {
+    padding: 12px 12px 32px !important;
+  }
+
+  .property-listing-monochrome .ant-card-body {
+    padding: 16px !important;
+  }
+}

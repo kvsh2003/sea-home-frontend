@@ -128,6 +128,8 @@ const PropertyListPage: React.FC = () => {
         postalCode: apiApartment.postalCode,
         bathrooms: apiApartment.bathrooms ?? 1,
         agentName: apiApartment.agentName,
+        company: (apiApartment as any).company,
+        companyLogo: (apiApartment as any).company?.logo || (apiApartment as any).company?.companyLogo || (apiApartment as any).company?.avatar || '',
       } as any),
     };
     return convertedProperty;

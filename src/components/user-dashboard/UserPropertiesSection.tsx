@@ -51,6 +51,7 @@ const statusLabels: Record<Apartment['status'], string> = {
   active: 'Active',
   booking: 'Booking',
   inactive: 'Inactive',
+  draft: 'Draft',
   rejected: 'Rejected',
   sold: 'Booked / Sold',
 };
@@ -60,6 +61,7 @@ const statusColors: Record<Apartment['status'], string> = {
   active: 'green',
   booking: 'orange',
   inactive: 'default',
+  draft: 'default',
   rejected: 'red',
   sold: 'blue',
 };

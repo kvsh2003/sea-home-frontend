@@ -38,7 +38,7 @@ interface PropertyCardProps {
 }
 
 const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, featured = false, isApplied = false }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { formatPrice } = useCurrency();
   const [isFavorite, setIsFavorite] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
@@ -224,6 +224,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
     return translate('propertyCard.locationTBD', 'Location TBD');
   };
 
+  const isJa = i18n.language?.startsWith('ja');
   const pAny = property as any;
   const countryInfo = getCountryConfig(pAny.countryCode || 'JP');
   const isBookingStatus = pAny.status === 'booking';
@@ -233,14 +234,14 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
   const listingPurposeRaw = pAny.listingPurpose || (property.propertyType === 'apartment' ? 'rent' : 'sale');
   const purposeLabel =
     listingPurposeRaw === 'short_stay'
-      ? 'SHORT STAY'
+      ? (isJa ? '短期滞在' : 'SHORT STAY')
       : listingPurposeRaw === 'sale'
-      ? 'FOR SALE'
-      : 'FOR RENT';
+      ? (isJa ? '売買' : 'FOR SALE')
+      : (isJa ? '賃貸' : 'FOR RENT');
   const billingLabel =
     listingPurposeRaw === 'sale'
       ? ''
-      : `/ ${pAny.billingPeriod || 'month'}`;
+      : `/ ${isJa ? '月' : (pAny.billingPeriod || 'month')}`;
   const fullLocationLine = [
     property.location,
     property.city,
@@ -257,7 +258,8 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
     pAny.noGuarantor ? 'No Guarantor' : null,
   ].filter(Boolean) as string[];
 
-  const agentDisplayName = pAny.agentName || translate('propertyCard.seahomeAgent', 'SeaHome Agent');
+  const agentDisplayName = pAny.company?.name || pAny.propertyOwnerCompany || pAny.agentName || translate('propertyCard.seahomeAgent', 'SeaHome Agent');
+  const companyLogoUrl = pAny.company?.logo || pAny.company?.companyLogo || pAny.company?.avatar || pAny.companyLogo || '';
 
   return (
     <div
@@ -322,6 +324,32 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
             zIndex: 2,
           }}
         >
+          {companyLogoUrl && (
+            <span
+              title={agentDisplayName}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5,
+                background: 'rgba(255,255,255,0.95)',
+                color: '#111111',
+                padding: '3px 9px 3px 3px',
+                borderRadius: 999,
+                fontSize: 10.5,
+                fontWeight: 600,
+                boxShadow: '0 2px 6px rgba(0,0,0,0.12)',
+              }}
+            >
+              <img
+                src={companyLogoUrl}
+                alt={agentDisplayName}
+                style={{ width: 18, height: 18, borderRadius: '50%', objectFit: 'cover', display: 'block' }}
+              />
+              <span style={{ maxWidth: 90, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {agentDisplayName}
+              </span>
+            </span>
+          )}
           <span
             style={{
               background: '#0b0b0b',
@@ -487,7 +515,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
             }}
           >
             <HomeOutlined style={{ fontSize: 12, color: '#111111' }} />
-            <span><strong>Bedrooms:</strong> {property.bedrooms || 0}</span>
+            <span><strong>{isJa ? '寝室:' : 'Bedrooms:'}</strong> {property.bedrooms || 0}</span>
           </span>
           <span
             style={{
@@ -502,7 +530,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
             }}
           >
             <UserOutlined style={{ fontSize: 12, color: '#111111' }} />
-            <span><strong>Bathrooms:</strong> {property.bathrooms || 1}</span>
+            <span><strong>{isJa ? 'バスルーム:' : 'Bathrooms:'}</strong> {property.bathrooms || 1}</span>
           </span>
           <span
             style={{
@@ -517,7 +545,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
             }}
           >
             <AreaChartOutlined style={{ fontSize: 12, color: '#111111' }} />
-            <span><strong>Area:</strong> {property.size || 0} {pAny.areaUnit || property.sizeUnit || 'sqm'}</span>
+            <span><strong>{isJa ? '面積:' : 'Area:'}</strong> {property.size || 0} {pAny.areaUnit || property.sizeUnit || 'sqm'}</span>
           </span>
           {(property.apartmentType || pAny.layout) && (
             <span
@@ -530,7 +558,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
                 color: '#111111',
               }}
             >
-              <strong>Layout:</strong> {property.apartmentType || pAny.layout}
+              <strong>{isJa ? '間取り:' : 'Layout:'}</strong> {property.apartmentType || pAny.layout}
             </span>
           )}
         </div>
@@ -589,13 +617,24 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              padding: '3px 10px 3px 4px',
+              borderRadius: 999,
+              background: '#f5f5f5',
+              border: '1px solid #e5e5e5',
+            }}
+          >
             <Avatar
               size={24}
-              icon={<AgentOutlined />}
-              style={{ backgroundColor: '#111111', color: '#ffffff' }}
+              src={companyLogoUrl || undefined}
+              icon={!companyLogoUrl ? <AgentOutlined /> : undefined}
+              style={{ backgroundColor: '#111111', color: '#ffffff', flexShrink: 0 }}
             />
-            <span style={{ fontSize: 12, fontWeight: 500, color: '#525252' }}>
+            <span style={{ fontSize: 12, fontWeight: 600, color: '#111111', maxWidth: 110, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
               {agentDisplayName}
             </span>
           </div>

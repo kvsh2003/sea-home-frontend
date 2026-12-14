@@ -1273,8 +1273,8 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
                 className="desktop-navigation-menu modern-nav-menu"
               />
 
-              {/* Language Switcher */}
-              {/* LanguageSwitcher removed from desktop navbar */}
+              {/* Language Switcher (English / Japanese only) */}
+              <LanguageSwitcher style={{ marginLeft: 8 }} />
 
               {/* Currency Converter */}
               <CurrencyConverter style={{ marginLeft: 8 }} />

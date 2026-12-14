@@ -21,7 +21,9 @@ export interface ApartmentData {
   bedrooms: number; 
   availableFrom: string | Date; 
   availableTo?: string | Date;
-  propertyAddress: string; 
+  propertyAddress: string;
+  city?: string;
+  prefecture?: string; 
   furnished: boolean;
   visaFriendly: boolean;
   petFriendly: boolean;
@@ -34,6 +36,7 @@ export interface ApartmentData {
   initialCostItems?: RentItem[];
   roomNumbers?: string[];
   propertyOwnerCompany?: string;
+  existingImages?: string[];
   nearbyStations?: NearbyStation[];
   amenities?: string[];
   visaType?: string[];
@@ -54,7 +57,7 @@ export interface ApartmentData {
   nearestStation?: string;
   roadAccess?: string; // optional but backend supports it
   additionalDetails?: string; // optional additional details about the property
-  status?: 'active' | 'booking' | 'inactive' | 'rejected' | 'applied' | 'sold';
+  status?: 'active' | 'booking' | 'inactive' | 'draft' | 'rejected' | 'applied' | 'sold';
 }
 
 export type ApartmentUpdateData = Omit<Partial<ApartmentData>, 'images'> & {
@@ -91,6 +94,8 @@ export interface Apartment {
   availableFrom: string;
   availableTo?: string;
   propertyAddress: string;
+  city?: string;
+  prefecture?: string;
   googleMapsUrl?: string;
   listingPurpose?: string;
   countryCode?: string;
@@ -116,13 +121,14 @@ export interface Apartment {
   rentItems: RentItem[];
   initialCostItems: RentItem[];
   company: Company | string;
-  status: 'active' | 'booking' | 'inactive' | 'rejected' | 'applied' | 'sold';
+  status: 'active' | 'booking' | 'inactive' | 'draft' | 'rejected' | 'applied' | 'sold';
   contactEmail?: string;
   contactPhone?: string;
   agentName?: string;
   visaType?: string;
   roomNumbers?: string[];
   propertyOwnerCompany?: string;
+  existingImages?: string[];
   createdAt: string;
   updatedAt: string;
   nearbyStations?: NearbyStation[];
@@ -290,6 +296,34 @@ class ApartmentService {
         const error: any = new Error('Authentication token not found. Please log in.');
         error.response = { status: 401, data: { message: 'Invalid or expired token' } };
         throw error;
+      }
+
+      const rawImages = (apartmentData as any).images;
+      const hasFileImages = Array.isArray(rawImages) && rawImages.some((img: any) => img instanceof File);
+
+      if (hasFileImages) {
+        const formData = new FormData();
+        const jsonFields = ['rentItems', 'initialCostItems', 'roomNumbers', 'nearbyStations', 'visaType', 'amenities', 'existingImages'];
+        Object.entries(apartmentData as Record<string, any>).forEach(([key, value]) => {
+          if (key === 'images' || value === undefined || value === null) return;
+          if (jsonFields.includes(key)) {
+            formData.append(key, JSON.stringify(value));
+          } else {
+            formData.append(key, String(value));
+          }
+        });
+        rawImages.forEach((img: any) => {
+          if (img instanceof File) {
+            formData.append('images', img);
+          }
+        });
+        const response = await axios.put(`${API_BASE_URL}/apartments/${id}`, formData, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'multipart/form-data',
+          },
+        });
+        return response.data;
       }
 
       const response = await axios.put(`${API_BASE_URL}/apartments/${id}`, apartmentData, {

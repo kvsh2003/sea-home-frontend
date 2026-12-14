@@ -42,6 +42,7 @@ import {
   PhoneOutlined, 
   MailOutlined, 
   EnvironmentOutlined,
+  GlobalOutlined,
   HomeOutlined,
   UserOutlined,
   CalendarOutlined,
@@ -1597,52 +1598,105 @@ const PropertyDetailPage: React.FC = () => {
                   } 
                   style={{ marginBottom: 24 }}
                 >
-                <Row gutter={[16, 16]}>
+                <Row gutter={[16, 16]} style={{ paddingBottom: 6 }}>
                   {stations.map((station, index) => (
                     <Col xs={24} sm={12} md={8} key={index}>
-                      <Card 
-                        size="small" 
-                        style={{ 
-                          height: '100%',
-                          border: '1px solid #e8e8e8',
-                          borderRadius: '8px'
+                      <div
+                        style={{
+                          padding: '16px 18px',
+                          background: '#ffffff',
+                          border: '1px solid #e5e7eb',
+                          borderRadius: 16,
+                          boxShadow: '0 2px 10px rgba(0, 0, 0, 0.03)',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          justifyContent: 'space-between',
+                          gap: 14,
                         }}
                       >
-                        <Space direction="vertical" style={{ width: '100%' }} size="small">
-                          <div>
-                            <Text strong style={{ fontSize: '16px', display: 'block' }}>
+                        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+                          <div
+                            style={{
+                              width: 38,
+                              height: 38,
+                              borderRadius: 12,
+                              background: '#18181b',
+                              color: '#ffffff',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              fontSize: 16,
+                              flexShrink: 0,
+                            }}
+                          >
+                            <EnvironmentOutlined />
+                          </div>
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ fontSize: 15.5, fontWeight: 700, color: '#111827', lineHeight: 1.3 }}>
                               {station.name}
-                            </Text>
+                            </div>
                             {station.line && (
-                              <Text type="secondary" style={{ fontSize: '12px', display: 'block', marginTop: '4px' }}>
+                              <div style={{ fontSize: 12.5, color: '#6b7280', marginTop: 2 }}>
                                 {station.line}
-                              </Text>
+                              </div>
                             )}
                           </div>
-                          <Space split={<Divider type="vertical" />}>
-                            {station.distanceKm !== undefined && (
-                              <Tooltip title={t('propertyDetail.distance')}>
-                                <Space size={4}>
-                                  <EnvironmentOutlined style={{ color: '#dc2626' }} />
-                                  <Text type="secondary" style={{ fontSize: '12px' }}>
-                                    {station.distanceKm.toFixed(1)} {t('propertyDetail.kilometers')}
-                                  </Text>
-                                </Space>
-                              </Tooltip>
-                            )}
-                            {station.walkingMinutes !== undefined && (
-                              <Tooltip title={t('propertyDetail.walkingTime')}>
-                                <Space size={4}>
-                                  <ClockCircleOutlined style={{ color: '#52c41a' }} />
-                                  <Text type="secondary" style={{ fontSize: '12px' }}>
-                                    {station.walkingMinutes} {t('propertyDetail.minutes')}
-                                  </Text>
-                                </Space>
-                              </Tooltip>
-                            )}
-                          </Space>
-                        </Space>
-                      </Card>
+                        </div>
+
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: 8,
+                            paddingTop: 12,
+                            borderTop: '1px solid #f3f4f6',
+                          }}
+                        >
+                          {station.distanceKm !== undefined && (
+                            <Tooltip title={t('propertyDetail.distance')}>
+                              <span
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 5,
+                                  padding: '5px 11px',
+                                  borderRadius: 999,
+                                  background: '#f4f5f7',
+                                  color: '#111827',
+                                  fontSize: 12,
+                                  fontWeight: 600,
+                                  whiteSpace: 'nowrap',
+                                }}
+                              >
+                                <EnvironmentOutlined style={{ fontSize: 11, color: '#4b5563' }} />
+                                {station.distanceKm.toFixed(1)} km
+                              </span>
+                            </Tooltip>
+                          )}
+                          {station.walkingMinutes !== undefined && (
+                            <Tooltip title={t('propertyDetail.walkingTime')}>
+                              <span
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 5,
+                                  padding: '5px 11px',
+                                  borderRadius: 999,
+                                  background: '#18181b',
+                                  color: '#ffffff',
+                                  fontSize: 12,
+                                  fontWeight: 600,
+                                  whiteSpace: 'nowrap',
+                                }}
+                              >
+                                <ClockCircleOutlined style={{ fontSize: 11 }} />
+                                {station.walkingMinutes} min walk
+                              </span>
+                            </Tooltip>
+                          )}
+                        </div>
+                      </div>
                     </Col>
                   ))}
                 </Row>
@@ -1948,115 +2002,132 @@ const PropertyDetailPage: React.FC = () => {
             </Space>
           </Card>
 
-                     {/* Features Summary */}
+           {/* Features Summary & Country Highlights */}
            <Card title={t('propertyDetail.keyFeatures')} style={{ marginBottom: 24 }}>
-             <Space direction="vertical" style={{ width: '100%' }}>
-               {/* Amenities */}
+             <Space direction="vertical" style={{ width: '100%' }} size={18}>
+               {/* Prominent Main Property Details (Country, Type, Layout, Area, Bedrooms) */}
+               <div
+                 style={{
+                   display: 'grid',
+                   gridTemplateColumns: 'repeat(2, 1fr)',
+                   gap: 10,
+                 }}
+               >
+                 {(apartment as any)?.countryCode && (
+                   <div style={{ gridColumn: '1 / -1', padding: '12px 14px', borderRadius: 12, background: '#18181b', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 12.5, opacity: 0.85 }}>
+                       <GlobalOutlined /> Country
+                     </span>
+                     <span style={{ fontSize: 16, fontWeight: 700, letterSpacing: '0.02em' }}>
+                       {(apartment as any).countryCode}
+                     </span>
+                   </div>
+                 )}
+                 <div style={{ padding: '10px 12px', borderRadius: 12, background: '#fafafa', border: '1px solid #eceef2' }}>
+                   <div style={{ fontSize: 11, color: '#6b7280', fontWeight: 500 }}>Property Type</div>
+                   <div style={{ fontSize: 15, fontWeight: 700, color: '#111827', marginTop: 2 }}>{apartment?.type || '—'}</div>
+                 </div>
+                 <div style={{ padding: '10px 12px', borderRadius: 12, background: '#fafafa', border: '1px solid #eceef2' }}>
+                   <div style={{ fontSize: 11, color: '#6b7280', fontWeight: 500 }}>Layout</div>
+                   <div style={{ fontSize: 15, fontWeight: 700, color: '#111827', marginTop: 2 }}>{apartment?.layout || '—'}</div>
+                 </div>
+                 <div style={{ padding: '10px 12px', borderRadius: 12, background: '#fafafa', border: '1px solid #eceef2' }}>
+                   <div style={{ fontSize: 11, color: '#6b7280', fontWeight: 500 }}>Bedrooms</div>
+                   <div style={{ fontSize: 15, fontWeight: 700, color: '#111827', marginTop: 2 }}>{apartment?.bedrooms ?? 0}</div>
+                 </div>
+                 <div style={{ padding: '10px 12px', borderRadius: 12, background: '#fafafa', border: '1px solid #eceef2' }}>
+                   <div style={{ fontSize: 11, color: '#6b7280', fontWeight: 500 }}>Area</div>
+                   <div style={{ fontSize: 15, fontWeight: 700, color: '#111827', marginTop: 2 }}>
+                     {apartment?.area ?? 0} {(apartment as any)?.areaUnit || 'sqm'}
+                   </div>
+                 </div>
+               </div>
+
+               {/* Monochrome Amenities (Icons Only, No Emojis) */}
                {apartment?.amenities && apartment.amenities.length > 0 && (
                  <div>
-                   <div style={{ 
-                     display: 'flex', 
-                     alignItems: 'center', 
-                     marginBottom: '16px',
-                     padding: '12px 16px',
-                     background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                     borderRadius: '12px',
-                     color: 'white',
-                     boxShadow: '0 4px 15px rgba(102, 126, 234, 0.3)'
-                   }}>
-                     <span style={{ fontSize: '20px', marginRight: '12px' }}>🏠</span>
-                     <Text strong style={{ color: 'white', fontSize: '16px' }}>{t('propertyDetail.amenities')}</Text>
+                   <div
+                     style={{
+                       display: 'flex',
+                       alignItems: 'center',
+                       justifyContent: 'space-between',
+                       marginBottom: 12,
+                       paddingBottom: 8,
+                       borderBottom: '1px solid #eceef2',
+                     }}
+                   >
+                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 14.5, fontWeight: 700, color: '#111827' }}>
+                       <HomeOutlined /> {t('propertyDetail.amenities')}
+                     </span>
+                     <span style={{ fontSize: 11.5, fontWeight: 600, color: '#6b7280', background: '#f4f5f7', padding: '2px 9px', borderRadius: 999 }}>
+                       {apartment.amenities.length}
+                     </span>
                    </div>
-                   
-                   <div style={{ 
-                     display: 'grid',
-                     gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-                     gap: '12px',
-                     padding: '20px',
-                     background: 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)',
-                     borderRadius: '16px',
-                     border: '1px solid #e2e8f0',
-                     boxShadow: '0 4px 20px rgba(0, 0, 0, 0.05)'
-                   }}>
-                     {apartment.amenities.map((amenity: string, index: number) => {
-                       // Define amenity icons and colors
-                       const amenityConfig = getAmenityConfig(amenity);
-                       
-                       return (
-                         <div
-                           key={index}
-                           style={{
-                             display: 'flex',
-                             alignItems: 'center',
-                             padding: '12px 16px',
-                             background: amenityConfig.background,
-                             borderRadius: '12px',
-                             border: `1px solid ${amenityConfig.borderColor}`,
-                             boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
-                             transition: 'all 0.3s ease',
-                             cursor: 'pointer'
-                           }}
-                           onMouseEnter={(e) => {
-                             e.currentTarget.style.transform = 'translateY(-2px)';
-                             e.currentTarget.style.boxShadow = '0 4px 15px rgba(0, 0, 0, 0.15)';
-                           }}
-                           onMouseLeave={(e) => {
-                             e.currentTarget.style.transform = 'translateY(0)';
-                             e.currentTarget.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.1)';
-                           }}
-                         >
-                           <span style={{ 
-                             fontSize: '18px', 
-                             marginRight: '12px',
-                             filter: 'drop-shadow(0 1px 2px rgba(0, 0, 0, 0.1))'
-                           }}>
-                             {amenityConfig.icon}
-                           </span>
-                           <Text 
-                             strong 
-                             style={{ 
-                               color: amenityConfig.textColor,
-                               fontSize: '14px',
-                               textShadow: '0 1px 2px rgba(0, 0, 0, 0.1)'
-                             }}
-                           >
-                             {amenity}
-                           </Text>
-                         </div>
-                       );
-                     })}
+
+                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                     {apartment.amenities.map((amenity: string, index: number) => (
+                       <span
+                         key={index}
+                         style={{
+                           display: 'inline-flex',
+                           alignItems: 'center',
+                           gap: 6,
+                           padding: '7px 12px',
+                           borderRadius: 999,
+                           background: '#fafafa',
+                           border: '1px solid #e5e7eb',
+                           color: '#111827',
+                           fontSize: 12.5,
+                           fontWeight: 500,
+                         }}
+                       >
+                         <CheckCircleOutlined style={{ fontSize: 12, color: '#18181b' }} />
+                         {amenity}
+                       </span>
+                     ))}
                    </div>
                  </div>
                )}
                
-               {/* Rent Breakdown */}
-               {(apartment.rentItems && apartment.rentItems.length > 0) || (apartment.initialCostItems && apartment.initialCostItems.length > 0) ? (
+               {/* Monochrome Rent Breakdown (Icons Only, Dynamic Currency) */}
+               {((apartment.rentItems && apartment.rentItems.length > 0) || (apartment.initialCostItems && apartment.initialCostItems.length > 0)) ? (() => {
+                 const curCode = (apartment as any)?.currency || 'JPY';
+                 const curPrefix = curCode === 'JPY' ? '¥' : `${curCode} `;
+                 return (
                  <div>
-                   <div style={{ display: 'flex', alignItems: 'center', marginBottom: '12px' }}>
-                     <span style={{ fontSize: '16px', marginRight: '8px' }}>💰</span>
-                     <Text strong>{t('propertyDetail.rentBreakdown')}</Text>
+                   <div
+                     style={{
+                       display: 'flex',
+                       alignItems: 'center',
+                       gap: 8,
+                       marginBottom: 12,
+                       paddingBottom: 8,
+                       borderBottom: '1px solid #eceef2',
+                       fontSize: 14.5,
+                       fontWeight: 700,
+                       color: '#111827',
+                     }}
+                   >
+                     <DollarOutlined /> {t('propertyDetail.rentBreakdown')}
                    </div>
                    
                    {apartment.rentItems && apartment.rentItems.length > 0 && (
-                     <div style={{ marginBottom: '16px' }}>
-                       <Text strong style={{ color: '#1890ff' }}>{t('propertyDetail.monthlyRentItems')}:</Text>
-                       <div style={{ 
-                         padding: '12px',
-                         background: 'linear-gradient(135deg, #f6ffed 0%, #d9f7be 100%)',
-                         borderRadius: '8px',
-                         border: '1px solid #b7eb8f',
-                         marginTop: '8px'
-                       }}>
+                     <div style={{ marginBottom: 14 }}>
+                       <div style={{ fontSize: 12, fontWeight: 600, color: '#6b7280', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                         {t('propertyDetail.monthlyRentItems')}
+                       </div>
+                       <div style={{ padding: '10px 14px', background: '#fafafa', borderRadius: 12, border: '1px solid #eceef2' }}>
                          {apartment.rentItems.map((item, index) => (
                            <div key={index} style={{ 
                              display: 'flex', 
                              justifyContent: 'space-between', 
                              alignItems: 'center',
-                             padding: '4px 0',
-                             borderBottom: index < apartment.rentItems.length - 1 ? '1px solid #d9f7be' : 'none'
+                             padding: '6px 0',
+                             borderBottom: index < apartment.rentItems.length - 1 ? '1px solid #eceef2' : 'none',
+                             fontSize: 13
                            }}>
-                             <Text>{item.information}</Text>
-                             <Text strong style={{ color: '#52c41a' }}>¥{item.price.toLocaleString()}</Text>
+                             <span style={{ color: '#374151' }}>{item.information}</span>
+                             <strong style={{ color: '#111827' }}>{curPrefix}{item.price.toLocaleString()}</strong>
                            </div>
                          ))}
                        </div>
@@ -2065,31 +2136,29 @@ const PropertyDetailPage: React.FC = () => {
                    
                    {apartment.initialCostItems && apartment.initialCostItems.length > 0 && (
                      <div>
-                       <Text strong style={{ color: '#fa8c16' }}>{t('propertyDetail.initialCostItems')}:</Text>
-                       <div style={{ 
-                         padding: '12px',
-                         background: 'linear-gradient(135deg, #fff7e6 0%, #ffe7ba 100%)',
-                         borderRadius: '8px',
-                         border: '1px solid #ffd591',
-                         marginTop: '8px'
-                       }}>
+                       <div style={{ fontSize: 12, fontWeight: 600, color: '#6b7280', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                         {t('propertyDetail.initialCostItems')}
+                       </div>
+                       <div style={{ padding: '10px 14px', background: '#fafafa', borderRadius: 12, border: '1px solid #eceef2' }}>
                          {apartment.initialCostItems.map((item, index) => (
                            <div key={index} style={{ 
                              display: 'flex', 
                              justifyContent: 'space-between', 
                              alignItems: 'center',
-                             padding: '4px 0',
-                             borderBottom: index < apartment.initialCostItems.length - 1 ? '1px solid #ffe7ba' : 'none'
+                             padding: '6px 0',
+                             borderBottom: index < apartment.initialCostItems.length - 1 ? '1px solid #eceef2' : 'none',
+                             fontSize: 13
                            }}>
-                             <Text>{item.information}</Text>
-                             <Text strong style={{ color: '#fa8c16' }}>¥{item.price.toLocaleString()}</Text>
+                             <span style={{ color: '#374151' }}>{item.information}</span>
+                             <strong style={{ color: '#111827' }}>{curPrefix}{item.price.toLocaleString()}</strong>
                            </div>
                          ))}
                        </div>
                      </div>
                    )}
                  </div>
-               ) : null}
+                 );
+               })() : null}
                
              </Space>
            </Card>
