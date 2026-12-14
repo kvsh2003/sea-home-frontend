@@ -2,11 +2,11 @@
 
 // Environment Configuration - Centralized settings for the entire application
 const PRODUCTION_API_URL =
-  'https://seahomenet-backend.onrender.com/api';
+  'https://seahomenet-backend-production.up.railway.app/api';
 const PRODUCTION_SOCKET_URL =
-  'wss://seahomenet-backend.onrender.com';
+  'wss://seahomenet-backend-production.up.railway.app';
 const PRODUCTION_UPLOAD_URL =
-  'https://seahomenet-backend.onrender.com';
+  'https://seahomenet-backend-production.up.railway.app';
 
 const __warnedOnce = new Set<string>();
 const warnOnce = (key: string, ...args: any[]) => {
