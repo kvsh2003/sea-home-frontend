@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button, Card, Form, Input, Modal, message, Spin } from 'antd';
+import { switchSiteLanguage } from '../../utils/googleTranslate';
 import {
   CameraOutlined,
   EditOutlined,
@@ -39,6 +41,7 @@ const UserProfileSettingsSection: React.FC<UserProfileSettingsSectionProps> = ({
   bookingsCount,
   favoritesCount,
 }) => {
+  const { i18n } = useTranslation();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string>(user?.avatar || user?.profileImage || '');
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -109,8 +112,8 @@ const UserProfileSettingsSection: React.FC<UserProfileSettingsSectionProps> = ({
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!['image/jpeg', 'image/jpg', 'image/png', 'image/webp'].includes(file.type)) {
-      message.error('Please select a JPG, PNG, or WebP image.');
+    if (!['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) {
+      message.error('Please select a JPG, PNG, WebP, or GIF image.');
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
@@ -124,7 +127,7 @@ const UserProfileSettingsSection: React.FC<UserProfileSettingsSectionProps> = ({
 
     try {
       const token = localStorage.getItem('seahome_token');
-      const userId = user?._id || user?.id;
+      const userId = user?._id || user?.id || localStorage.getItem('seahome_user_id');
       const formData = new FormData();
       formData.append('avatar', file);
 
@@ -406,8 +409,30 @@ const UserProfileSettingsSection: React.FC<UserProfileSettingsSectionProps> = ({
           </div>
         </Card>
 
-        {/* Right: Security & Account Activity */}
+        {/* Right: Security, Language & Account Activity */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+          <Card title={<span style={{ fontSize: 15, fontWeight: 600, color: '#111827' }}>Website Language</span>}>
+            <div className="notranslate" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+              <span style={{ fontSize: 13, color: '#6b7280' }}>Switch full site between English and Japanese</span>
+              <div style={{ display: 'inline-flex', gap: 8 }}>
+                <Button
+                  type={!i18n.language?.startsWith('ja') ? 'primary' : 'default'}
+                  size="small"
+                  onClick={() => switchSiteLanguage('en')}
+                >
+                  English
+                </Button>
+                <Button
+                  type={i18n.language?.startsWith('ja') ? 'primary' : 'default'}
+                  size="small"
+                  onClick={() => switchSiteLanguage('ja')}
+                >
+                  日本語
+                </Button>
+              </div>
+            </div>
+          </Card>
+
           <Card title={<span style={{ fontSize: 15, fontWeight: 600, color: '#111827' }}>Account Security</span>}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <Button

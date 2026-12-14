@@ -228,6 +228,8 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
   };
   const [mobileMenuVisible, setMobileMenuVisible] = useState(false);
   const [authModalVisible, setAuthModalVisible] = useState(false);
+  const [signupStep, setSignupStep] = useState<'role' | 'form'>('role');
+  const [signupRole, setSignupRole] = useState<'user' | 'company'>('user');
   const [passwordResetVisible, setPasswordResetVisible] = useState(false);
   const [activeTab, setActiveTab] = useState("signup");
   const [isMobile, setIsMobile] = useState(false);
@@ -648,7 +650,7 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
         email: values.email,
         phone: values.phone?.trim(),
         password: values.password,
-        role: "user" as const,
+        role: signupRole,
         avatar: values.fullName.charAt(0).toUpperCase(),
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
@@ -1852,6 +1854,7 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
                   >
                     <Avatar
                       size={28}
+                      src={user?.avatar || undefined}
                       style={{
                         backgroundColor:
                           user?.role === "admin"
@@ -2323,8 +2326,188 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
             {
               key: "signup",
               label: t("header.authModal.signupTab") || "Sign Up",
-              children: (
+              children: signupStep === 'role' ? (
+                <div style={{ padding: '4px 0 8px' }}>
+                  <div style={{ textAlign: 'center', marginBottom: 16 }}>
+                    <div style={{ fontSize: 16, fontWeight: 700, color: '#111827' }}>
+                      Choose Account Type
+                    </div>
+                    <div style={{ fontSize: 12.5, color: '#6b7280', marginTop: 4 }}>
+                      Select how you want to use SeaHomeNet
+                    </div>
+                  </div>
+
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr',
+                      gap: 14,
+                      marginBottom: 18,
+                    }}
+                  >
+                    {[
+                      {
+                        role: 'user' as const,
+                        title: 'Personal / Tenant',
+                        desc: 'Find & book verified homes, save favorites, and submit property requests.',
+                        image: '/sea-home/Japan/01_Japanese_Garden_Apartments.jpg',
+                        icon: <UserIcon size={16} />,
+                      },
+                      {
+                        role: 'company' as const,
+                        title: 'Company / Owner',
+                        desc: 'List properties worldwide, manage drafts & bookings, and track inquiries.',
+                        image: '/sea-home/Japan/02_Modern_Tokyo_Apartment.jpg',
+                        icon: <Home size={16} />,
+                      },
+                    ].map((opt) => {
+                      const isSelected = signupRole === opt.role;
+                      return (
+                        <div
+                          key={opt.role}
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => setSignupRole(opt.role)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              setSignupRole(opt.role);
+                            }
+                          }}
+                          style={{
+                            border: isSelected ? '2px solid #111827' : '1px solid #e5e7eb',
+                            borderRadius: 16,
+                            overflow: 'hidden',
+                            background: isSelected ? '#fafafa' : '#ffffff',
+                            cursor: 'pointer',
+                            transition: 'all 0.18s ease',
+                            position: 'relative',
+                          }}
+                        >
+                          <div style={{ position: 'relative', height: 112, background: '#f4f5f7', overflow: 'hidden' }}>
+                            <img
+                              src={opt.image}
+                              alt={opt.title}
+                              onError={(e) => {
+                                (e.currentTarget as HTMLImageElement).src = '/sea-home/Japan/01_Japanese_Garden_Apartments.jpg';
+                              }}
+                              style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                            />
+                            <span
+                              style={{
+                                position: 'absolute',
+                                top: 10,
+                                left: 10,
+                                width: 32,
+                                height: 32,
+                                borderRadius: 10,
+                                background: '#111827',
+                                color: '#ffffff',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                fontSize: 15,
+                              }}
+                            >
+                              {opt.icon}
+                            </span>
+                            {isSelected && (
+                              <span
+                                style={{
+                                  position: 'absolute',
+                                  top: 10,
+                                  right: 10,
+                                  width: 24,
+                                  height: 24,
+                                  borderRadius: '50%',
+                                  background: '#111827',
+                                  color: '#ffffff',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  fontSize: 12,
+                                  fontWeight: 700,
+                                }}
+                              >
+                                ✓
+                              </span>
+                            )}
+                          </div>
+                          <div style={{ padding: '12px 14px' }}>
+                            <div style={{ fontSize: 14.5, fontWeight: 700, color: '#111827' }}>
+                              {opt.title}
+                            </div>
+                            <div style={{ fontSize: 12, color: '#6b7280', marginTop: 4, lineHeight: 1.45 }}>
+                              {opt.desc}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <Button
+                    type="primary"
+                    block
+                    size="large"
+                    onClick={() => setSignupStep('form')}
+                    style={{
+                      height: 44,
+                      borderRadius: 999,
+                      background: '#111827',
+                      borderColor: '#111827',
+                      fontWeight: 600,
+                    }}
+                  >
+                    Continue as {signupRole === 'company' ? 'Company / Owner' : 'Personal / Tenant'} →
+                  </Button>
+                </div>
+              ) : (
                 <>
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      marginBottom: 14,
+                      padding: '8px 12px',
+                      borderRadius: 10,
+                      background: '#f4f5f7',
+                      border: '1px solid #eceef2',
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setSignupStep('role')}
+                      style={{
+                        border: 'none',
+                        background: 'transparent',
+                        color: '#111827',
+                        fontSize: 12.5,
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                        padding: 0,
+                      }}
+                    >
+                      ← Change Account Type
+                    </button>
+                    <span
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6,
+                        padding: '3px 10px',
+                        borderRadius: 999,
+                        background: '#111827',
+                        color: '#ffffff',
+                        fontSize: 11.5,
+                        fontWeight: 600,
+                      }}
+                    >
+                      {signupRole === 'company' ? <Home size={13} /> : <UserIcon size={13} />}
+                      {signupRole === 'company' ? 'Company Account' : 'Personal Account'}
+                    </span>
+                  </div>
                   {/* Social Login Buttons */}
                   <div style={{ marginBottom: 16 }}>
                     <Button

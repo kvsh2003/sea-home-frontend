@@ -42,6 +42,7 @@ import '../styles/property-listing-monochrome.css';
 import { INTERNATIONAL_COUNTRIES, ISO_CURRENCIES, getCountryConfig } from '../config/countries';
 import apartmentService, { ApartmentData } from '../services/apartmentService';
 import { frontendMailService } from '../services/frontendMailService';
+import { switchSiteLanguage } from '../utils/googleTranslate';
 import userService from '../services/userService';
 import { useAuth } from '../contexts/AuthContext';
 import axios from 'axios';
@@ -3109,10 +3110,10 @@ const PropertyListingPage: React.FC = () => {
               ← Back to Dashboard
             </Button>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-              <div style={{ display: 'inline-flex', alignItems: 'center', background: '#ffffff', padding: 3, borderRadius: 999, border: '1px solid #eceef2' }}>
+              <div className="notranslate" style={{ display: 'inline-flex', alignItems: 'center', background: '#ffffff', padding: 3, borderRadius: 999, border: '1px solid #eceef2' }}>
                 <button
                   type="button"
-                  onClick={() => { i18n.changeLanguage('en'); localStorage.setItem('i18nextLng', 'en'); }}
+                  onClick={() => switchSiteLanguage('en')}
                   style={{
                     height: 26,
                     padding: '0 10px',
@@ -3129,7 +3130,7 @@ const PropertyListingPage: React.FC = () => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => { i18n.changeLanguage('ja'); localStorage.setItem('i18nextLng', 'ja'); }}
+                  onClick={() => switchSiteLanguage('ja')}
                   style={{
                     height: 26,
                     padding: '0 10px',

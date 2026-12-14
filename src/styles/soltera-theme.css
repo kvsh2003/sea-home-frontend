@@ -1524,3 +1524,115 @@ button[aria-label*="top" i] {
   color: #ffffff !important;
   transform: scale(1.08) !important;
 }
+
+/* ==========================================================================
+   UNIFORM NAVBAR PILL HEIGHTS (40px) + RIGHT-SIDE CONTRAST + GOOGLE TRANSLATE
+   ========================================================================== */
+.sol-navbar .lang-switcher-pill,
+.sol-navbar .currency-converter,
+.sol-navbar .currency-converter .ant-select,
+.sol-navbar .currency-converter .ant-select-selector {
+  height: 40px !important;
+  min-height: 40px !important;
+  box-sizing: border-box !important;
+}
+
+.sol-navbar .lang-switcher-pill {
+  background: #ffffff !important;
+  border: 1px solid #e5e7eb !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06) !important;
+}
+
+.sol-navbar .lang-switcher-pill .lang-switcher-item {
+  color: #111827 !important;
+  background: transparent !important;
+  outline: none !important;
+  border: none !important;
+}
+
+.sol-navbar .lang-switcher-pill .lang-switcher-item.active {
+  background: #111827 !important;
+  color: #ffffff !important;
+}
+
+/* Make Currency Converter pill crisp white with dark readable text */
+.sol-navbar .currency-converter,
+.sol-navbar.sol-navbar-transparent .currency-converter {
+  background: #ffffff !important;
+  border: 1px solid #e5e7eb !important;
+  border-radius: 9999px !important;
+  padding: 0 12px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06) !important;
+}
+
+.sol-navbar .currency-converter *,
+.sol-navbar.sol-navbar-transparent .currency-converter *,
+.sol-navbar .currency-converter .ant-select-selection-item,
+.sol-navbar .currency-converter .ant-select-arrow {
+  color: #111827 !important;
+}
+
+/* Hide Google Translate top banner & tooltip cleanly */
+.goog-te-banner-frame,
+iframe.goog-te-banner-frame,
+.skiptranslate > iframe,
+#goog-gt-tt,
+.goog-te-balloon-frame,
+.goog-tooltip {
+  display: none !important;
+  visibility: hidden !important;
+}
+
+body {
+  top: 0 !important;
+  position: static !important;
+}
+
+/* Fix Currency pill text & Login/Register button visibility inside .sol-navbar */
+.sol-navbar .currency-pill-btn,
+.sol-navbar .currency-pill-btn *,
+.sol-navbar.sol-navbar-transparent .currency-pill-btn,
+.sol-navbar.sol-navbar-transparent .currency-pill-btn * {
+  color: #111827 !important;
+  opacity: 1 !important;
+}
+
+.sol-navbar .ant-btn-primary,
+.sol-navbar.sol-navbar-transparent .ant-btn-primary {
+  background: #111827 !important;
+  color: #ffffff !important;
+  border-color: #111827 !important;
+  height: 40px !important;
+  padding: 0 18px !important;
+  font-weight: 600 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.sol-navbar .ant-btn-primary *,
+.sol-navbar.sol-navbar-transparent .ant-btn-primary * {
+  color: #ffffff !important;
+  background: transparent !important;
+}
+
+.sol-navbar .ant-btn-default,
+.sol-navbar.sol-navbar-transparent .ant-btn-default {
+  background: #ffffff !important;
+  color: #111827 !important;
+  border-color: #e5e7eb !important;
+  height: 40px !important;
+  padding: 0 18px !important;
+  font-weight: 600 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.sol-navbar .ant-btn-default *,
+.sol-navbar.sol-navbar-transparent .ant-btn-default * {
+  color: #111827 !important;
+  background: transparent !important;
+}

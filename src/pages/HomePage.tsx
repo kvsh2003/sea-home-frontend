@@ -1674,7 +1674,9 @@ out skel qt;`;
                   maxWidth: 420,
                 }}
               >
-                Modern living is more than a location. It simplifies relocation and gives you verified homes across Japan &amp; Sri Lanka today.
+                {i18n.language?.startsWith('ja')
+                  ? '理想の暮らしは場所だけではありません。日本やスリランカをはじめ世界各地の厳選された住まい探しをスマートにサポートします。'
+                  : 'Modern living is more than a location. It simplifies relocation and gives you verified homes across Japan & Sri Lanka today.'}
               </p>
               <h1
                 style={{
@@ -1687,9 +1689,11 @@ out skel qt;`;
                   textTransform: "uppercase",
                 }}
               >
-                FIND YOUR HOME
-                <br />
-                SMARTLY
+                {i18n.language?.startsWith('ja') ? (
+                  <>理想の住まいを<br />スマートに見つける</>
+                ) : (
+                  <>FIND YOUR HOME<br />SMARTLY</>
+                )}
               </h1>
 
               {/* Button Triggers for All Landing Page Forms */}
@@ -1699,7 +1703,7 @@ out skel qt;`;
                   className="sol-pill-btn"
                   onClick={() => setRequestModalVisible(true)}
                 >
-                  <span>Submit Property Request</span>
+                  <span>{i18n.language?.startsWith('ja') ? '物件リクエストを送信' : 'Submit Property Request'}</span>
                   <span className="sol-arrow-circle">→</span>
                 </button>
                 <button
@@ -1707,7 +1711,7 @@ out skel qt;`;
                   className="sol-pill-btn-light"
                   onClick={() => setFilterModalVisible(true)}
                 >
-                  <span>Filter Properties</span>
+                  <span>{i18n.language?.startsWith('ja') ? '物件を絞り込む' : 'Filter Properties'}</span>
                   <span className="sol-arrow-circle">→</span>
                 </button>
               </div>
@@ -1726,10 +1730,12 @@ out skel qt;`;
                 }}
               >
                 <div style={{ fontSize: 22, fontWeight: 700, color: "#0b0b0b", letterSpacing: "-0.02em" }}>
-                  10+ YEARS
+                  {i18n.language?.startsWith('ja') ? '10年以上の実績' : '10+ YEARS'}
                 </div>
                 <div style={{ fontSize: 12, color: "#6e6e6e", marginTop: 6, lineHeight: 1.4 }}>
-                  A decade of expertise in Japan &amp; Sri Lanka residential living.
+                  {i18n.language?.startsWith('ja')
+                    ? '日本・スリランカでの豊富な住まいサポート経験。'
+                    : 'A decade of expertise in Japan & Sri Lanka residential living.'}
                 </div>
               </div>
 

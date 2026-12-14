@@ -92,6 +92,7 @@ import {
 import { API_BASE_URL } from '../config/api';
 import apartmentService from '../services/apartmentService';
 import { frontendMailService } from '../services/frontendMailService';
+import { switchSiteLanguage } from '../utils/googleTranslate';
 import inquiryService from '../services/inquiryService';
 import appointmentService from '../services/appointmentService';
 import visitRequestService, { VisitRequest } from '../services/visitRequestService';
@@ -249,8 +250,7 @@ const CompanyDashboard: React.FC = () => {
   };
 
   const handleLanguageChange = (lng: 'en' | 'ja') => {
-    i18n.changeLanguage(lng);
-    localStorage.setItem('i18nextLng', lng);
+    switchSiteLanguage(lng);
     message.success(lng === 'ja' ? '言語を日本語に変更しました' : 'Language switched to English');
   };
   const navigate = useNavigate();
@@ -258,7 +258,7 @@ const CompanyDashboard: React.FC = () => {
   const routeUserName = params.userName || params.companyName;
   const routeUserId = params.userId;
   const routeSection = normalizeCompanyDashboardSection(params.section);
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, isAuthenticated, logout, updateUser } = useAuth();
   const authUserId = getAuthUserId(user);
   const [loading, setLoading] = useState(true);
   const [companyInfo, setCompanyInfo] = useState<{ name: string; email?: string; phone?: string; address?: string; logo?: string } | null>(null);
@@ -368,13 +368,17 @@ const CompanyDashboard: React.FC = () => {
           const data = await response.json();
           if (data.success && data.data) {
             const companyNameFromApi = data.data.name;
+            const resolvedLogo = data.data.logo || user?.avatar || '';
             setCompanyInfo({
               name: companyNameFromApi,
               email: data.data.email || user?.email || '',
               phone: data.data.phone || '',
               address: data.data.address || '',
-              logo: data.data.logo || '',
+              logo: resolvedLogo,
             });
+            if (resolvedLogo) {
+              setLogoPreview(resolvedLogo);
+            }
             
             // Update profile form with company data
             profileForm.setFieldsValue({
@@ -782,6 +786,7 @@ const CompanyDashboard: React.FC = () => {
             <div className="company-sidebar-profile">
               <Avatar
                 size={32}
+                src={companyInfo?.logo || user?.avatar || undefined}
                 style={{ background: '#111827', color: '#ffffff', fontWeight: 600, flexShrink: 0 }}
               >
                 {(user?.name || 'C').charAt(0).toUpperCase()}
@@ -2718,7 +2723,10 @@ const CompanyDashboard: React.FC = () => {
                                   address: values.address ?? prev?.address,
                                   logo: logoUrl || prev?.logo,
                                 }));
-                                if (logoUrl) setLogoPreview(logoUrl);
+                                if (logoUrl) {
+                                  setLogoPreview(logoUrl);
+                                  updateUser({ avatar: logoUrl });
+                                }
                                 setLogoFile(null);
                                 // Update company info state if name changed
                                 if (values.companyName && values.companyName !== companyInfo?.name) {

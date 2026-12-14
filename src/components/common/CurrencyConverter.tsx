@@ -293,78 +293,69 @@ const CurrencyConverter: React.FC<CurrencyConverterProps> = ({ style }) => {
   );
 
   const triggerButton = (
-    <Button
-      type="text"
-      icon={<DollarSign size={isMobile ? 14 : 16} strokeWidth={2.5} color="#dc2626" />}
-      size="small"
+    <span
+      role="button"
+      tabIndex={0}
+      className="currency-pill-btn notranslate"
       onClick={() => setVisible(true)}
-      style={{
-        borderRadius: '10px',
-        width: isMobile ? '32px' : '36px',
-        height: isMobile ? '32px' : '36px',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: 'rgba(102, 126, 234, 0.1)',
-        backdropFilter: 'blur(10px)',
-        border: '1px solid rgba(102, 126, 234, 0.2)',
-        boxShadow: '0 4px 12px rgba(102, 126, 234, 0.15)',
-        transition: 'all 0.3s ease',
-        ...style
-      }}
-      onMouseEnter={(e) => {
-        e.currentTarget.style.background = 'rgba(102, 126, 234, 0.2)';
-        e.currentTarget.style.transform = 'translateY(-2px) scale(1.05)';
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.background = 'rgba(102, 126, 234, 0.1)';
-        e.currentTarget.style.transform = 'translateY(0) scale(1)';
-      }}
-      aria-label={translate('currencyConverter.title', 'Currency Converter')}
-    />
-  );
-
-  // Use Modal for mobile, Popover for desktop
-  if (isMobile) {
-    return (
-      <>
-        {triggerButton}
-        <Modal
-          title={translate('currencyConverter.modalTitle', 'Currency Converter')}
-          open={visible}
-          onCancel={() => setVisible(false)}
-          footer={null}
-          width="90%"
-          style={{ top: 20 }}
-          styles={{
-            body: {
-              padding: '20px'
-            }
-          }}
-        >
-          {content}
-        </Modal>
-      </>
-    );
-  }
-
-  return (
-    <Popover
-      content={content}
-      title={null}
-      trigger="click"
-      placement="bottomRight"
-      open={visible}
-      onOpenChange={setVisible}
-      overlayStyle={{ zIndex: 1001 }}
-      styles={{ 
-        body: {
-          width: 320
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          setVisible(true);
         }
       }}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 6,
+        height: 40,
+        padding: '0 14px',
+        borderRadius: 999,
+        background: '#ffffff',
+        border: '1px solid #e5e7eb',
+        color: '#111827',
+        fontSize: 12,
+        fontWeight: 600,
+        cursor: 'pointer',
+        boxShadow: '0 2px 10px rgba(0, 0, 0, 0.06)',
+        boxSizing: 'border-box',
+        whiteSpace: 'nowrap',
+        userSelect: 'none',
+        ...style,
+      }}
+      aria-label={translate('currencyConverter.title', 'Currency Converter')}
     >
+      <DollarSign size={14} strokeWidth={2.2} color="#111827" />
+      <span style={{ color: '#111827', fontWeight: 600 }}>{currency || 'JPY'}</span>
+    </span>
+  );
+
+  return (
+    <>
       {triggerButton}
-    </Popover>
+      <Modal
+        wrapClassName="sol-modal"
+        title={
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 16, fontWeight: 700, color: '#111827' }}>
+            <DollarSign size={16} strokeWidth={2.2} color="#111827" />
+            {translate('currencyConverter.modalTitle', 'Currency Converter')}
+          </span>
+        }
+        open={visible}
+        onCancel={() => setVisible(false)}
+        footer={null}
+        centered
+        width={isMobile ? '92%' : 400}
+        styles={{
+          body: {
+            padding: '16px 20px 20px',
+          },
+        }}
+      >
+        {content}
+      </Modal>
+    </>
   );
 };
 

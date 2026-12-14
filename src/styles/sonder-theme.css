@@ -1,0 +1,10 @@
+
+/* Language Switcher contrast override inside navbar */
+.lang-switcher-item {
+  color: #374151 !important;
+  outline: none !important;
+}
+.lang-switcher-item.active {
+  background: #111827 !important;
+  color: #ffffff !important;
+}
