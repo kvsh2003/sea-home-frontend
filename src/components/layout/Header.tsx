@@ -713,7 +713,50 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
       // Use the user data from the login response
       const loggedInUser = result.user;
 
-      // Stay on the current page after login
+      // For company accounts: check if mandatory Settings details are filled; if incomplete, force redirect to Settings
+      if (loggedInUser?.role === "company") {
+        (async () => {
+          try {
+            const token = localStorage.getItem("seahome_token");
+            if (!token) return;
+            const res = await fetch(`${API_BASE_URL}/companies/my-company`, {
+              headers: {
+                Authorization: `Bearer ${token}`,
+                "Content-Type": "application/json",
+              },
+            });
+            if (!res.ok) return;
+            const json = await res.json();
+            const info = json?.data || {};
+            const pf = info.portfolio || {};
+            const isIncomplete =
+              !String(info.name || "").trim() ||
+              !String(info.phone || "").trim() ||
+              !String(info.address || "").trim() ||
+              !String(info.logo || loggedInUser?.avatar || "").trim() ||
+              !Array.isArray(info.supportedLanguages) ||
+              info.supportedLanguages.length === 0 ||
+              !String(pf.headline || "").trim() ||
+              !String(pf.bio || "").trim() ||
+              !String(pf.location || "").trim() ||
+              !Array.isArray(pf.specializations) ||
+              pf.specializations.length === 0;
+
+            if (isIncomplete) {
+              const { getCompanyDashboardUrl } = await import("../../utils/companyUtils");
+              const settingsUrl = getCompanyDashboardUrl(
+                info.name || loggedInUser?.name || "company",
+                loggedInUser?.id || loggedInUser?._id,
+                "settings",
+              );
+              message.warning("Please complete your required Company Settings to continue.");
+              navigate(settingsUrl, { replace: true });
+            }
+          } catch {
+            // Non-blocking fallback; CompanyDashboard also enforces the gate
+          }
+        })();
+      }
     } else {
       // Check if it's an email verification error
       if (

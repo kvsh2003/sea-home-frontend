@@ -606,9 +606,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
                 lineHeight: 1.2,
               }}
             >
-              {currencyCode === 'JPY'
-                ? formatPrice(property.price)
-                : `${currencyPrefix}${Number(property.price || 0).toLocaleString()}`}
+              {`${currencyPrefix}${Number(property.price || 0).toLocaleString()}`}
               {billingLabel && (
                 <span style={{ fontSize: 12, fontWeight: 500, color: '#737373', marginLeft: 4 }}>
                   {billingLabel}

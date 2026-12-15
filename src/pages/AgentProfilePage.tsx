@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Avatar, Button, Modal, Spin, Empty, message } from 'antd';
 import {
@@ -25,6 +25,12 @@ const DEFAULT_SPECIALIZATIONS = [
   'Property Management',
 ];
 
+const DEFAULT_SHOWCASE_IMAGES = [
+  '/living-room-6479849_1280.jpg',
+  '/home-2486092_1280.jpg',
+  '/kobe-4975863_1280.jpg',
+];
+
 const ACCENT_ORANGE = '#FF5500';
 
 const AgentProfilePage: React.FC = () => {
@@ -37,6 +43,31 @@ const AgentProfilePage: React.FC = () => {
   const [apartments, setApartments] = useState<Property[]>([]);
   const [contactOpen, setContactOpen] = useState(false);
 
+  const showcasePhotos = useMemo(() => {
+    const allPropImgs: string[] = [];
+    apartments.forEach((apt: any) => {
+      if (Array.isArray(apt.images)) {
+        apt.images.forEach((img: string) => {
+          if (img && typeof img === 'string' && !allPropImgs.includes(img)) {
+            allPropImgs.push(img);
+          }
+        });
+      }
+    });
+    // Shuffle property images to pick 3 random pictures
+    const shuffled = [...allPropImgs];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    const picked = shuffled.slice(0, 3);
+    for (const fallback of DEFAULT_SHOWCASE_IMAGES) {
+      if (picked.length >= 3) break;
+      if (!picked.includes(fallback)) picked.push(fallback);
+    }
+    return picked;
+  }, [apartments]);
+
   useEffect(() => {
     let active = true;
     const loadPortfolio = async () => {
@@ -44,7 +75,7 @@ const AgentProfilePage: React.FC = () => {
         setLoading(true);
         const [agentsRes, aptsRes] = await Promise.all([
           fetch(`${API_BASE_URL}/users/agents`),
-          fetch(`${API_BASE_URL}/apartments`),
+          fetch(`${API_BASE_URL}/apartments?limit=100`),
         ]);
 
         const agentsJson = await agentsRes.json().catch(() => ({ data: [] }));
@@ -62,11 +93,20 @@ const AgentProfilePage: React.FC = () => {
 
         const ownedApts = rawApts.filter((apt) => {
           if (apt.status === 'draft' || apt.status === 'inactive') return false;
-          const compId = typeof apt.company === 'object' ? apt.company?._id : apt.company;
-          return (
+          const compId =
+            typeof apt.company === 'object'
+              ? apt.company?._id || apt.company?.id
+              : apt.company;
+          const idMatch =
             String(compId || '') === String(id) ||
-            String(apt.agentId || '') === String(id)
-          );
+            String(apt.agentId || '') === String(id) ||
+            String(apt.userId || '') === String(id) ||
+            String(apt.createdBy || '') === String(id);
+          const emailMatch =
+            matched?.email &&
+            apt.contactEmail &&
+            String(apt.contactEmail).toLowerCase() === String(matched.email).toLowerCase();
+          return idMatch || emailMatch;
         });
 
         const mappedProperties: Property[] = ownedApts.map((apt: any) => ({
@@ -159,7 +199,7 @@ const AgentProfilePage: React.FC = () => {
     pf.bio ||
     profile.bio ||
     `${companyName} is a verified SeaHomeNet real estate partner dedicated to helping international residents, families, and investors secure quality homes with transparent, end-to-end support.`;
-  const location = pf.location || 'Tokyo, Japan';
+  const location = profile.address || pf.location || 'Tokyo, Japan';
   const yearsExperience = pf.yearsExperience ?? 5;
   const propertiesSold = pf.propertiesSold ?? Math.max(apartments.length * 10, 100);
   const successRate = pf.successRate ?? 98;
@@ -190,11 +230,11 @@ const AgentProfilePage: React.FC = () => {
     <div style={{ background: '#ffffff', minHeight: '100vh', padding: '82px clamp(14px, 2vw, 28px) 64px', fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif" }}>
       <div style={{ maxWidth: 1520, margin: '0 auto' }}>
         {/* Top Action Strip */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 10 }}>
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', marginBottom: 20, flexWrap: 'wrap', gap: 12 }}>
           <Button
             icon={<ArrowLeftOutlined />}
             onClick={() => navigate('/find-agent')}
-            style={{ borderRadius: 999, height: 36, padding: '0 16px', borderColor: '#e5e7eb', color: '#0a0a0a', fontWeight: 600 }}
+            style={{ borderRadius: 999, height: 38, padding: '0 18px', borderColor: '#e5e7eb', color: '#0a0a0a', fontWeight: 600 }}
           >
             Back to Partners
           </Button>
@@ -237,259 +277,68 @@ const AgentProfilePage: React.FC = () => {
           </button>
         </div>
 
-        {/* Section 1: Creative Full-Width Black + Orange + White Gradient Hero */}
-        <section
-          style={{
-            background:
-              'radial-gradient(circle at 88% 18%, rgba(255, 255, 255, 0.92) 0%, rgba(255, 138, 76, 0.82) 26%, rgba(255, 85, 0, 0.92) 48%, rgba(18, 18, 18, 0.98) 76%, #080808 100%)',
-            borderRadius: 28,
-            padding: '32px clamp(22px, 3vw, 44px) 26px',
-            color: '#ffffff',
-            marginBottom: 36,
-            position: 'relative',
-            overflow: 'hidden',
-            boxShadow: '0 22px 54px rgba(10, 10, 10, 0.16)',
-            border: '1px solid rgba(10, 10, 10, 0.08)',
-          }}
-        >
-          {/* Decorative subtle geometric ring */}
-          <div
-            style={{
-              position: 'absolute',
-              top: -90,
-              right: -70,
-              width: 340,
-              height: 340,
-              borderRadius: '50%',
-              border: '1px solid rgba(255, 255, 255, 0.35)',
-              pointerEvents: 'none',
-            }}
-          />
+        {/* Section 1: Minimal Editorial 3-Card Bento Hero (Reference Design) */}
+        <section style={{ marginBottom: 56 }}>
+          {/* Top Editorial Headline */}
+          <div style={{ marginBottom: 28, textAlign: 'center', maxWidth: 960, marginLeft: 'auto', marginRight: 'auto' }}>
+            <h1
+              style={{
+                fontSize: 'clamp(26px, 3.2vw, 44px)',
+                fontWeight: 600,
+                lineHeight: 1.16,
+                letterSpacing: '-0.03em',
+                color: '#0b0b0b',
+                margin: 0,
+              }}
+            >
+              {headline}{' '}
+              <span style={{ color: '#6b7280', fontWeight: 500 }}>
+                — guiding residents across {location} with verified apartments and transparent support.
+              </span>
+            </h1>
+          </div>
 
+          {/* 3-Column Bento Grid: Left Info Card | Center Company Logo Card | Right 3-Photo Stack Card */}
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'minmax(0, 1.35fr) minmax(280px, 0.85fr)',
-              gap: 'clamp(20px, 3vw, 40px)',
-              alignItems: 'center',
-              position: 'relative',
-              zIndex: 1,
+              gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))',
+              gap: 18,
+              alignItems: 'stretch',
             }}
           >
-            {/* Left Content */}
-            <div>
-              {/* Status & Trust Pills */}
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
+            {/* Card 1 (Left): Editorial Bio + 3 Mini Highlights + Contact Us & Arrow CTA */}
+            <div
+              style={{
+                background: '#f7f7f7',
+                border: '1px solid #efefef',
+                borderRadius: 24,
+                padding: 28,
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                gap: 20,
+                minHeight: 360,
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span
                   style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: '50%',
+                    border: '1.5px solid #0b0b0b',
                     display: 'inline-flex',
                     alignItems: 'center',
-                    gap: 6,
-                    padding: '5px 12px',
-                    borderRadius: 999,
-                    background: ACCENT_ORANGE,
-                    color: '#ffffff',
-                    fontSize: 12,
-                    fontWeight: 700,
-                    letterSpacing: '0.02em',
+                    justifyContent: 'center',
+                    color: '#0b0b0b',
+                    fontSize: 16,
                   }}
                 >
-                  <CheckCircleOutlined /> Verified {profile.role === 'company' ? 'Real Estate Company' : 'Property Specialist'}
+                  <CheckCircleOutlined />
                 </span>
-                <span
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 5,
-                    padding: '5px 12px',
-                    borderRadius: 999,
-                    background: '#ffffff',
-                    color: '#0a0a0a',
-                    fontSize: 12,
-                    fontWeight: 700,
-                  }}
-                >
-                  ★ 4.9 Top Rated
-                </span>
-                <span
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 5,
-                    padding: '5px 12px',
-                    borderRadius: 999,
-                    background: 'rgba(255,255,255,0.12)',
-                    border: '1px solid rgba(255,255,255,0.22)',
-                    color: '#ffffff',
-                    fontSize: 12,
-                    fontWeight: 600,
-                  }}
-                >
-                  Fast Response · &lt; 2h
-                </span>
-              </div>
-
-              <h1
-                style={{
-                  fontSize: 'clamp(34px, 4.4vw, 56px)',
-                  fontWeight: 800,
-                  lineHeight: 1.03,
-                  letterSpacing: '-0.035em',
-                  color: '#ffffff',
-                  margin: '0 0 10px 0',
-                }}
-              >
-                {companyName}
-              </h1>
-
-              <div style={{ fontSize: 18, fontWeight: 600, color: '#ffe4d6', marginBottom: 10 }}>
-                {headline}
-              </div>
-
-              <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.84)', lineHeight: 1.6, maxWidth: 640, margin: '0 0 18px 0' }}>
-                {bio}
-              </p>
-
-              {/* Common Details Quick Info Strip */}
-              <div
-                style={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  gap: 10,
-                  marginBottom: 20,
-                }}
-              >
-                <span
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    padding: '6px 12px',
-                    borderRadius: 10,
-                    background: 'rgba(10, 10, 10, 0.55)',
-                    border: '1px solid rgba(255,255,255,0.16)',
-                    fontSize: 12.5,
-                    color: '#ffffff',
-                    fontWeight: 500,
-                  }}
-                >
-                  <EnvironmentOutlined style={{ color: '#ff8a50' }} /> {location}
-                </span>
-                {profile.email && (
-                  <span
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 6,
-                      padding: '6px 12px',
-                      borderRadius: 10,
-                      background: 'rgba(10, 10, 10, 0.55)',
-                      border: '1px solid rgba(255,255,255,0.16)',
-                      fontSize: 12.5,
-                      color: '#ffffff',
-                      fontWeight: 500,
-                    }}
-                  >
-                    <MailOutlined style={{ color: '#ff8a50' }} /> {profile.email}
-                  </span>
-                )}
-                {profile.phone && (
-                  <span
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 6,
-                      padding: '6px 12px',
-                      borderRadius: 10,
-                      background: 'rgba(10, 10, 10, 0.55)',
-                      border: '1px solid rgba(255,255,255,0.16)',
-                      fontSize: 12.5,
-                      color: '#ffffff',
-                      fontWeight: 500,
-                    }}
-                  >
-                    <PhoneOutlined style={{ color: '#ff8a50' }} /> {profile.phone}
-                  </span>
-                )}
-                <span
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    padding: '6px 12px',
-                    borderRadius: 10,
-                    background: 'rgba(10, 10, 10, 0.55)',
-                    border: '1px solid rgba(255,255,255,0.16)',
-                    fontSize: 12.5,
-                    color: '#ffffff',
-                    fontWeight: 500,
-                  }}
-                >
-                  <HomeOutlined style={{ color: '#ff8a50' }} /> Multilingual &amp; Visa-Friendly
-                </span>
-              </div>
-
-              {/* Actions + Social Links Row */}
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
-                <button
-                  type="button"
-                  onClick={() => setContactOpen(true)}
-                  style={{
-                    height: 44,
-                    padding: '0 7px 0 20px',
-                    borderRadius: 999,
-                    border: 'none',
-                    background: '#ffffff',
-                    color: '#0a0a0a',
-                    fontSize: 13.5,
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 10,
-                    boxShadow: '0 8px 20px rgba(0,0,0,0.2)',
-                  }}
-                >
-                  <span>Contact Us</span>
-                  <span
-                    style={{
-                      width: 30,
-                      height: 30,
-                      borderRadius: '50%',
-                      background: ACCENT_ORANGE,
-                      color: '#ffffff',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontSize: 14,
-                    }}
-                  >
-                    →
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    document.getElementById('my-apartments-section')?.scrollIntoView({ behavior: 'smooth' });
-                  }}
-                  style={{
-                    height: 44,
-                    padding: '0 20px',
-                    borderRadius: 999,
-                    border: '1px solid rgba(255,255,255,0.34)',
-                    background: 'rgba(10,10,10,0.65)',
-                    backdropFilter: 'blur(8px)',
-                    color: '#ffffff',
-                    fontSize: 13.5,
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
-                >
-                  My Apartments ({apartments.length})
-                </button>
-
                 {socialLinks.length > 0 && (
-                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginLeft: 4 }}>
+                  <div style={{ display: 'flex', gap: 6 }}>
                     {socialLinks.map((s) => (
                       <a
                         key={s.label}
@@ -498,16 +347,16 @@ const AgentProfilePage: React.FC = () => {
                         rel="noopener noreferrer"
                         title={s.label}
                         style={{
-                          width: 36,
-                          height: 36,
+                          width: 30,
+                          height: 30,
                           borderRadius: '50%',
-                          background: 'rgba(10,10,10,0.55)',
-                          border: '1px solid rgba(255,255,255,0.24)',
-                          color: '#ffffff',
+                          background: '#ffffff',
+                          border: '1px solid #e5e7eb',
+                          color: '#0b0b0b',
                           display: 'inline-flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          fontSize: 15,
+                          fontSize: 13,
                         }}
                       >
                         {s.icon}
@@ -516,132 +365,313 @@ const AgentProfilePage: React.FC = () => {
                   </div>
                 )}
               </div>
-            </div>
 
-            {/* Right Framed Company Logo / Portrait with Floating Stat Chips */}
-            <div style={{ display: 'flex', justifyContent: 'center', position: 'relative' }}>
-              <div style={{ position: 'relative', width: '100%', maxWidth: 320 }}>
-                <div
-                  style={{
-                    width: '100%',
-                    aspectRatio: '1 / 1',
-                    borderRadius: 26,
-                    background: '#ffffff',
-                    padding: 10,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    overflow: 'hidden',
-                    boxShadow: '0 24px 48px rgba(10, 10, 10, 0.28)',
-                  }}
-                >
-                  {profile.avatar ? (
-                    <img
-                      src={profile.avatar}
-                      alt={companyName}
-                      style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 18, display: 'block' }}
-                    />
-                  ) : (
-                    <div
-                      style={{
-                        width: 140,
-                        height: 140,
-                        borderRadius: '50%',
-                        background: ACCENT_ORANGE,
-                        color: '#ffffff',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: 48,
-                        fontWeight: 800,
-                      }}
-                    >
-                      {initials}
+              <div>
+                <p style={{ fontSize: 14.5, color: '#18181b', lineHeight: 1.65, margin: '0 0 14px 0' }}>
+                  {bio}
+                </p>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: 12.5, color: '#52525b' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <EnvironmentOutlined style={{ color: '#0b0b0b' }} /> {location}
+                  </div>
+                  {profile.email && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <MailOutlined style={{ color: '#0b0b0b' }} /> {profile.email}
+                    </div>
+                  )}
+                  {profile.phone && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <PhoneOutlined style={{ color: '#0b0b0b' }} /> {profile.phone}
                     </div>
                   )}
                 </div>
+              </div>
 
-                {/* Floating Stat Chip 1 (Top Left - White) */}
-                <div
-                  style={{
-                    position: 'absolute',
-                    top: 16,
-                    left: -18,
-                    background: '#ffffff',
-                    color: '#0a0a0a',
-                    padding: '8px 14px',
-                    borderRadius: 14,
-                    boxShadow: '0 10px 26px rgba(10,10,10,0.18)',
-                    border: '1px solid rgba(10,10,10,0.06)',
-                  }}
-                >
-                  <div style={{ fontSize: 16, fontWeight: 800, lineHeight: 1.1, color: ACCENT_ORANGE }}>
-                    {yearsExperience}+ Yrs
-                  </div>
-                  <div style={{ fontSize: 11, fontWeight: 600, color: '#52525b' }}>Experience</div>
+              {/* 3 Mini Icon+Label Highlights */}
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+                  gap: 10,
+                  paddingTop: 12,
+                  borderTop: '1px solid #e8e8e8',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#18181b', fontWeight: 500, lineHeight: 1.25 }}>
+                  <CheckCircleOutlined style={{ fontSize: 14, flexShrink: 0 }} />
+                  <span>Verified Partner</span>
                 </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#18181b', fontWeight: 500, lineHeight: 1.25 }}>
+                  <HomeOutlined style={{ fontSize: 14, flexShrink: 0 }} />
+                  <span>Visa Friendly</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#18181b', fontWeight: 500, lineHeight: 1.25 }}>
+                  <GlobalOutlined style={{ fontSize: 14, flexShrink: 0 }} />
+                  <span>{pillars[0] || 'Full Support'}</span>
+                </div>
+              </div>
 
-                {/* Floating Stat Chip 2 (Bottom Left - Black) */}
-                <div
+              {/* Bottom Pill CTA + Circular Arrow Button */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <button
+                  type="button"
+                  onClick={() => setContactOpen(true)}
                   style={{
-                    position: 'absolute',
-                    bottom: 16,
-                    left: -14,
-                    background: '#0a0a0a',
+                    height: 44,
+                    padding: '0 28px',
+                    borderRadius: 999,
+                    border: 'none',
+                    background: '#0b0b0b',
                     color: '#ffffff',
-                    padding: '8px 14px',
-                    borderRadius: 14,
-                    boxShadow: '0 10px 26px rgba(10,10,10,0.28)',
-                    border: '1px solid rgba(255,255,255,0.14)',
+                    fontSize: 13.5,
+                    fontWeight: 600,
+                    cursor: 'pointer',
                   }}
                 >
-                  <div style={{ fontSize: 16, fontWeight: 800, lineHeight: 1.1 }}>{apartments.length} Active</div>
-                  <div style={{ fontSize: 11, fontWeight: 500, color: '#a1a1aa' }}>Apartments</div>
-                </div>
+                  Contact Us
+                </button>
+                <button
+                  type="button"
+                  title="View My Apartments"
+                  onClick={() => {
+                    document.getElementById('my-apartments-section')?.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                  style={{
+                    width: 44,
+                    height: 44,
+                    borderRadius: '50%',
+                    border: 'none',
+                    background: '#0b0b0b',
+                    color: '#ffffff',
+                    fontSize: 16,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  ↗
+                </button>
+              </div>
+            </div>
 
-                {/* Floating Stat Chip 3 (Bottom Right - Orange) */}
+            {/* Card 2 (Center): Full-Bleed Company Logo / Portrait Card */}
+            <div
+              style={{
+                borderRadius: 24,
+                overflow: 'hidden',
+                position: 'relative',
+                minHeight: 360,
+                background: '#111827',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              {profile.avatar ? (
+                <img
+                  src={profile.avatar}
+                  alt={companyName}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', position: 'absolute', inset: 0 }}
+                />
+              ) : (
                 <div
                   style={{
-                    position: 'absolute',
-                    bottom: -10,
-                    right: 14,
+                    width: 140,
+                    height: 140,
+                    borderRadius: '50%',
                     background: ACCENT_ORANGE,
                     color: '#ffffff',
-                    padding: '8px 14px',
-                    borderRadius: 14,
-                    boxShadow: '0 10px 26px rgba(255,85,0,0.35)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: 48,
+                    fontWeight: 800,
                   }}
                 >
-                  <div style={{ fontSize: 16, fontWeight: 800, lineHeight: 1.1 }}>{successRate}%</div>
-                  <div style={{ fontSize: 11, fontWeight: 600, color: 'rgba(255,255,255,0.9)' }}>Success Rate</div>
+                  {initials}
                 </div>
+              )}
+              <div
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  background: 'linear-gradient(180deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.05) 45%, rgba(0,0,0,0.45) 100%)',
+                  pointerEvents: 'none',
+                }}
+              />
+              <div
+                style={{
+                  position: 'absolute',
+                  top: 22,
+                  left: 24,
+                  right: 24,
+                  color: '#ffffff',
+                  fontSize: 'clamp(22px, 2.2vw, 30px)',
+                  fontWeight: 600,
+                  letterSpacing: '-0.02em',
+                  lineHeight: 1.15,
+                  textShadow: '0 2px 12px rgba(0,0,0,0.28)',
+                }}
+              >
+                {companyName}
+              </div>
+              <div
+                style={{
+                  position: 'absolute',
+                  bottom: 18,
+                  left: 22,
+                  padding: '5px 12px',
+                  borderRadius: 999,
+                  background: 'rgba(255,255,255,0.18)',
+                  backdropFilter: 'blur(8px)',
+                  border: '1px solid rgba(255,255,255,0.28)',
+                  color: '#ffffff',
+                  fontSize: 12,
+                  fontWeight: 600,
+                }}
+              >
+                {profile.role === 'company' ? 'Verified Real Estate Company' : 'Verified Property Specialist'}
+              </div>
+            </div>
+
+            {/* Card 3 (Right): 3 Fanned Random Property Images (with Default Fallbacks) */}
+            <div
+              style={{
+                background: '#f7f7f7',
+                border: '1px solid #efefef',
+                borderRadius: 24,
+                padding: 28,
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                minHeight: 360,
+                overflow: 'hidden',
+              }}
+            >
+              {/* Fanned 3-Photo Stack */}
+              <div
+                style={{
+                  position: 'relative',
+                  height: 215,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  marginTop: 8,
+                }}
+              >
+                {/* Left tilted photo */}
+                <div
+                  style={{
+                    width: 112,
+                    height: 132,
+                    borderRadius: 16,
+                    overflow: 'hidden',
+                    border: '3px solid #ffffff',
+                    boxShadow: '0 10px 24px rgba(0,0,0,0.12)',
+                    transform: 'translateX(-82px) translateY(14px) rotate(-6deg)',
+                    position: 'absolute',
+                    zIndex: 1,
+                    background: '#e5e7eb',
+                  }}
+                >
+                  <img
+                    src={showcasePhotos[0]}
+                    alt="Property showcase 1"
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                  />
+                </div>
+
+                {/* Center featured photo */}
+                <div
+                  style={{
+                    width: 124,
+                    height: 146,
+                    borderRadius: 18,
+                    overflow: 'hidden',
+                    border: '3px solid #ffffff',
+                    boxShadow: '0 14px 30px rgba(0,0,0,0.16)',
+                    transform: 'translateY(4px) rotate(-4deg)',
+                    position: 'absolute',
+                    zIndex: 2,
+                    background: '#e5e7eb',
+                  }}
+                >
+                  <img
+                    src={showcasePhotos[1]}
+                    alt="Property showcase 2"
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                  />
+                </div>
+
+                {/* Right tilted photo */}
+                <div
+                  style={{
+                    width: 118,
+                    height: 136,
+                    borderRadius: 16,
+                    overflow: 'hidden',
+                    border: '3px solid #ffffff',
+                    boxShadow: '0 14px 28px rgba(0,0,0,0.15)',
+                    transform: 'translateX(84px) translateY(-12px) rotate(14deg)',
+                    position: 'absolute',
+                    zIndex: 3,
+                    background: '#e5e7eb',
+                  }}
+                >
+                  <img
+                    src={showcasePhotos[2]}
+                    alt="Property showcase 3"
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                  />
+                </div>
+              </div>
+
+              {/* Bottom Caption */}
+              <div style={{ marginTop: 12 }}>
+                <p style={{ fontSize: 14, color: '#18181b', lineHeight: 1.55, margin: 0, fontWeight: 500 }}>
+                  Featured spaces and residences curated by {companyName} in {location}.
+                </p>
               </div>
             </div>
           </div>
 
-          {/* 4 Orange-Numbered Capability Pillars (#01 - #04) */}
+          {/* Bottom Centered 4-Stat Minimal Numbers Strip */}
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-              gap: 16,
-              marginTop: 26,
-              paddingTop: 18,
-              borderTop: '1px solid rgba(255,255,255,0.2)',
-              position: 'relative',
-              zIndex: 1,
+              gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
+              gap: 20,
+              maxWidth: 820,
+              margin: '38px auto 0',
+              textAlign: 'center',
             }}
           >
-            {pillars.map((pillar, idx) => (
-              <div key={idx}>
-                <div style={{ fontSize: 12, fontWeight: 800, color: '#0a0a0a', background: '#ffffff', display: 'inline-block', padding: '1px 8px', borderRadius: 999, letterSpacing: '0.04em' }}>
-                  #0{idx + 1}
-                </div>
-                <div style={{ fontSize: 14.5, fontWeight: 700, color: '#ffffff', marginTop: 6 }}>
-                  {pillar}
-                </div>
+            <div>
+              <div style={{ fontSize: 'clamp(28px, 3vw, 40px)', fontWeight: 600, color: '#0b0b0b', letterSpacing: '-0.03em', lineHeight: 1.1 }}>
+                {yearsExperience}+
               </div>
-            ))}
+              <div style={{ fontSize: 13, color: '#6b7280', marginTop: 6 }}>years of experience</div>
+            </div>
+            <div>
+              <div style={{ fontSize: 'clamp(28px, 3vw, 40px)', fontWeight: 600, color: '#0b0b0b', letterSpacing: '-0.03em', lineHeight: 1.1 }}>
+                {propertiesSold}+
+              </div>
+              <div style={{ fontSize: 13, color: '#6b7280', marginTop: 6 }}>properties placed</div>
+            </div>
+            <div>
+              <div style={{ fontSize: 'clamp(28px, 3vw, 40px)', fontWeight: 600, color: '#0b0b0b', letterSpacing: '-0.03em', lineHeight: 1.1 }}>
+                {apartments.length}
+              </div>
+              <div style={{ fontSize: 13, color: '#6b7280', marginTop: 6 }}>active apartments</div>
+            </div>
+            <div>
+              <div style={{ fontSize: 'clamp(28px, 3vw, 40px)', fontWeight: 600, color: '#0b0b0b', letterSpacing: '-0.03em', lineHeight: 1.1 }}>
+                {successRate}%
+              </div>
+              <div style={{ fontSize: 13, color: '#6b7280', marginTop: 6 }}>success rate</div>
+            </div>
           </div>
         </section>
 

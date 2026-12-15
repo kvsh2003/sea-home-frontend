@@ -5,6 +5,25 @@ import App from './App';
 import './i18n/config';
 import './utils/performance';
 
+// Prevent React NotFoundError (removeChild / insertBefore) when Google Translate mutates DOM text nodes
+if (typeof Node === 'function' && Node.prototype) {
+  const originalRemoveChild = Node.prototype.removeChild;
+  Node.prototype.removeChild = function <T extends Node>(child: T): T {
+    if (child.parentNode !== this) {
+      return child;
+    }
+    return originalRemoveChild.apply(this, [child]) as T;
+  };
+
+  const originalInsertBefore = Node.prototype.insertBefore;
+  Node.prototype.insertBefore = function <T extends Node>(newNode: T, referenceNode: Node | null): T {
+    if (referenceNode && referenceNode.parentNode !== this) {
+      return newNode;
+    }
+    return originalInsertBefore.apply(this, [newNode, referenceNode]) as T;
+  };
+}
+
 // Global error handler for script errors
 window.addEventListener('error', (event) => {
   // Suppress Google Translate script errors

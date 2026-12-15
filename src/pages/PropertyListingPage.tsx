@@ -104,6 +104,7 @@ interface PropertyInfo {
   roomNumbers?: string[];
   visaType: string[];
   propertyOwnerCompany?: string;
+  customPropertyOwnerCompany?: string;
 
   area: number;
   address: string;
@@ -340,7 +341,10 @@ const PropertyListingPage: React.FC = () => {
       agentName: vals.agentName || user?.name || '',
       contactEmail: vals.contactEmail || user?.email || '',
       googleMapsUrl: vals.googleMapsUrl || '',
-      propertyOwnerCompany: vals.propertyOwnerCompany || '',
+      propertyOwnerCompany:
+        vals.propertyOwnerCompany === 'Other'
+          ? String(vals.customPropertyOwnerCompany || '').trim() || 'Other'
+          : vals.propertyOwnerCompany || '',
       status: 'draft',
     };
   };
@@ -483,7 +487,16 @@ const PropertyListingPage: React.FC = () => {
         rentItems: draft.rentItems || [],
         initialCostItems: draft.initialCostItems || [],
         googleMapsUrl: draft.googleMapsUrl || '',
-        propertyOwnerCompany: draft.propertyOwnerCompany || undefined,
+        propertyOwnerCompany:
+          draft.propertyOwnerCompany &&
+          !['Seahome', 'Leopalace21', 'Apaman-shop', 'United', 'Eiburu', 'Village House'].includes(draft.propertyOwnerCompany)
+            ? 'Other'
+            : draft.propertyOwnerCompany || undefined,
+        customPropertyOwnerCompany:
+          draft.propertyOwnerCompany &&
+          !['Seahome', 'Leopalace21', 'Apaman-shop', 'United', 'Eiburu', 'Village House'].includes(draft.propertyOwnerCompany)
+            ? draft.propertyOwnerCompany
+            : undefined,
         contactEmail: draft.contactEmail || user?.email || '',
       });
 
@@ -1029,7 +1042,10 @@ const PropertyListingPage: React.FC = () => {
   agentName: propertyValues.agentName || user?.name || '',
   contactEmail: propertyValues.contactEmail || user?.email || '',
   googleMapsUrl: propertyValues.googleMapsUrl,
-  propertyOwnerCompany: propertyValues.propertyOwnerCompany
+  propertyOwnerCompany:
+    propertyValues.propertyOwnerCompany === 'Other'
+      ? String(propertyValues.customPropertyOwnerCompany || '').trim() || 'Other'
+      : propertyValues.propertyOwnerCompany
       };
       
       // Send apartment data to API (promote existing DB draft to active, or create new)
@@ -1771,13 +1787,27 @@ const PropertyListingPage: React.FC = () => {
           label={tp('propertyOwnerCompany', 'Property Owner Company')}
           rules={[{ required: true, message: tp('propertyOwnerCompanyRequired', 'Please select property owner company') }]}
         >
-                    <Select placeholder={tp('propertyOwnerCompanyPlaceholder', 'Select Property Owner Company')} size="large">
+          <Select placeholder={tp('propertyOwnerCompanyPlaceholder', 'Select Property Owner Company')} size="large">
             {['Seahome', 'Leopalace21', 'Apaman-shop', 'United', 'Eiburu', 'Village House', 'Other'].map((company) => (
               <Option key={company} value={company}>
                 {tp(`ownerCompanies.${company}`, company)}
               </Option>
             ))}
           </Select>
+        </Form.Item>
+
+        <Form.Item noStyle shouldUpdate={(prev, cur) => prev.propertyOwnerCompany !== cur.propertyOwnerCompany}>
+          {({ getFieldValue }) =>
+            getFieldValue('propertyOwnerCompany') === 'Other' ? (
+              <Form.Item
+                name="customPropertyOwnerCompany"
+                label="Custom Company / Owner Name"
+                rules={[{ required: true, message: 'Please enter the company or owner name' }]}
+              >
+                <Input size="large" placeholder="Type company or owner name..." />
+              </Form.Item>
+            ) : null
+          }
         </Form.Item>
 
         <Form.Item

@@ -1477,31 +1477,90 @@ const ApplicationFormPage: React.FC = () => {
   }
 
   return (
-    <Layout style={{ minHeight: '100vh', paddingTop: 64 }}>
-      <Content style={{ padding: '24px' }}>
-        <div style={{ maxWidth: 1200, margin: '0 auto' }}>
+    <Layout className="sol-app-form-page" style={{ minHeight: '100vh', paddingTop: 74, background: '#ffffff', fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif" }}>
+      <style>{`
+        .sol-app-form-page .ant-steps-item-process .ant-steps-item-icon > .ant-steps-icon,
+        .sol-app-form-page .ant-steps-item-finish .ant-steps-item-icon > .ant-steps-icon {
+          color: #0b0b0b !important;
+        }
+        .sol-app-form-page .ant-steps-item-process > .ant-steps-item-container > .ant-steps-item-content > .ant-steps-item-title,
+        .sol-app-form-page .ant-steps-item-finish > .ant-steps-item-container > .ant-steps-item-content > .ant-steps-item-title {
+          color: #0b0b0b !important;
+          font-weight: 600;
+        }
+        .sol-app-form-page .ant-steps-item-finish > .ant-steps-item-container > .ant-steps-item-content > .ant-steps-item-title::after {
+          background-color: #0b0b0b !important;
+        }
+        .sol-app-form-page .ant-input,
+        .sol-app-form-page .ant-input-affix-wrapper,
+        .sol-app-form-page .ant-picker,
+        .sol-app-form-page .ant-input-number,
+        .sol-app-form-page .ant-select-selector {
+          border-radius: 12px !important;
+          border-color: #e5e7eb !important;
+        }
+        .sol-app-form-page .ant-input:focus,
+        .sol-app-form-page .ant-input-affix-wrapper-focused,
+        .sol-app-form-page .ant-picker-focused,
+        .sol-app-form-page .ant-select-focused .ant-select-selector {
+          border-color: #0b0b0b !important;
+          box-shadow: 0 0 0 2px rgba(11, 11, 11, 0.08) !important;
+        }
+        .sol-app-form-page .ant-form-item-label > label {
+          font-weight: 600;
+          color: #18181b;
+          font-size: 13px;
+        }
+        .sol-app-form-page .ant-btn-primary {
+          background: #0b0b0b !important;
+          border-color: #0b0b0b !important;
+          color: #ffffff !important;
+          border-radius: 999px !important;
+          height: 42px !important;
+          padding: 0 26px !important;
+          font-weight: 600 !important;
+        }
+        .sol-app-form-page .ant-btn-primary:hover {
+          background: #27272a !important;
+          border-color: #27272a !important;
+        }
+      `}</style>
+      <Content style={{ padding: '18px clamp(14px, 2vw, 28px) 64px', background: '#ffffff' }}>
+        <div style={{ maxWidth: 1520, margin: '0 auto' }}>
           {/* Header */}
-          <div style={{ marginBottom: 24 }}>
+          <div style={{ marginBottom: 18 }}>
             <Button 
               icon={<ArrowLeftOutlined />} 
               onClick={() => navigate('/')}
-              style={{ marginBottom: 16 }}
+              style={{ marginBottom: 14, borderRadius: 999, height: 38, padding: '0 18px', borderColor: '#e5e7eb', color: '#0b0b0b', fontWeight: 600 }}
             >
               Back to Home
             </Button>
             
             {selectedApartment && (
-              <Card style={{ marginBottom: 24 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Card
+                style={{
+                  marginBottom: 18,
+                  background: '#f7f7f7',
+                  border: '1px solid #ececec',
+                  borderRadius: 22,
+                  boxShadow: 'none',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
                   <div>
-                    <Title level={4} style={{ margin: 0 }}>
+                    <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#6b7280', marginBottom: 4 }}>
+                      • RENTAL APPLICATION
+                    </div>
+                    <Title level={4} style={{ margin: 0, color: '#0b0b0b', fontWeight: 700 }}>
                       Application for: {selectedApartment?.title || 'Unknown Property'}
                     </Title>
                     <Text type="secondary">{selectedApartment?.location || 'Location TBD'}</Text>
                   </div>
                   <div style={{ textAlign: 'right' }}>
-                    <Text strong style={{ color: '#1890ff', fontSize: 18 }}>
-                      ¥{(selectedApartment?.rent || 0).toLocaleString()}/month
+                    <Text strong style={{ color: '#0b0b0b', fontSize: 22, fontWeight: 800 }}>
+                      ¥{(selectedApartment?.rent || 0).toLocaleString()}
+                      <span style={{ fontSize: 13, fontWeight: 500, color: '#6b7280' }}>/month</span>
                     </Text>
                     <br />
                     <Text type="secondary">{selectedApartment?.layout || 'Layout TBD'} • {selectedApartment?.area || 0}㎡</Text>
@@ -1512,16 +1571,24 @@ const ApplicationFormPage: React.FC = () => {
           </div>
 
           {/* Progress */}
-          <div style={{ marginBottom: 24 }}>
+          <div style={{ marginBottom: 18 }}>
             <Progress 
               percent={((currentStep + 1) / steps.length) * 100} 
               status="active"
-              strokeColor="#1890ff"
+              strokeColor="#0b0b0b"
+              trailColor="#efefef"
             />
           </div>
 
           {/* Steps */}
-          <Card>
+          <Card
+            style={{
+              borderRadius: 24,
+              border: '1px solid #ececec',
+              boxShadow: '0 8px 30px rgba(11, 11, 11, 0.04)',
+              background: '#ffffff',
+            }}
+          >
             <Steps current={currentStep} style={{ marginBottom: 32 }}>
               {steps.map((step, index) => (
                 <Steps.Step
@@ -1542,10 +1609,13 @@ const ApplicationFormPage: React.FC = () => {
               {renderStepContent()}
 
               {/* Navigation Buttons */}
-              <div style={{ marginTop: 24, textAlign: 'right' }}>
+              <div style={{ marginTop: 28, paddingTop: 18, borderTop: '1px solid #f0f0f0', display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
                 <Space>
                   {currentStep > 0 && (
-                    <Button onClick={handlePrev}>
+                    <Button
+                      onClick={handlePrev}
+                      style={{ borderRadius: 999, height: 42, padding: '0 22px', borderColor: '#d4d4d4', color: '#0b0b0b', fontWeight: 600 }}
+                    >
                       Previous
                     </Button>
                   )}
@@ -1555,7 +1625,7 @@ const ApplicationFormPage: React.FC = () => {
                     loading={loading}
                     disabled={isViewMode}
                   >
-                    {isViewMode ? 'View Mode' : (currentStep === steps.length - 1 ? 'Submit Application' : 'Next')}
+                    {isViewMode ? 'View Mode' : (currentStep === steps.length - 1 ? 'Submit Application' : 'Next →')}
                   </Button>
                 </Space>
               </div>

@@ -236,6 +236,23 @@ const CompanyDashboard: React.FC = () => {
         return;
       }
       message.success('Company portfolio details saved to database!');
+      setCompanyInfo((prev) => ({
+        ...(prev || { name: user?.name || 'Company' }),
+        portfolio: {
+          headline: values.headline || '',
+          bio: values.bio || '',
+          location: values.location || '',
+          yearsExperience: Number(values.yearsExperience) || 5,
+          propertiesSold: Number(values.propertiesSold) || 100,
+          successRate: Number(values.successRate) || 98,
+          specializations: Array.isArray(values.specializations) ? values.specializations : [],
+          website: values.website || '',
+          instagram: values.instagram || '',
+          linkedin: values.linkedin || '',
+          youtube: values.youtube || '',
+          whatsapp: values.whatsapp || '',
+        },
+      }));
     } catch {
       message.error('Could not save portfolio details');
     } finally {
@@ -303,7 +320,39 @@ const CompanyDashboard: React.FC = () => {
   const { user, isAuthenticated, logout, updateUser } = useAuth();
   const authUserId = getAuthUserId(user);
   const [loading, setLoading] = useState(true);
-  const [companyInfo, setCompanyInfo] = useState<{ name: string; email?: string; phone?: string; address?: string; logo?: string } | null>(null);
+  const [companyInfo, setCompanyInfo] = useState<{
+    name: string;
+    email?: string;
+    phone?: string;
+    address?: string;
+    logo?: string;
+    supportedLanguages?: string[];
+    portfolio?: any;
+  } | null>(null);
+  const [companyProfileChecked, setCompanyProfileChecked] = useState(false);
+
+  const getMissingCompanySettings = (info: any): string[] => {
+    if (!info) return ['Company Profile'];
+    const missing: string[] = [];
+    if (!info.name || !String(info.name).trim()) missing.push('Company Name');
+    if (!info.phone || !String(info.phone).trim()) missing.push('Phone Number');
+    if (!info.address || !String(info.address).trim()) missing.push('Company Address');
+    if (!info.logo || !String(info.logo).trim()) missing.push('Company Logo');
+    if (!Array.isArray(info.supportedLanguages) || info.supportedLanguages.length === 0) {
+      missing.push('Supported Languages');
+    }
+    const pf = info.portfolio || {};
+    if (!pf.headline || !String(pf.headline).trim()) missing.push('Portfolio Headline');
+    if (!pf.bio || !String(pf.bio).trim()) missing.push('About Your Company');
+    if (!pf.location || !String(pf.location).trim()) missing.push('Portfolio Location');
+    if (!Array.isArray(pf.specializations) || pf.specializations.length === 0) {
+      missing.push('Specializations');
+    }
+    return missing;
+  };
+
+  const missingSettingsFields = companyProfileChecked ? getMissingCompanySettings(companyInfo) : [];
+  const isSettingsIncomplete = companyProfileChecked && missingSettingsFields.length > 0;
   const [propertiesViewMode, setPropertiesViewMode] = useState<'cards' | 'table'>('cards');
   const [stats, setStats] = useState<DashboardStats>({
     totalProperties: 0,
@@ -335,6 +384,15 @@ const CompanyDashboard: React.FC = () => {
 
   const goToSection = (sectionKey: string) => {
     const section = normalizeCompanyDashboardSection(sectionKey);
+    if (isSettingsIncomplete && section !== 'settings') {
+      message.warning('Please complete all required Company Settings before accessing the dashboard.');
+      setSelectedTab('settings');
+      const displayName = companyInfo?.name || user?.name || routeUserName || '';
+      if (displayName && (authUserId || routeUserId)) {
+        navigate(buildDashboardUrl(displayName, 'settings'), { replace: true });
+      }
+      return;
+    }
     setSelectedTab(section);
     const displayName = companyInfo?.name || user?.name || routeUserName || '';
     if (displayName && (authUserId || routeUserId)) {
@@ -342,8 +400,18 @@ const CompanyDashboard: React.FC = () => {
     }
   };
 
-  // Keep selected tab in sync with URL section param
+  // Keep selected tab in sync with URL section param & enforce mandatory settings completion
   useEffect(() => {
+    if (isSettingsIncomplete) {
+      if (selectedTab !== 'settings') {
+        setSelectedTab('settings');
+      }
+      const displayName = companyInfo?.name || user?.name || routeUserName || '';
+      if (displayName && (authUserId || routeUserId) && routeSection !== 'settings') {
+        navigate(buildDashboardUrl(displayName, 'settings'), { replace: true });
+      }
+      return;
+    }
     if (params.section || routeUserId) {
       setSelectedTab(routeSection);
       return;
@@ -352,7 +420,7 @@ const CompanyDashboard: React.FC = () => {
     if (params.companyName && user?.name && authUserId) {
       navigate(getCompanyDashboardUrl(params.companyName, authUserId, 'overview'), { replace: true });
     }
-  }, [params.section, params.companyName, routeSection, routeUserId, user?.name, authUserId, navigate]);
+  }, [isSettingsIncomplete, selectedTab, companyInfo?.name, routeUserName, params.section, params.companyName, routeSection, routeUserId, user?.name, authUserId, navigate]);
   const [propertyModalVisible, setPropertyModalVisible] = useState(false);
   const [inquiryModalVisible, setInquiryModalVisible] = useState(false);
   const [previewProperty, setPreviewProperty] = useState<any | null>(null);
@@ -411,15 +479,27 @@ const CompanyDashboard: React.FC = () => {
           if (data.success && data.data) {
             const companyNameFromApi = data.data.name;
             const resolvedLogo = data.data.logo || user?.avatar || '';
-            setCompanyInfo({
+            const resolvedInfo = {
               name: companyNameFromApi,
               email: data.data.email || user?.email || '',
               phone: data.data.phone || '',
               address: data.data.address || '',
               logo: resolvedLogo,
-            });
+              supportedLanguages: Array.isArray(data.data.supportedLanguages) ? data.data.supportedLanguages : [],
+              portfolio: data.data.portfolio || {},
+            };
+            setCompanyInfo(resolvedInfo);
+            setCompanyProfileChecked(true);
             if (resolvedLogo) {
               setLogoPreview(resolvedLogo);
+            }
+
+            const missingNow = getMissingCompanySettings(resolvedInfo);
+            if (missingNow.length > 0 && routeSection !== 'settings') {
+              setSelectedTab('settings');
+              if (companyNameFromApi && authUserId) {
+                navigate(getCompanyDashboardUrl(companyNameFromApi, authUserId, 'settings'), { replace: true });
+              }
             }
             
             // Update profile form with company data
@@ -702,16 +782,19 @@ const CompanyDashboard: React.FC = () => {
           key: 'overview',
           icon: <DashboardOutlined />,
           label: t('companyDashboard.menu.overview', 'Overview'),
+          disabled: isSettingsIncomplete,
         },
         {
           key: 'properties',
           icon: <HomeOutlined />,
           label: t('companyDashboard.menu.properties', 'Properties'),
+          disabled: isSettingsIncomplete,
         },
         {
           key: 'applied-properties',
           icon: <ClockCircleOutlined />,
           label: t('companyDashboard.menu.appliedProperties', 'Applied Properties'),
+          disabled: isSettingsIncomplete,
         },
       ],
     },
@@ -723,16 +806,19 @@ const CompanyDashboard: React.FC = () => {
           key: 'inquiries',
           icon: <FileTextOutlined />,
           label: t('companyDashboard.menu.inquiries', 'Inquiries'),
+          disabled: isSettingsIncomplete,
         },
         {
           key: 'appointments',
           icon: <CalendarOutlined />,
           label: t('companyDashboard.menu.appointments', 'Appointments'),
+          disabled: isSettingsIncomplete,
         },
         {
           key: 'visit-requests',
           icon: <EyeOutlined />,
           label: t('companyDashboard.menu.visitRequests', 'Visit Requests'),
+          disabled: isSettingsIncomplete,
         },
       ],
     },
@@ -744,21 +830,25 @@ const CompanyDashboard: React.FC = () => {
           key: 'billing',
           icon: <CreditCardOutlined />,
           label: t('companyDashboard.menu.billing', 'Billing Informations'),
+          disabled: isSettingsIncomplete,
         },
         {
           key: 'earnings',
           icon: <DollarOutlined />,
           label: t('companyDashboard.menu.earnings', 'Earnings'),
+          disabled: isSettingsIncomplete,
         },
         {
           key: 'analytics',
           icon: <BarChartOutlined />,
           label: t('companyDashboard.menu.analytics', 'Analytics'),
+          disabled: isSettingsIncomplete,
         },
         {
           key: 'usage-limit',
           icon: <StopOutlined />,
           label: t('companyDashboard.menu.usageLimit', 'Usage Limit'),
+          disabled: isSettingsIncomplete,
         },
       ],
     },
@@ -770,6 +860,7 @@ const CompanyDashboard: React.FC = () => {
           key: 'documents',
           icon: <FolderOutlined />,
           label: t('companyDashboard.menu.documents', 'Digital documents'),
+          disabled: isSettingsIncomplete,
         },
         {
           key: 'settings',
@@ -2482,6 +2573,45 @@ const CompanyDashboard: React.FC = () => {
                     iconBg="linear-gradient(135deg, #f97316, #ea580c)"
                   />
                   <div className="company-page-section-body">
+                    {isSettingsIncomplete && (
+                      <div
+                        style={{
+                          marginBottom: 20,
+                          padding: '16px 20px',
+                          borderRadius: 14,
+                          background: '#fff7ed',
+                          border: '1px solid #fed7aa',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 8,
+                        }}
+                      >
+                        <div style={{ fontSize: 14.5, fontWeight: 700, color: '#9a3412' }}>
+                          Complete Your Company Profile &amp; Portfolio Settings to Unlock the Dashboard
+                        </div>
+                        <div style={{ fontSize: 13, color: '#7c2d12' }}>
+                          Please fill in and save all required details below before accessing Overview, Properties, and other dashboard tabs:
+                        </div>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 2 }}>
+                          {missingSettingsFields.map((field) => (
+                            <span
+                              key={field}
+                              style={{
+                                padding: '3px 10px',
+                                borderRadius: 999,
+                                background: '#ffedd5',
+                                border: '1px solid #fdba74',
+                                color: '#9a3412',
+                                fontSize: 12,
+                                fontWeight: 600,
+                              }}
+                            >
+                              • {field}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                 <Row gutter={[16, 16]}>
                   <Col xs={24} lg={16}>
                     <Card title={
@@ -2532,6 +2662,45 @@ const CompanyDashboard: React.FC = () => {
                     iconBg="linear-gradient(135deg, #22c55e, #16a34a)"
                   />
                   <div className="company-page-section-body">
+                    {isSettingsIncomplete && (
+                      <div
+                        style={{
+                          marginBottom: 20,
+                          padding: '16px 20px',
+                          borderRadius: 14,
+                          background: '#fff7ed',
+                          border: '1px solid #fed7aa',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 8,
+                        }}
+                      >
+                        <div style={{ fontSize: 14.5, fontWeight: 700, color: '#9a3412' }}>
+                          Complete Your Company Profile &amp; Portfolio Settings to Unlock the Dashboard
+                        </div>
+                        <div style={{ fontSize: 13, color: '#7c2d12' }}>
+                          Please fill in and save all required details below before accessing Overview, Properties, and other dashboard tabs:
+                        </div>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 2 }}>
+                          {missingSettingsFields.map((field) => (
+                            <span
+                              key={field}
+                              style={{
+                                padding: '3px 10px',
+                                borderRadius: 999,
+                                background: '#ffedd5',
+                                border: '1px solid #fdba74',
+                                color: '#9a3412',
+                                fontSize: 12,
+                                fontWeight: 600,
+                              }}
+                            >
+                              • {field}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                 <Row gutter={[16, 16]}>
                   <Col xs={24} sm={12} md={8}>
                     <Card>
@@ -2596,6 +2765,45 @@ const CompanyDashboard: React.FC = () => {
                     iconBg="linear-gradient(135deg, #ef4444, #dc2626)"
                   />
                   <div className="company-page-section-body">
+                    {isSettingsIncomplete && (
+                      <div
+                        style={{
+                          marginBottom: 20,
+                          padding: '16px 20px',
+                          borderRadius: 14,
+                          background: '#fff7ed',
+                          border: '1px solid #fed7aa',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 8,
+                        }}
+                      >
+                        <div style={{ fontSize: 14.5, fontWeight: 700, color: '#9a3412' }}>
+                          Complete Your Company Profile &amp; Portfolio Settings to Unlock the Dashboard
+                        </div>
+                        <div style={{ fontSize: 13, color: '#7c2d12' }}>
+                          Please fill in and save all required details below before accessing Overview, Properties, and other dashboard tabs:
+                        </div>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 2 }}>
+                          {missingSettingsFields.map((field) => (
+                            <span
+                              key={field}
+                              style={{
+                                padding: '3px 10px',
+                                borderRadius: 999,
+                                background: '#ffedd5',
+                                border: '1px solid #fdba74',
+                                color: '#9a3412',
+                                fontSize: 12,
+                                fontWeight: 600,
+                              }}
+                            >
+                              • {field}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                 <Row gutter={[16, 16]}>
                   <Col xs={24} lg={12}>
                     <Card title={
@@ -2695,6 +2903,45 @@ const CompanyDashboard: React.FC = () => {
                     iconBg="linear-gradient(135deg, #334155, #0f172a)"
                   />
                   <div className="company-page-section-body">
+                    {isSettingsIncomplete && (
+                      <div
+                        style={{
+                          marginBottom: 20,
+                          padding: '16px 20px',
+                          borderRadius: 14,
+                          background: '#fff7ed',
+                          border: '1px solid #fed7aa',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 8,
+                        }}
+                      >
+                        <div style={{ fontSize: 14.5, fontWeight: 700, color: '#9a3412' }}>
+                          Complete Your Company Profile &amp; Portfolio Settings to Unlock the Dashboard
+                        </div>
+                        <div style={{ fontSize: 13, color: '#7c2d12' }}>
+                          Please fill in and save all required details below before accessing Overview, Properties, and other dashboard tabs:
+                        </div>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 2 }}>
+                          {missingSettingsFields.map((field) => (
+                            <span
+                              key={field}
+                              style={{
+                                padding: '3px 10px',
+                                borderRadius: 999,
+                                background: '#ffedd5',
+                                border: '1px solid #fdba74',
+                                color: '#9a3412',
+                                fontSize: 12,
+                                fontWeight: 600,
+                              }}
+                            >
+                              • {field}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                 <Row gutter={[16, 16]}>
                   <Col xs={24} lg={12}>
                     <Card title="Company Profile">
@@ -2769,6 +3016,9 @@ const CompanyDashboard: React.FC = () => {
                                   phone: values.phone ?? prev?.phone,
                                   address: values.address ?? prev?.address,
                                   logo: logoUrl || prev?.logo,
+                                  supportedLanguages: Array.isArray(values.supportedLanguages)
+                                    ? values.supportedLanguages
+                                    : prev?.supportedLanguages || [],
                                 }));
                                 if (logoUrl) {
                                   setLogoPreview(logoUrl);
@@ -2777,7 +3027,10 @@ const CompanyDashboard: React.FC = () => {
                                 setLogoFile(null);
                                 // Update company info state if name changed
                                 if (values.companyName && values.companyName !== companyInfo?.name) {
-                                  setCompanyInfo({ name: values.companyName });
+                                  setCompanyInfo((prev) => ({
+                                    ...(prev || { name: values.companyName }),
+                                    name: values.companyName,
+                                  }));
                                   // Redirect to new URL if company name changed
                                   const newUrl = getCompanyDashboardUrl(values.companyName, authUserId, selectedTab);
                                   navigate(newUrl, { replace: true });
@@ -3002,22 +3255,22 @@ const CompanyDashboard: React.FC = () => {
                           </Form.Item>
                           <Row gutter={12}>
                             <Col xs={24} sm={12}>
-                              <Form.Item name="instagram" label="Instagram URL">
+                              <Form.Item name="instagram" label="Instagram URL (Optional)">
                                 <Input placeholder="https://instagram.com/..." />
                               </Form.Item>
                             </Col>
                             <Col xs={24} sm={12}>
-                              <Form.Item name="linkedin" label="LinkedIn URL">
+                              <Form.Item name="linkedin" label="LinkedIn URL (Optional)">
                                 <Input placeholder="https://linkedin.com/in/..." />
                               </Form.Item>
                             </Col>
                             <Col xs={24} sm={12}>
-                              <Form.Item name="youtube" label="YouTube URL">
+                              <Form.Item name="youtube" label="YouTube URL (Optional)">
                                 <Input placeholder="https://youtube.com/..." />
                               </Form.Item>
                             </Col>
                             <Col xs={24} sm={12}>
-                              <Form.Item name="whatsapp" label="WhatsApp Number / Link">
+                              <Form.Item name="whatsapp" label="WhatsApp Number / Link (Optional)">
                                 <Input placeholder="+81..." />
                               </Form.Item>
                             </Col>

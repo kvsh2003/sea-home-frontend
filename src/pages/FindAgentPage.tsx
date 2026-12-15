@@ -41,7 +41,7 @@ const FindAgentPage: React.FC = () => {
         setLoading(true);
         const [agentsRes, aptsRes] = await Promise.all([
           fetch(`${API_BASE_URL}/users/agents`),
-          fetch(`${API_BASE_URL}/apartments`),
+          fetch(`${API_BASE_URL}/apartments?limit=100`),
         ]);
 
         const agentsJson = await agentsRes.json().catch(() => ({ data: [] }));
@@ -59,11 +59,19 @@ const FindAgentPage: React.FC = () => {
         const counts: Record<string, number> = {};
         rawApts.forEach((apt) => {
           if (apt.status === 'draft' || apt.status === 'inactive') return;
-          const compId = typeof apt.company === 'object' ? apt.company?._id : apt.company;
-          if (compId) counts[String(compId)] = (counts[String(compId)] || 0) + 1;
-          if (apt.agentId && String(apt.agentId) !== String(compId)) {
-            counts[String(apt.agentId)] = (counts[String(apt.agentId)] || 0) + 1;
-          }
+          const compId =
+            typeof apt.company === 'object'
+              ? apt.company?._id || apt.company?.id
+              : apt.company;
+          const keys = new Set<string>();
+          if (compId) keys.add(String(compId));
+          if (apt.agentId) keys.add(String(apt.agentId));
+          if (apt.userId) keys.add(String(apt.userId));
+          if (apt.createdBy) keys.add(String(apt.createdBy));
+          if (apt.contactEmail) keys.add(String(apt.contactEmail).toLowerCase());
+          keys.forEach((k) => {
+            counts[k] = (counts[k] || 0) + 1;
+          });
         });
 
         if (active) {
@@ -107,12 +115,16 @@ const FindAgentPage: React.FC = () => {
           pf.bio ||
           p.bio ||
           'Verified SeaHomeNet real estate partner providing transparent residential rentals, relocation support, and property management.',
-        location: pf.location || 'Tokyo, Japan',
+        location: p.address || pf.location || 'Tokyo, Japan',
+        address: p.address || pf.location || '',
         yearsExperience: pf.yearsExperience ?? 5,
         specialties: specs,
         languages: langs,
         rating: cleanRating,
-        apartmentsCount: aptCounts[id] || 0,
+        apartmentsCount:
+          aptCounts[id] ??
+          (p.email ? aptCounts[String(p.email).toLowerCase()] : undefined) ??
+          0,
       };
     });
   }, [partners, aptCounts]);
@@ -287,9 +299,11 @@ const FindAgentPage: React.FC = () => {
                 transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
               }
               .partner-btn-primary:hover {
-                background-color: #FF5500 !important;
+                background-color: #ffffff !important;
+                color: #0b0b0b !important;
+                border: 1px solid #0b0b0b !important;
                 transform: translateY(-1px);
-                box-shadow: 0 8px 20px rgba(255, 85, 0, 0.28);
+                box-shadow: 0 8px 20px rgba(11, 11, 11, 0.12);
               }
               .partner-btn-secondary {
                 transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;

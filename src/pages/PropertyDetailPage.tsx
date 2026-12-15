@@ -23,6 +23,7 @@ import {
   Input,
   Select,
   InputNumber,
+  Popover,
   DatePicker,
   Upload,
   message,
@@ -39,7 +40,8 @@ import {
   HeartOutlined, 
   HeartFilled,
   ShareAltOutlined, 
-  PhoneOutlined, 
+  PhoneOutlined,
+  CopyOutlined, 
   MailOutlined, 
   EnvironmentOutlined,
   GlobalOutlined,
@@ -1500,7 +1502,17 @@ const PropertyDetailPage: React.FC = () => {
                     </div>
                   </div>
                 </Col>
-                <Col xs={24}>
+                <Col xs={24} sm={12}>
+                  <div style={{ marginBottom: 16 }}>
+                    <Text strong>Contact Phone:</Text>
+                    <div style={{ marginTop: 4 }}>
+                      <Text>
+                        {(apartment as any).contactPhone || (apartment as any).company?.phone || (apartment as any).phone || t('propertyDetail.notSpecified')}
+                      </Text>
+                    </div>
+                  </div>
+                </Col>
+                <Col xs={24} sm={12}>
                   <div style={{ marginBottom: 16 }}>
                     <Text strong>{t('propertyDetail.googleMapsUrl')}:</Text>
                     <div style={{ marginTop: 4 }}>
@@ -1853,15 +1865,81 @@ const PropertyDetailPage: React.FC = () => {
               >
                 {t('propertyDetail.applyNow')}
               </Button>
-              <Button 
-                size="large" 
-                icon={<PhoneOutlined />}
-                block
-                onClick={handleContactAgent}
-                style={{ height: '45px' }}
-              >
-                {t('propertyDetail.contactAgent')}
-              </Button>
+              {(() => {
+                const agentPhone = (apartment as any).contactPhone || (apartment as any).company?.phone || (apartment as any).phone || '';
+                const agentEmail = apartment.contactEmail || (apartment as any).company?.email || '';
+                const contactBtn = (
+                  <Button 
+                    size="large" 
+                    icon={<PhoneOutlined />}
+                    block
+                    onClick={handleContactAgent}
+                    style={{ height: '45px' }}
+                  >
+                    {t('propertyDetail.contactAgent')}
+                  </Button>
+                );
+
+                if (!user || (!agentPhone && !agentEmail)) {
+                  return contactBtn;
+                }
+
+                const popoverContent = (
+                  <div style={{ minWidth: 250, display: 'flex', flexDirection: 'column', gap: 10, padding: '2px 0' }}>
+                    {agentPhone && (
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '8px 10px', borderRadius: 10, background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+                        <a
+                          href={`tel:${agentPhone}`}
+                          style={{ display: 'inline-flex', alignItems: 'center', gap: 7, color: '#0b0b0b', fontWeight: 600, fontSize: 13, textDecoration: 'none' }}
+                        >
+                          <PhoneOutlined /> {agentPhone}
+                        </a>
+                        <Button
+                          size="small"
+                          type="text"
+                          icon={<CopyOutlined />}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigator.clipboard?.writeText(agentPhone);
+                            message.success('Phone number copied!');
+                          }}
+                        />
+                      </div>
+                    )}
+                    {agentEmail && (
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '8px 10px', borderRadius: 10, background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+                        <a
+                          href={`mailto:${agentEmail}?subject=${encodeURIComponent('Inquiry about ' + (apartment.title || 'property'))}`}
+                          style={{ display: 'inline-flex', alignItems: 'center', gap: 7, color: '#0b0b0b', fontWeight: 600, fontSize: 13, textDecoration: 'none', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 190 }}
+                        >
+                          <MailOutlined /> {agentEmail}
+                        </a>
+                        <Button
+                          size="small"
+                          type="text"
+                          icon={<CopyOutlined />}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigator.clipboard?.writeText(agentEmail);
+                            message.success('Email copied!');
+                          }}
+                        />
+                      </div>
+                    )}
+                  </div>
+                );
+
+                return (
+                  <Popover
+                    content={popoverContent}
+                    title={<span style={{ fontWeight: 700, fontSize: 13 }}>Contact {apartment.agentName || 'Agent'}</span>}
+                    trigger="hover"
+                    placement="left"
+                  >
+                    {contactBtn}
+                  </Popover>
+                );
+              })()}
               <Button 
                 size="large" 
                 icon={<CalendarOutlined />}
