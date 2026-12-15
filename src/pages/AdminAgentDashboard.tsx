@@ -913,7 +913,7 @@ const AdminAgentDashboard: React.FC = () => {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                 <img 
-                  src="/logo-image.png" 
+                  src="/sea-home/SeaHomeNet Detective Mascot Logo.png" 
                   alt="SeaHome Net Logo" 
                   style={{ 
                     height: '34px'

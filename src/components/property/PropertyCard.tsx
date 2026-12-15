@@ -43,10 +43,28 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
   const [isFavorite, setIsFavorite] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
 
-  const primaryImageUrl = useMemo(() => {
-    const url = normalizeImageUrl(property.images?.[0]);
-    return url ? String(url) : '';
+  const normalizedImages = useMemo(() => {
+    if (!Array.isArray(property.images)) return [] as string[];
+    return property.images
+      .map((img) => {
+        const u = normalizeImageUrl(img);
+        return u ? String(u) : '';
+      })
+      .filter(Boolean);
   }, [property.images]);
+
+  const [slideIdx, setSlideIdx] = useState(0);
+
+  useEffect(() => {
+    setSlideIdx(0);
+    if (normalizedImages.length <= 1) return;
+    const timer = setInterval(() => {
+      setSlideIdx((prev) => (prev + 1) % normalizedImages.length);
+    }, 4200);
+    return () => clearInterval(timer);
+  }, [normalizedImages.length, property.id]);
+
+  const primaryImageUrl = normalizedImages[0] || '';
   
   // Check if property is applied (either user applied or status is 'applied')
   const isPropertyApplied = isApplied || property.status === 'applied';
@@ -286,19 +304,30 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
           background: '#eaeaea',
         }}
       >
-        {!!primaryImageUrl && !imageFailed ? (
-          <img
-            alt={property.title || 'Property'}
-            src={primaryImageUrl}
-            style={{
-              width: '100%',
-              height: '100%',
-              objectFit: 'cover',
-              display: 'block',
-              filter: isPropertySold ? 'grayscale(100%) brightness(0.65)' : 'none',
-            }}
-            onError={() => setImageFailed(true)}
-          />
+        {normalizedImages.length > 0 && !imageFailed ? (
+          normalizedImages.map((imgUrl, idx) => (
+            <img
+              key={`${imgUrl}-${idx}`}
+              alt={property.title || 'Property'}
+              src={imgUrl}
+              style={{
+                position: 'absolute',
+                inset: 0,
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                display: 'block',
+                opacity: idx === slideIdx ? 1 : 0,
+                transform: idx === slideIdx ? 'scale(1.03)' : 'scale(1)',
+                transition: 'opacity 1.1s ease-in-out, transform 4.5s ease-out',
+                filter: isPropertySold ? 'grayscale(100%) brightness(0.65)' : 'none',
+                pointerEvents: 'none',
+              }}
+              onError={() => {
+                if (idx === 0) setImageFailed(true);
+              }}
+            />
+          ))
         ) : (
           <div
             aria-hidden="true"

@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import i18n from 'i18next';
@@ -138,8 +138,101 @@ const normalizeMunicipalityKey = (romaji: string): string => {
     .trim();
 };
 
+const HERO_SLIDER_IMAGES = [
+  '/sea-home/hero/pexels-artbovich-5998063.jpg',
+  '/sea-home/hero/pexels-artbovich-6523298.jpg',
+  '/sea-home/hero/pexels-artbovich-7060826.jpg',
+  '/sea-home/hero/pexels-domsson-31359829.jpg',
+  '/sea-home/hero/pexels-gatranro-9877337.jpg',
+  '/sea-home/hero/pexels-hhaa-16345410.jpg',
+  '/sea-home/hero/pexels-ryan-cairns-2150331076-31393692.jpg',
+  '/sea-home/hero/pexels-zion-9494898.jpg',
+];
+
+const LANDING_SLIDER_IMAGES = [
+  '/sea-home/landing/allphoto-bangkok-nI4aC1kaTRc-unsplash.jpg',
+  '/sea-home/landing/clay-banks-p_9w69xML7o-unsplash.jpg',
+  '/sea-home/landing/deborah-cortelazzi-gREquCUXQLI-unsplash.jpg',
+  '/sea-home/landing/luke-van-zyl-koH7IVuwRLw-unsplash.jpg',
+  '/sea-home/landing/malcolm-shadrach-_r80LCluvVM-unsplash.jpg',
+  '/sea-home/landing/manbob86-bedroom-1872196_1920.jpg',
+  '/sea-home/landing/pexels-alikiso-26383181.jpg',
+  '/sea-home/landing/pexels-apartment-2179337_1920.jpg',
+  '/sea-home/landing/pexels-artbovich-5998063.jpg',
+  '/sea-home/landing/pexels-artbovich-6523298.jpg',
+  '/sea-home/landing/pexels-artbovich-7060826.jpg',
+  '/sea-home/landing/pexels-dawid-kochman-129685123-24709792.jpg',
+  '/sea-home/landing/pexels-domsson-31359829.jpg',
+  '/sea-home/landing/pexels-gatranro-9877337.jpg',
+  '/sea-home/landing/pexels-hhaa-16345410.jpg',
+  '/sea-home/landing/pexels-hson-19828893.jpg',
+  '/sea-home/landing/pexels-lwhphoto-18153132.jpg',
+  '/sea-home/landing/pexels-osman-karagoz-314140183-18431931.jpg',
+  '/sea-home/landing/pexels-ryan-cairns-2150331076-31393692.jpg',
+  '/sea-home/landing/pexels-shox-31656143.jpg',
+  '/sea-home/landing/pexels-zion-9494898.jpg',
+  '/sea-home/landing/wal_172619-house-7124141_1920.jpg',
+];
+
+const SmoothSlideImage: React.FC<{
+  src: string;
+  alt: string;
+  style?: React.CSSProperties;
+}> = ({ src, alt, style }) => (
+  <div
+    style={{
+      position: 'relative',
+      overflow: 'hidden',
+      backgroundColor: '#111827',
+      ...style,
+    }}
+  >
+    <AnimatePresence initial={false} mode="sync">
+      <motion.img
+        key={src}
+        src={src}
+        alt={alt}
+        draggable={false}
+        initial={{ opacity: 0, scale: 1 }}
+        animate={{ opacity: 1, scale: 1.07 }}
+        exit={{ opacity: 0 }}
+        transition={{
+          opacity: { duration: 1.4, ease: 'easeInOut' },
+          scale: { duration: 6, ease: 'easeOut' },
+        }}
+        style={{
+          position: 'absolute',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          objectFit: 'cover',
+          display: 'block',
+          pointerEvents: 'none',
+          userSelect: 'none',
+        }}
+      />
+    </AnimatePresence>
+  </div>
+);
+
 const HomePage: React.FC = () => {
   const { t, i18n } = useTranslation();
+  const [heroSlideIdx, setHeroSlideIdx] = useState(0);
+  const [landingSlideIdx, setLandingSlideIdx] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setHeroSlideIdx((prev) => (prev + 1) % HERO_SLIDER_IMAGES.length);
+    }, 4500);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    const landingTimer = setInterval(() => {
+      setLandingSlideIdx((prev) => (prev + 1) % LANDING_SLIDER_IMAGES.length);
+    }, 5500);
+    return () => clearInterval(landingTimer);
+  }, []);
   
   // Helper function to get translation with fallback
   // Checks if translation result equals the key (meaning translation is missing)
@@ -718,37 +811,37 @@ out skel qt;`;
 
   const solteraGallery = [
     {
-      src: '/sea-home/Japan/01_Japanese_Garden_Apartments.jpg',
+      src: LANDING_SLIDER_IMAGES[(landingSlideIdx + 0) % LANDING_SLIDER_IMAGES.length],
       country: 'Japan',
       title: 'Japanese Garden Apartments',
       caption: 'Serene architectural living surrounded by curated greenery in Tokyo & Kyoto.',
     },
     {
-      src: '/sea-home/Japan/02_Modern_Residential_Apartments.jpg',
+      src: LANDING_SLIDER_IMAGES[(landingSlideIdx + 3) % LANDING_SLIDER_IMAGES.length],
       country: 'Japan',
       title: 'Modern Residential Apartments',
       caption: 'Minimalist urban residences engineered for comfort, light, and daily efficiency.',
     },
     {
-      src: '/sea-home/Japan/03_Tokyo_Luxury_Apartments.jpg',
+      src: LANDING_SLIDER_IMAGES[(landingSlideIdx + 6) % LANDING_SLIDER_IMAGES.length],
       country: 'Japan',
       title: 'Tokyo Luxury Apartments',
       caption: 'Elevated skyline suites with bilingual concierge and turnkey relocation support.',
     },
     {
-      src: '/sea-home/Sri_Lanka/01_Colombo_Luxury_Apartments.jpg',
+      src: LANDING_SLIDER_IMAGES[(landingSlideIdx + 9) % LANDING_SLIDER_IMAGES.length],
       country: 'Sri Lanka',
       title: 'Colombo Luxury Apartments',
       caption: 'Contemporary metropolitan residences in the heart of Colombo.',
     },
     {
-      src: '/sea-home/Sri_Lanka/02_Tropical_Modern_Apartments.jpg',
+      src: LANDING_SLIDER_IMAGES[(landingSlideIdx + 12) % LANDING_SLIDER_IMAGES.length],
       country: 'Sri Lanka',
       title: 'Tropical Modern Apartments',
       caption: 'Open-air tropical minimalism blending warm timber, glass, and coastal breeze.',
     },
     {
-      src: '/sea-home/Sri_Lanka/03_Tropical_Garden_Apartments.jpg',
+      src: LANDING_SLIDER_IMAGES[(landingSlideIdx + 15) % LANDING_SLIDER_IMAGES.length],
       country: 'Sri Lanka',
       title: 'Tropical Garden Apartments',
       caption: 'Lush private sanctuaries designed for effortless island living.',
@@ -759,19 +852,19 @@ out skel qt;`;
     {
       num: '01',
       title: 'INITIAL CONSULTATION',
-      image: '/sea-home/Sri_Lanka/02_Tropical_Modern_Apartments.jpg',
+      image: LANDING_SLIDER_IMAGES[(landingSlideIdx + 2) % LANDING_SLIDER_IMAGES.length],
       desc: 'We analyze your relocation goals, budget, visa requirements, and preferred neighborhoods across Japan or Sri Lanka to define the most efficient path forward.',
     },
     {
       num: '02',
       title: 'CURATED PROPERTY MATCHING',
-      image: '/sea-home/Japan/02_Modern_Residential_Apartments.jpg',
+      image: LANDING_SLIDER_IMAGES[(landingSlideIdx + 7) % LANDING_SLIDER_IMAGES.length],
       desc: 'Our bilingual specialists shortlist verified apartments and villas matching your layout, commute, and lifestyle—complete with transparent upfront cost breakdowns.',
     },
     {
       num: '03',
       title: 'SEAMLESS MOVE-IN & SUPPORT',
-      image: '/sea-home/Sri_Lanka/03_Tropical_Garden_Apartments.jpg',
+      image: LANDING_SLIDER_IMAGES[(landingSlideIdx + 11) % LANDING_SLIDER_IMAGES.length],
       desc: 'From contract signing and guarantor coordination to furniture setup and utility activation, we handle every detail so you can move in stress-free.',
     },
   ];
@@ -1518,34 +1611,46 @@ out skel qt;`;
             minHeight: isMobile ? "640px" : "760px",
             borderRadius: isMobile ? "0 0 24px 24px" : "0 0 40px 40px",
             overflow: "hidden",
-            backgroundImage: "url('/sea-home/Futuristic Pods in a Wildflower Meadow.png')",
-            backgroundSize: "cover",
-            backgroundPosition: "center",
+            backgroundColor: "#0f1723",
             display: "flex",
             flexDirection: "column",
             justifyContent: "space-between",
             padding: isMobile ? "92px 18px 28px" : "104px 48px 44px",
           }}
         >
-          {/* Background Hero Video with Default Poster Image */}
-          <video
-            autoPlay
-            loop
-            muted
-            playsInline
-            poster="/sea-home/Futuristic Pods in a Wildflower Meadow.png"
+          {/* Automatic Background Hero Image Slider (No User Controls) */}
+          <div
+            aria-hidden="true"
             style={{
               position: "absolute",
               inset: 0,
-              width: "100%",
-              height: "100%",
-              objectFit: "cover",
               zIndex: 0,
               pointerEvents: "none",
+              userSelect: "none",
+              overflow: "hidden",
             }}
           >
-            <source src="/sea-home/Creating_real_estate_video_sequence_8448d1a6.mp4" type="video/mp4" />
-          </video>
+            {HERO_SLIDER_IMAGES.map((src, idx) => (
+              <img
+                key={src}
+                src={src}
+                alt=""
+                draggable={false}
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "cover",
+                  opacity: idx === heroSlideIdx ? 1 : 0,
+                  transform: idx === heroSlideIdx ? "scale(1.04)" : "scale(1)",
+                  transition: "opacity 1.2s ease-in-out, transform 5s ease-out",
+                  pointerEvents: "none",
+                  userSelect: "none",
+                }}
+              />
+            ))}
+          </div>
 
           {/* Subtle top & bottom gradient scrim for crisp legibility */}
           <div
@@ -1653,10 +1758,30 @@ out skel qt;`;
               </div>
             </div>
 
-            {/* Bottom-Right Floating White Stat Badges (SOLTERA Style) */}
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 14, alignItems: "flex-end" }}>
+            {/* Bottom-Right Floating White Stat Badges with Winking Detective Mascot */}
+            <div style={{ position: "relative", display: "flex", flexWrap: "wrap", gap: 14, alignItems: "flex-end", paddingTop: isMobile ? 76 : 115 }}>
+              <img
+                src="/sea-home/Winking Blue Bird Detective Mascot.png"
+                alt="SeaHome Detective Mascot"
+                draggable={false}
+                style={{
+                  position: "absolute",
+                  bottom: isMobile ? 96 : 108,
+                  left: "50%",
+                  transform: "translateX(-50%)",
+                  width: isMobile ? 156 : 215,
+                  height: "auto",
+                  objectFit: "contain",
+                  zIndex: 1,
+                  pointerEvents: "none",
+                  userSelect: "none",
+                  filter: "drop-shadow(0 14px 28px rgba(0, 0, 0, 0.28))",
+                }}
+              />
               <div
                 style={{
+                  position: "relative",
+                  zIndex: 2,
                   background: "rgba(255, 255, 255, 0.96)",
                   backdropFilter: "blur(12px)",
                   borderRadius: 22,
@@ -1677,6 +1802,8 @@ out skel qt;`;
 
               <div
                 style={{
+                  position: "relative",
+                  zIndex: 2,
                   background: "rgba(255, 255, 255, 0.96)",
                   backdropFilter: "blur(12px)",
                   borderRadius: 22,
@@ -1685,20 +1812,19 @@ out skel qt;`;
                   boxShadow: "0 16px 40px rgba(0,0,0,0.16)",
                 }}
               >
-                <img
-                  src="/sea-home/Japan/01_Japanese_Garden_Apartments.jpg"
+                <SmoothSlideImage
+                  src={LANDING_SLIDER_IMAGES[landingSlideIdx % LANDING_SLIDER_IMAGES.length]}
                   alt="Japan Residences"
                   style={{
                     width: "100%",
                     height: 82,
-                    objectFit: "cover",
                     borderRadius: 14,
                     marginBottom: 10,
                   }}
                 />
                 <div style={{ padding: "0 6px 4px" }}>
                   <div style={{ fontSize: 17, fontWeight: 700, color: "#0b0b0b", letterSpacing: "-0.02em" }}>
-                    1,000+ HOMES
+                    1,000+ SOLD
                   </div>
                   <div style={{ fontSize: 12, color: "#6e6e6e", marginTop: 4, lineHeight: 1.35 }}>
                     Verified apartments &amp; villas ready for move-in.
@@ -1801,8 +1927,7 @@ out skel qt;`;
                   scrollbarWidth: "none",
                 }}
               >
-                {[...featuredProperties]
-                  .sort(() => Math.random() - 0.5)
+                {featuredProperties
                   .slice(0, 6)
                   .map((property) => (
                     <div
@@ -1960,10 +2085,10 @@ out skel qt;`;
                   background: "#0b0b0b",
                 }}
               >
-                <img
+                <SmoothSlideImage
                   src={solteraGallery[activeShowcaseIdx].src}
                   alt={solteraGallery[activeShowcaseIdx].title}
-                  style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                  style={{ width: "100%", height: "100%" }}
                 />
                 <div
                   style={{
@@ -2063,15 +2188,13 @@ out skel qt;`;
             >
               <Row gutter={[28, 24]} align="middle">
                 <Col xs={24} md={11}>
-                  <img
+                  <SmoothSlideImage
                     src={solteraSteps[activeStepIdx].image}
                     alt={solteraSteps[activeStepIdx].title}
                     style={{
                       width: "100%",
                       height: isMobile ? 220 : 320,
-                      objectFit: "cover",
                       borderRadius: 20,
-                      display: "block",
                     }}
                   />
                 </Col>
@@ -3644,10 +3767,10 @@ out skel qt;`;
                 </button>
               </Col>
               <Col xs={24} lg={11}>
-                <img
-                  src="/sea-home/Japan/03_Tokyo_Luxury_Apartments.jpg"
+                <SmoothSlideImage
+                  src={LANDING_SLIDER_IMAGES[(landingSlideIdx + 4) % LANDING_SLIDER_IMAGES.length]}
                   alt="Partner with SeaHome"
-                  style={{ width: "100%", height: isMobile ? 240 : 340, objectFit: "cover", borderRadius: 22, display: "block" }}
+                  style={{ width: "100%", height: isMobile ? 240 : 340, borderRadius: 22 }}
                 />
               </Col>
             </Row>
@@ -3666,7 +3789,7 @@ out skel qt;`;
               </div>
               <div style={{ marginTop: 20, display: "flex", justifyContent: isMobile ? "center" : "flex-start" }}>
                 <img
-                  src="/sea-home/Cheerful Bird House-Waving Animation.gif"
+                  src="/sea-home/Blue Mascot Waving Animation Grid.gif"
                   alt="SeaHome Mascot"
                   style={{
                     width: isMobile ? 200 : 250,
@@ -3721,13 +3844,12 @@ out skel qt;`;
                   alignItems: "stretch",
                 }}
               >
-                <img
-                  src="/sea-home/Japan/01_Japanese_Garden_Apartments.jpg"
+                <SmoothSlideImage
+                  src={LANDING_SLIDER_IMAGES[landingSlideIdx % LANDING_SLIDER_IMAGES.length]}
                   alt="Japan Residences"
                   style={{
                     width: isMobile ? "100%" : "46%",
                     height: isMobile ? 200 : 220,
-                    objectFit: "cover",
                     borderRadius: 18,
                   }}
                 />
@@ -3758,13 +3880,12 @@ out skel qt;`;
                   alignItems: "stretch",
                 }}
               >
-                <img
-                  src="/sea-home/Sri_Lanka/01_Colombo_Luxury_Apartments.jpg"
+                <SmoothSlideImage
+                  src={LANDING_SLIDER_IMAGES[(landingSlideIdx + 1) % LANDING_SLIDER_IMAGES.length]}
                   alt="Sri Lanka Residences"
                   style={{
                     width: isMobile ? "100%" : "54%",
                     height: isMobile ? 200 : 220,
-                    objectFit: "cover",
                     borderRadius: 18,
                   }}
                 />
@@ -3810,7 +3931,7 @@ out skel qt;`;
                 tag: "BUY",
                 title: "Buy a Home",
                 desc: "Find your dream residence or investment property with expert bilingual guidance and transparent legal support.",
-                img: "/sea-home/Japan/01_Japanese_Garden_Apartments.jpg",
+                img: LANDING_SLIDER_IMAGES[(landingSlideIdx + 8) % LANDING_SLIDER_IMAGES.length],
                 cta: "Buy Now",
                 to: "/buy-properties",
               },
@@ -3818,7 +3939,7 @@ out skel qt;`;
                 tag: "RENT",
                 title: "Rent a Home",
                 desc: "Discover foreigner-friendly apartments and modern villas tailored to your commute, layout, and budget.",
-                img: "/sea-home/Sri_Lanka/01_Colombo_Luxury_Apartments.jpg",
+                img: LANDING_SLIDER_IMAGES[(landingSlideIdx + 13) % LANDING_SLIDER_IMAGES.length],
                 cta: "Rent Now",
                 to: "/properties",
               },
@@ -3826,7 +3947,7 @@ out skel qt;`;
                 tag: "MANAGE",
                 title: "Manage Property",
                 desc: "End-to-end property management services designed to protect your asset and maximize long-term yield.",
-                img: "/sea-home/Japan/02_Modern_Residential_Apartments.jpg",
+                img: LANDING_SLIDER_IMAGES[(landingSlideIdx + 16) % LANDING_SLIDER_IMAGES.length],
                 cta: "Learn More",
                 to: "/property-management",
               },
@@ -3834,7 +3955,7 @@ out skel qt;`;
               <Col xs={24} md={8} key={svc.tag}>
                 <div className="sol-card" style={{ height: "100%", display: "flex", flexDirection: "column", padding: 16 }}>
                   <div style={{ position: "relative", borderRadius: 18, overflow: "hidden", marginBottom: 18 }}>
-                    <img src={svc.img} alt={svc.title} style={{ width: "100%", height: 210, objectFit: "cover", display: "block" }} />
+                    <SmoothSlideImage src={svc.img} alt={svc.title} style={{ width: "100%", height: 210 }} />
                     <span style={{ position: "absolute", top: 12, left: 12, background: "#0b0b0b", color: "#ffffff", fontSize: 11, fontWeight: 600, letterSpacing: "0.06em", padding: "5px 12px", borderRadius: 9999 }}>
                       {svc.tag}
                     </span>
@@ -4041,12 +4162,15 @@ out skel qt;`;
               overflow: "hidden",
               padding: isMobile ? "56px 24px" : "88px 48px",
               textAlign: "center",
-              backgroundImage: "url('/sea-home/Sri_Lanka/03_Tropical_Garden_Apartments.jpg')",
-              backgroundSize: "cover",
-              backgroundPosition: "center",
+              background: "#0b0b0b",
             }}
           >
-            <div style={{ position: "absolute", inset: 0, background: "rgba(11, 11, 11, 0.62)" }} />
+            <SmoothSlideImage
+              src={LANDING_SLIDER_IMAGES[(landingSlideIdx + 18) % LANDING_SLIDER_IMAGES.length]}
+              alt="Dream Home"
+              style={{ position: "absolute", inset: 0, width: "100%", height: "100%", zIndex: 0 }}
+            />
+            <div style={{ position: "absolute", inset: 0, zIndex: 1, background: "rgba(11, 11, 11, 0.62)" }} />
             <div style={{ position: "relative", zIndex: 2, maxWidth: 680, margin: "0 auto" }}>
               <h2 style={{ fontSize: "clamp(28px, 4vw, 48px)", fontWeight: 600, color: "#ffffff", letterSpacing: "-0.03em", margin: "0 0 14px" }}>
                 Ready to Find Your Dream Home?

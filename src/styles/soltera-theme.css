@@ -669,10 +669,11 @@ button[aria-label*="top" i] {
 
 /* White circular logo badge on the left */
 .sol-navbar > div:first-child a {
-  background: #ffffff !important;
-  border-radius: 9999px !important;
-  padding: 5px 12px !important;
-  height: 40px !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  height: auto !important;
+  box-shadow: none !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -811,8 +812,8 @@ button[aria-label*="top" i] {
 
 /* Slimmer logo pill on left */
 .sol-navbar > div:first-child a {
-  height: 36px !important;
-  padding: 4px 12px !important;
+  height: auto !important;
+  padding: 0 !important;
 }
 
 .sol-navbar > div:first-child img {
@@ -1635,4 +1636,41 @@ body {
 .sol-navbar.sol-navbar-transparent .ant-btn-default * {
   color: #111827 !important;
   background: transparent !important;
+}
+
+/* ==========================================================================
+   FINAL NAVBAR LOGO: NO WHITE PILL BACKGROUND, LARGE CREATIVE MASCOT
+   ========================================================================== */
+.sol-navbar > div:first-child,
+.sol-navbar > div:first-child a,
+.sol-navbar.sol-navbar-transparent > div:first-child a,
+.sol-navbar.sol-navbar-scrolled > div:first-child a {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  padding: 0 !important;
+  height: auto !important;
+}
+
+.sol-navbar > div:first-child img {
+  height: 46px !important;
+  width: auto !important;
+  max-width: 240px !important;
+  object-fit: contain !important;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.14)) !important;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.sol-navbar > div:first-child a:hover img {
+  transform: scale(1.04) !important;
+}
+
+@media (max-width: 768px) {
+  .sol-navbar > div:first-child img {
+    height: 36px !important;
+    max-width: 180px !important;
+  }
 }

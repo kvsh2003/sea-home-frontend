@@ -2851,7 +2851,7 @@ const UserDashboard: React.FC = () => {
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
                 <img
-                  src="/sea-home/seahomenet-logo.png"
+                  src="/sea-home/SeaHomeNet Detective Mascot Logo.png"
                   alt="SeaHomeNet"
                   style={{ height: 22, width: 'auto', objectFit: 'contain', flexShrink: 0 }}
                 />

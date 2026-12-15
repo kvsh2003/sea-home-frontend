@@ -36,7 +36,7 @@ const Footer: React.FC = () => {
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
               <img
-                src="/logo.png"
+                src="/sea-home/SeaHomeNet Detective Mascot Logo.png"
                 alt="SeaHomeNet"
                 style={{ height: 32, width: 'auto', objectFit: 'contain' }}
               />

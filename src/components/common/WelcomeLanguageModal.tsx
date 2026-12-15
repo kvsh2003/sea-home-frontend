@@ -188,7 +188,7 @@ const WelcomeLanguageModal: React.FC = () => {
     >
       <div style={{ textAlign: 'center', padding: '20px 0' }}>
         <img 
-          src="/logo-image.png" 
+          src="/sea-home/SeaHomeNet Detective Mascot Logo.png" 
           alt="SeaHome Net Logo" 
           style={{ 
             height: '60px', 

@@ -1,5 +1,5 @@
 export const SITE_URL = 'https://www.seahomenet.com';
-export const DEFAULT_OG_IMAGE = `${SITE_URL}/logo-image.png`;
+export const DEFAULT_OG_IMAGE = `${SITE_URL}/sea-home/SeaHomeNet Detective Mascot Logo.png`;
 
 export interface SEOProps {
   title?: string;

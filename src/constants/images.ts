@@ -4,7 +4,7 @@
  */
 
 export const images = {
-  logo: '/logo-image.png',
+  logo: '/sea-home/SeaHomeNet Detective Mascot Logo.png',
   hero: '/road-7704729_1280.jpg',
   agentService: '/imgi_77_woman-pointing-temp-adju.png',
   furnitureBackground: '/home-2486092_1280.jpg',

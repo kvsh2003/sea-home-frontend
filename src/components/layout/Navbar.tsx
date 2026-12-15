@@ -80,7 +80,7 @@ const Navbar: React.FC<NavbarProps> = ({
         }}
       >
         <img
-          src="/sea-home/seahomenet-logo.png"
+          src="/sea-home/SeaHomeNet Detective Mascot Logo.png"
           alt="SeaHomeNet - We Connect the World of Real Estate"
           style={{
             height: isMobile ? 34 : 42,

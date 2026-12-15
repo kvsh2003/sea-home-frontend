@@ -919,14 +919,14 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
             }}
           >
             <img
-              src="/seahome-bird.png"
+              src="/sea-home/SeaHomeNet Detective Mascot Logo.png"
               alt={translate("app.logoAlt", "SeaHomeNet Logo")}
               style={{
-                height: isMobile ? "44px" : isTablet ? "52px" : "58px",
+                height: isMobile ? "36px" : isTablet ? "42px" : "46px",
                 width: "auto",
                 objectFit: "contain",
                 display: "block",
-                filter: "drop-shadow(0 4px 12px rgba(0,0,0,0.18))",
+                filter: "drop-shadow(0 2px 8px rgba(0,0,0,0.14))",
               }}
             />
           </Link>
