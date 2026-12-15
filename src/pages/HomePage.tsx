@@ -1793,11 +1793,11 @@ out skel qt;`;
                 ref={featuredSliderRef}
                 style={{
                   display: "flex",
-                  gap: 20,
+                  gap: isMobile ? 12 : 20,
                   overflowX: "auto",
                   scrollBehavior: "smooth",
                   scrollSnapType: "x mandatory",
-                  padding: "10px 6px 18px",
+                  padding: isMobile ? "10px 0 18px" : "10px 6px 18px",
                   scrollbarWidth: "none",
                 }}
               >
@@ -1808,8 +1808,8 @@ out skel qt;`;
                     <div
                       key={property.id}
                       style={{
-                        flex: isMobile ? "0 0 88%" : "0 0 calc(33.333% - 14px)",
-                        minWidth: isMobile ? 280 : 340,
+                        flex: isMobile ? "0 0 100%" : "0 0 calc(33.333% - 14px)",
+                        minWidth: isMobile ? "100%" : 340,
                         scrollSnapAlign: "start",
                       }}
                     >
@@ -1862,7 +1862,7 @@ out skel qt;`;
             {/* Left Side: Two Clean Feature Cards + Thumbnail Switcher */}
             <Col xs={24} lg={10} style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 20 }}>
               <Row gutter={[16, 16]}>
-                <Col xs={12}>
+                <Col xs={24} sm={12}>
                   <div className="sol-card" style={{ height: "100%", padding: 22 }}>
                     <div
                       style={{
@@ -1888,7 +1888,7 @@ out skel qt;`;
                     </p>
                   </div>
                 </Col>
-                <Col xs={12}>
+                <Col xs={24} sm={12}>
                   <div className="sol-card" style={{ height: "100%", padding: 22 }}>
                     <div
                       style={{

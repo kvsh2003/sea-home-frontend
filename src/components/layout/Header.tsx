@@ -913,26 +913,22 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
               textDecoration: "none",
               display: "flex",
               alignItems: "center",
+              background: "transparent",
+              boxShadow: "none",
+              padding: 0,
             }}
           >
-            <span
+            <img
+              src="/seahome-bird.png"
+              alt={translate("app.logoAlt", "SeaHomeNet Logo")}
               style={{
-                fontSize: isMobile ? "19px" : "22px",
-                fontWeight: 800,
-                letterSpacing: "-0.04em",
-                lineHeight: 1.1,
-                display: "inline-block",
-                whiteSpace: "nowrap",
-                padding: "2px 6px",
-                background: "linear-gradient(135deg, #09090b 0%, #1d4ed8 42%, #7c3aed 76%, #00e5ff 100%)",
-                WebkitBackgroundClip: "text",
-                backgroundClip: "text",
-                WebkitTextFillColor: "transparent",
-                color: "transparent",
+                height: isMobile ? "44px" : isTablet ? "52px" : "58px",
+                width: "auto",
+                objectFit: "contain",
+                display: "block",
+                filter: "drop-shadow(0 4px 12px rgba(0,0,0,0.18))",
               }}
-            >
-              SeaHomeNet
-            </span>
+            />
           </Link>
         </div>
 
