@@ -31,14 +31,6 @@ class MemoryNoteService {
       };
     }
     
-    console.log('🔑 Memory Note Service - Token found:', {
-      hasAgentToken: !!agentToken,
-      hasRegularToken: !!regularToken,
-      hasUserToken: !!userToken,
-      usingToken: agentToken ? 'agent' : regularToken ? 'regular' : 'user',
-      tokenLength: token.length
-    });
-    
     return {
       'Authorization': `Bearer ${token}`,
       'Content-Type': 'application/json'
@@ -73,13 +65,6 @@ class MemoryNoteService {
     try {
       const headers = this.getAuthHeaders();
       const token = localStorage.getItem('seahome_agent_token') || localStorage.getItem('seahome_token') || localStorage.getItem('seahome_user_token');
-      
-      console.log('📝 Creating memory note:', {
-        hasToken: !!token,
-        tokenLength: token?.length,
-        tokenPreview: token ? `${token.substring(0, 20)}...` : 'none',
-        headers: headers
-      });
       
       const response = await axios.post(`${API_BASE_URL}/memory-notes`, noteData, {
         headers: headers

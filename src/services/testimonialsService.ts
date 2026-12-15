@@ -31,7 +31,6 @@ class TestimonialsService {
   // Get all testimonials (public)
   async getAllTestimonials(language: string = 'en', limit: number = 3): Promise<Testimonial[]> {
     try {
-      console.log('💬 Fetching testimonials...');
       
       const response = await axios.get(`${API_BASE_URL}/testimonials`, {
         params: {
@@ -41,8 +40,6 @@ class TestimonialsService {
           sort: '-createdAt'
         }
       });
-      
-      console.log('✅ Testimonials fetched successfully:', response.data);
       // Handle both array and object response formats
       if (Array.isArray(response.data)) {
         return response.data;
@@ -65,7 +62,6 @@ class TestimonialsService {
   // Get featured testimonials (public)
   async getFeaturedTestimonials(language: string = 'en', limit: number = 3): Promise<Testimonial[]> {
     try {
-      console.log('⭐ Fetching featured testimonials...');
       
       const response = await axios.get(`${API_BASE_URL}/testimonials/featured`, {
         params: {
@@ -74,8 +70,6 @@ class TestimonialsService {
           sort: '-createdAt'
         }
       });
-      
-      console.log('✅ Featured testimonials fetched successfully:', response.data);
       return response.data;
     } catch (error) {
       console.error('❌ Error fetching featured testimonials:', error);
@@ -87,11 +81,8 @@ class TestimonialsService {
   // Get testimonial by ID (public)
   async getTestimonialById(id: string): Promise<Testimonial | null> {
     try {
-      console.log('💬 Fetching testimonial by ID:', id);
       
       const response = await axios.get(`${API_BASE_URL}/testimonials/${id}`);
-      
-      console.log('✅ Testimonial fetched successfully:', response.data);
       return response.data;
     } catch (error) {
       console.error('❌ Error fetching testimonial:', error);
@@ -102,13 +93,10 @@ class TestimonialsService {
   // Create testimonial (authenticated users)
   async createTestimonial(testimonialData: Partial<Testimonial>): Promise<Testimonial> {
     try {
-      console.log('✍️ Creating testimonial...');
       
       const response = await axios.post(`${API_BASE_URL}/testimonials`, testimonialData, {
         headers: this.getAuthHeaders()
       });
-      
-      console.log('✅ Testimonial created successfully:', response.data);
       return response.data;
     } catch (error) {
       console.error('❌ Error creating testimonial:', error);
@@ -119,13 +107,10 @@ class TestimonialsService {
   // Update testimonial (admin only)
   async updateTestimonial(id: string, testimonialData: Partial<Testimonial>): Promise<Testimonial> {
     try {
-      console.log('✏️ Updating testimonial:', id);
       
       const response = await axios.put(`${API_BASE_URL}/testimonials/${id}`, testimonialData, {
         headers: this.getAuthHeaders()
       });
-      
-      console.log('✅ Testimonial updated successfully:', response.data);
       return response.data;
     } catch (error) {
       console.error('❌ Error updating testimonial:', error);
@@ -136,13 +121,10 @@ class TestimonialsService {
   // Delete testimonial (admin only)
   async deleteTestimonial(id: string): Promise<void> {
     try {
-      console.log('🗑️ Deleting testimonial:', id);
       
       await axios.delete(`${API_BASE_URL}/testimonials/${id}`, {
         headers: this.getAuthHeaders()
       });
-      
-      console.log('✅ Testimonial deleted successfully');
     } catch (error) {
       console.error('❌ Error deleting testimonial:', error);
       throw error;
@@ -152,11 +134,8 @@ class TestimonialsService {
   // Get testimonials by language (public)
   async getTestimonialsByLanguage(language: string): Promise<Testimonial[]> {
     try {
-      console.log('🌐 Fetching testimonials by language:', language);
       
       const response = await axios.get(`${API_BASE_URL}/testimonials/language/${language}`);
-      
-      console.log('✅ Language-specific testimonials fetched successfully:', response.data);
       return response.data;
     } catch (error) {
       console.error('❌ Error fetching testimonials by language:', error);

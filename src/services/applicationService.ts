@@ -152,15 +152,9 @@ export interface ApplyApartment {
 // Submit application form
 export const submitApplicationForm = async (formData: ApplicationFormData) => {
   try {
-    console.log('🔍 Submitting application form:', formData);
-    console.log('🔍 Form data keys:', Object.keys(formData));
-    console.log('🔍 Personal info keys:', Object.keys(formData.personalInfo || {}));
-    console.log('🔍 Employment info keys:', Object.keys(formData.employmentInfo || {}));
     
     // Updated to new backend endpoint
     const response = await api.post('/apartment-applications', formData);
-    
-    console.log('✅ Application submitted successfully:', response.data);
     
     return {
       success: true,
@@ -192,11 +186,8 @@ export const submitApplicationForm = async (formData: ApplicationFormData) => {
 // Get apply apartments data for admin dashboard
 export const getApplyApartments = async () => {
   try {
-    console.log('🔍 Fetching apply apartments data...');
     
     const response = await api.get('/apartment-applications/company');
-    
-    console.log('✅ Apply apartments data fetched:', response.data);
     
     return {
       success: true,
@@ -225,11 +216,8 @@ export const getApplyApartments = async () => {
 // Get a single application by ID
 export const getApplicationById = async (applicationId: string) => {
   try {
-    console.log('🔍 Fetching application by ID:', applicationId);
     
     const response = await api.get(`/apartment-applications/${applicationId}`);
-    
-    console.log('✅ Application data fetched:', response.data);
     
     return {
       success: true,

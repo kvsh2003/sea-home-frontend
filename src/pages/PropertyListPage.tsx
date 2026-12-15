@@ -47,6 +47,12 @@ const PropertyListPage: React.FC = () => {
   const [maxArea, setMaxArea] = useState<number | undefined>(undefined);
   const [visaFriendlyOnly, setVisaFriendlyOnly] = useState<boolean>(false);
   const [noGuarantorOnly, setNoGuarantorOnly] = useState<boolean>(false);
+  const [titleFilter, setTitleFilter] = useState<string>('');
+  const [currencyFilter, setCurrencyFilter] = useState<string | undefined>(undefined);
+  const [visaTypeFilter, setVisaTypeFilter] = useState<string[]>([]);
+  const [amenitiesFilter, setAmenitiesFilter] = useState<string[]>([]);
+  const [companyFilter, setCompanyFilter] = useState<string | undefined>(undefined);
+  const [statusFilter, setStatusFilter] = useState<string | undefined>(undefined);
 
   // Helper function to handle missing translations
   // This function is recreated when 't' changes (when language changes)
@@ -255,7 +261,6 @@ const PropertyListPage: React.FC = () => {
   useEffect(() => {
     const handleNewApartment = (event: MessageEvent) => {
       if (event.data.type === 'NEW_APARTMENT_ADDED') {
-        console.log('🆕 PropertyListPage: Received new apartment notification:', event.data.apartmentData);
         // Refresh the properties list to show the new apartment
         fetchApartments();
         message.success(translate('propertyList.newPropertyAdded', 'New property added successfully!'));
@@ -546,13 +551,102 @@ const PropertyListPage: React.FC = () => {
     setMaxArea(undefined);
     setVisaFriendlyOnly(false);
     setNoGuarantorOnly(false);
+    setTitleFilter('');
+    setCurrencyFilter(undefined);
+    setVisaTypeFilter([]);
+    setAmenitiesFilter([]);
+    setCompanyFilter(undefined);
+    setStatusFilter(undefined);
   };
 
+  const availableCurrencies = useMemo(() => {
+    const set = new Set<string>(['JPY', 'LKR', 'USD', 'GBP', 'EUR', 'AUD', 'AED']);
+    allProperties.forEach((p: any) => {
+      if (p.currency) set.add(String(p.currency).toUpperCase());
+    });
+    return Array.from(set).sort();
+  }, [allProperties]);
+
+  const availableAmenities = useMemo(() => {
+    const set = new Set<string>([
+      'WiFi', 'Air Conditioning', 'Heating', 'Kitchen', 'Washing Machine',
+      'Dryer', 'Parking', 'Balcony', 'Garden', 'Pool', 'Gym', 'Elevator',
+      'Security System', 'Pet Friendly', 'Furnished', 'Unfurnished',
+    ]);
+    allProperties.forEach((p: any) => {
+      if (Array.isArray(p.amenities)) {
+        p.amenities.forEach((a: string) => a && set.add(a));
+      }
+    });
+    return Array.from(set).sort();
+  }, [allProperties]);
+
+  const availableVisaTypes = useMemo(() => {
+    const set = new Set<string>(['Working Visa', 'Student Visa', 'Spouse Visa', 'Permanent Resident', 'Refugee Visa', 'Tourist Visa']);
+    allProperties.forEach((p: any) => {
+      if (Array.isArray(p.visaType)) {
+        p.visaType.forEach((v: string) => v && set.add(v));
+      }
+    });
+    return Array.from(set);
+  }, [allProperties]);
+
+  const availableCompanies = useMemo(() => {
+    const set = new Set<string>();
+    allProperties.forEach((p: any) => {
+      const name = p.company?.name || p.propertyOwnerCompany || p.agentName;
+      if (name) set.add(String(name));
+    });
+    return Array.from(set).sort();
+  }, [allProperties]);
+
   const enhancedFilteredProperties = useMemo(() => {
+    const q = titleFilter.trim().toLowerCase();
     return filteredProperties.filter((p) => {
       const pAny = p as any;
+      if (q) {
+        const searchable = [
+          p.title,
+          p.description,
+          pAny.additionalDetails,
+          p.location,
+          p.city,
+          pAny.prefecture,
+          pAny.propertyAddress,
+          pAny.layout,
+          p.apartmentType,
+          p.propertyType,
+          pAny.countryCode,
+          pAny.currency,
+          pAny.company?.name,
+          pAny.propertyOwnerCompany,
+          pAny.agentName,
+          p.stationName,
+          ...(Array.isArray(pAny.amenities) ? pAny.amenities : []),
+          ...(Array.isArray(pAny.visaType) ? pAny.visaType : []),
+          ...(Array.isArray(pAny.roomNumbers) ? pAny.roomNumbers : []),
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        if (!searchable.includes(q)) return false;
+      }
       if (purposeFilter && (pAny.listingPurpose || 'rent') !== purposeFilter) return false;
       if (countryFilter && (pAny.countryCode || 'JP') !== countryFilter) return false;
+      if (currencyFilter && String(pAny.currency || 'JPY').toUpperCase() !== currencyFilter) return false;
+      if (companyFilter) {
+        const compName = pAny.company?.name || pAny.propertyOwnerCompany || pAny.agentName || '';
+        if (compName !== companyFilter) return false;
+      }
+      if (statusFilter && (pAny.status || 'active') !== statusFilter) return false;
+      if (visaTypeFilter.length > 0) {
+        const propVisas: string[] = Array.isArray(pAny.visaType) ? pAny.visaType : [];
+        if (!visaTypeFilter.some((v) => propVisas.includes(v))) return false;
+      }
+      if (amenitiesFilter.length > 0) {
+        const propAmenities: string[] = Array.isArray(pAny.amenities) ? pAny.amenities : [];
+        if (!amenitiesFilter.every((a) => propAmenities.includes(a))) return false;
+      }
       if (minBathrooms && (p.bathrooms || 0) < minBathrooms) return false;
       if (minArea && (p.size || 0) < minArea) return false;
       if (maxArea && (p.size || 0) > maxArea) return false;
@@ -560,12 +654,33 @@ const PropertyListPage: React.FC = () => {
       if (noGuarantorOnly && !pAny.noGuarantor) return false;
       return true;
     });
-  }, [filteredProperties, purposeFilter, countryFilter, minBathrooms, minArea, maxArea, visaFriendlyOnly, noGuarantorOnly]);
+  }, [
+    filteredProperties,
+    titleFilter,
+    purposeFilter,
+    countryFilter,
+    currencyFilter,
+    companyFilter,
+    statusFilter,
+    visaTypeFilter,
+    amenitiesFilter,
+    minBathrooms,
+    minArea,
+    maxArea,
+    visaFriendlyOnly,
+    noGuarantorOnly,
+  ]);
 
   const activeFilterCount =
     Object.keys(filters).length +
+    (titleFilter.trim() ? 1 : 0) +
     (purposeFilter ? 1 : 0) +
     (countryFilter ? 1 : 0) +
+    (currencyFilter ? 1 : 0) +
+    (companyFilter ? 1 : 0) +
+    (statusFilter ? 1 : 0) +
+    (visaTypeFilter.length > 0 ? 1 : 0) +
+    (amenitiesFilter.length > 0 ? 1 : 0) +
     (minBathrooms ? 1 : 0) +
     (minArea ? 1 : 0) +
     (maxArea ? 1 : 0) +
@@ -733,7 +848,7 @@ const PropertyListPage: React.FC = () => {
         open={filterModalOpen}
         onCancel={() => setFilterModalOpen(false)}
         centered
-        width={780}
+        width={1080}
         title="Filter Properties"
         footer={
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -750,7 +865,18 @@ const PropertyListPage: React.FC = () => {
           </div>
         }
       >
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '10px 12px' }}>
+          <div style={{ gridColumn: '1 / -1' }}>
+            <Text strong style={{ fontSize: 12 }}>Title, Description, Address, Room, or Any Keyword</Text>
+            <Input
+              placeholder="Search by property title, location, station, company, or any detail..."
+              style={{ width: '100%', marginTop: 4 }}
+              value={titleFilter}
+              onChange={(e) => setTitleFilter(e.target.value)}
+              allowClear
+            />
+          </div>
+
           <div>
             <Text strong style={{ fontSize: 12.5 }}>Listing Purpose</Text>
             <Select
@@ -780,6 +906,85 @@ const PropertyListPage: React.FC = () => {
                 <Option key={c.code} value={c.code}>
                   {c.flag} {c.name}
                 </Option>
+              ))}
+            </Select>
+          </div>
+
+          <div>
+            <Text strong style={{ fontSize: 12.5 }}>Currency</Text>
+            <Select
+              placeholder="Any currency"
+              style={{ width: '100%', marginTop: 6 }}
+              value={currencyFilter}
+              onChange={(val) => setCurrencyFilter(val || undefined)}
+              allowClear
+              showSearch
+            >
+              {availableCurrencies.map((cur) => (
+                <Option key={cur} value={cur}>{cur}</Option>
+              ))}
+            </Select>
+          </div>
+
+          <div>
+            <Text strong style={{ fontSize: 12.5 }}>Company / Owner</Text>
+            <Select
+              placeholder="Any company"
+              style={{ width: '100%', marginTop: 6 }}
+              value={companyFilter}
+              onChange={(val) => setCompanyFilter(val || undefined)}
+              allowClear
+              showSearch
+            >
+              {availableCompanies.map((comp) => (
+                <Option key={comp} value={comp}>{comp}</Option>
+              ))}
+            </Select>
+          </div>
+
+          <div>
+            <Text strong style={{ fontSize: 12.5 }}>Listing Status</Text>
+            <Select
+              placeholder="Any status"
+              style={{ width: '100%', marginTop: 6 }}
+              value={statusFilter}
+              onChange={(val) => setStatusFilter(val || undefined)}
+              allowClear
+            >
+              <Option value="active">Active (Available)</Option>
+              <Option value="booking">Booking (Reserved)</Option>
+            </Select>
+          </div>
+
+          <div>
+            <Text strong style={{ fontSize: 12.5 }}>Visa Types Accepted</Text>
+            <Select
+              mode="multiple"
+              placeholder="Any visa type"
+              style={{ width: '100%', marginTop: 6 }}
+              value={visaTypeFilter}
+              onChange={(val) => setVisaTypeFilter(val || [])}
+              allowClear
+            >
+              {availableVisaTypes.map((v) => (
+                <Option key={v} value={v}>{v}</Option>
+              ))}
+            </Select>
+          </div>
+
+          <div style={{ gridColumn: '1 / -1' }}>
+            <Text strong style={{ fontSize: 12.5 }}>Amenities &amp; Features</Text>
+            <Select
+              mode="multiple"
+              placeholder="Filter by amenities (WiFi, Parking, Balcony, Furnished, custom amenities...)"
+              style={{ width: '100%', marginTop: 6 }}
+              value={amenitiesFilter}
+              onChange={(val) => setAmenitiesFilter(val || [])}
+              allowClear
+              showSearch
+            >
+              {availableAmenities.map((a) => (
+                <Option key={a} value={a}>{a}</Option>
               ))}
             </Select>
           </div>

@@ -227,8 +227,7 @@ const NewsBlogDashboard: React.FC = () => {
     const loadPostsFromMongoDB = async () => {
       try {
         const blogService = (await import('../services/blogService')).default;
-        const allPosts = await blogService.getAllBlogPostsForAdmin(); // Get all posts (all statuses)
-        console.log('📝 Loaded posts from MongoDB:', allPosts.length);
+        const allPosts = await blogService.getAllBlogPostsForAdmin();
         
         // Convert MongoDB format to local format
         const convertedPosts: BlogPost[] = allPosts.map((post: any) => ({
@@ -424,11 +423,8 @@ const NewsBlogDashboard: React.FC = () => {
   // Reload posts from MongoDB
   const reloadPostsFromMongoDB = async () => {
     try {
-      console.log('🔄 Starting reloadPostsFromMongoDB...');
       const blogService = (await import('../services/blogService')).default;
-      const allPosts = await blogService.getAllBlogPostsForAdmin(); // Get all posts (all statuses)
-      console.log('📝 Reloaded posts from MongoDB:', allPosts.length);
-      console.log('📝 Posts data:', allPosts);
+      const allPosts = await blogService.getAllBlogPostsForAdmin();
       
       if (!Array.isArray(allPosts)) {
         console.error('❌ Invalid response format from API:', allPosts);
@@ -478,10 +474,7 @@ const NewsBlogDashboard: React.FC = () => {
         template: post.template || 'default',
         relatedPosts: post.relatedPosts || []
       }));
-      
-      console.log('✅ Converted posts:', convertedPosts.length);
       setPosts(convertedPosts);
-      console.log('✅ Posts state updated successfully');
     } catch (error: any) {
       console.error('❌ Error reloading posts from MongoDB:', error);
       console.error('❌ Error details:', {
@@ -555,7 +548,6 @@ const NewsBlogDashboard: React.FC = () => {
             };
             
             const updatedPost = await blogService.updateBlogPost(postIdToUpdate, postData);
-            console.log('✅ Draft updated in MongoDB:', updatedPost);
             
             // Update local state
             const updatedPosts: BlogPost[] = posts.map(p => {
@@ -744,7 +736,6 @@ const NewsBlogDashboard: React.FC = () => {
         try {
           const blogService = (await import('../services/blogService')).default;
           const savedPost = await blogService.createBlogPost(postData);
-          console.log('✅ Draft saved to MongoDB:', savedPost);
           
           // Wait a bit to ensure database has committed the transaction
           await new Promise(resolve => setTimeout(resolve, 500));
@@ -818,7 +809,6 @@ const NewsBlogDashboard: React.FC = () => {
             };
             
             const updatedPost = await blogService.updateBlogPost(postIdToUpdate, postData);
-            console.log('✅ Scheduled post updated in MongoDB:', updatedPost);
             
             // Update local state
             const updatedPosts: BlogPost[] = posts.map(p => {
@@ -1011,7 +1001,6 @@ const NewsBlogDashboard: React.FC = () => {
         try {
           const blogService = (await import('../services/blogService')).default;
           const savedPost = await blogService.createBlogPost(postData);
-          console.log('✅ Scheduled post saved to MongoDB:', savedPost);
           
           // Wait a bit to ensure database has committed the transaction
           await new Promise(resolve => setTimeout(resolve, 500));
@@ -1080,7 +1069,6 @@ const NewsBlogDashboard: React.FC = () => {
             };
             
             const updatedPost = await blogService.updateBlogPost(postIdToUpdate, postData);
-            console.log('✅ Post updated in MongoDB:', updatedPost);
             
             // Update local state
             const updatedPosts: BlogPost[] = posts.map(p => {
@@ -1273,7 +1261,6 @@ const NewsBlogDashboard: React.FC = () => {
         try {
           const blogService = (await import('../services/blogService')).default;
           const savedPost = await blogService.createBlogPost(postData);
-          console.log('✅ Post saved to MongoDB:', savedPost);
           
           // Wait a bit to ensure database has committed the transaction
           await new Promise(resolve => setTimeout(resolve, 500));

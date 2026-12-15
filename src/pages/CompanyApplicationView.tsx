@@ -122,8 +122,6 @@ const CompanyApplicationView: React.FC = () => {
     try {
       setLoading(true);
       
-      console.log('🔍 Loading application details for ID:', applicationId);
-      
       // Check if applicationId exists
       if (!applicationId) {
         console.error('❌ No application ID provided');
@@ -135,16 +133,13 @@ const CompanyApplicationView: React.FC = () => {
       // First, try to fetch the specific application by ID
       try {
         const result = await getApplicationById(applicationId as string);
-        console.log('🔍 Single application API result:', result);
         
         if (result.success && result.data) {
-          console.log('🔍 Found application from API:', result.data);
           setApplication(result.data);
           
           // Load apartment details if we have apartment ID
           if (result.data.id && result.data.id.includes('_')) {
             const apartmentId = result.data.id.split('_')[0];
-            console.log('🔍 Loading apartment details for ID:', apartmentId);
             const apartmentResponse = await apartmentService.getApartmentById(apartmentId);
             if (apartmentResponse.success) {
               setApartmentDetails(apartmentResponse.data);
@@ -152,7 +147,6 @@ const CompanyApplicationView: React.FC = () => {
           }
           return;
         } else {
-          console.log('❌ No application found with ID:', applicationId);
         }
       } catch (apiError) {
         console.error('Error fetching single application from API:', apiError);
@@ -161,22 +155,17 @@ const CompanyApplicationView: React.FC = () => {
       // Fallback: try to fetch from all applications list
       try {
         const result = await applicationService.getApplyApartments();
-        console.log('🔍 All applications API result:', result);
         
         if (result.success && result.data) {
           // Find the specific application by ID
           const matchingApplication = result.data.find((app: any) => app.id === applicationId);
-          console.log('🔍 Looking for application with ID:', applicationId);
-          console.log('🔍 Available applications:', result.data.map((app: any) => ({ id: app.id, customerName: app.customerName })));
           
           if (matchingApplication) {
-            console.log('🔍 Found matching application from API:', matchingApplication);
             setApplication(matchingApplication);
             
             // Load apartment details if we have apartment ID
             if (matchingApplication.id && matchingApplication.id.includes('_')) {
               const apartmentId = matchingApplication.id.split('_')[0];
-              console.log('🔍 Loading apartment details for ID:', apartmentId);
               const apartmentResponse = await apartmentService.getApartmentById(apartmentId);
               if (apartmentResponse.success) {
                 setApartmentDetails(apartmentResponse.data);
@@ -184,7 +173,6 @@ const CompanyApplicationView: React.FC = () => {
             }
             return;
           } else {
-            console.log('❌ No matching application found in API data');
           }
         }
       } catch (apiError) {

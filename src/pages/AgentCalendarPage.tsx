@@ -170,13 +170,7 @@ const AgentCalendarPage: React.FC = () => {
       // Load tasks with due dates from MongoDB
       try {
         const tasksResponse = await agentService.getAgentTasks();
-        console.log('📋 Tasks API response:', {
-          success: tasksResponse.success,
-          dataLength: tasksResponse.data?.length || 0,
-          data: tasksResponse.data
-        });
         if (tasksResponse.success && tasksResponse.data && Array.isArray(tasksResponse.data)) {
-          console.log(`📋 Processing ${tasksResponse.data.length} tasks from API`);
           tasksResponse.data.forEach((task: any) => {
             if (task.dueDate) {
               const dueDate = dayjs(task.dueDate);
@@ -255,7 +249,6 @@ const AgentCalendarPage: React.FC = () => {
       try {
         const memoryNotesResponse = await memoryNoteService.getMemoryNotes();
         if (memoryNotesResponse.success && memoryNotesResponse.data && Array.isArray(memoryNotesResponse.data)) {
-          console.log('📝 Loading memory notes from API:', memoryNotesResponse.data.length);
           memoryNotesResponse.data.forEach((note: any) => {
             if (note.date) {
               // Parse date properly - handle both string and Date objects
@@ -287,27 +280,13 @@ const AgentCalendarPage: React.FC = () => {
                 description: note.content || '',
                 memoryNoteId: note._id || note.id // Store the memory note ID
               });
-              
-              console.log('✅ Loaded memory note:', {
-                id: note._id,
-                title: note.title,
-                date: noteDate.format('YYYY-MM-DD'),
-                time: `${hour}:${minute}`,
-                start: startTime.format('YYYY-MM-DD HH:mm')
-              });
             }
           });
-          console.log(`✅ Total memory notes loaded: ${memoryNotesResponse.data.length}`);
         }
       } catch (error) {
         console.error('Error loading memory notes:', error);
         // Continue even if memory notes fail to load
       }
-
-      // Replace events with API data (don't merge - API is source of truth)
-      // This ensures all saved items appear after refresh
-      console.log(`✅ Calendar events loaded: ${calendarEvents.length} from API`);
-      console.log('📅 Event IDs:', calendarEvents.map(e => e.id));
       setEvents(calendarEvents);
     } catch (error) {
       console.error('Error loading calendar events:', error);
@@ -1529,8 +1508,6 @@ const AgentCalendarPage: React.FC = () => {
                 time: values.time ? values.time.format('HH:mm') : undefined,
                 tags: values.tags ? (typeof values.tags === 'string' ? values.tags.split(',').map((t: string) => t.trim()) : values.tags) : []
               };
-              
-              console.log('📝 Submitting memory note:', noteData);
               const result = await memoryNoteService.createMemoryNote(noteData);
               
               if (result.success) {
@@ -1556,30 +1533,18 @@ const AgentCalendarPage: React.FC = () => {
                   memoryNoteId: noteDataAny?._id || noteDataAny?.id // Store the memory note ID
                 };
                 
-                console.log('✅ Adding memory note to calendar:', {
-                  id: newEvent.id,
-                  title: newEvent.title,
-                  start: newEvent.start.format('YYYY-MM-DD HH:mm'),
-                  end: newEvent.end.format('YYYY-MM-DD HH:mm'),
-                  date: noteDate.format('YYYY-MM-DD'),
-                  time: noteTime.format('HH:mm')
-                });
-                
                 // Add immediately to calendar
                 setEvents(prev => {
                   // Check if event already exists (avoid duplicates)
                   const exists = prev.some(e => e.id === newEvent.id || (e.memoryNoteId && e.memoryNoteId === newEvent.memoryNoteId));
                   if (!exists) {
-                    console.log('✅ Memory note added to events array. Total events:', prev.length + 1);
                     return [...prev, newEvent];
                   }
-                  console.log('⚠️ Memory note already exists in events array');
                   return prev;
                 });
                 
                 // Reload events from API after a delay to ensure database is committed
                 setTimeout(async () => {
-                  console.log('🔄 Reloading calendar events after memory note creation...');
                   await loadCalendarEvents();
                 }, 1000);
               } else {

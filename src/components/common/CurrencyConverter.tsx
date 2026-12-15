@@ -127,7 +127,6 @@ const CurrencyConverter: React.FC<CurrencyConverterProps> = ({ style }) => {
       }
       
       const displayedRate = rates[toCurrency];
-      console.log(`🔄 Applying currency ${toCurrency} with rate: ${displayedRate}`);
       
       if (!displayedRate || displayedRate <= 0) {
         throw new Error(translateWithOptions('currencyConverter.rateNotAvailable', { currency: toCurrency }, `Exchange rate not available for ${toCurrency}. Please try again.`));

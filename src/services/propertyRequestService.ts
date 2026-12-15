@@ -4,7 +4,6 @@ import { API_BASE_URL } from '../config/api';
 class PropertyRequestService {
   private getAuthHeaders() {
     const token = localStorage.getItem('seahome_token');
-    console.log('🔑 Token for property requests:', token ? 'Present' : 'Missing');
     return {
       'Authorization': `Bearer ${token}`,
       'Content-Type': 'application/json',
@@ -37,15 +36,11 @@ class PropertyRequestService {
   // Get all property requests (admin only)
   async getAllPropertyRequests() {
     try {
-      console.log('📡 Fetching property requests from:', `${API_BASE_URL}/property-requests`);
       const headers = this.getAuthHeaders();
-      console.log('📡 Request headers:', headers);
       
       const response = await axios.get(`${API_BASE_URL}/property-requests`, {
         headers,
       });
-      
-      console.log('✅ Property requests response:', response.data);
       return response.data;
     } catch (error: any) {
       console.error('❌ Error fetching property requests:', error);
@@ -54,7 +49,6 @@ class PropertyRequestService {
       
       // Check if it's an authentication error
       if (error.response?.status === 401) {
-        console.log('❌ Authentication failed, returning error without clearing tokens');
         return {
           success: false,
           message: 'Your session has expired. Please log in again.',

@@ -51,10 +51,6 @@ class NearbyStationsService {
 
   // Fetch nearby train stations using Google Places API
   async getNearbyStations(latitude: number, longitude: number, radius: number = 2000): Promise<NearbyStation[]> {
-    console.log('🚇 Fetching nearby stations for coordinates:', { latitude, longitude });
-    
-    // Skip API calls due to CORS issues and use fallback data directly
-    console.log('⚠️ Using fallback stations due to CORS restrictions');
     return this.getFallbackStations(latitude, longitude);
   }
 
@@ -63,12 +59,10 @@ class NearbyStationsService {
     const url = `${this.baseUrl}/nearbysearch/json?location=${latitude},${longitude}&radius=${radius}&type=${type}&key=${apiKey}`;
     
     try {
-      console.log('🔍 Calling Google Places API:', url);
       const response = await fetch(url);
       const data = await response.json();
       
       if (data.status === 'OK') {
-        console.log(`✅ Google Places API success for ${type}:`, data.results?.length || 0, 'results');
         return data.results || [];
       } else if (data.status === 'REQUEST_DENIED') {
         console.warn(`⚠️ Google Places API access denied for ${type}: ${data.status}`, data.error_message);
@@ -154,13 +148,11 @@ class NearbyStationsService {
 
   // Get stations for a specific city by name
   async getStationsByCity(cityName: string, prefecture?: string): Promise<NearbyStation[]> {
-    console.log('🏙️ Getting stations for city:', cityName, prefecture ? `in ${prefecture}` : '');
     
     try {
       // First, try to get city-specific station data
       const citySpecificStations = this.getCitySpecificStations(cityName, prefecture);
       if (citySpecificStations.length > 0) {
-        console.log('✅ Found city-specific stations:', citySpecificStations.length, 'for', cityName, prefecture);
         return citySpecificStations;
       }
       
@@ -168,25 +160,19 @@ class NearbyStationsService {
       if (prefecture) {
         const prefectureStations = this.getCitySpecificStations('', prefecture);
         if (prefectureStations.length > 0) {
-          console.log('✅ Found prefecture-based stations:', prefectureStations.length);
           return prefectureStations;
         }
       }
       
       // If no prefecture data, get coordinates and use fallback
       const coordinates = await this.getCityCoordinates(cityName, prefecture);
-      console.log('🔍 Coordinates result:', coordinates);
       
       if (!coordinates) {
-        console.log('❌ Could not get coordinates for city:', cityName);
         return [];
       }
       
-      console.log('📍 City coordinates:', coordinates);
-      
       // Then get nearby stations using the coordinates
-      const stations = await this.getNearbyStations(coordinates.latitude, coordinates.longitude, 5000); // 5km radius for city-wide search
-      console.log('🚇 Final stations result:', stations);
+      const stations = await this.getNearbyStations(coordinates.latitude, coordinates.longitude, 5000);
       return stations;
     } catch (error) {
       console.error('❌ Error getting stations for city:', error);
@@ -281,8 +267,6 @@ class NearbyStationsService {
 
     if (cityAliases[cityKey]) cityKey = cityAliases[cityKey];
     if (prefectureAliases[prefectureKey]) prefectureKey = prefectureAliases[prefectureKey];
-
-    console.log('🔎 Station lookup keys -> city:', cityKey, 'prefecture:', prefectureKey);
     
     // City-specific station data
     const cityStations: { [key: string]: NearbyStation[] } = {
@@ -624,7 +608,6 @@ class NearbyStationsService {
     
     // Try exact city match first
     if (cityStations[cityKey]) {
-      console.log('✅ Exact city match for stations:', cityKey, 'count:', cityStations[cityKey].length);
       return cityStations[cityKey];
     }
     
@@ -899,7 +882,6 @@ class NearbyStationsService {
       };
       
       if (prefectureStations[prefectureKey]) {
-        console.log('✅ Prefecture fallback match for stations:', prefectureKey, 'count:', prefectureStations[prefectureKey].length);
         return prefectureStations[prefectureKey];
       }
     }
@@ -914,28 +896,20 @@ class NearbyStationsService {
     // First, try to find in fallback coordinates
     const cityKey = cityName.toLowerCase();
     if (this.cityCoordinates[cityKey]) {
-      console.log('📍 Using fallback coordinates for:', cityName, this.cityCoordinates[cityKey]);
       return this.cityCoordinates[cityKey];
     }
     
     // Try to find a close match in fallback coordinates first
     const fallbackMatch = this.findClosestCity(cityName);
     if (fallbackMatch) {
-      console.log('📍 Using closest fallback coordinates for:', cityName, '->', fallbackMatch);
       return this.cityCoordinates[fallbackMatch];
     }
-    
-    // If no fallback match, try API (but skip due to CORS)
-    console.log('⚠️ No fallback coordinates found, skipping API due to CORS restrictions');
     
     // Return a default coordinate based on prefecture
     const defaultCoords = this.getDefaultCoordinatesForPrefecture(prefecture);
     if (defaultCoords) {
-      console.log('📍 Using default coordinates for prefecture:', prefecture, defaultCoords);
       return defaultCoords;
     }
-    
-    console.log('❌ No coordinates found for city:', cityName);
     return null;
   }
   
@@ -974,13 +948,10 @@ class NearbyStationsService {
 
   // Test function to debug API issues
   async testApiConnection(): Promise<boolean> {
-    console.log('🧪 Testing API connection...');
     try {
       const testUrl = `https://maps.googleapis.com/maps/api/geocode/json?address=Tokyo,Japan&key=${this.apiKeys[0]}`;
-      console.log('🔍 Testing URL:', testUrl);
       const response = await fetch(testUrl);
       const data = await response.json();
-      console.log('🧪 Test response:', data);
       return data.status === 'OK';
     } catch (error) {
       console.error('🧪 Test failed:', error);
@@ -990,7 +961,6 @@ class NearbyStationsService {
 
   // Search for stations by name (for autocomplete functionality)
   async searchStationsByQuery(query: string, cityName?: string): Promise<NearbyStation[]> {
-    console.log('🔍 Searching stations by query:', query, cityName ? `in ${cityName}` : '');
     
     if (!query || query.length < 2) {
       return [];
@@ -999,14 +969,11 @@ class NearbyStationsService {
     // Try each API key until one works
     for (let i = 0; i < this.apiKeys.length; i++) {
       const apiKey = this.apiKeys[i];
-      console.log(`🔑 Trying text search API key ${i + 1}/${this.apiKeys.length}`);
       
       try {
         const searchQuery = cityName ? `${query} station ${cityName} Japan` : `${query} station Japan`;
         const encodedQuery = encodeURIComponent(searchQuery);
         const url = `${this.baseUrl}/textsearch/json?query=${encodedQuery}&type=transit_station&key=${apiKey}`;
-        
-        console.log('🔍 Calling Google Places Text Search API:', url);
         const response = await fetch(url);
         const data = await response.json();
         
@@ -1017,8 +984,6 @@ class NearbyStationsService {
             distanceKm: 0, // Text search doesn't provide distance
             walkingMinutes: 0
           }));
-          
-          console.log('✅ Found stations by text search:', stations.length);
           return stations.slice(0, 10); // Return top 10 results
         } else if (data.status === 'REQUEST_DENIED') {
           console.warn(`⚠️ Google Places Text Search API access denied: ${data.status}`, data.error_message);
@@ -1035,28 +1000,18 @@ class NearbyStationsService {
         continue; // Try next API key
       }
     }
-    
-    console.log('❌ All text search API keys failed for query:', query);
     return [];
   }
 
   // Get fallback stations for major cities when API fails
   private getFallbackStations(latitude: number, longitude: number): NearbyStation[] {
-    console.log('📍 Getting fallback stations for coordinates:', { latitude, longitude });
     
     // Determine which major city this is closest to
     const city = this.determineCityFromCoordinates(latitude, longitude);
     
     if (!city) {
-      console.log('❌ Could not determine city from coordinates');
       return [];
     }
-    
-    console.log('🏙️ Determined city:', city);
-    console.log('🔍 Checking coordinates against ranges:');
-    console.log('  - Kanagawa range: lat 35.1-35.6, lng 139.0-139.8');
-    console.log('  - Tokyo range: lat 35.6-35.8, lng 139.4-139.9');
-    console.log('  - Current coords: lat', latitude, 'lng', longitude);
     
     // Return realistic fallback stations based on coordinates
     return this.getRealisticStationsForCoordinates(latitude, longitude, city);
@@ -1064,10 +1019,6 @@ class NearbyStationsService {
   
   // Get realistic station data based on actual coordinates
   private getRealisticStationsForCoordinates(latitude: number, longitude: number, city: string): NearbyStation[] {
-    // For now, return empty array to avoid showing generic mock data
-    // In a real implementation, this would use the coordinates to determine
-    // the actual nearest stations based on real train station locations
-    console.log('⚠️ Skipping generic station data - coordinates:', { latitude, longitude, city });
     return [];
   }
   

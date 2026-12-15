@@ -198,8 +198,50 @@ interface AppointmentData {
 const CompanyDashboard: React.FC = () => {
   const { t, i18n } = useTranslation();
   const [passwordForm] = Form.useForm();
+  const [portfolioForm] = Form.useForm();
+  const [savingPortfolio, setSavingPortfolio] = useState(false);
   const [changingPassword, setChangingPassword] = useState(false);
   const [overviewTaskFilter, setOverviewTaskFilter] = useState<'all' | 'pending' | 'replied'>('all');
+
+  const handleSavePortfolio = async (values: any) => {
+    try {
+      setSavingPortfolio(true);
+      const token = localStorage.getItem('seahome_token');
+      const res = await fetch(`${API_BASE_URL}/companies/my-company`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          portfolio: {
+            headline: values.headline || '',
+            bio: values.bio || '',
+            location: values.location || '',
+            yearsExperience: Number(values.yearsExperience) || 5,
+            propertiesSold: Number(values.propertiesSold) || 100,
+            successRate: Number(values.successRate) || 98,
+            specializations: Array.isArray(values.specializations) ? values.specializations : [],
+            website: values.website || '',
+            instagram: values.instagram || '',
+            linkedin: values.linkedin || '',
+            youtube: values.youtube || '',
+            whatsapp: values.whatsapp || '',
+          },
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success) {
+        message.error(data?.message || 'Failed to save portfolio details');
+        return;
+      }
+      message.success('Company portfolio details saved to database!');
+    } catch {
+      message.error('Could not save portfolio details');
+    } finally {
+      setSavingPortfolio(false);
+    }
+  };
 
   const handleChangePassword = async (values: { currentPassword: string; newPassword: string; confirmPassword: string }) => {
     if (values.newPassword !== values.confirmPassword) {
@@ -389,6 +431,22 @@ const CompanyDashboard: React.FC = () => {
               logo: data.data.logo || '',
               supportedLanguages: data.data.supportedLanguages || []
             });
+            if (data.data.portfolio) {
+              portfolioForm.setFieldsValue({
+                headline: data.data.portfolio.headline || '',
+                bio: data.data.portfolio.bio || '',
+                location: data.data.portfolio.location || data.data.address || '',
+                yearsExperience: data.data.portfolio.yearsExperience ?? 5,
+                propertiesSold: data.data.portfolio.propertiesSold ?? 100,
+                successRate: data.data.portfolio.successRate ?? 98,
+                specializations: data.data.portfolio.specializations || [],
+                website: data.data.portfolio.website || '',
+                instagram: data.data.portfolio.instagram || '',
+                linkedin: data.data.portfolio.linkedin || '',
+                youtube: data.data.portfolio.youtube || '',
+                whatsapp: data.data.portfolio.whatsapp || '',
+              });
+            }
             
             // Set logo preview if logo exists
             if (data.data.logo) {
@@ -619,7 +677,6 @@ const CompanyDashboard: React.FC = () => {
         const applicationsResponse = await apartmentApplicationService.getCompanyApplications();
         if (applicationsResponse.success) {
           setApartmentApplications(applicationsResponse.data || []);
-          console.log('✅ Loaded apartment applications:', applicationsResponse.data?.length || 0);
         }
       } catch (error) {
         console.error('Error loading apartment applications:', error);
@@ -758,16 +815,23 @@ const CompanyDashboard: React.FC = () => {
             overflow: 'hidden',
           }}
         >
-          <div className="company-sidebar-brand" onClick={() => goToSection('overview')}>
-            <span className="company-sidebar-brand-icon">
-              <BankOutlined />
-            </span>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: 11, color: '#737373', fontWeight: 500, lineHeight: 1.2 }}>
+          <div className="company-sidebar-brand" onClick={() => goToSection('overview')} style={{ marginBottom: 10 }}>
+            <Avatar
+              size={36}
+              src={companyInfo?.logo || user?.avatar || undefined}
+              style={{ background: '#111827', color: '#ffffff', fontWeight: 700, flexShrink: 0, borderRadius: 10 }}
+            >
+              {(companyInfo?.name || user?.name || 'C').charAt(0).toUpperCase()}
+            </Avatar>
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div style={{ fontSize: 10.5, color: '#737373', fontWeight: 600, lineHeight: 1.2, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                 Company Workspace
               </div>
               <div style={{ fontSize: 13.5, color: '#171717', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                 {companyInfo?.name || user?.name || 'SeaHomeNet'}
+              </div>
+              <div style={{ fontSize: 11, color: '#6b7280', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {user?.email || 'company@seahomenet.com'}
               </div>
             </div>
           </div>
@@ -783,23 +847,6 @@ const CompanyDashboard: React.FC = () => {
           />
 
           <div className="company-sidebar-footer">
-            <div className="company-sidebar-profile">
-              <Avatar
-                size={32}
-                src={companyInfo?.logo || user?.avatar || undefined}
-                style={{ background: '#111827', color: '#ffffff', fontWeight: 600, flexShrink: 0 }}
-              >
-                {(user?.name || 'C').charAt(0).toUpperCase()}
-              </Avatar>
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <div style={{ fontSize: 12.5, fontWeight: 600, color: '#111827', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {user?.name || 'Company Admin'}
-                </div>
-                <div style={{ fontSize: 11, color: '#6b7280', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {user?.email || 'company@seahomenet.com'}
-                </div>
-              </div>
-            </div>
             <button type="button" className="company-sidebar-footer-btn" onClick={() => navigate('/')}>
               <HomeOutlined /> Back to Home
             </button>
@@ -2893,6 +2940,94 @@ const CompanyDashboard: React.FC = () => {
                         </Button>
                       </Form>
                     </Card>
+
+                    {user?.role === 'company' && (
+                      <Card
+                        title="Company Portfolio Details"
+                        style={{ marginTop: 16 }}
+                        extra={
+                          <Button
+                            size="small"
+                            onClick={() => navigate(`/agent/${(user as any)?._id || (user as any)?.id}`)}
+                          >
+                            View Public Portfolio ↗
+                          </Button>
+                        }
+                      >
+                        <Form form={portfolioForm} layout="vertical" onFinish={handleSavePortfolio}>
+                          <Form.Item name="headline" label="Portfolio Headline / Tagline">
+                            <Input placeholder="e.g. Curated Residences & Global Real Estate" />
+                          </Form.Item>
+                          <Form.Item name="bio" label="About Your Company">
+                            <Input.TextArea rows={3} placeholder="Tell tenants and investors about your company, mission, and expertise..." />
+                          </Form.Item>
+                          <Row gutter={12}>
+                            <Col xs={24} sm={12}>
+                              <Form.Item name="location" label="Headquarters / City">
+                                <Input placeholder="e.g. Tokyo, Japan" />
+                              </Form.Item>
+                            </Col>
+                            <Col xs={24} sm={12}>
+                              <Form.Item name="website" label="Website URL">
+                                <Input placeholder="https://yourcompany.com" />
+                              </Form.Item>
+                            </Col>
+                          </Row>
+                          <Row gutter={12}>
+                            <Col xs={8}>
+                              <Form.Item name="yearsExperience" label="Years Exp.">
+                                <Input type="number" min={0} placeholder="5" />
+                              </Form.Item>
+                            </Col>
+                            <Col xs={8}>
+                              <Form.Item name="propertiesSold" label="Placed / Sold">
+                                <Input type="number" min={0} placeholder="100" />
+                              </Form.Item>
+                            </Col>
+                            <Col xs={8}>
+                              <Form.Item name="successRate" label="Success (%)">
+                                <Input type="number" min={0} max={100} placeholder="98" />
+                              </Form.Item>
+                            </Col>
+                          </Row>
+                          <Form.Item name="specializations" label="Specializations & Services">
+                            <Select mode="tags" placeholder="Select or type specializations">
+                              <Select.Option value="Residential Rentals">Residential Rentals</Select.Option>
+                              <Select.Option value="Luxury Apartments">Luxury Apartments</Select.Option>
+                              <Select.Option value="International Relocation">International Relocation</Select.Option>
+                              <Select.Option value="Commercial Real Estate">Commercial Real Estate</Select.Option>
+                              <Select.Option value="Short Stay & Villas">Short Stay &amp; Villas</Select.Option>
+                              <Select.Option value="Property Management">Property Management</Select.Option>
+                            </Select>
+                          </Form.Item>
+                          <Row gutter={12}>
+                            <Col xs={24} sm={12}>
+                              <Form.Item name="instagram" label="Instagram URL">
+                                <Input placeholder="https://instagram.com/..." />
+                              </Form.Item>
+                            </Col>
+                            <Col xs={24} sm={12}>
+                              <Form.Item name="linkedin" label="LinkedIn URL">
+                                <Input placeholder="https://linkedin.com/in/..." />
+                              </Form.Item>
+                            </Col>
+                            <Col xs={24} sm={12}>
+                              <Form.Item name="youtube" label="YouTube URL">
+                                <Input placeholder="https://youtube.com/..." />
+                              </Form.Item>
+                            </Col>
+                            <Col xs={24} sm={12}>
+                              <Form.Item name="whatsapp" label="WhatsApp Number / Link">
+                                <Input placeholder="+81..." />
+                              </Form.Item>
+                            </Col>
+                          </Row>
+                          <Button type="primary" htmlType="submit" loading={savingPortfolio}>
+                            Save Portfolio Details
+                          </Button>
+                        </Form>
+                      </Card>
+                    )}
                   </Col>
                   <Col xs={24} lg={12}>
           <Card title="Change Password">

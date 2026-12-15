@@ -102,7 +102,6 @@ class FavoritesService {
       
       try {
         localStorage.setItem(this.FAVORITES_KEY, jsonString);
-        console.log('✅ Successfully added to favorites');
         
         // Dispatch custom event for same-tab updates
         window.dispatchEvent(new CustomEvent('favoritesChanged', { 
@@ -118,7 +117,6 @@ class FavoritesService {
           
           // If it's a quota error, try clearing existing favorites and retry
           if (storageError.message.includes('quota') || storageError.message.includes('QuotaExceededError')) {
-            console.log('🔍 Quota exceeded, clearing existing favorites and retrying...');
             this.clearExistingFavorites();
             
             // Try again with just this one favorite
@@ -126,7 +124,6 @@ class FavoritesService {
               const singleFavorite = [newFavorite];
               const jsonString = JSON.stringify(singleFavorite);
               localStorage.setItem(this.FAVORITES_KEY, jsonString);
-              console.log('✅ Successfully added to favorites after clearing quota');
               return true;
             } catch (retryError) {
               console.error('❌ Still failed after clearing quota:', retryError);

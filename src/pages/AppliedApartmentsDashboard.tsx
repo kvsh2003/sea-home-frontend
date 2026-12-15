@@ -93,9 +93,6 @@ const AppliedApartmentsDashboard: React.FC = () => {
         limit: pagination.pageSize,
         ...filters
       });
-
-      // Handle different response structures
-      console.log('📋 Applications response:', response);
       
       if (response && response.success === true) {
         const apps = response.data || [];

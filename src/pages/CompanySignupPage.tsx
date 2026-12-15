@@ -151,12 +151,9 @@ const CompanySignupPage: React.FC = () => {
         // This step doesn't need validation for "Next" as it's the last step
         return;
       }
-
-      console.log('🔍 Validating step', currentStep, 'fields:', fieldsToValidate);
       
       // Get current values before validation for debugging
       const currentValues = form.getFieldsValue();
-      console.log('📋 Current form values before validation:', currentValues);
 
       // Validate only the fields in the current step
       await form.validateFields(fieldsToValidate);
@@ -164,9 +161,6 @@ const CompanySignupPage: React.FC = () => {
       // Save current step values to cache before moving to next step
       const currentStepValues = form.getFieldsValue();
       setFormDataCache(prev => ({ ...prev, ...currentStepValues }));
-      
-      console.log('✅ Step validation passed, moving to next step');
-      console.log('💾 Cached form data:', { ...formDataCache, ...currentStepValues });
       
       // If validation passes, move to next step
       setCurrentStep(currentStep + 1);
@@ -176,12 +170,6 @@ const CompanySignupPage: React.FC = () => {
       if (firstError) {
         // Use the actual error message from validation rules (e.g., "Please enter company name")
         const errorMessage = firstError.errors?.[0] || translate('companySignup.fillFieldCorrectly', 'Please fill in this field correctly').replace('{{field}}', String(firstError.name?.[0] || 'field'));
-        
-        console.log('❌ First error:', {
-          field: firstError.name,
-          message: errorMessage,
-          value: form.getFieldValue(firstError.name?.[0])
-        });
         
         message.error(errorMessage);
         // Scroll to the first error field
@@ -252,24 +240,10 @@ const CompanySignupPage: React.FC = () => {
       const allFormValuesFromState = form.getFieldsValue();
       // Merge: cached data (from previous steps) + form state (all fields) + onFinish (current step updates)
       const allFormValues = { ...formDataCache, ...allFormValuesFromState, ...values };
-      
-      console.log('📋 Form.getFieldsValue() (ALL fields):', allFormValuesFromState);
-      console.log('📋 Values from onFinish (current step only):', values);
-      console.log('📋 Final merged values:', allFormValues);
 
       // Get company name - form.getFieldsValue() should have it from step 1
       const companyNameRaw = allFormValuesFromState.companyName || allFormValues.companyName || values.companyName || '';
       const companyName = String(companyNameRaw).trim();
-      
-      console.log('🔍 Company name check:', {
-        fromFormState: allFormValuesFromState.companyName,
-        fromMerged: allFormValues.companyName,
-        fromOnFinish: values.companyName,
-        raw: companyNameRaw,
-        trimmed: companyName,
-        isEmpty: !companyName || companyName === '',
-        allKeys: Object.keys(allFormValuesFromState)
-      });
 
       // Validate that company name is provided
       if (!companyName || companyName === '') {
@@ -289,8 +263,6 @@ const CompanySignupPage: React.FC = () => {
         setLoading(false);
         return;
       }
-      
-      console.log('✅ Company name found:', companyName);
 
       // Trim all string values from the form
       const trimmedValues = {
@@ -306,12 +278,6 @@ const CompanySignupPage: React.FC = () => {
         additionalInfo: String(allFormValues.additionalInfo || '').trim(),
       };
 
-      console.log('✅ Form validation passed. Processing registration...', {
-        companyName: companyName,
-        email: trimmedValues.email,
-        businessType: trimmedValues.businessType
-      });
-
       let token: string | null = null;
       let userData: any = null;
 
@@ -322,15 +288,6 @@ const CompanySignupPage: React.FC = () => {
         role: 'user', // Set as 'user' initially, will be changed to 'company' after admin approval
         phone: trimmedValues.phoneNumber || undefined
       };
-
-      console.log('📝 Attempting to register user with payload:', { 
-        email: registerPayload.email,
-        name: registerPayload.name,
-        nameLength: registerPayload.name?.length,
-        nameType: typeof registerPayload.name,
-        role: registerPayload.role,
-        password: '***'
-      });
 
       const registerResponse = await fetch(`${API_BASE_URL}/auth/register`, {
         method: 'POST',
@@ -343,7 +300,6 @@ const CompanySignupPage: React.FC = () => {
       if (registerResponse.ok) {
         // Registration successful
         const registerData = await registerResponse.json();
-        console.log('✅ Registration response:', registerData);
         
         token = registerData.token;
 
@@ -362,8 +318,6 @@ const CompanySignupPage: React.FC = () => {
           role: registerData.role,
           isVerified: registerData.isVerified
         };
-
-        console.log('✅ User registered and logged in:', userData);
       } else {
         // Registration failed - check if user already exists
         let errorData;
@@ -372,13 +326,10 @@ const CompanySignupPage: React.FC = () => {
         } catch (e) {
           errorData = { message: `Registration failed: ${registerResponse.status} ${registerResponse.statusText}` };
         }
-        
-        console.log('⚠️ Registration response:', errorData);
 
         // If user already exists, try to login instead
         if (errorData.message?.toLowerCase().includes('already exists') || 
             errorData.message?.toLowerCase().includes('user already')) {
-          console.log('🔄 User already exists, attempting to login...');
           
           const loginResponse = await fetch(`${API_BASE_URL}/auth/login`, {
             method: 'POST',
@@ -393,7 +344,6 @@ const CompanySignupPage: React.FC = () => {
 
           if (loginResponse.ok) {
             const loginData = await loginResponse.json();
-            console.log('✅ Login successful:', loginData);
             
             token = loginData.token;
             userData = loginData.user || {
@@ -406,7 +356,6 @@ const CompanySignupPage: React.FC = () => {
 
             // Update user's name to company name if different
             if (userData.name !== companyName) {
-              console.log('🔄 Updating user name from', userData.name, 'to', companyName);
               userData.name = companyName;
               
               // Update user name in backend
@@ -421,7 +370,6 @@ const CompanySignupPage: React.FC = () => {
                 });
                 
                 if (updateResponse.ok) {
-                  console.log('✅ User name updated successfully');
                 } else {
                   console.warn('⚠️ Failed to update user name, but continuing with company application');
                 }
@@ -429,8 +377,6 @@ const CompanySignupPage: React.FC = () => {
                 console.warn('⚠️ Error updating user name:', error);
               }
             }
-
-            console.log('✅ User logged in successfully:', userData);
           } else {
             let loginError;
             try {
@@ -531,31 +477,6 @@ const CompanySignupPage: React.FC = () => {
       if (trimmedValues.supportedLanguages && Array.isArray(trimmedValues.supportedLanguages) && trimmedValues.supportedLanguages.length > 0) {
         applicationPayload.supportedLanguages = trimmedValues.supportedLanguages;
       }
-
-      console.log('📤 Complete company application payload:', {
-        name: applicationPayload.name,
-        businessType: applicationPayload.businessType,
-        contactPerson: applicationPayload.contactPerson,
-        phone: applicationPayload.phone,
-        address: applicationPayload.address,
-        email: applicationPayload.email,
-        website: applicationPayload.website,
-        prefecture: applicationPayload.prefecture,
-        city: applicationPayload.city,
-        yearsInBusiness: applicationPayload.yearsInBusiness,
-        numberOfProperties: applicationPayload.numberOfProperties,
-        licenseNumber: applicationPayload.licenseNumber,
-        motivation: applicationPayload.motivation,
-        additionalInfo: applicationPayload.additionalInfo
-      });
-
-      console.log('📤 Submitting company application with payload:', {
-        name: applicationPayload.name,
-        nameLength: applicationPayload.name?.length,
-        nameType: typeof applicationPayload.name,
-        email: applicationPayload.email,
-        businessType: applicationPayload.businessType
-      });
 
       const applicationResponse = await fetch(`${API_BASE_URL}/companies/request`, {
         method: 'POST',

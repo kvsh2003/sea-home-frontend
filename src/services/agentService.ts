@@ -161,11 +161,9 @@ class AgentService {
       }
       
       const headers = this.getAuthHeaders();
-      console.log('📤 Creating client account:', { email: userData.email, name: userData.name });
       const response = await axios.post(`${API_BASE_URL}/agent/clients/create-account`, userData, {
         headers
       });
-      console.log('✅ Client account created successfully');
       return response.data;
     } catch (error: any) {
       console.error('❌ Error creating client account:', error);

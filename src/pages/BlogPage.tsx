@@ -76,11 +76,7 @@ const BlogPage: React.FC = () => {
       try {
         setLoading(true);
         const currentLanguage = localStorage.getItem('i18nextLng') || 'en';
-        
-        // Load from API (will return only published posts for non-admin users)
-        console.log('🔄 Loading blog posts from API...');
         const apiPosts = await blogService.getAllBlogPosts(currentLanguage, 100);
-        console.log('📝 Received posts from API:', apiPosts.length);
         
         // Transform API posts to match the expected format
         const transformedPosts: BlogPost[] = apiPosts.map((post: any) => ({
@@ -118,8 +114,6 @@ const BlogPage: React.FC = () => {
           const dateB = new Date(b.publishDate || b.createdAt || 0).getTime();
           return dateB - dateA;
         });
-        
-        console.log('📝 Total blog posts loaded from API:', sortedPosts.length);
         setBlogPosts(sortedPosts);
       } catch (error) {
         console.error('Error loading blog posts:', error);
@@ -182,14 +176,6 @@ const BlogPage: React.FC = () => {
       return dateB - dateA;
     })
     .slice(0, 3);
-  
-  console.log('📰 All Blog Posts:', blogPosts.length);
-  console.log('📰 Featured Posts:', featuredPosts.length);
-  console.log('📰 News Posts (category/tag contains "news"):', newsPosts.length);
-  console.log('📰 Latest News Posts to display:', latestNewsPosts.length);
-  console.log('📰 Latest News Posts data:', latestNewsPosts);
-  console.log('📰 Loading state:', loading);
-  console.log('📰 Will show Latest News section:', !loading && latestNewsPosts.length > 0);
   
   const regularPosts = blogPosts.filter(post => !post.featured && !newsPosts.includes(post));
 

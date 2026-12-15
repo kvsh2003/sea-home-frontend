@@ -243,17 +243,9 @@ const AdminDashboard: React.FC = () => {
   const fetchProperties = useCallback(async () => {
     try {
       setLoading(true);
-      console.log('🔍 AdminDashboard: Fetching properties from API...');
       const response = await apartmentService.getAllApartmentsForAdmin();
-      console.log('📊 AdminDashboard: API Response:', {
-        success: response.success,
-        dataLength: response.data?.length || 0,
-        hasData: !!response.data,
-        sample: response.data?.[0] || null
-      });
       
       if (response.success && response.data) {
-        console.log(`✅ AdminDashboard: Setting ${response.data.length} properties`);
         setProperties(response.data);
       } else {
         console.warn('⚠️ AdminDashboard: Response missing success or data', response);
@@ -282,7 +274,6 @@ const AdminDashboard: React.FC = () => {
   // Refresh properties when "All Properties" tab is selected
   useEffect(() => {
     if (activeTab === 'properties') {
-      console.log('🔄 Properties tab selected, refreshing properties...');
       fetchProperties();
     }
   }, [activeTab, fetchProperties]);
@@ -291,7 +282,6 @@ const AdminDashboard: React.FC = () => {
   useEffect(() => {
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible' && activeTab === 'properties') {
-        console.log('🔄 Page became visible, refreshing properties...');
         fetchProperties();
       }
     };
@@ -421,15 +411,12 @@ const AdminDashboard: React.FC = () => {
   const fetchNotifications = async () => {
     try {
       setNotificationsLoading(true);
-      console.log('📡 Fetching notifications from backend API...');
       const response = await notificationService.getNotifications(
         undefined, // status - undefined means get all (read and unread)
         undefined, // type - undefined means get all types
         notificationPage,
         notificationLimit
       );
-      
-      console.log('📬 Notifications API response:', response);
       
       if (response?.success && response?.data) {
         // Transform backend notifications to frontend format
@@ -453,8 +440,6 @@ const AdminDashboard: React.FC = () => {
             ? '/admin/applied-apartments'
             : '/admin'
         }));
-        
-        console.log(`✅ Loaded ${transformedNotifications.length} notifications (${transformedNotifications.filter((n: any) => n.unread).length} unread)`);
         setNotifications(transformedNotifications);
         setTotalNotifications(response.pagination?.total || 0);
         setUnreadCount(transformedNotifications.filter((n: any) => n.unread).length);
@@ -495,13 +480,11 @@ const AdminDashboard: React.FC = () => {
 
     const token = localStorage.getItem('seahome_token');
     if (!token || !user || user.role !== 'admin') {
-      console.log('⚠️ Socket.IO connection skipped - missing token or not admin');
       return;
     }
 
     const initializeSocket = () => {
       try {
-        console.log('🔌 Initializing Socket.IO connection for admin notifications...');
         // Always prefer centralized socket URL detection (avoids hardcoded api.seahomenet.com / localhost in prod)
         const socketServerUrl = getSocketUrl();
         
@@ -514,12 +497,10 @@ const AdminDashboard: React.FC = () => {
         });
 
         newSocket.on('connect', () => {
-          console.log('✅ Socket.IO connected for admin notifications with ID:', newSocket.id);
           setSocketConnected(true);
           
           // Join admin room
           newSocket.emit('join', { role: 'admin' });
-          console.log('✅ Joined admin room');
         });
 
         newSocket.on('connect_error', (error) => {
@@ -529,7 +510,6 @@ const AdminDashboard: React.FC = () => {
 
         // Listen for real-time notifications
         newSocket.on('notification', (data: any) => {
-          console.log('🔔 Real-time notification received:', data);
           
           if (data.type === 'property_request_created') {
             // Refresh notifications to get the new one from the backend
@@ -539,13 +519,11 @@ const AdminDashboard: React.FC = () => {
         });
 
         newSocket.on('property_request_created', (data: any) => {
-          console.log('🆕 Property request created via socket:', data);
           // Refresh notifications
           fetchNotifications();
         });
 
         newSocket.on('disconnect', () => {
-          console.log('❌ Socket.IO disconnected');
           setSocketConnected(false);
         });
 
@@ -559,7 +537,6 @@ const AdminDashboard: React.FC = () => {
 
     return () => {
       if (socket) {
-        console.log('🧹 Cleaning up Socket.IO connection');
         socket.disconnect();
         setSocket(null);
         setSocketConnected(false);
@@ -580,7 +557,6 @@ const AdminDashboard: React.FC = () => {
 
     const handleNewApartment = (event: MessageEvent) => {
       if (event.data.type === 'NEW_APARTMENT_ADDED') {
-        console.log('🆕 AdminDashboard: Received new apartment notification:', event.data.apartmentData);
         message.success(t('adminDashboard.newApartmentAdded', 'New apartment added! Refreshing properties list...'));
         // Refresh properties list
         fetchProperties();
@@ -1289,7 +1265,6 @@ const AdminDashboard: React.FC = () => {
           <Tabs
             activeKey={activeTab}
             onChange={(key) => {
-              console.log('🔄 Tab changed to:', key);
               setActiveTab(key);
             }}
             style={{ padding: isMobile ? '12px' : '24px' }}
@@ -1537,7 +1512,6 @@ const AdminDashboard: React.FC = () => {
                         <Button 
                           icon={<ReloadOutlined />}
                           onClick={() => {
-                            console.log('🔄 Manual refresh triggered');
                             fetchProperties();
                           }}
                           loading={loading}

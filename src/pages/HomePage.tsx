@@ -355,8 +355,6 @@ const HomePage: React.FC = () => {
         console.error('❌ Invalid coordinates for city:', cityNameRomaji, 'lat:', municipality.lat, 'lon:', municipality.lon);
         return [];
       }
-      
-      console.log('📍 Using coordinates for', cityNameRomaji, ':', lat, ',', lon);
 
       // Step 1: Find the administrative boundary relation for the city
       // Search for admin_level=8 (city) or admin_level=9 (ward) boundaries
@@ -368,8 +366,6 @@ const HomePage: React.FC = () => {
   relation["boundary"="administrative"]["admin_level"~"^[89]$"]["name:en"="${cityNameRomaji}"];
 );
 out ids;`;
-
-      console.log('🔍 Step 1: Finding administrative boundary for:', cityNameRomaji, '(', cityNameKanji, ')');
       
       let encodedQuery = encodeURIComponent(boundaryQuery);
       let overpassUrl = `https://overpass-api.de/api/interpreter?data=${encodedQuery}`;
@@ -380,8 +376,6 @@ out ids;`;
       }
 
       let data = await response.json();
-      
-      console.log('🔍 Boundary query returned', data.elements?.length || 0, 'relations');
       
       // Find the most relevant boundary relation
       let boundaryRelationId: number | null = null;
@@ -400,17 +394,10 @@ out ids;`;
         
         if (matchedRelation && matchedRelation.id) {
           boundaryRelationId = matchedRelation.id;
-          console.log('✅ Found matching boundary relation:', boundaryRelationId, 'for', matchedRelation.tags?.name);
         } else {
-          console.log('⚠️ No exact match found, skipping boundary query');
         }
       } else {
-        console.log('⚠️ No boundary relations found for:', cityNameRomaji);
       }
-
-      // Step 2: Query ALL stations - use large radius (30km) to ensure we get all stations in the city
-      // This comprehensive search will find ALL stations including major ones like Yokohama Station
-      console.log('🔍 Step 2: Querying ALL stations within 30km radius');
       
       // Use comprehensive search with large radius to get ALL stations
       // Query all station types with a generous radius (30km) to catch ALL stations in the city
@@ -432,8 +419,6 @@ out skel qt;`;
 
       encodedQuery = encodeURIComponent(stationsQuery);
       overpassUrl = `https://overpass-api.de/api/interpreter?data=${encodedQuery}`;
-
-      console.log('🔍 Fetching stations from Overpass API (by boundary)');
       
       response = await fetch(overpassUrl);
       if (!response.ok) {
@@ -443,7 +428,6 @@ out skel qt;`;
       data = await response.json();
       
       if (!data.elements || data.elements.length === 0) {
-        console.log('⚠️ No stations found from Overpass API');
         return [];
       }
 
@@ -455,8 +439,6 @@ out skel qt;`;
         // Check for Hiragana, Katakana, and Kanji unicode ranges
         return /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FAF]/.test(str);
       };
-
-      console.log('🔍 Processing', data.elements?.length || 0, 'elements from Overpass API');
       
       let skippedCount = 0;
       let processedCount = 0;
@@ -621,18 +603,6 @@ out skel qt;`;
         const nameB = (b.name_ja || b.name_en || b.name || '').toLowerCase();
         return nameA.localeCompare(nameB);
       });
-
-      console.log('🚉 Processing complete:');
-      console.log('  - Total elements:', data.elements?.length || 0);
-      console.log('  - Processed:', processedCount);
-      console.log('  - Skipped (no name):', skippedCount);
-      console.log('  - Final unique stations:', stations.length);
-      console.log('🚉 Station names (first 10):', stations.slice(0, 10).map(s => ({
-        name: s.name,
-        name_ja: s.name_ja,
-        name_en: s.name_en,
-        distance: s.distanceKm
-      })));
       
       // Check specifically for Yokohama Station if searching Yokohama
       if (cityNameRomaji && cityNameRomaji.toLowerCase().includes('yokohama')) {
@@ -642,7 +612,6 @@ out skel qt;`;
           s.name_ja?.includes('横浜')
         );
         if (yokohamaStation) {
-          console.log('✅ Yokohama Station found:', yokohamaStation);
         } else {
           console.warn('⚠️ Yokohama Station NOT found in results');
           console.warn('⚠️ Searching in all station names:', stations.map(s => s.name).filter(n => n.toLowerCase().includes('yoko')));
@@ -663,7 +632,6 @@ out skel qt;`;
   // Clear stations when city changes to prevent showing stale data
   useEffect(() => {
     if (searchFilters.city && searchFilters.city !== currentCityForStations) {
-      console.log('🔄 City changed, clearing stations. Old city:', currentCityForStations, 'New city:', searchFilters.city);
       setStationOptions([]);
       setCurrentCityForStations(null);
       setSelectedStations([]);
@@ -678,8 +646,6 @@ out skel qt;`;
     setStationSearchLoading(true);
     
     try {
-      console.log('🏙️ Loading stations for city:', city);
-      console.log('🏙️ Prefecture:', searchFilters.prefecture);
 
       // Validate that city is provided
       if (!city) {
@@ -692,8 +658,6 @@ out skel qt;`;
       // Fetch stations from Overpass API using administrative boundary
       // This method searches for stations within the actual city/ward boundary
       const stations = await fetchStationsByAdminBoundary(city);
-      
-      console.log('🚉 API returned', stations?.length || 0, 'stations for city:', city);
       
       if (stations && stations.length > 0) {
         // Validate that stations are actually for this city (not default/hardcoded data)
@@ -713,12 +677,9 @@ out skel qt;`;
           message.error(t('home.invalidStationData'));
           return;
         }
-        
-        console.log('🚉 First few station names:', stations.slice(0, 5).map(s => s.name));
         setCurrentCityForStations(city);
         setStationOptions(stations);
       } else {
-        console.log('⚠️ No stations found for city:', city);
         setStationOptions([]);
         setCurrentCityForStations(null);
       }
@@ -941,13 +902,11 @@ out skel qt;`;
     const loadProperties = async () => {
       setLoading(true);
       try {
-        const response = await apartmentService.getPublicApartments();
-        console.log('API Response:', response); // Debug log
+        const response = await apartmentService.getPublicApartments(); // Debug log
         
         if (response.success && response.data) {
           // Map backend apartment data to frontend Property format
-          const mappedProperties: Property[] = response.data.map((apartment: any) => {
-            console.log('Processing apartment:', apartment); // Debug log
+          const mappedProperties: Property[] = response.data.map((apartment: any) => { // Debug log
             
             // Extract bedrooms from layout (e.g., "1R" -> 1, "2LDK" -> 2)
             const bedroomMatch = apartment.layout.match(/\d+/);
@@ -1010,12 +969,9 @@ out skel qt;`;
               createdAt: apartment.createdAt || new Date().toISOString(),
               updatedAt: apartment.updatedAt || new Date().toISOString()
             };
-          });
-          
-          console.log('Mapped properties:', mappedProperties); // Debug log
+          }); // Debug log
           setProperties(mappedProperties);
-        } else {
-          console.log('No data in response:', response); // Debug log
+        } else { // Debug log
           setProperties([]);
         }
       } catch (error) {
@@ -1035,15 +991,12 @@ out skel qt;`;
     const loadFurniture = async () => {
       setFurnitureLoading(true);
       try {
-        console.log('🪑 Fetching furniture for homepage...');
         const response = await furnitureService.getAllFurniture({
           limit: 6,
           sort: 'createdAt',
           order: 'desc'
         });
-        console.log('🪑 Furniture API response:', response);
         const furnitureData = response?.furniture || response?.data || (Array.isArray(response) ? response : []);
-        console.log('🪑 Furniture data:', furnitureData);
         setFurniture(Array.isArray(furnitureData) ? furnitureData : []);
       } catch (error: any) {
         // Handle 503 Service Unavailable gracefully
@@ -1067,12 +1020,10 @@ out skel qt;`;
     const loadBlogPosts = async () => {
       setBlogLoading(true);
       try {
-        console.log('📝 Fetching blog posts for homepage from API...');
         const currentLanguage = localStorage.getItem('i18nextLng') || 'en';
         
         // Only fetch from API - no localStorage, no mock data
         const apiPosts = await blogService.getAllBlogPosts(currentLanguage, 4);
-        console.log('📝 Blog posts API response:', apiPosts);
         
         // Filter only published posts and sort by publishDate (newest first)
         const publishedPosts = (apiPosts || [])
@@ -1083,8 +1034,6 @@ out skel qt;`;
             return dateB - dateA;
           })
           .slice(0, 4);
-        
-        console.log('📝 Final published blog posts for homepage:', publishedPosts.length);
         setBlogPosts(publishedPosts);
       } catch (error: any) {
         // Silently handle 404 or other API errors - blog posts are optional
@@ -1105,14 +1054,12 @@ out skel qt;`;
     const loadTestimonials = async () => {
       setTestimonialsLoading(true);
       try {
-        console.log('💬 Fetching testimonials for homepage...');
         const currentLanguage = i18n.language || localStorage.getItem('i18nextLng') || 'en';
         
         // Get testimonials from API
         let apiTestimonials: any[] = [];
         try {
           apiTestimonials = await testimonialsService.getAllTestimonials(currentLanguage, 3);
-          console.log('💬 Testimonials API response:', apiTestimonials);
         } catch (apiError: any) {
         // Silently handle 404 or other API errors - testimonials are optional
           if (apiError?.response?.status !== 404) {
@@ -1191,7 +1138,6 @@ out skel qt;`;
     const loadAgents = async () => {
       setAgentsLoading(true);
       try {
-        console.log('👥 Fetching agents for homepage...');
         // Try to get token, but don't require it for public access
         const token = localStorage.getItem('seahome_token') || localStorage.getItem('seahome_agent_token');
         
@@ -1305,9 +1251,6 @@ out skel qt;`;
         message.error(t('home.pleaseFillRequiredFields', { fields: missingFieldLabels.join(', ') }));
         return;
       }
-
-
-      console.log('📝 Sending property request to company dashboard:', searchFilters);
       
       // Show loading state
       message.loading('Sending your request to our team...', 0);
@@ -1344,17 +1287,12 @@ out skel qt;`;
           requestData.customerUserId = searchFilters.customerUserId.trim();
           requestData.customerName = searchFilters.customerName || requestData.customerName;
           requestData.customerEmail = searchFilters.customerEmail || requestData.customerEmail;
-          console.log('🤵 Agent submitting request for customer:', searchFilters.customerUserId);
         } else {
           // Even if customerUserId is not provided, mark it as agent-submitted by using agent's ID
           // This ensures it shows in Agent Property Requests section
           requestData.customerUserId = user._id || getUserId(user) || 'agent-submitted';
-          console.log('🤵 Agent submitting request (using agent ID as customerUserId):', requestData.customerUserId);
         }
       }
-      
-      console.log('📋 Request data for company dashboard:', requestData);
-      console.log('📋 customerUserId in requestData:', requestData.customerUserId);
       
       // Make API request to send housing request
       const response = await housingRequestService.submitHousingRequest(requestData);
@@ -1363,7 +1301,6 @@ out skel qt;`;
       message.destroy();
       
       if (response.success) {
-        console.log('✅ Request sent successfully to company dashboard');
         message.success(t('home.requestSent'));
         
         // Reset form
@@ -1389,7 +1326,6 @@ out skel qt;`;
   };
 
   const handleContactSubmit = (values: any) => {
-    console.log('Contact form submitted:', values);
     message.success(t('home.yourMessageSent'));
     setContactModalVisible(false);
     contactForm.resetFields();
@@ -2321,20 +2257,15 @@ out skel qt;`;
                           
                           try {
                             const result = await userService.checkUserExists(userId);
-                            console.log('🔍 Validation result:', result);
-                            console.log('🔍 Result exists:', result.exists, 'Type:', typeof result.exists);
                             
                             // If result.exists is null, it means we couldn't verify (permission issue)
                             // Don't show error in this case - let the user proceed
                             if (result.exists === null || result.exists === undefined) {
-                              console.log('⚠️ Could not verify user ID due to permissions - allowing to proceed');
                               setCustomerUserIdError('');
                             } else if (result.exists === true) {
-                              console.log('✅ User ID is valid, clearing error');
                               setCustomerUserIdError('');
                               // Optionally auto-fill customer name if user data is available
                               if (result.user && result.user.name && !searchFilters.customerName) {
-                                console.log('✅ Auto-filling customer name:', result.user.name);
                                 setSearchFilters({ 
                                   ...searchFilters, 
                                   customerUserId: userId,
@@ -2342,10 +2273,8 @@ out skel qt;`;
                                 });
                               }
                             } else if (result.exists === false) {
-                              console.log('❌ User ID not found, showing error');
                               setCustomerUserIdError(translate('requestPanel.userIdNotMatched', 'User ID is not matched with users'));
                             } else {
-                              console.log('⚠️ Unexpected result.exists value:', result.exists);
                               setCustomerUserIdError('');
                             }
                           } catch (error) {

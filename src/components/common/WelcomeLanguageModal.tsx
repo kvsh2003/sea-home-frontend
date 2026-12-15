@@ -162,8 +162,6 @@ const WelcomeLanguageModal: React.FC = () => {
         try {
           message.success(t('welcome.translationStarted', 'Website translation has been activated. The page will be translated automatically.'));
         } catch (err) {
-          // Fallback if message service not available
-          console.log('Translation activated');
         }
       }, 500);
     } catch (error) {

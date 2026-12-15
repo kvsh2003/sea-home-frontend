@@ -23,6 +23,7 @@ import {
   AutoComplete,
   Checkbox,
   Alert,
+  Tooltip,
 } from "antd";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useGoogleLogin } from "@react-oauth/google";
@@ -296,14 +297,6 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
       setIsMobile(isMobileDevice);
       setIsTablet(isTabletDevice);
       setIsLoaded(true);
-      console.log(
-        "Window width:",
-        width,
-        "Is mobile:",
-        isMobileDevice,
-        "Is tablet:",
-        isTabletDevice,
-      );
     };
 
     // Check immediately on mount
@@ -316,7 +309,6 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
     const fallbackTimer = setTimeout(() => {
       if (!isLoaded) {
         setIsLoaded(true);
-        console.log("Fallback: Forcing navigation to be visible");
       }
     }, 100);
 
@@ -374,7 +366,6 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
 
     try {
       setLoadingNotifications(true);
-      console.log("🔍 Loading all notifications for user...");
       // Load all notifications without pagination limits
       const response = await notificationService.getNotifications(
         undefined,
@@ -382,7 +373,6 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
         1,
         1000,
       );
-      console.log("✅ Notifications response:", response);
 
       if (response.success && response.data) {
         // Sort notifications by creation date (newest first)
@@ -391,7 +381,6 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
             new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
         );
         setNotifications(sortedNotifications);
-        console.log(`📋 Loaded ${sortedNotifications.length} notifications`);
       } else {
         setNotifications([]);
       }
@@ -565,13 +554,18 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
     {
       key: "/furniture",
       label: (
-        <Link
-          to="/furniture"
-          style={{ display: "flex", alignItems: "center", gap: "8px" }}
-        >
-          <Sofa size={16} strokeWidth={2.5} />
-          <span>{translate("header.menu.furniture", "Furniture")}</span>
-        </Link>
+        <Tooltip title="Coming Soon" placement="bottom">
+          <span
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+            }}
+            style={{ display: "flex", alignItems: "center", gap: "8px", opacity: 0.55, cursor: "not-allowed" }}
+          >
+            <Sofa size={16} strokeWidth={2.5} />
+            <span>{translate("header.menu.furniture", "Furniture")}</span>
+          </span>
+        </Tooltip>
       ),
     },
     {
@@ -589,13 +583,18 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
     {
       key: "/blog",
       label: (
-        <Link
-          to="/blog"
-          style={{ display: "flex", alignItems: "center", gap: "8px" }}
-        >
-          <Newspaper size={16} strokeWidth={2.5} />
-          <span>{translate("header.menu.blog", "Blog")}</span>
-        </Link>
+        <Tooltip title="Coming Soon" placement="bottom">
+          <span
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+            }}
+            style={{ display: "flex", alignItems: "center", gap: "8px", opacity: 0.55, cursor: "not-allowed" }}
+          >
+            <Newspaper size={16} strokeWidth={2.5} />
+            <span>{translate("header.menu.blog", "Blog")}</span>
+          </span>
+        </Tooltip>
       ),
     },
   ];
@@ -714,102 +713,7 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
       // Use the user data from the login response
       const loggedInUser = result.user;
 
-      // Redirect to appropriate dashboard based on user role
-      setTimeout(() => {
-        if (loggedInUser?.role === "admin") {
-          window.location.href = "/admin";
-        } else if (loggedInUser?.role === "marketing") {
-          window.location.href = "/marketing";
-        } else if (loggedInUser?.role === "company") {
-          // Get company name and redirect to company-specific URL
-          const getCompanyDashboardUrl = async () => {
-            try {
-              const token = localStorage.getItem("seahome_token");
-              if (!token) {
-                // No token, redirect to user dashboard (will be handled by RoleBasedRedirect)
-                if (loggedInUser?.name) {
-                  window.location.href = getUserDashboardUrl(loggedInUser.name);
-                } else {
-                  window.location.href = "/user-dashboard";
-                }
-                return;
-              }
-
-              const response = await fetch(
-                `${API_BASE_URL}/companies/my-company`,
-                {
-                  headers: {
-                    Authorization: `Bearer ${token}`,
-                    "Content-Type": "application/json",
-                  },
-                },
-              );
-
-              if (response.ok) {
-                const data = await response.json();
-                if (data.success && data.data?.name) {
-                  const { companyNameToSlug } =
-                    await import("../../utils/companyUtils");
-                  const slug = companyNameToSlug(data.data.name);
-                  if (slug && slug !== "company") {
-                    const { getCompanyDashboardUrl: buildDashUrl } =
-                      await import("../../utils/companyUtils");
-                    window.location.href = buildDashUrl(
-                      data.data.name,
-                      loggedInUser?.id || loggedInUser?._id,
-                      "overview",
-                    );
-                    return;
-                  }
-                }
-              }
-
-              // If company name not found, try using user name
-              if (
-                loggedInUser?.name &&
-                loggedInUser.name.trim() &&
-                loggedInUser.name !== "company"
-              ) {
-                const { companyNameToSlug } =
-                  await import("../../utils/companyUtils");
-                const slug = companyNameToSlug(loggedInUser.name);
-                if (slug && slug !== "company") {
-                  window.location.href = `/${slug}/${loggedInUser?.id || loggedInUser?._id}/company-dashboard/overview`;
-                  return;
-                }
-              }
-
-              // Ultimate fallback: redirect to user dashboard (RoleBasedRedirect will handle it)
-              if (loggedInUser?.name) {
-                window.location.href = getUserDashboardUrl(loggedInUser.name);
-              } else {
-                window.location.href = "/user-dashboard";
-              }
-            } catch (error) {
-              // On error, redirect to user dashboard (RoleBasedRedirect will handle it)
-              console.warn("Error fetching company data:", error);
-              if (loggedInUser?.name) {
-                window.location.href = getUserDashboardUrl(loggedInUser.name);
-              } else {
-                window.location.href = "/user-dashboard";
-              }
-            }
-          };
-          getCompanyDashboardUrl();
-        } else if (loggedInUser?.role === "agent") {
-          window.location.href = "/agent-dashboard";
-        } else if (loggedInUser?.role === "furniture_vendor") {
-          window.location.href = "/furniture-vendor/dashboard";
-        } else {
-          // Redirect regular users to their user-specific dashboard
-          if (loggedInUser?.name) {
-            window.location.href = getUserDashboardUrl(loggedInUser.name);
-          } else {
-            // Fallback: redirect to home and let RoleBasedRedirect handle it
-            window.location.href = "/";
-          }
-        }
-      }, 500);
+      // Stay on the current page after login
     } else {
       // Check if it's an email verification error
       if (
@@ -852,105 +756,6 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
             t("header.messages.loginSuccess") || "Login successful",
           );
           closeAuthModal();
-
-          // Redirect based on user role using React Router
-          setTimeout(() => {
-            const userRole = result.user?.role;
-            if (userRole === "admin") {
-              navigate("/admin");
-            } else if (userRole === "company") {
-              // Get company name and navigate to company-specific URL
-              const getCompanyDashboardUrl = async () => {
-                try {
-                  const token = localStorage.getItem("seahome_token");
-                  if (!token) {
-                    // No token, redirect to user dashboard (will be handled by RoleBasedRedirect)
-                    if (result.user?.name) {
-                      navigate(getUserDashboardUrl(result.user.name));
-                    } else {
-                      navigate("/user-dashboard");
-                    }
-                    return;
-                  }
-
-                  const response = await fetch(
-                    `${API_BASE_URL}/companies/my-company`,
-                    {
-                      headers: {
-                        Authorization: `Bearer ${token}`,
-                        "Content-Type": "application/json",
-                      },
-                    },
-                  );
-
-                  if (response.ok) {
-                    const data = await response.json();
-                    if (data.success && data.data?.name) {
-                      const { getCompanyDashboardUrl: getUrl } =
-                        await import("../../utils/companyUtils");
-                      const url = getUrl(
-                        data.data.name,
-                        result.user?.id ||
-                          result.user?._id ||
-                          user?.id ||
-                          user?._id,
-                      );
-                      navigate(url);
-                      return;
-                    }
-                  }
-
-                  // If company name not found, try using user name
-                  if (result.user?.name) {
-                    const { getCompanyDashboardUrl: getUrl } =
-                      await import("../../utils/companyUtils");
-                    const url = getUrl(
-                      result.user.name,
-                      result.user.id || result.user._id,
-                    );
-                    const slug = url.split("/")[1]; // Extract slug from URL
-                    if (slug && slug !== "company") {
-                      navigate(url);
-                      return;
-                    }
-                  }
-
-                  // Ultimate fallback: redirect to user dashboard (RoleBasedRedirect will handle it)
-                  if (result.user?.name) {
-                    navigate(getUserDashboardUrl(result.user.name));
-                  } else {
-                    navigate("/user-dashboard");
-                  }
-                } catch (error) {
-                  // On error, redirect to user dashboard (RoleBasedRedirect will handle it)
-                  console.warn("Error fetching company data:", error);
-                  if (result.user?.name) {
-                    navigate(getUserDashboardUrl(result.user.name));
-                  } else {
-                    navigate("/user-dashboard");
-                  }
-                }
-              };
-              getCompanyDashboardUrl();
-            } else if (userRole === "agent") {
-              // Redirect agents to their agent-specific dashboard
-              if (result.user?.name) {
-                navigate(getAgentDashboardUrl(result.user.name));
-              } else {
-                navigate("/agent-dashboard");
-              }
-            } else if (userRole === "furniture_vendor") {
-              navigate("/furniture-vendor/dashboard");
-            } else {
-              // Redirect regular users to their user-specific dashboard
-              if (result.user?.name) {
-                navigate(getUserDashboardUrl(result.user.name));
-              } else {
-                // Fallback: redirect to home and let RoleBasedRedirect handle it
-                navigate("/");
-              }
-            }
-          }, 500);
         } else {
           message.error(
             result.message ||
@@ -1793,15 +1598,6 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
                               "header.userMenu.dashboard",
                               "Dashboard",
                             )}
-                          </Link>
-                        ),
-                      },
-                      {
-                        key: "settings",
-                        icon: <Settings size={16} strokeWidth={2} />,
-                        label: (
-                          <Link to="/settings">
-                            {translate("header.userMenu.settings", "Settings")}
                           </Link>
                         ),
                       },

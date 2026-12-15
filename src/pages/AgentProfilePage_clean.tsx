@@ -92,8 +92,6 @@ const AgentProfilePage: React.FC = () => {
 
   const handleContactSubmit = async (values: any) => {
     try {
-      // Here you would typically send the contact form data to your backend
-      console.log('Contact form submitted:', values);
       message.success(t('agentProfile.contactModal.successMessage'));
       setContactModalVisible(false);
       contactForm.resetFields();

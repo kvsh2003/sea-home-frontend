@@ -222,7 +222,6 @@ const UserManagementDashboard: React.FC = () => {
       });
 
       setAgentMap(agentInfoMap);
-      console.log(`✅ Loaded agent info for ${agentInfoMap.size} agents`);
     } catch (error) {
       console.error('Error loading agent info:', error);
     }
@@ -259,7 +258,6 @@ const UserManagementDashboard: React.FC = () => {
       setLoading(true);
       const response = await userService.getAllUsers();
       if (response.success && response.data) {
-        console.log(`Loaded ${response.data.length} users from API`);
         // Keep newest users at the top (by createdAt)
         const sorted = [...response.data].sort((a: any, b: any) => {
           const bt = b?.createdAt ? new Date(b.createdAt).getTime() : 0;
@@ -272,7 +270,6 @@ const UserManagementDashboard: React.FC = () => {
         loadAgentInfo(sorted);
         loadIntroducerInfo(sorted);
       } else {
-        console.log("No users found in response");
         setUsers([]);
       }
     } catch (error: any) {
@@ -756,7 +753,6 @@ const UserManagementDashboard: React.FC = () => {
             createdByAgent: agentId,
           }));
           setAgentClients(clientsAsUsers);
-          console.log(`✅ Loaded ${clientsAsUsers.length} clients for agent ${agentId}`);
         } else {
           setAgentClients([]);
         }

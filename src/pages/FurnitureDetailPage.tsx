@@ -167,7 +167,6 @@ const FurnitureDetailPage: React.FC = () => {
 
   const handleAddToCart = () => {
     if (furniture) {
-      console.log('🛒 Adding to cart:', furniture.name);
       // Calculate price with 10% tax
       const priceWithTax = Math.round(furniture.price * 1.10);
       addItem({
@@ -184,7 +183,6 @@ const FurnitureDetailPage: React.FC = () => {
       message.success(`${furniture.name} added to cart!`);
       // Open cart to show the added item
       setTimeout(() => {
-        console.log('🛒 Opening cart panel');
         toggleCart();
       }, 500);
     }
@@ -636,8 +634,6 @@ const FurnitureDetailPage: React.FC = () => {
               size="large"
               icon={<ShoppingCartOutlined />}
               onClick={() => {
-                console.log('🛒 Cart button clicked, current state:', state.isOpen);
-                console.log('🛒 Total items:', getTotalItems());
                 toggleCart();
               }}
               style={{
@@ -656,8 +652,6 @@ const FurnitureDetailPage: React.FC = () => {
             size="large"
             icon={<ShoppingCartOutlined />}
             onClick={() => {
-              console.log('🛒 Cart button clicked (no items), current state:', state.isOpen);
-              console.log('🛒 Total items:', getTotalItems());
               toggleCart();
             }}
             style={{

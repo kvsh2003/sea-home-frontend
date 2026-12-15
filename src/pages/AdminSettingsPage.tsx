@@ -199,12 +199,9 @@ const AdminSettingsPage: React.FC = () => {
       }
       // userId is now guaranteed to be a string
       const userIdString: string = userId;
-      console.log('Creating SeaHome email for user:', userIdString);
       // Backend auto-generates the email, so localPart is optional
       const localPart = values?.localPart ? values.localPart.toLowerCase().replace(/[^a-z0-9._-]/g, '') : undefined;
-      console.log('Calling userService.createSeahomeEmail with:', { userId: userIdString, localPart });
       const res = await userService.createSeahomeEmail(userIdString, localPart);
-      console.log('Response from createSeahomeEmail:', res);
       
       if (res?.success) {
         const email = res.data?.seahomeEmail || res.seahomeEmail;

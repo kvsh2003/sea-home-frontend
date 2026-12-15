@@ -399,7 +399,6 @@ const AgentDashboard: React.FC = () => {
       if (slug) {
         const subRoute = currentPath.replace('/agent-dashboard', '');
         const correctUrl = `/${slug}/agent-dashboard${subRoute}`;
-        console.log('🔄 Redirecting from legacy route:', currentPath, '→', correctUrl);
         navigate(correctUrl, { replace: true });
       }
       return;
@@ -411,7 +410,6 @@ const AgentDashboard: React.FC = () => {
       if (slug) {
         const subRoute = currentPath.replace(`/${agentName}/agent-dashboard`, '');
         const correctUrl = `/${slug}/agent-dashboard${subRoute}`;
-        console.log('🔄 Redirecting to correct agent URL:', currentPath, '→', correctUrl);
         navigate(correctUrl, { replace: true });
       }
     }
@@ -793,12 +791,6 @@ const AgentDashboard: React.FC = () => {
     // Only load data if agent is available
     // Add a small delay to ensure agent context is fully initialized
     if (agent || user) {
-      console.log('🔄 Loading dashboard data for agent:', { 
-        agentId: agent?.id || agent?.agentId, 
-        userId: user?._id || user?.id,
-        hasAgent: !!agent,
-        hasUser: !!user 
-      });
       
       // Use setTimeout to ensure state is stable before loading
       const loadTimer = setTimeout(() => {
@@ -808,7 +800,6 @@ const AgentDashboard: React.FC = () => {
       
       return () => clearTimeout(loadTimer);
     } else {
-      console.log('⏳ Waiting for agent/user to be available...');
     }
   }, [agent, user]);
 
@@ -873,9 +864,6 @@ const AgentDashboard: React.FC = () => {
       if (storedClients) {
         const parsedClients = JSON.parse(storedClients);
         if (Array.isArray(parsedClients) && parsedClients.length > 0) {
-          // Filter out any clients that might have been deleted
-          // We'll verify against API when it loads
-          console.log(`💾 Loaded ${parsedClients.length} clients from localStorage`);
           setClients(parsedClients);
         }
       }
@@ -889,7 +877,6 @@ const AgentDashboard: React.FC = () => {
     if (clients.length > 0) {
       try {
         localStorage.setItem(AGENT_CLIENTS_STORAGE_KEY, JSON.stringify(clients));
-        console.log(`💾 Saved ${clients.length} clients to localStorage`);
       } catch (error) {
         console.error('Error saving clients to localStorage:', error);
       }
@@ -904,33 +891,16 @@ const AgentDashboard: React.FC = () => {
       if (statsResponse.success && statsResponse.data) {
         setAgentStats(statsResponse.data);
       } else {
-        // Set default stats if endpoint doesn't exist
-        console.log('Agent stats endpoint not available, using defaults');
       }
 
       // Load agent clients first (needed for filtering property requests)
       try {
         const currentAgentId = agent?.id || agent?.agentId || user?._id || user?.id;
-        console.log('📡 Fetching clients from API...', {
-          apiUrl: `${API_BASE_URL}/agent/clients`,
-          hasAgentToken: !!localStorage.getItem('seahome_agent_token'),
-          hasRegularToken: !!localStorage.getItem('seahome_token'),
-          agentId: currentAgentId,
-          agentObject: agent ? { id: agent.id, agentId: agent.agentId } : null,
-          userObject: user ? { _id: user._id, id: user.id || user._id } : null
-        });
         
         const clientsResponse = await agentService.getAgentClients();
         
-        console.log('📡 API Response:', {
-          success: clientsResponse.success,
-          clientCount: clientsResponse.data?.length || 0,
-          message: clientsResponse.message
-        });
-        
         if (clientsResponse.success) {
           const clientsData = clientsResponse.data || [];
-          console.log(`✅ Loaded ${clientsData.length} clients from API`);
           
           // CRITICAL: If API returns 0 clients but we have local clients, preserve local clients
           // This prevents clearing clients when API hasn't indexed them yet
@@ -943,7 +913,6 @@ const AgentDashboard: React.FC = () => {
                 if (storedClients) {
                   const parsedClients = JSON.parse(storedClients);
                   if (Array.isArray(parsedClients) && parsedClients.length > 0) {
-                    console.log(`💾 Restored ${parsedClients.length} clients from localStorage after refresh`);
                     localClients = parsedClients;
                   }
                 }
@@ -954,7 +923,6 @@ const AgentDashboard: React.FC = () => {
             
             // If API returns 0 and we have local clients, keep local clients
             if (clientsData.length === 0 && localClients.length > 0) {
-              console.log(`🛡️ API returned 0 clients but we have ${localClients.length} local clients - preserving local clients`);
               return localClients;
             }
             
@@ -987,7 +955,6 @@ const AgentDashboard: React.FC = () => {
               
               // If not recently created and not in API, it was likely deleted
               if (!isRecentlyCreated) {
-                console.log(`🗑️ Removing deleted client from local storage: ${localClient.name} (${localClient.email})`);
                 return false;
               }
               
@@ -998,7 +965,6 @@ const AgentDashboard: React.FC = () => {
             if (activeLocalClients.length !== localClients.length) {
               try {
                 localStorage.setItem(AGENT_CLIENTS_STORAGE_KEY, JSON.stringify(activeLocalClients));
-                console.log(`💾 Cleaned up localStorage: Removed ${localClients.length - activeLocalClients.length} deleted clients`);
               } catch (error) {
                 console.error('Error cleaning up localStorage:', error);
               }
@@ -1007,7 +973,6 @@ const AgentDashboard: React.FC = () => {
             // Add active local clients that aren't in API (recently created)
             activeLocalClients.forEach(localClient => {
               if (localClient._id || localClient.email) {
-                console.log(`🛡️ Preserving recently created client: ${localClient.name} (${localClient.email})`);
                 merged.push(localClient);
               }
             });
@@ -1025,23 +990,15 @@ const AgentDashboard: React.FC = () => {
             const activeClients = uniqueClients.filter(client => {
               // If client has deletedAt field and it's not null, exclude it
               if ((client as any).deletedAt) {
-                console.log(`🗑️ Filtering out deleted client: ${client.name} (${client.email})`);
                 return false;
               }
               return true;
             });
-            
-            console.log(`✅ Merged: ${localClients.length} local + ${clientsData.length} API = ${activeClients.length} total active clients`);
             return activeClients;
           });
           
           // Log client details for debugging
           if (clientsData.length > 0) {
-            console.log('📋 Client details:', clientsData.map(c => ({ 
-              id: c._id, 
-              name: c.name, 
-              email: c.email 
-            })));
           }
         } else {
           console.warn('⚠️ Failed to load clients:', clientsResponse.message);
@@ -1051,11 +1008,8 @@ const AgentDashboard: React.FC = () => {
           // This prevents clearing the list when API returns errors during active session
           setClients(prevClients => {
             if (prevClients.length > 0) {
-              console.log(`🛡️ Preserving ${prevClients.length} existing clients despite API failure`);
               return prevClients;
             }
-            // If no existing clients, clear the list (fresh load after login)
-            console.log('⚠️ No existing clients to preserve, clearing list');
             return [];
           });
         }
@@ -1072,11 +1026,8 @@ const AgentDashboard: React.FC = () => {
         // This prevents clearing the list when API throws errors during active session
         setClients(prevClients => {
           if (prevClients.length > 0) {
-            console.log(`🛡️ Preserving ${prevClients.length} existing clients despite API error:`, error.message || error);
             return prevClients;
           }
-          // If no existing clients, clear the list (fresh load after login)
-          console.log('⚠️ No existing clients to preserve, clearing list');
           return [];
         });
       }
@@ -1093,7 +1044,6 @@ const AgentDashboard: React.FC = () => {
             // Only include agents, admins, and users - exclude companies
             return role === 'agent' || role === 'admin' || role === 'user';
           });
-          console.log(`✅ Loaded ${filteredUsers.length} users (agents/admins/users) from API (filtered out ${allUsers.length - filteredUsers.length} companies)`);
           setAgents(filteredUsers);
         } else {
           // Fallback to getAgents if getAllUsers fails
@@ -1105,7 +1055,6 @@ const AgentDashboard: React.FC = () => {
               const role = user.role || '';
               return role === 'agent' || role === 'admin' || role === 'user';
             });
-            console.log(`✅ Loaded ${filteredUsers.length} users from agents endpoint (filtered out companies)`);
             setAgents(filteredUsers);
           } else {
             console.warn('⚠️ Failed to load users:', agentsResponse.message);
@@ -1136,7 +1085,6 @@ const AgentDashboard: React.FC = () => {
             requestType: 'homepage' as const
           }));
           const combinedRequests = [...regularRequests, ...homepageRequests];
-          console.log('📋 Agent scoped property requests:', combinedRequests.length);
           setPropertyRequests(combinedRequests);
         } else {
           console.warn('⚠️ Unable to load agent property requests:', agentPropertyRequestsResponse.message);
@@ -1159,7 +1107,6 @@ const AgentDashboard: React.FC = () => {
         if (tasksResponse.success && tasksResponse.data?.length) {
         setTasks(tasksResponse.data || []);
       } else {
-          console.log('Agent tasks endpoint not available, using local tasks');
           setTasks(storedTasks);
         }
       } catch (error) {
@@ -1172,8 +1119,6 @@ const AgentDashboard: React.FC = () => {
       if (communicationsResponse.success && communicationsResponse.data) {
         setCommunications(communicationsResponse.data || []);
       } else {
-        // Set empty array if endpoint doesn't exist
-        console.log('Agent communications endpoint not available');
         setCommunications([]);
       }
 
@@ -1448,8 +1393,6 @@ const AgentDashboard: React.FC = () => {
       if (residentsValue === 'family') {
         requestData.hasChildrenUnder10 = values.hasChildrenUnder10 || 'no'; // Use form value or default to 'no'
       }
-
-      console.log('📋 Creating property request for customer:', requestData);
 
       const response = await agentPropertyRequestService.createPropertyRequest(requestData);
 
@@ -1869,7 +1812,6 @@ const AgentDashboard: React.FC = () => {
                   // Remove from local state immediately
                   setClients(prevClients => {
                     const updated = prevClients.filter(c => c._id !== record._id && c.email !== record.email);
-                    console.log(`🗑️ Removed client ${record.name} from local state`);
                     return updated;
                   });
                   // Reload clients list
@@ -1881,7 +1823,6 @@ const AgentDashboard: React.FC = () => {
                     // Remove from local state and localStorage
                     setClients(prevClients => {
                       const updated = prevClients.filter(c => c._id !== record._id && c.email !== record.email);
-                      console.log(`🗑️ Removed deleted client ${record.name} from local state`);
                       return updated;
                     });
                     // Clean up localStorage
@@ -1907,7 +1848,6 @@ const AgentDashboard: React.FC = () => {
                   // Remove from local state and localStorage
                   setClients(prevClients => {
                     const updated = prevClients.filter(c => c._id !== record._id && c.email !== record.email);
-                    console.log(`🗑️ Removed deleted client ${record.name} from local state`);
                     return updated;
                   });
                   // Clean up localStorage
@@ -3994,15 +3934,12 @@ const AgentDashboard: React.FC = () => {
                     // Check if client already exists (avoid duplicates)
                     const exists = prevClients.some(c => c._id === newClientData._id || c.email === newClientData.email);
                     if (exists) {
-                      console.log('Client already in list, updating instead of adding');
                       return prevClients.map(c => 
                         c._id === newClientData._id || c.email === newClientData.email 
                           ? newClientData 
                           : c
                       );
                     }
-                    // Add new client at the beginning of the list
-                    console.log('✅ Added new client to state:', newClientData.name, newClientData.email);
                     
                     // Track this client as recently created (prevent it from being cleared)
                     if (newClientData._id) {
@@ -4034,14 +3971,12 @@ const AgentDashboard: React.FC = () => {
                   // CRITICAL: Use smart merge to preserve newly created clients
                   // Skip reload if API is returning 0 clients (likely indexing delay or query issue)
                   setTimeout(() => {
-                    console.log(`🔄 Reloading clients after 5 seconds delay...`);
                     
                     // Only reload clients, not the entire dashboard to avoid clearing state
                     agentService.getAgentClients().then(clientsResponse => {
                       if (clientsResponse.success && clientsResponse.data && clientsResponse.data.length > 0) {
                         // Only update if API returns clients (database has indexed them)
                         const apiClients = clientsResponse.data;
-                        console.log(`✅ API now has ${apiClients.length} clients, updating...`);
                         setClients(prevClients => {
                           // Merge API clients with local clients
                           const apiClientMap = new Map();
@@ -4066,12 +4001,10 @@ const AgentDashboard: React.FC = () => {
                           );
                         });
                       } else {
-                        console.log(`⚠️ API still returns ${clientsResponse.data?.length || 0} clients, preserving local clients`);
                         // Don't update - keep local clients
                       }
                     }).catch(err => {
                       console.error('⚠️ Error reloading clients after adding client:', err);
-                      console.log('✅ Newly added client remains in state despite reload failure');
                     });
                   }, 5000); // Increased delay to 5 seconds for production database consistency
                 } catch (displayError: any) {
@@ -4120,7 +4053,6 @@ const AgentDashboard: React.FC = () => {
                   setTimeout(() => {
                     loadDashboardData().catch(err => {
                       console.error('⚠️ Error reloading dashboard data after adding client:', err);
-                      console.log('✅ Newly added client remains in state despite reload failure');
                     });
                   }, 2000); // Increased delay for production database consistency
                 }

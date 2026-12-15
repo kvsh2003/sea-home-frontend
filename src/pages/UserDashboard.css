@@ -422,12 +422,20 @@
    ========================================================================== */
 .user-dashboard button[style*="background: rgb(17, 24, 39)"] .anticon,
 .user-dashboard button[style*="background: #111827"] .anticon,
+.user-dashboard button[style*="background: rgb(11, 11, 11)"] .anticon,
+.user-dashboard button[style*="background: #0b0b0b"] .anticon,
+.user-dashboard button[style*="background-color: rgb(11, 11, 11)"] .anticon,
+.user-dashboard button[style*="background-color: #0b0b0b"] .anticon,
 .user-dashboard button[style*="rgba(23,23,23"] .anticon,
 .user-dashboard button[style*="rgba(23, 23, 23"] .anticon,
 .user-dashboard button[aria-label="Upload profile image"] .anticon,
 .user-dashboard button[aria-label^="Remove"] .anticon,
 .user-dashboard span[style*="background: #111827"] .anticon,
-.user-dashboard span[style*="background: rgb(17, 24, 39)"] .anticon {
+.user-dashboard span[style*="background: rgb(17, 24, 39)"] .anticon,
+.user-dashboard span[style*="background: rgb(11, 11, 11)"] .anticon,
+.user-dashboard div[style*="background: rgb(11, 11, 11)"] .anticon,
+.user-dashboard .ant-avatar .anticon,
+.user-dashboard .sol-property-card button[style*="rgb(11, 11, 11)"] .anticon {
   color: #ffffff !important;
 }
 

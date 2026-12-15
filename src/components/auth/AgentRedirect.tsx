@@ -53,7 +53,6 @@ const AgentRedirect: React.FC<AgentRedirectProps> = ({ children }) => {
 
     const subRoute = currentPath.replace('/agent-dashboard', '');
     const correctUrl = `/${slug}/agent-dashboard${subRoute}`;
-    console.log('🔄 AgentRedirect: Redirecting from legacy route:', currentPath, '→', correctUrl);
     navigate(correctUrl, { replace: true });
   }, [agent, user, authLoading, agentAuthLoading, navigate, location.pathname]);
 

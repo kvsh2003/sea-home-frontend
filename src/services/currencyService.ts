@@ -21,7 +21,6 @@ class CurrencyService {
   // Clear cache (useful for debugging)
   clearCache() {
     this.cache = {};
-    console.log('🗑️ Currency cache cleared');
   }
 
   // Get exchange rates for a base currency
@@ -52,17 +51,6 @@ class CurrencyService {
       if (data.success !== false && data.rates) {
         // Ensure base currency is always 1 in the rates
         const rates = { ...data.rates, [baseCurrency]: 1 };
-        
-        // Log for debugging
-        console.log(`📊 API Response for ${baseCurrency}:`, {
-          base: data.base || baseCurrency,
-          ratesCount: Object.keys(rates).length,
-          sampleRates: {
-            USD: rates['USD'],
-            LKR: rates['LKR'],
-            EUR: rates['EUR']
-          }
-        });
         
         // Cache the rates
         this.cache[cacheKey] = {
@@ -110,14 +98,11 @@ class CurrencyService {
         const fallbackRates = this.getFallbackRates(fromCurrency);
         const fallbackRate = fallbackRates[toCurrency];
         if (fallbackRate && fallbackRate > 0) {
-          console.log(`📊 Using fallback rate: 1 ${fromCurrency} = ${fallbackRate} ${toCurrency}`);
           rate = fallbackRate;
         } else {
           throw new Error(`Exchange rate not found for ${toCurrency}`);
         }
       }
-
-      console.log(`💱 Conversion: ${amount} ${fromCurrency} × ${rate} = ${amount * rate} ${toCurrency}`);
       return amount * rate;
     } catch (error) {
       console.error('Error converting currency:', error);

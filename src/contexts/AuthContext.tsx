@@ -161,10 +161,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
           // Handle 404 or other non-ok responses
           if (profileResponse.status === 404) {
-            // Profile endpoint not found, use login response data
-            console.log(
-              "⚠️ Profile endpoint not found (404), using login response data",
-            );
           } else if (profileResponse.ok) {
             const profileData = await profileResponse.json();
             if (profileData.success && profileData.data) {
@@ -187,15 +183,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
               // If we restored a preserved avatar, clean it up
               if (preservedAvatar && !fullUserData.avatar) {
                 localStorage.removeItem("seahome_preserved_avatar");
-                console.log(
-                  "🔄 Restored preserved avatar and cleaned up storage",
-                );
               }
-
-              console.log(
-                "✅ User profile loaded with seahomeEmail:",
-                userWithId.seahomeEmail,
-              );
               setUserData(userWithId);
               setUser(userWithId);
               setIsAuthenticated(true);
@@ -226,7 +214,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         // If we restored a preserved avatar, clean it up
         if (preservedAvatar && !data.user.avatar) {
           localStorage.removeItem("seahome_preserved_avatar");
-          console.log("🔄 Restored preserved avatar and cleaned up storage");
         }
 
         setUserData(userWithId);
@@ -286,10 +273,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
           // Handle 404 or other non-ok responses
           if (profileResponse.status === 404) {
-            // Profile endpoint not found, use login response data
-            console.log(
-              "⚠️ Profile endpoint not found (404), using login response data",
-            );
           } else if (profileResponse.ok) {
             const profileData = await profileResponse.json();
             if (profileData.success && profileData.data) {
@@ -302,8 +285,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
                 _id: fullUserData._id || fullUserData.id,
                 id: fullUserData._id || fullUserData.id, // Keep both for compatibility
               };
-
-              console.log("✅ Google login - User profile loaded:", userWithId);
               setUserData(userWithId);
               setUser(userWithId);
               setIsAuthenticated(true);
@@ -364,7 +345,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     // If user had an avatar, save it for future use
     if (avatarToPreserve) {
       localStorage.setItem("seahome_preserved_avatar", avatarToPreserve);
-      console.log("💾 Avatar preserved for future login");
     }
 
     // Always redirect to homepage after logout
@@ -374,7 +354,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   };
 
   const clearAuthData = () => {
-    console.log("🧹 AuthContext - Clearing all authentication data");
     clearAllAuthData();
     setUser(null);
     setIsAuthenticated(false);
@@ -386,19 +365,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       const token = getAuthToken();
       const userData = getUserData();
       if (DEBUG_AUTH) {
-        // eslint-disable-next-line no-console
-        console.log("🔍 AuthContext - Checking authentication state:", {
-          hasToken: !!token,
-          hasUserData: !!userData,
-        });
       }
 
       if (token && userData) {
         if (DEBUG_AUTH) {
-          // eslint-disable-next-line no-console
-          console.log(
-            "✅ AuthContext - Found authentication data, setting authenticated state",
-          );
         }
 
         // If access token is expired, attempt silent refresh using refresh token before logging out
@@ -459,10 +429,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           if (!profileResponse) {
             // Connection error, use stored user data
             if (DEBUG_AUTH) {
-              // eslint-disable-next-line no-console
-              console.log(
-                "⚠️ Profile fetch failed (connection error), using stored user data)",
-              );
             }
           } else if (profileResponse.status === 503) {
             // Backend is up but DB is down / maintenance mode
@@ -492,10 +458,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           } else if (profileResponse.status === 404) {
             // Profile endpoint not found, use stored user data
             if (DEBUG_AUTH) {
-              // eslint-disable-next-line no-console
-              console.log(
-                "⚠️ Profile endpoint not found (404), using stored user data",
-              );
             }
           } else if (profileResponse.ok) {
             const profileData = await profileResponse.json();
@@ -519,14 +481,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
               // If we restored a preserved avatar, clean it up
               if (preservedAvatar && !fullUserData.avatar) {
                 localStorage.removeItem("seahome_preserved_avatar");
-                console.log(
-                  "🔄 Restored preserved avatar on page refresh and cleaned up storage",
-                );
               }
 
               if (DEBUG_AUTH) {
-                // eslint-disable-next-line no-console
-                console.log("✅ User profile refreshed");
               }
               setUserData(userWithId);
               setUser(userWithId);
@@ -570,17 +527,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         // If we restored a preserved avatar, clean it up
         if (preservedAvatar && !userData.avatar) {
           localStorage.removeItem("seahome_preserved_avatar");
-          console.log(
-            "🔄 Restored preserved avatar on page refresh and cleaned up storage",
-          );
         }
 
         setUser(userWithId);
         setIsAuthenticated(true);
       } else {
         if (DEBUG_AUTH) {
-          // eslint-disable-next-line no-console
-          console.log("❌ AuthContext - No valid authentication data found");
         }
         setUser(null);
         setIsAuthenticated(false);
@@ -695,10 +647,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const updateUser = (userData: Partial<User>) => {
     if (user) {
       const updatedUser = { ...user, ...userData };
-      console.log("🔄 AuthContext - Updating user:", updatedUser);
       setUser(updatedUser);
-      setUserData(updatedUser); // Update centralized storage
-      console.log("💾 AuthContext - User data saved to localStorage");
+      setUserData(updatedUser);
     }
   };
 

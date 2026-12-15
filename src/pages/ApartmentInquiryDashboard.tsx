@@ -161,16 +161,12 @@ const ApartmentInquiryDashboard: React.FC = () => {
 
   // Load data on component mount
   useEffect(() => {
-    console.log('🔄 Loading Apartment Inquiry Dashboard data...');
-    console.log('🔐 Auth state:', { isAuthenticated, user, authLoading });
     
     // Only load auth-required data if user is authenticated
     if (isAuthenticated && user && !authLoading) {
-      console.log('✅ User authenticated, loading all data...');
       loadPropertyRequests();
       loadAppointments();
     } else {
-      console.log('⚠️ User not authenticated, loading only public data...');
     }
   }, [isAuthenticated, user, authLoading]);
 
@@ -186,8 +182,6 @@ const ApartmentInquiryDashboard: React.FC = () => {
   const loadPropertyRequests = async () => {
     setLoading(true);
     try {
-      console.log('🔄 Loading property requests...');
-      console.log('🔑 Token check:', getAuthToken() ? 'Present' : 'Missing');
       
       // Fetch both regular property requests and homepage property requests
       const [propertyRequestsResponse, homepageRequestsResponse] = await Promise.allSettled([
@@ -213,21 +207,13 @@ const ApartmentInquiryDashboard: React.FC = () => {
         allPropertyRequests = [...allPropertyRequests, ...(homepageRequestsResponse.value.data || [])];
       }
       
-      console.log('📊 Combined property requests response:', allPropertyRequests);
-      
       // Debug: Check how many have customerUserId
       const agentRequests = allPropertyRequests.filter((r: any) => r?.customerUserId && r.customerUserId.trim() !== '');
       const regularRequests = allPropertyRequests.filter((r: any) => !r?.customerUserId || r.customerUserId.trim() === '');
-      console.log('🔍 Agent requests (with customerUserId):', agentRequests.length);
-      console.log('🔍 Regular requests (without customerUserId):', regularRequests.length);
-      console.log('🔍 Sample agent request:', agentRequests[0]);
-      console.log('🔍 Sample regular request:', regularRequests[0]);
       
       if (allPropertyRequests.length > 0) {
         setPropertyRequests(allPropertyRequests);
-        console.log('✅ Property requests loaded successfully:', allPropertyRequests.length, 'requests');
       } else {
-        console.log('⚠️ No property requests found');
         setPropertyRequests([]);
       }
       
@@ -245,7 +231,6 @@ const ApartmentInquiryDashboard: React.FC = () => {
       console.error('❌ Error loading property requests:', error);
       // Don't show error message for auth issues, just log it
       if (error?.response?.status === 401) {
-        console.log('⚠️ Property requests require authentication');
       } else {
         handleAuthError(error);
         message.error(t('apartmentInquiries.failedToLoadRequests', 'Failed to load property requests. Please check your connection and try again.'));
@@ -261,7 +246,6 @@ const ApartmentInquiryDashboard: React.FC = () => {
       const response = await appointmentService.getAllAppointments();
       if (response.success) {
         setAppointments(response.data || []);
-        console.log('✅ Loaded appointments:', response.data);
       } else {
         console.error('❌ Failed to load appointments:', response.message);
         
@@ -274,7 +258,6 @@ const ApartmentInquiryDashboard: React.FC = () => {
         
         // Don't show error message for auth issues, just log it
         if (response.message?.includes('401') || response.message?.includes('Unauthorized')) {
-          console.log('⚠️ Appointments require authentication');
         } else {
           message.error(t('apartmentInquiries.failedToLoadAppointments', 'Failed to load appointments: {{message}}', { message: response.message }));
         }
@@ -283,7 +266,6 @@ const ApartmentInquiryDashboard: React.FC = () => {
       console.error('Error loading appointments:', error);
       // Don't show error message for auth issues, just log it
       if (error?.response?.status === 401) {
-        console.log('⚠️ Appointments require authentication');
       } else {
         handleAuthError(error);
       }
@@ -340,14 +322,6 @@ const ApartmentInquiryDashboard: React.FC = () => {
     // Prefer SeaHome email if available, otherwise use regular email
     const recipientEmail = request.seahomeEmail || request.customerEmail;
     
-    console.log('🔍 Property request data for email:', {
-      customerId: request.customerId,
-      customerName: request.customerName,
-      customerEmail: request.customerEmail,
-      seahomeEmail: request.seahomeEmail,
-      requestId: request._id
-    });
-    
     emailForm.setFieldsValue({
       to: recipientEmail,
       subject: t('apartmentInquiries.emailSubject', 'Property Request Update - {{name}}', { name: request.customerName }),
@@ -376,18 +350,6 @@ const ApartmentInquiryDashboard: React.FC = () => {
         return;
       }
 
-      console.log('📧 Sending email with data:', {
-        recipientId: values.customerId,
-        recipientType: 'user',
-        subject: values.subject,
-        message: values.message,
-        messageType: 'email',
-        category: 'property_request',
-        priority: 'medium',
-        relatedRequestId: values.requestId,
-        attachments: attachments.length
-      });
-
       // Prepare form data for file upload
       const formData = new FormData();
       formData.append('recipientId', values.customerId);
@@ -398,18 +360,8 @@ const ApartmentInquiryDashboard: React.FC = () => {
       formData.append('category', 'property_request');
       formData.append('priority', 'medium');
       formData.append('relatedRequestId', values.requestId);
-
-      // Add attachments
-      console.log('🔍 Adding attachments to FormData:', attachments);
-      console.log('🔍 Attachments length:', attachments.length);
       
       attachments.forEach((attachment, index) => {
-        console.log('🔍 Adding attachment', index, ':', {
-          name: attachment.name,
-          size: attachment.size,
-          type: attachment.file?.type || 'unknown',
-          lastModified: attachment.file?.lastModified || 'unknown'
-        });
         
         // Check if file is valid
         if (!attachment.file || attachment.file.size === 0) {
@@ -420,26 +372,12 @@ const ApartmentInquiryDashboard: React.FC = () => {
         
         formData.append(`attachments`, attachment.file);
       });
-      
-      // Log FormData contents
-      console.log('🔍 FormData entries:');
       const entries = Array.from(formData.entries());
       entries.forEach(([key, value]) => {
         if (value instanceof File) {
-          console.log('  ', key, ':', {
-            name: value.name,
-            size: value.size,
-            type: value.type
-          });
         } else {
-          console.log('  ', key, ':', value);
         }
       });
-
-      // Send communication using the communication system
-      console.log('🔍 Sending request to:', `${getApiUrl('/communications/send')}`);
-      console.log('🔍 Request method: POST');
-      console.log('🔍 Authorization header present:', !!token);
       
       const response = await fetch(`${getApiUrl('/communications/send')}`, {
         method: 'POST',
@@ -449,13 +387,9 @@ const ApartmentInquiryDashboard: React.FC = () => {
         },
         body: formData,
       });
-      
-      console.log('🔍 Response status:', response.status);
-      console.log('🔍 Response status text:', response.statusText);
 
       if (response.ok) {
         const responseData = await response.json();
-        console.log('✅ Email sent successfully:', responseData);
         message.success(t('apartmentInquiries.emailSentSuccess', 'Email sent successfully to {{email}}{{attachments}}', { 
           email: values.to, 
           attachments: attachments.length > 0 ? ` ${t('apartmentInquiries.withAttachments', 'with {{count}} attachment(s)', { count: attachments.length })}` : '' 
@@ -486,8 +420,6 @@ const ApartmentInquiryDashboard: React.FC = () => {
 
   const handleAssignSubmit = async (values: any) => {
     try {
-      // Here you would update the property request with the assigned agent
-      console.log('Assigning agent:', values);
       message.success(t('apartmentInquiries.agentAssigned', 'Agent {{agentName}} assigned to {{customerName}}', { agentName: values.agentName, customerName: values.customerName }));
       setAssignModalVisible(false);
       assignForm.resetFields();
@@ -505,12 +437,10 @@ const ApartmentInquiryDashboard: React.FC = () => {
 
   const handleUpdateStatus = async (requestId: string, newStatus: string) => {
     try {
-      console.log('🔍 Updating status for request:', requestId, 'to:', newStatus);
 
       const response = await propertyRequestService.updatePropertyRequestStatus(requestId, newStatus);
 
       if (response.success) {
-        console.log('✅ Request status updated successfully');
         message.success(t('apartmentInquiries.statusUpdated', 'Status updated to {{status}}', { status: newStatus.replace('-', ' ') }));
         
         // Update the local state immediately
@@ -555,8 +485,6 @@ const ApartmentInquiryDashboard: React.FC = () => {
         return;
       }
 
-      console.log('🔍 Merging PDF files:', attachments.length);
-
       const response = await fetch(`${getApiUrl('/communications/merge-pdf')}`, {
         method: 'POST',
         headers: {
@@ -567,7 +495,6 @@ const ApartmentInquiryDashboard: React.FC = () => {
 
       if (response.ok) {
         const result = await response.json();
-        console.log('✅ PDF merged successfully:', result);
         
         // Create a new merged file
         const mergedFile = new File([result.data], 'merged-document.pdf', {
@@ -615,8 +542,6 @@ const ApartmentInquiryDashboard: React.FC = () => {
         return;
       }
 
-      console.log('🔍 Merging standalone PDF files:', mergePdfFiles.length);
-
       const response = await fetch(`${getApiUrl('/communications/merge-pdf')}`, {
         method: 'POST',
         headers: {
@@ -627,7 +552,6 @@ const ApartmentInquiryDashboard: React.FC = () => {
 
       if (response.ok) {
         const result = await response.json();
-        console.log('✅ Standalone PDF merged successfully:', result);
         
         // Create a download link for the merged file
         const mergedFile = new File([result.data], 'merged-document.pdf', {
@@ -675,14 +599,11 @@ const ApartmentInquiryDashboard: React.FC = () => {
         return;
       }
 
-      console.log('🔍 Processing request:', request._id, 'Current status:', request.status);
-
       // Only update status if it's pending
       if (request.status === 'pending') {
         const response = await propertyRequestService.updatePropertyRequestStatus(request._id, 'in-progress');
 
         if (response.success) {
-          console.log('✅ Request status updated to in-progress');
           message.success(t('apartmentInquiries.statusUpdated', 'Request status updated to in-progress!'));
           
           // Update the local state immediately
@@ -737,17 +658,14 @@ const ApartmentInquiryDashboard: React.FC = () => {
         const result = await propertyRequestService.deletePropertyRequest(itemToDelete._id);
         if (result?.success !== false) {
           deleted = true;
-          console.log('✅ Deleted from regular property requests endpoint');
         }
       } catch (error1: any) {
-        console.log('⚠️ Regular endpoint failed, trying homepage endpoint:', error1);
         
         // If that fails, try homepage property request endpoint (admin endpoint)
         try {
           const result = await housingRequestService.deleteHousingRequest(itemToDelete._id);
           if (result?.success !== false) {
             deleted = true;
-            console.log('✅ Deleted from homepage property requests endpoint');
           }
         } catch (error2: any) {
           console.error('❌ Both endpoints failed:', error2);
@@ -807,38 +725,31 @@ const ApartmentInquiryDashboard: React.FC = () => {
   const handleDeleteSingleVisit = async (id: string) => {
     setDeleteConfirmLoading(true);
     try {
-      console.log('🗑️ Attempting to delete visit request:', id);
       
       let deleted = false;
       let lastError: any = null;
 
       // Try visit request endpoint first
       try {
-        console.log(`🔄 Trying to delete as visit request: ${id}`);
         const result = await visitRequestService.deleteVisitRequest(id);
         if (result?.success !== false) {
           deleted = true;
-          console.log(`✅ Deleted visit request: ${id}`);
         } else {
           lastError = { message: result?.message || 'Delete failed' };
         }
       } catch (vrError: any) {
-        console.log(`⚠️ Visit request delete failed for ${id}:`, vrError?.response?.status, vrError?.response?.data?.message);
         lastError = vrError;
         
         // If visit request delete fails (404 or any error), try appointment delete
         if (vrError?.response?.status === 404 || vrError?.response?.data?.message?.includes('not found')) {
           try {
-            console.log(`🔄 Trying to delete as appointment: ${id}`);
             const result = await appointmentService.cancelAppointment(id);
             if (result?.success !== false) {
               deleted = true;
-              console.log(`✅ Deleted appointment: ${id}`);
             } else {
               lastError = { message: result?.message || 'Delete failed' };
             }
           } catch (apptError: any) {
-            console.log(`⚠️ Appointment delete also failed for ${id}:`, apptError?.response?.status, apptError?.response?.data?.message);
             lastError = apptError;
           }
         }
@@ -873,11 +784,6 @@ const ApartmentInquiryDashboard: React.FC = () => {
       let failed = 0;
       const errors: string[] = [];
 
-      console.log('🗑️ Attempting to delete visit requests:', idsToDelete);
-      console.log('📊 Visit requests loaded:', visitRequests.length);
-      console.log('📊 Appointments loaded:', appointments.length);
-      console.log('📊 All visit rows:', allVisitRows.length);
-
       // Delete each item individually, trying both endpoints
       for (const id of idsToDelete) {
         let deleted = false;
@@ -885,33 +791,27 @@ const ApartmentInquiryDashboard: React.FC = () => {
 
         // Try visit request endpoint first
         try {
-          console.log(`🔄 Trying to delete as visit request: ${id}`);
           const result = await visitRequestService.deleteVisitRequest(id);
           if (result?.success !== false) {
             successful++;
             deleted = true;
-            console.log(`✅ Deleted visit request: ${id}`);
           } else {
             lastError = { message: result?.message || 'Delete failed' };
           }
         } catch (vrError: any) {
-          console.log(`⚠️ Visit request delete failed for ${id}:`, vrError?.response?.status, vrError?.response?.data?.message);
           lastError = vrError;
           
           // If visit request delete fails (404 or any error), try appointment delete
           if (vrError?.response?.status === 404 || vrError?.response?.data?.message?.includes('not found')) {
             try {
-              console.log(`🔄 Trying to delete as appointment: ${id}`);
               const result = await appointmentService.cancelAppointment(id);
               if (result?.success !== false) {
                 successful++;
                 deleted = true;
-                console.log(`✅ Deleted appointment: ${id}`);
               } else {
                 lastError = { message: result?.message || 'Delete failed' };
               }
             } catch (apptError: any) {
-              console.log(`⚠️ Appointment delete also failed for ${id}:`, apptError?.response?.status, apptError?.response?.data?.message);
               lastError = apptError;
             }
           }
@@ -967,7 +867,6 @@ const ApartmentInquiryDashboard: React.FC = () => {
   };
 
   const handleSendToCompany = (record: any) => {
-    console.log('🔍 Original record data:', record);
     
     // Store the application data for the company view
     const applicationData = {
@@ -989,8 +888,6 @@ const ApartmentInquiryDashboard: React.FC = () => {
       emergencyContactJapan: record.emergencyContactJapan || {},
       emergencyContactHomeCountry: record.emergencyContactHomeCountry || {}
     };
-    
-    console.log('🔍 Application data being stored:', applicationData);
     localStorage.setItem('applicationFormData', JSON.stringify(applicationData));
     
     // Navigate to company application view
@@ -1019,18 +916,9 @@ const ApartmentInquiryDashboard: React.FC = () => {
   const agentPropertyRequests = propertyRequests.filter(request => {
     const hasCustomerUserId = request?.customerUserId && String(request.customerUserId).trim() !== '';
     if (hasCustomerUserId) {
-      console.log('✅ Found agent request:', { 
-        id: request._id, 
-        customerUserId: request.customerUserId,
-        customerName: request.customerName 
-      });
     }
     return hasCustomerUserId;
   });
-  
-  console.log('📊 Total property requests:', propertyRequests.length);
-  console.log('📊 Agent property requests:', agentPropertyRequests.length);
-  console.log('📊 Regular property requests:', propertyRequests.length - agentPropertyRequests.length);
 
   // Filter regular property requests - EXCLUDE any requests with customerUserId
   const filteredRequests = propertyRequests.filter(request => {
@@ -1085,12 +973,10 @@ const ApartmentInquiryDashboard: React.FC = () => {
   // Dedicated loader for visit requests (admin)
   const loadVisitRequests = async () => {
     try {
-      console.log('🔍 Admin: loading visit requests... token present:', !!getAuthToken());
       setLoadingAppointments(true);
       
       // Load new visit requests
       const visits = await visitRequestService.getAllVisitRequests();
-      console.log('✅ Admin: visit requests response:', visits);
       
       // Check for errors in response
       if (!visits.success) {
@@ -1102,7 +988,6 @@ const ApartmentInquiryDashboard: React.FC = () => {
       let appts: any = { success: false, data: [] };
       try {
         appts = await appointmentService.getAllAppointments();
-        console.log('✅ Admin: legacy appointments response:', appts);
       } catch (apptError: any) {
         console.warn('⚠️ Failed to load legacy appointments:', apptError);
         // Don't fail completely if legacy appointments fail
@@ -1121,15 +1006,12 @@ const ApartmentInquiryDashboard: React.FC = () => {
       }));
 
       const newRows: any[] = (visits.success && Array.isArray(visits.data)) ? visits.data : [];
-      
-      console.log(`📊 Loaded ${newRows.length} new visit requests and ${legacyRows.length} legacy appointments`);
 
       setAppointments(appts.success ? appts.data : []);
       setVisitRequests(newRows);
       setAllVisitRows([...(newRows || []), ...legacyRows]);
       
       if (newRows.length === 0 && legacyRows.length === 0) {
-        console.log('ℹ️ No visit requests found');
       }
     } catch (err: any) {
       console.error('❌ Admin: error loading visit requests:', err);
@@ -1152,7 +1034,6 @@ const ApartmentInquiryDashboard: React.FC = () => {
   // Reload visit requests when the visit-requests tab is active
   useEffect(() => {
     if (activeTab === 'visit-requests' && isAuthenticated) {
-      console.log('🔄 Visit requests tab active, reloading data...');
       loadVisitRequests();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2210,10 +2091,6 @@ const ApartmentInquiryDashboard: React.FC = () => {
                   return false;
                 }}
                 onChange={(info) => {
-                  console.log('🔍 Upload onChange triggered:', info);
-                  console.log('🔍 File list:', info.fileList);
-                  console.log('🔍 File status:', info.file.status);
-                  console.log('🔍 Current attachments length:', attachments.length);
                   
                   const newAttachments = info.fileList
                     .filter(file => file.originFileObj) // Only include files with originFileObj
@@ -2222,12 +2099,9 @@ const ApartmentInquiryDashboard: React.FC = () => {
                       name: file.name,
                       size: file.size || 0
                     }));
-                  console.log('🔍 New attachments:', newAttachments);
-                  console.log('🔍 New attachments length:', newAttachments.length);
                   setAttachments(newAttachments);
                 }}
                 fileList={attachments.map((att, index) => {
-                  console.log('🔍 Creating fileList item:', att);
                   return {
                     uid: index.toString(),
                     name: att.name,
@@ -2366,7 +2240,6 @@ const ApartmentInquiryDashboard: React.FC = () => {
               return false;
             }}
             onChange={(info) => {
-              console.log('🔍 Standalone merge upload onChange:', info);
               
               const newFiles = info.fileList
                 .filter(file => file.originFileObj)
@@ -2375,8 +2248,6 @@ const ApartmentInquiryDashboard: React.FC = () => {
                   name: file.name,
                   size: file.size || 0
                 }));
-              
-              console.log('🔍 New merge files:', newFiles);
               setMergePdfFiles(newFiles);
             }}
             fileList={mergePdfFiles.map((file, index) => ({

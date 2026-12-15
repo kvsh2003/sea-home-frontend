@@ -95,16 +95,9 @@ const PropertyManagementPage: React.FC = () => {
   const fetchProperties = useCallback(async () => {
     try {
       setLoading(true);
-      console.log('🔍 PropertyManagementPage: Fetching properties from API...');
       const response = await apartmentService.getAllApartmentsForAdmin();
-      console.log('📊 PropertyManagementPage: API Response:', {
-        success: response.success,
-        dataLength: response.data?.length || 0,
-        hasData: !!response.data
-      });
       
       if (response.success && response.data) {
-        console.log(`✅ PropertyManagementPage: Setting ${response.data.length} properties`);
         setProperties(response.data);
         setFilteredProperties(response.data);
       } else {

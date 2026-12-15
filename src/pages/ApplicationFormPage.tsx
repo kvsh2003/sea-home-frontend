@@ -373,8 +373,6 @@ const ApplicationFormPage: React.FC = () => {
   // Set initial form values
   useEffect(() => {
     if (form && user) {
-      console.log('🔧 Setting initial form values...');
-      console.log('🔧 User email:', user.email);
       
       const initialValues = {
         email: user.email || '',
@@ -404,14 +402,11 @@ const ApplicationFormPage: React.FC = () => {
         yearlySalary: undefined,
         yearsAtCompany: undefined
       };
-      
-      console.log('🔧 Initial values:', initialValues);
       form.setFieldsValue(initialValues);
       
       // Test if the form is working
       setTimeout(() => {
         const testValues = form.getFieldsValue();
-        console.log('🔧 Test form values after setFieldsValue:', testValues);
       }, 100);
     }
   }, [form, user]);
@@ -509,8 +504,6 @@ const ApplicationFormPage: React.FC = () => {
           'emergencyContactHomeCountry.phone': emergencyContactHomeCountry.phone || ''
         });
       }
-
-      console.log('✅ Form populated with application data');
     } catch (error) {
       console.error('Error populating form with data:', error);
     }
@@ -666,16 +659,6 @@ const ApplicationFormPage: React.FC = () => {
         const emergencyContactHomeCountryPhone = emergencyContactHomeCountry.phone || form.getFieldValue(['emergencyContactHomeCountry', 'phone']);
         const emergencyContactHomeCountryAddress = emergencyContactHomeCountry.address || form.getFieldValue(['emergencyContactHomeCountry', 'address']);
         
-        // Debug: Log employment info values
-        console.log('🔍 Employment Info Debug:', {
-          merged: merged,
-          employmentInfo: employmentInfo,
-          currentFormValues: currentFormValues,
-          occupation: employmentInfo.occupation || currentFormValues.occupation,
-          companyName: employmentInfo.companyName || currentFormValues.companyName,
-          monthlySalary: employmentInfo.monthlySalary || currentFormValues.monthlySalary,
-        });
-        
         // Check required fields from all steps
         const requiredFields = [
           // Personal Info - check merged first, then form values, then top-level
@@ -702,21 +685,6 @@ const ApplicationFormPage: React.FC = () => {
           { field: 'emergencyContactHomeCountry.address', value: emergencyContactHomeCountryAddress, step: 'Emergency Contact (Home Country)' },
         ];
         
-        // Debug: Log emergency contact values
-        console.log('🔍 Validation Debug:', {
-          merged: merged,
-          emergencyContactJapan: emergencyContactJapan,
-          emergencyContactHomeCountry: emergencyContactHomeCountry,
-          currentFormValues: currentFormValues,
-          emergencyContactJapanName,
-          emergencyContactJapanPhone,
-          emergencyContactJapanAddress,
-          emergencyContactHomeCountryName,
-          emergencyContactHomeCountryPhone,
-          emergencyContactHomeCountryAddress,
-          formValues: form.getFieldsValue()
-        });
-        
         const missingFields = requiredFields.filter(f => {
           // Check if value is empty or just whitespace
           if (!f.value) return true;
@@ -727,14 +695,11 @@ const ApplicationFormPage: React.FC = () => {
         });
         
         if (missingFields.length > 0) {
-          console.log('❌ Missing fields:', missingFields);
           const missingSteps = Array.from(new Set(missingFields.map(f => f.step)));
           message.error(`Please fill in all required fields. Missing fields in: ${missingSteps.join(', ')}`);
           setLoading(false);
           return;
         }
-        
-        console.log('✅ All required fields validated');
       } catch (validationError: any) {
         console.error('❌ Form validation failed:', validationError);
         message.error('Please fill in all required fields correctly. Check the form for highlighted errors.');
@@ -823,37 +788,10 @@ const ApplicationFormPage: React.FC = () => {
         }
       };
       
-      console.log('Submitting application:', applicationData);
-      console.log('Application data personalInfo:', applicationData.personalInfo);
-      console.log('Application data employmentInfo:', applicationData.employmentInfo);
-      
-      // Additional debugging for key fields
-      console.log('🔍 Key field values being sent:');
-      console.log('First Name:', applicationData.personalInfo.firstName);
-      console.log('Last Name:', applicationData.personalInfo.lastName);
-      console.log('Email:', applicationData.personalInfo.email);
-      console.log('Phone:', applicationData.personalInfo.phone);
-      console.log('Occupation:', applicationData.employmentInfo.occupation);
-      console.log('Company Name:', applicationData.employmentInfo.companyName);
-      console.log('Current Address:', applicationData.personalInfo.currentAddress);
-      console.log('Years in Japan:', applicationData.personalInfo.yearsInJapan);
-      console.log('Emergency Contact Japan Name:', applicationData.emergencyContactJapan.name);
-      console.log('Emergency Contact Home Country Name:', applicationData.emergencyContactHomeCountry.name);
-      
-      // Transform data to match new apartment application model
-      console.log('🔍 Debugging applicant name extraction:');
-      console.log('allFormValues.firstName:', allFormValues.firstName);
-      console.log('allFormValues.lastName:', allFormValues.lastName);
-      
       // Try multiple sources for the name
       const firstName = allFormValues.firstName || '';
       const lastName = allFormValues.lastName || '';
       const fullName = `${firstName} ${lastName}`.trim();
-      
-      console.log('🔍 Extracted names:');
-      console.log('firstName:', firstName);
-      console.log('lastName:', lastName);
-      console.log('fullName:', fullName);
       
       const transformedData = {
         // Personal Information
@@ -929,24 +867,16 @@ const ApplicationFormPage: React.FC = () => {
       // Submit application using BOTH the old service (for compatibility) AND new service
       // Ensure token exists and is valid
       const token = localStorage.getItem('seahome_token');
-      console.log('🔍 Token check:', { token: token ? `${token.substring(0, 20)}...` : 'null' });
       if (!token) {
         message.error('Please log in to submit the application.');
         setLoading(false);
         return;
       }
-
-      // Note: We'll handle token validation in the error handling below
-      // This approach is more efficient as it only validates when needed
-      
-      console.log('🔍 Submitting to /api/apartment-applications with payload:', applicationData);
       const result = await apartmentApplicationService.submitApplication(applicationData);
-      console.log('🔍 New service result:', result);
       
       if (result.success) {
         const applicationId = result.data?._id || result.data?.applicationId;
         if (applicationId) {
-          console.log('Application ID:', applicationId);
         }
         // Show modal to redirect to chat
         setRedirectModalVisible(true);
@@ -960,13 +890,10 @@ const ApplicationFormPage: React.FC = () => {
       console.error('❌ Error data:', error.response?.data);
       
       if (error.response?.status === 401) {
-        console.log('❌ 401 Unauthorized - Token is invalid or expired');
-        console.log('🔄 Clearing auth data and redirecting to login...');
         message.error('Your session has expired. Please log in again.');
         // Clear auth data and redirect to login
         localStorage.removeItem('seahome_token');
         localStorage.removeItem('seahome_user');
-        console.log('🔄 Redirecting to login page...');
         navigate('/login');
       } else if (error.response?.data?.message) {
         message.error(error.response.data.message);
@@ -1012,8 +939,6 @@ const ApplicationFormPage: React.FC = () => {
                 placeholder="Enter your first name" 
                 disabled={isViewMode}
                 onChange={(e) => {
-                  console.log('firstName onChange:', e.target.value);
-                  console.log('isViewMode in onChange:', isViewMode);
                 }}
               />
             </Form.Item>
@@ -1028,8 +953,6 @@ const ApplicationFormPage: React.FC = () => {
                 placeholder="Enter your last name" 
                 disabled={isViewMode}
                 onChange={(e) => {
-                  console.log('lastName onChange:', e.target.value);
-                  console.log('isViewMode in onChange:', isViewMode);
                 }}
               />
             </Form.Item>
@@ -1112,7 +1035,6 @@ const ApplicationFormPage: React.FC = () => {
               <Input 
                 placeholder="Enter your email address" 
                 onChange={(e) => {
-                  console.log('email onChange:', e.target.value);
                 }}
               />
             </Form.Item>

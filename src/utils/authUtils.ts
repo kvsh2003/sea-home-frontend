@@ -30,7 +30,6 @@ export const isJwtExpired = (token: string, skewSeconds: number = 30): boolean =
 };
 
 export const clearAllAuthData = () => {
-  console.log('🧹 AuthUtils - Clearing all authentication data from localStorage');
   
   // Clear all possible authentication keys
   const authKeys = [
@@ -47,11 +46,8 @@ export const clearAllAuthData = () => {
   authKeys.forEach(key => {
     if (localStorage.getItem(key)) {
       localStorage.removeItem(key);
-      console.log(`🧹 Removed ${key} from localStorage`);
     }
   });
-  
-  console.log('🧹 AuthUtils - All authentication data cleared');
 };
 
 export const checkBackendAvailability = async (): Promise<boolean> => {
@@ -68,7 +64,6 @@ export const checkBackendAvailability = async (): Promise<boolean> => {
     clearTimeout(timeoutId);
     return response.ok;
   } catch (error) {
-    console.log('🔍 AuthUtils - Backend not available:', error);
     return false;
   }
 };
@@ -92,7 +87,6 @@ export const validateTokenWithBackend = async (token: string): Promise<boolean> 
     clearTimeout(timeoutId);
     return response.ok;
   } catch (error) {
-    console.log('🔍 AuthUtils - Token validation failed:', error);
     return false;
   }
 };

@@ -41,8 +41,6 @@ const BuyHomePage: React.FC = () => {
   const handleSubmit = async (values: any) => {
     setSubmitting(true);
     try {
-      // TODO: Integrate backend API for buyer lead capture
-      console.log('Buy request:', values);
       message.success('Thank you! We will contact you soon with matching properties.');
     } catch (err) {
       message.error('Something went wrong. Please try again.');

@@ -49,8 +49,6 @@ const SellPropertyPage: React.FC = () => {
   const handleSubmit = async (values: any) => {
     setSubmitting(true);
     try {
-      // TODO: Integrate backend API for lead capture
-      console.log('Sell request:', values);
       message.success(t('sellProperty.form.submitSuccess'));
     } catch (err) {
       message.error(t('sellProperty.form.submitError'));

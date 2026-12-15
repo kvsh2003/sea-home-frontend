@@ -1,7 +1,7 @@
 /* SOLTERA Monochrome Theme for Property Detail Page (/property/:id) */
 .property-detail-page {
-  padding: 74px 24px 56px !important;
-  max-width: 1240px !important;
+  padding: 74px clamp(14px, 2vw, 28px) 56px !important;
+  max-width: 1520px !important;
   margin: 0 auto !important;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   color: #0b0b0b;
@@ -134,4 +134,20 @@
   .property-detail-page {
     padding: 84px 14px 48px !important;
   }
+}
+
+/* Seamlessly match navbar background to Property Detail page canvas (single uniform color) */
+body:has(.property-detail-page),
+body:has(.property-detail-page) .ant-layout,
+body:has(.property-detail-page) .ant-layout-content,
+body:has(.property-detail-page) .property-detail-page,
+body:has(.property-detail-page) header.sol-navbar,
+body:has(.property-detail-page) header.sol-navbar.sol-navbar-scrolled,
+body:has(.property-detail-page) header.sol-navbar.sol-navbar-transparent {
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  border-bottom: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }

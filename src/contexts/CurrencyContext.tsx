@@ -88,13 +88,10 @@ export const CurrencyProvider: React.FC<{ children: ReactNode }> = ({ children }
       // convert(1, 'JPY', currencyCode) returns the rate directly (1 JPY = rate currencyCode)
       const rate = await currencyService.convert(1, 'JPY', currencyCode);
       
-      console.log(`💰 Setting currency: ${currencyCode}, Rate from service: ${rate}`);
-      
       if (rate && rate > 0 && !isNaN(rate) && isFinite(rate)) {
         setCurrencyState(currencyCode);
         setExchangeRate(rate);
         localStorage.setItem(CURRENCY_STORAGE_KEY, currencyCode);
-        console.log(`✅ Currency set: ${currencyCode} with exchange rate: ${rate}`);
       } else {
         console.error(`❌ Invalid exchange rate: ${rate}`);
         throw new Error(`Invalid exchange rate: ${rate}`);
@@ -120,8 +117,7 @@ export const CurrencyProvider: React.FC<{ children: ReactNode }> = ({ children }
     }
     const converted = priceInJPY * exchangeRate;
     // Debug log for first few conversions
-    if (Math.random() < 0.1) { // Log 10% of conversions to avoid spam
-      console.log(`💵 Price conversion: ${priceInJPY} JPY × ${exchangeRate} = ${converted} ${currency}`);
+    if (Math.random() < 0.1) {
     }
     return converted;
   };

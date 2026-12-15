@@ -18,6 +18,7 @@ import apartmentService from '../services/apartmentService';
 import { apartmentApplicationService } from '../services/apartmentApplicationService';
 import ApplicationTracking from '../components/ApplicationTracking';
 import UserProfileSettingsSection from '../components/user-dashboard/UserProfileSettingsSection';
+import PropertyCard from '../components/property/PropertyCard';
 import CompanyRequestModal from '../components/user-dashboard/CompanyRequestModal';
 import FeedbackRequestModal from '../components/user-dashboard/FeedbackRequestModal';
 import WithdrawalRequestModal from '../components/user-dashboard/WithdrawalRequestModal';
@@ -673,6 +674,37 @@ const UserDashboard: React.FC = () => {
   const [documents, setDocuments] = useState<Document[]>([]);
 
   const [favourites, setFavourites] = useState<FavoriteProperty[]>([]);
+  const [favSearch, setFavSearch] = useState<string>('');
+  const [favTypeFilter, setFavTypeFilter] = useState<string>('all');
+  const [favSortBy, setFavSortBy] = useState<string>('recent');
+
+  const filteredFavourites = useMemo(() => {
+    const q = favSearch.trim().toLowerCase();
+    const list = favourites.filter((fav) => {
+      const p: any = fav.property || {};
+      const typeVal = String(p.propertyType || 'apartment').toLowerCase();
+      if (favTypeFilter !== 'all' && typeVal !== favTypeFilter) return false;
+      if (!q) return true;
+      const haystack = [
+        p.title,
+        p.location,
+        p.city,
+        p.propertyType,
+        p.agentName,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+
+    return [...list].sort((a, b) => {
+      if (favSortBy === 'price') return (Number(a.property?.price) || 0) - (Number(b.property?.price) || 0);
+      if (favSortBy === 'price_desc') return (Number(b.property?.price) || 0) - (Number(a.property?.price) || 0);
+      if (favSortBy === 'name') return String(a.property?.title || '').localeCompare(String(b.property?.title || ''));
+      return new Date(b.addedAt || 0).getTime() - new Date(a.addedAt || 0).getTime();
+    });
+  }, [favourites, favSearch, favTypeFilter, favSortBy]);
   const [loading, setLoading] = useState(false);
   const [userFeedback, setUserFeedback] = useState<FeedbackRecord[]>([]);
   const [feedbackLoading, setFeedbackLoading] = useState(false);
@@ -866,17 +898,6 @@ const UserDashboard: React.FC = () => {
   
   // Update recent activities when data changes
   useEffect(() => {
-    console.log('🔄 Updating recent activities...');
-    console.log('📊 Data counts:', {
-      bookings: bookings.length,
-      payments: payments.length,
-      messages: messages.length,
-      maintenanceRequests: maintenanceRequests.length,
-      propertyRequests: propertyRequests.length,
-      appointments: appointments.length,
-      earnings: earnings.length,
-      withdrawals: withdrawals.length
-    });
     
     const activities = generateRecentActivities();
 
@@ -948,17 +969,11 @@ const UserDashboard: React.FC = () => {
 
   // Debug SeaHome email persistence
   useEffect(() => {
-    console.log('🔍 UserDashboard - User data on mount:', user);
-    console.log('🔍 UserDashboard - SeaHome email:', user?.seahomeEmail);
-    console.log('🔍 UserDashboard - SeaHome ID:', user?.seahomeId);
     
     // Check localStorage directly
     const savedUserData = localStorage.getItem('seahome_user');
     if (savedUserData) {
       const parsed = JSON.parse(savedUserData);
-      console.log('💾 UserDashboard - Raw localStorage data:', parsed);
-      console.log('💾 UserDashboard - localStorage seahomeEmail:', parsed.seahomeEmail);
-      console.log('💾 UserDashboard - localStorage seahomeId:', parsed.seahomeId);
     }
   }, [user]);
 
@@ -1345,9 +1360,7 @@ const UserDashboard: React.FC = () => {
   // Load favorites function
   const loadFavorites = () => {
     try {
-      console.log('❤️ Loading favorites...');
       const userFavorites = favoritesService.getFavorites();
-      console.log('❤️ Found favorites:', userFavorites.length);
       setFavourites(userFavorites);
     } catch (error) {
       console.error('❌ Error loading favorites:', error);
@@ -1358,24 +1371,13 @@ const UserDashboard: React.FC = () => {
   // Load real property requests function
   const loadPropertyRequests = async () => {
     try {
-      console.log('🔍 Loading property requests for user...');
-      console.log('👤 Current user:', user?.email, getUserId(user));
-      console.log('🔑 Auth token present:', !!localStorage.getItem('seahome_token'));
       
       // Check if user is authenticated
       if (!isUserAuthenticated(user)) {
-        console.log('⚠️ User not authenticated, showing empty state');
         setPropertyRequests([]);
         return;
       }
-
-      // Test API connectivity first
-      console.log('🧪 Testing API connectivity...');
       const testResponse = await fetch(`${API_BASE_URL.replace('/api', '')}/health`);
-      console.log('🏥 Health check response:', testResponse.status, testResponse.ok);
-      
-      // Fetch both regular property requests and homepage property requests
-      console.log('📡 Making API calls...');
       const [propertyRequestsResponse, homepageRequestsResponse] = await Promise.allSettled([
         apartmentService.getUserPropertyRequests(),
         apartmentService.getUserHomepagePropertyRequests()
@@ -1385,7 +1387,6 @@ const UserDashboard: React.FC = () => {
       
       // Add regular property requests
       if (propertyRequestsResponse.status === 'fulfilled' && propertyRequestsResponse.value.success && propertyRequestsResponse.value.data) {
-        console.log('📋 Regular property requests:', propertyRequestsResponse.value.data);
         // Mark as regular property requests
         const regularRequests = propertyRequestsResponse.value.data.map((req: any) => ({
           ...req,
@@ -1393,13 +1394,10 @@ const UserDashboard: React.FC = () => {
         }));
         allPropertyRequests = [...allPropertyRequests, ...regularRequests];
       } else {
-        console.log('❌ Regular property requests failed:', propertyRequestsResponse.status, 
-          propertyRequestsResponse.status === 'fulfilled' ? propertyRequestsResponse.value : 'Rejected');
       }
       
       // Add homepage property requests for this user
       if (homepageRequestsResponse.status === 'fulfilled' && homepageRequestsResponse.value.success && homepageRequestsResponse.value.data) {
-        console.log('🏠 Homepage property requests:', homepageRequestsResponse.value.data);
         // Mark as homepage property requests
         const homepageRequests = homepageRequestsResponse.value.data.map((req: any) => ({
           ...req,
@@ -1407,11 +1405,7 @@ const UserDashboard: React.FC = () => {
         }));
         allPropertyRequests = [...allPropertyRequests, ...homepageRequests];
       } else {
-        console.log('❌ Homepage property requests failed:', homepageRequestsResponse.status, 
-          homepageRequestsResponse.status === 'fulfilled' ? homepageRequestsResponse.value : 'Rejected');
       }
-      
-      console.log('✅ Combined property requests response:', allPropertyRequests);
       
       // Additional frontend filtering to ensure only this user's requests are shown
       const currentUserId = getUserId(user);
@@ -1428,18 +1422,12 @@ const UserDashboard: React.FC = () => {
         return matchesUserId || matchesEmail;
       });
       
-      console.log(`🔍 Filtered ${allPropertyRequests.length} requests to ${filteredRequests.length} for user ${currentUserId}`);
-      
       setPropertyRequests(filteredRequests);
       
       setLastUpdateTime(new Date());
       
       if (filteredRequests.length === 0) {
-        console.log('ℹ️ No property requests found for user');
-        // Don't add mock data - just show empty state
-        console.log('✅ No property requests to display');
       } else {
-        console.log(`✅ Loaded ${filteredRequests.length} property requests`);
       }
     } catch (error) {
       console.error('❌ Error loading property requests:', error);
@@ -1449,10 +1437,6 @@ const UserDashboard: React.FC = () => {
   };
 
   useEffect(() => {
-    console.log('🔍 UserDashboard loaded for user:', user);
-    console.log('🔍 User ID:', getUserId(user));
-    console.log('🔍 User role:', user?.role);
-    console.log('🔍 Auth token present:', !!localStorage.getItem('seahome_token'));
     
     setProperties([]);
     setBookings([]);
@@ -1460,17 +1444,12 @@ const UserDashboard: React.FC = () => {
     setPayments([]);
     setMaintenanceRequests([]);
     setDocuments([]);
-
-    console.log('🚀 Calling loadPropertyRequests...');
     loadPropertyRequests();
-    
-    console.log('❤️ Loading favorites...');
     loadFavorites();
     
     // Listen for storage changes (when favorites are added/removed from other tabs)
     const handleStorageChange = (e: StorageEvent) => {
       if (e.key === 'seahome_favorites') {
-        console.log('❤️ Favorites changed in another tab, reloading...');
         loadFavorites();
       }
     };
@@ -1479,7 +1458,6 @@ const UserDashboard: React.FC = () => {
     
     // Listen for custom favorites change events (same tab)
     const handleFavoritesChange = (e: CustomEvent) => {
-      console.log('❤️ Favorites changed in same tab:', e.detail);
       loadFavorites();
     };
     
@@ -1491,7 +1469,6 @@ const UserDashboard: React.FC = () => {
       const currentUser = user;
       
       if (token && currentUser) {
-        console.log('🔌 Initializing Socket.IO connection for property requests...');
         
         const socketServerUrl = getSocketUrl();
         const newSocket = io(socketServerUrl, {
@@ -1507,7 +1484,6 @@ const UserDashboard: React.FC = () => {
         });
         
         newSocket.on('connect', () => {
-          console.log('✅ Socket.IO connected for property requests with ID:', newSocket.id);
           setSocketConnected(true);
           
           // Join user-specific room for property request updates
@@ -1526,11 +1502,9 @@ const UserDashboard: React.FC = () => {
         });
 
         newSocket.on('reconnect_attempt', () => {
-          console.log('🔄 Socket.IO reconnection attempt...');
         });
 
         newSocket.on('reconnect', (attemptNumber) => {
-          console.log(`✅ Socket.IO reconnected after ${attemptNumber} attempts`);
           setSocketConnected(true);
         });
 
@@ -1548,34 +1522,29 @@ const UserDashboard: React.FC = () => {
         
         // Listen for property request updates
         newSocket.on('property_request_updated', (data) => {
-          console.log('🔄 Property request updated via socket:', data);
           message.info('Property request status updated!');
           setLastUpdateTime(new Date());
           loadPropertyRequests(); // Refresh data
         });
         
         newSocket.on('property_request_created', (data) => {
-          console.log('🆕 New property request created via socket:', data);
           message.success('New property request received!');
           setLastUpdateTime(new Date());
           loadPropertyRequests(); // Refresh data
         });
         
         newSocket.on('property_request_deleted', (data) => {
-          console.log('🗑️ Property request deleted via socket:', data);
           message.warning('Property request was removed.');
           setLastUpdateTime(new Date());
           loadPropertyRequests(); // Refresh data
         });
         
         newSocket.on('disconnect', () => {
-          console.log('❌ Socket.IO disconnected');
           setSocketConnected(false);
         });
         
         setSocket(newSocket);
       } else {
-        console.log('⚠️ Socket.IO connection skipped - missing token or currentUser');
       }
     };
     
@@ -1587,7 +1556,6 @@ const UserDashboard: React.FC = () => {
     // Cleanup function
     return () => {
       if (socket) {
-        console.log('🧹 Cleaning up Socket.IO connection');
         socket.disconnect();
       }
       if (refreshTimer) {
@@ -1603,13 +1571,10 @@ const UserDashboard: React.FC = () => {
   useEffect(() => {
     const loadMyVisitRequests = async () => {
       try {
-        console.log('🔍 Loading visit requests for user (standalone effect)...');
         const response = await visitRequestService.getMyVisitRequests();
-        console.log('✅ Visit requests response:', response);
         if (response.success && response.data) {
           setAppointments(response.data);
         } else {
-          console.log('❌ No visit requests found or error:', response.message);
           setAppointments([]);
         }
       } catch (error) {
@@ -1664,15 +1629,9 @@ const UserDashboard: React.FC = () => {
 
   // Debug SeaHome email persistence on mount
   useEffect(() => {
-    console.log('🔍 UserDashboard - User data on mount:', user);
-    console.log('🔍 UserDashboard - SeaHome email:', user?.seahomeEmail);
-    console.log('🔍 UserDashboard - SeaHome ID:', user?.seahomeId);
     const savedUserData = localStorage.getItem('seahome_user');
     if (savedUserData) {
       const parsed = JSON.parse(savedUserData);
-      console.log('💾 UserDashboard - Raw localStorage data:', parsed);
-      console.log('💾 UserDashboard - localStorage seahomeEmail:', parsed.seahomeEmail);
-      console.log('💾 UserDashboard - localStorage seahomeId:', parsed.seahomeId);
     }
   }, [user]);
 
@@ -1998,7 +1957,6 @@ const UserDashboard: React.FC = () => {
   // Manual refresh function for property requests
   const handleRefreshPropertyRequests = async () => {
     try {
-      console.log('🔄 Manually refreshing property requests...');
       message.loading('Refreshing property requests...', 1);
       
       // Fetch both regular property requests and homepage property requests
@@ -2072,10 +2030,8 @@ const UserDashboard: React.FC = () => {
               const result = await apartmentService.deleteUserHomepagePropertyRequest(record._id);
               if (result?.success !== false) {
                 deleted = true;
-                console.log('✅ Deleted from user homepage property requests endpoint');
               }
             } catch (error1: any) {
-              console.log('⚠️ User homepage endpoint failed:', error1);
               deleteError = error1;
               
               // If user endpoint fails with 403, the backend doesn't allow user deletion
@@ -2090,10 +2046,8 @@ const UserDashboard: React.FC = () => {
               const result = await propertyRequestService.deletePropertyRequest(record._id);
               if (result?.success !== false) {
                 deleted = true;
-                console.log('✅ Deleted from regular property requests endpoint');
               }
             } catch (error1: any) {
-              console.log('⚠️ Regular endpoint failed:', error1);
               deleteError = error1;
             }
           }
@@ -2143,7 +2097,6 @@ const UserDashboard: React.FC = () => {
   // Force reload data from server
   const handleForceReload = async () => {
     try {
-      console.log('🔄 Force reloading property requests from server...');
       message.loading('Force reloading data from server...', 2);
       
       // Clear current data first
@@ -2228,7 +2181,6 @@ const UserDashboard: React.FC = () => {
 
       if (response.ok) {
         const data = await response.json();
-        console.log('✅ SeaHome email created:', data.data);
         message.success(`SeaHome email created successfully! Your email is: ${data.data.seahomeEmail}`);
         
         // Mark that email has been created once (so we don't show the alert again)
@@ -2239,13 +2191,11 @@ const UserDashboard: React.FC = () => {
           seahomeEmail: data.data.seahomeEmail,
           seahomeId: data.data.seahomeId
         };
-        console.log('🔄 Updating user with:', updatedUserData);
         updateUser(updatedUserData);
         
         // Verify the update was saved
         setTimeout(() => {
           const savedUserData = localStorage.getItem('seahome_user');
-          console.log('💾 Saved user data after update:', savedUserData ? JSON.parse(savedUserData) : null);
           
           // Show additional success message with the email
           message.success({
@@ -2443,10 +2393,8 @@ const UserDashboard: React.FC = () => {
         const result = await visitRequestService.updateVisitRequest(selectedVisitRequest._id, updateData);
         if (result?.success !== false) {
           updated = true;
-          console.log('✅ Updated visit request:', result);
         }
       } catch (vrError: any) {
-        console.log('⚠️ Visit request update failed:', vrError?.response?.status);
         
         // If visit request update fails, try appointment service for legacy appointments
         if (vrError?.response?.status === 404 || vrError?.response?.data?.message?.includes('not found')) {
@@ -2457,7 +2405,6 @@ const UserDashboard: React.FC = () => {
               notes: updateData.additionalNotes
             });
             updated = true;
-            console.log('✅ Updated as appointment');
           } catch (apptError: any) {
             console.error('❌ Appointment update also failed:', apptError);
             throw apptError;
@@ -2504,32 +2451,26 @@ const UserDashboard: React.FC = () => {
 
           // Try visit request endpoint first
           try {
-            console.log('🗑️ Attempting to delete visit request:', visitRequestId);
             const result = await visitRequestService.deleteVisitRequest(visitRequestId);
             if (result?.success !== false) {
               deleted = true;
-              console.log('✅ Deleted visit request:', visitRequestId);
             } else {
               lastError = { message: result?.message || 'Delete failed' };
             }
           } catch (vrError: any) {
-            console.log('⚠️ Visit request delete failed:', vrError?.response?.status, vrError?.response?.data?.message);
             lastError = vrError;
             
             // If visit request delete fails with 404, try appointment delete (legacy appointments)
             if (vrError?.response?.status === 404) {
-              console.log('🔄 Visit request not found, trying as legacy appointment...');
               try {
                 // Try using deleteAppointment instead of cancelAppointment for actual deletion
                 const result = await appointmentService.cancelAppointment(visitRequestId);
                 if (result?.success !== false) {
                   deleted = true;
-                  console.log('✅ Deleted as legacy appointment:', visitRequestId);
                 } else {
                   lastError = { message: result?.message || 'Appointment not found' };
                 }
               } catch (apptError: any) {
-                console.log('⚠️ Appointment delete also failed:', apptError?.response?.status, apptError?.response?.data?.message);
                 // If both fail with 404, it means the record doesn't exist
                 if (apptError?.response?.status === 404) {
                   lastError = { 
@@ -2656,22 +2597,17 @@ const UserDashboard: React.FC = () => {
 
   // Profile image upload handlers
   const handleProfileImageClick = () => {
-    console.log('🖱️ Profile image clicked, opening modal');
     setProfileImageModalVisible(true);
   };
 
   const handleImageUpload = (info: any) => {
-    console.log('📸 Image upload triggered:', info);
     const file = info.file.originFileObj || info.file;
-    console.log('📁 File object:', file);
     
     if (file) {
-      console.log('✅ File selected:', file.name, file.type, file.size);
       setProfileImageFile(file);
       const reader = new FileReader();
       reader.onload = (e) => {
         const result = e.target?.result as string;
-        console.log('🖼️ Image preview created:', result ? 'Yes' : 'No');
         setProfileImagePreview(result);
       };
       reader.readAsDataURL(file);
@@ -2705,7 +2641,6 @@ const UserDashboard: React.FC = () => {
       };
 
       const base64Image = await convertToBase64(profileImageFile);
-      console.log('📸 Converted image to base64, length:', base64Image.length);
       
       try {
         const formData = new FormData();
@@ -2721,7 +2656,6 @@ const UserDashboard: React.FC = () => {
 
         if (response.ok) {
           const data = await response.json();
-          console.log('✅ Profile image uploaded successfully:', data);
           message.success('Profile image updated successfully!');
           updateUser({
             avatar: data.data.avatarUrl
@@ -2729,7 +2663,6 @@ const UserDashboard: React.FC = () => {
           
           // Clear any preserved avatar since we now have a server-stored one
           localStorage.removeItem('seahome_preserved_avatar');
-          console.log('🧹 Cleared preserved avatar after successful server upload');
         } else {
           const errorData = await response.json();
           console.error('❌ API upload failed:', errorData);
@@ -3087,32 +3020,7 @@ const UserDashboard: React.FC = () => {
                   {selectedMenu.replace(/-/g, ' ')}
                 </span>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    logout();
-                    navigate('/');
-                  }}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    height: 30,
-                    padding: '0 12px',
-                    borderRadius: 8,
-                    border: '1px solid #e5e7eb',
-                    background: '#ffffff',
-                    color: '#111827',
-                    fontSize: 12.5,
-                    fontWeight: 500,
-                    cursor: 'pointer',
-                  }}
-                >
-                  <LogoutOutlined />
-                  <span>Logout</span>
-                </button>
-              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }} />
             </div>
           )}
         <Header
@@ -4519,17 +4427,22 @@ const UserDashboard: React.FC = () => {
           {selectedMenu === 'favourites' && (
             <div>
               {/* Favourites Header */}
-              <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
+              <Row gutter={[16, 16]} align="middle" style={{ marginBottom: 16 }}>
                 <Col xs={24} sm={12} md={8}>
                   <Search
                     placeholder="Search favourites..."
+                    value={favSearch}
+                    onChange={(e) => setFavSearch(e.target.value)}
+                    allowClear
                     style={{ borderRadius: 6 }}
                   />
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
+                    value={favTypeFilter}
+                    onChange={(val) => setFavTypeFilter(val)}
                     placeholder={t('userDashboard.properties.filterByType')}
-                    style={{ width: '100%', borderRadius: 6 }}
+                    style={{ width: '100%' }}
                   >
                     <Option value="all">{t('userDashboard.properties.allTypes')}</Option>
                     <Option value="apartment">{t('userDashboard.favourites.apartment')}</Option>
@@ -4540,17 +4453,19 @@ const UserDashboard: React.FC = () => {
                 </Col>
                 <Col xs={24} sm={12} md={4}>
                   <Select
+                    value={favSortBy}
+                    onChange={(val) => setFavSortBy(val)}
                     placeholder="Sort by"
-                    style={{ width: '100%', borderRadius: 6 }}
+                    style={{ width: '100%' }}
                   >
                     <Option value="recent">Recently Added</Option>
-                    <Option value="price">Price</Option>
-                    <Option value="rating">Rating</Option>
-                    <Option value="name">Name</Option>
+                    <Option value="price">Price: Low to High</Option>
+                    <Option value="price_desc">Price: High to Low</Option>
+                    <Option value="name">Name (A-Z)</Option>
                   </Select>
                 </Col>
-                <Col xs={24} sm={12} md={8}>
-                  <Space size="middle">
+                <Col xs={24} sm={24} md={8}>
+                  <Space size="small" wrap style={{ width: '100%', justifyContent: 'flex-end' }}>
                     <Button
                       icon={<ReloadOutlined />}
                       onClick={loadFavorites}
@@ -4560,14 +4475,16 @@ const UserDashboard: React.FC = () => {
                       Refresh
                     </Button>
                     <Button
-                      icon={<HeartOutlined />}
-                      type="primary"
-                      style={{ borderRadius: 6, fontWeight: '500' }}
-                    >
-                      Add to Favourites
-                    </Button>
-                    <Button
                       icon={<ShareAltOutlined />}
+                      onClick={() => {
+                        const shareUrl = `${window.location.origin}/properties`;
+                        if (navigator.clipboard) {
+                          navigator.clipboard.writeText(shareUrl);
+                          message.success('Favourites link copied to clipboard!');
+                        } else {
+                          message.info(shareUrl);
+                        }
+                      }}
                       style={{ borderRadius: 6, fontWeight: '500' }}
                     >
                       Share List
@@ -4621,136 +4538,70 @@ const UserDashboard: React.FC = () => {
               </Row>
 
               {/* Favourites Grid */}
-              <Row gutter={[16, 16]}>
-                {favourites.map((favourite) => (
-                  <Col xs={24} sm={12} lg={8} xl={6} key={favourite.id}>
-                    <Card
-                      hoverable
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                      cover={
-                        <div style={{ position: 'relative' }}>
-                          <img
-                            alt={favourite.property?.title || 'Property'}
-                            src={favourite.property?.image || '/no-image.svg'}
-                            style={{ height: 200, width: '100%', objectFit: 'cover', borderRadius: '8px 8px 0 0' }}
-                          />
-                          <div style={{ position: 'absolute', top: 8, right: 8 }}>
-                            <Button
-                              type="primary"
-                              shape="circle"
-                              size="small"
-                              icon={<HeartOutlined />}
-                              style={{ backgroundColor: '#ff4d4f', borderColor: '#ff4d4f' }}
-                            />
-                          </div>
-                          <div style={{ position: 'absolute', bottom: 8, left: 8 }}>
-                            <Tag color="blue" style={{ borderRadius: 4 }}>
-                              {favourite.property?.propertyType ? favourite.property.propertyType.charAt(0).toUpperCase() + favourite.property.propertyType.slice(1) : 'Property'}
-                            </Tag>
-                          </div>
-                        </div>
-                      }
-                      actions={[
-                        <Button
-                          key="view"
-                          type="link"
-                          icon={<EyeOutlined />}
-                          style={{ color: '#1890ff' }}
-                          onClick={() => {
-                            const propertyId = favourite.property?.id;
-                            if (propertyId) {
-                              navigate(`/property/${propertyId}`);
-                            } else {
-                              console.error('No property ID found for favorite:', favourite);
-                              message.error('Property ID not found');
-                            }
-                          }}
-                        >
-                          View Details
-                        </Button>,
-                        <Button
-                          key="remove"
-                          type="link"
-                          icon={<DeleteOutlined />}
-                          style={{ color: '#ff4d4f' }}
-                          onClick={() => {
-                            Modal.confirm({
-                              title: 'Remove from Favourites',
-                              content: `Are you sure you want to remove "${favourite.property?.title || 'Property'}" from your favourites?`,
-                              okText: 'Remove',
-                              okType: 'danger',
-                              cancelText: 'Cancel',
-                              onOk: () => {
-                                favoritesService.removeFromFavorites(favourite.property?.id || '');
-                                setFavourites(favourites.filter(f => f.id !== favourite.id));
-                                message.success('Removed from favourites');
-                              }
-                            });
-                          }}
-                        >
-                          Remove
-                        </Button>
-                      ]}
-                    >
-                      <Card.Meta
-                        title={
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                            <Text strong style={{ fontSize: 16, marginBottom: 4 }}>
-                              {favourite.property?.title || 'Untitled Property'}
-                            </Text>
-                          </div>
-                        }
-                        description={
-                          <div>
-                            <div style={{ marginBottom: 8 }}>
-                              <Text type="secondary" style={{ fontSize: 12 }}>
-                                {favourite.property?.location || 'Location TBD'}, {favourite.property?.city || 'City TBD'}
-                              </Text>
-                            </div>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                              <Space size="small">
-                                <Text type="secondary" style={{ fontSize: 12 }}>
-                                  {favourite.property?.bedrooms || 0} beds
-                                </Text>
-                                <Text type="secondary" style={{ fontSize: 12 }}>
-                                  {favourite.property?.size || 0} {favourite.property?.sizeUnit || 'sqm'}
-                                </Text>
-                              </Space>
-                              <Text strong style={{ color: '#52c41a', fontSize: 16 }}>
-                                ¥{(favourite.property?.price || 0).toLocaleString()}/mo
-                              </Text>
-                            </div>
-                            <div style={{ marginTop: 8 }}>
-                              <Text type="secondary" style={{ fontSize: 11 }}>
-                                Added on {new Date(favourite.addedAt).toLocaleDateString()}
-                              </Text>
-                            </div>
-                          </div>
-                        }
-                      />
-                    </Card>
-                  </Col>
-                ))}
+              <Row gutter={[20, 20]}>
+                {filteredFavourites.map((favourite) => {
+                  const p: any = favourite.property || {};
+                  const mappedProp: any = {
+                    id: p.id || favourite.id,
+                    title: p.title || 'Untitled Property',
+                    description: p.description || p.title || '',
+                    price: Number(p.price) || 0,
+                    currency: p.currency || 'JPY',
+                    propertyType: (p.propertyType || 'apartment').toLowerCase(),
+                    apartmentType: p.apartmentType || p.layout || '1K',
+                    bedrooms: Number(p.bedrooms) || 1,
+                    bathrooms: Number(p.bathrooms) || 1,
+                    size: Number(p.size) || 0,
+                    sizeUnit: p.sizeUnit || 'sqm',
+                    location: p.location || 'Location TBD',
+                    city: p.city || '',
+                    country: p.country || p.countryCode || 'JP',
+                    countryCode: p.countryCode || p.country || 'JP',
+                    images: Array.isArray(p.images) && p.images.length > 0 ? p.images : [p.image || '/no-image.svg'],
+                    amenities: Array.isArray(p.amenities) ? p.amenities : [],
+                    available: true,
+                    featured: Boolean(p.featured),
+                    agentName: p.agentName || p.company?.name || 'SeaHome Partner',
+                    company: p.company,
+                    companyLogo: p.companyLogo || p.company?.logo || p.company?.avatar || '',
+                    billingPeriod: p.billingPeriod || 'monthly',
+                    listingPurpose: p.listingPurpose || 'rent',
+                    furnished: p.furnished !== undefined ? Boolean(p.furnished) : true,
+                    visaFriendly: p.visaFriendly !== undefined ? Boolean(p.visaFriendly) : true,
+                    petFriendly: p.petFriendly !== undefined ? Boolean(p.petFriendly) : true,
+                  };
+
+                  return (
+                    <Col xs={24} sm={12} lg={8} xl={8} key={favourite.id}>
+                      <PropertyCard property={mappedProp} />
+                    </Col>
+                  );
+                })}
               </Row>
 
               {/* Empty State */}
-              {favourites.length === 0 && (
-                <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)', textAlign: 'center', padding: 48 }}>
-                  <HeartOutlined style={{ fontSize: 64, color: '#d9d9d9', marginBottom: 16 }} />
-                  <Title level={4} style={{ color: '#8c8c8c', marginBottom: 8 }}>
-                    No Favourites Yet
-                  </Title>
-                  <Text type="secondary" style={{ marginBottom: 24 }}>
-                    Start building your dream property list by adding properties to your favourites.
-                  </Text>
-                  <Button
-                    type="primary"
-                    icon={<PlusOutlined />}
-                    size="large"
-                    style={{ borderRadius: 6, fontWeight: '500' }}
-                  >
-                    Browse Properties
-                  </Button>
+              {filteredFavourites.length === 0 && (
+                <Card style={{ borderRadius: 16, boxShadow: '0 2px 8px rgba(0,0,0,0.06)', textAlign: 'center', padding: '48px 24px' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
+                    <HeartOutlined style={{ fontSize: 56, color: '#d9d9d9' }} />
+                    <Title level={4} style={{ color: '#52525b', margin: 0 }}>
+                      {favourites.length === 0 ? 'No Favourites Yet' : 'No Matching Favourites'}
+                    </Title>
+                    <Text type="secondary" style={{ maxWidth: 420 }}>
+                      {favourites.length === 0
+                        ? 'Start building your dream property list by adding properties to your favourites.'
+                        : 'Try clearing or adjusting your search and filter options.'}
+                    </Text>
+                    <Button
+                      type="primary"
+                      icon={<PlusOutlined />}
+                      size="large"
+                      onClick={() => navigate('/properties')}
+                      style={{ marginTop: 8, borderRadius: 999, padding: '0 24px', fontWeight: 600 }}
+                    >
+                      Browse Properties
+                    </Button>
+                  </div>
                 </Card>
               )}
             </div>
@@ -4788,8 +4639,8 @@ const UserDashboard: React.FC = () => {
                     <Option value="status">Status</Option>
                   </Select>
                 </Col>
-                <Col xs={24} sm={12} md={8}>
-                  <Space size="middle">
+                <Col xs={24} sm={24} md={8}>
+                  <Space size="small" wrap style={{ width: '100%', justifyContent: 'flex-end' }}>
                     <Button
                       icon={<PlusOutlined />}
                       type="primary"
@@ -5165,8 +5016,8 @@ const UserDashboard: React.FC = () => {
                     <Option value="read">Read</Option>
                   </Select>
                 </Col>
-                <Col xs={24} sm={12} md={8}>
-                  <Space size="middle">
+                <Col xs={24} sm={24} md={8}>
+                  <Space size="small" wrap style={{ width: '100%', justifyContent: 'flex-end' }}>
                     <Button
                       icon={<PlusOutlined />}
                       type="primary"
@@ -6165,8 +6016,8 @@ const UserDashboard: React.FC = () => {
                     <Option value="paid">Paid</Option>
                   </Select>
                 </Col>
-                <Col xs={24} sm={12} md={8}>
-                  <Space size="middle">
+                <Col xs={24} sm={24} md={8}>
+                  <Space size="small" wrap style={{ width: '100%', justifyContent: 'flex-end' }}>
                     <Button
                       icon={<DownloadOutlined />}
                       style={{ borderRadius: 6, fontWeight: '500' }}
@@ -6536,8 +6387,8 @@ const UserDashboard: React.FC = () => {
                     <Option value="overdue">Overdue</Option>
                   </Select>
                 </Col>
-                <Col xs={24} sm={12} md={8}>
-                  <Space size="middle">
+                <Col xs={24} sm={24} md={8}>
+                  <Space size="small" wrap style={{ width: '100%', justifyContent: 'flex-end' }}>
                     <Button
                       icon={<PlusOutlined />}
                       type="primary"
@@ -7069,8 +6920,8 @@ const UserDashboard: React.FC = () => {
                     <Option value="pending">Pending</Option>
                   </Select>
                 </Col>
-                <Col xs={24} sm={12} md={8}>
-                  <Space size="middle">
+                <Col xs={24} sm={24} md={8}>
+                  <Space size="small" wrap style={{ width: '100%', justifyContent: 'flex-end' }}>
                     <Button
                       icon={<UploadOutlined />}
                       type="primary"
@@ -7283,8 +7134,8 @@ const UserDashboard: React.FC = () => {
                     <Option value="trending">Trending</Option>
                   </Select>
                 </Col>
-                <Col xs={24} sm={12} md={8}>
-                  <Space size="middle">
+                <Col xs={24} sm={24} md={8}>
+                  <Space size="small" wrap style={{ width: '100%', justifyContent: 'flex-end' }}>
                     <Button
                       icon={<PlusOutlined />}
                       type="primary"
@@ -7839,7 +7690,6 @@ const UserDashboard: React.FC = () => {
                   listType="picture-card"
                   showUploadList={false}
                   beforeUpload={(file) => {
-                    console.log('📤 Before upload check:', file);
                     return false; // Prevent auto upload
                   }}
                   onChange={handleImageUpload}

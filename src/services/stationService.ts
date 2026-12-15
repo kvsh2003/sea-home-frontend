@@ -215,9 +215,6 @@ function toTitleCase(input: string): string {
 
 export async function fetchStationsForCity(prefecture: string, cityOrWard: string, language: string = 'ja'): Promise<string[]> {
   try {
-    console.log(`🚉 Fetching stations for ${cityOrWard}, ${prefecture} (language: ${language})`);
-    console.log(`🌐 Language parameter received: "${language}"`);
-    console.log(`🌐 Will translate to English: ${language === 'en'}`);
     
     const cityTC = toTitleCase(cityOrWard || '');
     const prefTC = toTitleCase(prefecture || '');
@@ -235,7 +232,6 @@ export async function fetchStationsForCity(prefecture: string, cityOrWard: strin
     
     // Try multiple location formats to find the city
     for (const q of candidates) {
-      console.log(`🔍 Trying location: ${q}`);
       const nominatimUrl = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&limit=1&addressdetails=1`;
       const nominatimResp = await fetch(nominatimUrl, { 
         headers: { 
@@ -247,13 +243,11 @@ export async function fetchStationsForCity(prefecture: string, cityOrWard: strin
       if (Array.isArray(nominatimJson) && nominatimJson.length > 0 && nominatimJson[0]?.boundingbox?.length >= 4) {
         bbox = nominatimJson[0].boundingbox;
         foundLocation = q;
-        console.log(`✅ Found location: ${foundLocation}`);
         break;
       }
     }
 
     if (!bbox || bbox.length < 4) {
-      console.log(`❌ Could not find location for ${cityOrWard}, ${prefecture}`);
       return [];
     }
 
@@ -261,8 +255,6 @@ export async function fetchStationsForCity(prefecture: string, cityOrWard: strin
     const north = bbox[1];
     const west = bbox[2];
     const east = bbox[3];
-
-    console.log(`📍 Bounding box: ${south}, ${west}, ${north}, ${east}`);
 
     // Enhanced Overpass query to get more station types
     const overpassQuery = `
@@ -281,8 +273,6 @@ export async function fetchStationsForCity(prefecture: string, cityOrWard: strin
       );
       out center;
     `;
-
-    console.log(`🚉 Querying Overpass API for stations...`);
     const overpassResp = await fetch('https://overpass-api.de/api/interpreter', {
       method: 'POST',
       headers: {
@@ -296,15 +286,11 @@ export async function fetchStationsForCity(prefecture: string, cityOrWard: strin
     }
     
     const overpassJson = await overpassResp.json();
-    console.log(`📊 Overpass API returned ${overpassJson?.elements?.length || 0} elements`);
 
     const elements: Array<{ tags?: Record<string, string> }> = overpassJson?.elements || [];
 
     const resolveStationName = (tags: Record<string, string> | undefined): string | undefined => {
       if (!tags) return undefined;
-      
-      // Priority order for station names based on language
-      console.log(`🌐 Language setting: ${language}, will prioritize ${language === 'ja' ? 'Japanese' : 'English'} names`);
       const namePriority = language === 'ja' ? [
         // Japanese language priority
         'name:ja',         // Japanese name (kanji/hiragana)
@@ -337,7 +323,6 @@ export async function fetchStationsForCity(prefecture: string, cityOrWard: strin
       
       for (const nameField of namePriority) {
         if (tags[nameField] && tags[nameField].trim()) {
-          console.log(`🏷️ Selected name field: ${nameField} = "${tags[nameField].trim()}"`);
           return tags[nameField].trim();
         }
       }
@@ -349,26 +334,18 @@ export async function fetchStationsForCity(prefecture: string, cityOrWard: strin
       .map(el => resolveStationName(el.tags))
       .filter((name): name is string => Boolean(name && name.trim()))
       .map(name => name.trim());
-
-    // Apply translation mapping for English language
-    console.log(`🌐 Station service language: ${language}`);
-    console.log(`🌐 Will translate to English: ${language === 'en'}`);
     
     // Check if any station names contain Japanese characters
     const hasJapaneseStations = stationNames.some(name => /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FAF]/.test(name));
-    console.log(`🌐 Has Japanese stations: ${hasJapaneseStations}`);
     
     // Force English translation if language is 'en' or if we detect Japanese characters
     const shouldTranslate = language === 'en' || language === 'en-US' || language === 'en-GB' || hasJapaneseStations;
-    console.log(`🌐 Should translate to English: ${shouldTranslate}`);
     
     const translatedStations = shouldTranslate 
       ? stationNames.map(name => {
-          console.log(`🔄 Processing station: "${name}"`);
           
           // First try exact match
           let translated = stationTranslations[name];
-          console.log(`🔍 Exact match result: "${translated}"`);
           
           // If no exact match, try to translate common patterns
           if (!translated) {
@@ -376,7 +353,6 @@ export async function fetchStationsForCity(prefecture: string, cityOrWard: strin
             
             // Check if the name contains Japanese characters
             const hasJapanese = /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FAF]/.test(name);
-            console.log(`🔍 Contains Japanese characters: ${hasJapanese}`);
             
             if (hasJapanese) {
               // Try to translate common suffixes
@@ -388,7 +364,6 @@ export async function fetchStationsForCity(prefecture: string, cityOrWard: strin
                   const suffixTranslation = stationTranslations[suffix];
                   if (suffixTranslation) {
                     translated = `${baseName} ${suffixTranslation}`;
-                    console.log(`🔍 Pattern match: "${name}" → "${translated}" (suffix: ${suffix})`);
                     break;
                   }
                 }
@@ -418,22 +393,16 @@ export async function fetchStationsForCity(prefecture: string, cityOrWard: strin
                 
                 if (romanized !== name) {
                   translated = romanized;
-                  console.log(`🔍 Romanization: "${name}" → "${translated}"`);
                 }
               }
             }
           }
-          
-          console.log(`✅ Final translation: "${name}" → "${translated}"`);
           return translated;
         })
       : stationNames;
 
     // Remove duplicates and sort
     const uniqueStations = Array.from(new Set(translatedStations)).sort((a, b) => a.localeCompare(b));
-    
-    console.log(`✅ Found ${uniqueStations.length} unique stations for ${cityOrWard}, ${prefecture}`);
-    console.log(`🚉 Stations:`, uniqueStations.slice(0, 10), uniqueStations.length > 10 ? '...' : '');
     
     return uniqueStations;
   } catch (error) {

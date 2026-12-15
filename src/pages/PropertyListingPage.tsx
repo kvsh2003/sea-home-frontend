@@ -138,23 +138,18 @@ const PropertyListingPage: React.FC = () => {
   const validateToken = async () => {
     const token = localStorage.getItem('seahome_token');
     if (!token) {
-      console.log('❌ No token found');
       return false;
     }
     
     // Check if user is authenticated through AuthContext
     if (!isAuthenticated || !user) {
-      console.log('❌ User not authenticated in context');
       return false;
     }
     
     // Check if user has the correct role
     if (user.role !== 'admin' && user.role !== 'company') {
-      console.log('❌ User does not have correct role:', user.role);
       return false;
     }
-    
-    console.log('✅ Token validation successful - user authenticated and has correct role');
     return true;
   };
   
@@ -676,10 +671,8 @@ const PropertyListingPage: React.FC = () => {
     const user = localStorage.getItem('seahome_user');
     
     if (!token || !user) {
-      console.log('🔍 No authentication found, redirecting to login...');
       // You could redirect to login here or show a login prompt
     } else {
-      console.log('✅ Authentication found');
       setAuthChecked(true);
     }
   }, []);
@@ -837,8 +830,6 @@ const PropertyListingPage: React.FC = () => {
   };
 
   const handlePropertySubmit = (values: PropertyInfo) => {
-    // Store property form data
-    console.log(values)
     // Validate that at least one image is uploaded
     if (!imageFileList || imageFileList.length === 0) {
       message.error(tp('pleaseUploadImage', 'Please upload at least one property image'));
@@ -938,37 +929,21 @@ const PropertyListingPage: React.FC = () => {
         return;
       }
       
-      // Log property values for debugging
-      console.log('📋 Property Values:', {
-        title: propertyValues.title,
-        description: propertyValues.description,
-        type: propertyValues.propertyType,
-        rent: propertyValues.rent,
-        layout: propertyValues.layout,
-        bedrooms: propertyValues.bedrooms,
-        area: propertyValues.area,
-        address: propertyValues.address
-      });
-      
       // Extract coordinates from Google Maps URL if available, or use manual coordinates
       let coordinates: { latitude: number; longitude: number } | null = null;
       
       // First check if manual coordinates are available
       if (manualCoordinates) {
         coordinates = manualCoordinates;
-        console.log('✅ Using manual coordinates:', coordinates);
       } else if (propertyValues.googleMapsUrl) {
         coordinates = await extractCoordinatesFromGoogleMaps(propertyValues.googleMapsUrl);
         if (coordinates) {
-          console.log('✅ Extracted coordinates from Google Maps URL:', coordinates);
         } else {
-          console.log('⚠️ Could not extract coordinates from Google Maps URL');
         }
       }
       
       // Skip if no coordinates are available
       if (!coordinates) {
-        console.log('❌ No coordinates available for property location');
         // Show a more helpful error message with options
         message.error(tp('coordsExtractFailed', 'Could not extract coordinates from the Google Maps URL. Please try a different URL format or provide coordinates manually using the manual input option below.'));
         
@@ -998,13 +973,6 @@ const PropertyListingPage: React.FC = () => {
         );
         return;
       }
-
-      // Convert form data to API format
-      console.log('📝 Property Values before creating apartment:', {
-        additionalDetails: propertyValues.additionalDetails,
-        hasAdditionalDetails: !!propertyValues.additionalDetails,
-        additionalDetailsLength: propertyValues.additionalDetails?.length
-      });
       
       // For company users, ensure property is associated with company, not agent
       // Only send agentId if user is admin or if explicitly needed
@@ -1255,7 +1223,6 @@ const PropertyListingPage: React.FC = () => {
   const resolveShortUrl = async (url: string): Promise<string> => {
     try {
       if (url.includes('maps.app.goo.gl') || url.includes('goo.gl/maps')) {
-        console.log('🔗 Attempting to resolve short URL:', url);
         
         // Try to resolve using a CORS proxy or direct method
         try {
@@ -1267,11 +1234,9 @@ const PropertyListingPage: React.FC = () => {
           if (data.contents) {
             // Extract the final URL from the response
             const finalUrl = data.contents;
-            console.log('✅ Resolved URL via proxy:', finalUrl);
             return finalUrl;
           }
         } catch (proxyError) {
-          console.log('⚠️ Proxy resolution failed, trying alternative method');
         }
         
         // Fallback: Try to extract coordinates directly from short URL patterns
@@ -1286,13 +1251,10 @@ const PropertyListingPage: React.FC = () => {
         for (const pattern of shortUrlPatterns) {
           const match = url.match(pattern);
           if (match) {
-            console.log('🔍 Found short URL pattern, attempting direct extraction');
             // For now, return the original URL and let the coordinate extraction handle it
             return url;
           }
         }
-        
-        console.log('⚠️ Could not resolve short URL, using original');
         return url;
       }
       return url;
@@ -1305,7 +1267,6 @@ const PropertyListingPage: React.FC = () => {
   // Function to extract coordinates from Google Maps URL
   const extractCoordinatesFromGoogleMaps = async (url: string): Promise<{ latitude: number; longitude: number } | null> => {
     try {
-      console.log('🗺️ Extracting coordinates from URL:', url);
       
       // Check for various Google Maps URL formats
       const isGoogleMapsUrl = url.includes('maps.google.com') || 
@@ -1315,7 +1276,6 @@ const PropertyListingPage: React.FC = () => {
                              url.includes('maps.google.co.jp');
       
       if (!isGoogleMapsUrl) {
-        console.log('❌ URL does not contain Google Maps domain');
         return null;
       }
 
@@ -1330,7 +1290,6 @@ const PropertyListingPage: React.FC = () => {
           latitude: parseFloat(atMatch[1]),
           longitude: parseFloat(atMatch[2])
         };
-        console.log('✅ Found coordinates via @ format:', coords);
         return coords;
       }
       
@@ -1343,7 +1302,6 @@ const PropertyListingPage: React.FC = () => {
             latitude: parseFloat(lat),
             longitude: parseFloat(lng)
           };
-          console.log('✅ Found coordinates via ll parameter:', coords);
           return coords;
         }
       }
@@ -1357,7 +1315,6 @@ const PropertyListingPage: React.FC = () => {
             latitude: parseFloat(lat),
             longitude: parseFloat(lng)
           };
-          console.log('✅ Found coordinates via center parameter:', coords);
           return coords;
         }
       }
@@ -1371,7 +1328,6 @@ const PropertyListingPage: React.FC = () => {
             latitude: parseFloat(coordMatch[1]),
             longitude: parseFloat(coordMatch[2])
           };
-          console.log('✅ Found coordinates via query parameter:', coords);
           return coords;
         }
       }
@@ -1383,18 +1339,14 @@ const PropertyListingPage: React.FC = () => {
           latitude: parseFloat(pathCoordMatch[1]),
           longitude: parseFloat(pathCoordMatch[2])
         };
-        console.log('✅ Found coordinates in URL path:', coords);
         return coords;
       }
       
       // Method 5: Check for place_id and try to extract from URL path
       const placeIdMatch = url.match(/place\/([^\/]+)/);
       if (placeIdMatch) {
-        console.log('📍 Found place ID, but coordinates extraction not implemented for place IDs');
         return null;
       }
-      
-      console.log('❌ No coordinates found in URL');
       return null;
     } catch (error) {
       console.error('❌ Error extracting coordinates from Google Maps URL:', error);
@@ -1476,7 +1428,6 @@ const PropertyListingPage: React.FC = () => {
       if (extractedCoords) {
         formUpdates.latitude = extractedCoords.latitude;
         formUpdates.longitude = extractedCoords.longitude;
-        console.log('✅ Extracted coordinates from Google Maps URL:', extractedCoords);
       }
       
       propertyForm.setFieldsValue(formUpdates);

@@ -17,12 +17,3 @@ export const API_BASE_URL = API_CONFIG.getApiUrl();
 
 // Export helper functions for easy access
 export { getApiUrl, getSocketUrl, getUploadUrl };
-
-// Log configuration with runtime detection
-console.log('🌐 API Configuration:', {
-  NODE_ENV: process.env.NODE_ENV,
-  REACT_APP_API_URL: process.env.REACT_APP_API_URL,
-  Current_API_URL: API_BASE_URL,
-  Hostname: typeof window !== 'undefined' ? window.location.hostname : 'server-side',
-  Environment: process.env.NODE_ENV === 'production' ? 'Production' : 'Development (Local)'
-});

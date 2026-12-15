@@ -60,7 +60,6 @@ const PhoneVerificationModal: React.FC<PhoneVerificationModalProps> = ({
         
         // In development, show OTP in console
         if (result.otp && process.env.NODE_ENV !== 'production') {
-          console.log('📱 [DEV] Phone OTP:', result.otp);
           message.info(`[DEV] OTP: ${result.otp}`, 5);
         }
       } else {
@@ -114,7 +113,6 @@ const PhoneVerificationModal: React.FC<PhoneVerificationModalProps> = ({
         
         // In development, show OTP in console
         if (result.otp && process.env.NODE_ENV !== 'production') {
-          console.log('📱 [DEV] Phone OTP:', result.otp);
           message.info(`[DEV] OTP: ${result.otp}`, 5);
         }
       } else {

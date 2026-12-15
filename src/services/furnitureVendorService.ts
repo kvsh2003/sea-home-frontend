@@ -22,22 +22,14 @@ const createAxiosInstance = () => {
     // Use main auth token if user has furniture_vendor role
     if (isFurnitureVendorUser && mainAuthToken) {
       token = mainAuthToken;
-      console.log('🔑 Using main auth token for furniture vendor (user has furniture_vendor role)');
     } else if (adminToken) {
       token = adminToken;
-      console.log('🔑 Using admin token as fallback for vendor API call');
     } else if (userToken) {
       token = userToken;
-      console.log('🔑 Using user token as fallback for vendor API call');
     } else {
-      console.log('❌ No authentication token found for vendor operations');
     }
   } else {
-    console.log('🔑 Using vendor token for API call');
   }
-  
-  console.log('🔑 Token exists:', !!token);
-  console.log('🔑 Token preview:', token ? `${token.substring(0, 20)}...` : 'null');
   
   return axios.create({
     baseURL: API_BASE_URL,

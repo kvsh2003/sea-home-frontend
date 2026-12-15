@@ -303,29 +303,8 @@ const PropertyDetailPage: React.FC = () => {
         
         const response = await apartmentService.getApartmentById(id);
         
-        console.log('🔍 API Response:', response);
-        
         if (response.success && response.data) {
           const apartmentData = response.data as Apartment;
-          
-          console.log('🏠 Loaded apartment data:', apartmentData);
-          console.log('🗺️ Apartment coordinates:', {
-            latitude: apartmentData.latitude,
-            longitude: apartmentData.longitude,
-            location: apartmentData.location
-          });
-          console.log('📝 Additional Details:', {
-            exists: !!apartmentData.additionalDetails,
-            value: apartmentData.additionalDetails,
-            trimmed: apartmentData.additionalDetails?.trim()
-          });
-          console.log('🚇 Nearby Stations (Raw):', {
-            exists: !!apartmentData.nearbyStations,
-            isArray: Array.isArray(apartmentData.nearbyStations),
-            length: apartmentData.nearbyStations?.length || 0,
-            data: apartmentData.nearbyStations,
-            type: typeof apartmentData.nearbyStations
-          });
           
           // Normalize nearbyStations data to ensure consistent format
           if (apartmentData.nearbyStations) {
@@ -364,7 +343,6 @@ const PropertyDetailPage: React.FC = () => {
               // Only update if we have valid stations
               if (normalizedStations.length > 0) {
                 apartmentData.nearbyStations = normalizedStations;
-                console.log('🚇 Normalized Nearby Stations:', normalizedStations);
               } else {
                 console.warn('⚠️ All nearbyStations were filtered out after normalization');
               }
@@ -376,7 +354,6 @@ const PropertyDetailPage: React.FC = () => {
                   : apartmentData.nearbyStations;
                 if (Array.isArray(parsed) && parsed.length > 0) {
                   apartmentData.nearbyStations = parsed;
-                  console.log('🚇 Parsed nearbyStations from non-array:', apartmentData.nearbyStations);
                 }
               } catch (e) {
                 console.error('❌ Failed to parse nearbyStations:', e);
@@ -384,14 +361,6 @@ const PropertyDetailPage: React.FC = () => {
               }
             }
           }
-          
-          console.log('🚇 Final Nearby Stations:', {
-            exists: !!apartmentData.nearbyStations,
-            length: apartmentData.nearbyStations?.length || 0,
-            willRender: !!(apartmentData.nearbyStations && apartmentData.nearbyStations.length > 0),
-            fullData: JSON.stringify(apartmentData.nearbyStations, null, 2),
-            apartmentId: apartmentData._id
-          });
           
           // Debug: Log if section won't render
           if (!apartmentData.nearbyStations || apartmentData.nearbyStations.length === 0) {
@@ -523,7 +492,6 @@ const PropertyDetailPage: React.FC = () => {
   }, [apartment]);
 
   const handleContactSubmit = (values: any) => {
-    console.log('Contact form submitted:', values);
     message.success(t('propertyDetail.contactModal.successMessage'));
     setContactModalVisible(false);
     contactForm.resetFields();
@@ -531,7 +499,8 @@ const PropertyDetailPage: React.FC = () => {
 
   const handleOpenVisitRequest = () => {
     if (!user) {
-      message.error(t('propertyDetail.visitRequestModal.loginRequired'));
+      message.info('Please log in to request a visit');
+      window.dispatchEvent(new CustomEvent('open-auth-modal', { detail: { mode: 'login' } }));
       return;
     }
 
@@ -550,17 +519,6 @@ const PropertyDetailPage: React.FC = () => {
       return;
     }
     try {
-      console.log('🔍 Submitting visit request with data:', {
-        apartment: apartment._id,
-        user: user._id || user.id,
-        userEmail: user.email,
-                apartmentData: {
-          title: apartment.title,
-          location: apartment.location,
-          propertyAddress: apartment.propertyAddress
-        },
-        values
-      });
 
       const preferredTimeStr = typeof values.preferredTime === 'string' 
         ? values.preferredTime 
@@ -583,8 +541,6 @@ const PropertyDetailPage: React.FC = () => {
         additionalNotes: values.additionalNotes || ''
       };
 
-      console.log('📋 Visit request data:', visitRequestData);
-
       // Check authentication token
       const token = localStorage.getItem('seahome_token');
       if (!token) {
@@ -593,7 +549,6 @@ const PropertyDetailPage: React.FC = () => {
       }
 
       const response = await visitRequestService.createVisitRequest(visitRequestData);
-      console.log('✅ Visit request response:', response);
       
       message.success(t('propertyDetail.visitRequestModal.successMessage'));
       setVisitRequestModalVisible(false);
@@ -626,6 +581,11 @@ const PropertyDetailPage: React.FC = () => {
   };
 
   const handleFavorite = () => {
+    if (!user) {
+      message.info('Please log in to save favorites');
+      window.dispatchEvent(new CustomEvent('open-auth-modal', { detail: { mode: 'login' } }));
+      return;
+    }
     if (!apartment) {
       message.error('Property not loaded');
       return;
@@ -695,6 +655,11 @@ const PropertyDetailPage: React.FC = () => {
   };
 
   const handleApplyNow = () => {
+    if (!user) {
+      message.info('Please log in to apply for this property');
+      window.dispatchEvent(new CustomEvent('open-auth-modal', { detail: { mode: 'login' } }));
+      return;
+    }
     navigate(`/application-form?apartmentId=${apartment?._id}`);
   };
 
@@ -865,9 +830,6 @@ const PropertyDetailPage: React.FC = () => {
         // Split by comma and clean up
         updatedData.visaType = updatedData.visaType.split(',').map((v: string) => v.trim()).filter(Boolean);
       }
-      
-      console.log('📝 Updating apartment with data:', updatedData);
-      console.log('📝 Apartment ID:', apartment._id);
       
       const response = await apartmentService.updateApartment(apartment._id, updatedData);
       
@@ -1040,6 +1002,11 @@ const PropertyDetailPage: React.FC = () => {
   };
 
   const handleContactAgent = () => {
+    if (!user) {
+      message.info('Please log in to contact the agent');
+      window.dispatchEvent(new CustomEvent('open-auth-modal', { detail: { mode: 'login' } }));
+      return;
+    }
     if (!apartment) return;
     const agentEmail = apartment.contactEmail || '';
     const agentName = apartment.agentName || t('propertyDetail.agentName', 'Agent Name');
@@ -1101,6 +1068,22 @@ const PropertyDetailPage: React.FC = () => {
   return (
     <React.Fragment>
       <div className="property-detail-page" style={{ padding: '24px', maxWidth: '1200px', margin: '0 auto' }}>
+        <div style={{ marginBottom: 14 }}>
+          <Button
+            onClick={() => navigate('/properties')}
+            style={{
+              borderRadius: 999,
+              height: 36,
+              padding: '0 16px',
+              borderColor: '#e5e7eb',
+              color: '#111827',
+              fontWeight: 600,
+              background: '#ffffff',
+            }}
+          >
+            ← Back to Properties
+          </Button>
+        </div>
       {/* Header Section */}
       <div
         style={{
@@ -1547,11 +1530,6 @@ const PropertyDetailPage: React.FC = () => {
             >
               {(() => {
                 const hasDetails = apartment?.additionalDetails && apartment.additionalDetails.trim();
-                console.log('🔍 Rendering Additional Details:', {
-                  hasDetails,
-                  value: apartment?.additionalDetails,
-                  apartmentId: apartment?._id
-                });
                 
                 return hasDetails ? (
                   <Paragraph style={{ 
@@ -1576,14 +1554,6 @@ const PropertyDetailPage: React.FC = () => {
             {(() => {
               const stations = apartment?.nearbyStations;
               const hasNearbyStations = stations && Array.isArray(stations) && stations.length > 0;
-              console.log('🚇 Checking nearbyStations rendering:', {
-                hasApartment: !!apartment,
-                hasNearbyStations: !!stations,
-                isArray: Array.isArray(stations),
-                length: stations?.length || 0,
-                stations: stations,
-                willRender: hasNearbyStations
-              });
               
               if (!hasNearbyStations || !stations || stations.length === 0) {
                 return null;

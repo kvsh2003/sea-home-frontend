@@ -10,10 +10,8 @@ const GoogleMapsTest: React.FC = () => {
   // Function to extract coordinates from Google Maps URL
   const extractCoordinatesFromGoogleMaps = (url: string): { latitude: number; longitude: number } | null => {
     try {
-      console.log('🗺️ Extracting coordinates from URL:', url);
       
       if (!url.includes('maps.google.com') && !url.includes('google.com/maps')) {
-        console.log('❌ URL does not contain Google Maps domain');
         return null;
       }
 
@@ -26,7 +24,6 @@ const GoogleMapsTest: React.FC = () => {
           latitude: parseFloat(atMatch[1]),
           longitude: parseFloat(atMatch[2])
         };
-        console.log('✅ Found coordinates via @ format:', coords);
         return coords;
       }
       
@@ -39,7 +36,6 @@ const GoogleMapsTest: React.FC = () => {
             latitude: parseFloat(lat),
             longitude: parseFloat(lng)
           };
-          console.log('✅ Found coordinates via ll parameter:', coords);
           return coords;
         }
       }
@@ -53,7 +49,6 @@ const GoogleMapsTest: React.FC = () => {
             latitude: parseFloat(lat),
             longitude: parseFloat(lng)
           };
-          console.log('✅ Found coordinates via center parameter:', coords);
           return coords;
         }
       }
@@ -67,12 +62,9 @@ const GoogleMapsTest: React.FC = () => {
             latitude: parseFloat(coordMatch[1]),
             longitude: parseFloat(coordMatch[2])
           };
-          console.log('✅ Found coordinates via query parameter:', coords);
           return coords;
         }
       }
-      
-      console.log('❌ No coordinates found in URL');
       return null;
     } catch (error) {
       console.error('❌ Error extracting coordinates from Google Maps URL:', error);
@@ -147,7 +139,6 @@ const GoogleMapsTest: React.FC = () => {
                   console.error('❌ Iframe failed to load:', e);
                 }}
                 onLoad={() => {
-                  console.log('✅ Iframe loaded successfully');
                 }}
               />
             </Card>

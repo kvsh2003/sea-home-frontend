@@ -87,7 +87,6 @@ export const ENV_CONFIG = {
       // Runtime environment detection
       if (typeof window !== 'undefined') {
         const hostname = window.location.hostname;
-        console.log('🔍 Environment Detection:', { hostname, protocol: window.location.protocol });
         
         if (isLoopbackHost(hostname)) {
           return 'http://localhost:5001/api';
@@ -278,5 +277,4 @@ export const removeUserData = () => {
 
 // Log configuration in development
 if (process.env.NODE_ENV === 'development') {
-  console.log('🌍 Environment Configuration:', ENV_CONFIG);
 }

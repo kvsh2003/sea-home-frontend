@@ -55,7 +55,6 @@ class BlogService {
   // Get all blog posts (public - only published for non-admin users)
   async getAllBlogPosts(language: string = 'en', limit: number = 4): Promise<BlogPost[]> {
     try {
-      console.log('📝 Fetching blog posts...');
       
       const response = await axios.get(`${API_BASE_URL}/blog-posts`, {
         params: {
@@ -65,8 +64,6 @@ class BlogService {
         },
         headers: this.getAuthHeaders()
       });
-      
-      console.log('✅ Blog posts fetched successfully:', response.data);
       // Handle both array and object response formats
       if (Array.isArray(response.data)) {
         return response.data;
@@ -89,9 +86,6 @@ class BlogService {
   // Get all blog posts for admin (all statuses)
   async getAllBlogPostsForAdmin(language?: string, limit?: number): Promise<any[]> {
     try {
-      console.log('📝 Fetching all blog posts for admin...');
-      console.log('📝 API_BASE_URL:', API_BASE_URL);
-      console.log('📝 Auth headers:', this.getAuthHeaders());
       
       // Build query string manually to ensure correct format
       const queryParams = new URLSearchParams();
@@ -100,22 +94,15 @@ class BlogService {
       if (limit) queryParams.append('limit', limit.toString());
       
       const url = `${API_BASE_URL}/blog-posts?${queryParams.toString()}`;
-      console.log('📝 Request URL:', url);
       
       const response = await axios.get(url, {
         headers: this.getAuthHeaders()
       });
       
-      console.log('✅ All blog posts fetched successfully:', response.data);
-      console.log('✅ Response status:', response.status);
-      console.log('✅ Response headers:', response.headers);
-      
       // Handle both response formats: { success: true, data: ... } or direct array
       const posts = Array.isArray(response.data) ? response.data : (response.data.data || []);
-      console.log('✅ Parsed posts count:', posts.length);
       
       if (posts.length > 0) {
-        console.log('✅ First post sample:', posts[0]);
       }
       
       return posts;
@@ -136,7 +123,6 @@ class BlogService {
   // Get featured blog posts (public)
   async getFeaturedBlogPosts(language: string = 'en', limit: number = 4): Promise<BlogPost[]> {
     try {
-      console.log('⭐ Fetching featured blog posts...');
       
       const response = await axios.get(`${API_BASE_URL}/blog-posts/featured`, {
         params: {
@@ -145,8 +131,6 @@ class BlogService {
           status: 'published'
         }
       });
-      
-      console.log('✅ Featured blog posts fetched successfully:', response.data);
       return response.data;
     } catch (error) {
       console.error('❌ Error fetching featured blog posts:', error);
@@ -158,11 +142,8 @@ class BlogService {
   // Get blog post by ID (public)
   async getBlogPostById(id: string): Promise<BlogPost | null> {
     try {
-      console.log('📖 Fetching blog post by ID:', id);
       
       const response = await axios.get(`${API_BASE_URL}/blog-posts/${id}`);
-      
-      console.log('✅ Blog post fetched successfully:', response.data);
       return response.data;
     } catch (error) {
       console.error('❌ Error fetching blog post:', error);
@@ -173,7 +154,6 @@ class BlogService {
   // Search blog posts (public)
   async searchBlogPosts(query: string, language: string = 'en', limit: number = 10): Promise<BlogPost[]> {
     try {
-      console.log('🔍 Searching blog posts:', query);
       
       const response = await axios.get(`${API_BASE_URL}/blog-posts/search`, {
         params: {
@@ -183,8 +163,6 @@ class BlogService {
           status: 'published'
         }
       });
-      
-      console.log('✅ Blog search results:', response.data);
       return response.data;
     } catch (error) {
       console.error('❌ Error searching blog posts:', error);
@@ -195,13 +173,10 @@ class BlogService {
   // Get blog categories (public)
   async getBlogCategories(language: string = 'en'): Promise<string[]> {
     try {
-      console.log('📂 Fetching blog categories...');
       
       const response = await axios.get(`${API_BASE_URL}/blog-posts/categories`, {
         params: { language }
       });
-      
-      console.log('✅ Blog categories fetched successfully:', response.data);
       return response.data;
     } catch (error) {
       console.error('❌ Error fetching blog categories:', error);
@@ -212,13 +187,10 @@ class BlogService {
   // Create blog post (admin only)
   async createBlogPost(blogData: Partial<BlogPost>): Promise<BlogPost> {
     try {
-      console.log('✍️ Creating blog post...');
       
       const response = await axios.post(`${API_BASE_URL}/blog-posts`, blogData, {
         headers: this.getAuthHeaders()
       });
-      
-      console.log('✅ Blog post created successfully:', response.data);
       // Handle both response formats: { success: true, data: ... } or direct data
       return response.data.data || response.data;
     } catch (error) {
@@ -230,13 +202,10 @@ class BlogService {
   // Update blog post (admin only)
   async updateBlogPost(id: string, blogData: Partial<BlogPost>): Promise<BlogPost> {
     try {
-      console.log('✏️ Updating blog post:', id);
       
       const response = await axios.put(`${API_BASE_URL}/blog-posts/${id}`, blogData, {
         headers: this.getAuthHeaders()
       });
-      
-      console.log('✅ Blog post updated successfully:', response.data);
       // Handle both response formats: { success: true, data: ... } or direct data
       return response.data.data || response.data;
     } catch (error: any) {
@@ -262,13 +231,10 @@ class BlogService {
   // Delete blog post (admin only)
   async deleteBlogPost(id: string): Promise<void> {
     try {
-      console.log('🗑️ Deleting blog post:', id);
       
       await axios.delete(`${API_BASE_URL}/blog-posts/${id}`, {
         headers: this.getAuthHeaders()
       });
-      
-      console.log('✅ Blog post deleted successfully');
     } catch (error) {
       console.error('❌ Error deleting blog post:', error);
       throw error;
@@ -278,7 +244,6 @@ class BlogService {
   // Upload blog post featured image
   async uploadBlogPostImage(file: File): Promise<string> {
     try {
-      console.log('📷 Uploading blog post image:', file.name);
       
       const formData = new FormData();
       formData.append('image', file);
@@ -289,8 +254,6 @@ class BlogService {
           'Content-Type': 'multipart/form-data'
         }
       });
-      
-      console.log('✅ Blog post image uploaded successfully:', response.data.data.url);
       return response.data.data.url;
     } catch (error: any) {
       console.error('❌ Error uploading blog post image:', error);

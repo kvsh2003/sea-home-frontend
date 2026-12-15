@@ -69,14 +69,6 @@ class PerformanceMonitor {
   private reportMetric(name: string, metric: Metric) {
     // Log to console in development
     if (process.env.NODE_ENV === 'development') {
-      console.log(`[Performance] ${name}:`, {
-        value: metric.value,
-        rating: this.getRating(name, metric.value),
-        id: metric.id,
-        name: metric.name,
-        delta: metric.delta,
-        entries: metric.entries
-      });
     }
 
     // Send to analytics in production
@@ -140,8 +132,6 @@ class PerformanceMonitor {
           domInteractive: navigation.domInteractive - navigation.fetchStart,
           pageLoad: navigation.loadEventEnd - navigation.fetchStart
         };
-
-        console.log('[Performance] Page Load Metrics:', metrics);
       }
     });
   }

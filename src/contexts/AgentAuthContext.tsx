@@ -73,7 +73,6 @@ export const AgentAuthProvider: React.FC<AgentAuthProviderProps> = ({ children }
           if (!response.ok) {
             // Silently handle 401 errors as they're expected when no agent is logged in
             if (response.status !== 401) {
-              console.log('Agent token validation failed, but keeping agent data for now');
             }
           }
         }).catch(error => {
@@ -124,7 +123,6 @@ export const AgentAuthProvider: React.FC<AgentAuthProviderProps> = ({ children }
 
         if (agentResponse.ok) {
           const agentData = await agentResponse.json();
-          console.log('Agent data received:', agentData);
           
           const agent: Agent = {
             id: agentData._id,
@@ -136,12 +134,9 @@ export const AgentAuthProvider: React.FC<AgentAuthProviderProps> = ({ children }
             phone: agentData.phone,
             isVerified: agentData.isVerified,
           };
-          
-          console.log('Setting agent state:', agent);
           setAgent(agent);
           setIsAgentAuthenticated(true);
           localStorage.setItem('seahome_agent', JSON.stringify(agent));
-          console.log('Agent authentication successful');
           
           // Force a re-render by updating loading state
           setLoading(false);

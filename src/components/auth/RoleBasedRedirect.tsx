@@ -54,10 +54,6 @@ const RoleBasedRedirect: React.FC<RoleBasedRedirectProps> = ({ children }) => {
               navigate(companyDashboardUrl, { replace: true });
               return;
             }
-            
-            // If no company name available, stay on user dashboard
-            // (New companies might not have company data yet)
-            console.log('⚠️ Company name not available, staying on user dashboard');
           } catch (error) {
             console.warn('Error fetching company data for redirect:', error);
             // Stay on user dashboard if there's an error
@@ -90,7 +86,6 @@ const RoleBasedRedirect: React.FC<RoleBasedRedirectProps> = ({ children }) => {
       // If regular user is on legacy /user-dashboard route, redirect to their user-specific dashboard
       if (user.role === 'user' && currentPath === '/user-dashboard') {
         const userDashboardUrl = getUserDashboardUrl(user.name);
-        console.log('🔄 Redirecting regular user from legacy route to:', userDashboardUrl);
         navigate(userDashboardUrl, { replace: true });
         return;
       }

@@ -5,7 +5,6 @@ class AgentPropertyRequestService {
   private getAuthHeaders() {
     // Agents use seahome_agent_token, fallback to seahome_token for compatibility
     const token = localStorage.getItem('seahome_agent_token') || localStorage.getItem('seahome_token');
-    console.log('🔑 Agent token for property requests:', token ? 'Present' : 'Missing');
     return {
       'Authorization': token ? `Bearer ${token}` : '',
       'Content-Type': 'application/json',
@@ -16,10 +15,8 @@ class AgentPropertyRequestService {
   async getAllPropertyRequests() {
     try {
       const url = `${API_BASE_URL}/agent/property-requests`;
-      console.log('📡 Agent fetching scoped property requests from:', url);
       const headers = this.getAuthHeaders();
       const response = await axios.get(url, { headers });
-      console.log('✅ Agent scoped property requests response:', response.data);
       return response.data;
     } catch (error: any) {
       console.error('❌ Agent error fetching scoped property requests:', error);

@@ -25,37 +25,25 @@ const createAxiosInstance = (useVendorToken: boolean = false) => {
     // For vendor operations, prefer vendor token, but fall back to main auth token if user has furniture_vendor role
     if (vendorToken) {
       token = vendorToken;
-      console.log('🔑 Using vendor token for API call');
     } else if (isFurnitureVendorUser && mainAuthToken) {
       token = mainAuthToken;
-      console.log('🔑 Using main auth token for furniture vendor (user has furniture_vendor role)');
     } else if (adminToken) {
       token = adminToken;
-      console.log('🔑 Using admin token as fallback for vendor API call');
     } else if (userToken) {
       token = userToken;
-      console.log('🔑 Using user token as fallback for vendor API call');
     } else {
-      console.log('❌ No authentication token found for vendor operations');
     }
   } else {
     // For non-vendor operations, use main auth token or fallback tokens
     if (mainAuthToken) {
       token = mainAuthToken;
-      console.log('🔑 Using main auth token for API call');
     } else if (adminToken) {
       token = adminToken;
-      console.log('🔑 Using admin token for API call');
     } else if (userToken) {
       token = userToken;
-      console.log('🔑 Using user token for API call');
     } else {
-      console.log('❌ No authentication token found');
     }
   }
-
-  console.log('🔑 Token exists:', !!token);
-  console.log('🔑 Token preview:', token ? `${token.substring(0, 20)}...` : 'null');
 
   return axios.create({
     baseURL: API_BASE_URL,
@@ -334,7 +322,6 @@ export const furnitureVendorService = {
 
   // Upload furniture images (vendor only)
   uploadFurnitureImages: async (files: File[]) => {
-    console.log('📸 Uploading furniture images...');
     
     // Get token for authentication
     const vendorToken = localStorage.getItem('seahome_furniture_vendor_token');
@@ -370,9 +357,6 @@ export const furnitureVendorService = {
       formData.append('images', file);
     });
     
-    console.log('📸 FormData created with', files.length, 'files');
-    console.log('📸 Using authentication for image upload');
-    
     // Create a custom axios instance for file uploads without Content-Type header
     // The browser will automatically set Content-Type with boundary for FormData
     const uploadApi = axios.create({
@@ -389,11 +373,9 @@ export const furnitureVendorService = {
         onUploadProgress: (progressEvent) => {
           if (progressEvent.total) {
             const percentCompleted = Math.round((progressEvent.loaded * 100) / progressEvent.total);
-            console.log(`📸 Upload progress: ${percentCompleted}%`);
           }
         }
       });
-      console.log('📸 Image upload response:', response.data);
       return response.data;
     } catch (error: any) {
       console.error('📸 Upload API error:', error);
@@ -441,25 +423,17 @@ export const furnitureAdminService = {
 
   // Delete furniture (admin only)
   deleteFurniture: async (furnitureId: string) => {
-    console.log('🗑️ Admin service: Deleting furniture with ID:', furnitureId);
-    const api = createAxiosInstance(); // Use admin token
-    console.log('🗑️ Admin service: API instance created');
+    const api = createAxiosInstance();
     
     try {
-      // Try admin endpoint first
-      console.log('🗑️ Trying admin endpoint: /furniture/admin/' + furnitureId);
       const response = await api.delete(`/furniture/admin/${furnitureId}`);
-      console.log('🗑️ Admin service: Delete response:', response.data);
       return response.data;
     } catch (error: any) {
-      console.log('🗑️ Admin endpoint failed, trying regular endpoint:', error);
       
       // Check if it's a 404 (endpoint doesn't exist) or other error
       if (error.response?.status === 404) {
-        console.log('🗑️ Admin endpoint not found, trying regular endpoint');
         try {
           const response = await api.delete(`/furniture/${furnitureId}`);
-          console.log('🗑️ Regular service: Delete response:', response.data);
           return response.data;
         } catch (regularError: any) {
           console.error('🗑️ Both endpoints failed:', regularError);

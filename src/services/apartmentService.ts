@@ -226,14 +226,9 @@ class ApartmentService {
           // Always include required fields (even if empty), and include optional fields only if they have values
           if (isRequired || (value !== undefined && value !== null && value !== '')) {
             formData.append(key, String(value || ''));
-            console.log(`📝 FormData - ${key}:`, value || '(empty but required)');
           }
         }
       });
-      
-      console.log('📝 FormData includes additionalDetails:', formData.has('additionalDetails'));
-      console.log('📝 FormData includes description:', formData.has('description'));
-      console.log('📝 FormData includes title:', formData.has('title'));
 
       // Add rentItems as JSON string
       formData.append('rentItems', JSON.stringify(apartmentData.rentItems || []));
@@ -271,8 +266,6 @@ class ApartmentService {
           'Content-Type': 'multipart/form-data',
         },
       });
-
-      console.log('✅ Apartment created successfully:', response.data);
       return response.data;
     } catch (error: any) {
       console.error('❌ Error creating apartment:', error);
@@ -419,15 +412,8 @@ class ApartmentService {
   // Get all apartments for admin (with company details)
   async getAllApartmentsForAdmin() {
     try {
-      console.log('🔍 apartmentService: Calling /apartments/admin/all');
       const response = await axios.get(`${API_BASE_URL}/apartments/admin/all`, {
         headers: this.getAuthHeaders(),
-      });
-      console.log('📊 apartmentService: Response status:', response.status);
-      console.log('📊 apartmentService: Response data:', {
-        success: response.data?.success,
-        dataLength: response.data?.data?.length || 0,
-        hasData: !!response.data?.data
       });
       const payload = response.data;
       if (payload?.success && Array.isArray(payload?.data)) {
@@ -468,7 +454,6 @@ class ApartmentService {
   // Search apartments with filters
   async searchApartments(searchParams: any) {
     try {
-      console.log('🔍 Searching apartments with params:', searchParams);
       
       // Convert search parameters to query string
       const queryParams = new URLSearchParams();
@@ -481,10 +466,7 @@ class ApartmentService {
       const queryString = queryParams.toString();
       const url = queryString ? `${API_BASE_URL}/apartments/search?${queryString}` : `${API_BASE_URL}/apartments/search`;
       
-      console.log('📡 Making request to:', url);
-      
       const response = await axios.get(url);
-      console.log('✅ Search response:', response.data);
       const payload = response.data;
       if (payload?.success && Array.isArray(payload?.data)) {
         return {
@@ -502,7 +484,6 @@ class ApartmentService {
   // Submit property request to company dashboard
   async submitPropertyRequest(requestData: any) {
     try {
-      console.log('📝 Submitting property request:', requestData);
       
       // Use the new homepage property request endpoint (no auth required)
       const response = await axios.post(`${API_BASE_URL}/homepage-property-requests`, requestData, {
@@ -510,8 +491,6 @@ class ApartmentService {
           'Content-Type': 'application/json',
         },
       });
-      
-      console.log('✅ Property request submitted successfully:', response.data);
       return response.data;
     } catch (error) {
       console.error('❌ Error submitting property request:', error);
@@ -522,7 +501,6 @@ class ApartmentService {
   // Get user's property requests
   async getUserPropertyRequests() {
     try {
-      console.log('📋 Fetching user property requests');
       
       const token = localStorage.getItem('seahome_token');
       if (!token) {
@@ -534,8 +512,6 @@ class ApartmentService {
           Authorization: `Bearer ${token}`,
         },
       });
-      
-      console.log('✅ User property requests fetched successfully:', response.data);
       return response.data;
     } catch (error) {
       console.error('❌ Error fetching user property requests:', error);
@@ -546,7 +522,6 @@ class ApartmentService {
   // Get user's homepage property requests
   async getUserHomepagePropertyRequests() {
     try {
-      console.log('📋 Fetching user homepage property requests');
       
       const token = localStorage.getItem('seahome_token');
       if (!token) {
@@ -558,8 +533,6 @@ class ApartmentService {
           Authorization: `Bearer ${token}`,
         },
       });
-      
-      console.log('✅ User homepage property requests fetched successfully:', response.data);
       return response.data;
     } catch (error) {
       console.error('❌ Error fetching user homepage property requests:', error);
@@ -570,7 +543,6 @@ class ApartmentService {
   // Delete user's own homepage property request
   async deleteUserHomepagePropertyRequest(requestId: string) {
     try {
-      console.log('🗑️ Deleting user homepage property request:', requestId);
       
       const token = localStorage.getItem('seahome_token');
       if (!token) {
@@ -584,18 +556,15 @@ class ApartmentService {
             Authorization: `Bearer ${token}`,
           },
         });
-        console.log('✅ Deleted from user endpoint:', response.data);
         return response.data;
       } catch (userEndpointError: any) {
         // If user endpoint doesn't exist (404), try the regular endpoint
         if (userEndpointError?.response?.status === 404) {
-          console.log('⚠️ User endpoint not found, trying regular endpoint');
           const response = await axios.delete(`${API_BASE_URL}/homepage-property-requests/${requestId}`, {
             headers: {
               Authorization: `Bearer ${token}`,
             },
           });
-          console.log('✅ Deleted from regular endpoint:', response.data);
           return response.data;
         }
         throw userEndpointError;
@@ -609,7 +578,6 @@ class ApartmentService {
   // Get user's lent apartments (apartments owned by user)
   async getMyLentApartments() {
     try {
-      console.log('🏠 Fetching user lent apartments');
       
       const token = localStorage.getItem('seahome_token');
       if (!token) {
@@ -621,8 +589,6 @@ class ApartmentService {
           Authorization: `Bearer ${token}`,
         },
       });
-      
-      console.log('✅ User lent apartments fetched successfully:', response.data);
       return response.data;
     } catch (error) {
       console.error('❌ Error fetching user lent apartments:', error);
@@ -633,7 +599,6 @@ class ApartmentService {
   // Get all property requests (admin only)
   async getAllPropertyRequests() {
     try {
-      console.log('📋 Fetching all property requests');
       
       const token = localStorage.getItem('seahome_token');
       if (!token) {
@@ -645,8 +610,6 @@ class ApartmentService {
           Authorization: `Bearer ${token}`,
         },
       });
-      
-      console.log('✅ All property requests fetched successfully:', response.data);
       return response.data;
     } catch (error) {
       console.error('❌ Error fetching all property requests:', error);

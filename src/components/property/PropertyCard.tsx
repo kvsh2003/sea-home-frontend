@@ -130,7 +130,6 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
             text: shareText,
             url: propertyUrl
           }).catch((error) => {
-            console.log('Error sharing:', error);
             message.info(translate('propertyCard.sharingCancelled', 'Sharing cancelled'));
           });
         } else {
@@ -317,6 +316,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
             position: 'absolute',
             top: 12,
             left: 12,
+            right: 92,
             display: 'flex',
             alignItems: 'center',
             gap: 6,

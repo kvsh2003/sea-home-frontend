@@ -105,7 +105,6 @@ const AdminFurnitureManagement: React.FC = () => {
 
   const handleDelete = async (id: string) => {
     try {
-      console.log('🗑️ Attempting to delete furniture with ID:', id);
       
       // Check if user is authenticated
       const token = localStorage.getItem('seahome_token');
@@ -114,11 +113,8 @@ const AdminFurnitureManagement: React.FC = () => {
         return;
       }
       
-      console.log('🗑️ User is authenticated, proceeding with delete');
-      
       // Use regular furniture service instead of admin service
       const response = await furnitureService.deleteFurniture(id);
-      console.log('🗑️ Delete response:', response);
       
       if (response && response.success) {
         message.success('Furniture deleted successfully');

@@ -34,7 +34,6 @@ export const authService = {
     try {
       // Add timestamp to ensure fresh request (prevents caching)
       const timestamp = Date.now();
-      console.log(`🔄 Requesting password reset token for: ${email} (Request #${timestamp})`);
       
       // Add timestamp to query string instead of headers to avoid CORS issues
       const response = await axios.post(`${API_BASE_URL}/auth/forgot-password`, { 
@@ -43,13 +42,9 @@ export const authService = {
         _timestamp: timestamp 
       });
       
-      console.log('✅ Password reset request response:', response.data);
-      
       // Backend should generate a new token each time - log if token is returned
       if (response.data.token) {
-        console.log('🔑 New token received from backend:', response.data.token);
       } else {
-        console.log('📧 Token should be sent via email. Backend response:', response.data);
       }
       
       return response.data;

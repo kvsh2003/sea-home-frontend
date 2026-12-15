@@ -169,40 +169,14 @@ const FurnitureVendorDashboard: React.FC = () => {
   const currentUser = isAdmin ? { name: user?.name, email: user?.email } : 
                      isFurnitureVendorUser ? { name: user?.name, email: user?.email } :
                      { name: vendor?.companyName, email: vendor?.email };
-
-  // Enhanced debugging for admin detection
-  console.log('🔍 Admin Detection Debug:');
-  console.log('  - isAdminAuth:', isAdminAuth);
-  console.log('  - user:', user);
-  console.log('  - user?.role:', user?.role);
-  console.log('  - user?.role === "admin":', user?.role === 'admin');
-  console.log('  - user?.role === "furniture_vendor":', user?.role === 'furniture_vendor');
-  console.log('  - isAdmin (final):', isAdmin);
-  console.log('  - isFurnitureVendorUser (final):', isFurnitureVendorUser);
-
-  // Debug authentication state
-  console.log('🔍 Furniture Vendor Dashboard Auth Debug:');
-  console.log('  - isAdminAuth:', isAdminAuth);
-  console.log('  - isFurnitureVendorAuth:', isFurnitureVendorAuth);
-  console.log('  - user:', user);
-  console.log('  - vendor:', vendor);
-  console.log('  - isAdmin:', isAdmin);
-  console.log('  - isVendor:', isVendor);
   
   // Check localStorage for tokens
   const vendorToken = localStorage.getItem('seahome_furniture_vendor_token');
   const adminToken = localStorage.getItem('seahome_token');
   const userToken = localStorage.getItem('seahome_user_token');
-  console.log('  - vendorToken exists:', !!vendorToken);
-  console.log('  - adminToken exists:', !!adminToken);
-  console.log('  - userToken exists:', !!userToken);
   
   // If no authentication, show login message
   if (!isVendor && !isAdmin) {
-    console.log('❌ No valid authentication found');
-    console.log('💡 To access this dashboard, you need to:');
-    console.log('   1. Login as a furniture vendor, OR');
-    console.log('   2. Login as an admin with furniture vendor role');
   }
 
   // Core state management
@@ -286,11 +260,6 @@ const FurnitureVendorDashboard: React.FC = () => {
   // Authentication check
   useEffect(() => {
     if (!isVendor && !isAdmin && !isFurnitureVendorUser) {
-      console.log('❌ Not authenticated as furniture vendor or admin');
-      console.log('🔍 Available tokens:');
-      console.log('  - vendorToken:', localStorage.getItem('seahome_furniture_vendor_token'));
-      console.log('  - adminToken:', localStorage.getItem('seahome_token'));
-      console.log('  - userToken:', localStorage.getItem('seahome_user_token'));
       
       // Show authentication error message
       message.error(t('furnitureVendorDashboard.messages.pleaseLogin'));
@@ -675,7 +644,6 @@ const FurnitureVendorDashboard: React.FC = () => {
   };
 
   const handleAddFurniture = () => {
-    console.log('🪑 Opening furniture creation modal');
     setEditingFurniture(null);
     form.resetFields();
     setModalVisible(true);
@@ -707,9 +675,6 @@ const FurnitureVendorDashboard: React.FC = () => {
     let loadingMessage: any = null;
     try {
       setFormSubmitting(true);
-      console.log('🪑 Submitting furniture form with values:', values);
-      console.log('🪑 Images value type:', typeof values.images);
-      console.log('🪑 Images value:', values.images);
       
       // Show loading message
       loadingMessage = message.loading(t('furnitureVendorDashboard.messages.creatingFurniture'), 0);
@@ -718,9 +683,7 @@ const FurnitureVendorDashboard: React.FC = () => {
       let images: string[] = [];
       
       if (values.images && Array.isArray(values.images)) {
-        console.log('🪑 Processing images as array');
         images = values.images.map((img: any) => {
-          console.log('🪑 Processing image:', img);
           
           // Check response from upload
           if (img.response) {
@@ -772,9 +735,7 @@ const FurnitureVendorDashboard: React.FC = () => {
           return '';
         }).filter((url: string) => url && url.length > 0);
       } else if (values.images && values.images.fileList) {
-        console.log('🪑 Processing images as fileList object');
         images = values.images.fileList.map((file: any) => {
-          console.log('🪑 Processing file:', file);
           
           // Check response from upload
           if (file.response) {
@@ -825,12 +786,10 @@ const FurnitureVendorDashboard: React.FC = () => {
           return '';
         }).filter((url: string) => url && url.length > 0);
       } else {
-        console.log('🪑 No valid images found in values.images');
       }
       
       // If no images uploaded, use a placeholder
       if (images.length === 0) {
-        console.log('⚠️ No images uploaded - using placeholder');
         const placeholderUrl = '/no-image.svg';
         images = [placeholderUrl];
       }
@@ -879,23 +838,14 @@ const FurnitureVendorDashboard: React.FC = () => {
         warranty: warranty,
         stock: values.stock || 0
       };
-      
-      console.log('🪑 Processed form data:', formData);
-      console.log('🪑 Images array:', images);
-      console.log('🪑 Thumbnail:', thumbnail);
 
       if (editingFurniture) {
         await vendorFurnitureService.updateFurniture(editingFurniture._id, formData);
         loadingMessage();
         message.success(t('furnitureVendorDashboard.furnitureModal.furnitureUpdated'));
       } else {
-        console.log('🪑 Creating new furniture...');
-        console.log('🪑 Using authentication:', isVendor ? 'vendor' : 'admin');
-        console.log('🪑 Vendor token exists:', !!localStorage.getItem('seahome_furniture_vendor_token'));
-        console.log('🪑 Admin token exists:', !!localStorage.getItem('seahome_token'));
         
         const response = await vendorFurnitureService.createFurniture(formData);
-        console.log('🪑 Create furniture response:', response);
         loadingMessage();
         message.success(t('furnitureVendorDashboard.furnitureModal.furnitureCreated'));
         
@@ -1119,27 +1069,13 @@ const FurnitureVendorDashboard: React.FC = () => {
     },
   ];
 
-  // Debug the authentication check
-  console.log('🔍 Authentication Check:');
-  console.log('  - isVendor:', isVendor);
-  console.log('  - isAdmin:', isAdmin);
-  console.log('  - isFurnitureVendorUser:', isFurnitureVendorUser);
-  console.log('  - !isVendor && !isAdmin:', !isVendor && !isAdmin);
-  console.log('  - !isVendor && !isAdmin && !isFurnitureVendorUser:', !isVendor && !isAdmin && !isFurnitureVendorUser);
-  console.log('  - Should show auth page:', !isVendor && !isAdmin && !isFurnitureVendorUser);
-
   // TEMPORARY: Allow admin users to access furniture vendor dashboard
   if (isAdmin) {
-    console.log('✅ Admin user detected, allowing access to furniture vendor dashboard');
   }
 
   // TEMPORARY FIX: Allow any authenticated user to access furniture vendor dashboard
   // This will help us debug the authentication issue
   const hasAnyAuth = isAdminAuth || isFurnitureVendorAuth;
-  console.log('🔍 Any Auth Check:');
-  console.log('  - hasAnyAuth:', hasAnyAuth);
-  console.log('  - isAdminAuth:', isAdminAuth);
-  console.log('  - isFurnitureVendorAuth:', isFurnitureVendorAuth);
 
   // Show authentication status if not properly authenticated
   // FIX: Allow furniture vendor users, admins, and any authenticated users
@@ -1918,7 +1854,6 @@ const FurnitureVendorDashboard: React.FC = () => {
         }
         open={modalVisible}
         onCancel={() => {
-          console.log('🪑 Closing furniture modal');
           setModalVisible(false);
           form.resetFields();
         }}
@@ -2163,7 +2098,6 @@ const FurnitureVendorDashboard: React.FC = () => {
               multiple
               customRequest={async ({ file, onSuccess, onError, onProgress }) => {
                 try {
-                  console.log('🪑 Custom upload request for file:', file);
                   
                   // Validate file before upload
                   const fileObj = file as File;
@@ -2180,7 +2114,6 @@ const FurnitureVendorDashboard: React.FC = () => {
                   // Use the furnitureService upload method which handles authentication properly
                   try {
                     const result = await vendorFurnitureService.uploadFurnitureImages([fileObj]);
-                    console.log('🪑 Upload response:', result);
                     
                     if (result.success && result.files && result.files.length > 0) {
                       // Use environment-aware URL for the uploaded file
@@ -2199,8 +2132,6 @@ const FurnitureVendorDashboard: React.FC = () => {
                       } else if (result.files[0].url) {
                         fileUrl = result.files[0].url;
                       }
-                      
-                      console.log('🪑 Uploaded file URL:', fileUrl);
                       
                       // Return response in format expected by Ant Design Upload component
                       onSuccess?.({
@@ -2290,7 +2221,6 @@ const FurnitureVendorDashboard: React.FC = () => {
                 return true;
               }}
               onChange={(info) => {
-                console.log('🪑 Upload onChange info:', info);
                 if (info.file.status === 'done') {
                   message.success(t('furnitureVendorDashboard.furnitureModal.uploadedSuccessfully', { name: info.file.name }));
                 } else if (info.file.status === 'error') {
@@ -2309,7 +2239,6 @@ const FurnitureVendorDashboard: React.FC = () => {
             <Space>
               <Button 
                 onClick={() => {
-                  console.log('🪑 Cancelling furniture form');
                   setModalVisible(false);
                   form.resetFields();
                 }}

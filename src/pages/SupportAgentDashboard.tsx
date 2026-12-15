@@ -237,7 +237,6 @@ const SupportAgentDashboard: React.FC = () => {
       }
 
       const data = await response.json();
-      console.log('✅ Agents loaded:', data);
       
       if (data.success && data.data) {
         // Transform the data to match the Agent interface
@@ -270,9 +269,6 @@ const SupportAgentDashboard: React.FC = () => {
 
   const loadTickets = async () => {
     try {
-      // TODO: Implement real tickets API when available
-      // For now, set empty array - no mock data
-      console.log('📋 Tickets API not yet implemented - showing empty state');
       setTickets([]);
     } catch (error) {
       console.error('❌ Error loading tickets:', error);
@@ -282,9 +278,6 @@ const SupportAgentDashboard: React.FC = () => {
 
   const loadLeads = async () => {
     try {
-      // TODO: Implement real leads API when available
-      // For now, set empty array - no mock data
-      console.log('👥 Leads API not yet implemented - showing empty state');
       setLeads([]);
     } catch (error) {
       console.error('❌ Error loading leads:', error);

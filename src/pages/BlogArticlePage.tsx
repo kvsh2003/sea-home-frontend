@@ -76,13 +76,11 @@ const BlogArticlePage: React.FC = () => {
 
       setLoading(true);
       try {
-        console.log('🔄 Loading blog post from API:', id);
         
         // Try to load from API first
         const apiPost = await blogService.getBlogPostById(id);
         
         if (apiPost) {
-          console.log('✅ Blog post loaded from API:', apiPost.title);
           
           // Type cast to access analytics property
           const apiPostAny = apiPost as any;
@@ -113,9 +111,6 @@ const BlogArticlePage: React.FC = () => {
           setLoading(false);
           return;
         }
-        
-        // If API didn't return a post, check static posts as fallback
-        console.log('⚠️ Post not found in API, checking static posts');
         const staticPost = staticBlogPosts.find(p => p.id === id);
         if (staticPost) {
           setPost(staticPost);
@@ -559,14 +554,6 @@ const BlogArticlePage: React.FC = () => {
   // Debug: Log post data to check image
   useEffect(() => {
     if (post) {
-      console.log('📝 Blog post found:', {
-        id: post.id,
-        title: post.title,
-        image: post.image,
-        hasImage: !!post.image,
-        imageLength: post.image?.length,
-        contentLength: post.content?.length
-      });
     }
   }, [post]);
 
@@ -720,7 +707,6 @@ const BlogArticlePage: React.FC = () => {
                       target.style.display = 'none';
                     }}
                     onLoad={() => {
-                      console.log('✅ Image loaded successfully');
                     }}
                   />
                 </div>
