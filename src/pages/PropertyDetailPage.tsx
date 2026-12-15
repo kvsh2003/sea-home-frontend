@@ -1187,6 +1187,7 @@ const PropertyDetailPage: React.FC = () => {
                 <Carousel
                   ref={carouselRef}
                   autoplay
+                  autoplaySpeed={3500}
                   dots
                   afterChange={(current) => setCurrentImageIndex(current)}
                 >

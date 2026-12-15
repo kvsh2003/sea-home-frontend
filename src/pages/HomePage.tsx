@@ -218,20 +218,13 @@ const SmoothSlideImage: React.FC<{
 const HomePage: React.FC = () => {
   const { t, i18n } = useTranslation();
   const [heroSlideIdx, setHeroSlideIdx] = useState(0);
-  const [landingSlideIdx, setLandingSlideIdx] = useState(0);
+  const landingSlideIdx = 0;
 
   useEffect(() => {
     const timer = setInterval(() => {
       setHeroSlideIdx((prev) => (prev + 1) % HERO_SLIDER_IMAGES.length);
     }, 4500);
     return () => clearInterval(timer);
-  }, []);
-
-  useEffect(() => {
-    const landingTimer = setInterval(() => {
-      setLandingSlideIdx((prev) => (prev + 1) % LANDING_SLIDER_IMAGES.length);
-    }, 5500);
-    return () => clearInterval(landingTimer);
   }, []);
   
   // Helper function to get translation with fallback
@@ -852,19 +845,19 @@ out skel qt;`;
     {
       num: '01',
       title: 'INITIAL CONSULTATION',
-      image: LANDING_SLIDER_IMAGES[(landingSlideIdx + 2) % LANDING_SLIDER_IMAGES.length],
+      image: '/sea-home/step/Friendly Real Estate Bird Agent-1.png',
       desc: 'We analyze your relocation goals, budget, visa requirements, and preferred neighborhoods across Japan or Sri Lanka to define the most efficient path forward.',
     },
     {
       num: '02',
       title: 'CURATED PROPERTY MATCHING',
-      image: LANDING_SLIDER_IMAGES[(landingSlideIdx + 7) % LANDING_SLIDER_IMAGES.length],
+      image: '/sea-home/step/Blue Mascot Real Estate Consultation-3.png',
       desc: 'Our bilingual specialists shortlist verified apartments and villas matching your layout, commute, and lifestyle—complete with transparent upfront cost breakdowns.',
     },
     {
       num: '03',
       title: 'SEAMLESS MOVE-IN & SUPPORT',
-      image: LANDING_SLIDER_IMAGES[(landingSlideIdx + 11) % LANDING_SLIDER_IMAGES.length],
+      image: '/sea-home/step/Blue Bird Real Estate Consultant-2.png',
       desc: 'From contract signing and guarantor coordination to furniture setup and utility activation, we handle every detail so you can move in stress-free.',
     },
   ];
@@ -1972,6 +1965,113 @@ out skel qt;`;
         </motion.section>
 
         {/* ================================================================
+            SECTION 4 — HOW IT WORKS (STEP BY STEP — Reference Image 1 Bottom)
+            ================================================================ */}
+        <motion.section
+          initial={{ opacity: 0, y: 36 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.15 }}
+          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+          style={{
+            background: "#f5f5f5",
+            borderRadius: isMobile ? 24 : 40,
+            margin: isMobile ? "0 12px 48px" : "0 24px 72px",
+            padding: isMobile ? "44px 18px" : "76px 48px",
+          }}
+        >
+          <div style={{ maxWidth: 1280, margin: "0 auto" }}>
+            <Row gutter={[32, 24]} align="top" style={{ marginBottom: 40 }}>
+              <Col xs={24} md={8}>
+                <div className="sol-eyebrow">
+                  <span className="sol-eyebrow-dot" />
+                  <span>HOW IT WORKS (STEP BY STEP)</span>
+                </div>
+              </Col>
+              <Col xs={24} md={16}>
+                <h2 className="sol-heading">
+                  We deliver a complete process from planning to move-in with consistent results.{" "}
+                  <span className="sol-heading-muted">
+                    Each step is designed for clarity and long-term peace of mind.
+                  </span>
+                </h2>
+              </Col>
+            </Row>
+
+            {/* Step Card */}
+            <div
+              style={{
+                background: "#ffffff",
+                borderRadius: 28,
+                padding: isMobile ? 16 : 24,
+                boxShadow: "0 12px 36px rgba(0,0,0,0.04)",
+              }}
+            >
+              <Row gutter={[28, 24]} align="middle">
+                <Col xs={24} md={11}>
+                  <SmoothSlideImage
+                    src={solteraSteps[activeStepIdx].image}
+                    alt={solteraSteps[activeStepIdx].title}
+                    style={{
+                      width: "100%",
+                      height: isMobile ? 220 : 320,
+                      borderRadius: 20,
+                    }}
+                  />
+                </Col>
+                <Col xs={24} md={13} style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", minHeight: isMobile ? "auto" : 300 }}>
+                  <div>
+                    <div style={{ fontSize: 36, fontWeight: 600, color: "#0b0b0b", letterSpacing: "-0.03em", lineHeight: 1 }}>
+                      {solteraSteps[activeStepIdx].num}
+                    </div>
+                    <div style={{ fontSize: 15, fontWeight: 700, letterSpacing: "0.04em", color: "#0b0b0b", marginTop: 10 }}>
+                      {solteraSteps[activeStepIdx].title}
+                    </div>
+                  </div>
+
+                  <p style={{ fontSize: 14.5, color: "#6e6e6e", lineHeight: 1.7, margin: "24px 0" }}>
+                    {solteraSteps[activeStepIdx].desc}
+                  </p>
+
+                  <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+                    <div style={{ display: "flex", gap: 8 }}>
+                      {solteraSteps.map((s, idx) => (
+                        <button
+                          key={s.num}
+                          type="button"
+                          onClick={() => setActiveStepIdx(idx)}
+                          style={{
+                            padding: "8px 16px",
+                            borderRadius: 9999,
+                            border: "1px solid",
+                            borderColor: idx === activeStepIdx ? "#0b0b0b" : "#e0e0e0",
+                            background: idx === activeStepIdx ? "#0b0b0b" : "#ffffff",
+                            color: idx === activeStepIdx ? "#ffffff" : "#5c5c5c",
+                            fontSize: 12,
+                            fontWeight: 600,
+                            cursor: "pointer",
+                          }}
+                        >
+                          Step {s.num}
+                        </button>
+                      ))}
+                    </div>
+
+                    <button
+                      type="button"
+                      className="sol-pill-btn"
+                      onClick={() => setRequestModalVisible(true)}
+                    >
+                      <span>Start Your Request</span>
+                      <span className="sol-arrow-circle">→</span>
+                    </button>
+                  </div>
+                </Col>
+              </Row>
+            </div>
+          </div>
+        </motion.section>
+
+        {/* ================================================================
             SECTION 3 — ENGINEERED FOR MODERN LIVING (All 6 Japan & Sri Lanka Photos)
             ================================================================ */}
         <motion.section initial={{ opacity: 0, y: 36 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.15 }} transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }} style={{ maxWidth: 1320, margin: "0 auto", padding: isMobile ? "40px 18px 56px" : "48px 48px 96px" }}>
@@ -2142,113 +2242,6 @@ out skel qt;`;
               </div>
             </Col>
           </Row>
-        </motion.section>
-
-        {/* ================================================================
-            SECTION 4 — HOW IT WORKS (STEP BY STEP — Reference Image 1 Bottom)
-            ================================================================ */}
-        <motion.section
-          initial={{ opacity: 0, y: 36 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.15 }}
-          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-          style={{
-            background: "#f5f5f5",
-            borderRadius: isMobile ? 24 : 40,
-            margin: isMobile ? "0 12px 48px" : "0 24px 72px",
-            padding: isMobile ? "44px 18px" : "76px 48px",
-          }}
-        >
-          <div style={{ maxWidth: 1280, margin: "0 auto" }}>
-            <Row gutter={[32, 24]} align="top" style={{ marginBottom: 40 }}>
-              <Col xs={24} md={8}>
-                <div className="sol-eyebrow">
-                  <span className="sol-eyebrow-dot" />
-                  <span>HOW IT WORKS (STEP BY STEP)</span>
-                </div>
-              </Col>
-              <Col xs={24} md={16}>
-                <h2 className="sol-heading">
-                  We deliver a complete process from planning to move-in with consistent results.{" "}
-                  <span className="sol-heading-muted">
-                    Each step is designed for clarity and long-term peace of mind.
-                  </span>
-                </h2>
-              </Col>
-            </Row>
-
-            {/* Step Card */}
-            <div
-              style={{
-                background: "#ffffff",
-                borderRadius: 28,
-                padding: isMobile ? 16 : 24,
-                boxShadow: "0 12px 36px rgba(0,0,0,0.04)",
-              }}
-            >
-              <Row gutter={[28, 24]} align="middle">
-                <Col xs={24} md={11}>
-                  <SmoothSlideImage
-                    src={solteraSteps[activeStepIdx].image}
-                    alt={solteraSteps[activeStepIdx].title}
-                    style={{
-                      width: "100%",
-                      height: isMobile ? 220 : 320,
-                      borderRadius: 20,
-                    }}
-                  />
-                </Col>
-                <Col xs={24} md={13} style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", minHeight: isMobile ? "auto" : 300 }}>
-                  <div>
-                    <div style={{ fontSize: 36, fontWeight: 600, color: "#0b0b0b", letterSpacing: "-0.03em", lineHeight: 1 }}>
-                      {solteraSteps[activeStepIdx].num}
-                    </div>
-                    <div style={{ fontSize: 15, fontWeight: 700, letterSpacing: "0.04em", color: "#0b0b0b", marginTop: 10 }}>
-                      {solteraSteps[activeStepIdx].title}
-                    </div>
-                  </div>
-
-                  <p style={{ fontSize: 14.5, color: "#6e6e6e", lineHeight: 1.7, margin: "24px 0" }}>
-                    {solteraSteps[activeStepIdx].desc}
-                  </p>
-
-                  <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-                    <div style={{ display: "flex", gap: 8 }}>
-                      {solteraSteps.map((s, idx) => (
-                        <button
-                          key={s.num}
-                          type="button"
-                          onClick={() => setActiveStepIdx(idx)}
-                          style={{
-                            padding: "8px 16px",
-                            borderRadius: 9999,
-                            border: "1px solid",
-                            borderColor: idx === activeStepIdx ? "#0b0b0b" : "#e0e0e0",
-                            background: idx === activeStepIdx ? "#0b0b0b" : "#ffffff",
-                            color: idx === activeStepIdx ? "#ffffff" : "#5c5c5c",
-                            fontSize: 12,
-                            fontWeight: 600,
-                            cursor: "pointer",
-                          }}
-                        >
-                          Step {s.num}
-                        </button>
-                      ))}
-                    </div>
-
-                    <button
-                      type="button"
-                      className="sol-pill-btn"
-                      onClick={() => setRequestModalVisible(true)}
-                    >
-                      <span>Start Your Request</span>
-                      <span className="sol-arrow-circle">→</span>
-                    </button>
-                  </div>
-                </Col>
-              </Row>
-            </div>
-          </div>
         </motion.section>
 
         {/* Button-Triggered Submit Property Request Modal */}

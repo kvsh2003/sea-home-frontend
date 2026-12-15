@@ -1656,21 +1656,58 @@ body {
 }
 
 .sol-navbar > div:first-child img {
-  height: 46px !important;
+  height: 68px !important;
   width: auto !important;
-  max-width: 240px !important;
+  max-width: none !important;
   object-fit: contain !important;
-  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.14)) !important;
+  filter: drop-shadow(0 5px 14px rgba(0, 0, 0, 0.24)) !important;
   transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
 .sol-navbar > div:first-child a:hover img {
-  transform: scale(1.04) !important;
+  transform: scale(1.08) rotate(-3deg) !important;
 }
 
 @media (max-width: 768px) {
   .sol-navbar > div:first-child img {
-    height: 36px !important;
-    max-width: 180px !important;
+    height: 52px !important;
+    max-width: none !important;
   }
+}
+
+/* ==========================================================================
+   MOBILE MENU BUTTON: SOLID BLACK BG + WHITE TEXT + RUNNING BORDER ON HOVER
+   ========================================================================== */
+@keyframes solRunningBorder {
+  0% {
+    background-position: 0 0, 0% 50%;
+  }
+  100% {
+    background-position: 0 0, 200% 50%;
+  }
+}
+
+.sol-navbar button.ant-btn.sol-mobile-menu-btn,
+.sol-navbar button.ant-btn.sol-mobile-menu-btn:focus,
+.sol-navbar button.ant-btn.sol-mobile-menu-btn:active {
+  background: #0b0b0b !important;
+  color: #ffffff !important;
+  border: 2px solid rgba(255, 255, 255, 0.18) !important;
+}
+
+.sol-navbar button.ant-btn.sol-mobile-menu-btn * {
+  color: #f7f7f7 !important;
+  background: transparent !important;
+}
+
+.sol-navbar button.ant-btn.sol-mobile-menu-btn:not(:disabled):hover {
+  background: #ffffff !important;
+  color: #0b0b0b !important;
+  border: 2px solid #d4d4d8 !important;
+  animation: none !important;
+}
+
+.sol-navbar button.ant-btn.sol-mobile-menu-btn:not(:disabled):hover * {
+  color: #0b0b0b !important;
+  background: transparent !important;
 }

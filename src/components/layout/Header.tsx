@@ -919,14 +919,14 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
             }}
           >
             <img
-              src="/sea-home/SeaHomeNet Detective Mascot Logo.png"
+              src="/Fluffy Blue Detective Bird Mascot.png"
               alt={translate("app.logoAlt", "SeaHomeNet Logo")}
               style={{
-                height: isMobile ? "36px" : isTablet ? "42px" : "46px",
+                height: isMobile ? "52px" : isTablet ? "62px" : "68px",
                 width: "auto",
                 objectFit: "contain",
                 display: "block",
-                filter: "drop-shadow(0 2px 8px rgba(0,0,0,0.14))",
+                filter: "drop-shadow(0 4px 12px rgba(0,0,0,0.22))",
               }}
             />
           </Link>
@@ -946,6 +946,7 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
             <>
               <Button
                 type="text"
+                className="sol-mobile-menu-btn"
                 onClick={() => (mobileMenuVisible ? closeMobileMenu() : showMobileMenu())}
                 style={{
                   background: "#ffffff",
@@ -1827,9 +1828,11 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
           {/* Top Bar: Logo Left, Crisp X Close Right */}
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 32 }}>
             <Link to="/" onClick={closeMobileMenu} style={{ display: "inline-flex", alignItems: "center" }}>
-              <span style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-0.04em", color: "#0b0b0b" }}>
-                SeaHome<span style={{ color: "#52525b", fontWeight: 600 }}>Net</span>
-              </span>
+              <img
+                src="/sea-home/SeaHomeNet Detective Mascot Logo.png"
+                alt="SeaHomeNet"
+                style={{ height: 38, width: "auto", objectFit: "contain", display: "block" }}
+              />
             </Link>
             <button
               type="button"
