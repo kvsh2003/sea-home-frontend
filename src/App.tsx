@@ -264,19 +264,10 @@ const App: React.FC = () => {
                                 </AdminRoute>
                               }
                             />
-                            <Route path="/blog" element={<BlogPage />} />
-                            <Route
-                              path="/blog/:id"
-                              element={<BlogArticlePage />}
-                            />
-                            <Route
-                              path="/furniture"
-                              element={<FurniturePage />}
-                            />
-                            <Route
-                              path="/furniture/:id"
-                              element={<FurnitureDetailPage />}
-                            />
+                            <Route path="/blog" element={<Navigate to="/" replace />} />
+                            <Route path="/blog/*" element={<Navigate to="/" replace />} />
+                            <Route path="/furniture" element={<Navigate to="/" replace />} />
+                            <Route path="/furniture/*" element={<Navigate to="/" replace />} />
                             {/* Dynamic user dashboard route - section in URL (e.g. /user-name/user-dashboard/overview) */}
                             <Route
                               path="/:userName/user-dashboard/:section?"
