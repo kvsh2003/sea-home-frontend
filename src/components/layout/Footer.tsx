@@ -1,119 +1,116 @@
 import React from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRightOutlined } from '@ant-design/icons';
+import { Link, useLocation } from 'react-router-dom';
 
 const Footer: React.FC = () => {
-  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  if (pathname !== '/') return null;
 
-  const handleBookCall = () => {
-    window.dispatchEvent(new CustomEvent('open-contact-modal'));
-    if (window.location.pathname !== '/') {
-      navigate('/contact');
-    }
+  const linkStyle: React.CSSProperties = {
+    color: '#52525b',
+    fontSize: 13.5,
+    textDecoration: 'none',
+    lineHeight: 2,
+    display: 'block',
   };
 
   return (
-    <footer className="sol-footer">
-      <div style={{ maxWidth: 1280, margin: '0 auto', textAlign: 'center' }}>
-        {/* Centered Editorial Headline (Reference Image 3) */}
-        <h2
+    <footer
+      style={{
+        background: '#f8f9fa',
+        borderTop: '1px solid #e5e7eb',
+        padding: '44px clamp(16px, 3vw, 40px) 24px',
+        fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
+      }}
+    >
+      <div style={{ maxWidth: 1440, margin: '0 auto' }}>
+        {/* Compact Multi-Column Footer (ikman-style) */}
+        <div
           style={{
-            fontSize: 'clamp(28px, 4.4vw, 54px)',
-            fontWeight: 500,
-            lineHeight: 1.16,
-            letterSpacing: '-0.035em',
-            color: '#a3a3a3',
-            maxWidth: 820,
-            margin: '0 auto 36px',
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+            gap: 32,
+            paddingBottom: 32,
           }}
         >
-          Work seamlessly with a property
-          <br />
-          team that&apos;s built to match your pace
-          <br />
-          and <span style={{ color: '#0b0b0b', fontWeight: 600 }}>exceed your expectations.</span>
-        </h2>
-
-        {/* Centered Dark Pill CTA Button with Avatar (Reference Image 3) */}
-        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 24 }}>
-          <button
-            type="button"
-            onClick={handleBookCall}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 14,
-              background: 'linear-gradient(180deg, #2a2a2a 0%, #0f0f0f 100%)',
-              color: '#ffffff',
-              border: '1px solid rgba(255,255,255,0.12)',
-              borderRadius: 9999,
-              padding: '8px 24px 8px 8px',
-              cursor: 'pointer',
-              boxShadow: '0 14px 34px rgba(0, 0, 0, 0.18)',
-              transition: 'transform 0.2s ease, box-shadow 0.2s ease',
-              textAlign: 'left',
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.transform = 'translateY(-2px)';
-              e.currentTarget.style.boxShadow = '0 18px 40px rgba(0, 0, 0, 0.24)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.transform = 'translateY(0)';
-              e.currentTarget.style.boxShadow = '0 14px 34px rgba(0, 0, 0, 0.18)';
-            }}
-          >
-            <img
-              src="/sea-home/Japan/03_Tokyo_Luxury_Apartments.jpg"
-              alt="SeaHome Concierge"
-              style={{
-                width: 44,
-                height: 44,
-                borderRadius: '50%',
-                objectFit: 'cover',
-                border: '2px solid rgba(255,255,255,0.2)',
-              }}
-            />
-            <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.25 }}>
-              <span style={{ fontSize: 14, fontWeight: 600, color: '#ffffff', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                Book a Call <ArrowRightOutlined style={{ fontSize: 12 }} />
-              </span>
-              <span style={{ fontSize: 12, color: '#9a9a9a', marginTop: 2 }}>
-                Let&apos;s talk about your dream home
-              </span>
+          {/* Brand Column */}
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+              <img
+                src="/logo.png"
+                alt="SeaHomeNet"
+                style={{ height: 32, width: 'auto', objectFit: 'contain' }}
+              />
             </div>
-          </button>
+            <p style={{ fontSize: 13, color: '#6b7280', lineHeight: 1.6, margin: 0, maxWidth: 260 }}>
+              Verified apartments, relocation support, and trusted real estate partners across Japan and Sri Lanka.
+            </p>
+          </div>
+
+          {/* Explore */}
+          <div>
+            <div style={{ fontSize: 13.5, fontWeight: 700, color: '#0b0b0b', marginBottom: 10 }}>
+              More from SeaHomeNet
+            </div>
+            <Link to="/properties" style={linkStyle}>Browse Properties</Link>
+            <Link to="/find-agent" style={linkStyle}>Find Agents &amp; Companies</Link>
+            <Link to="/about" style={linkStyle}>About Us</Link>
+          </div>
+
+          {/* Help & Support */}
+          <div>
+            <div style={{ fontSize: 13.5, fontWeight: 700, color: '#0b0b0b', marginBottom: 10 }}>
+              Help &amp; Support
+            </div>
+            <Link to="/contact" style={linkStyle}>Contact Us</Link>
+            <Link to="/terms" style={linkStyle}>Terms of Service</Link>
+            <Link to="/privacy" style={linkStyle}>Privacy Policy</Link>
+          </div>
+
+          {/* Legal & Company */}
+          <div>
+            <div style={{ fontSize: 13.5, fontWeight: 700, color: '#0b0b0b', marginBottom: 10 }}>
+              Built By
+            </div>
+            <p style={{ fontSize: 13, color: '#6b7280', lineHeight: 1.6, margin: '0 0 8px 0' }}>
+              Designed &amp; engineered by{' '}
+              <a
+                href="https://www.kaishiinnovations.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ color: '#0b0b0b', fontWeight: 700, textDecoration: 'underline' }}
+              >
+                Kaishi Innovations
+              </a>
+              .
+            </p>
+          </div>
         </div>
 
-        {/* Massive Faded Gradient Wordmark (Reference Image 3) */}
-        <div className="sol-footer-wordmark" aria-hidden="true">
-          Sea/Home
-        </div>
-
-        {/* Bottom Legal Bar */}
+        {/* Bottom Copyright & Developer Credit Bar */}
         <div
           style={{
             display: 'flex',
             flexWrap: 'wrap',
             justifyContent: 'space-between',
             alignItems: 'center',
-            gap: 16,
-            paddingTop: 16,
-            borderTop: '1px solid rgba(0,0,0,0.06)',
-            fontSize: 12,
-            color: '#8f8f8f',
+            gap: 12,
+            paddingTop: 18,
+            borderTop: '1px solid #e5e7eb',
+            fontSize: 12.5,
+            color: '#6b7280',
           }}
         >
-          <div>© {new Date().getFullYear()} SEAHOME. All rights reserved.</div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 24 }}>
-            <Link to="/terms" style={{ color: '#0b0b0b', fontWeight: 500, textDecoration: 'none' }}>
-              Terms of Service
-            </Link>
-            <Link to="/privacy" style={{ color: '#0b0b0b', fontWeight: 500, textDecoration: 'none' }}>
-              Privacy Policy
-            </Link>
-            <Link to="/contact" style={{ color: '#0b0b0b', fontWeight: 500, textDecoration: 'none' }}>
-              Cookie Policy
-            </Link>
+          <div>© {new Date().getFullYear()} SeaHomeNet. All rights reserved.</div>
+          <div>
+            Developed by{' '}
+            <a
+              href="https://www.kaishiinnovations.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: '#0b0b0b', fontWeight: 700, textDecoration: 'none' }}
+            >
+              Kaishi Innovations
+            </a>
           </div>
         </div>
       </div>

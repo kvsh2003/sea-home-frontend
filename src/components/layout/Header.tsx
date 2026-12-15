@@ -915,17 +915,24 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
               alignItems: "center",
             }}
           >
-            <img
-              src="/sea-home/seahomenet-logo.png"
-              alt={translate("app.logoAlt", "SeaHomeNet Logo")}
+            <span
               style={{
-                height: isMobile ? "34px" : isTablet ? "42px" : "46px",
-                width: "auto",
-                maxWidth: isMobile ? "170px" : isTablet ? "230px" : "270px",
-                objectFit: "contain",
-                display: "block",
+                fontSize: isMobile ? "19px" : "22px",
+                fontWeight: 800,
+                letterSpacing: "-0.04em",
+                lineHeight: 1.1,
+                display: "inline-block",
+                whiteSpace: "nowrap",
+                padding: "2px 6px",
+                background: "linear-gradient(135deg, #09090b 0%, #1d4ed8 42%, #7c3aed 76%, #00e5ff 100%)",
+                WebkitBackgroundClip: "text",
+                backgroundClip: "text",
+                WebkitTextFillColor: "transparent",
+                color: "transparent",
               }}
-            />
+            >
+              SeaHomeNet
+            </span>
           </Link>
         </div>
 
@@ -1824,7 +1831,9 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
           {/* Top Bar: Logo Left, Crisp X Close Right */}
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 32 }}>
             <Link to="/" onClick={closeMobileMenu} style={{ display: "inline-flex", alignItems: "center" }}>
-              <img src="/sea-home/seahomenet-logo.png" alt="SeaHomeNet" style={{ height: 32, width: "auto" }} />
+              <span style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-0.04em", color: "#0b0b0b" }}>
+                SeaHome<span style={{ color: "#52525b", fontWeight: 600 }}>Net</span>
+              </span>
             </Link>
             <button
               type="button"

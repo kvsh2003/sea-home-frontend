@@ -1666,7 +1666,7 @@ out skel qt;`;
                 }}
               >
                 <div style={{ fontSize: 22, fontWeight: 700, color: "#0b0b0b", letterSpacing: "-0.02em" }}>
-                  {i18n.language?.startsWith('ja') ? '10年以上の実績' : '10+ YEARS'}
+                  {i18n.language?.startsWith('ja') ? '6年以上の実績' : '6+ YEARS'}
                 </div>
                 <div style={{ fontSize: 12, color: "#6e6e6e", marginTop: 6, lineHeight: 1.4 }}>
                   {i18n.language?.startsWith('ja')
@@ -1698,7 +1698,7 @@ out skel qt;`;
                 />
                 <div style={{ padding: "0 6px 4px" }}>
                   <div style={{ fontSize: 17, fontWeight: 700, color: "#0b0b0b", letterSpacing: "-0.02em" }}>
-                    1,500+ HOMES
+                    1,000+ HOMES
                   </div>
                   <div style={{ fontSize: 12, color: "#6e6e6e", marginTop: 4, lineHeight: 1.35 }}>
                     Verified apartments &amp; villas ready for move-in.
@@ -1710,122 +1710,140 @@ out skel qt;`;
         </section>
 
         {/* ================================================================
-            SECTION 2 — THE BENEFITS OF SEAHOME (Japan & Sri Lanka Cards)
+            FEATURED PROPERTIES — SOLTERA Clean Editorial Section
             ================================================================ */}
-        <motion.section initial={{ opacity: 0, y: 36 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.15 }} transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }} style={{ maxWidth: 1320, margin: "0 auto", padding: isMobile ? "56px 18px" : "88px 48px" }}>
-          <Row gutter={[32, 32]} align="top">
-            <Col xs={24} md={8}>
+        <motion.section
+          initial={{ opacity: 0, y: 36 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.12 }}
+          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+          style={{ maxWidth: 1320, margin: "0 auto", padding: isMobile ? "32px 18px 56px" : "40px 48px 88px" }}
+        >
+          <Row gutter={[24, 24]} align="bottom" style={{ marginBottom: 36 }}>
+            <Col xs={24} md={14}>
               <div className="sol-eyebrow">
                 <span className="sol-eyebrow-dot" />
-                <span>THE BENEFITS OF SEAHOME</span>
+                <span>CURATED PORTFOLIO</span>
               </div>
-            </Col>
-            <Col xs={24} md={16}>
-              <h2 className="sol-heading" style={{ marginBottom: 18 }}>
-                Choose us to simplify relocation and secure verified residences.{" "}
-                <span className="sol-heading-muted">
-                  Trust a partner that delivers reliable, transparent living across Japan &amp; Sri Lanka.
-                </span>
+              <h2 className="sol-heading">
+                Featured Properties.{" "}
+                <span className="sol-heading-muted">Handpicked residences ready for move-in.</span>
               </h2>
-              <p style={{ color: "#6e6e6e", fontSize: 15, lineHeight: 1.65, maxWidth: 620, marginBottom: 24 }}>
-                Finding a home abroad shouldn&apos;t feel complex. With SeaHome, you get curated apartments, bilingual contract guidance, and end-to-end move-in support tailored to your timeline.
-              </p>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
+            </Col>
+            <Col xs={24} md={10} style={{ display: "flex", justifyContent: isMobile ? "flex-start" : "flex-end", gap: 10, flexWrap: "wrap" }}>
+              <button type="button" className="sol-pill-btn" onClick={() => setFilterModalVisible(true)}>
+                <span>Open Property Filter</span>
+                <span className="sol-arrow-circle">→</span>
+              </button>
+              <button type="button" className="sol-pill-btn-outline" onClick={() => navigate("/properties")}>
+                Browse All
+              </button>
+            </Col>
+          </Row>
+
+          {loading ? (
+            <div style={{ textAlign: "center", padding: "64px 0" }}>
+              <Spin size="large" />
+            </div>
+          ) : featuredProperties.length > 0 ? (
+            <div style={{ position: "relative" }}>
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginBottom: 14 }}>
                 <button
                   type="button"
-                  className="sol-pill-btn"
-                  onClick={() => setRequestModalVisible(true)}
+                  aria-label="Scroll properties left"
+                  onClick={() => scrollFeaturedSlider("left")}
+                  style={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: "50%",
+                    border: "1px solid #d4d4d4",
+                    background: "#ffffff",
+                    color: "#0b0b0b",
+                    fontSize: 16,
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
                 >
-                  <span>Submit Request</span>
+                  ←
+                </button>
+                <button
+                  type="button"
+                  aria-label="Scroll properties right"
+                  onClick={() => scrollFeaturedSlider("right")}
+                  style={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: "50%",
+                    border: "1px solid #0b0b0b",
+                    background: "#0b0b0b",
+                    color: "#ffffff",
+                    fontSize: 16,
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  →
+                </button>
+              </div>
+              <div
+                ref={featuredSliderRef}
+                style={{
+                  display: "flex",
+                  gap: 20,
+                  overflowX: "auto",
+                  scrollBehavior: "smooth",
+                  scrollSnapType: "x mandatory",
+                  padding: "10px 6px 18px",
+                  scrollbarWidth: "none",
+                }}
+              >
+                {[...featuredProperties]
+                  .sort(() => Math.random() - 0.5)
+                  .slice(0, 6)
+                  .map((property) => (
+                    <div
+                      key={property.id}
+                      style={{
+                        flex: isMobile ? "0 0 88%" : "0 0 calc(33.333% - 14px)",
+                        minWidth: isMobile ? 280 : 340,
+                        scrollSnapAlign: "start",
+                      }}
+                    >
+                      <PropertyCard property={property} />
+                    </div>
+                  ))}
+              </div>
+            </div>
+          ) : (
+            <div
+              style={{
+                background: "#f5f5f5",
+                borderRadius: 24,
+                padding: "48px 24px",
+                textAlign: "center",
+              }}
+            >
+              <div style={{ fontSize: 16, fontWeight: 600, color: "#0b0b0b", marginBottom: 8 }}>
+                Explore Verified Listings Across Japan &amp; Sri Lanka
+              </div>
+              <p style={{ color: "#6e6e6e", fontSize: 14, marginBottom: 20 }}>
+                Use our advanced filter or submit a custom request to receive tailored matches.
+              </p>
+              <div style={{ display: "flex", justifyContent: "center", gap: 12, flexWrap: "wrap" }}>
+                <button type="button" className="sol-pill-btn" onClick={() => navigate("/properties")}>
+                  <span>Browse All Properties</span>
                   <span className="sol-arrow-circle">→</span>
                 </button>
-                <button
-                  type="button"
-                  className="sol-pill-btn-outline"
-                  onClick={() => setContactModalVisible(true)}
-                >
-                  Get in touch
+                <button type="button" className="sol-pill-btn-outline" onClick={() => setRequestModalVisible(true)}>
+                  Submit Custom Request
                 </button>
               </div>
-            </Col>
-          </Row>
-
-          {/* Two Asymmetric Destination Stat Cards (Japan & Sri Lanka) */}
-          <Row gutter={[20, 20]} style={{ marginTop: 44 }}>
-            <Col xs={24} lg={10}>
-              <div
-                className="sol-card"
-                style={{
-                  display: "flex",
-                  flexDirection: isMobile ? "column" : "row",
-                  gap: 20,
-                  height: "100%",
-                  alignItems: "stretch",
-                }}
-              >
-                <img
-                  src="/sea-home/Japan/01_Japanese_Garden_Apartments.jpg"
-                  alt="Japan Residences"
-                  style={{
-                    width: isMobile ? "100%" : "46%",
-                    height: isMobile ? 200 : 220,
-                    objectFit: "cover",
-                    borderRadius: 18,
-                  }}
-                />
-                <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", flex: 1 }}>
-                  <div>
-                    <div style={{ fontSize: 32, fontWeight: 600, letterSpacing: "-0.03em", color: "#0b0b0b" }}>
-                      JAPAN
-                    </div>
-                    <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: "0.06em", color: "#5c5c5c", marginTop: 4 }}>
-                      TOKYO • OSAKA • KYOTO
-                    </div>
-                  </div>
-                  <p style={{ fontSize: 13, color: "#6e6e6e", lineHeight: 1.55, margin: "16px 0 0" }}>
-                    Foreigner-friendly apartments, share houses, and luxury garden residences with zero-stress visa &amp; guarantor assistance.
-                  </p>
-                </div>
-              </div>
-            </Col>
-
-            <Col xs={24} lg={14}>
-              <div
-                className="sol-card"
-                style={{
-                  display: "flex",
-                  flexDirection: isMobile ? "column" : "row",
-                  gap: 24,
-                  height: "100%",
-                  alignItems: "stretch",
-                }}
-              >
-                <img
-                  src="/sea-home/Sri_Lanka/01_Colombo_Luxury_Apartments.jpg"
-                  alt="Sri Lanka Residences"
-                  style={{
-                    width: isMobile ? "100%" : "54%",
-                    height: isMobile ? 200 : 220,
-                    objectFit: "cover",
-                    borderRadius: 18,
-                  }}
-                />
-                <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", flex: 1 }}>
-                  <div>
-                    <div style={{ fontSize: 32, fontWeight: 600, letterSpacing: "-0.03em", color: "#0b0b0b" }}>
-                      SRI LANKA
-                    </div>
-                    <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: "0.06em", color: "#5c5c5c", marginTop: 4 }}>
-                      COLOMBO • TROPICAL MODERN
-                    </div>
-                  </div>
-                  <p style={{ fontSize: 13, color: "#6e6e6e", lineHeight: 1.55, margin: "16px 0 0" }}>
-                    Architectural apartments and lush tropical garden sanctuaries crafted for contemporary island living and investment.
-                  </p>
-                </div>
-              </div>
-            </Col>
-          </Row>
+            </div>
+          )}
         </motion.section>
 
         {/* ================================================================
@@ -1836,26 +1854,9 @@ out skel qt;`;
             <span className="sol-eyebrow-dot" />
             <span>ENGINEERED FOR MODERN LIVING</span>
           </div>
-          <h2 className="sol-heading" style={{ maxWidth: 960, marginBottom: 24 }}>
+          <h2 className="sol-heading" style={{ maxWidth: 960, marginBottom: 40 }}>
             Reduce relocation friction and secure your ideal home. Our curated residences deliver architectural comfort, prime access, and long-term value.
           </h2>
-          <div style={{ marginBottom: 40, display: "flex", flexWrap: "wrap", gap: 12 }}>
-            <button
-              type="button"
-              className="sol-pill-btn"
-              onClick={() => setFilterModalVisible(true)}
-            >
-              <span>Filter Properties</span>
-              <span className="sol-arrow-circle">→</span>
-            </button>
-            <button
-              type="button"
-              className="sol-pill-btn-outline"
-              onClick={() => navigate("/properties")}
-            >
-              Browse All Listings
-            </button>
-          </div>
 
           <Row gutter={[24, 24]} align="stretch">
             {/* Left Side: Two Clean Feature Cards + Thumbnail Switcher */}
@@ -3654,140 +3655,135 @@ out skel qt;`;
         </motion.section>
 
         {/* ================================================================
-            FEATURED PROPERTIES — SOLTERA Clean Editorial Section
+            SECTION 2 — THE BENEFITS OF SEAHOME (Japan & Sri Lanka Cards)
             ================================================================ */}
-        <motion.section
-          initial={{ opacity: 0, y: 36 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.12 }}
-          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-          style={{ maxWidth: 1320, margin: "0 auto", padding: isMobile ? "32px 18px 56px" : "40px 48px 88px" }}
-        >
-          <Row gutter={[24, 24]} align="bottom" style={{ marginBottom: 36 }}>
-            <Col xs={24} md={14}>
+        <motion.section initial={{ opacity: 0, y: 36 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.15 }} transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }} style={{ maxWidth: 1320, margin: "0 auto", padding: isMobile ? "56px 18px" : "88px 48px" }}>
+          <Row gutter={[32, 32]} align="top">
+            <Col xs={24} md={8}>
               <div className="sol-eyebrow">
                 <span className="sol-eyebrow-dot" />
-                <span>CURATED PORTFOLIO</span>
+                <span>THE BENEFITS OF SEAHOME</span>
               </div>
-              <h2 className="sol-heading">
-                Featured Properties.{" "}
-                <span className="sol-heading-muted">Handpicked residences ready for move-in.</span>
-              </h2>
+              <div style={{ marginTop: 20, display: "flex", justifyContent: isMobile ? "center" : "flex-start" }}>
+                <img
+                  src="/sea-home/Cheerful Bird House-Waving Animation.gif"
+                  alt="SeaHome Mascot"
+                  style={{
+                    width: isMobile ? 200 : 250,
+                    height: "auto",
+                    objectFit: "contain",
+                    display: "block",
+                    filter: "drop-shadow(0 16px 28px rgba(0, 0, 0, 0.12))",
+                  }}
+                />
+              </div>
             </Col>
-            <Col xs={24} md={10} style={{ display: "flex", justifyContent: isMobile ? "flex-start" : "flex-end", gap: 10, flexWrap: "wrap" }}>
-              <button type="button" className="sol-pill-btn" onClick={() => setFilterModalVisible(true)}>
-                <span>Open Property Filter</span>
-                <span className="sol-arrow-circle">→</span>
-              </button>
-              <button type="button" className="sol-pill-btn-outline" onClick={() => navigate("/properties")}>
-                Browse All
-              </button>
+            <Col xs={24} md={16}>
+              <h2 className="sol-heading" style={{ marginBottom: 18 }}>
+                Choose us to simplify relocation and secure verified residences.{" "}
+                <span className="sol-heading-muted">
+                  Trust a partner that delivers reliable, transparent living across Japan &amp; Sri Lanka.
+                </span>
+              </h2>
+              <p style={{ color: "#6e6e6e", fontSize: 15, lineHeight: 1.65, maxWidth: 620, marginBottom: 24 }}>
+                Finding a home abroad shouldn&apos;t feel complex. With SeaHome, you get curated apartments, bilingual contract guidance, and end-to-end move-in support tailored to your timeline.
+              </p>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
+                <button
+                  type="button"
+                  className="sol-pill-btn"
+                  onClick={() => setRequestModalVisible(true)}
+                >
+                  <span>Submit Request</span>
+                  <span className="sol-arrow-circle">→</span>
+                </button>
+                <button
+                  type="button"
+                  className="sol-pill-btn-outline"
+                  onClick={() => setContactModalVisible(true)}
+                >
+                  Get in touch
+                </button>
+              </div>
             </Col>
           </Row>
 
-          {loading ? (
-            <div style={{ textAlign: "center", padding: "64px 0" }}>
-              <Spin size="large" />
-            </div>
-          ) : featuredProperties.length > 0 ? (
-            <div style={{ position: "relative" }}>
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginBottom: 14 }}>
-                <button
-                  type="button"
-                  aria-label="Scroll properties left"
-                  onClick={() => scrollFeaturedSlider("left")}
-                  style={{
-                    width: 40,
-                    height: 40,
-                    borderRadius: "50%",
-                    border: "1px solid #d4d4d4",
-                    background: "#ffffff",
-                    color: "#0b0b0b",
-                    fontSize: 16,
-                    cursor: "pointer",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  ←
-                </button>
-                <button
-                  type="button"
-                  aria-label="Scroll properties right"
-                  onClick={() => scrollFeaturedSlider("right")}
-                  style={{
-                    width: 40,
-                    height: 40,
-                    borderRadius: "50%",
-                    border: "1px solid #0b0b0b",
-                    background: "#0b0b0b",
-                    color: "#ffffff",
-                    fontSize: 16,
-                    cursor: "pointer",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  →
-                </button>
-              </div>
+          {/* Two Asymmetric Destination Stat Cards (Japan & Sri Lanka) */}
+          <Row gutter={[20, 20]} style={{ marginTop: 44 }}>
+            <Col xs={24} lg={10}>
               <div
-                ref={featuredSliderRef}
+                className="sol-card"
                 style={{
                   display: "flex",
+                  flexDirection: isMobile ? "column" : "row",
                   gap: 20,
-                  overflowX: "auto",
-                  scrollBehavior: "smooth",
-                  scrollSnapType: "x mandatory",
-                  padding: "10px 6px 18px",
-                  scrollbarWidth: "none",
+                  height: "100%",
+                  alignItems: "stretch",
                 }}
               >
-                {[...featuredProperties]
-                  .sort(() => Math.random() - 0.5)
-                  .slice(0, 6)
-                  .map((property) => (
-                    <div
-                      key={property.id}
-                      style={{
-                        flex: isMobile ? "0 0 88%" : "0 0 calc(33.333% - 14px)",
-                        minWidth: isMobile ? 280 : 340,
-                        scrollSnapAlign: "start",
-                      }}
-                    >
-                      <PropertyCard property={property} />
+                <img
+                  src="/sea-home/Japan/01_Japanese_Garden_Apartments.jpg"
+                  alt="Japan Residences"
+                  style={{
+                    width: isMobile ? "100%" : "46%",
+                    height: isMobile ? 200 : 220,
+                    objectFit: "cover",
+                    borderRadius: 18,
+                  }}
+                />
+                <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", flex: 1 }}>
+                  <div>
+                    <div style={{ fontSize: 32, fontWeight: 600, letterSpacing: "-0.03em", color: "#0b0b0b" }}>
+                      JAPAN
                     </div>
-                  ))}
+                    <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: "0.06em", color: "#5c5c5c", marginTop: 4 }}>
+                      TOKYO • OSAKA • KYOTO
+                    </div>
+                  </div>
+                  <p style={{ fontSize: 13, color: "#6e6e6e", lineHeight: 1.55, margin: "16px 0 0" }}>
+                    Foreigner-friendly apartments, share houses, and luxury garden residences with zero-stress visa &amp; guarantor assistance.
+                  </p>
+                </div>
               </div>
-            </div>
-          ) : (
-            <div
-              style={{
-                background: "#f5f5f5",
-                borderRadius: 24,
-                padding: "48px 24px",
-                textAlign: "center",
-              }}
-            >
-              <div style={{ fontSize: 16, fontWeight: 600, color: "#0b0b0b", marginBottom: 8 }}>
-                Explore Verified Listings Across Japan &amp; Sri Lanka
+            </Col>
+
+            <Col xs={24} lg={14}>
+              <div
+                className="sol-card"
+                style={{
+                  display: "flex",
+                  flexDirection: isMobile ? "column" : "row",
+                  gap: 24,
+                  height: "100%",
+                  alignItems: "stretch",
+                }}
+              >
+                <img
+                  src="/sea-home/Sri_Lanka/01_Colombo_Luxury_Apartments.jpg"
+                  alt="Sri Lanka Residences"
+                  style={{
+                    width: isMobile ? "100%" : "54%",
+                    height: isMobile ? 200 : 220,
+                    objectFit: "cover",
+                    borderRadius: 18,
+                  }}
+                />
+                <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", flex: 1 }}>
+                  <div>
+                    <div style={{ fontSize: 32, fontWeight: 600, letterSpacing: "-0.03em", color: "#0b0b0b" }}>
+                      SRI LANKA
+                    </div>
+                    <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: "0.06em", color: "#5c5c5c", marginTop: 4 }}>
+                      COLOMBO • TROPICAL MODERN
+                    </div>
+                  </div>
+                  <p style={{ fontSize: 13, color: "#6e6e6e", lineHeight: 1.55, margin: "16px 0 0" }}>
+                    Architectural apartments and lush tropical garden sanctuaries crafted for contemporary island living and investment.
+                  </p>
+                </div>
               </div>
-              <p style={{ color: "#6e6e6e", fontSize: 14, marginBottom: 20 }}>
-                Use our advanced filter or submit a custom request to receive tailored matches.
-              </p>
-              <div style={{ display: "flex", justifyContent: "center", gap: 12, flexWrap: "wrap" }}>
-                <button type="button" className="sol-pill-btn" onClick={() => navigate("/properties")}>
-                  <span>Browse All Properties</span>
-                  <span className="sol-arrow-circle">→</span>
-                </button>
-                <button type="button" className="sol-pill-btn-outline" onClick={() => setRequestModalVisible(true)}>
-                  Submit Custom Request
-                </button>
-              </div>
-            </div>
-          )}
+            </Col>
+          </Row>
         </motion.section>
 
         {/* ================================================================
