@@ -1711,3 +1711,22 @@ body {
   color: #0b0b0b !important;
   background: transparent !important;
 }
+
+/* ==========================================================================
+   GLOBAL CARD SPACING: PREVENT CARDS FROM OVERLAPPING OR TOUCHING
+   ========================================================================== */
+.property-card,
+.ant-col .property-card {
+  box-sizing: border-box !important;
+}
+
+@media (max-width: 768px) {
+  .ant-row {
+    row-gap: 20px !important;
+  }
+  .property-card,
+  .ant-col .property-card {
+    height: auto !important;
+    margin-bottom: 14px !important;
+  }
+}

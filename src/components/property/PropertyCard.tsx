@@ -265,6 +265,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
       className="property-card"
       style={{
         height: '100%',
+        boxSizing: 'border-box',
         display: 'flex',
         flexDirection: 'column',
         borderRadius: 24,

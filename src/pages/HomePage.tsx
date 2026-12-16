@@ -1752,15 +1752,15 @@ out skel qt;`;
             </div>
 
             {/* Bottom-Right Floating White Stat Badges with Winking Detective Mascot */}
-            <div style={{ position: "relative", display: "flex", flexWrap: "wrap", gap: 14, alignItems: "flex-end", paddingTop: isMobile ? 76 : 115 }}>
+            <div style={{ position: "relative", display: "flex", flexWrap: "wrap", gap: 14, alignItems: "flex-end", paddingTop: isMobile ? 108 : 115 }}>
               <img
                 src="/sea-home/Winking Blue Bird Detective Mascot.png"
                 alt="SeaHome Detective Mascot"
                 draggable={false}
                 style={{
                   position: "absolute",
-                  bottom: isMobile ? 96 : 108,
-                  left: "50%",
+                  bottom: isMobile ? 126 : 108,
+                  left: isMobile ? "24%" : "50%",
                   transform: "translateX(-50%)",
                   width: isMobile ? 156 : 215,
                   height: "auto",
