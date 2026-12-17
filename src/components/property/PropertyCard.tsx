@@ -230,12 +230,30 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
   const isCardDisabled = isPropertyDisabled || isBookingStatus;
   const currencyCode = pAny.currency || 'JPY';
   const currencyPrefix = currencyCode === 'JPY' ? '¥' : `${currencyCode} `;
+
+  // Multi-unit building summary (when a building lists multiple rooms/units)
+  const unitsList: any[] = Array.isArray(pAny.units) ? pAny.units : [];
+  const availableUnitsCount = unitsList.filter((u) => !u.status || u.status === 'active').length;
+  const unitRents = unitsList.map((u) => Number(u.rent)).filter((n) => n > 0);
+  const minUnitRent = unitRents.length > 0 ? Math.min(...unitRents) : Number(property.price || 0);
+  const maxUnitRent = unitRents.length > 0 ? Math.max(...unitRents) : Number(property.price || 0);
+  const formattedPriceDisplay =
+    unitsList.length > 0 && unitRents.length > 0 && minUnitRent !== maxUnitRent
+      ? `${currencyPrefix}${minUnitRent.toLocaleString()} – ${currencyPrefix}${maxUnitRent.toLocaleString()}`
+      : `${currencyPrefix}${Number(minUnitRent || property.price || 0).toLocaleString()}`;
+  const distinctUnitLayouts = Array.from(
+    new Set(unitsList.map((u) => String(u.layout || '').trim()).filter(Boolean))
+  );
   const listingPurposeRaw = pAny.listingPurpose || (property.propertyType === 'apartment' ? 'rent' : 'sale');
   const purposeLabel =
     listingPurposeRaw === 'short_stay'
       ? (isJa ? '短期滞在' : 'SHORT STAY')
       : listingPurposeRaw === 'sale'
       ? (isJa ? '売買' : 'FOR SALE')
+      : listingPurposeRaw === 'share'
+      ? (isJa ? 'シェア' : 'SHARE')
+      : listingPurposeRaw === 'commercial'
+      ? (isJa ? '商業' : 'COMMERCIAL')
       : (isJa ? '賃貸' : 'FOR RENT');
   const billingLabel =
     listingPurposeRaw === 'sale'
@@ -381,6 +399,24 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
           >
             {getPropertyType()}
           </span>
+          {unitsList.length > 0 && (
+            <span
+              style={{
+                background: availableUnitsCount > 0 ? '#111827' : '#6b7280',
+                color: '#ffffff',
+                padding: '5px 10px',
+                borderRadius: 999,
+                fontSize: 10.5,
+                fontWeight: 700,
+                letterSpacing: '0.03em',
+                lineHeight: 1.2,
+              }}
+            >
+              {availableUnitsCount > 0
+                ? `${availableUnitsCount} Unit${availableUnitsCount === 1 ? '' : 's'} Available`
+                : `${unitsList.length} Units`}
+            </span>
+          )}
         </div>
 
         {/* Top-Right Monochrome Circular Actions */}
@@ -559,7 +595,8 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
                 color: '#111111',
               }}
             >
-              <strong>{isJa ? '間取り:' : 'Layout:'}</strong> {property.apartmentType || pAny.layout}
+              <strong>{isJa ? '間取り:' : 'Layout:'}</strong>{' '}
+              {distinctUnitLayouts.length > 0 ? distinctUnitLayouts.join(' · ') : (property.apartmentType || pAny.layout)}
             </span>
           )}
         </div>
@@ -607,7 +644,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
                 lineHeight: 1.2,
               }}
             >
-              {`${currencyPrefix}${Number(property.price || 0).toLocaleString()}`}
+              {formattedPriceDisplay}
               {billingLabel && (
                 <span style={{ fontSize: 12, fontWeight: 500, color: '#737373', marginLeft: 4 }}>
                   {billingLabel}

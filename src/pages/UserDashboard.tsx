@@ -4566,6 +4566,7 @@ const UserDashboard: React.FC = () => {
                     companyLogo: p.companyLogo || p.company?.logo || p.company?.avatar || '',
                     billingPeriod: p.billingPeriod || 'monthly',
                     listingPurpose: p.listingPurpose || 'rent',
+                    units: Array.isArray(p.units) ? p.units : [],
                     furnished: p.furnished !== undefined ? Boolean(p.furnished) : true,
                     visaFriendly: p.visaFriendly !== undefined ? Boolean(p.visaFriendly) : true,
                     petFriendly: p.petFriendly !== undefined ? Boolean(p.petFriendly) : true,

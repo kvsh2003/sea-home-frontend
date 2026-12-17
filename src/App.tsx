@@ -144,19 +144,27 @@ const App: React.FC = () => {
                             <Route path="/home" element={<HomePage />} />
                             <Route
                               path="/properties"
-                              element={<PropertyListPage />}
+                              element={
+                                <PropertyListPage
+                                  key="rent"
+                                  defaultCategory="rent"
+                                  eyebrowText="APARTMENT LENDING"
+                                  titleText="Apartment Lending."
+                                  subtitleText="Find verified apartments and homes for rent worldwide."
+                                />
+                              }
                             />
                             <Route
                               path="/buy-properties"
-                              element={<BuyPropertiesPage />}
+                              element={<BuyPropertiesPage key="sale" />}
                             />
                             <Route
                               path="/share-apartments"
-                              element={<ShareApartmentsPage />}
+                              element={<ShareApartmentsPage key="share" />}
                             />
                             <Route
                               path="/commercial-properties"
-                              element={<CommercialPropertiesPage />}
+                              element={<CommercialPropertiesPage key="commercial" />}
                             />
                             <Route
                               path="/property/:id"

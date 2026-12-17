@@ -99,9 +99,20 @@ interface PropertyInfo {
   rentItems: RentItem[];
   initialCostItems: RentItem[];
   propertyType: string;
+  listingPurpose?: 'rent' | 'sale' | 'share' | 'commercial';
   layout: string;
   bedrooms: number;
   roomNumbers?: string[];
+  units?: Array<{
+    unitNumber: string;
+    layout?: string;
+    rent?: number;
+    area?: number;
+    bedrooms?: number;
+    bathrooms?: number;
+    floor?: string;
+    status?: 'active' | 'booking' | 'inactive' | 'sold' | 'rented';
+  }>;
   visaType: string[];
   propertyOwnerCompany?: string;
   customPropertyOwnerCompany?: string;
@@ -134,6 +145,7 @@ const PropertyListingPage: React.FC = () => {
   
   const canCreateProperty = isAuthenticated && (user?.role === 'admin' || user?.role === 'company');
   const [currentStep, setCurrentStep] = useState(0);
+  const [unitMode, setUnitMode] = useState<'single' | 'multiple'>('single');
   
   // Token validation function
   const validateToken = async () => {
@@ -182,6 +194,8 @@ const PropertyListingPage: React.FC = () => {
     selectedCountryCode === 'OTHER' ? (customCountry.trim() || 'OTHER') : selectedCountryCode;
   const effectiveCurrency =
     selectedCurrency === 'OTHER' ? (customCurrency.trim().toUpperCase() || 'USD') : selectedCurrency;
+  const activeCurrencyCode = effectiveCurrency || 'JPY';
+  const activeCurrencyPrefix = activeCurrencyCode === 'JPY' ? '¥' : activeCurrencyCode;
 
   const toggleAmenity = (amenity: string) => {
     setSelectedAmenities((prev) => {
@@ -299,6 +313,7 @@ const PropertyListingPage: React.FC = () => {
       title: vals.title?.trim() || 'Untitled Property Draft',
       description: vals.description?.trim() || vals.title?.trim() || 'Draft property',
       type: vals.propertyType || 'Apartment',
+      listingPurpose: vals.listingPurpose || 'rent',
       rent: Number(vals.rent) || 0,
       countryCode: effectiveCountryCode,
       currency: effectiveCurrency,
@@ -336,6 +351,7 @@ const PropertyListingPage: React.FC = () => {
         })),
       additionalDetails: vals.additionalDetails?.trim() || '',
       roomNumbers: vals.roomNumbers || [],
+      units: Array.isArray(vals.units) ? vals.units.filter((u: any) => u && String(u.unitNumber || '').trim()) : [],
       amenities: Array.from(new Set([...(vals.amenities || []), ...selectedAmenities, ...customAmenities])),
       visaType: vals.visaType || [],
       agentName: vals.agentName || user?.name || '',
@@ -467,6 +483,7 @@ const PropertyListingPage: React.FC = () => {
       propertyForm.setFieldsValue({
         title: cleanTitle,
         propertyType: draft.type || undefined,
+        listingPurpose: draft.listingPurpose || 'rent',
         rent: draft.rent || undefined,
         initialCost: draft.deposit || undefined,
         maintenanceFee: draft.maintenanceFee || undefined,
@@ -484,6 +501,7 @@ const PropertyListingPage: React.FC = () => {
         amenities: draft.amenities || [],
         visaType: draft.visaType || [],
         roomNumbers: draft.roomNumbers || [],
+        units: Array.isArray(draft.units) ? draft.units : [],
         rentItems: draft.rentItems || [],
         initialCostItems: draft.initialCostItems || [],
         googleMapsUrl: draft.googleMapsUrl || '',
@@ -996,6 +1014,7 @@ const PropertyListingPage: React.FC = () => {
          title: propertyValues.title,
   description: propertyValues.description || propertyValues.title || tp('noDescriptionProvided', 'No description provided'),
   type: propertyValues.propertyType,
+  listingPurpose: propertyValues.listingPurpose || 'rent',
   rent: propertyValues.rent,
   countryCode: effectiveCountryCode,
   currency: effectiveCurrency,
@@ -1034,6 +1053,9 @@ const PropertyListingPage: React.FC = () => {
   })),
   additionalDetails: propertyValues.additionalDetails?.trim() || '',
   roomNumbers: propertyValues.roomNumbers || [],
+  units: Array.isArray(propertyValues.units)
+    ? propertyValues.units.filter((u: any) => u && String(u.unitNumber || '').trim())
+    : [],
   amenities: Array.from(new Set([...(propertyValues.amenities || []), ...selectedAmenities])),
   visaType: propertyValues.visaType || [],
   // For company users: don't send agentId so backend uses company ID (user.id)
@@ -1783,6 +1805,20 @@ const PropertyListingPage: React.FC = () => {
         </Row>
 
         <Form.Item
+          name="listingPurpose"
+          label="Listing Category (Rent / Buy / Share / Commercial)"
+          initialValue="rent"
+          rules={[{ required: true, message: 'Please select listing category' }]}
+        >
+          <Select placeholder="Select listing category" size="large">
+            <Option value="rent">Apartment Lending (For Rent)</Option>
+            <Option value="sale">Apartments and Houses Buying (For Sale)</Option>
+            <Option value="share">Share Apartments</Option>
+            <Option value="commercial">Commercial Properties</Option>
+          </Select>
+        </Form.Item>
+
+        <Form.Item
           name="propertyOwnerCompany"
           label={tp('propertyOwnerCompany', 'Property Owner Company')}
           rules={[{ required: true, message: tp('propertyOwnerCompanyRequired', 'Please select property owner company') }]}
@@ -1834,7 +1870,7 @@ const PropertyListingPage: React.FC = () => {
           <Col xs={24} md={12}>
             <Form.Item
               name="initialCost"
-              label={tp('initialCostYen', 'Initial Cost (Japanese Yen)')}
+              label={`Initial Cost (${activeCurrencyCode})`}
               rules={[{ required: true, message: tp('initialCostRequired', 'Please enter initial cost') }]}
             >
               <InputNumber 
@@ -1842,14 +1878,15 @@ const PropertyListingPage: React.FC = () => {
                 placeholder="0" 
                 style={{ width: '100%' }} 
                 size="large"
-                formatter={value => `¥ ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                key={activeCurrencyPrefix}
+                formatter={value => `${activeCurrencyPrefix} ${value ?? ""}`.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
               />
             </Form.Item>
           </Col>
           <Col xs={24} md={12}>
             <Form.Item
               name="rent"
-              label={tp('rentYen', 'Rent (Japanese Yen)')}
+              label={`Rent (${activeCurrencyCode})`}
               rules={[{ required: true, message: tp('rentRequired', 'Please enter rent amount') }]}
             >
               <InputNumber 
@@ -1857,7 +1894,8 @@ const PropertyListingPage: React.FC = () => {
                 placeholder="0" 
                 style={{ width: '100%' }} 
                 size="large"
-                formatter={value => `¥ ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                key={activeCurrencyPrefix}
+                formatter={value => `${activeCurrencyPrefix} ${value ?? ""}`.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
               />
             </Form.Item>
           </Col>
@@ -1867,7 +1905,7 @@ const PropertyListingPage: React.FC = () => {
           <Col xs={24} md={12}>
             <Form.Item
               name="maintenanceFee"
-              label={tp('maintenanceFeeYen', 'Maintenance Fee (Japanese Yen)')}
+              label={`Maintenance Fee (${activeCurrencyCode})`}
               rules={[{ required: false, message: tp('maintenanceFeeRequired', 'Please enter maintenance fee') }]}
             >
               <InputNumber 
@@ -1875,14 +1913,15 @@ const PropertyListingPage: React.FC = () => {
                 placeholder="0" 
                 style={{ width: '100%' }} 
                 size="large"
-                formatter={value => `¥ ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                key={activeCurrencyPrefix}
+                formatter={value => `${activeCurrencyPrefix} ${value ?? ""}`.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
               />
             </Form.Item>
           </Col>
           <Col xs={24} md={12}>
             <Form.Item
               name="keyMoney"
-              label={tp('keyMoneyYen', 'Key Money (Japanese Yen)')}
+              label={`Key Money (${activeCurrencyCode})`}
               rules={[{ required: false, message: tp('keyMoneyRequired', 'Please enter key money amount') }]}
             >
               <InputNumber 
@@ -1890,7 +1929,8 @@ const PropertyListingPage: React.FC = () => {
                 placeholder="0" 
                 style={{ width: '100%' }} 
                 size="large"
-                formatter={value => `¥ ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
+                key={activeCurrencyPrefix}
+                formatter={value => `${activeCurrencyPrefix} ${value ?? ""}`.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
               />
             </Form.Item>
           </Col>
@@ -1942,11 +1982,12 @@ const PropertyListingPage: React.FC = () => {
                         style={{ marginBottom: 0 }}
                       >
                         <InputNumber 
-                          placeholder={tp('pricePlaceholder', '¥0')}
+                          placeholder={`${activeCurrencyPrefix} 0`}
                           style={{ width: '100%' }} 
                           size="large"
-                          formatter={value => `¥ ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
-                          parser={(value: string | undefined) => value ? value.replace(/¥\s?|(,*)/g, '') : ''}
+                          key={activeCurrencyPrefix}
+                formatter={value => `${activeCurrencyPrefix} ${value ?? ""}`.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
+                          parser={(value: string | undefined) => value ? value.replace(/[^0-9.]/g, "") : ""}
                         />
                       </Form.Item>
                     </Col>
@@ -2027,11 +2068,12 @@ const PropertyListingPage: React.FC = () => {
                         style={{ marginBottom: 0 }}
                       >
                         <InputNumber 
-                          placeholder={tp('pricePlaceholder', '¥0')}
+                          placeholder={`${activeCurrencyPrefix} 0`}
                           style={{ width: '100%' }} 
                           size="large"
-                          formatter={value => `¥ ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}
-                          parser={(value: string | undefined) => value ? value.replace(/¥\s?|(,*)/g, '') : ''}
+                          key={activeCurrencyPrefix}
+                formatter={value => `${activeCurrencyPrefix} ${value ?? ""}`.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
+                          parser={(value: string | undefined) => value ? value.replace(/[^0-9.]/g, "") : ""}
                         />
                       </Form.Item>
                     </Col>
@@ -2066,6 +2108,83 @@ const PropertyListingPage: React.FC = () => {
           </Form.List>
         </Form.Item>
 
+        {/* Listing Unit Mode Toggle: Single Unit vs Multiple Units (Building) */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
+          <div style={{ fontSize: 13.5, fontWeight: 700, color: '#0b0b0b' }}>
+            Unit Configuration
+          </div>
+          <div
+            style={{
+              display: 'inline-flex',
+              padding: 4,
+              borderRadius: 999,
+              background: '#f4f4f5',
+              border: '1px solid #e4e4e7',
+              gap: 4,
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => {
+                setUnitMode('single');
+                propertyForm.setFieldsValue({ units: [] });
+              }}
+              style={{
+                height: 34,
+                padding: '0 16px',
+                borderRadius: 999,
+                border: 'none',
+                cursor: 'pointer',
+                fontSize: 12.5,
+                fontWeight: 600,
+                background: unitMode === 'single' ? '#0b0b0b' : 'transparent',
+                color: unitMode === 'single' ? '#ffffff' : '#52525b',
+                transition: 'all 0.2s ease',
+              }}
+            >
+              Single Unit
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setUnitMode('multiple');
+                const existingUnits = propertyForm.getFieldValue('units');
+                if (!Array.isArray(existingUnits) || existingUnits.length === 0) {
+                  propertyForm.setFieldsValue({
+                    units: [
+                      {
+                        unitNumber: '',
+                        layout: propertyForm.getFieldValue('layout') || '1K',
+                        rent: propertyForm.getFieldValue('rent') || 0,
+                        area: propertyForm.getFieldValue('area') || 0,
+                        bedrooms: propertyForm.getFieldValue('bedrooms') || 1,
+                        bathrooms: propertyForm.getFieldValue('bathrooms') || 1,
+                        floor: '',
+                        status: 'active',
+                      },
+                    ],
+                  });
+                }
+              }}
+              style={{
+                height: 34,
+                padding: '0 16px',
+                borderRadius: 999,
+                border: 'none',
+                cursor: 'pointer',
+                fontSize: 12.5,
+                fontWeight: 600,
+                background: unitMode === 'multiple' ? '#0b0b0b' : 'transparent',
+                color: unitMode === 'multiple' ? '#ffffff' : '#52525b',
+                transition: 'all 0.2s ease',
+              }}
+            >
+              Multiple Units (Building)
+            </button>
+          </div>
+        </div>
+
+        {unitMode === 'single' && (
                  <Row gutter={16}>
            <Col xs={24} md={6}>
              <Form.Item
@@ -2095,6 +2214,21 @@ const PropertyListingPage: React.FC = () => {
                />
              </Form.Item>
            </Col>
+           <Col xs={24} md={6}>
+             <Form.Item
+               name="bathrooms"
+               label={tp('bathrooms', 'Bathrooms')}
+               initialValue={1}
+             >
+               <InputNumber 
+                 min={0} 
+                 max={20} 
+                 placeholder="1" 
+                 style={{ width: '100%' }} 
+                 size="large"
+               />
+             </Form.Item>
+           </Col>
            
            <Col xs={24} md={6}>
              <Form.Item
@@ -2111,6 +2245,136 @@ const PropertyListingPage: React.FC = () => {
              </Form.Item>
            </Col>
          </Row>
+        )}
+
+         {/* Multiple Units / Rooms in Same Building */}
+         {unitMode === 'multiple' && (
+         <div
+           style={{
+             background: '#fafafa',
+             border: '1px solid #e5e7eb',
+             borderRadius: 16,
+             padding: '16px 18px',
+             marginBottom: 20,
+           }}
+         >
+           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, flexWrap: 'wrap', gap: 8 }}>
+             <div>
+               <div style={{ fontSize: 14, fontWeight: 700, color: '#0b0b0b' }}>
+                 Multiple Units / Rooms in This Building (Optional)
+               </div>
+               <div style={{ fontSize: 12, color: '#6b7280' }}>
+                 Add individual rooms with different room numbers, layouts, or prices under this same listing. Leave empty for a single-unit property.
+               </div>
+             </div>
+           </div>
+
+           <Form.List name="units">
+             {(fields, { add, remove }) => (
+               <>
+                 {fields.map(({ key, name, ...restField }) => (
+                   <div
+                     key={key}
+                     style={{
+                       background: '#ffffff',
+                       border: '1px solid #e5e7eb',
+                       borderRadius: 12,
+                       padding: '12px 12px 2px',
+                       marginBottom: 10,
+                     }}
+                   >
+                     <Row gutter={[10, 8]} align="middle">
+                       <Col xs={12} sm={6} md={4}>
+                         <Form.Item
+                           {...restField}
+                           name={[name, 'unitNumber']}
+                           label="Unit / Room"
+                           rules={[{ required: true, message: 'Required' }]}
+                           style={{ marginBottom: 10 }}
+                         >
+                           <Input placeholder="e.g. 103" />
+                         </Form.Item>
+                       </Col>
+                       <Col xs={12} sm={6} md={3}>
+                         <Form.Item {...restField} name={[name, 'layout']} label="Layout" style={{ marginBottom: 10 }}>
+                           <Input placeholder="1R / 1K" />
+                         </Form.Item>
+                       </Col>
+                       <Col xs={12} sm={6} md={4}>
+                         <Form.Item {...restField} name={[name, 'rent']} label="Price / Rent" style={{ marginBottom: 10 }}>
+                           <InputNumber style={{ width: '100%' }} min={0} placeholder="34000" />
+                         </Form.Item>
+                       </Col>
+                       <Col xs={12} sm={6} md={3}>
+                         <Form.Item {...restField} name={[name, 'area']} label="Area (sqm)" style={{ marginBottom: 10 }}>
+                           <InputNumber style={{ width: '100%' }} min={0} placeholder="18.5" />
+                         </Form.Item>
+                       </Col>
+                       <Col xs={8} sm={4} md={2}>
+                         <Form.Item {...restField} name={[name, 'bedrooms']} label="Beds" initialValue={1} style={{ marginBottom: 10 }}>
+                           <InputNumber style={{ width: '100%' }} min={0} max={20} />
+                         </Form.Item>
+                       </Col>
+                       <Col xs={8} sm={4} md={2}>
+                         <Form.Item {...restField} name={[name, 'bathrooms']} label="Baths" initialValue={1} style={{ marginBottom: 10 }}>
+                           <InputNumber style={{ width: '100%' }} min={0} max={20} />
+                         </Form.Item>
+                       </Col>
+                       <Col xs={8} sm={4} md={2}>
+                         <Form.Item {...restField} name={[name, 'floor']} label="Floor" style={{ marginBottom: 10 }}>
+                           <Input placeholder="2F" />
+                         </Form.Item>
+                       </Col>
+                       <Col xs={18} sm={8} md={3}>
+                         <Form.Item {...restField} name={[name, 'status']} label="Status" initialValue="active" style={{ marginBottom: 10 }}>
+                           <Select
+                             options={[
+                               { value: 'active', label: 'Available' },
+                               { value: 'booking', label: 'Booking' },
+                               { value: 'rented', label: 'Rented' },
+                               { value: 'sold', label: 'Sold' },
+                               { value: 'inactive', label: 'Inactive' },
+                             ]}
+                           />
+                         </Form.Item>
+                       </Col>
+                       <Col xs={6} sm={4} md={1} style={{ textAlign: 'right', paddingTop: 14 }}>
+                         <Button
+                           type="text"
+                           danger
+                           onClick={() => remove(name)}
+                           aria-label="Remove unit"
+                         >
+                           ×
+                         </Button>
+                       </Col>
+                     </Row>
+                   </div>
+                 ))}
+                 <Button
+                   type="dashed"
+                   onClick={() =>
+                     add({
+                       unitNumber: '',
+                       layout: propertyForm.getFieldValue('layout') || '1K',
+                       rent: propertyForm.getFieldValue('rent') || 0,
+                       area: propertyForm.getFieldValue('area') || 0,
+                       bedrooms: propertyForm.getFieldValue('bedrooms') || 1,
+                       bathrooms: propertyForm.getFieldValue('bathrooms') || 1,
+                       floor: '',
+                       status: 'active',
+                     })
+                   }
+                   icon={<PlusOutlined />}
+                   style={{ borderRadius: 10, fontWeight: 600 }}
+                 >
+                   Add Unit / Room
+                 </Button>
+               </>
+             )}
+           </Form.List>
+         </div>
+         )}
 
                  <Row gutter={16}>
            <Col xs={24} md={12}>

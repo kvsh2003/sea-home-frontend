@@ -103,6 +103,7 @@ const PropertyDetailPage: React.FC = () => {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const [apartment, setApartment] = useState<Apartment | null>(null);
+  const [selectedUnitIndex, setSelectedUnitIndex] = useState<number>(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [contactModalVisible, setContactModalVisible] = useState(false);
@@ -662,7 +663,14 @@ const PropertyDetailPage: React.FC = () => {
       window.dispatchEvent(new CustomEvent('open-auth-modal', { detail: { mode: 'login' } }));
       return;
     }
-    navigate(`/application-form?apartmentId=${apartment?._id}`);
+    const unitsArr: any[] = Array.isArray((apartment as any)?.units) ? (apartment as any).units : [];
+    const chosenUnit = unitsArr.length > 0 ? (unitsArr[selectedUnitIndex] || unitsArr[0]) : null;
+    if (chosenUnit && chosenUnit.status && chosenUnit.status !== 'active') {
+      message.warning(`Room ${chosenUnit.unitNumber} is currently ${chosenUnit.status}. Please select an available unit.`);
+      return;
+    }
+    const unitQuery = chosenUnit?.unitNumber ? `&unit=${encodeURIComponent(chosenUnit.unitNumber)}` : '';
+    navigate(`/application-form?apartmentId=${apartment?._id}${unitQuery}`);
   };
 
   // Role-based access control
@@ -1021,48 +1029,203 @@ const PropertyDetailPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div style={{ padding: '40px', textAlign: 'center' }}>
+      <div style={{ minHeight: '75vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#ffffff', padding: '96px 20px 64px' }}>
         <Spin size="large" />
-        <div style={{ marginTop: 16 }}>
-          <Text>{t('propertyDetail.loading')}</Text>
+        <div style={{ marginTop: 16, fontSize: 14, color: '#6b7280', fontWeight: 500 }}>
+          {t('propertyDetail.loading')}
         </div>
       </div>
     );
   }
 
-  if (error || !apartment) {
+  if (error || !apartment || typeof apartment !== 'object') {
+    const errorMessage = error || (!apartment ? t('propertyDetail.notFound') : t('propertyDetail.invalidData'));
     return (
-      <div style={{ padding: '40px', textAlign: 'center' }}>
-        <Text type="danger">{error || t('propertyDetail.notFound')}</Text>
-        <br />
-        <Space style={{ marginTop: 16 }}>
-          <Button type="primary" onClick={() => navigate('/properties')}>
-            {t('propertyDetail.backToProperties')}
-          </Button>
-          {error && (
-            <Button onClick={() => window.location.reload()}>
+      <div
+        style={{
+          minHeight: '80vh',
+          background: '#ffffff',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '104px 20px 72px',
+          fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
+        }}
+      >
+        <div
+          style={{
+            maxWidth: 520,
+            width: '100%',
+            background: '#f7f7f7',
+            border: '1px solid #ececec',
+            borderRadius: 28,
+            padding: '40px 32px',
+            textAlign: 'center',
+            boxShadow: '0 12px 36px rgba(11, 11, 11, 0.04)',
+          }}
+        >
+          <img
+            src="/sea-home/Winking Blue Bird Detective Mascot.png"
+            alt="SeaHomeNet"
+            style={{
+              width: 96,
+              height: 'auto',
+              margin: '0 auto 18px',
+              display: 'block',
+              filter: 'drop-shadow(0 8px 18px rgba(0,0,0,0.12))',
+            }}
+          />
+          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#6b7280', marginBottom: 8 }}>
+            • CONNECTION NOTICE
+          </div>
+          <h2 style={{ fontSize: 24, fontWeight: 700, color: '#0b0b0b', letterSpacing: '-0.025em', margin: '0 0 10px 0' }}>
+            Unable to Load Property
+          </h2>
+          <p style={{ fontSize: 14, color: '#6b7280', lineHeight: 1.6, margin: '0 0 26px 0' }}>
+            {errorMessage}
+          </p>
+          <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: 10 }}>
+            <button
+              type="button"
+              onClick={() => navigate('/properties')}
+              style={{
+                height: 44,
+                padding: '0 8px 0 22px',
+                borderRadius: 999,
+                border: 'none',
+                background: '#0b0b0b',
+                color: '#ffffff',
+                fontSize: 13.5,
+                fontWeight: 600,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 10,
+              }}
+            >
+              <span>{t('propertyDetail.backToProperties')}</span>
+              <span
+                style={{
+                  width: 28,
+                  height: 28,
+                  borderRadius: '50%',
+                  background: '#ffffff',
+                  color: '#0b0b0b',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: 13,
+                  fontWeight: 700,
+                }}
+              >
+                →
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              style={{
+                height: 44,
+                padding: '0 22px',
+                borderRadius: 999,
+                border: '1px solid #d4d4d4',
+                background: '#ffffff',
+                color: '#0b0b0b',
+                fontSize: 13.5,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
               {t('propertyDetail.retry')}
-            </Button>
-          )}
-        </Space>
+            </button>
+          </div>
+        </div>
       </div>
     );
   }
 
-  // Additional safety check to prevent null access errors
-  if (!apartment || typeof apartment !== 'object') {
+  if (apartment.status === 'sold') {
     return (
-      <div style={{ padding: '40px', textAlign: 'center' }}>
-        <Text type="danger">{t('propertyDetail.invalidData')}</Text>
-        <br />
-        <Space style={{ marginTop: 16 }}>
-          <Button type="primary" onClick={() => navigate('/properties')}>
-            {t('propertyDetail.backToProperties')}
-          </Button>
-          <Button onClick={() => window.location.reload()}>
-            {t('propertyDetail.retry')}
-          </Button>
-        </Space>
+      <div
+        style={{
+          minHeight: '80vh',
+          background: '#ffffff',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '104px 20px 72px',
+          fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
+        }}
+      >
+        <div
+          style={{
+            maxWidth: 520,
+            width: '100%',
+            background: '#f7f7f7',
+            border: '1px solid #ececec',
+            borderRadius: 28,
+            padding: '40px 32px',
+            textAlign: 'center',
+            boxShadow: '0 12px 36px rgba(11, 11, 11, 0.04)',
+          }}
+        >
+          <img
+            src="/sea-home/Winking Blue Bird Detective Mascot.png"
+            alt="SeaHomeNet"
+            style={{
+              width: 96,
+              height: 'auto',
+              margin: '0 auto 18px',
+              display: 'block',
+              filter: 'drop-shadow(0 8px 18px rgba(0,0,0,0.12))',
+            }}
+          />
+          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#6b7280', marginBottom: 8 }}>
+            • PROPERTY SOLD
+          </div>
+          <h2 style={{ fontSize: 24, fontWeight: 700, color: '#0b0b0b', letterSpacing: '-0.025em', margin: '0 0 10px 0' }}>
+            This Property Is No Longer Available
+          </h2>
+          <p style={{ fontSize: 14, color: '#6b7280', lineHeight: 1.6, margin: '0 0 26px 0' }}>
+            &ldquo;{apartment.title}&rdquo; has already been sold. Explore other verified apartments and homes available right now.
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate('/properties')}
+            style={{
+              height: 44,
+              padding: '0 8px 0 22px',
+              borderRadius: 999,
+              border: 'none',
+              background: '#0b0b0b',
+              color: '#ffffff',
+              fontSize: 13.5,
+              fontWeight: 600,
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 10,
+            }}
+          >
+            <span>Browse Available Properties</span>
+            <span
+              style={{
+                width: 28,
+                height: 28,
+                borderRadius: '50%',
+                background: '#ffffff',
+                color: '#0b0b0b',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: 13,
+                fontWeight: 700,
+              }}
+            >
+              →
+            </span>
+          </button>
+        </div>
       </div>
     );
   }
@@ -1284,6 +1447,114 @@ const PropertyDetailPage: React.FC = () => {
             )}
           </Card>
 
+          {/* Interactive Units / Rooms Selector (when multiple units exist in this building) */}
+          {(() => {
+            const unitsArr: any[] = Array.isArray((apartment as any).units) ? (apartment as any).units : [];
+            if (unitsArr.length === 0) return null;
+            const currCode = (apartment as any).currency || 'JPY';
+            const currSymbol = currCode === 'JPY' ? '¥' : `${currCode} `;
+            const activeCount = unitsArr.filter((u) => !u.status || u.status === 'active').length;
+            const selectedUnit = unitsArr[selectedUnitIndex] || unitsArr[0];
+            return (
+              <Card
+                title={
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                    <span>
+                      <HomeOutlined /> Available Units / Rooms ({unitsArr.length})
+                    </span>
+                    <Tag style={{ borderRadius: 999, background: '#0b0b0b', color: '#ffffff', border: 'none', fontWeight: 600 }}>
+                      {activeCount} Available
+                    </Tag>
+                  </div>
+                }
+                style={{ marginBottom: 24, borderRadius: 20, border: '1px solid #ececec' }}
+              >
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(195px, 1fr))', gap: 10 }}>
+                  {unitsArr.map((unit: any, idx: number) => {
+                    const isSelected = idx === selectedUnitIndex;
+                    const isAvailable = !unit.status || unit.status === 'active';
+                    const statusLabel =
+                      isAvailable
+                        ? 'Available'
+                        : String(unit.status).charAt(0).toUpperCase() + String(unit.status).slice(1);
+                    return (
+                      <button
+                        key={`${unit.unitNumber}-${idx}`}
+                        type="button"
+                        onClick={() => setSelectedUnitIndex(idx)}
+                        style={{
+                          textAlign: 'left',
+                          padding: '12px 14px',
+                          borderRadius: 14,
+                          border: isSelected ? '2px solid #0b0b0b' : '1px solid #e5e7eb',
+                          background: isSelected ? '#0b0b0b' : '#ffffff',
+                          color: isSelected ? '#ffffff' : '#0b0b0b',
+                          cursor: 'pointer',
+                          opacity: isAvailable ? 1 : 0.68,
+                          transition: 'all 0.2s ease',
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                          <span style={{ fontSize: 14.5, fontWeight: 700 }}>Room {unit.unitNumber}</span>
+                          <span
+                            style={{
+                              fontSize: 10,
+                              fontWeight: 700,
+                              textTransform: 'uppercase',
+                              padding: '2px 7px',
+                              borderRadius: 999,
+                              background: isSelected
+                                ? 'rgba(255,255,255,0.2)'
+                                : isAvailable
+                                ? '#dcfce7'
+                                : '#f3f4f6',
+                              color: isSelected ? '#ffffff' : isAvailable ? '#166534' : '#6b7280',
+                            }}
+                          >
+                            {statusLabel}
+                          </span>
+                        </div>
+                        <div style={{ fontSize: 15, fontWeight: 800, marginBottom: 2 }}>
+                          {currSymbol}{Number(unit.rent || apartment.rent || 0).toLocaleString()}
+                          <span style={{ fontSize: 11, fontWeight: 500, opacity: 0.75 }}> /mo</span>
+                        </div>
+                        <div style={{ fontSize: 12, opacity: isSelected ? 0.85 : 0.68 }}>
+                          {[
+                            unit.layout || apartment.layout,
+                            unit.area ? `${unit.area} sqm` : null,
+                            unit.floor ? unit.floor : null,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+                {selectedUnit && (
+                  <div
+                    style={{
+                      marginTop: 14,
+                      padding: '10px 14px',
+                      borderRadius: 12,
+                      background: '#f7f7f7',
+                      fontSize: 12.5,
+                      color: '#3f3f46',
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      gap: 14,
+                    }}
+                  >
+                    <span><strong>Selected:</strong> Room {selectedUnit.unitNumber}</span>
+                    <span><strong>Beds:</strong> {selectedUnit.bedrooms ?? apartment.bedrooms ?? 1}</span>
+                    <span><strong>Baths:</strong> {selectedUnit.bathrooms ?? apartment.bathrooms ?? 1}</span>
+                    <span><strong>Area:</strong> {selectedUnit.area ?? apartment.area ?? 0} sqm</span>
+                  </div>
+                )}
+              </Card>
+            );
+          })()}
+
                      {/* Pricing Information */}
            <Card title={<><DollarOutlined /> {t('propertyDetail.pricingDetailsTitle')}</>} style={{ marginBottom: 24 }}>
              <Row gutter={[16, 16]}>
@@ -1299,7 +1570,13 @@ const PropertyDetailPage: React.FC = () => {
                  <div style={{ marginBottom: 16 }}>
                    <Text strong>{t('propertyDetail.propertyType')}:</Text>
                    <div style={{ marginTop: 4 }}>
-                     <Text>{apartment.layout || t('propertyDetail.notSpecified')}</Text>
+                     <Text>
+                       {(() => {
+                         const unitsArr: any[] = Array.isArray((apartment as any).units) ? (apartment as any).units : [];
+                         const chosen = unitsArr.length > 0 ? (unitsArr[selectedUnitIndex] || unitsArr[0]) : null;
+                         return chosen?.layout || apartment.layout || t('propertyDetail.notSpecified');
+                       })()}
+                     </Text>
                    </div>
                  </div>
                </Col>
@@ -1307,7 +1584,7 @@ const PropertyDetailPage: React.FC = () => {
                  <div style={{ marginBottom: 16 }}>
                    <Text strong>{t('propertyDetail.initialCost')}:</Text>
                    <div style={{ marginTop: 4 }}>
-                     <Text>¥{apartment.deposit ? apartment.deposit.toLocaleString() : '0'}</Text>
+                     <Text>{((apartment as any)?.currency && (apartment as any).currency !== "JPY" ? `${(apartment as any).currency} ` : "¥")}{apartment.deposit ? apartment.deposit.toLocaleString() : '0'}</Text>
                    </div>
                  </div>
                </Col>
@@ -1315,7 +1592,16 @@ const PropertyDetailPage: React.FC = () => {
                  <div style={{ marginBottom: 16 }}>
                    <Text strong>{t('propertyDetail.rent')}:</Text>
                    <div style={{ marginTop: 4 }}>
-                     <Text>¥{apartment.rent ? apartment.rent.toLocaleString() : '0'}</Text>
+                     <Text>
+                       {(() => {
+                         const unitsArr: any[] = Array.isArray((apartment as any).units) ? (apartment as any).units : [];
+                         const chosen = unitsArr.length > 0 ? (unitsArr[selectedUnitIndex] || unitsArr[0]) : null;
+                         const currCode = (apartment as any).currency || 'JPY';
+                         const currSymbol = currCode === 'JPY' ? '¥' : `${currCode} `;
+                         const val = chosen?.rent ?? apartment.rent ?? 0;
+                         return `${currSymbol}${Number(val).toLocaleString()}`;
+                       })()}
+                     </Text>
                    </div>
                  </div>
                </Col>
@@ -1323,7 +1609,7 @@ const PropertyDetailPage: React.FC = () => {
                  <div style={{ marginBottom: 16 }}>
                    <Text strong>{t('propertyDetail.maintenanceFee')}:</Text>
                    <div style={{ marginTop: 4 }}>
-                     <Text>¥{apartment.maintenanceFee ? apartment.maintenanceFee.toLocaleString() : '0'}</Text>
+                     <Text>{((apartment as any)?.currency && (apartment as any).currency !== "JPY" ? `${(apartment as any).currency} ` : "¥")}{apartment.maintenanceFee ? apartment.maintenanceFee.toLocaleString() : '0'}</Text>
                    </div>
                  </div>
                </Col>
@@ -1331,7 +1617,7 @@ const PropertyDetailPage: React.FC = () => {
                  <div style={{ marginBottom: 16 }}>
                    <Text strong>{t('propertyDetail.keyMoney')}:</Text>
                    <div style={{ marginTop: 4 }}>
-                     <Text>¥{apartment.keyMoney ? apartment.keyMoney.toLocaleString() : '0'}</Text>
+                     <Text>{((apartment as any)?.currency && (apartment as any).currency !== "JPY" ? `${(apartment as any).currency} ` : "¥")}{apartment.keyMoney ? apartment.keyMoney.toLocaleString() : '0'}</Text>
                    </div>
                  </div>
                </Col>
@@ -1343,7 +1629,7 @@ const PropertyDetailPage: React.FC = () => {
                                                {apartment.rentItems && apartment.rentItems.length > 0 
                           ? apartment.rentItems.map((item: any, index: number) => (
                               <div key={index}>
-                                {item.information}: ¥{item.price.toLocaleString()}
+                                {item.information}: {((apartment as any)?.currency && (apartment as any).currency !== "JPY" ? `${(apartment as any).currency} ` : "¥")}{item.price.toLocaleString()}
                               </div>
                             ))
                           : t('propertyDetail.noAdditionalRentItems')
@@ -1360,7 +1646,7 @@ const PropertyDetailPage: React.FC = () => {
                                                {apartment.initialCostItems && apartment.initialCostItems.length > 0 
                           ? apartment.initialCostItems.map((item: any, index: number) => (
                               <div key={index}>
-                                {item.information}: ¥{item.price.toLocaleString()}
+                                {item.information}: {((apartment as any)?.currency && (apartment as any).currency !== "JPY" ? `${(apartment as any).currency} ` : "¥")}{item.price.toLocaleString()}
                               </div>
                             ))
                           : t('propertyDetail.noAdditionalInitialCostItems')
@@ -1905,7 +2191,17 @@ const PropertyDetailPage: React.FC = () => {
                   border: 'none'
                 }}
               >
-                {t('propertyDetail.applyNow')}
+                {(() => {
+                  const unitsArr: any[] = Array.isArray((apartment as any).units) ? (apartment as any).units : [];
+                  const chosen = unitsArr.length > 0 ? (unitsArr[selectedUnitIndex] || unitsArr[0]) : null;
+                  if (chosen) {
+                    if (chosen.status && chosen.status !== 'active') {
+                      return `Room ${chosen.unitNumber} (${chosen.status})`;
+                    }
+                    return `Apply for Room ${chosen.unitNumber}`;
+                  }
+                  return t('propertyDetail.applyNow');
+                })()}
               </Button>
               {(() => {
                 const agentPhone = (apartment as any).contactPhone || (apartment as any).company?.phone || (apartment as any).phone || '';
@@ -2027,15 +2323,36 @@ const PropertyDetailPage: React.FC = () => {
             <Space direction="vertical" style={{ width: '100%' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <Text><DollarOutlined /> {t('propertyDetail.monthlyRent')}:</Text>
-                <Text strong style={{ color: '#dc2626', fontSize: '18px' }}>¥{apartment.rent.toLocaleString()}</Text>
+                <Text strong style={{ color: '#dc2626', fontSize: '18px' }}>
+                  {(() => {
+                    const unitsArr: any[] = Array.isArray((apartment as any).units) ? (apartment as any).units : [];
+                    const chosen = unitsArr.length > 0 ? (unitsArr[selectedUnitIndex] || unitsArr[0]) : null;
+                    const currCode = (apartment as any).currency || 'JPY';
+                    const currSymbol = currCode === 'JPY' ? '¥' : `${currCode} `;
+                    const val = chosen?.rent ?? apartment.rent ?? 0;
+                    return `${currSymbol}${Number(val).toLocaleString()}`;
+                  })()}
+                </Text>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <Text><HomeOutlined /> {t('propertyDetail.size')}:</Text>
-                <Text strong>{apartment.area} sqm</Text>
+                <Text strong>
+                  {(() => {
+                    const unitsArr: any[] = Array.isArray((apartment as any).units) ? (apartment as any).units : [];
+                    const chosen = unitsArr.length > 0 ? (unitsArr[selectedUnitIndex] || unitsArr[0]) : null;
+                    return `${chosen?.area ?? apartment.area ?? 0} sqm`;
+                  })()}
+                </Text>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <Text><BuildOutlined /> {t('propertyDetail.layout')}:</Text>
-                <Text strong>{apartment.layout}</Text>
+                <Text strong>
+                  {(() => {
+                    const unitsArr: any[] = Array.isArray((apartment as any).units) ? (apartment as any).units : [];
+                    const chosen = unitsArr.length > 0 ? (unitsArr[selectedUnitIndex] || unitsArr[0]) : null;
+                    return chosen?.layout || apartment.layout;
+                  })()}
+                </Text>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <Text><UserOutlined /> {t('propertyDetail.propertyType')}:</Text>
@@ -2109,7 +2426,18 @@ const PropertyDetailPage: React.FC = () => {
                        <GlobalOutlined /> Country
                      </span>
                      <span style={{ fontSize: 16, fontWeight: 700, letterSpacing: '0.02em' }}>
-                       {(apartment as any).countryCode}
+                       {(() => {
+                        const code = String((apartment as any).countryCode || '').trim();
+                        if (/^[A-Za-z]{2}$/.test(code)) {
+                          try {
+                            const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
+                            return regionNames.of(code.toUpperCase()) || code;
+                          } catch {
+                            return code;
+                          }
+                        }
+                        return code;
+                      })()}
                      </span>
                    </div>
                  )}
@@ -2119,16 +2447,16 @@ const PropertyDetailPage: React.FC = () => {
                  </div>
                  <div style={{ padding: '10px 12px', borderRadius: 12, background: '#fafafa', border: '1px solid #eceef2' }}>
                    <div style={{ fontSize: 11, color: '#6b7280', fontWeight: 500 }}>Layout</div>
-                   <div style={{ fontSize: 15, fontWeight: 700, color: '#111827', marginTop: 2 }}>{apartment?.layout || '—'}</div>
+                   <div style={{ fontSize: 15, fontWeight: 700, color: '#111827', marginTop: 2 }}>{((Array.isArray((apartment as any).units) && (apartment as any).units.length > 0 ? ((apartment as any).units[selectedUnitIndex] || (apartment as any).units[0])?.layout : null) || apartment?.layout || '—')}</div>
                  </div>
                  <div style={{ padding: '10px 12px', borderRadius: 12, background: '#fafafa', border: '1px solid #eceef2' }}>
                    <div style={{ fontSize: 11, color: '#6b7280', fontWeight: 500 }}>Bedrooms</div>
-                   <div style={{ fontSize: 15, fontWeight: 700, color: '#111827', marginTop: 2 }}>{apartment?.bedrooms ?? 0}</div>
+                   <div style={{ fontSize: 15, fontWeight: 700, color: '#111827', marginTop: 2 }}>{(Array.isArray((apartment as any).units) && (apartment as any).units.length > 0 ? ((apartment as any).units[selectedUnitIndex] || (apartment as any).units[0])?.bedrooms : undefined) ?? apartment?.bedrooms ?? 0}</div>
                  </div>
                  <div style={{ padding: '10px 12px', borderRadius: 12, background: '#fafafa', border: '1px solid #eceef2' }}>
                    <div style={{ fontSize: 11, color: '#6b7280', fontWeight: 500 }}>Area</div>
                    <div style={{ fontSize: 15, fontWeight: 700, color: '#111827', marginTop: 2 }}>
-                     {apartment?.area ?? 0} {(apartment as any)?.areaUnit || 'sqm'}
+                     {(Array.isArray((apartment as any).units) && (apartment as any).units.length > 0 ? ((apartment as any).units[selectedUnitIndex] || (apartment as any).units[0])?.area : undefined) ?? apartment?.area ?? 0} {(apartment as any)?.areaUnit || 'sqm'}
                    </div>
                  </div>
                </div>
@@ -2261,32 +2589,48 @@ const PropertyDetailPage: React.FC = () => {
             <div style={{ background: '#fafafa', padding: '16px', borderRadius: '8px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
                 <Text>{t('propertyDetail.rent')}:</Text>
-                <Text strong>¥{(apartment.rent || 0).toLocaleString()}</Text>
+                <Text strong>
+                 {(() => {
+                   const unitsArr: any[] = Array.isArray((apartment as any).units) ? (apartment as any).units : [];
+                   const chosen = unitsArr.length > 0 ? (unitsArr[selectedUnitIndex] || unitsArr[0]) : null;
+                   const currCode = (apartment as any).currency || 'JPY';
+                   const currSymbol = currCode === 'JPY' ? '¥' : `${currCode} `;
+                   const val = chosen?.rent ?? apartment.rent ?? 0;
+                   return `${currSymbol}${Number(val).toLocaleString()}`;
+                 })()}
+               </Text>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
                 <Text>{t('propertyDetail.maintenanceFee')}:</Text>
-                <Text strong>¥{(apartment.maintenanceFee || 0).toLocaleString()}</Text>
+                <Text strong>{((apartment as any)?.currency && (apartment as any).currency !== "JPY" ? `${(apartment as any).currency} ` : "¥")}{(apartment.maintenanceFee || 0).toLocaleString()}</Text>
               </div>
               <Divider style={{ margin: '8px 0' }} />
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '16px' }}>
                 <Text strong>{t('propertyDetail.monthlyTotal')}:</Text>
                 <Text strong style={{ color: '#1890ff', fontSize: '16px' }}>
-                  ¥{((apartment.rent || 0) + (apartment.maintenanceFee || 0)).toLocaleString()}
+                  {(() => {
+                   const unitsArr: any[] = Array.isArray((apartment as any).units) ? (apartment as any).units : [];
+                   const chosen = unitsArr.length > 0 ? (unitsArr[selectedUnitIndex] || unitsArr[0]) : null;
+                   const currCode = (apartment as any).currency || 'JPY';
+                   const currSymbol = currCode === 'JPY' ? '¥' : `${currCode} `;
+                   const val = Number(chosen?.rent ?? apartment.rent ?? 0) + Number(apartment.maintenanceFee || 0);
+                   return `${currSymbol}${val.toLocaleString()}`;
+                 })()}
                 </Text>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
                 <Text>{t('propertyDetail.initialPayment')}:</Text>
-                <Text>¥{(apartment.deposit || 0).toLocaleString()}</Text>
+                <Text>{((apartment as any)?.currency && (apartment as any).currency !== "JPY" ? `${(apartment as any).currency} ` : "¥")}{(apartment.deposit || 0).toLocaleString()}</Text>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
                 <Text>{t('propertyDetail.keyMoney')}:</Text>
-                <Text>¥{(apartment.keyMoney || 0).toLocaleString()}</Text>
+                <Text>{((apartment as any)?.currency && (apartment as any).currency !== "JPY" ? `${(apartment as any).currency} ` : "¥")}{(apartment.keyMoney || 0).toLocaleString()}</Text>
               </div>
               <Divider style={{ margin: '8px 0' }} />
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <Text strong>{t('propertyDetail.initialCost')}:</Text>
                 <Text strong style={{ color: '#52c41a', fontSize: '16px' }}>
-                  ¥{((apartment.deposit || 0) + (apartment.keyMoney || 0)).toLocaleString()}
+                  {((apartment as any)?.currency && (apartment as any).currency !== "JPY" ? `${(apartment as any).currency} ` : "¥")}{((apartment.deposit || 0) + (apartment.keyMoney || 0)).toLocaleString()}
                 </Text>
               </div>
             </div>
@@ -2312,7 +2656,7 @@ const PropertyDetailPage: React.FC = () => {
           description={
             <div>
               <Text strong>{t('propertyDetail.property')}:</Text> {apartment?.title || t('propertyDetail.property')}<br />
-              <Text strong>{t('propertyDetail.rent')}:</Text> ¥{apartment?.rent?.toLocaleString() || '0'}/month<br />
+              <Text strong>{t('propertyDetail.rent')}:</Text> {((apartment as any)?.currency && (apartment as any).currency !== "JPY" ? `${(apartment as any).currency} ` : "¥")}{apartment?.rent?.toLocaleString() || '0'}/month<br />
               <Text strong>{t('propertyDetail.propertyAddressLabel')}:</Text> {apartment?.location?.split(',')[0] || t('propertyDetail.locationTbd')}<br />
               <Text strong>{t('propertyDetail.size')}:</Text> {apartment?.area || '0'} sqm ({apartment?.layout || t('propertyDetail.notSpecified')})
             </div>
@@ -2415,7 +2759,7 @@ const PropertyDetailPage: React.FC = () => {
           description={
             <div>
               <Text strong>{t('propertyDetail.property')}:</Text> {apartment?.title || t('propertyDetail.property')}<br />
-              <Text strong>{t('propertyDetail.rent')}:</Text> ¥{apartment?.rent?.toLocaleString() || '0'}/month<br />
+              <Text strong>{t('propertyDetail.rent')}:</Text> {((apartment as any)?.currency && (apartment as any).currency !== "JPY" ? `${(apartment as any).currency} ` : "¥")}{apartment?.rent?.toLocaleString() || '0'}/month<br />
               <Text strong>{t('propertyDetail.propertyAddressLabel')}:</Text> {apartment?.location?.split(',')[0] || t('propertyDetail.locationTbd')}<br />
               <Text strong>{t('propertyDetail.size')}:</Text> {apartment?.area || '0'} sqm ({apartment?.layout || t('propertyDetail.notSpecified')})
             </div>

@@ -35,6 +35,7 @@ export interface ApartmentData {
   rentItems?: RentItem[];
   initialCostItems?: RentItem[];
   roomNumbers?: string[];
+  units?: any[];
   propertyOwnerCompany?: string;
   existingImages?: string[];
   nearbyStations?: NearbyStation[];
@@ -127,6 +128,7 @@ export interface Apartment {
   agentName?: string;
   visaType?: string;
   roomNumbers?: string[];
+  units?: any[];
   propertyOwnerCompany?: string;
   existingImages?: string[];
   createdAt: string;
@@ -216,6 +218,7 @@ class ApartmentService {
           key !== 'rentItems' &&
           key !== 'initialCostItems' &&
           key !== 'roomNumbers' &&
+          key !== 'units' &&
           key !== 'nearbyStations' &&
           key !== 'visaType' &&
           key !== 'amenities'
@@ -236,8 +239,11 @@ class ApartmentService {
       // Add initialCostItems as JSON string
       formData.append('initialCostItems', JSON.stringify(apartmentData.initialCostItems || []));
 
-      // Add roomNumbers as JSON string
+      // Add roomNumbers & units as JSON string
       formData.append('roomNumbers', JSON.stringify(apartmentData.roomNumbers || []));
+      if (Array.isArray((apartmentData as any).units)) {
+        formData.append('units', JSON.stringify((apartmentData as any).units));
+      }
 
       // Add nearbyStations as JSON string
       formData.append('nearbyStations', JSON.stringify(apartmentData.nearbyStations || []));
@@ -296,7 +302,7 @@ class ApartmentService {
 
       if (hasFileImages) {
         const formData = new FormData();
-        const jsonFields = ['rentItems', 'initialCostItems', 'roomNumbers', 'nearbyStations', 'visaType', 'amenities', 'existingImages'];
+        const jsonFields = ['rentItems', 'initialCostItems', 'roomNumbers', 'units', 'nearbyStations', 'visaType', 'amenities', 'existingImages'];
         Object.entries(apartmentData as Record<string, any>).forEach(([key, value]) => {
           if (key === 'images' || value === undefined || value === null) return;
           if (jsonFields.includes(key)) {

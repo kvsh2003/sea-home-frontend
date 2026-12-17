@@ -218,6 +218,8 @@ const SmoothSlideImage: React.FC<{
 const HomePage: React.FC = () => {
   const { t, i18n } = useTranslation();
   const [heroSlideIdx, setHeroSlideIdx] = useState(0);
+  const [serviceSlideIdx, setServiceSlideIdx] = useState(0);
+  const [serviceSliderPaused, setServiceSliderPaused] = useState(false);
   const landingSlideIdx = 0;
 
   useEffect(() => {
@@ -862,6 +864,15 @@ out skel qt;`;
     },
   ];
   const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    if (serviceSliderPaused) return;
+    const maxIdx = isMobile ? 3 : 2;
+    const timer = setInterval(() => {
+      setServiceSlideIdx((prev) => (prev >= maxIdx ? 0 : prev + 1));
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [serviceSliderPaused, isMobile]);
   const [featuredPrefecture, setFeaturedPrefecture] = useState<string | undefined>(undefined);
   const [featuredCity, setFeaturedCity] = useState<string | undefined>(undefined);
   
@@ -1041,6 +1052,7 @@ out skel qt;`;
                 petFriendly: Boolean(apartment.petFriendly),
                 noGuarantor: Boolean(apartment.noGuarantor),
                 listingPurpose: (apartment as any).listingPurpose || 'rent',
+                units: Array.isArray((apartment as any).units) ? (apartment as any).units : [],
                 countryCode: (apartment as any).countryCode || 'JP',
                 currency: (apartment as any).currency || 'JPY',
                 billingPeriod: (apartment as any).billingPeriod || 'monthly',
@@ -3918,55 +3930,180 @@ out skel qt;`;
             Comprehensive real estate solutions{" "}
             <span className="sol-heading-muted">for every stage of your journey.</span>
           </h2>
-          <Row gutter={[20, 20]}>
-            {[
-              {
-                tag: "BUY",
-                title: "Buy a Home",
-                desc: "Find your dream residence or investment property with expert bilingual guidance and transparent legal support.",
-                img: LANDING_SLIDER_IMAGES[(landingSlideIdx + 8) % LANDING_SLIDER_IMAGES.length],
-                cta: "Buy Now",
-                to: "/buy-properties",
-              },
+          {(() => {
+            const serviceCards = [
               {
                 tag: "RENT",
-                title: "Rent a Home",
-                desc: "Discover foreigner-friendly apartments and modern villas tailored to your commute, layout, and budget.",
+                title: "Apartment Lending",
+                desc: "Discover foreigner-friendly apartments and modern homes for rent tailored to your commute, layout, and budget.",
                 img: LANDING_SLIDER_IMAGES[(landingSlideIdx + 13) % LANDING_SLIDER_IMAGES.length],
                 cta: "Rent Now",
                 to: "/properties",
               },
               {
-                tag: "MANAGE",
-                title: "Manage Property",
-                desc: "End-to-end property management services designed to protect your asset and maximize long-term yield.",
-                img: LANDING_SLIDER_IMAGES[(landingSlideIdx + 16) % LANDING_SLIDER_IMAGES.length],
-                cta: "Learn More",
-                to: "/property-management",
+                tag: "BUY",
+                title: "Apartments & Houses Buying",
+                desc: "Find your dream residence or investment property for sale with expert bilingual guidance and legal support.",
+                img: LANDING_SLIDER_IMAGES[(landingSlideIdx + 8) % LANDING_SLIDER_IMAGES.length],
+                cta: "Buy Now",
+                to: "/buy-properties",
               },
-            ].map((svc) => (
-              <Col xs={24} md={8} key={svc.tag}>
-                <div className="sol-card" style={{ height: "100%", display: "flex", flexDirection: "column", padding: 16 }}>
-                  <div style={{ position: "relative", borderRadius: 18, overflow: "hidden", marginBottom: 18 }}>
-                    <SmoothSlideImage src={svc.img} alt={svc.title} style={{ width: "100%", height: 210 }} />
-                    <span style={{ position: "absolute", top: 12, left: 12, background: "#0b0b0b", color: "#ffffff", fontSize: 11, fontWeight: 600, letterSpacing: "0.06em", padding: "5px 12px", borderRadius: 9999 }}>
-                      {svc.tag}
-                    </span>
-                  </div>
-                  <div style={{ padding: "0 6px 6px", display: "flex", flexDirection: "column", flex: 1, justifyContent: "space-between" }}>
-                    <div>
-                      <h3 style={{ fontSize: 20, fontWeight: 600, color: "#0b0b0b", margin: "0 0 8px", letterSpacing: "-0.02em" }}>{svc.title}</h3>
-                      <p style={{ fontSize: 13.5, color: "#6e6e6e", lineHeight: 1.6, margin: "0 0 20px" }}>{svc.desc}</p>
-                    </div>
-                    <button type="button" className="sol-pill-btn" onClick={() => navigate(svc.to)} style={{ alignSelf: "flex-start" }}>
-                      <span>{svc.cta}</span>
-                      <span className="sol-arrow-circle">→</span>
-                    </button>
+              {
+                tag: "SHARE",
+                title: "Share Apartments",
+                desc: "Move-in ready furnished share houses and co-living spaces with flexible terms and community amenities.",
+                img: LANDING_SLIDER_IMAGES[(landingSlideIdx + 5) % LANDING_SLIDER_IMAGES.length],
+                cta: "Explore Shares",
+                to: "/share-apartments",
+              },
+              {
+                tag: "COMMERCIAL",
+                title: "Commercial Properties",
+                desc: "Prime offices, retail shops, and commercial spaces positioned to grow your business and long-term yield.",
+                img: LANDING_SLIDER_IMAGES[(landingSlideIdx + 16) % LANDING_SLIDER_IMAGES.length],
+                cta: "View Commercial",
+                to: "/commercial-properties",
+              },
+            ];
+            const visibleCount = isMobile ? 1 : 2;
+            const maxSlideIdx = serviceCards.length - visibleCount;
+            const currentIdx = Math.min(serviceSlideIdx, maxSlideIdx);
+            const handlePrevService = () =>
+              setServiceSlideIdx((prev) => (prev <= 0 ? maxSlideIdx : prev - 1));
+            const handleNextService = () =>
+              setServiceSlideIdx((prev) => (prev >= maxSlideIdx ? 0 : prev + 1));
+
+            return (
+              <div
+                style={{ position: "relative" }}
+                onMouseEnter={() => setServiceSliderPaused(true)}
+                onMouseLeave={() => setServiceSliderPaused(false)}
+              >
+                {/* Left Side Arrow */}
+                <button
+                  type="button"
+                  aria-label="Previous service"
+                  onClick={handlePrevService}
+                  style={{
+                    position: "absolute",
+                    left: isMobile ? 6 : -22,
+                    top: "44%",
+                    transform: "translateY(-50%)",
+                    zIndex: 10,
+                    width: 44,
+                    height: 44,
+                    borderRadius: "50%",
+                    border: "1px solid #e5e5e5",
+                    background: "#ffffff",
+                    color: "#0b0b0b",
+                    boxShadow: "0 8px 24px rgba(0, 0, 0, 0.12)",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    cursor: "pointer",
+                    fontSize: 18,
+                    fontWeight: 600,
+                    transition: "all 0.2s ease",
+                  }}
+                >
+                  ←
+                </button>
+
+                {/* Right Side Arrow */}
+                <button
+                  type="button"
+                  aria-label="Next service"
+                  onClick={handleNextService}
+                  style={{
+                    position: "absolute",
+                    right: isMobile ? 6 : -22,
+                    top: "44%",
+                    transform: "translateY(-50%)",
+                    zIndex: 10,
+                    width: 44,
+                    height: 44,
+                    borderRadius: "50%",
+                    border: "1px solid #e5e5e5",
+                    background: "#ffffff",
+                    color: "#0b0b0b",
+                    boxShadow: "0 8px 24px rgba(0, 0, 0, 0.12)",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    cursor: "pointer",
+                    fontSize: 18,
+                    fontWeight: 600,
+                    transition: "all 0.2s ease",
+                  }}
+                >
+                  →
+                </button>
+
+                {/* Sliding Viewport (2 cards on desktop, 1 on mobile) */}
+                <div style={{ overflow: "hidden", padding: "4px 2px" }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      transform: `translateX(-${currentIdx * (100 / visibleCount)}%)`,
+                      transition: "transform 0.65s cubic-bezier(0.22, 1, 0.36, 1)",
+                    }}
+                  >
+                    {serviceCards.map((svc) => (
+                      <div
+                        key={svc.tag}
+                        style={{
+                          flex: `0 0 ${100 / visibleCount}%`,
+                          padding: isMobile ? "0 4px" : "0 12px",
+                          boxSizing: "border-box",
+                        }}
+                      >
+                        <div className="sol-card" style={{ height: "100%", display: "flex", flexDirection: "column", padding: 18 }}>
+                          <div style={{ position: "relative", borderRadius: 18, overflow: "hidden", marginBottom: 18 }}>
+                            <SmoothSlideImage src={svc.img} alt={svc.title} style={{ width: "100%", height: isMobile ? 220 : 280 }} />
+                            <span style={{ position: "absolute", top: 14, left: 14, background: "#0b0b0b", color: "#ffffff", fontSize: 11, fontWeight: 600, letterSpacing: "0.06em", padding: "5px 12px", borderRadius: 9999 }}>
+                              {svc.tag}
+                            </span>
+                          </div>
+                          <div style={{ padding: "0 6px 6px", display: "flex", flexDirection: "column", flex: 1, justifyContent: "space-between" }}>
+                            <div>
+                              <h3 style={{ fontSize: 22, fontWeight: 600, color: "#0b0b0b", margin: "0 0 8px", letterSpacing: "-0.02em" }}>{svc.title}</h3>
+                              <p style={{ fontSize: 14, color: "#6e6e6e", lineHeight: 1.6, margin: "0 0 20px" }}>{svc.desc}</p>
+                            </div>
+                            <button type="button" className="sol-pill-btn" onClick={() => navigate(svc.to)} style={{ alignSelf: "flex-start" }}>
+                              <span>{svc.cta}</span>
+                              <span className="sol-arrow-circle">→</span>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </div>
-              </Col>
-            ))}
-          </Row>
+
+                {/* Pagination Dots */}
+                <div style={{ display: "flex", justifyContent: "center", gap: 8, marginTop: 22 }}>
+                  {Array.from({ length: maxSlideIdx + 1 }).map((_, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      aria-label={`Go to slide ${idx + 1}`}
+                      onClick={() => setServiceSlideIdx(idx)}
+                      style={{
+                        width: currentIdx === idx ? 26 : 8,
+                        height: 8,
+                        borderRadius: 9999,
+                        border: "none",
+                        padding: 0,
+                        cursor: "pointer",
+                        background: currentIdx === idx ? "#0b0b0b" : "#d4d4d4",
+                        transition: "all 0.25s ease",
+                      }}
+                    />
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
         </motion.section>
 
         {/* ================================================================

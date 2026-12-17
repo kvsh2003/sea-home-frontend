@@ -141,7 +141,7 @@ const UserPropertiesSection: React.FC = () => {
   const PAGE_SIZE = 6;
 
   // Global Quick Listing State
-  const [listingPurpose, setListingPurpose] = useState<'rent' | 'sale' | 'short_stay'>('rent');
+  const [listingPurpose, setListingPurpose] = useState<'rent' | 'sale' | 'share' | 'commercial' | 'short_stay'>('rent');
   const [countryCode, setCountryCode] = useState<string>('JP');
   const [currency, setCurrency] = useState<string>('JPY');
   const [billingPeriod, setBillingPeriod] = useState<'monthly' | 'weekly' | 'yearly' | 'nightly'>('monthly');
@@ -1064,6 +1064,8 @@ const UserPropertiesSection: React.FC = () => {
                   {([
                     ['rent', 'For Rent'],
                     ['sale', 'For Sale'],
+                    ['share', 'Share Apartment'],
+                    ['commercial', 'Commercial'],
                     ['short_stay', 'Short Stay'],
                   ] as const).map(([key, label]) => (
                     <button

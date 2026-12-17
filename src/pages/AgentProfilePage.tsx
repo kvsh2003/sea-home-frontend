@@ -141,6 +141,7 @@ const AgentProfilePage: React.FC = () => {
           countryCode: apt.countryCode || 'JP',
           billingPeriod: apt.billingPeriod || 'month',
           listingPurpose: apt.listingPurpose || 'rent',
+          units: Array.isArray(apt.units) ? apt.units : [],
           status: apt.status || 'active',
           furnished: Boolean(apt.furnished),
           visaFriendly: Boolean(apt.visaFriendly),

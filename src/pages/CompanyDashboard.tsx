@@ -1699,6 +1699,7 @@ const CompanyDashboard: React.FC = () => {
                                           <>
                                             <Select.Option value="active">● Active</Select.Option>
                                             <Select.Option value="booking">● Booking</Select.Option>
+                                            <Select.Option value="sold">● Sold</Select.Option>
                                             <Select.Option value="inactive">● Inactive</Select.Option>
                                             <Select.Option value="draft">● Draft</Select.Option>
                                           </>

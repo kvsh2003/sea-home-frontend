@@ -29,7 +29,119 @@ import { useAuth } from '../contexts/AuthContext';
 const { Title, Text } = Typography;
 const { Option } = Select;
 
-const PropertyListPage: React.FC = () => {
+export type ListingCategory = 'rent' | 'sale' | 'share' | 'commercial';
+
+export interface PropertyListPageProps {
+  defaultCategory?: ListingCategory;
+  eyebrowText?: string;
+  titleText?: string;
+  subtitleText?: string;
+}
+
+const parseStringList = (raw: unknown): string[] => {
+  if (!raw) return [];
+  const items: string[] = [];
+  const pushClean = (val: unknown) => {
+    if (typeof val !== 'string') return;
+    const trimmed = val.trim();
+    if (!trimmed) return;
+    if ((trimmed.startsWith('[') && trimmed.endsWith(']')) || (trimmed.startsWith('"') && trimmed.endsWith('"'))) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (Array.isArray(parsed)) {
+          parsed.forEach(pushClean);
+          return;
+        }
+        if (typeof parsed === 'string') {
+          pushClean(parsed);
+          return;
+        }
+      } catch {
+        // fall through to strip quotes
+      }
+    }
+    const stripped = trimmed.replace(/^["'\\]+|["'\\]+$/g, '').trim();
+    if (stripped) items.push(stripped);
+  };
+
+  if (Array.isArray(raw)) {
+    raw.forEach((entry) => {
+      if (typeof entry === 'string' && entry.includes(',') && !entry.trim().startsWith('[')) {
+        entry.split(',').forEach(pushClean);
+      } else {
+        pushClean(entry);
+      }
+    });
+  } else if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (trimmed.startsWith('[')) {
+      pushClean(trimmed);
+    } else {
+      trimmed.split(',').forEach(pushClean);
+    }
+  }
+  return Array.from(new Set(items));
+};
+
+const normalizePropertyType = (rawType?: string): PropertyType => {
+  const t = String(rawType || '').toLowerCase().trim();
+  if (!t) return 'apartment';
+  if (t.includes('share') || t.includes('co-living') || t.includes('coliving')) return 'shared' as PropertyType;
+  if (t.includes('condo')) return 'condo' as PropertyType;
+  if (t.includes('villa')) return 'villa' as PropertyType;
+  if (t.includes('house') || t.includes('home') || t.includes('townhouse')) return 'house';
+  if (t.includes('studio')) return 'studio';
+  if (t.includes('office')) return 'office' as PropertyType;
+  if (t.includes('shop') || t.includes('retail') || t.includes('store') || t.includes('restaurant')) return 'shop' as PropertyType;
+  if (t.includes('warehouse') || t.includes('factory')) return 'warehouse' as PropertyType;
+  if (t.includes('building')) return 'building' as PropertyType;
+  if (t.includes('hotel') || t.includes('ryokan') || t.includes('resort')) return 'hotel' as PropertyType;
+  if (t.includes('commercial') || t.includes('business')) return 'commercial' as PropertyType;
+  if (t.includes('land') || t.includes('plot')) return 'land' as PropertyType;
+  if (t.includes('room') || t.includes('dorm')) return 'room' as PropertyType;
+  if (t.includes('apartment') || t.includes('mansion') || t.includes('flat')) return 'apartment';
+  return (PROPERTY_TYPES.some((pt) => pt.value === t) ? t : 'other') as PropertyType;
+};
+
+const resolveListingCategory = (listingPurpose?: string, rawType?: string): ListingCategory => {
+  const purpose = String(listingPurpose || '').toLowerCase().trim();
+  if (purpose === 'sale' || purpose === 'buy') return 'sale';
+  if (purpose === 'share' || purpose === 'shared') return 'share';
+  if (purpose === 'commercial') return 'commercial';
+  if (purpose === 'rent' || purpose === 'lending') {
+    const typeStr = String(rawType || '').toLowerCase();
+    if (typeStr.includes('share')) return 'share';
+    if (
+      typeStr.includes('commercial') ||
+      typeStr.includes('office') ||
+      typeStr.includes('shop') ||
+      typeStr.includes('retail') ||
+      typeStr.includes('warehouse')
+    ) {
+      return 'commercial';
+    }
+    return 'rent';
+  }
+  const typeStr = String(rawType || '').toLowerCase();
+  if (typeStr.includes('share')) return 'share';
+  if (
+    typeStr.includes('commercial') ||
+    typeStr.includes('office') ||
+    typeStr.includes('shop') ||
+    typeStr.includes('retail') ||
+    typeStr.includes('warehouse')
+  ) {
+    return 'commercial';
+  }
+  return 'rent';
+};
+
+const PropertyListPage: React.FC<PropertyListPageProps> = ({
+  defaultCategory,
+  eyebrowText,
+  titleText,
+  subtitleText,
+}) => {
   const { t, i18n } = useTranslation();
   const { user, isAuthenticated } = useAuth();
   const [filters, setFilters] = useState<SearchFilters>({});
@@ -66,13 +178,14 @@ const PropertyListPage: React.FC = () => {
   // Function to convert API apartment to Property format
   // This function uses translate, so it will use the current language
   const convertApiApartmentToProperty = useCallback((apiApartment: Apartment): Property => {
+    const apiAny = apiApartment as any;
     // Clean location data to prevent undefined values
     const locationParts = apiApartment.location ? apiApartment.location.split(',').map(part => part.trim()).filter(part => part && part !== 'undefined') : [];
     const cleanLocation = locationParts[0] || translate('propertyList.locationTBD', 'Location TBD');
-    const cleanCity = locationParts[1] || '';
+    const cleanCity = apiAny.city || locationParts[1] || apiApartment.region || '';
     
-    // Extract station information from nearbyStations
-    let stationName: string | undefined = undefined;
+    // Extract station information from nearbyStations or nearestStation
+    let stationName: string | undefined = apiAny.nearestStation || undefined;
     let distanceToStation: number | undefined = undefined;
     
     if (apiApartment.nearbyStations && apiApartment.nearbyStations.length > 0) {
@@ -83,34 +196,47 @@ const PropertyListPage: React.FC = () => {
       stationName = nearestStation.name;
       distanceToStation = nearestStation.walkingMinutes;
     }
+
+    const parsedAmenities = parseStringList(apiAny.amenities);
+    if (apiApartment.furnished && !parsedAmenities.some((a) => a.toLowerCase() === 'furnished')) {
+      parsedAmenities.push(translate('propertyList.furnished', 'Furnished'));
+    }
+    const parsedVisaTypes = parseStringList(apiAny.visaType);
+    const hasParking = parsedAmenities.some((a) => a.toLowerCase().includes('parking'));
+    const normalizedType = normalizePropertyType(apiApartment.type || apiAny.propertyType);
+    const layoutStr = String(apiApartment.layout || '');
+    const parsedBedrooms =
+      typeof apiApartment.bedrooms === 'number' && !Number.isNaN(apiApartment.bedrooms)
+        ? apiApartment.bedrooms
+        : parseInt(layoutStr.match(/\d+/)?.[0] || '0', 10);
     
     const convertedProperty = {
       id: apiApartment._id,
       title: apiApartment.title,
       description: apiApartment.description,
-      price: apiApartment.rent,
-      currency: 'JPY',
+      price: Number(apiApartment.rent || 0),
+      currency: apiApartment.currency || 'JPY',
       location: cleanLocation,
       city: cleanCity,
-      propertyType: 'apartment' as PropertyType,
-      apartmentType: apiApartment.layout as ApartmentType,
+      propertyType: normalizedType,
+      apartmentType: layoutStr as ApartmentType,
       distanceToStation: distanceToStation,
       stationName: stationName,
       visaTypes: apiApartment.visaFriendly ? ['work', 'student'] as VisaType[] : ['work'] as VisaType[],
-      bedrooms: parseInt(apiApartment.layout.match(/\d+/)?.[0] || '1'),
-      bathrooms: 0, // No bathroom information in apartment data
-      size: apiApartment.area,
+      bedrooms: parsedBedrooms,
+      bathrooms: apiApartment.bathrooms ?? 1,
+      size: Number(apiApartment.area || 0),
       sizeUnit: 'sqm',
       images: apiApartment.images,
-      amenities: apiApartment.furnished ? [translate('propertyList.furnished', 'Furnished')] : [],
+      amenities: parsedAmenities,
       availableFrom: new Date().toISOString().split('T')[0],
       isAvailable: apiApartment.status === 'active',
-      isFurnished: apiApartment.furnished,
-      hasParking: false, // Default value
-      hasGarden: false, // Default value
-      hasBalcony: false, // Default value
-      isPetFriendly: apiApartment.petFriendly,
-      isStudentFriendly: apiApartment.visaFriendly,
+      isFurnished: Boolean(apiApartment.furnished),
+      hasParking,
+      hasGarden: parsedAmenities.some((a) => a.toLowerCase().includes('garden')),
+      hasBalcony: parsedAmenities.some((a) => a.toLowerCase().includes('balcony')),
+      isPetFriendly: Boolean(apiApartment.petFriendly),
+      isStudentFriendly: Boolean(apiApartment.visaFriendly) || parsedVisaTypes.some((v) => v.toLowerCase().includes('student')),
       contactInfo: {
         name: apiApartment.agentName || translate('propertyList.propertyAgent', 'Property Agent'),
         email: apiApartment.contactEmail || 'agent@seahome.net',
@@ -121,11 +247,20 @@ const PropertyListPage: React.FC = () => {
       status: apiApartment.status as 'active' | 'applied' | 'sold' | 'rejected',
       // Preserve global & amenity fields for accurate filtering and SOLTERA card display
       ...({
+        type: apiApartment.type || apiAny.propertyType || '',
+        layout: layoutStr,
+        visaType: parsedVisaTypes,
+        prefecture: apiAny.prefecture || '',
+        propertyAddress: apiAny.propertyAddress || '',
+        additionalDetails: apiAny.additionalDetails || '',
+        propertyOwnerCompany: apiAny.propertyOwnerCompany || '',
+        roomNumbers: Array.isArray(apiAny.roomNumbers) ? apiAny.roomNumbers : [],
         furnished: Boolean(apiApartment.furnished),
         visaFriendly: Boolean(apiApartment.visaFriendly),
         petFriendly: Boolean(apiApartment.petFriendly),
         noGuarantor: Boolean(apiApartment.noGuarantor),
         listingPurpose: apiApartment.listingPurpose || 'rent',
+        units: Array.isArray(apiAny.units) ? apiAny.units : [],
         countryCode: apiApartment.countryCode || 'JP',
         currency: apiApartment.currency || 'JPY',
         billingPeriod: apiApartment.billingPeriod || 'monthly',
@@ -134,8 +269,8 @@ const PropertyListPage: React.FC = () => {
         postalCode: apiApartment.postalCode,
         bathrooms: apiApartment.bathrooms ?? 1,
         agentName: apiApartment.agentName,
-        company: (apiApartment as any).company,
-        companyLogo: (apiApartment as any).company?.logo || (apiApartment as any).company?.companyLogo || (apiApartment as any).company?.avatar || '',
+        company: apiAny.company,
+        companyLogo: apiAny.company?.logo || apiAny.company?.companyLogo || apiAny.company?.avatar || '',
       } as any),
     };
     return convertedProperty;
@@ -380,21 +515,41 @@ const PropertyListPage: React.FC = () => {
     };
   }, []); // Remove fetchApartments from dependencies to prevent infinite loops
 
+  // Strictly partition listings by category so each of the 4 pages shows only its own ads
+  const categoryProperties = useMemo(() => {
+    if (!defaultCategory) return allProperties;
+    return allProperties.filter((property) => {
+      const pAny = property as any;
+      return resolveListingCategory(pAny.listingPurpose, pAny.type || property.propertyType) === defaultCategory;
+    });
+  }, [allProperties, defaultCategory]);
+
   const filteredProperties = useMemo(() => {
-    const filtered = allProperties.filter(property => {
+    const filtered = categoryProperties.filter(property => {
+      const pAny = property as any;
+      const units: any[] = Array.isArray(pAny.units) ? pAny.units : [];
       // Search keyword filter - search across multiple fields with word matching
       if (searchKeyword && searchKeyword.trim()) {
         const keyword = searchKeyword.toLowerCase().trim();
         const searchableText = [
           property.title,
           property.description,
+          pAny.additionalDetails,
+          pAny.propertyAddress,
           property.location,
           property.city,
+          pAny.prefecture,
           property.stationName,
           property.propertyType,
+          pAny.type,
           property.apartmentType,
+          pAny.countryCode,
+          pAny.currency,
+          pAny.company?.name,
+          pAny.propertyOwnerCompany,
           property.contactInfo?.name,
-          property.contactInfo?.email
+          property.contactInfo?.email,
+          ...units.map((u) => `${u.unitNumber || ''} ${u.layout || ''}`),
         ].filter(Boolean).join(' ').toLowerCase();
         
         // Split keyword into words for better matching (all words must match)
@@ -406,35 +561,53 @@ const PropertyListPage: React.FC = () => {
         }
       }
 
-      // Property type filter
+      // Property type filter (case-insensitive against normalized & raw type)
       if (filters.propertyType && filters.propertyType.length > 0) {
-        if (!filters.propertyType.includes(property.propertyType)) {
+        const selectedLower = filters.propertyType.map((t) => String(t).toLowerCase());
+        const propNorm = String(property.propertyType || '').toLowerCase();
+        const propRaw = String(pAny.type || '').toLowerCase();
+        const matchesType = selectedLower.some(
+          (sel) => sel === propNorm || sel === propRaw || propRaw.includes(sel)
+        );
+        if (!matchesType) {
           return false;
         }
       }
 
-      // Apartment type filter
+      // Apartment type / layout filter (supports multi-unit buildings)
       if (filters.apartmentType && filters.apartmentType.length > 0) {
-        if (!property.apartmentType || !filters.apartmentType.includes(property.apartmentType)) {
+        const baseMatch = Boolean(property.apartmentType && filters.apartmentType.includes(property.apartmentType));
+        const unitMatch = units.some((u) => u.layout && filters.apartmentType!.includes(u.layout));
+        if (!baseMatch && !unitMatch) {
           return false;
         }
       }
 
-      // Price range filter - handle edge cases
+      // Price range filter - supports multi-unit buildings
+      const unitPrices = units
+        .map((u) => Number(u.rent))
+        .filter((n) => !Number.isNaN(n) && n > 0);
+      const minPropPrice = unitPrices.length > 0 ? Math.min(...unitPrices) : property.price;
+      const maxPropPrice = unitPrices.length > 0 ? Math.max(...unitPrices) : property.price;
+
       if (filters.minPrice !== undefined && filters.minPrice !== null) {
-        if (property.price < filters.minPrice) {
+        if (maxPropPrice < filters.minPrice) {
           return false;
         }
       }
       if (filters.maxPrice !== undefined && filters.maxPrice !== null) {
-        if (property.price > filters.maxPrice) {
+        if (minPropPrice > filters.maxPrice) {
           return false;
         }
       }
 
-      // Bedrooms filter - minimum bedrooms
+      // Bedrooms filter - minimum bedrooms (supports multi-unit buildings)
       if (filters.bedrooms !== undefined && filters.bedrooms !== null) {
-        if (property.bedrooms < filters.bedrooms) {
+        const maxBedrooms =
+          units.length > 0
+            ? Math.max(property.bedrooms || 0, ...units.map((u) => Number(u.bedrooms || 0)))
+            : property.bedrooms || 0;
+        if (maxBedrooms < filters.bedrooms) {
           return false;
         }
       }
@@ -526,7 +699,7 @@ const PropertyListPage: React.FC = () => {
           return dateBDef - dateADef;
       }
     });
-  }, [filters, allProperties, sortOrder, searchKeyword]);
+  }, [filters, categoryProperties, sortOrder, searchKeyword]);
 
   const handleFilterChange = (key: keyof SearchFilters, value: any) => {
     setFilters(prev => {
@@ -541,7 +714,7 @@ const PropertyListPage: React.FC = () => {
     });
   };
 
-  const clearFilters = () => {
+  const clearFilters = useCallback(() => {
     setFilters({});
     setSearchKeyword('');
     setPurposeFilter(undefined);
@@ -557,15 +730,20 @@ const PropertyListPage: React.FC = () => {
     setAmenitiesFilter([]);
     setCompanyFilter(undefined);
     setStatusFilter(undefined);
-  };
+  }, []);
+
+  // Reset filters cleanly when switching between the 4 category pages
+  useEffect(() => {
+    clearFilters();
+  }, [defaultCategory, clearFilters]);
 
   const availableCurrencies = useMemo(() => {
     const set = new Set<string>(['JPY', 'LKR', 'USD', 'GBP', 'EUR', 'AUD', 'AED']);
-    allProperties.forEach((p: any) => {
+    categoryProperties.forEach((p: any) => {
       if (p.currency) set.add(String(p.currency).toUpperCase());
     });
     return Array.from(set).sort();
-  }, [allProperties]);
+  }, [categoryProperties]);
 
   const availableAmenities = useMemo(() => {
     const set = new Set<string>([
@@ -573,32 +751,49 @@ const PropertyListPage: React.FC = () => {
       'Dryer', 'Parking', 'Balcony', 'Garden', 'Pool', 'Gym', 'Elevator',
       'Security System', 'Pet Friendly', 'Furnished', 'Unfurnished',
     ]);
-    allProperties.forEach((p: any) => {
+    categoryProperties.forEach((p: any) => {
       if (Array.isArray(p.amenities)) {
         p.amenities.forEach((a: string) => a && set.add(a));
       }
     });
     return Array.from(set).sort();
-  }, [allProperties]);
+  }, [categoryProperties]);
 
   const availableVisaTypes = useMemo(() => {
     const set = new Set<string>(['Working Visa', 'Student Visa', 'Spouse Visa', 'Permanent Resident', 'Refugee Visa', 'Tourist Visa']);
-    allProperties.forEach((p: any) => {
+    categoryProperties.forEach((p: any) => {
       if (Array.isArray(p.visaType)) {
         p.visaType.forEach((v: string) => v && set.add(v));
       }
     });
     return Array.from(set);
-  }, [allProperties]);
+  }, [categoryProperties]);
 
   const availableCompanies = useMemo(() => {
     const set = new Set<string>();
-    allProperties.forEach((p: any) => {
+    categoryProperties.forEach((p: any) => {
       const name = p.company?.name || p.propertyOwnerCompany || p.agentName;
       if (name) set.add(String(name));
     });
     return Array.from(set).sort();
-  }, [allProperties]);
+  }, [categoryProperties]);
+
+  const categoryPropertyTypes = useMemo(() => {
+    const present = new Set(
+      categoryProperties.map((p: any) => String(p.propertyType || '').toLowerCase()).filter(Boolean)
+    );
+    if (defaultCategory === 'commercial') {
+      return PROPERTY_TYPES.filter(
+        (pt) => ['commercial', 'warehouse', 'land'].includes(pt.category) || pt.value === 'other' || present.has(pt.value)
+      );
+    }
+    if (defaultCategory === 'share') {
+      return PROPERTY_TYPES.filter(
+        (pt) => ['shared', 'room', 'apartment', 'house', 'other'].includes(pt.value) || present.has(pt.value)
+      );
+    }
+    return PROPERTY_TYPES;
+  }, [categoryProperties, defaultCategory]);
 
   const enhancedFilteredProperties = useMemo(() => {
     const q = titleFilter.trim().toLowerCase();
@@ -631,8 +826,11 @@ const PropertyListPage: React.FC = () => {
           .toLowerCase();
         if (!searchable.includes(q)) return false;
       }
-      if (purposeFilter && (pAny.listingPurpose || 'rent') !== purposeFilter) return false;
-      if (countryFilter && (pAny.countryCode || 'JP') !== countryFilter) return false;
+      if (!defaultCategory && purposeFilter) {
+        const resolved = resolveListingCategory(pAny.listingPurpose, pAny.type || p.propertyType);
+        if (resolved !== purposeFilter) return false;
+      }
+      if (countryFilter && String(pAny.countryCode || 'JP').toUpperCase() !== String(countryFilter).toUpperCase()) return false;
       if (currencyFilter && String(pAny.currency || 'JPY').toUpperCase() !== currencyFilter) return false;
       if (companyFilter) {
         const compName = pAny.company?.name || pAny.propertyOwnerCompany || pAny.agentName || '';
@@ -640,22 +838,37 @@ const PropertyListPage: React.FC = () => {
       }
       if (statusFilter && (pAny.status || 'active') !== statusFilter) return false;
       if (visaTypeFilter.length > 0) {
-        const propVisas: string[] = Array.isArray(pAny.visaType) ? pAny.visaType : [];
-        if (!visaTypeFilter.some((v) => propVisas.includes(v))) return false;
+        const propVisas: string[] = (Array.isArray(pAny.visaType) ? pAny.visaType : []).map((v: string) =>
+          String(v).toLowerCase()
+        );
+        if (!visaTypeFilter.some((v) => propVisas.includes(v.toLowerCase()))) return false;
       }
       if (amenitiesFilter.length > 0) {
-        const propAmenities: string[] = Array.isArray(pAny.amenities) ? pAny.amenities : [];
-        if (!amenitiesFilter.every((a) => propAmenities.includes(a))) return false;
+        const propAmenities: string[] = (Array.isArray(pAny.amenities) ? pAny.amenities : []).map((a: string) =>
+          String(a).toLowerCase()
+        );
+        if (!amenitiesFilter.every((a) => propAmenities.includes(a.toLowerCase()))) return false;
       }
-      if (minBathrooms && (p.bathrooms || 0) < minBathrooms) return false;
-      if (minArea && (p.size || 0) < minArea) return false;
-      if (maxArea && (p.size || 0) > maxArea) return false;
+      const units: any[] = Array.isArray(pAny.units) ? pAny.units : [];
+      if (minBathrooms) {
+        const maxBaths =
+          units.length > 0
+            ? Math.max(p.bathrooms || 0, ...units.map((u) => Number(u.bathrooms || 0)))
+            : p.bathrooms || 0;
+        if (maxBaths < minBathrooms) return false;
+      }
+      const unitAreas = units.map((u) => Number(u.area)).filter((n) => !Number.isNaN(n) && n > 0);
+      const minPropArea = unitAreas.length > 0 ? Math.min(...unitAreas) : p.size || 0;
+      const maxPropArea = unitAreas.length > 0 ? Math.max(...unitAreas) : p.size || 0;
+      if (minArea && maxPropArea < minArea) return false;
+      if (maxArea && minPropArea > maxArea) return false;
       if (visaFriendlyOnly && !pAny.visaFriendly) return false;
       if (noGuarantorOnly && !pAny.noGuarantor) return false;
       return true;
     });
   }, [
     filteredProperties,
+    defaultCategory,
     titleFilter,
     purposeFilter,
     countryFilter,
@@ -687,15 +900,15 @@ const PropertyListPage: React.FC = () => {
     (visaFriendlyOnly ? 1 : 0) +
     (noGuarantorOnly ? 1 : 0);
 
-  const cities = Array.from(new Set(allProperties.map(p => p.city).filter(Boolean)));
+  const cities = Array.from(new Set(categoryProperties.map(p => p.city).filter(Boolean))).sort();
   
-  // Get unique station names from all properties
+  // Get unique station names from category properties
   const stationNames = useMemo(() => {
-    const stations = allProperties
+    const stations = categoryProperties
       .map(p => p.stationName)
       .filter((name): name is string => Boolean(name));
     return Array.from(new Set(stations)).sort();
-  }, [allProperties]);
+  }, [categoryProperties]);
 
   return (
     <div className="properties-page" style={{ padding: '88px 0 0 0', background: '#ffffff', minHeight: '100vh' }}>
@@ -705,12 +918,12 @@ const PropertyListPage: React.FC = () => {
           <Col xs={24} md={12}>
             <div className="sol-eyebrow" style={{ marginBottom: 8 }}>
               <span className="sol-eyebrow-dot" />
-              <span>CURATED PORTFOLIO</span>
+              <span>{eyebrowText || 'CURATED PORTFOLIO'}</span>
             </div>
             <h1 className="sol-heading" style={{ margin: 0 }}>
-              {translate('propertyList.title', 'Properties.')}{' '}
+              {titleText || translate('propertyList.title', 'Properties.')}{' '}
               <span className="sol-heading-muted">
-                {translate('propertyList.subtitle', 'Find your perfect home worldwide.')}
+                {subtitleText || translate('propertyList.subtitle', 'Find your perfect home worldwide.')}
               </span>
             </h1>
           </Col>
@@ -794,9 +1007,9 @@ const PropertyListPage: React.FC = () => {
         {/* Results Count & Quick Clear */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20, flexWrap: 'wrap', gap: 10 }}>
           <Text style={{ color: '#6b7280', fontSize: 13.5 }}>
-            {allProperties.length === 0
-              ? translate('propertyList.noPropertiesAvailable', 'No properties available yet')
-              : `Showing ${enhancedFilteredProperties.length} of ${allProperties.length} properties`}
+            {categoryProperties.length === 0
+              ? translate('propertyList.noPropertiesAvailable', 'No properties available in this category yet')
+              : `Showing ${enhancedFilteredProperties.length} of ${categoryProperties.length} properties`}
           </Text>
           {(activeFilterCount > 0 || searchKeyword) && (
             <Button size="small" onClick={clearFilters} style={{ borderRadius: 999 }}>
@@ -827,13 +1040,13 @@ const PropertyListPage: React.FC = () => {
         ) : (
           <Empty
             description={
-              allProperties.length === 0
-                ? translate('propertyList.noPropertiesAvailable', 'No properties available yet')
+              categoryProperties.length === 0
+                ? translate('propertyList.noPropertiesAvailable', 'No properties available in this category yet')
                 : translate('propertyList.noProperties', 'No properties match your filters')
             }
             style={{ padding: '72px 0' }}
           >
-            {allProperties.length > 0 && (
+            {categoryProperties.length > 0 && (
               <Button type="primary" onClick={clearFilters} style={{ borderRadius: 999, background: '#0b0b0b', borderColor: '#0b0b0b' }}>
                 {translate('propertyList.tryAdjusting', 'Clear All Filters')}
               </Button>
@@ -877,20 +1090,23 @@ const PropertyListPage: React.FC = () => {
             />
           </div>
 
-          <div>
-            <Text strong style={{ fontSize: 12.5 }}>Listing Purpose</Text>
-            <Select
-              placeholder="Any purpose"
-              style={{ width: '100%', marginTop: 6 }}
-              value={purposeFilter}
-              onChange={(val) => setPurposeFilter(val || undefined)}
-              allowClear
-            >
-              <Option value="rent">For Rent</Option>
-              <Option value="sale">For Sale</Option>
-              <Option value="short_stay">Short Stay</Option>
-            </Select>
-          </div>
+          {!defaultCategory && (
+            <div>
+              <Text strong style={{ fontSize: 12.5 }}>Listing Category</Text>
+              <Select
+                placeholder="Any category"
+                style={{ width: '100%', marginTop: 6 }}
+                value={purposeFilter}
+                onChange={(val) => setPurposeFilter(val || undefined)}
+                allowClear
+              >
+                <Option value="rent">Apartment Lending (For Rent)</Option>
+                <Option value="sale">Apartments &amp; Houses Buying (For Sale)</Option>
+                <Option value="share">Share Apartments</Option>
+                <Option value="commercial">Commercial Properties</Option>
+              </Select>
+            </div>
+          )}
 
           <div>
             <Text strong style={{ fontSize: 12.5 }}>Country</Text>
@@ -953,6 +1169,7 @@ const PropertyListPage: React.FC = () => {
             >
               <Option value="active">Active (Available)</Option>
               <Option value="booking">Booking (Reserved)</Option>
+              <Option value="sold">Sold</Option>
             </Select>
           </div>
 
@@ -999,7 +1216,7 @@ const PropertyListPage: React.FC = () => {
               onChange={(value) => handleFilterChange('propertyType', value.length > 0 ? value : undefined)}
               allowClear
             >
-              {PROPERTY_TYPES.map((pt) => (
+              {categoryPropertyTypes.map((pt) => (
                 <Option key={pt.value} value={pt.value}>{pt.label}</Option>
               ))}
             </Select>
