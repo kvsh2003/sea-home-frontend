@@ -104,6 +104,20 @@ const PropertyDetailPage: React.FC = () => {
   const { user, logout } = useAuth();
   const [apartment, setApartment] = useState<Apartment | null>(null);
   const [selectedUnitIndex, setSelectedUnitIndex] = useState<number>(0);
+
+  // Automatically default to the first available (non-sold/non-rented) unit
+  useEffect(() => {
+    const unitsArr: any[] = Array.isArray((apartment as any)?.units) ? (apartment as any).units : [];
+    if (unitsArr.length === 0) return;
+    const firstAvailableIdx = unitsArr.findIndex(
+      (u) => !u.status || (u.status !== 'sold' && u.status !== 'rented')
+    );
+    if (firstAvailableIdx >= 0) {
+      setSelectedUnitIndex(firstAvailableIdx);
+    } else {
+      setSelectedUnitIndex(0);
+    }
+  }, [apartment]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [contactModalVisible, setContactModalVisible] = useState(false);
@@ -1144,7 +1158,12 @@ const PropertyDetailPage: React.FC = () => {
     );
   }
 
-  if (apartment.status === 'sold') {
+  const apartmentUnitsList: any[] = Array.isArray((apartment as any).units) ? (apartment as any).units : [];
+  const allUnitsSoldOut =
+    apartmentUnitsList.length > 0 &&
+    apartmentUnitsList.every((u: any) => u.status === 'sold' || u.status === 'rented');
+
+  if (apartment.status === 'sold' || allUnitsSoldOut) {
     return (
       <div
         style={{
@@ -1454,7 +1473,16 @@ const PropertyDetailPage: React.FC = () => {
             const currCode = (apartment as any).currency || 'JPY';
             const currSymbol = currCode === 'JPY' ? '¥' : `${currCode} `;
             const activeCount = unitsArr.filter((u) => !u.status || u.status === 'active').length;
-            const selectedUnit = unitsArr[selectedUnitIndex] || unitsArr[0];
+            const firstAvailableIdx = unitsArr.findIndex((u) => !u.status || u.status === 'active');
+            const effectiveUnitIdx =
+              unitsArr[selectedUnitIndex] &&
+              unitsArr[selectedUnitIndex].status !== 'sold' &&
+              unitsArr[selectedUnitIndex].status !== 'rented'
+                ? selectedUnitIndex
+                : firstAvailableIdx >= 0
+                ? firstAvailableIdx
+                : 0;
+            const selectedUnit = unitsArr[effectiveUnitIdx] || unitsArr[0];
             return (
               <Card
                 title={
@@ -1471,31 +1499,38 @@ const PropertyDetailPage: React.FC = () => {
               >
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(195px, 1fr))', gap: 10 }}>
                   {unitsArr.map((unit: any, idx: number) => {
-                    const isSelected = idx === selectedUnitIndex;
+                    const isSoldOut = unit.status === 'sold' || unit.status === 'rented';
+                    const isSelected = !isSoldOut && idx === effectiveUnitIdx;
                     const isAvailable = !unit.status || unit.status === 'active';
-                    const statusLabel =
-                      isAvailable
-                        ? 'Available'
-                        : String(unit.status).charAt(0).toUpperCase() + String(unit.status).slice(1);
+                    const statusLabel = isSoldOut
+                      ? 'SOLD OUT'
+                      : isAvailable
+                      ? 'Available'
+                      : String(unit.status).charAt(0).toUpperCase() + String(unit.status).slice(1);
                     return (
                       <button
                         key={`${unit.unitNumber}-${idx}`}
                         type="button"
-                        onClick={() => setSelectedUnitIndex(idx)}
+                        disabled={isSoldOut}
+                        onClick={() => {
+                          if (!isSoldOut) setSelectedUnitIndex(idx);
+                        }}
                         style={{
                           textAlign: 'left',
                           padding: '12px 14px',
                           borderRadius: 14,
                           border: isSelected ? '2px solid #0b0b0b' : '1px solid #e5e7eb',
-                          background: isSelected ? '#0b0b0b' : '#ffffff',
-                          color: isSelected ? '#ffffff' : '#0b0b0b',
-                          cursor: 'pointer',
-                          opacity: isAvailable ? 1 : 0.68,
+                          background: isSoldOut ? '#f3f4f6' : isSelected ? '#0b0b0b' : '#ffffff',
+                          color: isSoldOut ? '#9ca3af' : isSelected ? '#ffffff' : '#0b0b0b',
+                          cursor: isSoldOut ? 'not-allowed' : 'pointer',
+                          opacity: isSoldOut ? 0.65 : isAvailable ? 1 : 0.78,
                           transition: 'all 0.2s ease',
                         }}
                       >
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-                          <span style={{ fontSize: 14.5, fontWeight: 700 }}>Room {unit.unitNumber}</span>
+                          <span style={{ fontSize: 14.5, fontWeight: 700, textDecoration: isSoldOut ? 'line-through' : 'none' }}>
+                            Room {unit.unitNumber}
+                          </span>
                           <span
                             style={{
                               fontSize: 10,
@@ -1503,20 +1538,24 @@ const PropertyDetailPage: React.FC = () => {
                               textTransform: 'uppercase',
                               padding: '2px 7px',
                               borderRadius: 999,
-                              background: isSelected
+                              background: isSoldOut
+                                ? '#0b0b0b'
+                                : isSelected
                                 ? 'rgba(255,255,255,0.2)'
                                 : isAvailable
                                 ? '#dcfce7'
                                 : '#f3f4f6',
-                              color: isSelected ? '#ffffff' : isAvailable ? '#166534' : '#6b7280',
+                              color: isSoldOut ? '#ffffff' : isSelected ? '#ffffff' : isAvailable ? '#166534' : '#6b7280',
                             }}
                           >
                             {statusLabel}
                           </span>
                         </div>
-                        <div style={{ fontSize: 15, fontWeight: 800, marginBottom: 2 }}>
+                        <div style={{ fontSize: 15, fontWeight: 800, marginBottom: 2, textDecoration: isSoldOut ? 'line-through' : 'none' }}>
                           {currSymbol}{Number(unit.rent || apartment.rent || 0).toLocaleString()}
-                          <span style={{ fontSize: 11, fontWeight: 500, opacity: 0.75 }}> /mo</span>
+                          {(apartment as any).listingPurpose !== 'sale' && (
+                            <span style={{ fontSize: 11, fontWeight: 500, opacity: 0.75 }}> /mo</span>
+                          )}
                         </div>
                         <div style={{ fontSize: 12, opacity: isSelected ? 0.85 : 0.68 }}>
                           {[
@@ -2741,12 +2780,30 @@ const PropertyDetailPage: React.FC = () => {
         </Form>
       </Modal>
 
-      {/* Visit Request Modal */}
+      {/* Visit Request Modal — SOLTERA Monochrome Theme */}
       <Modal
+        wrapClassName="sol-modal"
+        centered
         title={
-          <div style={{ display: 'flex', alignItems: 'center' }}>
-            <CalendarOutlined style={{ marginRight: 8, color: '#52c41a' }} />
-            Request Visit for {apartment?.title || 'Property'}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span
+              style={{
+                width: 32,
+                height: 32,
+                borderRadius: 999,
+                background: '#0b0b0b',
+                color: '#ffffff',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: 14,
+              }}
+            >
+              <CalendarOutlined />
+            </span>
+            <span style={{ fontWeight: 600, color: '#0b0b0b', letterSpacing: '-0.02em' }}>
+              Request Visit for {apartment?.title || 'Property'}
+            </span>
           </div>
         }
         open={visitRequestModalVisible}
@@ -2754,20 +2811,44 @@ const PropertyDetailPage: React.FC = () => {
         footer={null}
         width={600}
       >
-        <Alert
-          message={t('propertyDetail.propertyInformation')}
-          description={
+        <div
+          style={{
+            background: '#f7f7f7',
+            border: '1px solid #e5e5e5',
+            borderRadius: 16,
+            padding: '16px 18px',
+            marginBottom: 22,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+            <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#0b0b0b', display: 'inline-block' }} />
+            <Text strong style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#0b0b0b' }}>
+              {t('propertyDetail.propertyInformation')}
+            </Text>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '6px 16px', fontSize: 13.5, color: '#262626' }}>
             <div>
-              <Text strong>{t('propertyDetail.property')}:</Text> {apartment?.title || t('propertyDetail.property')}<br />
-              <Text strong>{t('propertyDetail.rent')}:</Text> {((apartment as any)?.currency && (apartment as any).currency !== "JPY" ? `${(apartment as any).currency} ` : "¥")}{apartment?.rent?.toLocaleString() || '0'}/month<br />
-              <Text strong>{t('propertyDetail.propertyAddressLabel')}:</Text> {apartment?.location?.split(',')[0] || t('propertyDetail.locationTbd')}<br />
-              <Text strong>{t('propertyDetail.size')}:</Text> {apartment?.area || '0'} sqm ({apartment?.layout || t('propertyDetail.notSpecified')})
+              <Text style={{ color: '#6b7280' }}>{t('propertyDetail.property')}: </Text>
+              <Text strong style={{ color: '#0b0b0b' }}>{apartment?.title || t('propertyDetail.property')}</Text>
             </div>
-          }
-          type="success"
-          style={{ marginBottom: 24 }}
-          showIcon
-        />
+            <div>
+              <Text style={{ color: '#6b7280' }}>{t('propertyDetail.rent')}: </Text>
+              <Text strong style={{ color: '#0b0b0b' }}>
+                {((apartment as any)?.currency && (apartment as any).currency !== "JPY" ? `${(apartment as any).currency} ` : "¥")}
+                {apartment?.rent?.toLocaleString() || '0'}
+                {(apartment as any)?.listingPurpose !== 'sale' ? '/month' : ''}
+              </Text>
+            </div>
+            <div>
+              <Text style={{ color: '#6b7280' }}>{t('propertyDetail.propertyAddressLabel')}: </Text>
+              <Text strong style={{ color: '#0b0b0b' }}>{apartment?.location?.split(',')[0] || t('propertyDetail.locationTbd')}</Text>
+            </div>
+            <div>
+              <Text style={{ color: '#6b7280' }}>{t('propertyDetail.size')}: </Text>
+              <Text strong style={{ color: '#0b0b0b' }}>{apartment?.area || '0'} sqm ({apartment?.layout || t('propertyDetail.notSpecified')})</Text>
+            </div>
+          </div>
+        </div>
 
         <Form
           form={visitRequestForm}
@@ -2843,9 +2924,19 @@ const PropertyDetailPage: React.FC = () => {
             />
           </Form.Item>
           
-          <Form.Item style={{ marginBottom: 0, textAlign: 'right' }}>
-            <Space>
-              <Button onClick={() => setVisitRequestModalVisible(false)}>
+          <Form.Item style={{ marginBottom: 0, textAlign: 'right', paddingTop: 8 }}>
+            <Space size={10}>
+              <Button
+                onClick={() => setVisitRequestModalVisible(false)}
+                style={{
+                  borderRadius: 999,
+                  height: 40,
+                  padding: '0 20px',
+                  borderColor: '#d4d4d4',
+                  color: '#0b0b0b',
+                  fontWeight: 500,
+                }}
+              >
                 Cancel
               </Button>
               <Button 
@@ -2853,8 +2944,13 @@ const PropertyDetailPage: React.FC = () => {
                 htmlType="submit" 
                 icon={<CalendarOutlined />}
                 style={{
-                  background: 'linear-gradient(135deg, #52c41a 0%, #389e0d 100%)',
-                  border: 'none'
+                  borderRadius: 999,
+                  height: 40,
+                  padding: '0 22px',
+                  background: '#0b0b0b',
+                  borderColor: '#0b0b0b',
+                  color: '#ffffff',
+                  fontWeight: 500,
                 }}
               >
                 Submit Visit Request

@@ -168,6 +168,8 @@ const PropertyListingPage: React.FC = () => {
   
   const [companyForm] = Form.useForm();
   const [propertyForm] = Form.useForm();
+  const watchedListingPurpose = Form.useWatch('listingPurpose', propertyForm) || 'rent';
+  const isForSale = watchedListingPurpose === 'sale';
   const [uploading, setUploading] = useState(false);
   const [successModalVisible, setSuccessModalVisible] = useState(false);
   const [stations, setStations] = useState<StationInfo[]>([]);
@@ -517,6 +519,9 @@ const PropertyListingPage: React.FC = () => {
             : undefined,
         contactEmail: draft.contactEmail || user?.email || '',
       });
+
+      // Automatically select Multiple Units mode when the property has units/rooms
+      setUnitMode(Array.isArray(draft.units) && draft.units.length > 0 ? 'multiple' : 'single');
 
       // Restore Country (standard or custom Other)
       if (draft.countryCode) {
@@ -943,6 +948,26 @@ const PropertyListingPage: React.FC = () => {
         return;
       }
       
+      // Validate Multiple Units mode: must have at least 2 valid units/rooms
+      if (unitMode === 'multiple') {
+        const rawUnits = Array.isArray(propertyValues.units) ? propertyValues.units : [];
+        const validUnits = rawUnits.filter((u: any) => u && String(u.unitNumber || '').trim());
+        if (validUnits.length < 2) {
+          message.error('Multiple Units mode requires at least 2 rooms. For a single room, please switch to Single Unit.');
+          setUploading(false);
+          return;
+        }
+        // Populate top-level summary fields from the first unit if not set
+        const firstUnit = validUnits[0];
+        if (!propertyValues.layout) propertyValues.layout = firstUnit.layout || '1K';
+        if (propertyValues.bedrooms === undefined || propertyValues.bedrooms === null) {
+          propertyValues.bedrooms = Number(firstUnit.bedrooms ?? 1);
+        }
+        if (propertyValues.area === undefined || propertyValues.area === null) {
+          propertyValues.area = Number(firstUnit.area ?? 0);
+        }
+      }
+
       // Validate required fields - check both form values and stored values
       const requiredFields = ['title', 'propertyType', 'rent', 'layout', 'bedrooms', 'area', 'address'];
       const missingFields = requiredFields.filter(field => {
@@ -1015,11 +1040,12 @@ const PropertyListingPage: React.FC = () => {
   description: propertyValues.description || propertyValues.title || tp('noDescriptionProvided', 'No description provided'),
   type: propertyValues.propertyType,
   listingPurpose: propertyValues.listingPurpose || 'rent',
+  billingPeriod: propertyValues.listingPurpose === 'sale' ? 'one_time' : 'monthly',
   rent: propertyValues.rent,
   countryCode: effectiveCountryCode,
   currency: effectiveCurrency,
   deposit: propertyValues.initialCost || 0,
-  keyMoney: propertyValues.keyMoney || 0,
+  keyMoney: propertyValues.listingPurpose === 'sale' ? 0 : (propertyValues.keyMoney || 0),
   maintenanceFee: propertyValues.maintenanceFee || 0,
   area: propertyValues.area,  
   layout: propertyValues.layout,
@@ -1043,8 +1069,8 @@ const PropertyListingPage: React.FC = () => {
   existingImages: imageFileList
     .filter((file) => !file.originFileObj && typeof file.url === 'string' && file.url.startsWith('http'))
     .map((file) => file.url),
-  rentItems: propertyValues.rentItems || [],
-  initialCostItems: propertyValues.initialCostItems || [],
+  rentItems: propertyValues.listingPurpose === 'sale' ? [] : (propertyValues.rentItems || []),
+  initialCostItems: propertyValues.listingPurpose === 'sale' ? [] : (propertyValues.initialCostItems || []),
   nearbyStations: stations.map(s => ({
     name: s.name,
     line: s.line || tp('trainStationFallback', 'Train Station'),
@@ -1053,9 +1079,10 @@ const PropertyListingPage: React.FC = () => {
   })),
   additionalDetails: propertyValues.additionalDetails?.trim() || '',
   roomNumbers: propertyValues.roomNumbers || [],
-  units: Array.isArray(propertyValues.units)
-    ? propertyValues.units.filter((u: any) => u && String(u.unitNumber || '').trim())
-    : [],
+  units:
+    unitMode === 'multiple' && Array.isArray(propertyValues.units)
+      ? propertyValues.units.filter((u: any) => u && String(u.unitNumber || '').trim())
+      : [],
   amenities: Array.from(new Set([...(propertyValues.amenities || []), ...selectedAmenities])),
   visaType: propertyValues.visaType || [],
   // For company users: don't send agentId so backend uses company ID (user.id)
@@ -1699,6 +1726,7 @@ const PropertyListingPage: React.FC = () => {
       <Card title={tp('propertyInformation', 'Property Information')} style={{ marginBottom: 24 }}>
         <Form
           form={propertyForm}
+          preserve={true}
           layout="vertical"
           onFinish={handlePropertySubmit}
           onValuesChange={(_, allValues) => scheduleAutoSyncDraft(allValues)}
@@ -1846,267 +1874,331 @@ const PropertyListingPage: React.FC = () => {
           }
         </Form.Item>
 
-        <Form.Item
-          name="visaType"
-          label={tp('visaTypesAccepted', 'Visa Types Accepted')}
-          rules={[{ required: true, message: tp('visaTypesRequired', 'Please select at least one visa type') }]}
-        >
-          <Select
-            mode="multiple"
-            placeholder={tp('visaTypesPlaceholder', 'Select visa types')}
-            size="large"
-            style={{ width: '100%' }}
-            optionLabelProp="label"
+        {!isForSale && (
+          <Form.Item
+            name="visaType"
+            label={tp('visaTypesAccepted', 'Visa Types Accepted')}
+            rules={[{ required: true, message: tp('visaTypesRequired', 'Please select at least one visa type') }]}
           >
-            {visaTypes.map(type => (
-              <Option key={type} value={type} label={tp(`visaTypes.${type}`, type)}>
-                {tp(`visaTypes.${type}`, type)}
-              </Option>
-            ))}
-          </Select>
-        </Form.Item>
+            <Select
+              mode="multiple"
+              placeholder={tp('visaTypesPlaceholder', 'Select visa types')}
+              size="large"
+              style={{ width: '100%' }}
+              optionLabelProp="label"
+            >
+              {visaTypes.map(type => (
+                <Option key={type} value={type} label={tp(`visaTypes.${type}`, type)}>
+                  {tp(`visaTypes.${type}`, type)}
+                </Option>
+              ))}
+            </Select>
+          </Form.Item>
+        )}
 
-        <Row gutter={16}>
-          <Col xs={24} md={12}>
-            <Form.Item
-              name="initialCost"
-              label={`Initial Cost (${activeCurrencyCode})`}
-              rules={[{ required: true, message: tp('initialCostRequired', 'Please enter initial cost') }]}
-            >
-              <InputNumber 
-                min={0} 
-                placeholder="0" 
-                style={{ width: '100%' }} 
-                size="large"
-                key={activeCurrencyPrefix}
-                formatter={value => `${activeCurrencyPrefix} ${value ?? ""}`.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
-              />
-            </Form.Item>
-          </Col>
-          <Col xs={24} md={12}>
-            <Form.Item
-              name="rent"
-              label={`Rent (${activeCurrencyCode})`}
-              rules={[{ required: true, message: tp('rentRequired', 'Please enter rent amount') }]}
-            >
-              <InputNumber 
-                min={0} 
-                placeholder="0" 
-                style={{ width: '100%' }} 
-                size="large"
-                key={activeCurrencyPrefix}
-                formatter={value => `${activeCurrencyPrefix} ${value ?? ""}`.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
-              />
-            </Form.Item>
-          </Col>
-        </Row>
+        {isForSale ? (
+          <Row gutter={16}>
+            <Col xs={24} md={8}>
+              <Form.Item
+                name="rent"
+                label={`Selling Price (${activeCurrencyCode})`}
+                rules={[{ required: true, message: 'Please enter selling price' }]}
+              >
+                <InputNumber
+                  min={0}
+                  placeholder="0"
+                  style={{ width: '100%' }}
+                  size="large"
+                  key={activeCurrencyPrefix}
+                  formatter={value => `${activeCurrencyPrefix} ${value ?? ""}`.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
+                  parser={value => (value ? value.replace(/[^0-9.]/g, "") : "") as any}
+                />
+              </Form.Item>
+            </Col>
+            <Col xs={24} md={8}>
+              <Form.Item
+                name="initialCost"
+                label={`Down Payment / Deposit (${activeCurrencyCode})`}
+                rules={[{ required: false }]}
+              >
+                <InputNumber
+                  min={0}
+                  placeholder="0 (Optional)"
+                  style={{ width: '100%' }}
+                  size="large"
+                  key={activeCurrencyPrefix}
+                  formatter={value => `${activeCurrencyPrefix} ${value ?? ""}`.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
+                  parser={value => (value ? value.replace(/[^0-9.]/g, "") : "") as any}
+                />
+              </Form.Item>
+            </Col>
+            <Col xs={24} md={8}>
+              <Form.Item
+                name="maintenanceFee"
+                label={`HOA / Maintenance Fee (${activeCurrencyCode})`}
+                rules={[{ required: false }]}
+              >
+                <InputNumber
+                  min={0}
+                  placeholder="0 (Optional)"
+                  style={{ width: '100%' }}
+                  size="large"
+                  key={activeCurrencyPrefix}
+                  formatter={value => `${activeCurrencyPrefix} ${value ?? ""}`.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
+                  parser={value => (value ? value.replace(/[^0-9.]/g, "") : "") as any}
+                />
+              </Form.Item>
+            </Col>
+          </Row>
+        ) : (
+          <>
+            <Row gutter={16}>
+              <Col xs={24} md={12}>
+                <Form.Item
+                  name="initialCost"
+                  label={`Initial Cost (${activeCurrencyCode})`}
+                  rules={[{ required: true, message: tp('initialCostRequired', 'Please enter initial cost') }]}
+                >
+                  <InputNumber 
+                    min={0} 
+                    placeholder="0" 
+                    style={{ width: '100%' }} 
+                    size="large"
+                    key={activeCurrencyPrefix}
+                    formatter={value => `${activeCurrencyPrefix} ${value ?? ""}`.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
+                    parser={value => (value ? value.replace(/[^0-9.]/g, "") : "") as any}
+                  />
+                </Form.Item>
+              </Col>
+              <Col xs={24} md={12}>
+                <Form.Item
+                  name="rent"
+                  label={`Rent (${activeCurrencyCode})`}
+                  rules={[{ required: true, message: tp('rentRequired', 'Please enter rent amount') }]}
+                >
+                  <InputNumber 
+                    min={0} 
+                    placeholder="0" 
+                    style={{ width: '100%' }} 
+                    size="large"
+                    key={activeCurrencyPrefix}
+                    formatter={value => `${activeCurrencyPrefix} ${value ?? ""}`.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
+                    parser={value => (value ? value.replace(/[^0-9.]/g, "") : "") as any}
+                  />
+                </Form.Item>
+              </Col>
+            </Row>
 
-        <Row gutter={16}>
-          <Col xs={24} md={12}>
-            <Form.Item
-              name="maintenanceFee"
-              label={`Maintenance Fee (${activeCurrencyCode})`}
-              rules={[{ required: false, message: tp('maintenanceFeeRequired', 'Please enter maintenance fee') }]}
-            >
-              <InputNumber 
-                min={0} 
-                placeholder="0" 
-                style={{ width: '100%' }} 
-                size="large"
-                key={activeCurrencyPrefix}
-                formatter={value => `${activeCurrencyPrefix} ${value ?? ""}`.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
-              />
-            </Form.Item>
-          </Col>
-          <Col xs={24} md={12}>
-            <Form.Item
-              name="keyMoney"
-              label={`Key Money (${activeCurrencyCode})`}
-              rules={[{ required: false, message: tp('keyMoneyRequired', 'Please enter key money amount') }]}
-            >
-              <InputNumber 
-                min={0} 
-                placeholder="0" 
-                style={{ width: '100%' }} 
-                size="large"
-                key={activeCurrencyPrefix}
-                formatter={value => `${activeCurrencyPrefix} ${value ?? ""}`.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
-              />
-            </Form.Item>
-          </Col>
-        </Row>
+            <Row gutter={16}>
+              <Col xs={24} md={12}>
+                <Form.Item
+                  name="maintenanceFee"
+                  label={`Maintenance Fee (${activeCurrencyCode})`}
+                  rules={[{ required: false, message: tp('maintenanceFeeRequired', 'Please enter maintenance fee') }]}
+                >
+                  <InputNumber 
+                    min={0} 
+                    placeholder="0" 
+                    style={{ width: '100%' }} 
+                    size="large"
+                    key={activeCurrencyPrefix}
+                    formatter={value => `${activeCurrencyPrefix} ${value ?? ""}`.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
+                    parser={value => (value ? value.replace(/[^0-9.]/g, "") : "") as any}
+                  />
+                </Form.Item>
+              </Col>
+              <Col xs={24} md={12}>
+                <Form.Item
+                  name="keyMoney"
+                  label={`Key Money (${activeCurrencyCode})`}
+                  rules={[{ required: false, message: tp('keyMoneyRequired', 'Please enter key money amount') }]}
+                >
+                  <InputNumber 
+                    min={0} 
+                    placeholder="0" 
+                    style={{ width: '100%' }} 
+                    size="large"
+                    key={activeCurrencyPrefix}
+                    formatter={value => `${activeCurrencyPrefix} ${value ?? ""}`.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
+                    parser={value => (value ? value.replace(/[^0-9.]/g, "") : "") as any}
+                  />
+                </Form.Item>
+              </Col>
+            </Row>
 
-        <Form.Item
-          label={tp('rentDescription', 'Rent Description')}
-          required
-          rules={[
-            {
-              validator: async (_, value) => {
-                const rentItems = propertyForm.getFieldValue('rentItems') || [];
-                if (!rentItems || rentItems.length === 0) {
-                  throw new Error(tp('addAtLeastOneRentItem', 'Please add at least one rent item'));
+            <Form.Item
+              label={tp('rentDescription', 'Rent Description')}
+              required
+              rules={[
+                {
+                  validator: async (_, value) => {
+                    const rentItems = propertyForm.getFieldValue('rentItems') || [];
+                    if (!rentItems || rentItems.length === 0) {
+                      throw new Error(tp('addAtLeastOneRentItem', 'Please add at least one rent item'));
+                    }
+                  }
                 }
-              }
-            }
-          ]}
-        >
-          <div style={{ marginBottom: 16 }}>
-            <Text type="secondary" style={{ fontSize: '12px', marginBottom: 8, display: 'block' }}>
-              Add up to 10 items that are included in the rent with their prices
-            </Text>
-          </div>
-          
-          <Form.List name="rentItems">
-            {(fields, { add, remove }) => (
-              <>
-                {fields.map(({ key, name, ...restField }) => (
-                  <Row gutter={16} key={key} style={{ marginBottom: 16, alignItems: 'center' }}>
-                    <Col xs={24} md={16}>
-                      <Form.Item
-                        {...restField}
-                        name={[name, 'information']}
-                        rules={[{ required: true, message: tp('enterInformation', 'Please enter information') }]}
-                        style={{ marginBottom: 0 }}
-                      >
-                        <Input 
-                          placeholder={tp('rentItemPlaceholder', 'e.g., Electricity, Water, Internet, etc.')}
+              ]}
+            >
+              <div style={{ marginBottom: 16 }}>
+                <Text type="secondary" style={{ fontSize: '12px', marginBottom: 8, display: 'block' }}>
+                  Add up to 10 items that are included in the rent with their prices
+                </Text>
+              </div>
+              
+              <Form.List name="rentItems">
+                {(fields, { add, remove }) => (
+                  <>
+                    {fields.map(({ key, name, ...restField }) => (
+                      <Row gutter={16} key={key} style={{ marginBottom: 16, alignItems: 'center' }}>
+                        <Col xs={24} md={16}>
+                          <Form.Item
+                            {...restField}
+                            name={[name, 'information']}
+                            rules={[{ required: true, message: tp('enterInformation', 'Please enter information') }]}
+                            style={{ marginBottom: 0 }}
+                          >
+                            <Input 
+                              placeholder={tp('rentItemPlaceholder', 'e.g., Electricity, Water, Internet, etc.')}
+                              size="large"
+                            />
+                          </Form.Item>
+                        </Col>
+                        <Col xs={24} md={6}>
+                          <Form.Item
+                            {...restField}
+                            name={[name, 'price']}
+                            rules={[{ required: true, message: tp('enterPrice', 'Please enter price') }]}
+                            style={{ marginBottom: 0 }}
+                          >
+                            <InputNumber 
+                              placeholder={`${activeCurrencyPrefix} 0`}
+                              style={{ width: '100%' }} 
+                              size="large"
+                              key={activeCurrencyPrefix}
+                    formatter={value => `${activeCurrencyPrefix} ${value ?? ""}`.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
+                              parser={(value: string | undefined) => value ? value.replace(/[^0-9.]/g, "") : ""}
+                            />
+                          </Form.Item>
+                        </Col>
+                        <Col xs={24} md={2}>
+                          <Button 
+                            type="text" 
+                            danger 
+                            icon={<MinusCircleOutlined />} 
+                            onClick={() => remove(name)}
+                            size="large"
+                            style={{ marginTop: 4 }}
+                          />
+                        </Col>
+                      </Row>
+                    ))}
+                    
+                    {fields.length < 10 && (
+                      <Form.Item>
+                        <Button 
+                          type="dashed" 
+                          onClick={() => add()} 
+                          block 
+                          icon={<PlusOutlined />}
                           size="large"
-                        />
+                        >
+                          {tp('addRentItem', 'Add Rent Item')}
+                        </Button>
                       </Form.Item>
-                    </Col>
-                    <Col xs={24} md={6}>
-                      <Form.Item
-                        {...restField}
-                        name={[name, 'price']}
-                        rules={[{ required: true, message: tp('enterPrice', 'Please enter price') }]}
-                        style={{ marginBottom: 0 }}
-                      >
-                        <InputNumber 
-                          placeholder={`${activeCurrencyPrefix} 0`}
-                          style={{ width: '100%' }} 
-                          size="large"
-                          key={activeCurrencyPrefix}
-                formatter={value => `${activeCurrencyPrefix} ${value ?? ""}`.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
-                          parser={(value: string | undefined) => value ? value.replace(/[^0-9.]/g, "") : ""}
-                        />
-                      </Form.Item>
-                    </Col>
-                    <Col xs={24} md={2}>
-                      <Button 
-                        type="text" 
-                        danger 
-                        icon={<MinusCircleOutlined />} 
-                        onClick={() => remove(name)}
-                        size="large"
-                        style={{ marginTop: 4 }}
-                      />
-                    </Col>
-                  </Row>
-                ))}
-                
-                {fields.length < 10 && (
-                  <Form.Item>
-                    <Button 
-                      type="dashed" 
-                      onClick={() => add()} 
-                      block 
-                      icon={<PlusOutlined />}
-                      size="large"
-                    >
-                      {tp('addRentItem', 'Add Rent Item')}
-                    </Button>
-                  </Form.Item>
+                    )}
+                  </>
                 )}
-              </>
-            )}
-          </Form.List>
-        </Form.Item>
+              </Form.List>
+            </Form.Item>
 
-        <Form.Item
-          label={tp('initialCostDescription', 'Initial Cost Description')}
-          required
-          rules={[
-            {
-              validator: async (_, value) => {
-                const initialCostItems = propertyForm.getFieldValue('initialCostItems') || [];
-                if (!initialCostItems || initialCostItems.length === 0) {
-                  throw new Error(tp('addAtLeastOneInitialCostItem', 'Please add at least one initial cost item'));
+            <Form.Item
+              label={tp('initialCostDescription', 'Initial Cost Description')}
+              required
+              rules={[
+                {
+                  validator: async (_, value) => {
+                    const initialCostItems = propertyForm.getFieldValue('initialCostItems') || [];
+                    if (!initialCostItems || initialCostItems.length === 0) {
+                      throw new Error(tp('addAtLeastOneInitialCostItem', 'Please add at least one initial cost item'));
+                    }
+                  }
                 }
-              }
-            }
-          ]}
-        >
-          <div style={{ marginBottom: 16 }}>
-            <Text type="secondary" style={{ fontSize: '12px', marginBottom: 8, display: 'block' }}>
-              Add up to 10 items that are included in the initial cost with their prices
-            </Text>
-          </div>
-          
-          <Form.List name="initialCostItems">
-            {(fields, { add, remove }) => (
-              <>
-                {fields.map(({ key, name, ...restField }) => (
-                  <Row gutter={16} key={key} style={{ marginBottom: 16, alignItems: 'center' }}>
-                    <Col xs={24} md={16}>
-                      <Form.Item
-                        {...restField}
-                        name={[name, 'information']}
-                        rules={[{ required: true, message: tp('enterInformation', 'Please enter information') }]}
-                        style={{ marginBottom: 0 }}
-                      >
-                        <Input 
-                          placeholder={tp('initialCostItemPlaceholder', 'e.g., Deposit, Key Money, Agency Fee, etc.')}
+              ]}
+            >
+              <div style={{ marginBottom: 16 }}>
+                <Text type="secondary" style={{ fontSize: '12px', marginBottom: 8, display: 'block' }}>
+                  Add up to 10 items that are included in the initial cost with their prices
+                </Text>
+              </div>
+              
+              <Form.List name="initialCostItems">
+                {(fields, { add, remove }) => (
+                  <>
+                    {fields.map(({ key, name, ...restField }) => (
+                      <Row gutter={16} key={key} style={{ marginBottom: 16, alignItems: 'center' }}>
+                        <Col xs={24} md={16}>
+                          <Form.Item
+                            {...restField}
+                            name={[name, 'information']}
+                            rules={[{ required: true, message: tp('enterInformation', 'Please enter information') }]}
+                            style={{ marginBottom: 0 }}
+                          >
+                            <Input 
+                              placeholder={tp('initialCostItemPlaceholder', 'e.g., Deposit, Key Money, Agency Fee, etc.')}
+                              size="large"
+                            />
+                          </Form.Item>
+                        </Col>
+                        <Col xs={24} md={6}>
+                          <Form.Item
+                            {...restField}
+                            name={[name, 'price']}
+                            rules={[{ required: true, message: tp('enterPrice', 'Please enter price') }]}
+                            style={{ marginBottom: 0 }}
+                          >
+                            <InputNumber 
+                              placeholder={`${activeCurrencyPrefix} 0`}
+                              style={{ width: '100%' }} 
+                              size="large"
+                              key={activeCurrencyPrefix}
+                    formatter={value => `${activeCurrencyPrefix} ${value ?? ""}`.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
+                              parser={(value: string | undefined) => value ? value.replace(/[^0-9.]/g, "") : ""}
+                            />
+                          </Form.Item>
+                        </Col>
+                        <Col xs={24} md={2}>
+                          <Button 
+                            type="text" 
+                            danger 
+                            icon={<MinusCircleOutlined />} 
+                            onClick={() => remove(name)}
+                            size="large"
+                            style={{ marginTop: 4 }}
+                          />
+                        </Col>
+                      </Row>
+                    ))}
+                    
+                    {fields.length < 10 && (
+                      <Form.Item>
+                        <Button 
+                          type="dashed" 
+                          onClick={() => add()} 
+                          block 
+                          icon={<PlusOutlined />}
                           size="large"
-                        />
+                        >
+                          {tp('addInitialCostItem', 'Add Initial Cost Item')}
+                        </Button>
                       </Form.Item>
-                    </Col>
-                    <Col xs={24} md={6}>
-                      <Form.Item
-                        {...restField}
-                        name={[name, 'price']}
-                        rules={[{ required: true, message: tp('enterPrice', 'Please enter price') }]}
-                        style={{ marginBottom: 0 }}
-                      >
-                        <InputNumber 
-                          placeholder={`${activeCurrencyPrefix} 0`}
-                          style={{ width: '100%' }} 
-                          size="large"
-                          key={activeCurrencyPrefix}
-                formatter={value => `${activeCurrencyPrefix} ${value ?? ""}`.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
-                          parser={(value: string | undefined) => value ? value.replace(/[^0-9.]/g, "") : ""}
-                        />
-                      </Form.Item>
-                    </Col>
-                    <Col xs={24} md={2}>
-                      <Button 
-                        type="text" 
-                        danger 
-                        icon={<MinusCircleOutlined />} 
-                        onClick={() => remove(name)}
-                        size="large"
-                        style={{ marginTop: 4 }}
-                      />
-                    </Col>
-                  </Row>
-                ))}
-                
-                {fields.length < 10 && (
-                  <Form.Item>
-                    <Button 
-                      type="dashed" 
-                      onClick={() => add()} 
-                      block 
-                      icon={<PlusOutlined />}
-                      size="large"
-                    >
-                      {tp('addInitialCostItem', 'Add Initial Cost Item')}
-                    </Button>
-                  </Form.Item>
+                    )}
+                  </>
                 )}
-              </>
-            )}
-          </Form.List>
-        </Form.Item>
+              </Form.List>
+            </Form.Item>
+          </>
+        )}
 
         {/* Listing Unit Mode Toggle: Single Unit vs Multiple Units (Building) */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
@@ -2127,7 +2219,6 @@ const PropertyListingPage: React.FC = () => {
               type="button"
               onClick={() => {
                 setUnitMode('single');
-                propertyForm.setFieldsValue({ units: [] });
               }}
               style={{
                 height: 34,
@@ -3254,7 +3345,18 @@ const PropertyListingPage: React.FC = () => {
 
         {/* Bottom Action Bar */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, paddingTop: 14, borderTop: '1px solid #eceef2' }}>
-          <Button onClick={() => setCurrentStep((skipCompanyRegistration || canCreateProperty) ? 0 : 1)} size="large">
+          <Button
+            onClick={() => {
+              const targetStep = (skipCompanyRegistration || canCreateProperty) ? 0 : 1;
+              setCurrentStep(targetStep);
+              if (propertyFormData) {
+                requestAnimationFrame(() => {
+                  propertyForm.setFieldsValue(propertyFormData);
+                });
+              }
+            }}
+            size="large"
+          >
             ← {tp('back', 'Back to Edit')}
           </Button>
           <Button

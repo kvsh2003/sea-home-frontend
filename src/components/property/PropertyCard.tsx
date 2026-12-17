@@ -1,7 +1,7 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Card, Tag, Space, Typography, Button, Row, Col, message, Avatar, Divider, Dropdown, Menu } from 'antd';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { 
   HomeOutlined, 
   UserOutlined, 
@@ -25,6 +25,7 @@ import { Property } from '../../types/Property';
 import { getCountryConfig } from '../../config/countries';
 import favoritesService from '../../services/favoritesService';
 import { useCurrency } from '../../contexts/CurrencyContext';
+import { useAuth } from '../../contexts/AuthContext';
 import { normalizeImageUrl } from '../../utils/imageUrl';
 
 const { Title, Text } = Typography;
@@ -39,6 +40,8 @@ interface PropertyCardProps {
 
 const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, featured = false, isApplied = false }) => {
   const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
   const { formatPrice } = useCurrency();
   const [isFavorite, setIsFavorite] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
@@ -48,10 +51,14 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
     return url ? String(url) : '';
   }, [property.images]);
   
+  const unitsListEarly: any[] = Array.isArray((property as any).units) ? (property as any).units : [];
+  const allUnitsSold =
+    unitsListEarly.length > 0 &&
+    unitsListEarly.every((u) => u.status === 'sold' || u.status === 'rented');
   // Check if property is applied (either user applied or status is 'applied')
   const isPropertyApplied = isApplied || property.status === 'applied';
-  // Check if property is sold
-  const isPropertySold = property.status === 'sold';
+  // Check if property is sold (either whole listing or all units sold)
+  const isPropertySold = property.status === 'sold' || allUnitsSold;
   // Check if property should be disabled (applied or sold)
   const isPropertyDisabled = isPropertyApplied || isPropertySold;
 
@@ -232,9 +239,11 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
   const currencyPrefix = currencyCode === 'JPY' ? '¥' : `${currencyCode} `;
 
   // Multi-unit building summary (when a building lists multiple rooms/units)
-  const unitsList: any[] = Array.isArray(pAny.units) ? pAny.units : [];
-  const availableUnitsCount = unitsList.filter((u) => !u.status || u.status === 'active').length;
-  const unitRents = unitsList.map((u) => Number(u.rent)).filter((n) => n > 0);
+  const unitsList: any[] = unitsListEarly;
+  const availableUnits = unitsList.filter((u) => !u.status || u.status === 'active');
+  const availableUnitsCount = availableUnits.length;
+  const priceSourceUnits = availableUnits.length > 0 ? availableUnits : unitsList;
+  const unitRents = priceSourceUnits.map((u) => Number(u.rent)).filter((n) => n > 0);
   const minUnitRent = unitRents.length > 0 ? Math.min(...unitRents) : Number(property.price || 0);
   const maxUnitRent = unitRents.length > 0 ? Math.max(...unitRents) : Number(property.price || 0);
   const formattedPriceDisplay =
@@ -724,25 +733,31 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
               </Link>
 
               {!isPropertyDisabled && (
-                <Link to={`/application-form?propertyId=${property.id}`} style={{ textDecoration: 'none' }}>
-                  <button
-                    type="button"
-                    style={{
-                      height: 40,
-                      padding: '0 18px',
-                      borderRadius: 999,
-                      background: '#ffffff',
-                      color: '#0b0b0b',
-                      border: '1px solid #d4d4d4',
-                      fontSize: 13.5,
-                      fontWeight: 500,
-                      cursor: 'pointer',
-                      transition: 'background 0.2s ease, border-color 0.2s ease',
-                    }}
-                  >
-                    {translate('propertyCard.applyNow', 'Apply Now')}
-                  </button>
-                </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!isAuthenticated) {
+                      message.info(translate('propertyCard.loginToApply', 'Please sign in to apply for this property'));
+                      window.dispatchEvent(new CustomEvent('open-auth-modal', { detail: { mode: 'login' } }));
+                      return;
+                    }
+                    navigate(`/application-form?apartmentId=${property.id}`);
+                  }}
+                  style={{
+                    height: 40,
+                    padding: '0 18px',
+                    borderRadius: 999,
+                    background: '#ffffff',
+                    color: '#0b0b0b',
+                    border: '1px solid #d4d4d4',
+                    fontSize: 13.5,
+                    fontWeight: 500,
+                    cursor: 'pointer',
+                    transition: 'background 0.2s ease, border-color 0.2s ease',
+                  }}
+                >
+                  {translate('propertyCard.applyNow', 'Apply Now')}
+                </button>
               )}
             </>
           )}

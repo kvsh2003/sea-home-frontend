@@ -1710,6 +1710,75 @@ const CompanyDashboard: React.FC = () => {
                                 })()}
                               </div>
 
+                              {Array.isArray((record as any).units) && (record as any).units.length > 0 && (
+                                <div
+                                  style={{
+                                    marginTop: 8,
+                                    padding: '8px 10px',
+                                    borderRadius: 10,
+                                    background: '#f9fafb',
+                                    border: '1px solid #f3f4f6',
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    gap: 6,
+                                  }}
+                                >
+                                  <span style={{ fontSize: 11, fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                                    Units / Rooms ({(record as any).units.filter((u: any) => !u.status || u.status === 'active').length}/{(record as any).units.length} Available)
+                                  </span>
+                                  {(record as any).units.map((unit: any, uIdx: number) => {
+                                    const uStatus = unit.status || 'active';
+                                    return (
+                                      <div
+                                        key={`${unit.unitNumber}-${uIdx}`}
+                                        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}
+                                      >
+                                        <span style={{ fontSize: 12, fontWeight: 600, color: uStatus === 'sold' || uStatus === 'rented' ? '#9ca3af' : '#111827', textDecoration: uStatus === 'sold' || uStatus === 'rented' ? 'line-through' : 'none' }}>
+                                          Room {unit.unitNumber}
+                                        </span>
+                                        <Select
+                                          size="small"
+                                          value={uStatus}
+                                          style={{ width: 108 }}
+                                          onChange={async (nextUnitStatus: string) => {
+                                            try {
+                                              const updatedUnits = (record as any).units.map((u: any, idx: number) =>
+                                                idx === uIdx ? { ...u, status: nextUnitStatus } : u
+                                              );
+                                              const allSold = updatedUnits.every(
+                                                (u: any) => u.status === 'sold' || u.status === 'rented'
+                                              );
+                                              const nextListingStatus = allSold
+                                                ? 'sold'
+                                                : record.status === 'sold'
+                                                ? 'active'
+                                                : record.status || 'active';
+                                              await apartmentService.updateApartment(record._id, {
+                                                units: updatedUnits,
+                                                status: nextListingStatus,
+                                              } as any);
+                                              message.success(
+                                                allSold
+                                                  ? `Room ${unit.unitNumber} marked ${nextUnitStatus}. All units sold — listing disabled.`
+                                                  : `Room ${unit.unitNumber} updated to ${nextUnitStatus}`
+                                              );
+                                              loadDashboardData();
+                                            } catch {
+                                              message.error('Failed to update unit status');
+                                            }
+                                          }}
+                                        >
+                                          <Select.Option value="active">Available</Select.Option>
+                                          <Select.Option value="booking">Booking</Select.Option>
+                                          <Select.Option value="sold">Sold Out</Select.Option>
+                                          <Select.Option value="rented">Rented</Select.Option>
+                                        </Select>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              )}
+
                               <div style={{ display: 'flex', gap: 8, marginTop: 'auto', paddingTop: 10, borderTop: '1px solid #f3f4f6' }}>
                                 <Button
                                   size="small"
@@ -3510,32 +3579,137 @@ const CompanyDashboard: React.FC = () => {
                   </div>
                   <div style={{ fontSize: 22, fontWeight: 800, color: '#111827' }}>
                     {prefix}{Number(previewProperty.rent || 0).toLocaleString()}
-                    <span style={{ fontSize: 12, fontWeight: 500, color: '#6b7280' }}> / {previewProperty.billingPeriod || 'month'}</span>
+                    {previewProperty.listingPurpose !== 'sale' && (
+                      <span style={{ fontSize: 12, fontWeight: 500, color: '#6b7280' }}> / {previewProperty.billingPeriod || 'month'}</span>
+                    )}
                   </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12, background: '#fafafa', padding: 14, borderRadius: 12, border: '1px solid #eceef2', fontSize: 13 }}>
-                  <div><strong>Type:</strong> {previewProperty.type || '—'}</div>
-                  <div><strong>Layout:</strong> {previewProperty.layout || '—'}</div>
-                  <div><strong>Bedrooms:</strong> {previewProperty.bedrooms ?? 0}</div>
-                  <div><strong>Area:</strong> {previewProperty.area ?? 0} {previewProperty.areaUnit || 'sqm'}</div>
-                  <div><strong>Country:</strong> {previewProperty.countryCode || '—'}</div>
-                  <div><strong>Currency:</strong> {cur}</div>
-                  <div><strong>Initial Cost / Deposit:</strong> {prefix}{Number(previewProperty.deposit || 0).toLocaleString()}</div>
-                  <div><strong>Maintenance Fee:</strong> {prefix}{Number(previewProperty.maintenanceFee || 0).toLocaleString()}</div>
-                  <div><strong>Key Money:</strong> {prefix}{Number(previewProperty.keyMoney || 0).toLocaleString()}</div>
-                  <div><strong>Available From:</strong> {previewProperty.availableFrom ? new Date(previewProperty.availableFrom).toLocaleDateString() : '—'}</div>
-                  <div><strong>Available To:</strong> {previewProperty.availableTo ? new Date(previewProperty.availableTo).toLocaleDateString() : '—'}</div>
-                  <div><strong>City / Prefecture:</strong> {[previewProperty.city, previewProperty.prefecture].filter(Boolean).join(', ') || '—'}</div>
-                  <div><strong>Owner Company:</strong> {previewProperty.propertyOwnerCompany || previewProperty.agentName || '—'}</div>
-                  <div><strong>Contact Email:</strong> {previewProperty.contactEmail || '—'}</div>
-                  {Array.isArray(previewProperty.roomNumbers) && previewProperty.roomNumbers.filter(Boolean).length > 0 && (
-                    <div style={{ gridColumn: '1 / -1' }}><strong>Room Numbers:</strong> {previewProperty.roomNumbers.filter(Boolean).join(', ')}</div>
-                  )}
-                  {Array.isArray(previewProperty.visaType) && previewProperty.visaType.length > 0 && (
-                    <div style={{ gridColumn: '1 / -1' }}><strong>Visa Types Accepted:</strong> {previewProperty.visaType.join(', ')}</div>
-                  )}
-                </div>
+                {(() => {
+                  const rawCode = String(previewProperty.countryCode || '').trim().toUpperCase();
+                  let countryName = rawCode || '—';
+                  if (rawCode && rawCode.length === 2) {
+                    try {
+                      countryName = new Intl.DisplayNames(['en'], { type: 'region' }).of(rawCode) || rawCode;
+                    } catch {
+                      countryName = rawCode;
+                    }
+                  }
+                  const purposeMap: Record<string, string> = {
+                    rent: 'Apartment Lending (For Rent)',
+                    sale: 'Apartments & Houses Buying (For Sale)',
+                    share: 'Share Apartments',
+                    commercial: 'Commercial Properties',
+                  };
+                  const purposeLabel = purposeMap[String(previewProperty.listingPurpose || 'rent').toLowerCase()] || (previewProperty.listingPurpose || 'For Rent');
+                  const parsedVisas: string[] = Array.isArray(previewProperty.visaType)
+                    ? previewProperty.visaType.map((v: any) => String(v).replace(/^["']+|["']+$/g, '').trim()).filter(Boolean)
+                    : typeof previewProperty.visaType === 'string'
+                    ? previewProperty.visaType.split(',').map((v: string) => v.replace(/^["'\[\]]+|["'\[\]]+$/g, '').trim()).filter(Boolean)
+                    : [];
+                  const previewUnits: any[] = Array.isArray(previewProperty.units) ? previewProperty.units : [];
+                  return (
+                    <>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12, background: '#fafafa', padding: 14, borderRadius: 12, border: '1px solid #eceef2', fontSize: 13 }}>
+                        <div><strong>Listing Category:</strong> {purposeLabel}</div>
+                        <div><strong>Type:</strong> {previewProperty.type || '—'}</div>
+                        <div><strong>Layout:</strong> {previewProperty.layout || '—'}</div>
+                        <div><strong>Bedrooms:</strong> {previewProperty.bedrooms ?? 0}</div>
+                        <div><strong>Bathrooms:</strong> {previewProperty.bathrooms ?? 1}</div>
+                        <div><strong>Area:</strong> {previewProperty.area ?? 0} {previewProperty.areaUnit || 'sqm'}</div>
+                        <div><strong>Country:</strong> {countryName}</div>
+                        <div><strong>Currency:</strong> {cur}</div>
+                        <div><strong>{previewProperty.listingPurpose === 'sale' ? 'Down Payment / Deposit' : 'Initial Cost / Deposit'}:</strong> {prefix}{Number(previewProperty.deposit || 0).toLocaleString()}</div>
+                        <div><strong>Maintenance Fee:</strong> {prefix}{Number(previewProperty.maintenanceFee || 0).toLocaleString()}</div>
+                        {previewProperty.listingPurpose !== 'sale' && (
+                          <div><strong>Key Money:</strong> {prefix}{Number(previewProperty.keyMoney || 0).toLocaleString()}</div>
+                        )}
+                        <div><strong>Available From:</strong> {previewProperty.availableFrom ? new Date(previewProperty.availableFrom).toLocaleDateString() : '—'}</div>
+                        <div><strong>Available To:</strong> {previewProperty.availableTo ? new Date(previewProperty.availableTo).toLocaleDateString() : '—'}</div>
+                        <div><strong>City / Prefecture:</strong> {[previewProperty.city, previewProperty.prefecture].filter(Boolean).join(', ') || '—'}</div>
+                        <div><strong>Owner Company:</strong> {previewProperty.propertyOwnerCompany || previewProperty.agentName || '—'}</div>
+                        <div><strong>Contact Email:</strong> {previewProperty.contactEmail || '—'}</div>
+                        {previewProperty.contactPhone && (
+                          <div><strong>Contact Phone:</strong> {previewProperty.contactPhone}</div>
+                        )}
+                        {Array.isArray(previewProperty.roomNumbers) && previewProperty.roomNumbers.filter(Boolean).length > 0 && (
+                          <div style={{ gridColumn: '1 / -1' }}><strong>Room Numbers:</strong> {previewProperty.roomNumbers.filter(Boolean).join(', ')}</div>
+                        )}
+                        {parsedVisas.length > 0 && (
+                          <div style={{ gridColumn: '1 / -1' }}><strong>Visa Types Accepted:</strong> {parsedVisas.join(', ')}</div>
+                        )}
+                      </div>
+
+                      {previewUnits.length > 0 && (
+                        <div style={{ background: '#fafafa', padding: 14, borderRadius: 12, border: '1px solid #eceef2' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                            <span style={{ fontWeight: 700, fontSize: 13.5, color: '#111827' }}>
+                              Units / Rooms ({previewUnits.length})
+                            </span>
+                            <span style={{ fontSize: 12, fontWeight: 600, color: '#6b7280' }}>
+                              {previewUnits.filter((u) => !u.status || u.status === 'active').length} Available
+                            </span>
+                          </div>
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: 10 }}>
+                            {previewUnits.map((u: any, idx: number) => {
+                              const uStatus = u.status || 'active';
+                              const isSoldOut = uStatus === 'sold' || uStatus === 'rented';
+                              return (
+                                <div
+                                  key={`${u.unitNumber}-${idx}`}
+                                  style={{
+                                    padding: '10px 12px',
+                                    borderRadius: 10,
+                                    background: isSoldOut ? '#f3f4f6' : '#ffffff',
+                                    border: '1px solid #e5e7eb',
+                                    opacity: isSoldOut ? 0.72 : 1,
+                                    fontSize: 12.5,
+                                  }}
+                                >
+                                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                                    <strong style={{ color: '#111827', textDecoration: isSoldOut ? 'line-through' : 'none' }}>
+                                      Room {u.unitNumber}
+                                    </strong>
+                                    <span
+                                      style={{
+                                        fontSize: 10,
+                                        fontWeight: 700,
+                                        textTransform: 'uppercase',
+                                        padding: '2px 7px',
+                                        borderRadius: 999,
+                                        background: isSoldOut ? '#0b0b0b' : uStatus === 'active' ? '#dcfce7' : '#fef3c7',
+                                        color: isSoldOut ? '#ffffff' : uStatus === 'active' ? '#166534' : '#92400e',
+                                      }}
+                                    >
+                                      {isSoldOut ? 'SOLD OUT' : uStatus === 'active' ? 'Available' : uStatus}
+                                    </span>
+                                  </div>
+                                  <div style={{ fontSize: 14, fontWeight: 700, color: '#111827', marginBottom: 2 }}>
+                                    {prefix}{Number(u.rent || previewProperty.rent || 0).toLocaleString()}
+                                    {previewProperty.listingPurpose !== 'sale' && (
+                                      <span style={{ fontSize: 11, fontWeight: 400, color: '#6b7280' }}> /mo</span>
+                                    )}
+                                  </div>
+                                  <div style={{ color: '#6b7280' }}>
+                                    {[
+                                      u.layout || previewProperty.layout,
+                                      u.area ? `${u.area} sqm` : null,
+                                      u.bedrooms !== undefined ? `${u.bedrooms} bd` : null,
+                                      u.bathrooms !== undefined ? `${u.bathrooms} ba` : null,
+                                      u.floor || null,
+                                    ]
+                                      .filter(Boolean)
+                                      .join(' · ')}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  );
+                })()}
 
                 {((Array.isArray(previewProperty.rentItems) && previewProperty.rentItems.length > 0) ||
                   (Array.isArray(previewProperty.initialCostItems) && previewProperty.initialCostItems.length > 0)) && (
