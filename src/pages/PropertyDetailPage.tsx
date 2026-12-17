@@ -1455,8 +1455,49 @@ const PropertyDetailPage: React.FC = () => {
                  <Col xs={24}>
                    <div style={{ marginBottom: 16 }}>
                      <Text strong>{t('propertyDetail.visaType')}:</Text>
-                     <div style={{ marginTop: 4 }}>
-                       <Text>{apartment.visaType}</Text>
+                     <div style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                       {(() => {
+                         let raw: any = apartment.visaType;
+                         for (let i = 0; i < 2; i++) {
+                           if (typeof raw === 'string') {
+                             const trimmed = raw.trim();
+                             if (trimmed.startsWith('[') || trimmed.startsWith('"')) {
+                               try {
+                                 raw = JSON.parse(trimmed);
+                               } catch {
+                                 break;
+                               }
+                             }
+                           }
+                         }
+                         const items: string[] = Array.isArray(raw)
+                           ? raw.map((v: any) => String(v).trim()).filter(Boolean)
+                           : String(raw || '')
+                               .replace(/[\[\]"]/g, '')
+                               .split(',')
+                               .map((v: string) => v.trim())
+                               .filter(Boolean);
+
+                         if (items.length === 0) return <Text>{t('propertyDetail.notSpecified')}</Text>;
+
+                         return items.map((visa, idx) => (
+                           <Tag
+                             key={`${visa}-${idx}`}
+                             style={{
+                               borderRadius: 999,
+                               padding: '4px 12px',
+                               background: '#f4f4f5',
+                               border: '1px solid #e4e4e7',
+                               color: '#18181b',
+                               fontWeight: 600,
+                               fontSize: 12.5,
+                               margin: 0,
+                             }}
+                           >
+                             {visa}
+                           </Tag>
+                         ));
+                       })()}
                      </div>
                    </div>
                  </Col>
