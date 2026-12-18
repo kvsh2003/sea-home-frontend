@@ -2043,10 +2043,10 @@ const ApplicationFormPage: React.FC = () => {
           <div style={{ marginBottom: 18 }}>
             <Button 
               icon={<ArrowLeftOutlined />} 
-              onClick={() => navigate('/')}
+              onClick={() => (selectedApartment?._id ? navigate(`/property/${selectedApartment._id}`) : navigate(-1))}
               style={{ marginBottom: 14, borderRadius: 999, height: 38, padding: '0 18px', borderColor: '#e5e7eb', color: '#0b0b0b', fontWeight: 600 }}
             >
-              Back to Home
+              Back to Property
             </Button>
             
             {selectedApartment && (

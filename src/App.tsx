@@ -280,7 +280,7 @@ const App: React.FC = () => {
                             <Route
                               path="/:userName/user-dashboard/:section?"
                               element={
-                                <ProtectedRoute>
+                                <ProtectedRoute allowedRoles={['user']}>
                                   <UserDashboard />
                                 </ProtectedRoute>
                               }
@@ -289,7 +289,7 @@ const App: React.FC = () => {
                             <Route
                               path="/user-dashboard"
                               element={
-                                <ProtectedRoute>
+                                <ProtectedRoute allowedRoles={['user']}>
                                   <RoleBasedRedirect>
                                     <UserDashboard />
                                   </RoleBasedRedirect>
@@ -299,7 +299,7 @@ const App: React.FC = () => {
                             <Route
                               path="/track-applied-apartments"
                               element={
-                                <ProtectedRoute>
+                                <ProtectedRoute allowedRoles={['user']}>
                                   <TrackAppliedApartmentsPage />
                                 </ProtectedRoute>
                               }
@@ -315,9 +315,9 @@ const App: React.FC = () => {
                             <Route
                               path="/list-property"
                               element={
-                                <ProtectedRoute>
+                                <CompanyRoute>
                                   <PropertyListingPage />
-                                </ProtectedRoute>
+                                </CompanyRoute>
                               }
                             />
                             <Route
@@ -360,7 +360,7 @@ const App: React.FC = () => {
                             <Route
                               path="/company-application/:applicationId"
                               element={
-                                <ProtectedRoute>
+                                <ProtectedRoute allowedRoles={['company', 'admin']}>
                                   <CompanyApplicationView />
                                 </ProtectedRoute>
                               }
@@ -462,7 +462,11 @@ const App: React.FC = () => {
                             {/* Checkout Page */}
                             <Route
                               path="/checkout"
-                              element={<CheckoutPage />}
+                              element={
+                                <ProtectedRoute allowedRoles={['user']}>
+                                  <CheckoutPage />
+                                </ProtectedRoute>
+                              }
                             />
                             <Route path="/terms" element={<TermsPage />} />
                             <Route path="/privacy" element={<PrivacyPage />} />

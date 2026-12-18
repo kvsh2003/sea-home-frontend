@@ -453,75 +453,178 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
                   </div>
                 </div>
 
-                {/* Application Progress Timeline (User view) */}
+                {/* Application Progress Journey Map (User view) */}
                 {mode === 'user' && (() => {
                   const trackingStage = app.trackingStage || 'application_taken';
                   const currentIdx = Math.max(0, TRACKING_STAGES.findIndex((s) => s.key === trackingStage));
+                  const progressPct = Math.round(((currentIdx + 1) / TRACKING_STAGES.length) * 100);
+                  const topRow = TRACKING_STAGES.slice(0, 4);
+                  const bottomRow = [...TRACKING_STAGES.slice(4, 8)].reverse();
+
+                  const renderMapNode = (stage: typeof TRACKING_STAGES[number], origIdx: number) => {
+                    const isCompleted = origIdx < currentIdx;
+                    const isCurrent = origIdx === currentIdx;
+                    const iconColor = isCurrent ? '#0b0b0b' : isCompleted ? '#ffffff' : '#6b7280';
+
+                    return (
+                      <div
+                        key={stage.key}
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'center',
+                          textAlign: 'center',
+                          position: 'relative',
+                          zIndex: 2,
+                        }}
+                      >
+                        {/* Map Pin Marker */}
+                        <div
+                          style={{
+                            width: 40,
+                            height: 40,
+                            borderRadius: '50%',
+                            background: isCurrent ? '#ffffff' : isCompleted ? '#0b0b0b' : '#ffffff',
+                            border: isCurrent
+                              ? '3px solid #0b0b0b'
+                              : isCompleted
+                              ? '3px solid #0b0b0b'
+                              : '2px dashed #d4d4d8',
+                            boxShadow: isCurrent ? '0 0 0 5px rgba(11,11,11,0.12)' : '0 2px 6px rgba(0,0,0,0.05)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            marginBottom: 8,
+                          }}
+                        >
+                          <span style={{ color: iconColor, fontSize: 15, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1 }}>
+                            {isCompleted ? <CheckOutlined style={{ color: '#ffffff', fontSize: 13 }} /> : React.cloneElement(stage.icon, { style: { color: iconColor, fontSize: 15 } })}
+                          </span>
+                        </div>
+
+                        {/* Stage Card */}
+                        <div
+                          style={{
+                            width: '100%',
+                            background: isCurrent ? '#0b0b0b' : '#ffffff',
+                            border: isCurrent ? '1px solid #0b0b0b' : isCompleted ? '1px solid #d4d4d8' : '1px solid #ececec',
+                            borderRadius: 14,
+                            padding: '10px 10px',
+                            minHeight: 74,
+                            display: 'flex',
+                            flexDirection: 'column',
+                            justifyContent: 'center',
+                            alignItems: 'center',
+                          }}
+                        >
+                          <span
+                            style={{
+                              fontSize: 9.5,
+                              fontWeight: 700,
+                              letterSpacing: '0.07em',
+                              textTransform: 'uppercase',
+                              padding: '2px 7px',
+                              borderRadius: 999,
+                              marginBottom: 4,
+                              background: isCurrent ? 'rgba(255,255,255,0.18)' : isCompleted ? '#dcfce7' : '#f4f4f5',
+                              color: isCurrent ? '#ffffff' : isCompleted ? '#166534' : '#71717a',
+                            }}
+                          >
+                            {isCompleted ? 'Done' : isCurrent ? 'You Are Here' : `Stop 0${origIdx + 1}`}
+                          </span>
+                          <div
+                            style={{
+                              fontSize: 12,
+                              fontWeight: isCurrent || isCompleted ? 700 : 500,
+                              color: isCurrent ? '#ffffff' : isCompleted ? '#0b0b0b' : '#52525b',
+                              lineHeight: 1.3,
+                            }}
+                          >
+                            {stage.label}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  };
+
                   return (
                     <div
                       style={{
                         marginTop: 14,
-                        background: '#fafafa',
+                        backgroundColor: '#fafafa',
+                        backgroundImage: 'radial-gradient(#d4d4d8 1px, transparent 1px)',
+                        backgroundSize: '18px 18px',
                         border: '1px solid #ececec',
-                        borderRadius: 16,
-                        padding: '14px 16px',
+                        borderRadius: 18,
+                        padding: '16px 18px 18px',
                       }}
                     >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, flexWrap: 'wrap', gap: 8 }}>
-                        <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: '#0b0b0b' }}>
-                          Application Progress
-                        </span>
-                        <span style={{ fontSize: 11.5, fontWeight: 600, color: '#52525b' }}>
-                          Stage {currentIdx + 1} of {TRACKING_STAGES.length} · {TRACKING_STAGES[currentIdx]?.label}
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 7, background: '#ffffff', border: '1px solid #e5e7eb', padding: '4px 12px', borderRadius: 999 }}>
+                          <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#0b0b0b', display: 'inline-block' }} />
+                          <span style={{ fontSize: 11.5, fontWeight: 700, color: '#0b0b0b' }}>
+                            Stop {currentIdx + 1} of {TRACKING_STAGES.length}: {TRACKING_STAGES[currentIdx]?.label}
+                          </span>
+                        </div>
+                        <span style={{ background: '#0b0b0b', color: '#ffffff', fontSize: 11, fontWeight: 700, padding: '4px 11px', borderRadius: 999 }}>
+                          {progressPct}% Journey Complete
                         </span>
                       </div>
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 8 }}>
-                        {TRACKING_STAGES.map((stage, idx) => {
-                          const isCompleted = idx < currentIdx;
-                          const isCurrent = idx === currentIdx;
-                          return (
-                            <div
-                              key={stage.key}
-                              style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: 9,
-                                padding: '8px 11px',
-                                borderRadius: 12,
-                                background: isCurrent ? '#0b0b0b' : isCompleted ? '#ffffff' : '#f4f4f5',
-                                border: isCurrent ? '1px solid #0b0b0b' : isCompleted ? '1px solid #d4d4d8' : '1px solid #ececec',
-                                color: isCurrent ? '#ffffff' : isCompleted ? '#0b0b0b' : '#8c8c8c',
-                              }}
-                            >
-                              <span
-                                style={{
-                                  width: 24,
-                                  height: 24,
-                                  borderRadius: '50%',
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  fontSize: 12,
-                                  flexShrink: 0,
-                                  background: isCurrent ? '#ffffff' : isCompleted ? '#0b0b0b' : '#e5e7eb',
-                                  color: isCurrent ? '#0b0b0b' : isCompleted ? '#ffffff' : '#6b7280',
-                                }}
-                              >
-                                {isCompleted ? <CheckOutlined style={{ fontSize: 10 }} /> : stage.icon}
-                              </span>
-                              <div style={{ minWidth: 0 }}>
-                                <div style={{ fontSize: 12, fontWeight: isCurrent || isCompleted ? 600 : 500, lineHeight: 1.25, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                  {stage.label}
-                                </div>
-                                {isCurrent && (
-                                  <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.72)', marginTop: 1 }}>
-                                    Current Stage
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          );
-                        })}
+
+                      {/* Top Row: Stops 1 -> 4 */}
+                      <div style={{ position: 'relative', marginBottom: 22 }}>
+                        <div
+                          style={{
+                            position: 'absolute',
+                            top: 20,
+                            left: '12.5%',
+                            right: '12.5%',
+                            height: 3,
+                            backgroundImage: 'repeating-linear-gradient(90deg, #d4d4d8 0 8px, transparent 8px 15px)',
+                            zIndex: 1,
+                          }}
+                        />
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12, position: 'relative', zIndex: 2 }}>
+                          {topRow.map((stage, idx) => renderMapNode(stage, idx))}
+                        </div>
+                      </div>
+
+                      {/* U-Turn Indicator */}
+                      <div style={{ display: 'flex', justifyContent: 'flex-end', paddingRight: '10%', marginTop: -14, marginBottom: 8 }}>
+                        <span
+                          style={{
+                            background: '#ffffff',
+                            border: '1px dashed #a1a1aa',
+                            borderRadius: 999,
+                            padding: '2px 10px',
+                            fontSize: 10.5,
+                            fontWeight: 700,
+                            color: '#52525b',
+                          }}
+                        >
+                          ↓ Next Stage
+                        </span>
+                      </div>
+
+                      {/* Bottom Row: Stops 8 <- 5 */}
+                      <div style={{ position: 'relative' }}>
+                        <div
+                          style={{
+                            position: 'absolute',
+                            top: 20,
+                            left: '12.5%',
+                            right: '12.5%',
+                            height: 3,
+                            backgroundImage: 'repeating-linear-gradient(90deg, #d4d4d8 0 8px, transparent 8px 15px)',
+                            zIndex: 1,
+                          }}
+                        />
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12, position: 'relative', zIndex: 2 }}>
+                          {bottomRow.map((stage) => {
+                            const origIdx = TRACKING_STAGES.findIndex((s) => s.key === stage.key);
+                            return renderMapNode(stage, origIdx);
+                          })}
+                        </div>
                       </div>
                     </div>
                   );

@@ -186,8 +186,8 @@ const TrackAppliedApartmentsPage: React.FC = () => {
   const trackingStage = currentApplication.trackingStage || 'application_taken';
 
   return (
-    <Layout style={{ minHeight: '100vh', background: '#ffffff' }}>
-      <Content style={{ padding: '92px 20px 56px', width: '100%', maxWidth: '100%', margin: 0 }}>
+    <div style={{ minHeight: '100vh', width: '100%', background: '#ffffff', overflowX: 'hidden', boxSizing: 'border-box' }}>
+      <Content style={{ padding: '92px 24px 56px', width: '100%', maxWidth: '100%', margin: 0, background: '#ffffff', boxSizing: 'border-box' }}>
         {/* SOLTERA Monochrome Header Banner */}
         <div
           style={{
@@ -712,7 +712,7 @@ const TrackAppliedApartmentsPage: React.FC = () => {
           );
         })()}
       </Content>
-    </Layout>
+    </div>
   );
 };
 
