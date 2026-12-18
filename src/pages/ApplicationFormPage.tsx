@@ -836,13 +836,18 @@ const ApplicationFormPage: React.FC = () => {
 
       const statusDetailsPayload = buildStatusDetails();
 
+      const resolvedCountry =
+        allFormValues.country === 'Other' && allFormValues.customCountry
+          ? String(allFormValues.customCountry).trim()
+          : (allFormValues.country || '');
+
       const applicationData = {
         apartmentId,
-        country: allFormValues.country || '',
+        country: resolvedCountry,
         visaCategory: resolvedVisaCategory,
         statusDetails: statusDetailsPayload,
         personalInfo: {
-          country: allFormValues.country || '',
+          country: resolvedCountry,
           visaCategory: resolvedVisaCategory,
           desiredMoveInDate: allFormValues.desiredMoveInDate?.format?.('YYYY-MM-DD') || allFormValues.desiredMoveInDate || '',
           firstName: allFormValues.firstName || '',
@@ -1078,9 +1083,25 @@ const ApplicationFormPage: React.FC = () => {
                     {c.name}
                   </Option>
                 ))}
+                <Option value="Other">Other (Type country)</Option>
               </Select>
             </Form.Item>
           </Col>
+          <Form.Item noStyle shouldUpdate={(prev, cur) => prev.country !== cur.country}>
+            {({ getFieldValue }) =>
+              getFieldValue('country') === 'Other' ? (
+                <Col span={12}>
+                  <Form.Item
+                    name="customCountry"
+                    label="Specify Country"
+                    rules={[{ required: true, whitespace: true, message: 'Please type your country name' }]}
+                  >
+                    <Input placeholder="Enter your country name" disabled={isViewMode} />
+                  </Form.Item>
+                </Col>
+              ) : null
+            }
+          </Form.Item>
           <Col span={12}>
             <Form.Item
               name="desiredMoveInDate"

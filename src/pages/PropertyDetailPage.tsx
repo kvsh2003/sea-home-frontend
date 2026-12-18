@@ -554,7 +554,10 @@ const PropertyDetailPage: React.FC = () => {
         apartmentId: apartment._id,
         apartmentTitle: apartment.title,
         apartmentLocation: apartmentLocation,
-        country: values.country || '',
+        country:
+          values.country === 'Other' && values.customCountry
+            ? String(values.customCountry).trim()
+            : (values.country || ''),
         preferredDate: values.preferredDate,
         preferredTime: preferredTimeStr,
         additionalNotes: values.additionalNotes || ''
@@ -2919,11 +2922,24 @@ const PropertyDetailPage: React.FC = () => {
                       {c.flag} {c.name}
                     </Option>
                   ))}
-                  <Option value="Other">Other</Option>
+                  <Option value="Other">Other (Type country)</Option>
                 </Select>
               </Form.Item>
             </Col>
           </Row>
+          <Form.Item noStyle shouldUpdate={(prev, cur) => prev.country !== cur.country}>
+            {({ getFieldValue }) =>
+              getFieldValue('country') === 'Other' ? (
+                <Form.Item
+                  name="customCountry"
+                  label="Specify Country"
+                  rules={[{ required: true, whitespace: true, message: 'Please type your country name' }]}
+                >
+                  <Input placeholder="Enter your country name" />
+                </Form.Item>
+              ) : null
+            }
+          </Form.Item>
 
           <Row gutter={16}>
             <Col xs={24} sm={12}>

@@ -1312,9 +1312,12 @@ out skel qt;`;
         validationErrors.push('Name cannot contain only numbers');
       }
 
-      const countryVal = String(searchFilters.country || '').trim();
-      if (!countryVal) {
-        validationErrors.push('Please select a Country');
+      const resolvedReqCountry =
+        searchFilters.country === 'Other'
+          ? String((searchFilters as any).customCountry || '').trim()
+          : String(searchFilters.country || '').trim();
+      if (!resolvedReqCountry || resolvedReqCountry.length < 2) {
+        validationErrors.push('Please select or enter a valid Country');
       }
 
       const prefVal = String(searchFilters.prefecture || '').trim();
@@ -1412,7 +1415,7 @@ out skel qt;`;
         layout: searchFilters.layout || '',
         japaneseLevel: searchFilters.japaneseLevel || '',
         visaType: searchFilters.visaType || '',
-        country: searchFilters.country || '',
+        country: resolvedReqCountry,
         prefecture: searchFilters.prefecture || '',
         city: searchFilters.city || '',
         stationName: searchFilters.stationName || '',
@@ -2425,8 +2428,17 @@ out skel qt;`;
                       {c.flag} {c.name}
                     </Option>
                   ))}
-                  <Option value="Other">Other</Option>
+                  <Option value="Other">Other (Type country)</Option>
                 </Select>
+                {searchFilters.country === "Other" && (
+                  <Input
+                    size="large"
+                    placeholder="Type your country name"
+                    style={{ borderRadius: 12, marginTop: 8 }}
+                    value={(searchFilters as any).customCountry || ""}
+                    onChange={(e) => setSearchFilters({ ...searchFilters, customCountry: e.target.value } as any)}
+                  />
+                )}
               </Col>
 
               <Col xs={24} sm={12} md={6}>
@@ -2484,8 +2496,17 @@ out skel qt;`;
                   <Option value="Spouse Visa">Spouse Visa</Option>
                   <Option value="Permanent Resident">Permanent Resident</Option>
                   <Option value="Refugee Visa">Refugee Visa</Option>
-                  <Option value="Other">Other</Option>
+                  <Option value="Other">Other (Type country)</Option>
                 </Select>
+                {searchFilters.country === "Other" && (
+                  <Input
+                    size="large"
+                    placeholder="Type your country name"
+                    style={{ borderRadius: 12, marginTop: 8 }}
+                    value={(searchFilters as any).customCountry || ""}
+                    onChange={(e) => setSearchFilters({ ...searchFilters, customCountry: e.target.value } as any)}
+                  />
+                )}
               </Col>
 
               <Col xs={24} sm={12} md={8}>
