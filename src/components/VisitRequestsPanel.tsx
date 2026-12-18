@@ -31,8 +31,13 @@ import {
   EyeOutlined,
   HomeOutlined,
   EditOutlined,
+  PlusOutlined,
 } from '@ant-design/icons';
 import visitRequestService, { VisitRequest } from '../services/visitRequestService';
+import companyCustomerService, {
+  CompanyCustomerOption,
+  CompanyPropertyOption,
+} from '../services/companyCustomerService';
 import frontendMailService from '../services/frontendMailService';
 import { getUserAvatarUrl, normalizeImageUrl } from '../utils/imageUrl';
 
@@ -71,6 +76,206 @@ const VisitRequestsPanel: React.FC<VisitRequestsPanelProps> = ({ mode }) => {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
+
+  // Company: Add Visit Request for User modal state
+  const [addModalOpen, setAddModalOpen] = useState<boolean>(false);
+  const [customers, setCustomers] = useState<CompanyCustomerOption[]>([]);
+  const [companyProperties, setCompanyProperties] = useState<CompanyPropertyOption[]>([]);
+  const [loadingAddOptions, setLoadingAddOptions] = useState<boolean>(false);
+  const [savingAdd, setSavingAdd] = useState<boolean>(false);
+  const [addForm, setAddForm] = useState<{
+    targetUserId: string;
+    apartmentId: string;
+    unitNumber: string;
+    country: string;
+    customCountry: string;
+    preferredDate: string;
+    preferredTime: string;
+    additionalNotes: string;
+  }>({
+    targetUserId: '',
+    apartmentId: '',
+    unitNumber: '',
+    country: 'Japan',
+    customCountry: '',
+    preferredDate: '',
+    preferredTime: '',
+    additionalNotes: '',
+  });
+  const [visitUserSearch, setVisitUserSearch] = useState<string>('');
+  const [visitPropSearch, setVisitPropSearch] = useState<string>('');
+
+  const VISIT_COUNTRIES = [
+    'Japan', 'Sri Lanka', 'India', 'Nepal', 'Bangladesh', 'Vietnam', 'Philippines',
+    'Indonesia', 'China', 'South Korea', 'United States', 'United Kingdom',
+    'Australia', 'Canada', 'Germany', 'France', 'Malaysia', 'Thailand', 'Other',
+  ];
+
+  const openAddVisitModal = async () => {
+    setAddModalOpen(true);
+    setVisitUserSearch('');
+    setVisitPropSearch('');
+    setAddForm({
+      targetUserId: '',
+      apartmentId: '',
+      unitNumber: '',
+      country: 'Japan',
+      customCountry: '',
+      preferredDate: '',
+      preferredTime: '',
+      additionalNotes: '',
+    });
+    setLoadingAddOptions(true);
+    try {
+      const [custList, propList] = await Promise.all([
+        companyCustomerService.searchCustomers(''),
+        companyCustomerService.getCompanyProperties(),
+      ]);
+      setCustomers(custList);
+      setCompanyProperties(propList);
+    } catch {
+      message.error('Failed to load users or company properties');
+    } finally {
+      setLoadingAddOptions(false);
+    }
+  };
+
+  const activeVisitsBySelectedUser = useMemo(() => {
+    if (!addForm.targetUserId) return [] as any[];
+    return requests.filter((r) => {
+      const uid = String(r.userId || '');
+      const st = String(r.status || 'pending').toLowerCase();
+      return uid === String(addForm.targetUserId) && st !== 'cancelled';
+    });
+  }, [requests, addForm.targetUserId]);
+
+  const isVisitRoomRequestedByUser = useCallback(
+    (propertyId: string, unitNum?: string) => {
+      if (!addForm.targetUserId) return false;
+      return activeVisitsBySelectedUser.some((r) => {
+        if (String(r.apartmentId || '') !== String(propertyId)) return false;
+        if (unitNum) {
+          return !r.unitNumber || String(r.unitNumber).trim() === String(unitNum).trim();
+        }
+        return true;
+      });
+    },
+    [activeVisitsBySelectedUser, addForm.targetUserId]
+  );
+
+  const isVisitPropertyFullyBlocked = useCallback(
+    (prop: CompanyPropertyOption) => {
+      const unitsArr = Array.isArray(prop.units) ? prop.units : [];
+      if (unitsArr.length > 0) {
+        const anyAvail = unitsArr.some((u) => !isVisitRoomRequestedByUser(prop._id, String(u.unitNumber)));
+        return !anyAvail;
+      }
+      return isVisitRoomRequestedByUser(prop._id);
+    },
+    [isVisitRoomRequestedByUser]
+  );
+
+  const filteredVisitCustomers = useMemo(() => {
+    const q = visitUserSearch.trim().toLowerCase();
+    if (!q) return customers;
+    return customers.filter((c) =>
+      `${c.name || ''} ${c.email || ''} ${c.phone || ''} ${c.country || ''}`.toLowerCase().includes(q)
+    );
+  }, [customers, visitUserSearch]);
+
+  const filteredVisitProperties = useMemo(() => {
+    const q = visitPropSearch.trim().toLowerCase();
+    if (!q) return companyProperties;
+    return companyProperties.filter((p) =>
+      `${p.title || ''} ${p.location || ''} ${p.propertyAddress || ''} ${p.layout || ''} ${p.rent || ''}`.toLowerCase().includes(q)
+    );
+  }, [companyProperties, visitPropSearch]);
+
+  const selectedVisitProperty = useMemo(
+    () => companyProperties.find((p) => String(p._id) === String(addForm.apartmentId)) || null,
+    [companyProperties, addForm.apartmentId]
+  );
+
+  const handleCreateVisitForUser = async () => {
+    if (!addForm.targetUserId) {
+      message.warning('Please select a registered user.');
+      return;
+    }
+    if (!addForm.apartmentId || !selectedVisitProperty) {
+      message.warning('Please select one of your listed properties.');
+      return;
+    }
+    const unitsArr = Array.isArray(selectedVisitProperty.units) ? selectedVisitProperty.units : [];
+    if (unitsArr.length > 0 && !addForm.unitNumber) {
+      message.warning('Please select a room / unit for this property.');
+      return;
+    }
+    if (isVisitRoomRequestedByUser(addForm.apartmentId, addForm.unitNumber || undefined)) {
+      message.error(
+        addForm.unitNumber
+          ? `This user already has an active visit request for Room ${addForm.unitNumber}.`
+          : 'This user already has an active visit request for this property.'
+      );
+      return;
+    }
+    if (!addForm.preferredDate || !addForm.preferredTime) {
+      message.warning('Please select both preferred date and time.');
+      return;
+    }
+    const pickedUser = customers.find((c) => String(c._id) === String(addForm.targetUserId));
+    const resolvedCountry =
+      addForm.country === 'Other' && addForm.customCountry.trim()
+        ? addForm.customCountry.trim()
+        : addForm.country;
+
+    setSavingAdd(true);
+    try {
+      const res = await visitRequestService.createVisitRequest({
+        targetUserId: addForm.targetUserId,
+        apartmentId: addForm.apartmentId,
+        apartmentTitle: selectedVisitProperty.title || 'Property',
+        apartmentLocation: selectedVisitProperty.location || selectedVisitProperty.propertyAddress || 'Location not specified',
+        ...(addForm.unitNumber ? { unitNumber: addForm.unitNumber } : {}),
+        country: resolvedCountry,
+        preferredDate: addForm.preferredDate,
+        preferredTime: addForm.preferredTime,
+        additionalNotes: addForm.additionalNotes.trim(),
+        userName: pickedUser?.name,
+        userEmail: pickedUser?.email,
+        userPhone: pickedUser?.phone,
+      });
+      if (res?.success) {
+        const created = res?.data || {};
+        frontendMailService
+          .sendVisitRequestLifecycleEmails({
+            event: 'created',
+            visitId: created?._id ? `VST-${String(created._id).slice(-8).toUpperCase()}` : '',
+            propertyTitle: `${selectedVisitProperty.title || 'Property'}${addForm.unitNumber ? ` (Room ${addForm.unitNumber})` : ''}`,
+            propertyLocation: selectedVisitProperty.location || selectedVisitProperty.propertyAddress || '',
+            preferredDate: addForm.preferredDate,
+            preferredTime: addForm.preferredTime,
+            additionalNotes: addForm.additionalNotes.trim(),
+            country: resolvedCountry,
+            userName: pickedUser?.name || 'Visitor',
+            userEmail: pickedUser?.email || '',
+            userPhone: pickedUser?.phone || '',
+            companyName: created?.companyName || 'Property Company',
+            companyEmail: '',
+            actedBy: 'company',
+          })
+          .catch(() => {});
+        message.success('Visit request created for user (saved to both Company & User Dashboards).');
+        setAddModalOpen(false);
+        await loadRequests(true);
+      } else {
+        message.error(res?.message || 'Failed to create visit request');
+      }
+    } catch (err: any) {
+      message.error(err?.response?.data?.message || 'Failed to create visit request');
+    } finally {
+      setSavingAdd(false);
+    }
+  };
 
   const loadRequests = useCallback(async (silent = false) => {
     if (silent) setRefreshing(true);
@@ -306,7 +511,30 @@ const VisitRequestsPanel: React.FC<VisitRequestsPanelProps> = ({ mode }) => {
           </Text>
         </div>
 
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+          {mode === 'company' && (
+            <button
+              type="button"
+              onClick={openAddVisitModal}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 7,
+                height: 44,
+                padding: '0 20px',
+                borderRadius: 999,
+                background: '#ffffff',
+                color: '#0b0b0b',
+                border: '1px solid #ffffff',
+                fontSize: 13.5,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              <PlusOutlined />
+              <span>Add Visit Request</span>
+            </button>
+          )}
           {[
             { label: 'Total', val: stats.total },
             { label: 'Pending', val: stats.pending },
@@ -455,6 +683,11 @@ const VisitRequestsPanel: React.FC<VisitRequestsPanelProps> = ({ mode }) => {
                         <span style={{ fontSize: 17.5, fontWeight: 700, color: '#0b0b0b', letterSpacing: '-0.02em' }}>
                           {req.apartmentTitle || req.apartment?.title || 'Property Visit'}
                         </span>
+                        {req.unitNumber && (
+                          <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 10px', borderRadius: 999, background: '#f4f4f5', border: '1px solid #d4d4d8', color: '#0b0b0b' }}>
+                            Room {req.unitNumber}
+                          </span>
+                        )}
                         <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: '0.06em', padding: '3px 10px', borderRadius: 999, ...statusBadgeStyle(req.status) }}>
                           {statusText}
                         </span>
@@ -985,6 +1218,343 @@ const VisitRequestsPanel: React.FC<VisitRequestsPanelProps> = ({ mode }) => {
             </div>
           </div>
         )}
+      </Modal>
+
+      {/* Company: Add Real Visit Request for User Modal (Large Card-Wise Picker) */}
+      <Modal
+        wrapClassName="sol-modal"
+        open={addModalOpen}
+        onCancel={() => setAddModalOpen(false)}
+        footer={null}
+        width={1080}
+        style={{ maxWidth: '94vw', top: 24 }}
+        title={
+          <div>
+            <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', color: '#6b7280', textTransform: 'uppercase', marginBottom: 4 }}>
+              COMPANY ON BEHALF OF USER
+            </div>
+            <div style={{ fontSize: 22, fontWeight: 700, color: '#0b0b0b' }}>
+              Schedule Visit Request for User
+            </div>
+          </div>
+        }
+      >
+        <div style={{ paddingTop: 6 }}>
+          {loadingAddOptions ? (
+            <div style={{ textAlign: 'center', padding: '56px 0' }}>
+              <Spin size="large" />
+              <div style={{ marginTop: 12, color: '#6b7280', fontSize: 13 }}>Loading registered users &amp; your listed properties...</div>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+              {/* STEP 1: Search & Select Customer Cards */}
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 10 }}>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: '#0b0b0b' }}>
+                    1. Search &amp; Select Customer * <span style={{ color: '#6b7280', fontWeight: 500 }}>({filteredVisitCustomers.length} users)</span>
+                  </div>
+                  <Input
+                    allowClear
+                    prefix={<SearchOutlined style={{ color: '#9ca3af' }} />}
+                    placeholder="Search customer by name, email, phone, or country..."
+                    value={visitUserSearch}
+                    onChange={(e) => setVisitUserSearch(e.target.value)}
+                    style={{ width: 320, maxWidth: '100%', height: 38, borderRadius: 999 }}
+                  />
+                </div>
+                {filteredVisitCustomers.length === 0 ? (
+                  <div style={{ background: '#fafafa', border: '1px dashed #e5e7eb', borderRadius: 16, padding: 20, textAlign: 'center', color: '#6b7280', fontSize: 13 }}>
+                    No matching customers found.
+                  </div>
+                ) : (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 10, maxHeight: 190, overflowY: 'auto', padding: 4 }}>
+                    {filteredVisitCustomers.map((c) => {
+                      const selected = String(addForm.targetUserId) === String(c._id);
+                      const userVisitCount = requests.filter((r) => String(r.userId || '') === String(c._id) && String(r.status || 'pending').toLowerCase() !== 'cancelled').length;
+                      return (
+                        <div
+                          key={c._id}
+                          onClick={() => setAddForm((p) => ({ ...p, targetUserId: c._id, apartmentId: '', unitNumber: '' }))}
+                          style={{
+                            cursor: 'pointer',
+                            borderRadius: 16,
+                            padding: '12px 14px',
+                            background: selected ? '#0b0b0b' : '#ffffff',
+                            color: selected ? '#ffffff' : '#0b0b0b',
+                            border: selected ? '2px solid #0b0b0b' : '1px solid #e5e7eb',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 12,
+                            transition: 'all 0.16s ease',
+                          }}
+                        >
+                          <img
+                            src={getUserAvatarUrl(c)}
+                            alt={c.name}
+                            style={{ width: 42, height: 42, borderRadius: '50%', objectFit: 'cover', flexShrink: 0, border: selected ? '2px solid rgba(255,255,255,0.4)' : '1px solid #e5e7eb' }}
+                          />
+                          <div style={{ minWidth: 0, flex: 1 }}>
+                            <div style={{ fontSize: 13.5, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              {c.name || 'Unnamed User'}
+                            </div>
+                            <div style={{ fontSize: 11.5, color: selected ? 'rgba(255,255,255,0.72)' : '#6b7280', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              {c.email}
+                            </div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4, flexWrap: 'wrap' }}>
+                              {c.phone && (
+                                <span style={{ fontSize: 11, color: selected ? 'rgba(255,255,255,0.68)' : '#71717a' }}>
+                                  <PhoneOutlined /> {c.phone}
+                                </span>
+                              )}
+                              {userVisitCount > 0 && (
+                                <span style={{ fontSize: 10.5, fontWeight: 700, padding: '1px 7px', borderRadius: 999, background: selected ? 'rgba(255,255,255,0.18)' : '#f3f4f6', color: selected ? '#ffffff' : '#374151' }}>
+                                  {userVisitCount} active {userVisitCount === 1 ? 'visit' : 'visits'}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          {selected && <CheckCircleOutlined style={{ fontSize: 18, color: '#ffffff', flexShrink: 0 }} />}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* STEP 2: Search & Select Property Cards */}
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 10 }}>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: '#0b0b0b' }}>
+                    2. Search &amp; Select Your Property * <span style={{ color: '#6b7280', fontWeight: 500 }}>({filteredVisitProperties.length} properties)</span>
+                  </div>
+                  <Input
+                    allowClear
+                    prefix={<SearchOutlined style={{ color: '#9ca3af' }} />}
+                    placeholder="Search property by title, location, layout, or rent..."
+                    value={visitPropSearch}
+                    onChange={(e) => setVisitPropSearch(e.target.value)}
+                    style={{ width: 320, maxWidth: '100%', height: 38, borderRadius: 999 }}
+                  />
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(310px, 1fr))', gap: 12, maxHeight: 280, overflowY: 'auto', padding: 4 }}>
+                  {filteredVisitProperties.map((p) => {
+                    const blocked = isVisitPropertyFullyBlocked(p);
+                    const isSelected = String(addForm.apartmentId) === String(p._id);
+                    const unitsArr = Array.isArray(p.units) ? p.units : [];
+                    const curPrefix = p.currency && p.currency !== 'JPY' ? `${p.currency} ` : '¥';
+                    const thumb = Array.isArray(p.images) && p.images[0] ? normalizeImageUrl(p.images[0]) : '';
+                    const availRooms = unitsArr.filter((u) => !isVisitRoomRequestedByUser(p._id, String(u.unitNumber))).length;
+
+                    return (
+                      <div
+                        key={p._id}
+                        onClick={() => {
+                          if (blocked) {
+                            message.warning('This user already has an active visit request for all rooms of this property.');
+                            return;
+                          }
+                          const firstAvail = unitsArr.find((u) => !isVisitRoomRequestedByUser(p._id, String(u.unitNumber)));
+                          setAddForm((prev) => ({
+                            ...prev,
+                            apartmentId: p._id,
+                            unitNumber: firstAvail ? String(firstAvail.unitNumber) : '',
+                          }));
+                        }}
+                        style={{
+                          cursor: blocked ? 'not-allowed' : 'pointer',
+                          opacity: blocked ? 0.58 : 1,
+                          borderRadius: 18,
+                          padding: 14,
+                          background: isSelected ? '#0b0b0b' : '#ffffff',
+                          color: isSelected ? '#ffffff' : '#0b0b0b',
+                          border: isSelected ? '2px solid #0b0b0b' : blocked ? '1px dashed #fca5a5' : '1px solid #e5e7eb',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 10,
+                          transition: 'all 0.16s ease',
+                        }}
+                      >
+                        <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+                          <div style={{ width: 72, height: 72, borderRadius: 14, overflow: 'hidden', background: '#f3f4f6', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            {thumb ? (
+                              <img src={thumb} alt={p.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                            ) : (
+                              <HomeOutlined style={{ fontSize: 22, color: '#9ca3af' }} />
+                            )}
+                          </div>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                              <div style={{ fontSize: 14.5, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                {p.title}
+                              </div>
+                              {isSelected && <CheckCircleOutlined style={{ fontSize: 17, color: '#ffffff', flexShrink: 0 }} />}
+                            </div>
+                            <div style={{ fontSize: 12, color: isSelected ? 'rgba(255,255,255,0.72)' : '#6b7280', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              <EnvironmentOutlined /> {p.location || p.propertyAddress || 'Location not specified'}
+                            </div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 7 }}>
+                              {p.rent !== undefined && (
+                                <span style={{ fontSize: 12, fontWeight: 700, padding: '2px 9px', borderRadius: 999, background: isSelected ? 'rgba(255,255,255,0.16)' : '#0b0b0b', color: '#ffffff' }}>
+                                  {curPrefix}{Number(p.rent).toLocaleString()}{p.listingPurpose === 'sale' ? '' : '/mo'}
+                                </span>
+                              )}
+                              {p.layout && (
+                                <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 999, background: isSelected ? 'rgba(255,255,255,0.12)' : '#f3f4f6', color: isSelected ? '#ffffff' : '#374151' }}>
+                                  {p.layout}
+                                </span>
+                              )}
+                              {(p.area || p.size) && (
+                                <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 999, background: isSelected ? 'rgba(255,255,255,0.12)' : '#f3f4f6', color: isSelected ? '#ffffff' : '#374151' }}>
+                                  {p.area || p.size} m²
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, paddingTop: 8, borderTop: isSelected ? '1px solid rgba(255,255,255,0.14)' : '1px solid #f0f0f0', fontSize: 11.5 }}>
+                          <span style={{ color: isSelected ? 'rgba(255,255,255,0.72)' : '#6b7280', flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            {unitsArr.length > 0 ? `${availRooms}/${unitsArr.length} rooms available` : (p.propertyType || 'Property')}
+                          </span>
+                          {blocked ? (
+                            <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 10px', borderRadius: 999, background: '#fee2e2', color: '#b91c1c', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                              Already Requested
+                            </span>
+                          ) : (
+                            <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 10px', borderRadius: 999, background: isSelected ? '#ffffff' : '#ecfdf5', color: isSelected ? '#0b0b0b' : '#047857', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                              {isSelected ? 'Selected' : 'Available'}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* STEP 3: Room / Unit Chips (when multi-unit property selected) */}
+              {selectedVisitProperty && Array.isArray(selectedVisitProperty.units) && selectedVisitProperty.units.length > 0 && (
+                <div style={{ background: '#f8f9fa', border: '1px solid #e5e7eb', borderRadius: 16, padding: '14px 16px' }}>
+                  <div style={{ fontSize: 12.5, fontWeight: 700, color: '#0b0b0b', marginBottom: 10 }}>
+                    3. Select Room / Unit for {selectedVisitProperty.title} *
+                  </div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                    {selectedVisitProperty.units.map((u) => {
+                      const uNum = String(u.unitNumber);
+                      const alreadyReq = isVisitRoomRequestedByUser(selectedVisitProperty._id, uNum);
+                      const active = addForm.unitNumber === uNum;
+                      const curPrefix = selectedVisitProperty.currency && selectedVisitProperty.currency !== 'JPY' ? `${selectedVisitProperty.currency} ` : '¥';
+                      return (
+                        <button
+                          key={uNum}
+                          type="button"
+                          disabled={alreadyReq}
+                          onClick={() => setAddForm((p) => ({ ...p, unitNumber: uNum }))}
+                          style={{
+                            padding: '8px 14px',
+                            borderRadius: 12,
+                            border: active ? '2px solid #0b0b0b' : alreadyReq ? '1px dashed #fca5a5' : '1px solid #d4d4d8',
+                            background: active ? '#0b0b0b' : alreadyReq ? '#fef2f2' : '#ffffff',
+                            color: active ? '#ffffff' : alreadyReq ? '#b91c1c' : '#0b0b0b',
+                            cursor: alreadyReq ? 'not-allowed' : 'pointer',
+                            fontSize: 12.5,
+                            fontWeight: 600,
+                            opacity: alreadyReq ? 0.75 : 1,
+                          }}
+                        >
+                          Room {uNum}
+                          {u.layout ? ` · ${u.layout}` : ''}
+                          {u.rent ? ` · ${curPrefix}${Number(u.rent).toLocaleString()}` : ''}
+                          {alreadyReq ? ' (Already Requested)' : ''}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* STEP 4: Visit Schedule Details */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 12 }}>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 5 }}>Preferred Date *</div>
+                  <input
+                    type="date"
+                    value={addForm.preferredDate}
+                    onChange={(e) => setAddForm((p) => ({ ...p, preferredDate: e.target.value }))}
+                    style={{ width: '100%', boxSizing: 'border-box', height: 38, borderRadius: 10, border: '1px solid #d4d4d8', padding: '0 12px', fontSize: 13.5 }}
+                  />
+                </div>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 5 }}>Preferred Time *</div>
+                  <input
+                    type="time"
+                    value={addForm.preferredTime}
+                    onChange={(e) => setAddForm((p) => ({ ...p, preferredTime: e.target.value }))}
+                    style={{ width: '100%', boxSizing: 'border-box', height: 38, borderRadius: 10, border: '1px solid #d4d4d8', padding: '0 12px', fontSize: 13.5 }}
+                  />
+                </div>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 5 }}>Country</div>
+                  <Select
+                    showSearch
+                    value={addForm.country}
+                    onChange={(val) => setAddForm((p) => ({ ...p, country: val }))}
+                    style={{ width: '100%', height: 38 }}
+                    options={VISIT_COUNTRIES.map((c) => ({ value: c, label: c }))}
+                  />
+                </div>
+                {addForm.country === 'Other' && (
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 5 }}>Custom Country</div>
+                    <Input
+                      value={addForm.customCountry}
+                      onChange={(e) => setAddForm((p) => ({ ...p, customCountry: e.target.value }))}
+                      placeholder="Enter country name"
+                      style={{ borderRadius: 10, height: 38 }}
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <div style={{ fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 5 }}>Additional Notes</div>
+                <Input.TextArea
+                  rows={2}
+                  value={addForm.additionalNotes}
+                  onChange={(e) => setAddForm((p) => ({ ...p, additionalNotes: e.target.value }))}
+                  placeholder="Any special visit instructions..."
+                  style={{ borderRadius: 10 }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, paddingTop: 14, borderTop: '1px solid #f0f0f0' }}>
+                <div style={{ fontSize: 12.5, color: '#6b7280' }}>
+                  {addForm.targetUserId && selectedVisitProperty ? (
+                    <>
+                      Scheduling for <strong>{customers.find((c) => c._id === addForm.targetUserId)?.name || 'User'}</strong> →{' '}
+                      <strong>{selectedVisitProperty.title}{addForm.unitNumber ? ` (Room ${addForm.unitNumber})` : ''}</strong>
+                    </>
+                  ) : (
+                    'Select a customer, property, and preferred date & time.'
+                  )}
+                </div>
+                <Space>
+                  <Button onClick={() => setAddModalOpen(false)} style={{ borderRadius: 999, height: 42, padding: '0 22px' }}>
+                    Cancel
+                  </Button>
+                  <Button
+                    type="primary"
+                    loading={savingAdd}
+                    onClick={handleCreateVisitForUser}
+                    style={{ borderRadius: 999, height: 42, padding: '0 26px', background: '#0b0b0b', borderColor: '#0b0b0b', fontWeight: 700 }}
+                  >
+                    Create Visit Request
+                  </Button>
+                </Space>
+              </div>
+            </div>
+          )}
+        </div>
       </Modal>
     </div>
   );

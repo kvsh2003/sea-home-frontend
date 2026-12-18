@@ -1833,7 +1833,7 @@ const UserDashboard: React.FC = () => {
       const combinedNotesParts: string[] = [];
       if (values.nationality) combinedNotesParts.push(`Nationality: ${values.nationality}`);
       if (typeof values.yearsInJapan !== 'undefined' && values.yearsInJapan !== null && values.yearsInJapan !== '') {
-        combinedNotesParts.push(`How many years in Japan: ${values.yearsInJapan}`);
+        combinedNotesParts.push(`How many years in current country: ${values.yearsInJapan}`);
       }
       if (stations.length > 0) combinedNotesParts.push(`Stations: ${stations.join(', ')}`);
       if (values.additionalNotes) combinedNotesParts.push(`Other Requests: ${values.additionalNotes}`);
@@ -6792,7 +6792,7 @@ const UserDashboard: React.FC = () => {
 
                       <Row gutter={16}>
                         <Col span={12}>
-                          <Form.Item label="How Many Years in Japan Now" name="yearsInJapan">
+                          <Form.Item label="How Many Years in Current Country" name="yearsInJapan">
                             <Input type="number" placeholder="e.g. 2" />
                           </Form.Item>
                         </Col>
@@ -6896,7 +6896,7 @@ const UserDashboard: React.FC = () => {
                     style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)', height: '100%' }}
                   >
                     <Paragraph style={{ marginBottom: 16 }}>
-                      {t('userDashboard.feedbackReviews.reviewDescription', 'Share your experience with our platform. Help others discover the best properties in Japan!')}
+                      {t('userDashboard.feedbackReviews.reviewDescription', 'Share your experience with our platform. Help others discover the best properties worldwide!')}
                     </Paragraph>
                     <Button
                       type="default"

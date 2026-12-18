@@ -126,7 +126,21 @@ const PropertyDetailPage: React.FC = () => {
   const [contactModalVisible, setContactModalVisible] = useState(false);
   const [contactForm] = Form.useForm();
   const [visitRequestModalVisible, setVisitRequestModalVisible] = useState(false);
-  const [hasActiveVisitRequest, setHasActiveVisitRequest] = useState(false);
+  const [myActiveVisitRequests, setMyActiveVisitRequests] = useState<any[]>([]);
+  const hasActiveVisitRequest = React.useMemo(() => {
+    if (!apartment?._id || myActiveVisitRequests.length === 0) return false;
+    const unitsArr: any[] = Array.isArray((apartment as any).units) ? (apartment as any).units : [];
+    if (unitsArr.length > 0) {
+      const chosen = unitsArr[selectedUnitIndex] || unitsArr[0];
+      const targetUnit = String(chosen?.unitNumber || '').trim();
+      if (targetUnit) {
+        return myActiveVisitRequests.some(
+          (v: any) => !v.unitNumber || String(v.unitNumber).trim() === targetUnit
+        );
+      }
+    }
+    return myActiveVisitRequests.length > 0;
+  }, [apartment, myActiveVisitRequests, selectedUnitIndex]);
   const [myActiveApplications, setMyActiveApplications] = useState<any[]>([]);
   const [visitRequestForm] = Form.useForm();
   const [editModalVisible, setEditModalVisible] = useState(false);
@@ -538,7 +552,7 @@ const PropertyDetailPage: React.FC = () => {
   useEffect(() => {
     let active = true;
     if (!user || user.role !== 'user' || !apartment?._id) {
-      setHasActiveVisitRequest(false);
+      setMyActiveVisitRequests([]);
       return;
     }
     visitRequestService
@@ -546,15 +560,15 @@ const PropertyDetailPage: React.FC = () => {
       .then((res) => {
         if (!active) return;
         const list = Array.isArray(res?.data) ? res.data : [];
-        const exists = list.some(
+        const matchingVisits = list.filter(
           (v: any) =>
             String(v.apartmentId) === String(apartment._id) &&
             String(v.status || 'pending').toLowerCase() !== 'cancelled'
         );
-        setHasActiveVisitRequest(exists);
+        setMyActiveVisitRequests(matchingVisits);
       })
       .catch(() => {
-        if (active) setHasActiveVisitRequest(false);
+        if (active) setMyActiveVisitRequests([]);
       });
 
     apartmentApplicationService
@@ -596,10 +610,15 @@ const PropertyDetailPage: React.FC = () => {
 
       const apartmentLocation = apartment.location || apartment.propertyAddress || t('propertyDetail.addressNotAvailable', 'Location: Not specified');
       
+      const unitsArr: any[] = Array.isArray((apartment as any).units) ? (apartment as any).units : [];
+      const chosenUnit = unitsArr.length > 0 ? (unitsArr[selectedUnitIndex] || unitsArr[0]) : null;
+      const resolvedVisitUnit = chosenUnit?.unitNumber ? String(chosenUnit.unitNumber).trim() : '';
+
       const visitRequestData = {
         apartmentId: apartment._id,
         apartmentTitle: apartment.title,
         apartmentLocation: apartmentLocation,
+        ...(resolvedVisitUnit ? { unitNumber: resolvedVisitUnit } : {}),
         country:
           values.country === 'Other' && values.customCountry
             ? String(values.customCountry).trim()
@@ -639,7 +658,14 @@ const PropertyDetailPage: React.FC = () => {
         .catch(() => {});
 
       message.success(t('propertyDetail.visitRequestModal.successMessage'));
-      setHasActiveVisitRequest(true);
+      setMyActiveVisitRequests((prev) => [
+        ...prev,
+        {
+          apartmentId: apartment._id,
+          unitNumber: resolvedVisitUnit,
+          status: 'pending',
+        },
+      ]);
       setVisitRequestModalVisible(false);
       visitRequestForm.resetFields();
     } catch (error: any) {

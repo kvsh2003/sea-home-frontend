@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { apartmentApplicationService } from '../services/apartmentApplicationService';
 import ApplicationTracking from '../components/ApplicationTracking';
@@ -30,7 +30,7 @@ import {
   ArrowLeftOutlined
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
-import { normalizeImageUrl } from '../utils/imageUrl';
+import { normalizeImageUrl, getUserAvatarUrl } from '../utils/imageUrl';
 import './TrackAppliedApartmentsPage.css';
 
 const { Header, Content } = Layout;
@@ -38,6 +38,7 @@ const { Title, Text } = Typography;
 
 const TrackAppliedApartmentsPage: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user } = useAuth();
   const [applications, setApplications] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -45,16 +46,21 @@ const TrackAppliedApartmentsPage: React.FC = () => {
 
   useEffect(() => {
     loadApplications();
-  }, []);
+  }, [location.search]);
 
   const loadApplications = async () => {
     try {
       setLoading(true);
       const response = await apartmentApplicationService.getMyApplications();
       if (response.success && response.data) {
-        setApplications(Array.isArray(response.data) ? response.data : [response.data]);
-        if (response.data.length > 0) {
-          setSelectedApplication(response.data[0]);
+        const list = Array.isArray(response.data) ? response.data : [response.data];
+        setApplications(list);
+        if (list.length > 0) {
+          const targetAppId = new URLSearchParams(location.search).get('applicationId');
+          const matched = targetAppId
+            ? list.find((a: any) => String(a._id) === String(targetAppId) || String(a.applicationId) === String(targetAppId))
+            : null;
+          setSelectedApplication(matched || list[0]);
         }
       }
     } catch (error) {
@@ -212,7 +218,11 @@ const TrackAppliedApartmentsPage: React.FC = () => {
               Track Your Apartment Application.
             </Title>
             <Text style={{ color: 'rgba(255,255,255,0.68)', fontSize: 13.5, display: 'block', marginTop: 4 }}>
-              Application ID: #{currentApplication._id?.substring(0, 12).toUpperCase() || 'N/A'}
+              App ID: {currentApplication.applicationId || `APP-${String(currentApplication._id || '').slice(-8).toUpperCase()}`}
+              {' · '}
+              Tracking ID: {currentApplication.trackingId || `TRK-${String(currentApplication._id || '').slice(-8).toUpperCase()}`}
+              {' · '}
+              Order ID: {currentApplication.orderId || `ORD-${String(currentApplication._id || '').slice(-8).toUpperCase()}`}
             </Text>
           </div>
           <button
@@ -262,7 +272,7 @@ const TrackAppliedApartmentsPage: React.FC = () => {
                       cursor: 'pointer',
                     }}
                   >
-                    {app.apartment?.title || 'Application'} · {app.status}
+                    {app.apartment?.title || 'Application'}{app.unitNumber ? ` · Room ${app.unitNumber}` : ''} · {app.status}
                   </button>
                 );
               })}
@@ -494,12 +504,19 @@ const TrackAppliedApartmentsPage: React.FC = () => {
         {(() => {
           const apt: any = currentApplication.apartment || {};
           const p: any = currentApplication.personalInfo || {};
-          const emp: any = currentApplication.employmentInfo || {};
-          const emg: any = currentApplication.emergencyContact || {};
+          const statusData: any = currentApplication.statusDetails || currentApplication.employmentInfo || {};
+          const ecLocal: any = currentApplication.emergencyContactJapan || {};
+          const ecHome: any = currentApplication.emergencyContactHomeCountry || {};
           const u: any = currentApplication.user || {};
           const cur = apt.currency || 'JPY';
           const curPrefix = cur === 'JPY' ? '¥' : `${cur} `;
           const allImages: string[] = Array.isArray(apt.images) ? apt.images.filter(Boolean) : [];
+          const formatKeyLabel = (key: string): string =>
+            key
+              .replace(/([A-Z])/g, ' $1')
+              .replace(/_/g, ' ')
+              .replace(/^./, (s) => s.toUpperCase())
+              .trim();
           const fmt = (val: any): string => {
             if (val === undefined || val === null || val === '') return 'Not provided';
             if (typeof val === 'boolean') return val ? 'Yes' : 'No';
@@ -507,32 +524,76 @@ const TrackAppliedApartmentsPage: React.FC = () => {
             if (typeof val === 'object') return JSON.stringify(val);
             return String(val);
           };
-          const renderGrid = (items: { label: string; value: any }[]) => (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 10 }}>
-              {items.map((item) => {
-                const text = fmt(item.value);
-                const isEmpty = text === 'Not provided';
-                return (
-                  <div
-                    key={item.label}
-                    style={{
-                      background: '#fafafa',
-                      border: '1px solid #ececec',
-                      borderRadius: 14,
-                      padding: '11px 14px',
-                    }}
-                  >
-                    <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: '#71717a', marginBottom: 4 }}>
-                      {item.label}
+          const parseTagList = (val: any): string[] | null => {
+            if (Array.isArray(val)) return val.map((x) => String(x || '').trim()).filter(Boolean);
+            if (typeof val === 'string' && val.trim().startsWith('[') && val.trim().endsWith(']')) {
+              try {
+                const parsed = JSON.parse(val.trim());
+                if (Array.isArray(parsed)) return parsed.map((x) => String(x || '').trim()).filter(Boolean);
+              } catch {
+                return null;
+              }
+            }
+            return null;
+          };
+          const renderGrid = (items: { label: string; value: any }[]) => {
+            const visibleItems = items.filter((item) => {
+              const tagItems = parseTagList(item.value);
+              if (tagItems) return tagItems.length > 0;
+              const text = fmt(item.value);
+              return text !== 'Not provided' && text.trim() !== '';
+            });
+            if (visibleItems.length === 0) return null;
+            return (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 10 }}>
+                {visibleItems.map((item) => {
+                  const tagItems = parseTagList(item.value);
+                  const text = tagItems ? tagItems.join(', ') : fmt(item.value);
+                  return (
+                    <div
+                      key={item.label}
+                      style={{
+                        background: '#fafafa',
+                        border: '1px solid #ececec',
+                        borderRadius: 14,
+                        padding: '11px 14px',
+                      }}
+                    >
+                      <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: '#71717a', marginBottom: 4 }}>
+                        {item.label}
+                      </div>
+                      {tagItems && tagItems.length > 0 ? (
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 2 }}>
+                          {tagItems.map((tag, i) => (
+                            <span
+                              key={`${tag}-${i}`}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                fontSize: 11.5,
+                                fontWeight: 600,
+                                padding: '3px 10px',
+                                borderRadius: 999,
+                                background: '#ffffff',
+                                border: '1px solid #d4d4d8',
+                                color: '#0b0b0b',
+                              }}
+                            >
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <div style={{ fontSize: 13.5, fontWeight: 600, color: '#0b0b0b', wordBreak: 'break-word' }}>
+                          {text}
+                        </div>
+                      )}
                     </div>
-                    <div style={{ fontSize: 13.5, fontWeight: isEmpty ? 400 : 600, color: isEmpty ? '#a1a1aa' : '#0b0b0b', wordBreak: 'break-word' }}>
-                      {text}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          );
+                  );
+                })}
+              </div>
+            );
+          };
 
           return (
             <>
@@ -611,28 +672,61 @@ const TrackAppliedApartmentsPage: React.FC = () => {
                 </div>
                 {renderGrid([
                   { label: 'Property Title', value: apt.title },
-                  { label: 'Location / Address', value: apt.location || apt.propertyAddress },
+                  { label: 'Property Address', value: apt.propertyAddress || apt.location },
+                  { label: 'Location', value: apt.location && apt.location !== apt.propertyAddress ? apt.location : '' },
+                  { label: 'City / Region', value: [apt.city, apt.prefecture || apt.region, apt.postalCode].filter(Boolean).join(', ') },
+                  { label: 'Country', value: apt.country || apt.countryCode },
                   { label: 'Listing Purpose', value: apt.listingPurpose },
-                  { label: 'Property Type', value: apt.propertyType },
+                  { label: 'Property Type', value: apt.type || apt.propertyType },
                   { label: 'Layout', value: (currentApplication as any).unitLayout || apt.layout },
-                  { label: 'Room / Unit Number', value: currentApplication.unitNumber || apt.unitNumber },
+                  { label: 'Room / Unit Number', value: currentApplication.unitNumber || (Array.isArray(apt.roomNumbers) && apt.roomNumbers.length ? apt.roomNumbers.join(', ') : apt.unitNumber) },
                   { label: apt.listingPurpose === 'sale' ? 'Selling Price' : 'Monthly Rent', value: ((currentApplication as any).unitRent ?? apt.rent) ? `${curPrefix}${Number((currentApplication as any).unitRent ?? apt.rent).toLocaleString()}` : '' },
-                  { label: 'Management Fee', value: apt.managementFee ? `${curPrefix}${Number(apt.managementFee).toLocaleString()}` : '' },
+                  { label: 'Maintenance Fee', value: (apt.maintenanceFee ?? apt.managementFee) ? `${curPrefix}${Number(apt.maintenanceFee ?? apt.managementFee).toLocaleString()}` : '' },
                   { label: 'Deposit', value: apt.deposit ? `${curPrefix}${Number(apt.deposit).toLocaleString()}` : '' },
                   { label: 'Key Money', value: apt.keyMoney ? `${curPrefix}${Number(apt.keyMoney).toLocaleString()}` : '' },
-                  { label: 'Area / Size', value: apt.area ? `${apt.area} sqm` : apt.size },
-                  { label: 'Floor', value: apt.floor },
-                  { label: 'Nearest Station', value: apt.nearestStation || (Array.isArray(apt.stations) ? apt.stations.map((s: any) => s?.name || s).join(', ') : '') },
-                  { label: 'Country', value: apt.country },
+                  { label: 'Area / Size', value: (currentApplication.unitSize ?? apt.area ?? apt.size) ? `${currentApplication.unitSize ?? apt.area ?? apt.size} ${apt.areaUnit || 'sqm'}` : '' },
+                  { label: 'Bedrooms / Bathrooms', value: (apt.bedrooms !== undefined || apt.bathrooms !== undefined) ? `${apt.bedrooms ?? 0} Bed · ${apt.bathrooms ?? 0} Bath` : '' },
+                  { label: 'Floor', value: currentApplication.unitFloor ?? apt.floor },
+                  {
+                    label: 'Nearby Stations',
+                    value:
+                      Array.isArray(apt.nearbyStations) && apt.nearbyStations.length > 0
+                        ? apt.nearbyStations
+                            .map((s: any) => {
+                              if (typeof s === 'string') return s;
+                              const parts = [s?.name, s?.line ? `(${s.line})` : '', s?.walkingMinutes ? `${s.walkingMinutes} min walk` : s?.distanceKm ? `${s.distanceKm} km` : ''].filter(Boolean);
+                              return parts.join(' ');
+                            })
+                            .filter(Boolean)
+                            .join(', ')
+                        : (apt.nearestStation || (Array.isArray(apt.stations) ? apt.stations.map((s: any) => s?.name || s).join(', ') : '')),
+                  },
+                  { label: 'Available From', value: apt.availableFrom ? dayjs(apt.availableFrom).format('YYYY-MM-DD') : '' },
+                  { label: 'Accepted Visa Type', value: apt.visaType },
+                  { label: 'Features', value: [apt.furnished && 'Furnished', apt.petFriendly && 'Pet Friendly', apt.visaFriendly && 'Visa Friendly', apt.noGuarantor && 'No Guarantor'].filter(Boolean) },
+                  { label: 'Amenities', value: Array.isArray(apt.amenities) && apt.amenities.length ? apt.amenities : '' },
+                  { label: 'Road Access', value: apt.roadAccess },
+                  {
+                    label: 'Monthly Cost Breakdown',
+                    value: Array.isArray(apt.rentItems) && apt.rentItems.length
+                      ? apt.rentItems.map((i: any) => `${i.information}: ${curPrefix}${Number(i.price || 0).toLocaleString()}`).join(' · ')
+                      : '',
+                  },
+                  {
+                    label: 'Initial Cost Breakdown',
+                    value: Array.isArray(apt.initialCostItems) && apt.initialCostItems.length
+                      ? apt.initialCostItems.map((i: any) => `${i.information}: ${curPrefix}${Number(i.price || 0).toLocaleString()}`).join(' · ')
+                      : '',
+                  },
                 ])}
 
-                {apt.description && (
+                {(apt.description || apt.additionalDetails) && (
                   <div style={{ marginTop: 14, background: '#fafafa', border: '1px solid #ececec', borderRadius: 14, padding: '12px 16px' }}>
                     <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: '#71717a', marginBottom: 4 }}>
                       Description
                     </div>
                     <div style={{ fontSize: 13.5, color: '#27272a', lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>
-                      {apt.description}
+                      {[apt.description, apt.additionalDetails].filter(Boolean).join('\n\n')}
                     </div>
                   </div>
                 )}
@@ -640,18 +734,91 @@ const TrackAppliedApartmentsPage: React.FC = () => {
 
               {/* Company & Agent Details Card */}
               <Card className="tracking-card" style={{ marginBottom: 20, borderRadius: 24, border: '1px solid #ececec', boxShadow: '0 4px 18px rgba(0,0,0,0.03)' }}>
-                <Title level={4} style={{ marginBottom: 16, color: '#0b0b0b' }}>Company &amp; Agent Details</Title>
-                {renderGrid([
-                  { label: 'Company Name', value: apt.company?.name || apt.propertyOwnerCompany || apt.agentName },
-                  { label: 'Contact Email', value: apt.contactEmail || apt.company?.email },
-                  { label: 'Contact Phone', value: apt.contactPhone || apt.company?.phone },
-                  { label: 'Agent Name', value: apt.agentName },
-                  { label: 'Company Address', value: apt.company?.address },
-                  { label: 'Application ID', value: currentApplication._id },
-                ])}
+                {(() => {
+                  const cUser: any = apt.company || {};
+                  const cDoc: any = currentApplication.companyProfile || {};
+                  const companyName = cDoc.name || cUser.name || apt.propertyOwnerCompany || apt.agentName || 'Property Company';
+                  const companyEmail = apt.contactEmail || cDoc.email || cUser.email || '';
+                  const companyPhone = apt.contactPhone || cDoc.phone || cUser.phone || '';
+                  const companyAddress = cDoc.address || cUser.address || '';
+                  const companyAvatarRaw = cDoc.logo || cUser.avatar || cUser.profilePicture || cUser.photo || '';
+                  const companyAvatar = companyAvatarRaw ? normalizeImageUrl(companyAvatarRaw) : getUserAvatarUrl(cUser);
+
+                  return (
+                    <>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 14, marginBottom: 18, paddingBottom: 16, borderBottom: '1px solid #f0f0f0' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                          <img
+                            src={companyAvatar}
+                            alt={companyName}
+                            style={{
+                              width: 60,
+                              height: 60,
+                              borderRadius: 16,
+                              objectFit: 'cover',
+                              border: '1px solid #e5e7eb',
+                              background: '#f4f4f5',
+                              flexShrink: 0,
+                            }}
+                          />
+                          <div>
+                            <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#71717a', marginBottom: 2 }}>
+                              COMPANY &amp; AGENT DETAILS
+                            </div>
+                            <Title level={4} style={{ margin: 0, color: '#0b0b0b' }}>
+                              {companyName}
+                            </Title>
+                            <div style={{ fontSize: 12.5, color: '#6b7280', marginTop: 2 }}>
+                              {[companyEmail, companyPhone].filter(Boolean).join(' · ') || 'Verified Partner Company'}
+                            </div>
+                          </div>
+                        </div>
+                        <span
+                          style={{
+                            fontSize: 11,
+                            fontWeight: 700,
+                            letterSpacing: '0.06em',
+                            textTransform: 'uppercase',
+                            padding: '5px 12px',
+                            borderRadius: 999,
+                            background: '#0b0b0b',
+                            color: '#ffffff',
+                          }}
+                        >
+                          Partner Company
+                        </span>
+                      </div>
+
+                      {renderGrid([
+                        { label: 'Company Name', value: companyName },
+                        { label: 'Contact Email', value: companyEmail },
+                        { label: 'Contact Phone', value: companyPhone },
+                        { label: 'Agent Name', value: apt.agentName || cUser.name },
+                        { label: 'Company Address', value: companyAddress },
+                        { label: 'Country', value: cDoc.country || cUser.country || apt.countryCode },
+                        { label: 'Website', value: cDoc.website },
+                        { label: 'License Number', value: cDoc.licenseNumber },
+                        { label: 'Application ID', value: currentApplication.applicationId || `APP-${String(currentApplication._id || '').slice(-8).toUpperCase()}` },
+                        { label: 'Tracking ID', value: currentApplication.trackingId || `TRK-${String(currentApplication._id || '').slice(-8).toUpperCase()}` },
+                        { label: 'Order ID', value: currentApplication.orderId || `ORD-${String(currentApplication._id || '').slice(-8).toUpperCase()}` },
+                      ])}
+
+                      {cDoc.description && (
+                        <div style={{ marginTop: 14, background: '#fafafa', border: '1px solid #ececec', borderRadius: 14, padding: '12px 16px' }}>
+                          <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: '#71717a', marginBottom: 4 }}>
+                            About Company
+                          </div>
+                          <div style={{ fontSize: 13.5, color: '#27272a', lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>
+                            {cDoc.description}
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  );
+                })()}
               </Card>
 
-              {/* Applicant / User Submitted Details Card */}
+              {/* Applicant / User Submitted Details Card (Matches Company & User Full Details 1-to-1) */}
               <Card className="tracking-card" style={{ borderRadius: 24, border: '1px solid #ececec', boxShadow: '0 4px 18px rgba(0,0,0,0.03)' }}>
                 <Title level={4} style={{ marginBottom: 16, color: '#0b0b0b' }}>Applicant &amp; Application Details</Title>
 
@@ -662,7 +829,7 @@ const TrackAppliedApartmentsPage: React.FC = () => {
                   { label: 'Full Name', value: `${p.firstName || ''} ${p.lastName || ''}`.trim() || u.name },
                   { label: 'Email', value: p.email || u.email },
                   { label: 'Phone', value: p.phone || u.phone },
-                  { label: 'Country / Nationality', value: p.country },
+                  { label: 'Country / Nationality', value: p.country || currentApplication.country },
                   { label: 'Visa / Applicant Status', value: currentApplication.visaCategory || p.visaCategory },
                   { label: 'Date of Birth', value: p.dateOfBirth ? dayjs(p.dateOfBirth).format('YYYY-MM-DD') : '' },
                   { label: 'Age', value: p.age },
@@ -670,41 +837,89 @@ const TrackAppliedApartmentsPage: React.FC = () => {
                   { label: 'Current Address', value: p.currentAddress },
                   { label: 'Current Home Type', value: p.currentHomeType },
                   { label: 'Current Monthly Rent (USD)', value: p.currentRent !== undefined && p.currentRent !== null && p.currentRent !== '' ? `$${Number(p.currentRent).toLocaleString()}` : '' },
-                  { label: 'Years in Current Country', value: p.yearsInCountry ?? p.yearsInJapan },
+                  { label: 'How Long At Current Address', value: p.howLongAtCurrentAddress },
+                  { label: 'Years in Current Country', value: p.yearsInCurrentCountry ?? p.yearsInCountry ?? p.yearsInJapan },
+                  { label: 'Reason For Moving', value: p.reasonForMoving },
                   { label: 'Insurance Type', value: p.insuranceType },
                   { label: 'Desired Move-In Date', value: p.desiredMoveInDate ? dayjs(p.desiredMoveInDate).format('YYYY-MM-DD') : '' },
                 ])}
 
                 <Divider style={{ margin: '18px 0' }} />
 
+                {(() => {
+                  const cat = String(currentApplication.visaCategory || p.visaCategory || '').toLowerCase();
+                  const sectionTitle =
+                    cat.includes('student')
+                      ? 'Student & School Details'
+                      : cat.includes('family')
+                      ? 'Family & Sponsor Details'
+                      : cat.includes('visit')
+                      ? 'Visit & Stay Details'
+                      : cat.includes('self') || cat.includes('business')
+                      ? 'Business & Self-Employment Details'
+                      : 'Employment / Status Details';
+                  const entries = Object.entries(statusData || {});
+                  return (
+                    <>
+                      <div style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: '#52525b', marginBottom: 10 }}>
+                        {sectionTitle}
+                      </div>
+                      {renderGrid(
+                        entries.length > 0
+                          ? entries.map(([k, v]) => ({
+                              label: formatKeyLabel(k),
+                              value:
+                                ['monthlySalary', 'yearlySalary', 'monthlyIncome', 'monthlyAllowanceOrIncome', 'householdMonthlyIncome', 'monthlyBudget', 'monthlyNetIncome', 'annualRevenue'].includes(k) &&
+                                v !== undefined &&
+                                v !== null &&
+                                v !== ''
+                                  ? `$${Number(v).toLocaleString()} USD`
+                                  : v,
+                            }))
+                          : [{ label: 'Details', value: '' }]
+                      )}
+                    </>
+                  );
+                })()}
+
+                <Divider style={{ margin: '18px 0' }} />
+
                 <div style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: '#52525b', marginBottom: 10 }}>
-                  Employment / Visa Details
+                  Emergency Contact (Local)
                 </div>
                 {renderGrid([
-                  { label: 'Occupation', value: emp.occupation },
-                  { label: 'Company / School Name', value: emp.companyName || currentApplication.studentInfo?.schoolName },
-                  { label: 'Department / Course', value: emp.department || currentApplication.studentInfo?.course },
-                  { label: 'Industry Category', value: emp.industryCategory },
-                  { label: 'Company Phone', value: emp.companyPhone },
-                  { label: 'Company Address', value: emp.companyAddress },
-                  { label: 'Monthly Salary', value: emp.monthlySalary },
-                  { label: 'Yearly Salary', value: emp.yearlySalary },
-                  { label: 'Years Worked', value: emp.yearsWorked },
+                  { label: 'Name', value: ecLocal.name },
+                  { label: 'Gender', value: ecLocal.gender },
+                  { label: 'Date of Birth', value: ecLocal.dateOfBirth ? dayjs(ecLocal.dateOfBirth).format('YYYY-MM-DD') : '' },
+                  { label: 'Relationship', value: ecLocal.relationship },
+                  { label: 'Phone', value: ecLocal.phone },
+                  { label: 'Address', value: ecLocal.address },
                 ])}
 
                 <Divider style={{ margin: '18px 0' }} />
 
                 <div style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: '#52525b', marginBottom: 10 }}>
-                  Emergency Contact &amp; Timeline
+                  Emergency Contact (Home Country)
                 </div>
                 {renderGrid([
-                  { label: 'Emergency Contact Name', value: emg.name },
-                  { label: 'Relationship', value: emg.relationship },
-                  { label: 'Emergency Phone', value: emg.phone },
-                  { label: 'Emergency Address', value: emg.address },
+                  { label: 'Name', value: ecHome.name },
+                  { label: 'Gender', value: ecHome.gender },
+                  { label: 'Date of Birth', value: ecHome.dateOfBirth ? dayjs(ecHome.dateOfBirth).format('YYYY-MM-DD') : '' },
+                  { label: 'Relationship', value: ecHome.relationship },
+                  { label: 'Phone', value: ecHome.phone },
+                  { label: 'Address', value: ecHome.address },
+                ])}
+
+                <Divider style={{ margin: '18px 0' }} />
+
+                <div style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: '#52525b', marginBottom: 10 }}>
+                  Application Timeline &amp; Notes
+                </div>
+                {renderGrid([
                   { label: 'Application Date', value: currentApplication.createdAt ? dayjs(currentApplication.createdAt).format('MMMM DD, YYYY') : '' },
-                  { label: 'Moving Date', value: currentApplication.movingDate ? dayjs(currentApplication.movingDate).format('MMMM DD, YYYY') : '' },
-                  { label: 'Contract Start Date', value: currentApplication.contractStartDate ? dayjs(currentApplication.contractStartDate).format('MMMM DD, YYYY') : '' },
+                  { label: 'Current Tracking Stage', value: stages.find((s) => s.key === trackingStage)?.title || trackingStage },
+                  { label: 'Moving Date', value: currentApplication.movingDate ? dayjs(currentApplication.movingDate).format('YYYY-MM-DD') : '' },
+                  { label: 'Contract Start Date', value: currentApplication.contractStartDate ? dayjs(currentApplication.contractStartDate).format('YYYY-MM-DD') : '' },
                   { label: 'Review Notes', value: currentApplication.reviewNotes },
                 ])}
               </Card>
