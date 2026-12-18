@@ -3593,386 +3593,85 @@ const UserDashboard: React.FC = () => {
 
               {/* Application Tracking Section */}
               {myApplications.length > 0 && (
-                <Row gutter={isMobile ? [12, 12] : [20, 20]} style={{ marginBottom: isMobile ? 20 : 32 }}>
+                <Row gutter={isMobile ? [12, 12] : [20, 20]} style={{ marginBottom: isMobile ? 20 : 28 }}>
                   <Col xs={24}>
                     <Card
                       title={
                         <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? 8 : 10 }}>
-                          <FileTextOutlined style={{ fontSize: isMobile ? 18 : 20, color: '#722ed1' }} />
-                          <span style={{ fontSize: isMobile ? '16px' : '18px', fontWeight: 700 }}>
-                            My Apartment Applications
+                          <FileTextOutlined style={{ fontSize: isMobile ? 16 : 18, color: '#0b0b0b' }} />
+                          <span style={{ fontSize: isMobile ? '15px' : '17px', fontWeight: 700, color: '#0b0b0b' }}>
+                            Recent Applications
                           </span>
                         </div>
                       }
-                      style={{ 
-                        borderRadius: isMobile ? 16 : 20, 
-                        boxShadow: '0 4px 24px rgba(0,0,0,0.08)',
-                        border: 'none'
+                      extra={
+                        <Button
+                          type="text"
+                          onClick={() => navigate('/user-dashboard?tab=applied-properties')}
+                          style={{ fontWeight: 600, color: '#0b0b0b', borderRadius: 999 }}
+                        >
+                          View All →
+                        </Button>
+                      }
+                      style={{
+                        borderRadius: isMobile ? 16 : 20,
+                        boxShadow: '0 4px 18px rgba(0,0,0,0.04)',
+                        border: '1px solid #e5e7eb',
                       }}
-                      bodyStyle={{ padding: isMobile ? '12px' : '24px' }}
+                      bodyStyle={{ padding: isMobile ? '12px' : '18px 20px' }}
                       loading={loadingApplications}
                     >
-                      {myApplications.map((application: any) => {
-                        const apartment = application.apartment;
-                        const trackingStage = application.trackingStage || 'application_taken';
-                        const stages = [
-                          { key: 'application_taken', label: 'Application Taken', icon: <FileTextOutlined /> },
-                          { key: 'management_company_examination', label: 'Management Company Under Examination', icon: <ClockCircleOutlined /> },
-                          { key: 'management_company_pass', label: 'Management Company Passed', icon: <CheckCircleOutlined /> },
-                          { key: 'guarantee_company_examination', label: 'Guarantee Company Under Examination', icon: <ClockCircleOutlined /> },
-                          { key: 'guarantee_company_pass', label: 'Guarantee Company Passed', icon: <CheckCircleOutlined /> },
-                          { key: 'moving_date_set', label: 'Moving Date Set', icon: <CalendarOutlined /> },
-                          { key: 'contract_started', label: 'Contract Started', icon: <KeyOutlined /> },
-                          { key: 'completed', label: 'Completed', icon: <CheckCircleOutlined /> }
-                        ];
-                        const currentStageIndex = stages.findIndex(s => s.key === trackingStage);
-                        const isCompleted = trackingStage === 'completed';
-                        const showUtilities = isCompleted && application.utilityCompanies;
-                        const showCancellation = application.contractCancelled;
-
-                        return (
-                          <Card
-                            key={application._id}
-                            style={{ 
-                              marginBottom: isMobile ? 12 : 16, 
-                              borderRadius: isMobile ? 10 : 12 
-                            }}
-                            bodyStyle={{ padding: isMobile ? '12px' : '16px' }}
-                            title={
-                              <div>
-                                <Text strong style={{ fontSize: isMobile ? '14px' : '16px' }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                        {myApplications.slice(0, 3).map((application: any) => {
+                          const apartment = application.apartment;
+                          const stageLabel = String(application.trackingStage || 'application_taken')
+                            .replace(/_/g, ' ')
+                            .replace(/\w/g, (c) => c.toUpperCase());
+                          return (
+                            <div
+                              key={application._id}
+                              onClick={() => navigate('/user-dashboard?tab=applied-properties')}
+                              style={{
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                                flexWrap: 'wrap',
+                                gap: 10,
+                                padding: '12px 16px',
+                                borderRadius: 14,
+                                background: '#fafafa',
+                                border: '1px solid #ececec',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              <div style={{ minWidth: 0 }}>
+                                <div style={{ fontSize: 14.5, fontWeight: 700, color: '#0b0b0b' }}>
                                   {apartment?.title || 'Apartment Application'}
-                                </Text>
-                                <div style={{ marginTop: isMobile ? 4 : 4 }}>
-                                  <Tag 
-                                    color={application.status === 'approved' ? 'green' : application.status === 'rejected' ? 'red' : 'orange'}
-                                    style={{ fontSize: isMobile ? '11px' : '12px' }}
-                                  >
-                                    {application.status}
-                                  </Tag>
+                                </div>
+                                <div style={{ fontSize: 12, color: '#6b7280', marginTop: 2 }}>
+                                  Stage: {stageLabel}
+                                  {application.createdAt ? ` · Applied ${new Date(application.createdAt).toLocaleDateString()}` : ''}
                                 </div>
                               </div>
-                            }
-                          >
-                            {/* Tracking Timeline */}
-                            <div style={{ marginBottom: isMobile ? 16 : 24 }}>
-                              <Timeline
-                                mode={isMobile ? 'left' : 'left'}
-                                items={stages.map((stage, index) => {
-                                  const isActive = index <= currentStageIndex;
-                                  const isCurrent = index === currentStageIndex;
-                                  return {
-                                    color: isActive ? (isCurrent ? '#1890ff' : '#52c41a') : '#d9d9d9',
-                                    children: (
-                                      <div>
-                                        <div style={{ 
-                                          display: 'flex', 
-                                          alignItems: 'flex-start', 
-                                          gap: isMobile ? 6 : 8,
-                                          flexWrap: 'wrap'
-                                        }}>
-                                          <span style={{ fontSize: isMobile ? '14px' : '16px' }}>{stage.icon}</span>
-                                          <Text 
-                                            strong={isCurrent} 
-                                            style={{ 
-                                              color: isActive ? (isCurrent ? '#1890ff' : '#52c41a') : '#8c8c8c',
-                                              fontSize: isMobile ? '12px' : '14px',
-                                              lineHeight: '1.4'
-                                            }}
-                                          >
-                                            {stage.label}
-                                          </Text>
-                                        </div>
-                                        {isCurrent && (
-                                          <div style={{ marginTop: 4, marginLeft: isMobile ? 20 : 24 }}>
-                                            <Text type="secondary" style={{ fontSize: isMobile ? '11px' : '12px' }}>
-                                              Current Stage
-                                            </Text>
-                                          </div>
-                                        )}
-                                      </div>
-                                    )
-                                  };
-                                })}
-                              />
+                              <Tag
+                                style={{
+                                  margin: 0,
+                                  borderRadius: 999,
+                                  padding: '2px 10px',
+                                  fontWeight: 600,
+                                  fontSize: 11,
+                                  textTransform: 'uppercase',
+                                  background: application.status === 'approved' ? '#ecfdf5' : application.status === 'rejected' ? '#fef2f2' : '#0b0b0b',
+                                  color: application.status === 'approved' ? '#047857' : application.status === 'rejected' ? '#b91c1c' : '#ffffff',
+                                  border: 'none',
+                                }}
+                              >
+                                {application.status || 'pending'}
+                              </Tag>
                             </div>
-
-                            {/* Moving Date and Contract Start Date */}
-                            {(application.movingDate || application.contractStartDate) && (
-                              <div style={{ 
-                                marginBottom: isMobile ? 12 : 16, 
-                                padding: isMobile ? '12px' : '16px', 
-                                background: '#f5f5f5', 
-                                borderRadius: isMobile ? 6 : 8 
-                              }}>
-                                <Title level={5} style={{ fontSize: isMobile ? '14px' : '16px', marginBottom: isMobile ? 8 : 12 }}>
-                                  Important Dates
-                                </Title>
-                                {application.movingDate && (
-                                  <div style={{ marginTop: isMobile ? 6 : 8, fontSize: isMobile ? '12px' : '14px' }}>
-                                    <CalendarOutlined style={{ marginRight: 6 }} /> 
-                                    <Text strong style={{ fontSize: isMobile ? '12px' : '14px' }}>Moving Date: </Text>
-                                    <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>
-                                      {dayjs(application.movingDate).format('MMMM DD, YYYY')}
-                                    </Text>
-                                  </div>
-                                )}
-                                {application.contractStartDate && (
-                                  <div style={{ marginTop: isMobile ? 6 : 8, fontSize: isMobile ? '12px' : '14px' }}>
-                                    <KeyOutlined style={{ marginRight: 6 }} /> 
-                                    <Text strong style={{ fontSize: isMobile ? '12px' : '14px' }}>Contract Start Date: </Text>
-                                    <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>
-                                      {dayjs(application.contractStartDate).format('MMMM DD, YYYY')}
-                                    </Text>
-                                  </div>
-                                )}
-                              </div>
-                            )}
-
-                            {/* Utility Companies */}
-                            {showUtilities && (
-                              <div style={{ marginBottom: isMobile ? 12 : 16 }}>
-                                <Title level={5} style={{ fontSize: isMobile ? '14px' : '16px', marginBottom: isMobile ? 8 : 12 }}>
-                                  Utility Companies
-                                </Title>
-                                <Row gutter={isMobile ? [12, 12] : [16, 16]} style={{ marginTop: isMobile ? 8 : 12 }}>
-                                  {application.utilityCompanies.gas && (
-                                    <Col xs={24} sm={24} md={8}>
-                                      <Card 
-                                        size="small" 
-                                        title={<span style={{ fontSize: isMobile ? '13px' : '14px' }}>Gas</span>}
-                                        bodyStyle={{ padding: isMobile ? '12px' : '16px' }}
-                                      >
-                                        <div style={{ fontSize: isMobile ? '12px' : '14px' }}>
-                                          <div style={{ marginBottom: isMobile ? 4 : 6 }}>
-                                            <Text strong style={{ fontSize: isMobile ? '12px' : '14px' }}>Company: </Text>
-                                            <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>
-                                              {application.utilityCompanies.gas.companyName}
-                                            </Text>
-                                          </div>
-                                          <div style={{ marginBottom: isMobile ? 4 : 6 }}>
-                                            <Text strong style={{ fontSize: isMobile ? '12px' : '14px' }}>Phone: </Text>
-                                            <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>
-                                              {application.utilityCompanies.gas.contactPhone}
-                                            </Text>
-                                          </div>
-                                          {application.utilityCompanies.gas.accountNumber && (
-                                            <div>
-                                              <Text strong style={{ fontSize: isMobile ? '12px' : '14px' }}>Account: </Text>
-                                              <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>
-                                                {application.utilityCompanies.gas.accountNumber}
-                                              </Text>
-                                            </div>
-                                          )}
-                                        </div>
-                                      </Card>
-                                    </Col>
-                                  )}
-                                  {application.utilityCompanies.water && (
-                                    <Col xs={24} sm={24} md={8}>
-                                      <Card 
-                                        size="small" 
-                                        title={<span style={{ fontSize: isMobile ? '13px' : '14px' }}>Water</span>}
-                                        bodyStyle={{ padding: isMobile ? '12px' : '16px' }}
-                                      >
-                                        <div style={{ fontSize: isMobile ? '12px' : '14px' }}>
-                                          <div style={{ marginBottom: isMobile ? 4 : 6 }}>
-                                            <Text strong style={{ fontSize: isMobile ? '12px' : '14px' }}>Company: </Text>
-                                            <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>
-                                              {application.utilityCompanies.water.companyName}
-                                            </Text>
-                                          </div>
-                                          <div style={{ marginBottom: isMobile ? 4 : 6 }}>
-                                            <Text strong style={{ fontSize: isMobile ? '12px' : '14px' }}>Phone: </Text>
-                                            <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>
-                                              {application.utilityCompanies.water.contactPhone}
-                                            </Text>
-                                          </div>
-                                          {application.utilityCompanies.water.accountNumber && (
-                                            <div>
-                                              <Text strong style={{ fontSize: isMobile ? '12px' : '14px' }}>Account: </Text>
-                                              <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>
-                                                {application.utilityCompanies.water.accountNumber}
-                                              </Text>
-                                            </div>
-                                          )}
-                                        </div>
-                                      </Card>
-                                    </Col>
-                                  )}
-                                  {application.utilityCompanies.electricity && (
-                                    <Col xs={24} sm={24} md={8}>
-                                      <Card 
-                                        size="small" 
-                                        title={<span style={{ fontSize: isMobile ? '13px' : '14px' }}>Electricity</span>}
-                                        bodyStyle={{ padding: isMobile ? '12px' : '16px' }}
-                                      >
-                                        <div style={{ fontSize: isMobile ? '12px' : '14px' }}>
-                                          <div style={{ marginBottom: isMobile ? 4 : 6 }}>
-                                            <Text strong style={{ fontSize: isMobile ? '12px' : '14px' }}>Company: </Text>
-                                            <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>
-                                              {application.utilityCompanies.electricity.companyName}
-                                            </Text>
-                                          </div>
-                                          <div style={{ marginBottom: isMobile ? 4 : 6 }}>
-                                            <Text strong style={{ fontSize: isMobile ? '12px' : '14px' }}>Phone: </Text>
-                                            <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>
-                                              {application.utilityCompanies.electricity.contactPhone}
-                                            </Text>
-                                          </div>
-                                          {application.utilityCompanies.electricity.accountNumber && (
-                                            <div>
-                                              <Text strong style={{ fontSize: isMobile ? '12px' : '14px' }}>Account: </Text>
-                                              <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>
-                                                {application.utilityCompanies.electricity.accountNumber}
-                                              </Text>
-                                            </div>
-                                          )}
-                                        </div>
-                                      </Card>
-                                    </Col>
-                                  )}
-                                </Row>
-                              </div>
-                            )}
-
-                            {/* Agreement Documents */}
-                            {isCompleted && application.agreementDocuments && (
-                              <div style={{ marginBottom: isMobile ? 12 : 16 }}>
-                                <Title level={5} style={{ fontSize: isMobile ? '14px' : '16px', marginBottom: isMobile ? 8 : 12 }}>
-                                  Agreement Documents
-                                </Title>
-                                <Space 
-                                  direction="vertical" 
-                                  style={{ width: '100%', marginTop: isMobile ? 8 : 12 }} 
-                                  size={isMobile ? 'small' : 'middle'}
-                                >
-                                  {application.agreementDocuments.contract && (
-                                    <Button 
-                                      icon={<DownloadOutlined />} 
-                                      onClick={() => window.open(application.agreementDocuments.contract)}
-                                      block={isMobile}
-                                      {...(isMobile ? { size: 'middle' as const } : {})}
-                                      style={{ fontSize: isMobile ? '13px' : '14px' }}
-                                    >
-                                      Download Contract
-                                    </Button>
-                                  )}
-                                  {application.agreementDocuments.gasAgreement && (
-                                    <Button 
-                                      icon={<DownloadOutlined />} 
-                                      onClick={() => window.open(application.agreementDocuments.gasAgreement)}
-                                      block={isMobile}
-                                      {...(isMobile ? { size: 'middle' as const } : {})}
-                                      style={{ fontSize: isMobile ? '13px' : '14px' }}
-                                    >
-                                      Download Gas Agreement
-                                    </Button>
-                                  )}
-                                  {application.agreementDocuments.waterAgreement && (
-                                    <Button 
-                                      icon={<DownloadOutlined />} 
-                                      onClick={() => window.open(application.agreementDocuments.waterAgreement)}
-                                      block={isMobile}
-                                      {...(isMobile ? { size: 'middle' as const } : {})}
-                                      style={{ fontSize: isMobile ? '13px' : '14px' }}
-                                    >
-                                      Download Water Agreement
-                                    </Button>
-                                  )}
-                                  {application.agreementDocuments.electricityAgreement && (
-                                    <Button 
-                                      icon={<DownloadOutlined />} 
-                                      onClick={() => window.open(application.agreementDocuments.electricityAgreement)}
-                                      block={isMobile}
-                                      {...(isMobile ? { size: 'middle' as const } : {})}
-                                      style={{ fontSize: isMobile ? '13px' : '14px' }}
-                                    >
-                                      Download Electricity Agreement
-                                    </Button>
-                                  )}
-                                  {application.agreementDocuments.otherDocuments && application.agreementDocuments.otherDocuments.length > 0 && (
-                                    application.agreementDocuments.otherDocuments.map((doc: string, idx: number) => (
-                                      <Button 
-                                        key={idx} 
-                                        icon={<DownloadOutlined />} 
-                                        onClick={() => window.open(doc)}
-                                        block={isMobile}
-                                        {...(isMobile ? { size: 'middle' as const } : {})}
-                                        style={{ fontSize: isMobile ? '13px' : '14px' }}
-                                      >
-                                        Download Document {idx + 1}
-                                      </Button>
-                                    ))
-                                  )}
-                                </Space>
-                              </div>
-                            )}
-
-                            {/* Contract Cancellation */}
-                            {isCompleted && !showCancellation && (
-                              <div style={{ marginTop: isMobile ? 12 : 16 }}>
-                                <Button 
-                                  danger 
-                                  icon={<CloseOutlined />}
-                                  onClick={() => {
-                                    Modal.confirm({
-                                      title: 'Cancel Contract',
-                                      content: 'Are you sure you want to cancel this contract?',
-                                      onOk: () => {
-                                        message.info('Cancellation request submitted. Please contact support for details.');
-                                      }
-                                    });
-                                  }}
-                                  block={isMobile}
-                                  {...(isMobile ? { size: 'middle' as const } : {})}
-                                  style={{ fontSize: isMobile ? '13px' : '14px' }}
-                                >
-                                  Cancel Contract
-                                </Button>
-                              </div>
-                            )}
-
-                            {showCancellation && (
-                              <div style={{ 
-                                marginTop: isMobile ? 12 : 16, 
-                                padding: isMobile ? '12px' : '16px', 
-                                background: '#fff1f0', 
-                                borderRadius: isMobile ? 6 : 8, 
-                                border: '1px solid #ffccc7' 
-                              }}>
-                                <Title level={5} style={{ color: '#cf1322', fontSize: isMobile ? '14px' : '16px' }}>
-                                  Contract Cancelled
-                                </Title>
-                                {application.cancellationDate && (
-                                  <div style={{ marginTop: isMobile ? 6 : 8, fontSize: isMobile ? '12px' : '14px' }}>
-                                    <Text strong style={{ fontSize: isMobile ? '12px' : '14px' }}>Cancellation Date: </Text>
-                                    <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>
-                                      {dayjs(application.cancellationDate).format('MMMM DD, YYYY')}
-                                    </Text>
-                                  </div>
-                                )}
-                                {application.cancellationReason && (
-                                  <div style={{ marginTop: isMobile ? 6 : 8, fontSize: isMobile ? '12px' : '14px' }}>
-                                    <Text strong style={{ fontSize: isMobile ? '12px' : '14px' }}>Reason: </Text>
-                                    <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>
-                                      {application.cancellationReason}
-                                    </Text>
-                                  </div>
-                                )}
-                                {application.cancellationDetails && (
-                                  <div style={{ marginTop: isMobile ? 6 : 8, fontSize: isMobile ? '12px' : '14px' }}>
-                                    <Text strong style={{ fontSize: isMobile ? '12px' : '14px' }}>Details: </Text>
-                                    <Text style={{ fontSize: isMobile ? '12px' : '14px' }}>
-                                      {application.cancellationDetails}
-                                    </Text>
-                                  </div>
-                                )}
-                              </div>
-                            )}
-                          </Card>
-                        );
-                      })}
+                          );
+                        })}
+                      </div>
                     </Card>
                   </Col>
                 </Row>
@@ -4027,29 +3726,6 @@ const UserDashboard: React.FC = () => {
                           justifyContent: isMobile ? 'flex-end' : 'flex-start'
                         }}
                       >
-                        <Button 
-                          type="primary" 
-                          icon={<FileTextOutlined />}
-                          onClick={() => navigate('/track-applied-apartments')}
-                          size={isMobile ? 'small' : 'middle'}
-                          style={{ 
-                            borderRadius: 8,
-                            fontWeight: 600,
-                            fontSize: isMobile ? '12px' : '14px',
-                            height: isMobile ? '32px' : 'auto',
-                            padding: isMobile ? '0 12px' : '0 20px',
-                            whiteSpace: isMobile ? 'nowrap' : 'normal'
-                          }}
-                        >
-                          {isMobile ? (
-                            <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                              <FileTextOutlined />
-                              <span>Track</span>
-                            </span>
-                          ) : (
-                            'Track Applied Apartments'
-                          )}
-                        </Button>
                         <Button 
                           type="text" 
                           icon={<EyeOutlined />}

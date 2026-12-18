@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Typography,
   Input,
@@ -25,6 +26,11 @@ import {
   CloseOutlined,
   HomeOutlined,
   BankOutlined,
+  FileTextOutlined,
+  ClockCircleOutlined,
+  CheckCircleOutlined,
+  KeyOutlined,
+  CompassOutlined,
 } from '@ant-design/icons';
 import {
   apartmentApplicationService,
@@ -65,7 +71,19 @@ const statusBadgeStyle = (status: string): React.CSSProperties => {
   return { background: '#0b0b0b', color: '#ffffff' };
 };
 
+const TRACKING_STAGES = [
+  { key: 'application_taken', label: 'Application Taken', icon: <FileTextOutlined /> },
+  { key: 'management_company_examination', label: 'Management Company Under Examination', icon: <ClockCircleOutlined /> },
+  { key: 'management_company_pass', label: 'Management Company Passed', icon: <CheckCircleOutlined /> },
+  { key: 'guarantee_company_examination', label: 'Guarantee Company Under Examination', icon: <ClockCircleOutlined /> },
+  { key: 'guarantee_company_pass', label: 'Guarantee Company Passed', icon: <CheckCircleOutlined /> },
+  { key: 'moving_date_set', label: 'Moving Date Set', icon: <CalendarOutlined /> },
+  { key: 'contract_started', label: 'Contract Started', icon: <KeyOutlined /> },
+  { key: 'completed', label: 'Completed', icon: <CheckCircleOutlined /> },
+];
+
 const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode }) => {
+  const navigate = useNavigate();
   const [applications, setApplications] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
@@ -186,27 +204,36 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
 
   const renderSectionGrid = (title: string, data?: Record<string, any>) => {
     if (!data || typeof data !== 'object') return null;
-    const entries = Object.entries(data).filter(([_, v]) => {
-      const formatted = formatValue(v);
-      return formatted !== '' && formatted !== '{}' && formatted !== '[]';
-    });
+    const entries = Object.entries(data);
     if (entries.length === 0) return null;
     return (
-      <div style={{ marginBottom: 18 }}>
+      <div style={{ marginBottom: 20 }}>
         <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#0b0b0b', marginBottom: 10 }}>
           {title}
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 10 }}>
-          {entries.map(([key, val]) => (
-            <div key={key} style={{ background: '#f7f7f7', border: '1px solid #ececec', borderRadius: 12, padding: '10px 14px' }}>
-              <div style={{ fontSize: 10.5, fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 2 }}>
-                {formatLabel(key)}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10 }}>
+          {entries.map(([key, val]) => {
+            const formatted = formatValue(val);
+            const isEmpty = !formatted || formatted === '{}' || formatted === '[]';
+            return (
+              <div
+                key={key}
+                style={{
+                  background: isEmpty ? '#fafafa' : '#f7f7f7',
+                  border: isEmpty ? '1px dashed #e5e7eb' : '1px solid #ececec',
+                  borderRadius: 12,
+                  padding: '10px 14px',
+                }}
+              >
+                <div style={{ fontSize: 10.5, fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 2 }}>
+                  {formatLabel(key)}
+                </div>
+                <div style={{ fontSize: 13.5, fontWeight: isEmpty ? 400 : 600, color: isEmpty ? '#9ca3af' : '#0b0b0b', wordBreak: 'break-word' }}>
+                  {isEmpty ? 'Not provided' : formatted}
+                </div>
               </div>
-              <div style={{ fontSize: 13.5, fontWeight: 600, color: '#0b0b0b', wordBreak: 'break-word' }}>
-                {formatValue(val)}
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     );
@@ -426,8 +453,106 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
                   </div>
                 </div>
 
+                {/* Application Progress Timeline (User view) */}
+                {mode === 'user' && (() => {
+                  const trackingStage = app.trackingStage || 'application_taken';
+                  const currentIdx = Math.max(0, TRACKING_STAGES.findIndex((s) => s.key === trackingStage));
+                  return (
+                    <div
+                      style={{
+                        marginTop: 14,
+                        background: '#fafafa',
+                        border: '1px solid #ececec',
+                        borderRadius: 16,
+                        padding: '14px 16px',
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, flexWrap: 'wrap', gap: 8 }}>
+                        <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: '#0b0b0b' }}>
+                          Application Progress
+                        </span>
+                        <span style={{ fontSize: 11.5, fontWeight: 600, color: '#52525b' }}>
+                          Stage {currentIdx + 1} of {TRACKING_STAGES.length} · {TRACKING_STAGES[currentIdx]?.label}
+                        </span>
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 8 }}>
+                        {TRACKING_STAGES.map((stage, idx) => {
+                          const isCompleted = idx < currentIdx;
+                          const isCurrent = idx === currentIdx;
+                          return (
+                            <div
+                              key={stage.key}
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 9,
+                                padding: '8px 11px',
+                                borderRadius: 12,
+                                background: isCurrent ? '#0b0b0b' : isCompleted ? '#ffffff' : '#f4f4f5',
+                                border: isCurrent ? '1px solid #0b0b0b' : isCompleted ? '1px solid #d4d4d8' : '1px solid #ececec',
+                                color: isCurrent ? '#ffffff' : isCompleted ? '#0b0b0b' : '#8c8c8c',
+                              }}
+                            >
+                              <span
+                                style={{
+                                  width: 24,
+                                  height: 24,
+                                  borderRadius: '50%',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  fontSize: 12,
+                                  flexShrink: 0,
+                                  background: isCurrent ? '#ffffff' : isCompleted ? '#0b0b0b' : '#e5e7eb',
+                                  color: isCurrent ? '#0b0b0b' : isCompleted ? '#ffffff' : '#6b7280',
+                                }}
+                              >
+                                {isCompleted ? <CheckOutlined style={{ fontSize: 10 }} /> : stage.icon}
+                              </span>
+                              <div style={{ minWidth: 0 }}>
+                                <div style={{ fontSize: 12, fontWeight: isCurrent || isCompleted ? 600 : 500, lineHeight: 1.25, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                  {stage.label}
+                                </div>
+                                {isCurrent && (
+                                  <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.72)', marginTop: 1 }}>
+                                    Current Stage
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })()}
+
                 {/* Bottom Action Strip */}
                 <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 16, paddingTop: 14, borderTop: '1px solid #f0f0f0' }}>
+                  {mode === 'user' && (
+                    <button
+                      type="button"
+                      onClick={() => navigate('/track-applied-apartments')}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6,
+                        borderRadius: 999,
+                        height: 38,
+                        padding: '0 18px',
+                        backgroundColor: '#ffffff',
+                        border: '1px solid #0b0b0b',
+                        color: '#0b0b0b',
+                        fontSize: 13.5,
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <CompassOutlined />
+                      <span>Track Application</span>
+                    </button>
+                  )}
+
                   <button
                     type="button"
                     onClick={() => setSelectedApp(app)}
@@ -556,14 +681,14 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
         </div>
       )}
 
-      {/* Full Details Modal */}
+      {/* Full-Page Application Details Modal */}
       <Modal
         wrapClassName="sol-modal"
         open={!!selectedApp}
         onCancel={() => setSelectedApp(null)}
         footer={null}
-        width={820}
-        centered
+        width="96vw"
+        style={{ maxWidth: 1400, top: 20 }}
         title={
           selectedApp && (
             <div>
@@ -579,7 +704,7 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
         }
       >
         {selectedApp && (
-          <div style={{ paddingTop: 6, maxHeight: '72vh', overflowY: 'auto', paddingRight: 4 }}>
+          <div style={{ paddingTop: 6, maxHeight: '80vh', overflowY: 'auto', paddingRight: 6 }}>
             {renderSectionGrid('Property Summary', {
               title: selectedApp.apartment?.title,
               room: selectedApp.unitNumber ? `Room ${selectedApp.unitNumber}` : undefined,

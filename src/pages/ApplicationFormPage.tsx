@@ -39,6 +39,7 @@ import { useAuth } from '../contexts/AuthContext';
 import applicationService from '../services/applicationService';
 import { apartmentApplicationService } from '../services/apartmentApplicationService';
 import frontendMailService from '../services/frontendMailService';
+import { getUserDashboardUrl } from '../utils/userUtils';
 
 
 
@@ -552,11 +553,6 @@ const ApplicationFormPage: React.FC = () => {
       content: 'personalInfo'
     },
     {
-      title: step2TitleMap[selectedVisaCategory] || 'Employment Details',
-      icon: <FileTextOutlined />,
-      content: 'employmentInfo'
-    },
-    {
       title: 'Emergency Contact (Local)',
       icon: <UserOutlined />,
       content: 'emergencyContactJapan'
@@ -681,22 +677,16 @@ const ApplicationFormPage: React.FC = () => {
           // Personal Info - check merged first, then form values, then top-level
           { field: 'firstName', value: personalInfo.firstName || currentFormValues.firstName, step: 'Personal Information' },
           { field: 'lastName', value: personalInfo.lastName || currentFormValues.lastName, step: 'Personal Information' },
-          { field: 'japaneseNameKatakana', value: personalInfo.japaneseNameKatakana || currentFormValues.japaneseNameKatakana, step: 'Personal Information' },
           { field: 'dateOfBirth', value: personalInfo.dateOfBirth || currentFormValues.dateOfBirth, step: 'Personal Information' },
+          { field: 'maritalStatus', value: personalInfo.maritalStatus || currentFormValues.maritalStatus, step: 'Personal Information' },
           { field: 'phone', value: personalInfo.phone || currentFormValues.phone, step: 'Personal Information' },
           { field: 'email', value: personalInfo.email || currentFormValues.email, step: 'Personal Information' },
           { field: 'currentAddress', value: personalInfo.currentAddress || currentFormValues.currentAddress, step: 'Personal Information' },
-          { field: 'currentHomeType', value: personalInfo.currentHomeType || currentFormValues.currentHomeType, step: 'Personal Information' },
-          { field: 'insuranceType', value: personalInfo.insuranceType || currentFormValues.insuranceType, step: 'Personal Information' },
-          // Employment Info - check both nested and top-level (form fields are at top level)
-          { field: 'occupation', value: employmentInfo.occupation || currentFormValues.occupation, step: 'Employment Information' },
-          { field: 'companyName', value: employmentInfo.companyName || currentFormValues.companyName, step: 'Employment Information' },
-          { field: 'monthlySalary', value: employmentInfo.monthlySalary || currentFormValues.monthlySalary, step: 'Employment Information' },
-          // Emergency Contact Japan - check all sources
-          { field: 'emergencyContactJapan.name', value: emergencyContactJapanName, step: 'Emergency Contact (Japan)' },
-          { field: 'emergencyContactJapan.phone', value: emergencyContactJapanPhone, step: 'Emergency Contact (Japan)' },
-          { field: 'emergencyContactJapan.address', value: emergencyContactJapanAddress, step: 'Emergency Contact (Japan)' },
-          // Emergency Contact Home Country - check all sources
+          // Emergency Contact Local
+          { field: 'emergencyContactJapan.name', value: emergencyContactJapanName, step: 'Emergency Contact (Local)' },
+          { field: 'emergencyContactJapan.phone', value: emergencyContactJapanPhone, step: 'Emergency Contact (Local)' },
+          { field: 'emergencyContactJapan.address', value: emergencyContactJapanAddress, step: 'Emergency Contact (Local)' },
+          // Emergency Contact Home Country
           { field: 'emergencyContactHomeCountry.name', value: emergencyContactHomeCountryName, step: 'Emergency Contact (Home Country)' },
           { field: 'emergencyContactHomeCountry.phone', value: emergencyContactHomeCountryPhone, step: 'Emergency Contact (Home Country)' },
           { field: 'emergencyContactHomeCountry.address', value: emergencyContactHomeCountryAddress, step: 'Emergency Contact (Home Country)' },
@@ -996,7 +986,10 @@ const ApplicationFormPage: React.FC = () => {
           })
           .catch(() => {});
         message.success('Application submitted successfully! Confirmation emails sent.');
-        setRedirectModalVisible(true);
+        const dashUrl = user?.name
+          ? `${getUserDashboardUrl(user.name)}/applied-properties`
+          : '/user-dashboard?tab=applied-properties';
+        navigate(dashUrl);
       } else {
         console.error('Application submission failed:', result);
         message.error(result.message || 'Failed to submit application. Please try again.');
@@ -1066,6 +1059,19 @@ const ApplicationFormPage: React.FC = () => {
               </Form.Item>
             </Col>
           )}
+          <Col span={24}>
+            <div
+              style={{
+                background: '#fafafa',
+                border: '1px solid #ececec',
+                borderRadius: 16,
+                padding: '18px 20px 6px',
+                marginBottom: 20,
+              }}
+            >
+              {renderEmploymentInfo()}
+            </div>
+          </Col>
           <Col span={12}>
             <Form.Item
               name="country"
@@ -1146,7 +1152,7 @@ const ApplicationFormPage: React.FC = () => {
             <Form.Item
               name="dateOfBirth"
               label="Date of Birth"
-            rules={[{ required: true, message: 'Please select date of birth' }]}
+              rules={[{ required: true, message: 'Please select date of birth' }]}
             >
               <DatePicker 
                 style={{ width: '100%' }} 
@@ -1172,7 +1178,7 @@ const ApplicationFormPage: React.FC = () => {
             <Form.Item
               name="age"
               label="Age"
-            rules={[{ required: true, message: 'Age is required' }]}
+              rules={[{ required: true, message: 'Age is required' }]}
             >
               <Input type="number" placeholder="Age will be calculated automatically" disabled />
             </Form.Item>
@@ -1181,7 +1187,7 @@ const ApplicationFormPage: React.FC = () => {
             <Form.Item
               name="maritalStatus"
               label="Marital Status"
-            rules={[{ required: true, message: 'Please select marital status' }]}
+              rules={[{ required: true, message: 'Please select marital status' }]}
             >
               <Select placeholder="Select marital status">
                 <Option value="single">Single</Option>
@@ -1228,8 +1234,7 @@ const ApplicationFormPage: React.FC = () => {
           <Col span={12}>
             <Form.Item
               name="currentHomeType"
-              label="Current Home Type"
-            rules={[{ required: true, message: 'Please select your current home type' }]}
+              label="Current Home Type (Optional)"
             >
               <Select placeholder="Select current home type">
                 <Option value="owned-house">Owned House</Option>
@@ -1242,9 +1247,8 @@ const ApplicationFormPage: React.FC = () => {
           <Col span={12}>
             <Form.Item
               name="currentRent"
-              label="Current Monthly Rent (USD)"
+              label="Current Monthly Rent (USD) (Optional)"
               rules={[
-                { required: true, message: 'Please enter your current monthly rent' },
                 { type: 'number', min: 0, message: 'Rent must be a positive number' },
               ]}
             >
@@ -1295,8 +1299,7 @@ const ApplicationFormPage: React.FC = () => {
           <Col span={12}>
             <Form.Item
               name="howLongAtCurrentAddress"
-              label="How long have you lived at this address?"
-            rules={[{ required: true, message: 'Please enter how long you have lived at this address' }]}
+              label="How long have you lived at this address? (Optional)"
             >
               <Input placeholder="e.g., 2 years, 6 months" />
             </Form.Item>
@@ -1304,8 +1307,7 @@ const ApplicationFormPage: React.FC = () => {
           <Col span={12}>
             <Form.Item
               name="yearsInJapan"
-              label="Years in Current Country"
-            rules={[{ required: true, message: 'Please enter how many years you have lived in your current country' }]}
+              label="Years in Current Country (Optional)"
             >
               <Input type="number" min={0} placeholder="Enter years in current country" />
             </Form.Item>
@@ -1313,8 +1315,7 @@ const ApplicationFormPage: React.FC = () => {
           <Col span={12}>
             <Form.Item
               name="reasonForMoving"
-              label="Reason for Moving"
-            rules={[{ required: true, message: 'Please enter your reason for moving' }]}
+              label="Reason for Moving (Optional)"
             >
               <TextArea rows={3} placeholder="Enter your reason for moving" />
             </Form.Item>
@@ -1322,8 +1323,7 @@ const ApplicationFormPage: React.FC = () => {
           <Col span={12}>
             <Form.Item
               name="insuranceType"
-              label={t('applicationForm.typeOfInsurance')}
-            rules={[{ required: true, message: t('applicationForm.pleaseSelectInsuranceType') }]}
+              label="Type of Insurance (Optional)"
             >
               <Select 
                 placeholder="Select insurance type"
@@ -1747,7 +1747,7 @@ const ApplicationFormPage: React.FC = () => {
           <Col span={12}>
             <Form.Item
               name="companyPhone"
-              label="Company Phone Number"
+              label="Company Phone Number (Optional)"
             >
               <Input placeholder="Enter company phone number" />
             </Form.Item>
@@ -1755,7 +1755,7 @@ const ApplicationFormPage: React.FC = () => {
           <Col span={12}>
             <Form.Item
               name="companyAddress"
-              label="Company Address"
+              label="Company Address (Optional)"
             >
               <TextArea rows={2} placeholder="Enter company address" />
             </Form.Item>
@@ -1763,7 +1763,7 @@ const ApplicationFormPage: React.FC = () => {
           <Col span={12}>
             <Form.Item
               name="industryCategory"
-              label="Industry Category"
+              label="Industry Category (Optional)"
             >
               <Select 
                 placeholder="Select industry category"
@@ -1794,7 +1794,7 @@ const ApplicationFormPage: React.FC = () => {
           <Col span={12}>
             <Form.Item
               name="department"
-              label="Department"
+              label="Department (Optional)"
             >
               <Input placeholder="Enter your department" />
             </Form.Item>
@@ -1811,8 +1811,7 @@ const ApplicationFormPage: React.FC = () => {
           <Col span={12}>
             <Form.Item
               name="yearlySalary"
-              label={`Yearly Salary (${appCurrencyCode})`}
-              rules={[{ required: false, message: 'Please enter your yearly salary' }]}
+              label={`Yearly Salary (${appCurrencyCode}) (Optional)`}
             >
               <Input type="number" min={0} placeholder="Enter yearly salary" />
             </Form.Item>
@@ -1820,8 +1819,7 @@ const ApplicationFormPage: React.FC = () => {
           <Col span={12}>
             <Form.Item
               name="yearsAtCompany"
-              label="How many years have you worked at this company?"
-              rules={[{ required: false, message: 'Please enter how many years you have worked at this company' }]}
+              label="Years at Company (Optional)"
             >
               <Input type="number" min={0} placeholder="Enter years at company" />
             </Form.Item>
