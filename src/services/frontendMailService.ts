@@ -45,18 +45,42 @@ const tableRow = (label: string, value?: string | number | null) => {
 };
 
 const wrapEmailShell = (badge: string, heading: string, bodyHtml: string, toEmail: string) => `
-  <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background: #f4f5f7; padding: 32px 16px;">
-    <div style="max-width: 620px; margin: 0 auto; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 16px; overflow: hidden;">
-      <div style="background: #111827; color: #ffffff; padding: 24px 28px;">
-        <div style="font-size: 11px; letter-spacing: 0.1em; opacity: 0.75; font-weight: 600;">${badge}</div>
-        <h2 style="margin: 6px 0 0; font-size: 20px; font-weight: 600;">${heading}</h2>
-      </div>
-      <div style="padding: 28px;">
-        ${bodyHtml}
-        <p style="margin: 22px 0 0; font-size: 12px; color: #9ca3af;">
-          This is an automated notification from SeaHomeNet for ${toEmail}.
-        </p>
-      </div>
+  <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #ffffff; color: #111827; margin: 0; padding: 0; width: 100%;">
+    <!-- Full-Width Branded Header -->
+    <div style="background: #0b0b0b; color: #ffffff; padding: 28px 36px; border-bottom: 1px solid #1f2937;">
+      <table role="presentation" style="width: 100%; border-collapse: collapse;">
+        <tr>
+          <td style="vertical-align: middle;">
+            <div style="font-size: 20px; font-weight: 700; letter-spacing: -0.02em; color: #ffffff; line-height: 1.2;">SeaHomeNet</div>
+            <div style="font-size: 11px; color: rgba(255,255,255,0.62); letter-spacing: 0.08em; text-transform: uppercase; margin-top: 3px;">Global Real Estate Platform</div>
+          </td>
+          <td style="text-align: right; vertical-align: middle;">
+            <span style="display: inline-block; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); color: #ffffff; font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; padding: 6px 14px; border-radius: 999px;">
+              ${badge}
+            </span>
+          </td>
+        </tr>
+      </table>
+      <h1 style="margin: 22px 0 0; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; color: #ffffff; line-height: 1.25;">
+        ${heading}
+      </h1>
+    </div>
+
+    <!-- Full-Width Body Content -->
+    <div style="padding: 32px 36px; width: 100%; box-sizing: border-box;">
+      ${bodyHtml}
+    </div>
+
+    <!-- Full-Width Professional Footer -->
+    <div style="background: #f9fafb; border-top: 1px solid #eceef2; padding: 20px 36px;">
+      <table role="presentation" style="width: 100%; border-collapse: collapse;">
+        <tr>
+          <td style="font-size: 12px; color: #6b7280; line-height: 1.6;">
+            This is an automated notification from <strong style="color: #111827;">SeaHomeNet</strong> sent to ${toEmail}.<br />
+            © ${new Date().getFullYear()} SeaHomeNet · Powered by <a href="https://www.kaishiinnovations.com/" style="color: #111827; font-weight: 600; text-decoration: none;">Kaishi Innovations</a>
+          </td>
+        </tr>
+      </table>
     </div>
   </div>
 `;
@@ -227,6 +251,437 @@ export const frontendMailService = {
       subject: meta.subject,
       html: wrapEmailShell(meta.badge, 'SeaHomeNet Property Notification', bodyHtml, params.to),
     });
+  },
+
+  async sendPropertyRequestBroadcastEmail(
+    companyEmails: string[],
+    request: Record<string, any>
+  ): Promise<{ sent: number; failed: number }> {
+    const uniqueEmails = Array.from(
+      new Set((companyEmails || []).map((e) => String(e || '').trim().toLowerCase()).filter((e) => e.includes('@')))
+    );
+    if (uniqueEmails.length === 0) return { sent: 0, failed: 0 };
+
+    const location = [request.prefecture, request.city].filter(Boolean).join(', ');
+    const safeLink = (url?: string) => {
+      const u = String(url || '').trim();
+      if (!u) return '';
+      const href = /^https?:\/\//i.test(u) ? u : `https://${u}`;
+      return `<a href="${href}" style="color: #111827; text-decoration: underline; word-break: break-all;">${u}</a>`;
+    };
+
+    const bodyHtml = `
+      <p style="margin: 0 0 14px; font-size: 14px; color: #374151; line-height: 1.6;">
+        A new customer housing request has been submitted on <strong>SeaHomeNet</strong>. Review the full details below or open your Company Dashboard under <strong>Property Requests</strong> to respond or ignore.
+      </p>
+      <div style="border: 1px solid #eceef2; border-radius: 12px; overflow: hidden; margin-bottom: 18px;">
+        <table style="width: 100%; border-collapse: collapse;">
+          <tbody>
+            ${tableRow('Customer Name', request.customerName)}
+            ${tableRow('Customer Email', request.customerEmail)}
+            ${tableRow('Country', request.country)}
+            ${tableRow('Prefecture & City', location)}
+            ${tableRow('Near Stations', request.stationName)}
+            ${tableRow('Visa Type', request.visaType)}
+            ${tableRow('School Name', request.schoolName)}
+            ${tableRow('School Location', request.schoolLocation)}
+            ${tableRow('Work Place Name', request.workplaceName)}
+            ${tableRow('Work Place Location', request.workplaceLocation)}
+            ${tableRow('Average Rent', request.rentBudget)}
+            ${tableRow('Max Initial Cost', request.initialCost)}
+            ${tableRow('How Many Persons', request.numberOfPersons)}
+            ${tableRow('Relation', request.relation)}
+            ${tableRow('Moving Date', request.moveInDate)}
+            ${tableRow('Local Emergency Contact', request.hasJapaneseEmergencyContact ? String(request.hasJapaneseEmergencyContact).toUpperCase() : '')}
+            ${tableRow('Customer SNS Link', safeLink(request.customerSnsLink))}
+            ${tableRow('Customer SNS Group Link', safeLink(request.customerSnsGroupLink))}
+          </tbody>
+        </table>
+      </div>
+    `;
+
+    const subject = `New Property Request from ${request.customerName || 'Customer'}${location ? ` — ${location}` : ''}`;
+
+    const results = await Promise.allSettled(
+      uniqueEmails.map((email) =>
+        sendRawEmail({
+          to: email,
+          subject,
+          html: wrapEmailShell('NEW REQUEST', 'New Customer Property Request', bodyHtml, email),
+        })
+      )
+    );
+
+    const sent = results.filter((r) => r.status === 'fulfilled' && r.value.success).length;
+    return { sent, failed: uniqueEmails.length - sent };
+  },
+
+  async sendPropertyRequestSubmittedUserEmail(
+    toEmail: string,
+    request: Record<string, any>
+  ): Promise<{ success: boolean; messageId?: string; message?: string }> {
+    const email = String(toEmail || '').trim();
+    if (!email || !email.includes('@')) {
+      return { success: false, message: 'Recipient email is missing' };
+    }
+
+    const location = [request.prefecture, request.city].filter(Boolean).join(', ');
+    const bodyHtml = `
+      <p style="margin: 0 0 14px; font-size: 14px; color: #374151; line-height: 1.6;">
+        Hello <strong>${request.customerName || 'Customer'}</strong>,<br />
+        Your housing property request has been <strong>submitted successfully</strong> on <strong>SeaHomeNet</strong> and sent to our partner companies.
+      </p>
+      <div style="border: 1px solid #eceef2; border-radius: 12px; overflow: hidden; margin-bottom: 18px;">
+        <table style="width: 100%; border-collapse: collapse;">
+          <tbody>
+            ${tableRow('Status', 'SUBMITTED')}
+            ${tableRow('Country', request.country)}
+            ${tableRow('Prefecture & City', location)}
+            ${tableRow('Near Stations', request.stationName)}
+            ${tableRow('Visa Type', request.visaType)}
+            ${tableRow('Average Rent', request.rentBudget)}
+            ${tableRow('Max Initial Cost', request.initialCost)}
+            ${tableRow('How Many Persons', request.numberOfPersons)}
+            ${tableRow('Relation', request.relation)}
+            ${tableRow('Moving Date', request.moveInDate)}
+            ${tableRow('Local Emergency Contact', request.hasJapaneseEmergencyContact ? String(request.hasJapaneseEmergencyContact).toUpperCase() : '')}
+            ${tableRow('Customer SNS Number / Link', request.customerSnsLink)}
+            ${tableRow('Customer SNS Group Number / Link', request.customerSnsGroupLink)}
+          </tbody>
+        </table>
+      </div>
+      <p style="margin: 0; font-size: 13px; color: #6b7280; line-height: 1.6;">
+        You can view or cancel this request anytime from your SeaHomeNet Dashboard under <strong>Property Requests</strong>.
+      </p>
+    `;
+
+    return sendRawEmail({
+      to: email,
+      subject: `Property Request Submitted${location ? ` — ${location}` : ''} | SeaHomeNet`,
+      html: wrapEmailShell('REQUEST RECEIVED', 'Your Property Request Has Been Submitted', bodyHtml, email),
+    });
+  },
+
+  async sendPropertyRequestCancelledEmail(
+    toEmail: string,
+    request: Record<string, any>
+  ): Promise<{ success: boolean; messageId?: string; message?: string }> {
+    const email = String(toEmail || '').trim();
+    if (!email || !email.includes('@')) {
+      return { success: false, message: 'Recipient email is missing' };
+    }
+
+    const location = [request.prefecture, request.city].filter(Boolean).join(', ');
+    const bodyHtml = `
+      <p style="margin: 0 0 14px; font-size: 14px; color: #374151; line-height: 1.6;">
+        Hello <strong>${request.customerName || 'Customer'}</strong>,<br />
+        Your housing property request on <strong>SeaHomeNet</strong> has been <strong>cancelled</strong> and removed from all partner companies.
+      </p>
+      <div style="border: 1px solid #eceef2; border-radius: 12px; overflow: hidden; margin-bottom: 18px;">
+        <table style="width: 100%; border-collapse: collapse;">
+          <tbody>
+            ${tableRow('Status', 'CANCELLED')}
+            ${tableRow('Country', request.country)}
+            ${tableRow('Prefecture & City', location)}
+            ${tableRow('Average Rent', request.rentBudget)}
+            ${tableRow('Max Initial Cost', request.initialCost)}
+            ${tableRow('Moving Date', request.moveInDate)}
+            ${tableRow('Visa Type', request.visaType)}
+          </tbody>
+        </table>
+      </div>
+      <p style="margin: 0; font-size: 13px; color: #6b7280; line-height: 1.6;">
+        You can submit a new property request anytime from SeaHomeNet.
+      </p>
+    `;
+
+    return sendRawEmail({
+      to: email,
+      subject: `Property Request Cancelled${location ? ` — ${location}` : ''} | SeaHomeNet`,
+      html: wrapEmailShell('CANCELLED', 'Your Property Request Was Cancelled', bodyHtml, email),
+    });
+  },
+
+  async sendPropertyRequestIgnoredEmails(params: {
+    companyName: string;
+    companyEmail?: string;
+    userEmail?: string;
+    request: Record<string, any>;
+  }): Promise<void> {
+    const { companyName, companyEmail, userEmail, request } = params;
+    const safeCompanyName = companyName || 'A Partner Company';
+    const location = [request.prefecture, request.city].filter(Boolean).join(', ');
+
+    const detailsTable = `
+      <div style="border: 1px solid #eceef2; border-radius: 12px; overflow: hidden; margin-bottom: 18px;">
+        <table style="width: 100%; border-collapse: collapse;">
+          <tbody>
+            ${tableRow('Company', safeCompanyName)}
+            ${tableRow('Customer Name', request.customerName)}
+            ${tableRow('Country', request.country)}
+            ${tableRow('Prefecture & City', location)}
+            ${tableRow('Average Rent', request.rentBudget)}
+            ${tableRow('Max Initial Cost', request.initialCost)}
+            ${tableRow('Moving Date', request.moveInDate)}
+            ${tableRow('Visa Type', request.visaType)}
+          </tbody>
+        </table>
+      </div>
+    `;
+
+    const jobs: Promise<any>[] = [];
+
+    if (companyEmail && companyEmail.includes('@')) {
+      const companyBody = `
+        <p style="margin: 0 0 14px; font-size: 14px; color: #374151; line-height: 1.6;">
+          Hello <strong>${safeCompanyName}</strong>,<br />
+          You have marked the following customer property request as <strong>Ignored</strong>. It has been moved to your <strong>Ignored</strong> tab and can be restored anytime from your Company Dashboard.
+        </p>
+        ${detailsTable}
+      `;
+      jobs.push(
+        sendRawEmail({
+          to: companyEmail,
+          subject: `Property Request Ignored — ${request.customerName || 'Customer'} | SeaHomeNet`,
+          html: wrapEmailShell('IGNORED', 'You Ignored a Property Request', companyBody, companyEmail),
+        })
+      );
+    }
+
+    if (userEmail && userEmail.includes('@') && userEmail !== 'anonymous@seahome.net') {
+      const userBody = `
+        <p style="margin: 0 0 14px; font-size: 14px; color: #374151; line-height: 1.6;">
+          Hello <strong>${request.customerName || 'Customer'}</strong>,<br />
+          <strong>${safeCompanyName}</strong> has chosen to ignore/pass on your property request. Don't worry — your request remains active for all other partner companies on <strong>SeaHomeNet</strong>.
+        </p>
+        ${detailsTable}
+      `;
+      jobs.push(
+        sendRawEmail({
+          to: userEmail,
+          subject: `Update on Your Property Request — ${safeCompanyName} | SeaHomeNet`,
+          html: wrapEmailShell('REQUEST UPDATE', `${safeCompanyName} Ignored Your Request`, userBody, userEmail),
+        })
+      );
+    }
+
+    if (jobs.length > 0) {
+      await Promise.allSettled(jobs);
+    }
+  },
+
+  async sendPropertyRequestAcceptedEmails(params: {
+    companyName: string;
+    companyEmail?: string;
+    userEmail?: string;
+    request: Record<string, any>;
+  }): Promise<void> {
+    const { companyName, companyEmail, userEmail, request } = params;
+    const safeCompanyName = companyName || 'A Partner Company';
+    const location = [request.prefecture, request.city].filter(Boolean).join(', ');
+
+    const detailsTable = `
+      <div style="border: 1px solid #eceef2; border-radius: 12px; overflow: hidden; margin-bottom: 18px;">
+        <table style="width: 100%; border-collapse: collapse;">
+          <tbody>
+            ${tableRow('Accepted By', safeCompanyName)}
+            ${tableRow('Company Email', companyEmail)}
+            ${tableRow('Customer Name', request.customerName)}
+            ${tableRow('Customer Email', request.customerEmail)}
+            ${tableRow('Country', request.country)}
+            ${tableRow('Prefecture & City', location)}
+            ${tableRow('Average Rent', request.rentBudget)}
+            ${tableRow('Max Initial Cost', request.initialCost)}
+            ${tableRow('Moving Date', request.moveInDate)}
+            ${tableRow('Visa Type', request.visaType)}
+            ${tableRow('Customer SNS Number / Link', request.customerSnsLink)}
+            ${tableRow('Customer SNS Group Number / Link', request.customerSnsGroupLink)}
+          </tbody>
+        </table>
+      </div>
+    `;
+
+    const jobs: Promise<any>[] = [];
+
+    if (companyEmail && companyEmail.includes('@')) {
+      const companyBody = `
+        <p style="margin: 0 0 14px; font-size: 14px; color: #374151; line-height: 1.6;">
+          Hello <strong>${safeCompanyName}</strong>,<br />
+          You have <strong>accepted</strong> the property request from <strong>${request.customerName || 'Customer'}</strong>. Please reach out to the customer using their SNS details or email below.
+        </p>
+        ${detailsTable}
+      `;
+      jobs.push(
+        sendRawEmail({
+          to: companyEmail,
+          subject: `Property Request Accepted — ${request.customerName || 'Customer'} | SeaHomeNet`,
+          html: wrapEmailShell('ACCEPTED', 'You Accepted a Property Request', companyBody, companyEmail),
+        })
+      );
+    }
+
+    if (userEmail && userEmail.includes('@') && userEmail !== 'anonymous@seahome.net') {
+      const userBody = `
+        <p style="margin: 0 0 14px; font-size: 14px; color: #374151; line-height: 1.6;">
+          Hello <strong>${request.customerName || 'Customer'}</strong>,<br />
+          Great news! <strong>${safeCompanyName}</strong> has <strong>accepted</strong> your property request on <strong>SeaHomeNet</strong> and will contact you shortly with matching properties.
+        </p>
+        ${detailsTable}
+      `;
+      jobs.push(
+        sendRawEmail({
+          to: userEmail,
+          subject: `Your Property Request Was Accepted by ${safeCompanyName} | SeaHomeNet`,
+          html: wrapEmailShell('REQUEST ACCEPTED', `${safeCompanyName} Accepted Your Request`, userBody, userEmail),
+        })
+      );
+    }
+
+    if (jobs.length > 0) {
+      await Promise.allSettled(jobs);
+    }
+  },
+
+  async sendApplicationSubmittedEmails(params: {
+    userName: string;
+    userEmail?: string;
+    companyName: string;
+    companyEmail?: string;
+    apartmentTitle: string;
+    apartmentLocation?: string;
+    rent?: number;
+    currency?: string;
+    listingPurpose?: string;
+    unitNumber?: string;
+    moveInDate?: string;
+    phone?: string;
+  }): Promise<void> {
+    const cur = params.currency || 'JPY';
+    const prefix = cur === 'JPY' ? '¥' : `${cur} `;
+    const priceText = params.rent !== undefined ? `${prefix}${Number(params.rent).toLocaleString()}${params.listingPurpose !== 'sale' ? ' / month' : ''}` : '';
+    const roomLabel = params.unitNumber ? ` (Room ${params.unitNumber})` : '';
+    const fullTitle = `${params.apartmentTitle || 'Property'}${roomLabel}`;
+
+    const detailsTable = `
+      <div style="border: 1px solid #eceef2; border-radius: 12px; overflow: hidden; margin-bottom: 18px;">
+        <table style="width: 100%; border-collapse: collapse;">
+          <tbody>
+            ${tableRow('Property', fullTitle)}
+            ${tableRow('Location', params.apartmentLocation)}
+            ${tableRow('Price', priceText)}
+            ${tableRow('Applicant Name', params.userName)}
+            ${tableRow('Applicant Email', params.userEmail)}
+            ${tableRow('Applicant Phone', params.phone)}
+            ${tableRow('Desired Move-In Date', params.moveInDate)}
+            ${tableRow('Company', params.companyName)}
+          </tbody>
+        </table>
+      </div>
+    `;
+
+    const jobs: Promise<any>[] = [];
+
+    if (params.userEmail && params.userEmail.includes('@')) {
+      const userBody = `
+        <p style="margin: 0 0 14px; font-size: 14px; color: #374151; line-height: 1.6;">
+          Hello <strong>${params.userName || 'Applicant'}</strong>,<br />
+          Your application for <strong>${fullTitle}</strong> has been <strong>submitted successfully</strong> to <strong>${params.companyName || 'the property company'}</strong>. You can view or cancel it anytime from your User Dashboard under <strong>Applied Properties</strong>.
+        </p>
+        ${detailsTable}
+      `;
+      jobs.push(
+        sendRawEmail({
+          to: params.userEmail,
+          subject: `Application Submitted — ${fullTitle} | SeaHomeNet`,
+          html: wrapEmailShell('APPLICATION SUBMITTED', 'Your Property Application Was Received', userBody, params.userEmail),
+        })
+      );
+    }
+
+    if (params.companyEmail && params.companyEmail.includes('@')) {
+      const companyBody = `
+        <p style="margin: 0 0 14px; font-size: 14px; color: #374151; line-height: 1.6;">
+          Hello <strong>${params.companyName || 'Partner Company'}</strong>,<br />
+          <strong>${params.userName || 'A user'}</strong> has submitted a new application for <strong>${fullTitle}</strong>. Open your Company Dashboard under <strong>Applied Properties</strong> to view full applicant details.
+        </p>
+        ${detailsTable}
+      `;
+      jobs.push(
+        sendRawEmail({
+          to: params.companyEmail,
+          subject: `New Application for ${fullTitle} — ${params.userName || 'Applicant'} | SeaHomeNet`,
+          html: wrapEmailShell('NEW APPLICATION', 'New Property Application Received', companyBody, params.companyEmail),
+        })
+      );
+    }
+
+    if (jobs.length > 0) await Promise.allSettled(jobs);
+  },
+
+  async sendApplicationCancelledEmails(params: {
+    userName: string;
+    userEmail?: string;
+    companyName: string;
+    companyEmail?: string;
+    apartmentTitle: string;
+    apartmentLocation?: string;
+    unitNumber?: string;
+  }): Promise<void> {
+    const roomLabel = params.unitNumber ? ` (Room ${params.unitNumber})` : '';
+    const fullTitle = `${params.apartmentTitle || 'Property'}${roomLabel}`;
+
+    const detailsTable = `
+      <div style="border: 1px solid #eceef2; border-radius: 12px; overflow: hidden; margin-bottom: 18px;">
+        <table style="width: 100%; border-collapse: collapse;">
+          <tbody>
+            ${tableRow('Status', 'CANCELLED BY USER')}
+            ${tableRow('Property', fullTitle)}
+            ${tableRow('Location', params.apartmentLocation)}
+            ${tableRow('Applicant Name', params.userName)}
+            ${tableRow('Applicant Email', params.userEmail)}
+            ${tableRow('Company', params.companyName)}
+          </tbody>
+        </table>
+      </div>
+    `;
+
+    const jobs: Promise<any>[] = [];
+
+    if (params.userEmail && params.userEmail.includes('@')) {
+      const userBody = `
+        <p style="margin: 0 0 14px; font-size: 14px; color: #374151; line-height: 1.6;">
+          Hello <strong>${params.userName || 'Applicant'}</strong>,<br />
+          Your application for <strong>${fullTitle}</strong> has been <strong>cancelled</strong> and removed from both your dashboard and <strong>${params.companyName || 'the company'}</strong>.
+        </p>
+        ${detailsTable}
+      `;
+      jobs.push(
+        sendRawEmail({
+          to: params.userEmail,
+          subject: `Application Cancelled — ${fullTitle} | SeaHomeNet`,
+          html: wrapEmailShell('CANCELLED', 'Your Application Was Cancelled', userBody, params.userEmail),
+        })
+      );
+    }
+
+    if (params.companyEmail && params.companyEmail.includes('@')) {
+      const companyBody = `
+        <p style="margin: 0 0 14px; font-size: 14px; color: #374151; line-height: 1.6;">
+          Hello <strong>${params.companyName || 'Partner Company'}</strong>,<br />
+          <strong>${params.userName || 'The applicant'}</strong> has <strong>cancelled</strong> their application for <strong>${fullTitle}</strong>. It has been removed from your Applied Properties list.
+        </p>
+        ${detailsTable}
+      `;
+      jobs.push(
+        sendRawEmail({
+          to: params.companyEmail,
+          subject: `Application Cancelled for ${fullTitle} — ${params.userName || 'Applicant'} | SeaHomeNet`,
+          html: wrapEmailShell('CANCELLED', 'Property Application Cancelled', companyBody, params.companyEmail),
+        })
+      );
+    }
+
+    if (jobs.length > 0) await Promise.allSettled(jobs);
   },
 };
 

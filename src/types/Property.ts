@@ -112,6 +112,16 @@ export interface SearchFilters {
   // User information for anonymous users
   customerName?: string;
   customerEmail?: string;
+  // Extended housing request fields
+  country?: string;
+  schoolLocation?: string;
+  schoolName?: string;
+  workplaceLocation?: string;
+  workplaceName?: string;
+  relation?: string;
+  hasJapaneseEmergencyContact?: string;
+  customerSnsLink?: string;
+  customerSnsGroupLink?: string;
   // Agent-specific fields
   customerUserId?: string;
 } 

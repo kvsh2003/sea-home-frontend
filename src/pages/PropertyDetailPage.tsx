@@ -78,6 +78,7 @@ import {
 } from '@ant-design/icons';
 // Using OpenStreetMap embed via iframe instead of react-leaflet to avoid compatibility issues
 import { useAuth } from '../contexts/AuthContext';
+import { INTERNATIONAL_COUNTRIES } from '../config/countries';
 import Footer from '../components/Footer';
 import PropertyCard from '../components/PropertyCard';
 import { Property, PropertyType, ApartmentType } from '../types/Property';
@@ -553,6 +554,7 @@ const PropertyDetailPage: React.FC = () => {
         apartmentId: apartment._id,
         apartmentTitle: apartment.title,
         apartmentLocation: apartmentLocation,
+        country: values.country || '',
         preferredDate: values.preferredDate,
         preferredTime: preferredTimeStr,
         additionalNotes: values.additionalNotes || ''
@@ -2217,11 +2219,17 @@ const PropertyDetailPage: React.FC = () => {
           {/* Action Card */}
           <Card title={t('propertyDetail.takeAction')} style={{ marginBottom: 24, backgroundColor: '#f9f9f9' }}>
             <Space direction="vertical" style={{ width: '100%' }}>
+              {Boolean(user && (user.role === 'company' || user.role === 'admin')) && (
+                <div style={{ fontSize: 12, color: '#6b7280', background: '#f3f4f6', border: '1px solid #e5e7eb', borderRadius: 10, padding: '8px 12px', textAlign: 'center', fontWeight: 500 }}>
+                  Apply, Contact, Visit &amp; Favorites are available for User accounts only.
+                </div>
+              )}
               <Button 
                 type="primary" 
                 size="large" 
                 icon={<FormOutlined />}
                 block
+                disabled={Boolean(user && (user.role === 'company' || user.role === 'admin'))}
                 onClick={handleApplyNow}
                 style={{ 
                   height: '50px', 
@@ -2245,11 +2253,13 @@ const PropertyDetailPage: React.FC = () => {
               {(() => {
                 const agentPhone = (apartment as any).contactPhone || (apartment as any).company?.phone || (apartment as any).phone || '';
                 const agentEmail = apartment.contactEmail || (apartment as any).company?.email || '';
+                const isCompanyOrAdmin = Boolean(user && (user.role === 'company' || user.role === 'admin'));
                 const contactBtn = (
                   <Button 
                     size="large" 
                     icon={<PhoneOutlined />}
                     block
+                    disabled={isCompanyOrAdmin}
                     onClick={handleContactAgent}
                     style={{ height: '45px' }}
                   >
@@ -2257,7 +2267,7 @@ const PropertyDetailPage: React.FC = () => {
                   </Button>
                 );
 
-                if (!user || (!agentPhone && !agentEmail)) {
+                if (!user || isCompanyOrAdmin || (!agentPhone && !agentEmail)) {
                   return contactBtn;
                 }
 
@@ -2321,6 +2331,7 @@ const PropertyDetailPage: React.FC = () => {
                 size="large" 
                 icon={<CalendarOutlined />}
                 block
+                disabled={Boolean(user && (user.role === 'company' || user.role === 'admin'))}
                 onClick={handleOpenVisitRequest}
                 style={{ 
                   height: '45px',
@@ -2335,6 +2346,7 @@ const PropertyDetailPage: React.FC = () => {
                 icon={isFavorited ? <HeartFilled /> : <HeartOutlined />} 
                 size="large"
                 block
+                disabled={Boolean(user && (user.role === 'company' || user.role === 'admin'))}
                 onClick={handleFavorite}
                 style={{ 
                   height: '45px',
@@ -2860,7 +2872,10 @@ const PropertyDetailPage: React.FC = () => {
               <Form.Item
                 name="name"
                 label="Your Name"
-                rules={[{ required: true, message: 'Please enter your name' }]}
+                rules={[
+                  { required: true, whitespace: true, message: 'Please enter your name' },
+                  { min: 2, message: 'Name must be at least 2 characters' },
+                ]}
               >
                 <Input placeholder="Enter your full name" />
               </Form.Item>
@@ -2869,32 +2884,67 @@ const PropertyDetailPage: React.FC = () => {
               <Form.Item
                 name="phone"
                 label="Phone Number"
-                rules={[{ required: true, message: 'Please enter your phone number' }]}
+                rules={[
+                  { required: true, whitespace: true, message: 'Please enter your phone number' },
+                  { pattern: /^\+?[\d\s\-()]{7,20}$/, message: 'Please enter a valid phone number (7–15 digits)' },
+                ]}
               >
                 <Input placeholder="Enter your phone number" />
               </Form.Item>
             </Col>
           </Row>
           
-          <Form.Item
-            name="email"
-            label="Email Address"
-            rules={[
-              { required: true, message: 'Please enter your email' },
-              { type: 'email', message: 'Please enter a valid email' }
-            ]}
-            >
-            <Input placeholder="Enter your email address" disabled={!!user?.email} />
-          </Form.Item>
+          <Row gutter={16}>
+            <Col xs={24} sm={12}>
+              <Form.Item
+                name="email"
+                label="Email Address"
+                rules={[
+                  { required: true, message: 'Please enter your email' },
+                  { type: 'email', message: 'Please enter a valid email' }
+                ]}
+              >
+                <Input placeholder="Enter your email address" disabled={!!user?.email} />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={12}>
+              <Form.Item
+                name="country"
+                label="Country"
+                rules={[{ required: true, message: 'Please select your country' }]}
+              >
+                <Select showSearch placeholder="Select your country" optionFilterProp="children">
+                  {INTERNATIONAL_COUNTRIES.map((c) => (
+                    <Option key={c.code} value={c.name}>
+                      {c.flag} {c.name}
+                    </Option>
+                  ))}
+                  <Option value="Other">Other</Option>
+                </Select>
+              </Form.Item>
+            </Col>
+          </Row>
 
           <Row gutter={16}>
             <Col xs={24} sm={12}>
               <Form.Item
                 name="preferredDate"
                 label="Preferred Date"
-                rules={[{ required: true, message: 'Please select a preferred date' }]}
+                rules={[
+                  { required: true, message: 'Please select a preferred date' },
+                  {
+                    validator: (_, value) => {
+                      if (!value) return Promise.resolve();
+                      const today = new Date().toISOString().split('T')[0];
+                      if (String(value) < today) {
+                        return Promise.reject(new Error('Preferred date cannot be in the past'));
+                      }
+                      return Promise.resolve();
+                    },
+                  },
+                ]}
               >
-                <Input type="date" placeholder="Select preferred date" />
+                <Input type="date" min={new Date().toISOString().split('T')[0]} placeholder="Select preferred date" />
               </Form.Item>
             </Col>
             <Col xs={24} sm={12}>

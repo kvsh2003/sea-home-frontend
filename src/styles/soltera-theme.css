@@ -1730,3 +1730,28 @@ body {
     margin-bottom: 14px !important;
   }
 }
+
+/* Keep disabled dropdown menu items readable on dark menu */
+.ant-dropdown-menu-item-disabled,
+.ant-dropdown-menu-item-disabled:hover {
+  background: transparent !important;
+  color: rgba(255, 255, 255, 0.7) !important;
+  cursor: not-allowed !important;
+}
+.ant-dropdown-menu-item-disabled span {
+  color: rgba(255, 255, 255, 0.7) !important;
+}
+
+/* Keep disabled Menu submenu items readable on dark navbar popup */
+.ant-menu-submenu-popup .ant-menu-item-disabled,
+.ant-menu-submenu-popup .ant-menu-item-disabled:hover,
+.ant-menu-submenu-popup .ant-menu-item.ant-menu-item-disabled:hover {
+  background: transparent !important;
+  background-color: transparent !important;
+  color: rgba(255, 255, 255, 0.72) !important;
+  cursor: not-allowed !important;
+}
+.ant-menu-submenu-popup .ant-menu-item-disabled *,
+.ant-menu-submenu-popup .ant-menu-item-disabled:hover * {
+  color: rgba(255, 255, 255, 0.72) !important;
+}

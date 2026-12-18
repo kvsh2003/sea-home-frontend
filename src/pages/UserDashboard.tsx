@@ -5,6 +5,9 @@ import { io, Socket } from 'socket.io-client';
 import { getSocketUrl } from '../config/api';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { getUserAvatarUrl } from '../utils/imageUrl';
+import PropertyRequestsPanel from '../components/PropertyRequestsPanel';
+import AppliedPropertiesPanel from '../components/AppliedPropertiesPanel';
 import PhoneVerificationModal from '../components/PhoneVerificationModal';
 import paymentService from '../services/paymentService';
 import type { Payment } from '../services/paymentService';
@@ -574,9 +577,16 @@ const UserDashboard: React.FC = () => {
 
   // Derive selected menu from URL section (default overview)
   const selectedMenu = (() => {
-    if (!section) return 'overview';
-    const key = sectionUrlToMenuKey(section);
-    return DASHBOARD_SECTION_KEYS.has(key) ? key : 'overview';
+    if (section) {
+      const key = sectionUrlToMenuKey(section);
+      return DASHBOARD_SECTION_KEYS.has(key) ? key : 'overview';
+    }
+    const tabParam = new URLSearchParams(location.search).get('tab');
+    if (tabParam) {
+      const key = sectionUrlToMenuKey(tabParam);
+      if (DASHBOARD_SECTION_KEYS.has(key)) return key;
+    }
+    return 'overview';
   })();
   
   // Validate URL matches logged-in user and redirect if needed
@@ -2735,6 +2745,11 @@ const UserDashboard: React.FC = () => {
       label: t('userDashboard.menu.propertyManagement', '🔹 Property Management'),
       children: [
         {
+          key: 'applied-properties',
+          icon: <HomeOutlined />,
+          label: 'Applied Properties',
+        },
+        {
           key: 'property-requests',
           icon: <FileTextOutlined />,
           label: t('userDashboard.menu.propertyRequests')
@@ -3246,7 +3261,7 @@ const UserDashboard: React.FC = () => {
 
             <Avatar
               size={isMobile ? 'default' : 'large'}
-              src={user?.avatar && user.avatar.trim() !== '' ? user.avatar : undefined}
+              src={getUserAvatarUrl(user?.avatar)}
               style={{ 
                 backgroundColor: '#1890ff',
                 flexShrink: 0,
@@ -5501,486 +5516,15 @@ const UserDashboard: React.FC = () => {
             </div>
           )}
 
+          {selectedMenu === 'applied-properties' && (
+            <div style={{ padding: isMobile ? 12 : 24 }}>
+              <AppliedPropertiesPanel mode="user" />
+            </div>
+          )}
+
           {selectedMenu === 'property-requests' && (
-            <div>
-              {/* Real-time Status Indicator */}
-              <Row style={{ marginBottom: isMobile ? 12 : 16 }}>
-                <Col span={24}>
-                  <Alert
-                    message={
-                      <Space direction={isMobile ? 'vertical' : 'horizontal'} size={isMobile ? 'small' : 'middle'} style={{ width: isMobile ? '100%' : 'auto' }}>
-                        <Tag color={socketConnected ? 'green' : 'red'} style={{ fontSize: isMobile ? '11px' : '12px' }}>
-                          {socketConnected ? '🟢 Real-time Connected' : '🔴 Real-time Disconnected'}
-                        </Tag>
-                        <span style={{ fontSize: isMobile ? '12px' : '14px' }}>Property requests are updating in real-time</span>
-                        {autoRefresh && (
-                          <Tag color="blue" style={{ fontSize: isMobile ? '11px' : '12px' }}>Auto-refresh: {refreshInterval / 1000}s</Tag>
-                        )}
-                      </Space>
-                    }
-                    type={socketConnected ? 'success' : 'warning'}
-                    showIcon
-                    closable={false}
-                    style={{ borderRadius: 6, fontSize: isMobile ? '12px' : '14px' }}
-                  />
-                </Col>
-              </Row>
-
-              {/* Debug Information */}
-              <Row style={{ marginBottom: isMobile ? 12 : 16 }}>
-                <Col span={24}>
-                  <Collapse size={isMobile ? 'small' : 'small'} style={{ borderRadius: 6 }}>
-                    <Collapse.Panel header={<span style={{ fontSize: isMobile ? '12px' : '14px' }}>🔧 Debug Information</span>} key="debug">
-                      <Row gutter={[16, 8]}>
-                        <Col xs={24} sm={12} span={12}>
-                          <Text strong style={{ fontSize: isMobile ? '11px' : '13px' }}>User Email:</Text> <span style={{ fontSize: isMobile ? '11px' : '13px' }}>{user?.email || 'Not available'}</span>
-                        </Col>
-                        <Col xs={24} sm={12} span={12}>
-                          <Text strong style={{ fontSize: isMobile ? '11px' : '13px' }}>User ID:</Text> <span style={{ fontSize: isMobile ? '11px' : '13px' }}>{getUserId(user) || 'Not available'}</span>
-                        </Col>
-                        <Col xs={24} sm={12} span={12}>
-                          <Text strong style={{ fontSize: isMobile ? '11px' : '13px' }}>Token Status:</Text> 
-                          <Tag color={localStorage.getItem('seahome_token') ? 'green' : 'red'} style={{ fontSize: isMobile ? '10px' : '12px' }}>
-                            {localStorage.getItem('seahome_token') ? 'Present' : 'Missing'}
-                          </Tag>
-                        </Col>
-                        <Col xs={24} sm={12} span={12}>
-                          <Text strong style={{ fontSize: isMobile ? '11px' : '13px' }}>Data Count:</Text> <span style={{ fontSize: isMobile ? '11px' : '13px' }}>{propertyRequests.length} requests</span>
-                        </Col>
-                        <Col xs={24} sm={12} span={12}>
-                          <Text strong style={{ fontSize: isMobile ? '11px' : '13px' }}>Last Update:</Text> <span style={{ fontSize: isMobile ? '11px' : '13px' }}>{lastUpdateTime.toLocaleString()}</span>
-                        </Col>
-                        <Col xs={24} sm={12} span={12}>
-                          <Text strong style={{ fontSize: isMobile ? '11px' : '13px' }}>Auto-refresh:</Text> 
-                          <Tag color={autoRefresh ? 'green' : 'red'} style={{ fontSize: isMobile ? '10px' : '12px' }}>
-                            {autoRefresh ? 'Enabled' : 'Disabled'}
-                          </Tag>
-                        </Col>
-                      </Row>
-                    </Collapse.Panel>
-                  </Collapse>
-                </Col>
-              </Row>
-              
-              {/* Property Requests Header */}
-              <Row gutter={[16, 16]} style={{ marginBottom: isMobile ? 12 : 16 }}>
-                <Col xs={24} sm={24} md={8} lg={8}>
-                  <Search
-                    placeholder="Search property requests..."
-                    style={{ borderRadius: 6 }}
-                    size={isMobile ? 'small' : 'middle'}
-                    value={propertyRequestSearchTerm}
-                    onChange={(e) => setPropertyRequestSearchTerm(e.target.value)}
-                    onSearch={(value) => setPropertyRequestSearchTerm(value)}
-                    allowClear
-                    enterButton={<SearchOutlined />}
-                  />
-                </Col>
-                <Col xs={24} sm={12} md={4} lg={4}>
-                  <Select
-                    placeholder="Filter by status"
-                    style={{ width: '100%', borderRadius: 6 }}
-                    size={isMobile ? 'small' : 'middle'}
-                    value={propertyRequestStatusFilter || undefined}
-                    onChange={(value) => setPropertyRequestStatusFilter(value || '')}
-                    allowClear
-                  >
-                    <Option value="pending">Pending</Option>
-                    <Option value="in_progress">In Progress</Option>
-                    <Option value="assigned">Assigned</Option>
-                    <Option value="completed">Completed</Option>
-                    <Option value="cancelled">Cancelled</Option>
-                  </Select>
-                </Col>
-                <Col xs={24} sm={12} md={4} lg={4}>
-                  <Select
-                    placeholder="Sort by"
-                    style={{ width: '100%', borderRadius: 6 }}
-                    size={isMobile ? 'small' : 'middle'}
-                    value={propertyRequestSortBy}
-                    onChange={(value) => setPropertyRequestSortBy(value)}
-                  >
-                    <Option value="date">Date (Newest)</Option>
-                    <Option value="status">Status</Option>
-                    <Option value="city">City</Option>
-                  </Select>
-                </Col>
-                <Col xs={24} sm={24} md={8} lg={8}>
-                  <Space size={isMobile ? 'small' : 'middle'} wrap={isMobile} style={{ width: isMobile ? '100%' : 'auto' }}>
-                    <Button
-                      icon={<PlusOutlined />}
-                      type="primary"
-                      style={{ borderRadius: 6, fontWeight: '500' }}
-                      onClick={() => window.location.href = '/'}
-                      size={isMobile ? 'small' : 'middle'}
-                      block={isMobile}
-                    >
-                      New Request
-                    </Button>
-                    <Tooltip title="Toggle auto-refresh">
-                      <Button
-                        icon={autoRefresh ? <CheckOutlined /> : <CloseOutlined />}
-                        type={autoRefresh ? 'primary' : 'default'}
-                        style={{ borderRadius: 6, fontWeight: '500' }}
-                        onClick={() => setAutoRefresh(!autoRefresh)}
-                        size={isMobile ? 'small' : 'middle'}
-                        block={isMobile}
-                      >
-                        Auto
-                      </Button>
-                    </Tooltip>
-                    {propertyRequests.length > 0 && (
-                      <Tooltip title="Clear all property requests">
-                        <Button
-                          icon={<DeleteOutlined />}
-                          danger
-                          style={{ borderRadius: 6, fontWeight: '500' }}
-                          onClick={handleClearAllPropertyRequests}
-                          size={isMobile ? 'small' : 'middle'}
-                          block={isMobile}
-                        >
-                          Clear All
-                        </Button>
-                      </Tooltip>
-                    )}
-                  </Space>
-                </Col>
-              </Row>
-
-              {/* Property Requests Statistics */}
-              <Row gutter={[16, 16]} style={{ marginBottom: isMobile ? 12 : 16 }}>
-                <Col xs={12} sm={12} md={6}>
-                  <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }} bodyStyle={{ padding: isMobile ? '12px' : '16px' }}>
-                    <Statistic
-                      title={<span style={{ fontSize: isMobile ? '11px' : '13px' }}>Total Requests</span>}
-                      value={propertyRequests.length}
-                      valueStyle={{ color: '#1890ff', fontSize: isMobile ? '18px' : '24px' }}
-                      prefix={<FileTextOutlined style={{ fontSize: isMobile ? '14px' : '20px' }} />}
-                    />
-                  </Card>
-                </Col>
-                <Col xs={12} sm={12} md={6}>
-                  <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }} bodyStyle={{ padding: isMobile ? '12px' : '16px' }}>
-                    <Statistic
-                      title={<span style={{ fontSize: isMobile ? '11px' : '13px' }}>Pending Requests</span>}
-                      value={propertyRequests.filter(r => r.status === 'pending').length}
-                      valueStyle={{ color: '#faad14', fontSize: isMobile ? '18px' : '24px' }}
-                      prefix={<ClockCircleOutlined style={{ fontSize: isMobile ? '14px' : '20px' }} />}
-                    />
-                  </Card>
-                </Col>
-                <Col xs={12} sm={12} md={6}>
-                  <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }} bodyStyle={{ padding: isMobile ? '12px' : '16px' }}>
-                    <Statistic
-                      title={<span style={{ fontSize: isMobile ? '11px' : '13px' }}>In Progress</span>}
-                      value={propertyRequests.filter(r => r.status === 'in_progress').length}
-                      valueStyle={{ color: '#1890ff', fontSize: isMobile ? '18px' : '24px' }}
-                      prefix={<ToolOutlined style={{ fontSize: isMobile ? '14px' : '20px' }} />}
-                    />
-                  </Card>
-                </Col>
-                <Col xs={12} sm={12} md={6}>
-                  <Card style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }} bodyStyle={{ padding: isMobile ? '12px' : '16px' }}>
-                    <Statistic
-                      title={<span style={{ fontSize: isMobile ? '11px' : '13px' }}>Completed</span>}
-                      value={propertyRequests.filter(r => r.status === 'completed').length}
-                      valueStyle={{ color: '#52c41a', fontSize: isMobile ? '18px' : '24px' }}
-                      prefix={<CheckCircleOutlined style={{ fontSize: isMobile ? '14px' : '20px' }} />}
-                    />
-                  </Card>
-                </Col>
-              </Row>
-
-              {/* Property Requests Content */}
-              <Row gutter={[16, 16]}>
-                <Col xs={24}>
-                  <Card
-                    title={
-                      <Space>
-                        <span>My Property Requests</span>
-                        {socketConnected && (
-                          <Tag color="green" style={{ fontSize: '10px' }}>
-                            Live
-                          </Tag>
-                        )}
-                      </Space>
-                    }
-                    style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    extra={
-                      <Space 
-                        direction={isMobile ? 'vertical' : 'horizontal'} 
-                        size={isMobile ? 'small' : 'middle'}
-                        style={{ width: isMobile ? '100%' : 'auto' }}
-                        wrap={isMobile}
-                      >
-                        <Button 
-                          type="primary" 
-                          size={isMobile ? 'small' : 'small'}
-                          icon={<ReloadOutlined />}
-                          onClick={loadPropertyRequests}
-                          loading={loading}
-                          block={isMobile}
-                        >
-                          Refresh
-                        </Button>
-                        {!isMobile && (
-                          <>
-                            <Text type="secondary" style={{ fontSize: isMobile ? '11px' : '13px' }}>Total: {propertyRequests.length} requests</Text>
-                            <Text type="secondary" style={{ fontSize: isMobile ? '11px' : '13px' }}>Active: {propertyRequests.filter(r => r.status === 'pending' || r.status === 'in_progress').length}</Text>
-                            {socketConnected && (
-                              <Tag color="blue" style={{ fontSize: '10px' }}>
-                                Last updated: {lastUpdateTime.toLocaleTimeString()}
-                              </Tag>
-                            )}
-                            <Tag color={propertyRequests.length > 0 ? 'green' : 'orange'} style={{ fontSize: '10px' }}>
-                              {propertyRequests.length > 0 ? 'Real Data' : 'No Data'}
-                            </Tag>
-                          </>
-                        )}
-                      </Space>
-                    }
-                  >
-                    <Table
-                      scroll={isMobile ? { x: 'max-content' } : undefined}
-                      size={isMobile ? 'small' : 'middle'}
-                      columns={[
-                        {
-                          title: 'Request Details',
-                          key: 'details',
-                          width: isMobile ? 180 : 250,
-                          render: (_, record: PropertyRequest) => (
-                            <div>
-                              <div style={{ marginBottom: 8 }}>
-                                <Text strong style={{ fontSize: 14 }}>
-                                  {record.city} • {record.layout} • {record.residents}
-                                </Text>
-                              </div>
-                              <div style={{ marginBottom: 4 }}>
-                                <Text type="secondary" style={{ fontSize: 12 }}>
-                                  Budget: {typeof record.rentBudget === 'string' ? record.rentBudget : `¥${record.rentBudget?.toLocaleString()}`}
-                                </Text>
-                              </div>
-                              <div style={{ marginBottom: 4 }}>
-                                <Text type="secondary" style={{ fontSize: 12 }}>
-                                  Initial Cost: {typeof record.initialCost === 'string' ? record.initialCost : `¥${record.initialCost?.toLocaleString()}`}
-                                </Text>
-                              </div>
-                              <div>
-                                <Text type="secondary" style={{ fontSize: 12 }}>
-                                  Move-in: {dayjs(record.moveInDate).format('MMM DD, YYYY')}
-                                </Text>
-                              </div>
-                            </div>
-                          )
-                        },
-                        {
-                          title: 'Location',
-                          key: 'location',
-                          width: isMobile ? 120 : 150,
-                          render: (_, record: PropertyRequest) => (
-                            <div>
-                              <div style={{ marginBottom: 4 }}>
-                                <Text strong style={{ fontSize: 12 }}>{record.city}</Text>
-                              </div>
-                              {record.stationName && (
-                                <div>
-                                  <Text type="secondary" style={{ fontSize: 11 }}>
-                                    Near: {record.stationName}
-                                  </Text>
-                                </div>
-                              )}
-                            </div>
-                          )
-                        },
-                        {
-                          title: 'Requirements',
-                          key: 'requirements',
-                          width: isMobile ? 150 : 200,
-                          render: (_, record: PropertyRequest) => (
-                            <div>
-                              <div style={{ marginBottom: 4 }}>
-                                <Text type="secondary" style={{ fontSize: 12 }}>
-                                  Japanese: {record.japaneseLevel}
-                                </Text>
-                              </div>
-                              <div style={{ marginBottom: 4 }}>
-                                <Text type="secondary" style={{ fontSize: 12 }}>
-                                  Visa: {record.visaType}
-                                </Text>
-                              </div>
-                              {record.numberOfPersons && (
-                                <div style={{ marginBottom: 4 }}>
-                                  <Text type="secondary" style={{ fontSize: 12 }}>
-                                    Persons: {record.numberOfPersons}
-                                  </Text>
-                                </div>
-                              )}
-                              {record.hasChildrenUnder10 && (
-                                <div style={{ marginBottom: 4 }}>
-                                  <Text type="secondary" style={{ fontSize: 12 }}>
-                                    Children: {record.hasChildrenUnder10 === 'yes' ? 'Yes' : 'No'}
-                                  </Text>
-                                </div>
-                              )}
-                              {record.source && (
-                                <div>
-                                  <Tag color="blue" style={{ fontSize: '12px' }}>{record.source}</Tag>
-                                </div>
-                              )}
-                            </div>
-                          )
-                        },
-                        {
-                          title: 'Process Stage',
-                          key: 'processStage',
-                          width: isMobile ? 120 : 150,
-                          render: (_, record: PropertyRequest) => (
-                            <div>
-                              <Tag
-                                color={
-                                  record.processStage === 'request_sent' ? 'blue' :
-                                  record.processStage === 'company_searching' ? 'orange' :
-                                  record.processStage === 'apartments_sent' ? 'cyan' :
-                                  record.processStage === 'user_applied' ? 'purple' :
-                                  record.processStage === 'management_review' ? 'geekblue' :
-                                  record.processStage === 'owner_examination' ? 'volcano' :
-                                  'green'
-                                }
-                                style={{ borderRadius: 4 }}
-                              >
-                                {record.processStage === 'request_sent' ? 'Request Sent' :
-                                 record.processStage === 'company_searching' ? 'Company Searching' :
-                                 record.processStage === 'apartments_sent' ? 'Apartments Sent' :
-                                 record.processStage === 'user_applied' ? 'User Applied' :
-                                 record.processStage === 'management_review' ? 'Management Review' :
-                                 record.processStage === 'owner_examination' ? 'Owner Examination' :
-                                 'Result'}
-                              </Tag>
-                            </div>
-                          )
-                        },
-                        {
-                          title: 'Status',
-                          dataIndex: 'status',
-                          key: 'status',
-                          render: (status: string) => (
-                            <Tag
-                              color={
-                                status === 'pending' ? 'orange' :
-                                status === 'in_progress' ? 'blue' :
-                                status === 'assigned' ? 'purple' :
-                                status === 'completed' ? 'green' :
-                                'red'
-                              }
-                              style={{ borderRadius: 4 }}
-                            >
-                              {status === 'in_progress' ? 'In Progress' : status.charAt(0).toUpperCase() + status.slice(1)}
-                            </Tag>
-                          )
-                        },
-                        {
-                          title: 'Agent',
-                          key: 'agent',
-                          width: isMobile ? 100 : 120,
-                          render: (_, record: PropertyRequest) => (
-                            <div>
-                              {record.assignedAgent ? (
-                                <div>
-                                  <Text strong style={{ fontSize: 12 }}>{record.assignedAgent}</Text>
-                                  <br />
-                                  <Text type="secondary" style={{ fontSize: 11 }}>
-                                    Assigned
-                                  </Text>
-                                </div>
-                              ) : (
-                                <Text type="secondary" style={{ fontSize: 12 }}>
-                                  Not assigned yet
-                                </Text>
-                              )}
-                            </div>
-                          )
-                        },
-                        {
-                          title: 'Response',
-                          key: 'response',
-                          width: isMobile ? 120 : 150,
-                          render: (_, record: PropertyRequest) => (
-                            <div>
-                              {record.responseMessage ? (
-                                <div>
-                                  <Text type="secondary" style={{ fontSize: 11 }}>
-                                    {record.responseMessage.length > 50 
-                                      ? record.responseMessage.substring(0, 50) + '...'
-                                      : record.responseMessage
-                                    }
-                                  </Text>
-                                </div>
-                              ) : (
-                                <Text type="secondary" style={{ fontSize: 12 }}>
-                                  No response yet
-                                </Text>
-                              )}
-                            </div>
-                          )
-                        },
-                        {
-                          title: 'Actions',
-                          key: 'actions',
-                          width: isMobile ? 100 : 150,
-                          fixed: (isMobile ? 'right' : undefined) as 'right' | undefined,
-                          render: (_, record: PropertyRequest) => (
-                            <Space size="small" direction={isMobile ? 'vertical' : 'horizontal'}>
-                              <Button
-                                size="small"
-                                icon={<EyeOutlined />}
-                                style={{ borderRadius: 4 }}
-                                block={isMobile}
-                              >
-                                {isMobile ? '' : 'View'}
-                              </Button>
-                              {record.status === 'pending' && !isMobile && (
-                                <Button
-                                  size="small"
-                                  icon={<EditOutlined />}
-                                  style={{ borderRadius: 4 }}
-                                >
-                                  Edit
-                                </Button>
-                              )}
-                              <Dropdown
-                                menu={{
-                                  items: [
-                                    { key: 'details', label: 'View Details', icon: <EyeOutlined /> },
-                                    { key: 'contact', label: 'Contact Agent', icon: <MessageOutlined /> },
-                                    { key: 'cancel', label: 'Cancel Request', icon: <CloseOutlined />, danger: true },
-                                    { 
-                                      key: 'delete', 
-                                      label: 'Delete Request', 
-                                      icon: <DeleteOutlined />, 
-                                      danger: true,
-                                      onClick: () => handleDeletePropertyRequest(record)
-                                    }
-                                  ]
-                                }}
-                              >
-                                <Button size="small" icon={<MoreOutlined />} style={{ borderRadius: 4 }} block={isMobile} />
-                              </Dropdown>
-                            </Space>
-                          )
-                        }
-                      ]}
-                      dataSource={filteredAndSortedPropertyRequests}
-                      rowKey="_id"
-                      pagination={{
-                        pageSize: 10,
-                        showSizeChanger: true,
-                        showQuickJumper: true,
-                        showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} requests`,
-                      }}
-                    />
-                  </Card>
-                </Col>
-              </Row>
+            <div style={{ padding: isMobile ? 12 : 24 }}>
+              <PropertyRequestsPanel mode="user" />
             </div>
           )}
 

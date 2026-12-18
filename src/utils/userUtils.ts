@@ -96,7 +96,7 @@ const SECTION_TO_MENU_KEY: Record<string, string> = {
 
 /** Valid dashboard section keys that appear in URL (navigable menu items only) */
 export const DASHBOARD_SECTION_KEYS = new Set([
-  'overview', 'recent-activity', 'bookings', 'properties', 'property-requests', 'maintenance', 'documents',
+  'overview', 'recent-activity', 'bookings', 'properties', 'applied-properties', 'property-requests', 'maintenance', 'documents',
   'payments', 'earnings', 'favourites', 'my-friends', 'community', 'profile', 'feedback-reviews',
 ]);
 

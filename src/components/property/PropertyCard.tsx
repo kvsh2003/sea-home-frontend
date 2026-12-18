@@ -41,7 +41,8 @@ interface PropertyCardProps {
 const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, featured = false, isApplied = false }) => {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
+  const isCompanyOrAdmin = Boolean(user && (user.role === 'company' || user.role === 'admin'));
   const { formatPrice } = useCurrency();
   const [isFavorite, setIsFavorite] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
@@ -735,7 +736,10 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
               {!isPropertyDisabled && (
                 <button
                   type="button"
+                  disabled={isCompanyOrAdmin}
+                  title={isCompanyOrAdmin ? 'Available for User accounts only' : undefined}
                   onClick={() => {
+                    if (isCompanyOrAdmin) return;
                     if (!isAuthenticated) {
                       message.info(translate('propertyCard.loginToApply', 'Please sign in to apply for this property'));
                       window.dispatchEvent(new CustomEvent('open-auth-modal', { detail: { mode: 'login' } }));
@@ -747,12 +751,13 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
                     height: 40,
                     padding: '0 18px',
                     borderRadius: 999,
-                    background: '#ffffff',
-                    color: '#0b0b0b',
+                    background: isCompanyOrAdmin ? '#f3f4f6' : '#ffffff',
+                    color: isCompanyOrAdmin ? '#9ca3af' : '#0b0b0b',
                     border: '1px solid #d4d4d4',
                     fontSize: 13.5,
                     fontWeight: 500,
-                    cursor: 'pointer',
+                    cursor: isCompanyOrAdmin ? 'not-allowed' : 'pointer',
+                    opacity: isCompanyOrAdmin ? 0.65 : 1,
                     transition: 'background 0.2s ease, border-color 0.2s ease',
                   }}
                 >

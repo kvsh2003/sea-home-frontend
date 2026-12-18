@@ -1,5 +1,7 @@
 import { getUploadUrl } from '../config/environment';
 
+export const DEFAULT_USER_AVATAR = '/userimage/Minimalist gender-neutral profile avatar.png';
+
 const IMAGE_EXT_RE = /\.(png|jpe?g|webp|gif|bmp|svg)$/i;
 
 /**
@@ -21,8 +23,15 @@ export function normalizeImageUrl(input: any): string {
   // Normalize Windows-style paths
   const normalized = trimmed.replace(/\\/g, '/');
 
-  // Keep special schemes as-is
-  if (normalized.startsWith('data:') || normalized.startsWith('blob:')) return normalized;
+  // Keep special schemes and frontend public assets as-is
+  if (
+    normalized.startsWith('data:') ||
+    normalized.startsWith('blob:') ||
+    normalized.startsWith('/userimage/') ||
+    normalized.startsWith('/sea-home/')
+  ) {
+    return normalized;
+  }
 
   // Keep already-absolute URLs
   if (normalized.startsWith('https://') || normalized.startsWith('http://')) {
@@ -100,5 +109,12 @@ export function normalizeImageUrl(input: any): string {
   }
 
   return normalized;
+}
+
+/**
+ * Resolve a user avatar URL, falling back to the sitewide default profile avatar.
+ */
+export function getUserAvatarUrl(input?: any): string {
+  return normalizeImageUrl(input) || DEFAULT_USER_AVATAR;
 }
 

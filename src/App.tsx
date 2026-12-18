@@ -164,7 +164,7 @@ const App: React.FC = () => {
                             />
                             <Route
                               path="/commercial-properties"
-                              element={<CommercialPropertiesPage key="commercial" />}
+                              element={<Navigate to="/" replace />}
                             />
                             <Route
                               path="/property/:id"
@@ -352,7 +352,7 @@ const App: React.FC = () => {
                             <Route
                               path="/application-form"
                               element={
-                                <ProtectedRoute>
+                                <ProtectedRoute allowedRoles={['user']}>
                                   <ApplicationFormPage />
                                 </ProtectedRoute>
                               }

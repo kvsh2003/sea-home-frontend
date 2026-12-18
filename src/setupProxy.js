@@ -1,4 +1,6 @@
 const express = require('express');
+const path = require('path');
+const fs = require('fs');
 const nodemailer = require('nodemailer');
 
 /**
@@ -35,12 +37,19 @@ module.exports = function setupProxy(app) {
         auth: { user, pass },
       });
 
+      const logoPath = path.join(__dirname, '..', 'public', 'sea-home', 'SeaHomeNet Detective Mascot Logo.png');
+      const attachments =
+        html && String(html).includes('cid:seahome-logo') && fs.existsSync(logoPath)
+          ? [{ filename: 'seahome-logo.png', path: logoPath, cid: 'seahome-logo' }]
+          : [];
+
       const info = await transporter.sendMail({
         from: `"SeaHomeNet" <${user}>`,
         to: String(to).trim(),
         subject: String(subject).trim(),
         ...(html ? { html: String(html) } : {}),
         ...(text ? { text: String(text) } : {}),
+        ...(attachments.length > 0 ? { attachments } : {}),
       });
 
       return res.json({

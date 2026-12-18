@@ -64,6 +64,7 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
+import { getUserAvatarUrl } from "../../utils/imageUrl";
 import { getUserDashboardUrl } from "../../utils/userUtils";
 import { getAgentDashboardUrl } from "../../utils/agentUtils";
 import type { User } from "../../types";
@@ -540,13 +541,14 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
         },
         {
           key: "/properties/commercial-properties",
+          disabled: true,
           label: (
-            <Link to="/commercial-properties">
-              {translate(
-                "header.menu.commercialProperties",
-                "Commercial Properties",
-              )}
-            </Link>
+            <span style={{ color: "rgba(255,255,255,0.7)", cursor: "not-allowed", display: "inline-flex", alignItems: "center", gap: 8 }}>
+              <span>{translate("header.menu.commercialProperties", "Commercial Properties")}</span>
+              <span style={{ fontSize: 10, padding: "2px 8px", borderRadius: 999, background: "rgba(255,255,255,0.2)", color: "#ffffff", fontWeight: 600 }}>
+                Coming Soon
+              </span>
+            </span>
           ),
         },
       ],
@@ -1697,19 +1699,14 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
                   >
                     <Avatar
                       size={28}
-                      src={user?.avatar || undefined}
+                      src={getUserAvatarUrl(user?.avatar)}
                       style={{
-                        backgroundColor:
-                          user?.role === "admin"
-                            ? "#ff6b6b"
-                            : user?.role === "company"
-                              ? "#51cf66"
-                              : "#dc2626",
+                        backgroundColor: "transparent",
                         marginRight: 8,
-                        boxShadow: "0 2px 8px rgba(0, 0, 0, 0.15)",
-                        border: "2px solid rgba(255, 255, 255, 0.8)",
+                        boxShadow: "none",
+                        border: "1px solid #d1d5db",
                         fontWeight: "700",
-                        color: "#ffffff",
+                        color: "#0b0b0b",
                       }}
                     >
                       {user?.name?.charAt(0)?.toUpperCase() || "U"}
@@ -1886,7 +1883,7 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
                 { label: "Apartment Lending", path: "/properties" },
                 { label: "Buy Properties", path: "/buy-properties" },
                 { label: "Share Apartments", path: "/share-apartments" },
-                { label: "Commercial Properties", path: "/commercial-properties" },
+                { label: "Commercial Properties (Coming Soon)", path: "", disabled: true },
               ].map((item) => (
                 <button
                   key={item.path}

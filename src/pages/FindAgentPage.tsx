@@ -115,7 +115,7 @@ const FindAgentPage: React.FC = () => {
           pf.bio ||
           p.bio ||
           'Verified SeaHomeNet real estate partner providing transparent residential rentals, relocation support, and property management.',
-        location: p.address || pf.location || 'Tokyo, Japan',
+        location: p.address || pf.location || 'Global',
         address: p.address || pf.location || '',
         yearsExperience: pf.yearsExperience ?? 5,
         specialties: specs,
@@ -182,7 +182,7 @@ const FindAgentPage: React.FC = () => {
             Real Estate Companies &amp; Agents.
           </h1>
           <p style={{ fontSize: 15, color: '#6b7280', margin: 0, maxWidth: 620 }}>
-            Connect directly with verified property owners, agencies, and relocation specialists across Japan and worldwide.
+            Connect directly with verified property owners, agencies, and relocation specialists worldwide.
           </p>
         </div>
 

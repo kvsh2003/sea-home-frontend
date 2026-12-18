@@ -140,6 +140,13 @@ export const apartmentApplicationService = {
     const api = createAxiosInstance();
     const response = await api.get('/apartment-applications/company');
     return response.data;
+  },
+
+  // Cancel my own application (user role)
+  cancelMyApplication: async (applicationId: string) => {
+    const api = createAxiosInstance();
+    const response = await api.delete(`/apartment-applications/${applicationId}/cancel`);
+    return response.data;
   }
 };
 

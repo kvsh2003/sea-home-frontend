@@ -93,6 +93,9 @@ import { API_BASE_URL } from '../config/api';
 import apartmentService from '../services/apartmentService';
 import { frontendMailService } from '../services/frontendMailService';
 import { switchSiteLanguage } from '../utils/googleTranslate';
+import { getUserAvatarUrl } from '../utils/imageUrl';
+import PropertyRequestsPanel from '../components/PropertyRequestsPanel';
+import AppliedPropertiesPanel from '../components/AppliedPropertiesPanel';
 import inquiryService from '../services/inquiryService';
 import appointmentService from '../services/appointmentService';
 import visitRequestService, { VisitRequest } from '../services/visitRequestService';
@@ -809,6 +812,12 @@ const CompanyDashboard: React.FC = () => {
           disabled: isSettingsIncomplete,
         },
         {
+          key: 'property-requests',
+          icon: <HomeOutlined />,
+          label: 'Property Requests',
+          disabled: isSettingsIncomplete,
+        },
+        {
           key: 'appointments',
           icon: <CalendarOutlined />,
           label: t('companyDashboard.menu.appointments', 'Appointments'),
@@ -876,6 +885,7 @@ const CompanyDashboard: React.FC = () => {
     properties: t('companyDashboard.menu.properties', 'Properties'),
     'applied-properties': t('companyDashboard.menu.appliedProperties', 'Applied Properties'),
     inquiries: t('companyDashboard.menu.inquiries', 'Inquiries'),
+    'property-requests': 'Property Requests',
     appointments: t('companyDashboard.menu.appointments', 'Appointments'),
     'visit-requests': t('companyDashboard.menu.visitRequests', 'Visit Requests'),
     billing: t('companyDashboard.menu.billing', 'Billing Informations'),
@@ -909,7 +919,7 @@ const CompanyDashboard: React.FC = () => {
           <div className="company-sidebar-brand" onClick={() => goToSection('overview')} style={{ marginBottom: 10 }}>
             <Avatar
               size={36}
-              src={companyInfo?.logo || user?.avatar || undefined}
+              src={getUserAvatarUrl(companyInfo?.logo || user?.avatar)}
               style={{ background: '#111827', color: '#ffffff', fontWeight: 700, flexShrink: 0, borderRadius: 10 }}
             >
               {(companyInfo?.name || user?.name || 'C').charAt(0).toUpperCase()}
@@ -1977,198 +1987,16 @@ const CompanyDashboard: React.FC = () => {
 </TabPane>
 
               <TabPane tab={t('companyDashboard.tabs.appliedProperties', 'Applied Properties')} key="applied-properties">
-                <div className="company-page-panel">
-                  <CompanySectionHeader
-                    icon={<ClockCircleOutlined />}
-                    title={t('companyDashboard.appliedProperties.title', 'Apartment Applications')}
-                    subtitle={t('companyDashboard.appliedProperties.description', 'Applications from users who applied to rent your properties')}
-                    iconBg="linear-gradient(135deg, #f59e0b, #ea580c)"
-                  />
-                  <div className="company-page-section-body company-page-table-wrap">
-                <Table
-                  dataSource={apartmentApplications}
-                  columns={[
-                    {
-                      title: t('companyDashboard.appliedProperties.applicant', 'Applicant'),
-                      key: 'applicant',
-                      render: (record: any) => (
-                        <div>
-                          <div style={{ fontWeight: 500 }}>
-                            {record.user?.name || record.personalInfo?.name || 'N/A'}
-                          </div>
-                          <div style={{ fontSize: '12px', color: '#666' }}>
-                            {record.user?.email || record.personalInfo?.email || 'N/A'}
-                          </div>
-                          {record.user?.phone && (
-                            <div style={{ fontSize: '12px', color: '#666' }}>
-                              {record.user.phone}
-                            </div>
-                          )}
-                        </div>
-                      ),
-                    },
-                    {
-                      title: 'Property',
-                      key: 'property',
-                      render: (record: any) => (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          <Avatar 
-                            size="small" 
-                            src={record.apartment?.images?.[0]}
-                            icon={<HomeOutlined />}
-                          />
-                          <div>
-                            <div style={{ fontWeight: 500 }}>{record.apartment?.title || 'N/A'}</div>
-                            <div style={{ fontSize: '12px', color: '#666' }}>
-                              {record.apartment?.location || record.apartment?.propertyAddress || 'N/A'}
-                            </div>
-                            {record.apartment?.rent && (
-                              <div style={{ fontSize: '12px', color: '#1890ff' }}>
-                                ¥{record.apartment.rent.toLocaleString()}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      ),
-                    },
-                    {
-                      title: t('companyDashboard.properties.status', 'Status'),
-                      dataIndex: 'status',
-                      key: 'status',
-                      render: (status: string) => {
-                        const statusConfig: Record<string, { color: string; label: string }> = {
-                          pending: { color: 'orange', label: t('companyDashboard.appliedProperties.pending', 'Pending') },
-                          under_review: { color: 'blue', label: t('companyDashboard.appliedProperties.underReview', 'Under Review') },
-                          approved: { color: 'green', label: t('companyDashboard.appliedProperties.approved', 'Approved') },
-                          rejected: { color: 'red', label: t('companyDashboard.appliedProperties.rejected', 'Rejected') },
-                          withdrawn: { color: 'gray', label: t('companyDashboard.appliedProperties.withdrawn', 'Withdrawn') }
-                        };
-                        const config = statusConfig[status] || { color: 'default', label: status };
-                        return <Tag color={config.color}>{config.label}</Tag>;
-                      },
-                    },
-                    {
-                      title: t('companyDashboard.appliedProperties.appliedDate', 'Applied Date'),
-                      dataIndex: 'createdAt',
-                      key: 'createdAt',
-                      render: (createdAt: string) => {
-                        if (!createdAt) return '-';
-                        const date = new Date(createdAt);
-                        return (
-                          <div>
-                            <div>{date.toLocaleDateString('en-US', { 
-                              year: 'numeric', 
-                              month: 'short', 
-                              day: 'numeric' 
-                            })}</div>
-                            <div style={{ fontSize: '11px', color: '#999' }}>
-                              {date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
-                            </div>
-                          </div>
-                        );
-                      },
-                    },
-                    {
-                      title: t('companyDashboard.properties.actions', 'Actions'),
-                      key: 'actions',
-                      render: (record: any) => (
-                        <Space>
-                          <Tooltip title="View Application Details">
-                            <Button 
-                              type="text" 
-                              icon={<EyeOutlined />} 
-                              onClick={() => {
-                                Modal.info({
-                                  title: t('companyDashboard.appliedProperties.applicationDetails', 'Application Details'),
-                                  width: 800,
-                                  content: (
-                                    <div>
-                                      <Descriptions column={2} bordered>
-                                        <Descriptions.Item label="Applicant Name" span={2}>
-                                          {record.user?.name || record.personalInfo?.name || 'N/A'}
-                                        </Descriptions.Item>
-                                        <Descriptions.Item label="Email">
-                                          {record.user?.email || record.personalInfo?.email || 'N/A'}
-                                        </Descriptions.Item>
-                                        <Descriptions.Item label="Phone">
-                                          {record.user?.phone || record.personalInfo?.phone || 'N/A'}
-                                        </Descriptions.Item>
-                                        <Descriptions.Item label="Property" span={2}>
-                                          {record.apartment?.title || 'N/A'}
-                                        </Descriptions.Item>
-                                        <Descriptions.Item label="Location" span={2}>
-                                          {record.apartment?.location || record.apartment?.propertyAddress || 'N/A'}
-                                        </Descriptions.Item>
-                                        <Descriptions.Item label="Status">
-                                          <Tag color={record.status === 'pending' ? 'orange' : record.status === 'approved' ? 'green' : 'red'}>
-                                            {record.status?.toUpperCase() || 'N/A'}
-                                          </Tag>
-                                        </Descriptions.Item>
-                                        <Descriptions.Item label="Applied Date">
-                                          {record.createdAt ? new Date(record.createdAt).toLocaleString() : 'N/A'}
-                                        </Descriptions.Item>
-                                        {record.personalInfo && (
-                                          <>
-                                            <Descriptions.Item label="Nationality">
-                                              {record.personalInfo.nationality || 'N/A'}
-                                            </Descriptions.Item>
-                                            <Descriptions.Item label="Visa Type">
-                                              {record.personalInfo.visaType || 'N/A'}
-                                            </Descriptions.Item>
-                                          </>
-                                        )}
-                                        {record.employmentInfo && (
-                                          <>
-                                            <Descriptions.Item label="Employment Status">
-                                              {record.employmentInfo.employmentStatus || 'N/A'}
-                                            </Descriptions.Item>
-                                            <Descriptions.Item label="Company Name">
-                                              {record.employmentInfo.companyName || 'N/A'}
-                                            </Descriptions.Item>
-                                            {record.employmentInfo.monthlyIncome && (
-                                              <Descriptions.Item label="Monthly Income">
-                                                ¥{record.employmentInfo.monthlyIncome.toLocaleString()}
-                                              </Descriptions.Item>
-                                            )}
-                                          </>
-                                        )}
-                                      </Descriptions>
-                                    </div>
-                                  )
-                                });
-                              }}
-                            />
-                          </Tooltip>
-                          <Tooltip title="View Property">
-                            <Button 
-                              type="text" 
-                              icon={<HomeOutlined />} 
-                              onClick={() => navigate(`/property/${record.apartment?._id}`)}
-                            />
-                          </Tooltip>
-                        </Space>
-                      ),
-                    },
-                  ]}
-                  rowKey="_id"
-                  pagination={{
-                    pageSize: 10,
-                    showSizeChanger: true,
-                    showQuickJumper: true,
-                    showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} applications`,
-                  }}
-                  locale={{
-                    emptyText: (
-                      <Empty
-                        description={t('companyDashboard.appliedProperties.noApplications', 'No apartment applications yet')}
-                        image={Empty.PRESENTED_IMAGE_SIMPLE}
-                      />
-                    )
-                  }}
-                />
-                                </div>
+                <div className="company-page-panel" style={{ padding: 24 }}>
+                  <AppliedPropertiesPanel mode="company" />
                 </div>
-</TabPane>
+              </TabPane>
+
+              <TabPane tab="Property Requests" key="property-requests">
+                <div className="company-page-panel" style={{ padding: 24 }}>
+                  <PropertyRequestsPanel mode="company" />
+                </div>
+              </TabPane>
 
               <TabPane tab={t('companyDashboard.tabs.inquiries', 'Inquiries')} key="inquiries">
                 <div className="company-page-panel">

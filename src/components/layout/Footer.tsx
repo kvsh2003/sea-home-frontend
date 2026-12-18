@@ -42,7 +42,7 @@ const Footer: React.FC = () => {
               />
             </div>
             <p style={{ fontSize: 13, color: '#6b7280', lineHeight: 1.6, margin: 0, maxWidth: 260 }}>
-              Verified apartments, relocation support, and trusted real estate partners across Japan and Sri Lanka.
+              Verified apartments, relocation support, and trusted real estate partners worldwide.
             </p>
           </div>
 

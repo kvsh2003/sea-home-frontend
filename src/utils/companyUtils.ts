@@ -7,6 +7,7 @@ export const COMPANY_DASHBOARD_SECTIONS = [
   'properties',
   'applied-properties',
   'inquiries',
+  'property-requests',
   'appointments',
   'visit-requests',
   'billing',

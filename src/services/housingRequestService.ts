@@ -9,22 +9,42 @@ export interface HousingRequest {
   customerEmail: string;
   customerUserId?: string; // Customer User ID (for agent-submitted requests)
   requestDate: string;
-  status: 'pending' | 'in_progress' | 'completed' | 'cancelled';
+  status: 'pending' | 'assigned' | 'in_progress' | 'completed' | 'cancelled';
   rentBudget: string;
   initialCost: string;
-  residents: string;
+  residents?: string;
   moveInDate: string;
-  layout: string;
-  japaneseLevel: string;
-  visaType: string;
+  layout?: string;
+  japaneseLevel?: string;
+  visaType?: string;
+  country?: string;
+  prefecture?: string;
   city?: string;
   stationName?: string;
+  schoolLocation?: string;
+  schoolName?: string;
+  workplaceLocation?: string;
+  workplaceName?: string;
   numberOfPersons?: string;
+  relation?: string;
+  hasJapaneseEmergencyContact?: string;
+  customerSnsLink?: string;
+  customerSnsGroupLink?: string;
   hasChildrenUnder10?: string;
   additionalNotes?: string;
   countryCode?: string;
   phoneNumber?: string;
   whatsappAvailable?: boolean;
+  ignoredBy?: string[];
+  isIgnored?: boolean;
+  customerAvatar?: string;
+  acceptedBy?: Array<{
+    companyId: string;
+    companyName: string;
+    companyEmail?: string;
+    acceptedAt?: string;
+  }>;
+  isAcceptedByMe?: boolean;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -33,6 +53,13 @@ export interface HousingRequestResponse {
   success: boolean;
   message: string;
   data?: HousingRequest | HousingRequest[];
+  companyEmails?: string[];
+  notifiedCompaniesCount?: number;
+  company?: { name: string; email?: string };
+  meta?: {
+    totalActive: number;
+    ignoredCount: number;
+  };
 }
 
 class HousingRequestService {
@@ -132,6 +159,97 @@ class HousingRequestService {
       return {
         success: false,
         message: error.response?.data?.message || 'Failed to delete housing request'
+      };
+    }
+  }
+
+  // Cancel (delete) user's own housing request
+  async cancelUserHousingRequest(requestId: string): Promise<HousingRequestResponse> {
+    try {
+      const token = getAuthToken();
+      const response = await axios.delete(`${API_BASE_URL}/homepage-property-requests/user/${requestId}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+      return response.data;
+    } catch (error: any) {
+      console.error('Error cancelling housing request:', error);
+      return {
+        success: false,
+        message: error.response?.data?.message || 'Failed to cancel housing request'
+      };
+    }
+  }
+
+  // Get all active housing requests for company dashboard
+  async getCompanyHousingRequests(includeIgnored = false): Promise<HousingRequestResponse> {
+    try {
+      const token = getAuthToken();
+      const response = await axios.get(
+        `${API_BASE_URL}/homepage-property-requests/company?includeIgnored=${includeIgnored}`,
+        {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          }
+        }
+      );
+      return response.data;
+    } catch (error: any) {
+      console.error('Error fetching company housing requests:', error);
+      return {
+        success: false,
+        message: error.response?.data?.message || 'Failed to fetch company housing requests'
+      };
+    }
+  }
+
+  // Ignore or restore a housing request for the logged-in company
+  async toggleIgnoreCompanyHousingRequest(requestId: string, ignore: boolean): Promise<HousingRequestResponse> {
+    try {
+      const token = getAuthToken();
+      const response = await axios.patch(
+        `${API_BASE_URL}/homepage-property-requests/company/${requestId}/ignore`,
+        { ignore },
+        {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          }
+        }
+      );
+      return response.data;
+    } catch (error: any) {
+      console.error('Error updating ignore status:', error);
+      return {
+        success: false,
+        message: error.response?.data?.message || 'Failed to update ignore status'
+      };
+    }
+  }
+
+  // Accept a housing request for the logged-in company
+  async acceptCompanyHousingRequest(requestId: string): Promise<HousingRequestResponse> {
+    try {
+      const token = getAuthToken();
+      const response = await axios.patch(
+        `${API_BASE_URL}/homepage-property-requests/company/${requestId}/accept`,
+        {},
+        {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          }
+        }
+      );
+      return response.data;
+    } catch (error: any) {
+      console.error('Error accepting housing request:', error);
+      return {
+        success: false,
+        message: error.response?.data?.message || 'Failed to accept housing request'
       };
     }
   }

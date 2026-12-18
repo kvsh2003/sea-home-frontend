@@ -200,7 +200,7 @@ const AgentProfilePage: React.FC = () => {
     pf.bio ||
     profile.bio ||
     `${companyName} is a verified SeaHomeNet real estate partner dedicated to helping international residents, families, and investors secure quality homes with transparent, end-to-end support.`;
-  const location = profile.address || pf.location || 'Tokyo, Japan';
+  const location = profile.address || pf.location || 'Global';
   const yearsExperience = pf.yearsExperience ?? 5;
   const propertiesSold = pf.propertiesSold ?? Math.max(apartments.length * 10, 100);
   const successRate = pf.successRate ?? 98;

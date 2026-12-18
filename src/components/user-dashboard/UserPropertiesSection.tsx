@@ -1065,7 +1065,6 @@ const UserPropertiesSection: React.FC = () => {
                     ['rent', 'For Rent'],
                     ['sale', 'For Sale'],
                     ['share', 'Share Apartment'],
-                    ['commercial', 'Commercial'],
                     ['short_stay', 'Short Stay'],
                   ] as const).map(([key, label]) => (
                     <button

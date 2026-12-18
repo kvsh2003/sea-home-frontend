@@ -948,7 +948,7 @@ const PropertyListingPage: React.FC = () => {
         return;
       }
       
-      // Validate Multiple Units mode: must have at least 2 valid units/rooms
+      // Validate Multiple Units mode: must have at least 2 valid units/rooms with positive rent & area and unique room numbers
       if (unitMode === 'multiple') {
         const rawUnits = Array.isArray(propertyValues.units) ? propertyValues.units : [];
         const validUnits = rawUnits.filter((u: any) => u && String(u.unitNumber || '').trim());
@@ -956,6 +956,26 @@ const PropertyListingPage: React.FC = () => {
           message.error('Multiple Units mode requires at least 2 rooms. For a single room, please switch to Single Unit.');
           setUploading(false);
           return;
+        }
+        const roomSet = new Set<string>();
+        for (const u of validUnits) {
+          const rn = String(u.unitNumber).trim().toLowerCase();
+          if (roomSet.has(rn)) {
+            message.error(`Duplicate room number "${u.unitNumber}". Each unit must have a unique room number.`);
+            setUploading(false);
+            return;
+          }
+          roomSet.add(rn);
+          if (!Number(u.rent) || Number(u.rent) <= 0) {
+            message.error(`Room ${u.unitNumber}: Price / Rent must be greater than 0.`);
+            setUploading(false);
+            return;
+          }
+          if (!Number(u.area) || Number(u.area) <= 0) {
+            message.error(`Room ${u.unitNumber}: Area (sqm) must be greater than 0.`);
+            setUploading(false);
+            return;
+          }
         }
         // Populate top-level summary fields from the first unit if not set
         const firstUnit = validUnits[0];
@@ -965,6 +985,32 @@ const PropertyListingPage: React.FC = () => {
         }
         if (propertyValues.area === undefined || propertyValues.area === null) {
           propertyValues.area = Number(firstUnit.area ?? 0);
+        }
+      }
+
+      // Full value validation for title, price, area, dates
+      if (String(propertyValues.title || '').trim().length < 3) {
+        message.error('Property Title must be at least 3 characters.');
+        setUploading(false);
+        return;
+      }
+      if (!Number(propertyValues.rent) || Number(propertyValues.rent) <= 0) {
+        message.error(propertyValues.listingPurpose === 'sale' ? 'Selling Price must be greater than 0.' : 'Rent must be greater than 0.');
+        setUploading(false);
+        return;
+      }
+      if (!Number(propertyValues.area) || Number(propertyValues.area) <= 0) {
+        message.error('Area (sqm) must be greater than 0.');
+        setUploading(false);
+        return;
+      }
+      if (propertyValues.availableFrom && propertyValues.availableTo) {
+        const fromTs = new Date(propertyValues.availableFrom as any).getTime();
+        const toTs = new Date(propertyValues.availableTo as any).getTime();
+        if (!Number.isNaN(fromTs) && !Number.isNaN(toTs) && toTs < fromTs) {
+          message.error('Available To date cannot be earlier than Available From date.');
+          setUploading(false);
+          return;
         }
       }
 
@@ -1842,7 +1888,6 @@ const PropertyListingPage: React.FC = () => {
             <Option value="rent">Apartment Lending (For Rent)</Option>
             <Option value="sale">Apartments and Houses Buying (For Sale)</Option>
             <Option value="share">Share Apartments</Option>
-            <Option value="commercial">Commercial Properties</Option>
           </Select>
         </Form.Item>
 

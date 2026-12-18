@@ -73,6 +73,8 @@ import PropertyCard from '../components/PropertyCard';
 import { Property, SearchFilters } from '../types/Property';
 import apartmentService from '../services/apartmentService';
 import housingRequestService from '../services/housingRequestService';
+import frontendMailService from '../services/frontendMailService';
+import { INTERNATIONAL_COUNTRIES } from '../config/countries';
 import { furnitureService, Furniture } from '../services/furnitureService';
 import { useAuth } from '../contexts/AuthContext';
 import blogService from '../services/blogService';
@@ -848,7 +850,7 @@ out skel qt;`;
       num: '01',
       title: 'INITIAL CONSULTATION',
       image: '/sea-home/step/Friendly Real Estate Bird Agent-1.png',
-      desc: 'We analyze your relocation goals, budget, visa requirements, and preferred neighborhoods across Japan or Sri Lanka to define the most efficient path forward.',
+      desc: 'We analyze your relocation goals, budget, visa requirements, and preferred neighborhoods worldwide to define the most efficient path forward.',
     },
     {
       num: '02',
@@ -1299,64 +1301,106 @@ out skel qt;`;
     }
 
     try {
-      // Validate all required fields are filled
-      const requiredFields = [
-        'rentBudget',
-        'initialCost', 
-        'residents',
-        'moveInDate'
-      ];
+      // Full field validation for Property Request
+      const todayStr = new Date().toISOString().split('T')[0];
+      const validationErrors: string[] = [];
 
-      // If user is an agent, customerUserId and customerName are required
+      const nameVal = String(searchFilters.customerName || '').trim();
+      if (!nameVal || nameVal.length < 2) {
+        validationErrors.push('Name must be at least 2 characters');
+      } else if (/^\d+$/.test(nameVal)) {
+        validationErrors.push('Name cannot contain only numbers');
+      }
+
+      const countryVal = String(searchFilters.country || '').trim();
+      if (!countryVal) {
+        validationErrors.push('Please select a Country');
+      }
+
+      const prefVal = String(searchFilters.prefecture || '').trim();
+      if (!prefVal || prefVal.length < 2) {
+        validationErrors.push('Prefecture must be at least 2 characters');
+      }
+
+      const cityVal = String(searchFilters.city || '').trim();
+      if (!cityVal || cityVal.length < 2) {
+        validationErrors.push('City must be at least 2 characters');
+      }
+
+      if (!searchFilters.visaType || !String(searchFilters.visaType).trim()) {
+        validationErrors.push('Please select a Visa Type');
+      }
+
+      const moveDateVal = String(searchFilters.moveInDate || '').trim();
+      if (!moveDateVal) {
+        validationErrors.push('Please select a Moving Date');
+      } else if (moveDateVal < todayStr) {
+        validationErrors.push('Moving Date cannot be in the past');
+      }
+
+      const parsePositiveNum = (v?: string) => {
+        const cleaned = String(v || '').replace(/[^0-9.]/g, '');
+        const num = Number(cleaned);
+        return cleaned.length > 0 && !Number.isNaN(num) && num > 0;
+      };
+      if (!parsePositiveNum(searchFilters.rentBudget)) {
+        validationErrors.push('Average Rent must be a valid positive amount');
+      }
+      if (!parsePositiveNum(searchFilters.initialCost)) {
+        validationErrors.push('Max Initial Cost must be a valid positive amount');
+      }
+
+      const personsRaw = String(searchFilters.numberOfPersons || '').trim();
+      const personsNum = Number(personsRaw);
+      if (!personsRaw || !Number.isInteger(personsNum) || personsNum < 1 || personsNum > 20) {
+        validationErrors.push('How Many Persons must be a whole number between 1 and 20');
+      }
+
+      const relationVal = String(searchFilters.relation || '').trim();
+      if (relationVal && /^\d+$/.test(relationVal)) {
+        validationErrors.push('Relation must be text (e.g., Friends, Family, Spouse), not a number');
+      }
+
+      if (!searchFilters.hasJapaneseEmergencyContact) {
+        validationErrors.push('Please select Yes or No for Local Emergency Contact');
+      }
+
+      const isValidPhoneOrUrl = (v?: string) => {
+        const s = String(v || '').trim();
+        if (!s) return false;
+        const digitsOnly = s.replace(/[\s\-()]/g, '');
+        if (/^\+?\d{7,15}$/.test(digitsOnly)) return true;
+        if (/^(https?:\/\/)?([a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}(\/\S*)?$/.test(s)) return true;
+        return false;
+      };
+      if (!isValidPhoneOrUrl(searchFilters.customerSnsLink)) {
+        validationErrors.push('Customer SNS must be a valid phone number (7–15 digits) or link (e.g., https://...)');
+      }
+      if (!isValidPhoneOrUrl(searchFilters.customerSnsGroupLink)) {
+        validationErrors.push('Customer SNS Group must be a valid phone number (7–15 digits) or link');
+      }
+
       if (user?.role === 'agent') {
-        requiredFields.push('customerUserId', 'customerName');
-        
-        // Check if there's a validation error for customerUserId
+        if (!searchFilters.customerUserId || !String(searchFilters.customerUserId).trim()) {
+          validationErrors.push('Customer User ID is required');
+        }
         if (customerUserIdError) {
-          message.error(customerUserIdError);
-          return;
+          validationErrors.push(customerUserIdError);
         }
       }
 
-      // Add conditional required fields
-      if (searchFilters.residents === 'family' || searchFilters.residents === 'friends') {
-        requiredFields.push('numberOfPersons');
-      }
-      
-      if (searchFilters.residents === 'family') {
-        requiredFields.push('hasChildrenUnder10');
-      }
-
-      const missingFields = requiredFields.filter(field => 
-        !searchFilters[field as keyof SearchFilters] || 
-        searchFilters[field as keyof SearchFilters] === ''
-      );
-
-      if (missingFields.length > 0) {
-        const fieldLabels: { [key: string]: string } = {
-          'rentBudget': 'Rent Budget',
-          'initialCost': 'Initial Cost',
-          'residents': 'Residents',
-          'moveInDate': 'Move-in Date',
-          'numberOfPersons': 'Number of Persons',
-          'hasChildrenUnder10': 'Children Under 10',
-          'customerName': 'Customer Name',
-          'customerEmail': 'Your Email',
-          'customerUserId': 'Customer User ID'
-        };
-        
-        const missingFieldLabels = missingFields.map(field => fieldLabels[field] || field);
-        message.error(t('home.pleaseFillRequiredFields', { fields: missingFieldLabels.join(', ') }));
+      if (validationErrors.length > 0) {
+        message.error(validationErrors[0]);
         return;
       }
-      
+
       // Show loading state
       message.loading('Sending your request to our team...', 0);
-      
+
       // Prepare request data for company dashboard
       const requestData: any = {
         customerId: getUserId(user) || 'anonymous',
-        customerName: user?.name || searchFilters.customerName || 'Anonymous User',
+        customerName: searchFilters.customerName || user?.name || 'Anonymous User',
         customerEmail: user?.email || searchFilters.customerEmail || 'anonymous@seahome.net',
         requestDate: new Date().toISOString(),
         status: 'pending' as const,
@@ -1368,9 +1412,19 @@ out skel qt;`;
         layout: searchFilters.layout || '',
         japaneseLevel: searchFilters.japaneseLevel || '',
         visaType: searchFilters.visaType || '',
+        country: searchFilters.country || '',
+        prefecture: searchFilters.prefecture || '',
         city: searchFilters.city || '',
         stationName: searchFilters.stationName || '',
+        schoolLocation: searchFilters.schoolLocation || '',
+        schoolName: searchFilters.schoolName || '',
+        workplaceLocation: searchFilters.workplaceLocation || '',
+        workplaceName: searchFilters.workplaceName || '',
         numberOfPersons: searchFilters.numberOfPersons || '',
+        relation: searchFilters.relation || '',
+        hasJapaneseEmergencyContact: searchFilters.hasJapaneseEmergencyContact || '',
+        customerSnsLink: searchFilters.customerSnsLink || '',
+        customerSnsGroupLink: searchFilters.customerSnsGroupLink || '',
         hasChildrenUnder10: searchFilters.hasChildrenUnder10 || '',
         additionalNotes: searchFilters.additionalNotes || '',
         countryCode: searchFilters.countryCode || '',
@@ -1399,18 +1453,36 @@ out skel qt;`;
       message.destroy();
       
       if (response.success) {
-        message.success(t('home.requestSent'));
-        
-        // Reset form
+        // Broadcast email notification to all registered companies in the background
+        if (Array.isArray(response.companyEmails) && response.companyEmails.length > 0) {
+          frontendMailService
+            .sendPropertyRequestBroadcastEmail(response.companyEmails, requestData)
+            .catch(() => {});
+        }
+        // Send confirmation email to the user who submitted the request
+        const userNotifyEmail = user?.email || requestData.customerEmail;
+        if (userNotifyEmail && userNotifyEmail !== 'anonymous@seahome.net') {
+          frontendMailService
+            .sendPropertyRequestSubmittedUserEmail(userNotifyEmail, requestData)
+            .catch(() => {});
+        }
+
+        message.success(
+          response.notifiedCompaniesCount
+            ? `Property request submitted and sent to ${response.notifiedCompaniesCount} companies!`
+            : t('home.requestSent')
+        );
+
+        // Reset form and close modal
         setSearchFilters({});
-        
-        // Optionally redirect to user dashboard to see their requests
+        setRequestModalVisible(false);
+
+        // Redirect user to their dashboard to view / manage their request
         if (user?.name) {
           const dashboardUrl = getUserDashboardUrl(user.name);
-          navigate(dashboardUrl);
+          navigate(`${dashboardUrl}?tab=property-requests`);
         } else {
-          // Fallback: let RoleBasedRedirect handle it
-          navigate('/user-dashboard');
+          navigate('/user-dashboard?tab=property-requests');
         }
       } else {
         console.error('❌ Request failed:', response.message);
@@ -1722,7 +1794,7 @@ out skel qt;`;
               >
                 {i18n.language?.startsWith('ja')
                   ? '理想の暮らしは場所だけではありません。日本やスリランカをはじめ世界各地の厳選された住まい探しをスマートにサポートします。'
-                  : 'Modern living is more than a location. It simplifies relocation and gives you verified homes across Japan & Sri Lanka today.'}
+                  : 'Modern living is more than a location. It simplifies relocation and gives you verified homes worldwide today.'}
               </p>
               <h1
                 style={{
@@ -1801,7 +1873,7 @@ out skel qt;`;
                 <div style={{ fontSize: 12, color: "#6e6e6e", marginTop: 6, lineHeight: 1.4 }}>
                   {i18n.language?.startsWith('ja')
                     ? '日本・スリランカでの豊富な住まいサポート経験。'
-                    : 'A decade of expertise in Japan & Sri Lanka residential living.'}
+                    : 'Years of expertise in global residential living.'}
                 </div>
               </div>
 
@@ -1958,7 +2030,7 @@ out skel qt;`;
               }}
             >
               <div style={{ fontSize: 16, fontWeight: 600, color: "#0b0b0b", marginBottom: 8 }}>
-                Explore Verified Listings Across Japan &amp; Sri Lanka
+                Explore Verified Listings Worldwide
               </div>
               <p style={{ color: "#6e6e6e", fontSize: 14, marginBottom: 20 }}>
                 Use our advanced filter or submit a custom request to receive tailored matches.
@@ -2121,7 +2193,7 @@ out skel qt;`;
                       VERIFIED HOMES
                     </div>
                     <p style={{ fontSize: 12.5, color: "#6e6e6e", lineHeight: 1.55, margin: 0 }}>
-                      Every residence in Japan and Sri Lanka is inspected for quality, transparent pricing, and legal clarity.
+                      Every residence is inspected for quality, transparent pricing, and legal clarity worldwide.
                     </p>
                   </div>
                 </Col>
@@ -2256,13 +2328,13 @@ out skel qt;`;
           </Row>
         </motion.section>
 
-        {/* Button-Triggered Submit Property Request Modal */}
+        {/* Button-Triggered Submit Property Request Modal — SOLTERA Monochrome Theme */}
         <Modal
           wrapClassName="sol-modal"
           open={requestModalVisible}
           onCancel={() => setRequestModalVisible(false)}
           footer={null}
-          width={isMobile ? "96%" : 980}
+          width={isMobile ? "96%" : 940}
           centered
           title={
             <div>
@@ -2270,848 +2342,337 @@ out skel qt;`;
                 <span className="sol-eyebrow-dot" />
                 <span>HOUSING REQUEST FORM</span>
               </div>
-              <div style={{ fontSize: 22, fontWeight: 600, color: "#0b0b0b" }}>
-                Submit Your Property Request
+              <div style={{ fontSize: 22, fontWeight: 600, color: "#0b0b0b", letterSpacing: "-0.02em" }}>
+                {translate("requestPanel.title", "Submit Your Property Request")}
+              </div>
+              <div style={{ fontSize: 13.5, fontWeight: 400, color: "#6b7280", marginTop: 2 }}>
+                {translate("requestPanel.subtitle", "Tell us what you are looking for and we will find the perfect home for you")}
               </div>
             </div>
           }
         >
-        {/* Submit Request Panel */}
-        <div className="submit-request-panel" style={{ 
-          marginTop: isMobile ? '-20px' : '-40px',
-          position: 'relative',
-          zIndex: 10
-        }}>
-          <div style={{ 
-            maxWidth: '1200px', 
-            margin: '0 auto', 
-            padding: isMobile ? '0 12px' : '0 32px'
-          }}>
-            <div style={{ 
-              background: `linear-gradient(rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.95)), url('${images.propertyRequestBackground}')`,
-              backgroundSize: 'cover',
-              backgroundPosition: 'center',
-              backgroundRepeat: 'no-repeat',
-              borderRadius: isMobile ? '8px' : '12px',
-              boxShadow: '0 2px 12px rgba(0,0,0,0.06)',
-              padding: isMobile ? '12px 8px' : '24px 20px',
-              position: 'relative',
-              overflow: 'hidden'
-            }}>
-              {/* Topic Heading */}
-              <div style={{ 
-                textAlign: 'center', 
-                marginBottom: isMobile ? '16px' : '32px'
-              }}>
-                <Title level={isMobile ? 4 : 2} style={{ 
-                  color: '#dc2626',
-                  margin: 0,
-                  fontSize: isMobile ? '1.2rem' : '2.2rem',
-                  fontWeight: 'bold'
-                }}>
-                  {translate('requestPanel.title', 'Submit Your Property Request')}
-                </Title>
-                <Paragraph style={{ 
-                  color: '#666',
-                  fontSize: isMobile ? '12px' : '16px',
-                  margin: '4px 0 0 0',
-                  opacity: 0.8
-                }}>
-                  {translate('requestPanel.subtitle', 'Tell us what you\'re looking for and we\'ll find the perfect home for you')}
-                </Paragraph>
-              </div>
-                
-                {/* Agent-only fields: Customer Name and Customer User ID */}
-                {isAuthenticated && user?.role === 'agent' && (
-                  <Row gutter={isMobile ? [8, 8] : [24, 24]} style={{ marginBottom: isMobile ? '16px' : '24px' }}>
-                    <Col xs={24} sm={12} md={12}>
-                      <div style={{ marginBottom: isMobile ? '4px' : '8px' }}>
-                        <Text style={{ 
-                          fontSize: isMobile ? '10px' : '12px', 
-                          color: '#666', 
-                          fontWeight: 500 
-                        }}>{translate('requestPanel.customerName', 'Customer Name')}</Text>
-                      </div>
-                      <Input
-                        placeholder={translate('placeholders.customerName', 'Enter customer name')}
-                        style={{ 
-                          width: '100%',
-                          height: isMobile ? '40px' : '48px',
-                          borderRadius: isMobile ? '6px' : '12px',
-                          border: '1px solid #e8e8e8',
-                          boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
-                          fontSize: isMobile ? '12px' : '16px'
-                        }}
-                        value={searchFilters.customerName || ''}
-                        onChange={(e) => setSearchFilters({ ...searchFilters, customerName: e.target.value })}
-                        suffix={<UserOutlined style={{ color: '#dc2626' }} />}
-                      />
-                    </Col>
-                    <Col xs={24} sm={12} md={12}>
-                      <div style={{ marginBottom: isMobile ? '4px' : '8px' }}>
-                        <Text style={{ 
-                          fontSize: isMobile ? '10px' : '12px', 
-                          color: '#666', 
-                          fontWeight: 500 
-                        }}>{translate('requestPanel.customerUserId', 'Customer User ID')}</Text>
-                      </div>
-                      <Input
-                        placeholder={translate('placeholders.customerUserId', 'Enter customer user ID')}
-                        style={{ 
-                          width: '100%',
-                          height: isMobile ? '40px' : '48px',
-                          borderRadius: isMobile ? '6px' : '12px',
-                          border: customerUserIdError ? '1px solid #ff4d4f' : '1px solid #e8e8e8',
-                          boxShadow: customerUserIdError ? '0 2px 8px rgba(255, 77, 79, 0.2)' : '0 2px 8px rgba(0,0,0,0.04)',
-                          fontSize: isMobile ? '12px' : '16px'
-                        }}
-                        value={searchFilters.customerUserId || ''}
-                        onChange={(e) => {
-                          setSearchFilters({ ...searchFilters, customerUserId: e.target.value });
-                          // Clear error when user starts typing
-                          if (customerUserIdError) {
-                            setCustomerUserIdError('');
-                          }
-                        }}
-                        onBlur={async (e) => {
-                          const userId = e.target.value.trim();
-                          if (!userId) {
-                            setCustomerUserIdError('');
-                            return;
-                          }
-
-                          // Validate user ID exists
-                          setValidatingUserId(true);
-                          setCustomerUserIdError(''); // Clear any previous error
-                          
-                          try {
-                            const result = await userService.checkUserExists(userId);
-                            
-                            // If result.exists is null, it means we couldn't verify (permission issue)
-                            // Don't show error in this case - let the user proceed
-                            if (result.exists === null || result.exists === undefined) {
-                              setCustomerUserIdError('');
-                            } else if (result.exists === true) {
-                              setCustomerUserIdError('');
-                              // Optionally auto-fill customer name if user data is available
-                              if (result.user && result.user.name && !searchFilters.customerName) {
-                                setSearchFilters({ 
-                                  ...searchFilters, 
-                                  customerUserId: userId,
-                                  customerName: result.user.name 
-                                });
-                              }
-                            } else if (result.exists === false) {
-                              setCustomerUserIdError(translate('requestPanel.userIdNotMatched', 'User ID is not matched with users'));
-                            } else {
-                              setCustomerUserIdError('');
-                            }
-                          } catch (error) {
-                            console.error('Error validating user ID:', error);
-                            // Don't show error on network/API errors - let user proceed
-                            setCustomerUserIdError('');
-                          } finally {
-                            setValidatingUserId(false);
-                          }
-                        }}
-                        suffix={
-                          validatingUserId ? (
-                            <Spin size="small" />
-                          ) : (
-                            <UserOutlined style={{ color: customerUserIdError ? '#ff4d4f' : '#dc2626' }} />
-                          )
-                        }
-                        status={customerUserIdError ? 'error' : ''}
-                      />
-                      {customerUserIdError && (
-                        <div style={{ 
-                          color: '#ff4d4f', 
-                          fontSize: '12px', 
-                          marginTop: '4px',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '4px'
-                        }}>
-                          <ExclamationCircleOutlined />
-                          {customerUserIdError}
-                        </div>
-                      )}
-                    </Col>
-                  </Row>
+          <div style={{ paddingTop: 8 }}>
+            {isAuthenticated && user?.role === "agent" && (
+              <div style={{ marginBottom: 16, padding: 14, borderRadius: 14, background: "#f7f7f7", border: "1px solid #e5e5e5" }}>
+                <Text strong style={{ fontSize: 12, color: "#0b0b0b", display: "block", marginBottom: 6 }}>
+                  {translate("requestPanel.customerUserId", "Customer User ID")} *
+                </Text>
+                <Input
+                  placeholder={translate("placeholders.customerUserId", "Enter customer user ID")}
+                  size="large"
+                  style={{ borderRadius: 12 }}
+                  value={searchFilters.customerUserId || ""}
+                  onChange={(e) => {
+                    setSearchFilters({ ...searchFilters, customerUserId: e.target.value });
+                    if (customerUserIdError) setCustomerUserIdError("");
+                  }}
+                  onBlur={async (e) => {
+                    const userId = e.target.value.trim();
+                    if (!userId) {
+                      setCustomerUserIdError("");
+                      return;
+                    }
+                    setValidatingUserId(true);
+                    setCustomerUserIdError("");
+                    try {
+                      const result = await userService.checkUserExists(userId);
+                      if (result.exists === false) {
+                        setCustomerUserIdError("User ID not found");
+                      } else if (result.exists === true && result.user?.name && !searchFilters.customerName) {
+                        setSearchFilters({ ...searchFilters, customerUserId: userId, customerName: result.user.name });
+                      }
+                    } catch {
+                      // ignore
+                    } finally {
+                      setValidatingUserId(false);
+                    }
+                  }}
+                />
+                {customerUserIdError && (
+                  <Text type="danger" style={{ fontSize: 12, marginTop: 4, display: "block" }}>{customerUserIdError}</Text>
                 )}
+              </div>
+            )}
 
-                <Row gutter={isMobile ? [8, 8] : [24, 24]}>
-                      {/* Row 1 - Application Location */}
-                      <Col xs={24} sm={12} md={8}>
-                        <div style={{ marginBottom: isMobile ? '4px' : '8px' }}>
-                          <Text style={{ 
-                            fontSize: isMobile ? '10px' : '12px', 
-                            color: '#666', 
-                            fontWeight: 500 
-                          }}>{translate('requestPanel.applicationLocation', 'From Where You Apply')}</Text>
-                        </div>
-                        <Select
-                          placeholder={translate('requestPanel.applicationLocation', 'Select location')}
-                          style={{ 
-                            width: '100%',
-                            height: isMobile ? '40px' : '48px',
-                            borderRadius: isMobile ? '6px' : '12px',
-                            border: '1px solid #e8e8e8',
-                            boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
-                            fontSize: isMobile ? '12px' : '16px'
-                          }}
-                          value={searchFilters.applicationLocation}
-                          onChange={(value) => setSearchFilters({ ...searchFilters, applicationLocation: value })}
-                          suffixIcon={<GlobalOutlined style={{ color: '#dc2626' }} />}
-                        >
-                          <Option value="lives_in_japan">{translate('requestPanel.livesInJapan', 'Lives in Japan')}</Option>
-                          <Option value="lives_in_foreign_country">{translate('requestPanel.livesInForeignCountry', 'Still Lives in Foreign Country')}</Option>
-                        </Select>
-                      </Col>
-                      {/* Row 1 - Rent Budget */}
-                      <Col xs={24} sm={12} md={8}>
-                  <div style={{ marginBottom: isMobile ? '4px' : '8px' }}>
-                          <Text style={{ 
-                      fontSize: isMobile ? '10px' : '12px', 
-                            color: '#666', 
-                            fontWeight: 500 
-                          }}>{translate('requestPanel.rentBudget', 'Rent Budget')}</Text>
-                        </div>
-                        <Select
-                          placeholder={translate('requestPanel.rentBudget', 'Select rent budget')}
-                          style={{ 
-                            width: '100%',
-                      height: isMobile ? '40px' : '48px',
-                      borderRadius: isMobile ? '6px' : '12px',
-                            border: '1px solid #e8e8e8',
-                            boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
-                      fontSize: isMobile ? '12px' : '16px'
-                          }}
-                          value={searchFilters.rentBudget}
-                          onChange={(value) => setSearchFilters({ ...searchFilters, rentBudget: value })}
-                          suffixIcon={<DollarOutlined style={{ color: '#dc2626' }} />}
-                        >
-                          <Option value="0-30000">{translate('formOptions.rentBudget.below30000', 'Below ¥30,000')}</Option>
-                          <Option value="30000-40000">{translate('formOptions.rentBudget.30000to40000', '¥30,000 - ¥40,000')}</Option>
-                          <Option value="40000-50000">{translate('formOptions.rentBudget.40000to50000', '¥40,000 - ¥50,000')}</Option>
-                          <Option value="50000-60000">{translate('formOptions.rentBudget.50000to60000', '¥50,000 - ¥60,000')}</Option>
-                          <Option value="60000-70000">{translate('formOptions.rentBudget.60000to70000', '¥60,000 - ¥70,000')}</Option>
-                          <Option value="70000-80000">{translate('formOptions.rentBudget.70000to80000', '¥70,000 - ¥80,000')}</Option>
-                          <Option value="80000-100000">{translate('formOptions.rentBudget.80000to100000', '¥80,000 - ¥100,000')}</Option>
-                          <Option value="100000-120000">{translate('formOptions.rentBudget.100000to120000', '¥100,000 - ¥120,000')}</Option>
-                          <Option value="120000-150000">{translate('formOptions.rentBudget.120000to150000', '¥120,000 - ¥150,000')}</Option>
-                          <Option value="150000+">{translate('formOptions.rentBudget.above150000', 'Above ¥150,000')}</Option>
-                        </Select>
-                      </Col>
-                      <Col xs={24} sm={12} md={8}>
-                  <div style={{ marginBottom: isMobile ? '4px' : '8px' }}>
-                    <Text style={{ 
-                      fontSize: isMobile ? '10px' : '12px', 
-                      color: '#666', 
-                      fontWeight: 500 
-                    }}>{translate('requestPanel.initialCost', 'Initial Cost')}</Text>
-                        </div>
-                        <Select
-                          placeholder={translate('requestPanel.initialCost', 'Select initial cost')}
-                          style={{ 
-                            width: '100%',
-                      height: isMobile ? '40px' : '48px',
-                      borderRadius: isMobile ? '6px' : '12px',
-                            border: '1px solid #e8e8e8',
-                      boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
-                      fontSize: isMobile ? '12px' : '16px'
-                          }}
-                          value={searchFilters.initialCost}
-                          onChange={(value) => setSearchFilters({ ...searchFilters, initialCost: value })}
-                          suffixIcon={<BankOutlined style={{ color: '#52c41a' }} />}
-                        >
-                          <Option value="0-100000">{translate('formOptions.initialCost.below100000', 'Below ¥100,000')}</Option>
-                          <Option value="100000-150000">{translate('formOptions.initialCost.100000to150000', '¥100,000 - ¥150,000')}</Option>
-                          <Option value="150000-200000">{translate('formOptions.initialCost.150000to200000', '¥150,000 - ¥200,000')}</Option>
-                          <Option value="200000-250000">{translate('formOptions.initialCost.200000to250000', '¥200,000 - ¥250,000')}</Option>
-                          <Option value="250000-300000">{translate('formOptions.initialCost.250000to300000', '¥250,000 - ¥300,000')}</Option>
-                          <Option value="300000-350000">{translate('formOptions.initialCost.300000to400000', '¥300,000 - ¥400,000')}</Option>
-                          <Option value="350000-400000">{translate('formOptions.initialCost.400000to500000', '¥400,000 - ¥500,000')}</Option>
-                          <Option value="400000+">{translate('formOptions.initialCost.above500000', 'Above ¥500,000')}</Option>
-                        </Select>
-                      </Col>
-                      <Col xs={24} sm={12} md={8}>
-                  <div style={{ marginBottom: isMobile ? '4px' : '8px' }}>
-                    <Text style={{ 
-                      fontSize: isMobile ? '10px' : '12px', 
-                      color: '#666', 
-                      fontWeight: 500 
-                    }}>{translate('requestPanel.residents', 'Residents')}</Text>
-                        </div>
-                        <Select
-                          placeholder={translate('requestPanel.residents', 'Who will live here?')}
-                          style={{ 
-                            width: '100%',
-                      height: isMobile ? '40px' : '48px',
-                      borderRadius: isMobile ? '6px' : '12px',
-                            border: '1px solid #e8e8e8',
-                      boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
-                      fontSize: isMobile ? '12px' : '16px'
-                          }}
-                          value={searchFilters.residents}
-                          onChange={(value) => {
-                            // Clear conditional fields when residents selection changes
-                            const newFilters = { ...searchFilters, residents: value };
-                            if (value !== 'family' && value !== 'friends') {
-                              delete newFilters.numberOfPersons;
-                            }
-                            if (value !== 'family') {
-                              delete newFilters.hasChildrenUnder10;
-                            }
-                            setSearchFilters(newFilters);
-                          }}
-                          suffixIcon={<TeamOutlined style={{ color: '#722ed1' }} />}
-                        >
-                          <Option value="alone">{translate('requestPanel.residentsOptions.alone', 'Alone')}</Option>
-                          <Option value="family">{translate('requestPanel.residentsOptions.family', 'Family')}</Option>
-                          <Option value="friends">{translate('requestPanel.residentsOptions.friends', 'Friends')}</Option>
-                          <Option value="couple">{translate('requestPanel.residentsOptions.couple', 'Couple')}</Option>
-                        </Select>
-                      </Col>
-                      
-                      {/* Conditional Questions for Family/Friends */}
-                      {(searchFilters.residents === 'family' || searchFilters.residents === 'friends') && (
-                        <Col xs={24} sm={12} md={8}>
-                          <div style={{ marginBottom: isMobile ? '4px' : '8px' }}>
-                            <Text style={{ 
-                              fontSize: isMobile ? '10px' : '12px', 
-                              color: '#666', 
-                              fontWeight: 500 
-                            }}>{translate('requestPanel.numberOfPersons', 'Number of Persons')}</Text>
-                          </div>
-                          <Select
-                            placeholder={translate('placeholders.selectNumberOfPersons', 'Select number of persons')}
-                            style={{ 
-                              width: '100%',
-                              height: isMobile ? '40px' : '48px',
-                              borderRadius: isMobile ? '6px' : '12px',
-                              border: '1px solid #e8e8e8',
-                              boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
-                              fontSize: isMobile ? '12px' : '16px'
-                            }}
-                            value={searchFilters.numberOfPersons}
-                            onChange={(value) => setSearchFilters({ ...searchFilters, numberOfPersons: value })}
-                            suffixIcon={<TeamOutlined style={{ color: '#722ed1' }} />}
-                          >
-                            <Option value="2">2 {translate('requestPanel.numberOfPersons', 'persons')}</Option>
-                            <Option value="3">3 {translate('requestPanel.numberOfPersons', 'persons')}</Option>
-                            <Option value="4">4 {translate('requestPanel.numberOfPersons', 'persons')}</Option>
-                            <Option value="5">5 {translate('requestPanel.numberOfPersons', 'persons')}</Option>
-                            <Option value="6+">6+ {translate('requestPanel.numberOfPersons', 'persons')}</Option>
-                          </Select>
-                        </Col>
-                      )}
-                      
-                      {/* Conditional Question for Family Only */}
-                      {searchFilters.residents === 'family' && (
-                        <Col xs={24} sm={12} md={8}>
-                          <div style={{ marginBottom: isMobile ? '4px' : '8px' }}>
-                            <Text style={{ 
-                              fontSize: isMobile ? '10px' : '12px', 
-                              color: '#666', 
-                              fontWeight: 500 
-                            }}>{translate('requestPanel.childrenUnder10', 'Children Under 10')}</Text>
-                          </div>
-                          <Select
-                            placeholder={translate('placeholders.doYouHaveChildrenUnder10', 'Do you have children under 10?')}
-                            style={{ 
-                              width: '100%',
-                              height: isMobile ? '40px' : '48px',
-                              borderRadius: isMobile ? '6px' : '12px',
-                              border: '1px solid #e8e8e8',
-                              boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
-                              fontSize: isMobile ? '12px' : '16px'
-                            }}
-                            value={searchFilters.hasChildrenUnder10}
-                            onChange={(value) => setSearchFilters({ ...searchFilters, hasChildrenUnder10: value })}
-                            suffixIcon={<TeamOutlined style={{ color: '#722ed1' }} />}
-                          >
-                            <Option value="yes">{translate('requestPanel.childrenOptions.yes', 'Yes')}</Option>
-                            <Option value="no">{translate('requestPanel.childrenOptions.no', 'No')}</Option>
-                          </Select>
-                        </Col>
-                      )}
-                      
-                      {/* Row 2 */}
-                      <Col xs={24} sm={12} md={8}>
-                  <div style={{ marginBottom: isMobile ? '4px' : '8px' }}>
-                    <Text style={{ 
-                      fontSize: isMobile ? '10px' : '12px', 
-                      color: '#666', 
-                      fontWeight: 500 
-                    }}>{translate('requestPanel.moveInDate', 'Move-in Date')}</Text>
-                        </div>
-                        <DatePicker
-                          placeholder={translate('placeholders.selectMoveInDate', 'Select move-in date')}
-                          style={{ 
-                            width: '100%',
-                      height: isMobile ? '40px' : '48px',
-                      borderRadius: isMobile ? '6px' : '12px',
-                            border: '1px solid #e8e8e8',
-                      boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
-                      fontSize: isMobile ? '12px' : '16px'
-                          }}
-                          value={searchFilters.moveInDate ? dayjs(searchFilters.moveInDate) : undefined}
-                          onChange={(date, dateString) => {
-                            const moveInDate = typeof dateString === 'string' ? dateString : undefined;
-                            setSearchFilters({ 
-                              ...searchFilters, 
-                              moveInDate 
-                            });
-                          }}
-                          format="YYYY-MM-DD"
-                          allowClear={true}
-                        />
-                      </Col>
-                      <Col xs={24} sm={12} md={8}>
-                  <div style={{ marginBottom: isMobile ? '4px' : '8px' }}>
-                    <Text style={{ 
-                      fontSize: isMobile ? '10px' : '12px', 
-                      color: '#666', 
-                      fontWeight: 500 
-                    }}>{translate('requestPanel.layout', 'Layout')}</Text>
-                        </div>
-                        <Select
-                          placeholder={translate('placeholders.selectLayout', 'Select layout')}
-                          style={{ 
-                            width: '100%',
-                      height: isMobile ? '40px' : '48px',
-                      borderRadius: isMobile ? '6px' : '12px',
-                            border: '1px solid #e8e8e8',
-                      boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
-                      fontSize: isMobile ? '12px' : '16px'
-                          }}
-                          value={searchFilters.layout}
-                          onChange={(value) => setSearchFilters({ ...searchFilters, layout: value })}
-                          suffixIcon={<HomeOutlined style={{ color: '#13c2c2' }} />}
-                        >
-                          <Option value="1R">{translate('formOptions.layouts.1R', '1R')}</Option>
-                          <Option value="1K">{translate('formOptions.layouts.1K', '1K')}</Option>
-                          <Option value="1DK">{translate('formOptions.layouts.1DK', '1DK')}</Option>
-                          <Option value="1LDK">{translate('formOptions.layouts.1LDK', '1LDK')}</Option>
-                          <Option value="2K">{translate('formOptions.layouts.2K', '2K')}</Option>
-                          <Option value="2DK">{translate('formOptions.layouts.2DK', '2DK')}</Option>
-                          <Option value="2LDK">{translate('formOptions.layouts.2LDK', '2LDK')}</Option>
-                          <Option value="3K">{translate('formOptions.layouts.3K', '3K')}</Option>
-                          <Option value="3LDK">{translate('formOptions.layouts.3LDK', '3LDK')}</Option>
-                        </Select>
-                      </Col>
-                      <Col xs={24} sm={12} md={8}>
-                  <div style={{ marginBottom: isMobile ? '4px' : '8px' }}>
-                    <Text style={{ 
-                      fontSize: isMobile ? '10px' : '12px', 
-                      color: '#666', 
-                      fontWeight: 500 
-                    }}>{translate('requestPanel.japaneseLevel', 'Japanese Level')}</Text>
-                        </div>
-                        <Select
-                          placeholder={translate('placeholders.selectJapaneseLevel', 'Select Japanese level')}
-                          style={{ 
-                            width: '100%',
-                      height: isMobile ? '40px' : '48px',
-                      borderRadius: isMobile ? '6px' : '12px',
-                            border: '1px solid #e8e8e8',
-                      boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
-                      fontSize: isMobile ? '12px' : '16px'
-                          }}
-                          value={searchFilters.japaneseLevel}
-                          onChange={(value) => setSearchFilters({ ...searchFilters, japaneseLevel: value })}
-                          suffixIcon={<GlobalOutlined style={{ color: '#eb2f96' }} />}
-                        >
-                          <Option value="none">{translate('requestPanel.japaneseLevelOptions.none', 'None')}</Option>
-                          <Option value="basic">{translate('requestPanel.japaneseLevelOptions.basic', 'Basic')}</Option>
-                          <Option value="conversational">{translate('requestPanel.japaneseLevelOptions.conversational', 'Conversational')}</Option>
-                          <Option value="fluent">{translate('requestPanel.japaneseLevelOptions.fluent', 'Fluent')}</Option>
-                          <Option value="native">{translate('requestPanel.japaneseLevelOptions.native', 'Native')}</Option>
-                        </Select>
-                      </Col>
-                      
-                      {/* Row 3 */}
-                      <Col xs={24} sm={12} md={8}>
-                  <div style={{ marginBottom: isMobile ? '4px' : '8px' }}>
-                    <Text style={{ 
-                      fontSize: isMobile ? '10px' : '12px', 
-                      color: '#666', 
-                      fontWeight: 500 
-                    }}>{translate('requestPanel.visaType', 'Visa Type')}</Text>
-                        </div>
-                        <Select
-                          placeholder={translate('placeholders.selectVisaType', 'Select visa type')}
-                          style={{ 
-                            width: '100%',
-                      height: isMobile ? '40px' : '48px',
-                      borderRadius: isMobile ? '6px' : '12px',
-                            border: '1px solid #e8e8e8',
-                      boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
-                      fontSize: isMobile ? '12px' : '16px'
-                          }}
-                          value={searchFilters.visaType}
-                          onChange={(value) => setSearchFilters({ ...searchFilters, visaType: value })}
-                          suffixIcon={<IdcardOutlined style={{ color: '#f5222d' }} />}
-                        >
-                          <Option value="student">{translate('formOptions.visaTypes.student', 'Student')}</Option>
-                          <Option value="work">{translate('formOptions.visaTypes.work', 'Work')}</Option>
-                          <Option value="tourist">{translate('formOptions.visaTypes.tourist', 'Tourist')}</Option>
-                          <Option value="spouse">{translate('formOptions.visaTypes.spouse', 'Spouse')}</Option>
-                          <Option value="permanent">{translate('formOptions.visaTypes.permanent', 'Permanent')}</Option>
-                          <Option value="japanese">{translate('formOptions.visaTypes.japanese', 'Japanese')}</Option>
-                        </Select>
-                      </Col>
-                      <Col xs={24} sm={12} md={8}>
-                        <div style={{ marginBottom: isMobile ? '4px' : '8px' }}>
-                          <Text style={{ 
-                            fontSize: isMobile ? '10px' : '12px', 
-                            color: '#666', 
-                            fontWeight: 500 
-                          }}>{translate('requestPanel.prefecture', 'Prefecture')}</Text>
-                        </div>
-                        <Input
-                          placeholder={translate('placeholders.enterPrefecture', 'Enter prefecture')}
-                          style={{ 
-                            width: '100%',
-                            height: '48px',
-                            borderRadius: '12px',
-                            border: '1px solid #e8e8e8',
-                            boxShadow: '0 2px 8px rgba(0,0,0,0.04)'
-                          }}
-                          value={searchFilters.prefecture || ''}
-                          onChange={(e) => {
-                            setSearchFilters({ ...searchFilters, prefecture: e.target.value, city: undefined });
-                          }}
-                          suffix={<EnvironmentOutlined style={{ color: '#52c41a' }} />}
-                        />
-                      </Col>
+            <Row gutter={[14, 14]}>
+              <Col xs={24} sm={12} md={6}>
+                <Text strong style={{ fontSize: 12.5, color: "#0b0b0b", display: "block", marginBottom: 6 }}>
+                  Name *
+                </Text>
+                <Input
+                  size="large"
+                  placeholder="Enter your full name"
+                  style={{ borderRadius: 12 }}
+                  value={searchFilters.customerName || ""}
+                  onChange={(e) => setSearchFilters({ ...searchFilters, customerName: e.target.value })}
+                />
+              </Col>
 
-                      {/* City / Ward */}
-                      <Col xs={24} sm={12} md={8}>
-                        <div style={{ marginBottom: isMobile ? '4px' : '8px' }}>
-                          <Text style={{ 
-                            fontSize: isMobile ? '10px' : '12px', 
-                            color: '#666', 
-                            fontWeight: 500 
-                          }}>{translate('placeholders.cityWard', 'City / Ward')}</Text>
-                        </div>
-                        <Input
-                          placeholder={translate('placeholders.enterCityOrWard', 'Enter city or ward')}
-                          style={{ 
-                            width: '100%',
-                            height: '48px',
-                            borderRadius: '12px',
-                            border: '1px solid #e8e8e8',
-                            boxShadow: '0 2px 8px rgba(0,0,0,0.04)'
-                          }}
-                          value={searchFilters.city || ''}
-                          onChange={(e) => {
-                            setSearchFilters({ 
-                              ...searchFilters, 
-                              city: e.target.value
-                            });
-                          }}
-                          suffix={<EnvironmentOutlined style={{ color: '#13c2c2' }} />}
-                        />
-                      </Col>
+              <Col xs={24} sm={12} md={6}>
+                <Text strong style={{ fontSize: 12.5, color: "#0b0b0b", display: "block", marginBottom: 6 }}>
+                  Country *
+                </Text>
+                <Select
+                  size="large"
+                  showSearch
+                  placeholder="Select country"
+                  style={{ width: "100%" }}
+                  value={searchFilters.country || undefined}
+                  onChange={(val) => setSearchFilters({ ...searchFilters, country: val })}
+                >
+                  {INTERNATIONAL_COUNTRIES.map((c) => (
+                    <Option key={c.code} value={c.name}>
+                      {c.flag} {c.name}
+                    </Option>
+                  ))}
+                  <Option value="Other">Other</Option>
+                </Select>
+              </Col>
 
-                      {/* Nearest Stations */}
-                      <Col xs={24} sm={12} md={8}>
-                        <div style={{ marginBottom: isMobile ? '4px' : '8px' }}>
-                          <Text style={{ 
-                            fontSize: isMobile ? '10px' : '12px', 
-                            color: '#666', 
-                            fontWeight: 500 
-                          }}>{translate('requestPanel.nearestStations', 'Nearest Stations')}</Text>
-                        </div>
-                        <Input.TextArea
-                          placeholder={translate('placeholders.enterNearestStations', 'Enter nearest stations (comma or line separated, max 10)')}
-                          style={{ 
-                            width: '100%',
-                            minHeight: '80px',
-                            borderRadius: '12px',
-                            border: '1px solid #e8e8e8',
-                            boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
-                            resize: 'vertical'
-                          }}
-                          value={searchFilters.stationName || ''}
-                          onChange={(e) => {
-                            const value = e.target.value;
-                            // Count stations (separated by commas or newlines)
-                            const stations = value.split(/[,\n]/).filter(s => s.trim().length > 0);
-                            
-                            // Only allow if 10 or fewer stations
-                            if (stations.length <= 10) {
-                              setSearchFilters({ 
-                                ...searchFilters, 
-                                stationName: value
-                              });
-                            }
-                          }}
-                          rows={3}
-                          maxLength={500}
-                        />
-                        <div style={{ 
-                          marginTop: '4px', 
-                          fontSize: '11px', 
-                          color: '#999',
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center'
-                        }}>
-                          <span>
-                            {(() => {
-                              const stations = (searchFilters.stationName || '').split(/[,\n]/).filter(s => s.trim().length > 0);
-                              return t('requestPanel.stationsCount', { count: stations.length }) || `${stations.length}/10 stations`;
-                            })()}
-                          </span>
-                          <EnvironmentOutlined style={{ color: '#13c2c2', fontSize: '14px' }} />
-                        </div>
-                      </Col>
-                      
-                      {/* User Information Fields for Anonymous Users */}
-                      {!isAuthenticated && (
-                        <>
-                          <Col xs={24} sm={12} md={12}>
-                            <div style={{ marginBottom: '8px' }}>
-                              <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>{translate('requestPanel.yourName', 'Your Name')}</Text>
-                            </div>
-                            <Input
-                              placeholder={t('placeholders.enterYourName')}
-                              style={{ 
-                                width: '100%',
-                                height: isMobile ? '40px' : '48px',
-                                borderRadius: isMobile ? '6px' : '12px',
-                                border: '1px solid #e8e8e8',
-                                boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
-                                fontSize: isMobile ? '12px' : '16px'
-                              }}
-                              value={searchFilters.customerName}
-                              onChange={(e) => setSearchFilters({ ...searchFilters, customerName: e.target.value })}
-                              suffix={<UserOutlined style={{ color: '#dc2626' }} />}
-                            />
-                          </Col>
-                          <Col xs={24} sm={12} md={12}>
-                            <div style={{ marginBottom: '8px' }}>
-                              <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>{translate('requestPanel.yourEmail', 'Your Email')}</Text>
-                            </div>
-                            <Input
-                              placeholder={t('placeholders.enterYourEmail')}
-                              style={{ 
-                                width: '100%',
-                                height: isMobile ? '40px' : '48px',
-                                borderRadius: isMobile ? '6px' : '12px',
-                                border: '1px solid #e8e8e8',
-                                boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
-                                fontSize: isMobile ? '12px' : '16px'
-                              }}
-                              value={searchFilters.customerEmail}
-                              onChange={(e) => setSearchFilters({ ...searchFilters, customerEmail: e.target.value })}
-                              suffix={<MailOutlined style={{ color: '#dc2626' }} />}
-                            />
-                          </Col>
-                        </>
-                      )}
+              <Col xs={24} sm={12} md={6}>
+                <Text strong style={{ fontSize: 12.5, color: "#0b0b0b", display: "block", marginBottom: 6 }}>
+                  Prefecture / State *
+                </Text>
+                <Input
+                  size="large"
+                  placeholder="e.g., State / Province / Prefecture"
+                  style={{ borderRadius: 12 }}
+                  value={searchFilters.prefecture || ""}
+                  onChange={(e) => setSearchFilters({ ...searchFilters, prefecture: e.target.value })}
+                />
+              </Col>
 
-                      {/* Additional Notes Field */}
-                      <Col xs={24}>
-                        <div style={{ marginBottom: '8px' }}>
-                          <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>{translate('requestPanel.additionalNotes', 'Additional Notes')}</Text>
-                        </div>
-                        <Input.TextArea
-                          placeholder={translate('placeholders.additionalRequirements', 'Additional requirements or notes')}
-                          style={{ 
-                            width: '100%',
-                            borderRadius: '12px',
-                            border: '1px solid #e8e8e8',
-                            boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
-                            resize: 'none'
-                          }}
-                          rows={3}
-                          value={searchFilters.additionalNotes}
-                          onChange={(e) => setSearchFilters({ ...searchFilters, additionalNotes: e.target.value })}
-                        />
-                      </Col>
+              <Col xs={24} sm={12} md={6}>
+                <Text strong style={{ fontSize: 12.5, color: "#0b0b0b", display: "block", marginBottom: 6 }}>
+                  City *
+                </Text>
+                <Input
+                  size="large"
+                  placeholder="e.g., City / Ward"
+                  style={{ borderRadius: 12 }}
+                  value={searchFilters.city || ""}
+                  onChange={(e) => setSearchFilters({ ...searchFilters, city: e.target.value })}
+                />
+              </Col>
 
-                      {/* Country Code Field */}
-                      <Col xs={24} sm={6} md={6}>
-                        <div style={{ marginBottom: '8px' }}>
-                          <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>{translate('requestPanel.countryCode', 'Country Code')}</Text>
-                        </div>
-                        <Input
-                          placeholder="+81"
-                          style={{ 
-                            width: '100%',
-                            height: isMobile ? '40px' : '48px',
-                            borderRadius: isMobile ? '6px' : '12px',
-                            border: '1px solid #e8e8e8',
-                            boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
-                            fontSize: isMobile ? '12px' : '16px'
-                          }}
-                          value={searchFilters.countryCode}
-                          onChange={(e) => {
-                            let value = e.target.value;
-                            // Remove any non-numeric characters except +
-                            value = value.replace(/[^0-9+]/g, '');
-                            // Ensure it starts with + if it has any content
-                            if (value && !value.startsWith('+')) {
-                              value = '+' + value;
-                            }
-                            // Limit to reasonable length (max 4 digits after +)
-                            if (value.length > 5) {
-                              value = value.substring(0, 5);
-                            }
-                            setSearchFilters({ ...searchFilters, countryCode: value });
-                          }}
-                          onKeyPress={(e) => {
-                            // Only allow numbers and + key
-                            if (!/[0-9+]/.test(e.key) && e.key !== 'Backspace' && e.key !== 'Delete' && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') {
-                              e.preventDefault();
-                            }
-                          }}
-                          prefix={<GlobalOutlined style={{ color: '#dc2626' }} />}
-                        />
-                      </Col>
+              <Col xs={24} sm={12} md={8}>
+                <Text strong style={{ fontSize: 12.5, color: "#0b0b0b", display: "block", marginBottom: 6 }}>
+                  Near Stations <Text type="secondary" style={{ fontWeight: 400, fontSize: 11.5 }}>(Optional)</Text>
+                </Text>
+                <Input
+                  size="large"
+                  placeholder="e.g., Shinjuku, Ikebukuro"
+                  style={{ borderRadius: 12 }}
+                  value={searchFilters.stationName || ""}
+                  onChange={(e) => setSearchFilters({ ...searchFilters, stationName: e.target.value })}
+                />
+              </Col>
 
-                      {/* Phone Number Field */}
-                      <Col xs={24} sm={18} md={18}>
-                        <div style={{ marginBottom: '8px' }}>
-                          <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>{translate('requestPanel.phoneNumber', 'Phone Number')}</Text>
-                        </div>
-                        <Input
-                          placeholder={translate('placeholders.enterYourPhoneNumber', 'Enter your phone number')}
-                          style={{ 
-                            width: '100%',
-                            height: isMobile ? '40px' : '48px',
-                            borderRadius: isMobile ? '6px' : '12px',
-                            border: '1px solid #e8e8e8',
-                            boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
-                            fontSize: isMobile ? '12px' : '16px'
-                          }}
-                          value={searchFilters.phoneNumber}
-                          onChange={(e) => {
-                            let value = e.target.value;
-                            // Remove any non-numeric characters
-                            value = value.replace(/[^0-9]/g, '');
-                            // Limit to reasonable length (max 15 digits)
-                            if (value.length > 15) {
-                              value = value.substring(0, 15);
-                            }
-                            setSearchFilters({ ...searchFilters, phoneNumber: value });
-                          }}
-                          onKeyPress={(e) => {
-                            // Only allow numbers
-                            if (!/[0-9]/.test(e.key) && e.key !== 'Backspace' && e.key !== 'Delete' && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') {
-                              e.preventDefault();
-                            }
-                          }}
-                          suffix={<PhoneOutlined style={{ color: '#1890ff' }} />}
-                        />
-                      </Col>
+              <Col xs={24} sm={12} md={8}>
+                <Text strong style={{ fontSize: 12.5, color: "#0b0b0b", display: "block", marginBottom: 6 }}>
+                  Visa Type *
+                </Text>
+                <Select
+                  size="large"
+                  placeholder="Select visa type"
+                  style={{ width: "100%" }}
+                  value={searchFilters.visaType || undefined}
+                  onChange={(val) => setSearchFilters({ ...searchFilters, visaType: val })}
+                >
+                  <Option value="Student Visa">Student Visa</Option>
+                  <Option value="Working Visa">Working Visa</Option>
+                  <Option value="Spouse Visa">Spouse Visa</Option>
+                  <Option value="Permanent Resident">Permanent Resident</Option>
+                  <Option value="Refugee Visa">Refugee Visa</Option>
+                  <Option value="Other">Other</Option>
+                </Select>
+              </Col>
 
-                      {/* Available Social Media Field */}
-                      <Col xs={24} sm={12} md={12}>
-                        <div style={{ marginBottom: '8px' }}>
-                          <Text style={{ fontSize: '12px', color: '#666', fontWeight: 500 }}>
-                            {translate('requestPanel.availableSocialMedia', 'Available social media in this Contact Number')}
-                          </Text>
-                        </div>
-                        <Select
-                          mode="multiple"
-                          placeholder={translate('placeholders.selectSocialMedia', 'Select social media')}
-                          style={{ 
-                            width: '100%',
-                            minHeight: isMobile ? '40px' : '48px',
-                            borderRadius: isMobile ? '6px' : '12px',
-                            border: '1px solid #e8e8e8',
-                            boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
-                            fontSize: isMobile ? '12px' : '16px'
-                          }}
-                          value={searchFilters.availableSocialMedia || []}
-                          onChange={(value) => setSearchFilters({ ...searchFilters, availableSocialMedia: value })}
-                          suffixIcon={<MessageOutlined style={{ color: '#25d366' }} />}
-                        >
-                          <Option value="whatsapp">WhatsApp</Option>
-                          <Option value="facebook">Facebook</Option>
-                          <Option value="line">Line</Option>
-                        </Select>
-                      </Col>
+              <Col xs={24} sm={12} md={8}>
+                <Text strong style={{ fontSize: 12.5, color: "#0b0b0b", display: "block", marginBottom: 6 }}>
+                  Moving Date *
+                </Text>
+                <Input
+                  type="date"
+                  size="large"
+                  min={new Date().toISOString().split("T")[0]}
+                  style={{ borderRadius: 12 }}
+                  value={searchFilters.moveInDate || ""}
+                  onChange={(e) => setSearchFilters({ ...searchFilters, moveInDate: e.target.value })}
+                />
+              </Col>
 
-                      
-                      {/* Submit Request Button - Full Width */}
-                      <Col xs={24}>
-                        <div style={{ 
-                    marginTop: isMobile ? '16px' : '24px',
-                          display: 'flex',
-                          justifyContent: 'center'
-                        }}>
-                          <Button 
-                            type="default" 
-                            onClick={handleSearch}
-                            style={{ 
-                              width: isMobile ? '100%' : (!isAuthenticated ? '280px' : '200px'),
-                        height: isMobile ? '48px' : (!isAuthenticated ? '60px' : '52px'),
-                              background: '#ffffff',
-                              color: '#000000',
-                              border: '1px solid #dc2626',
-                        borderRadius: isMobile ? '8px' : '12px',
-                        fontSize: isMobile ? '14px' : (!isAuthenticated ? '18px' : '16px'),
-                              fontWeight: 600,
-                              boxShadow: '0 0 10px rgba(220, 38, 38, 0.5), 0 0 20px rgba(220, 38, 38, 0.3)',
-                              transition: 'all 0.3s ease',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                        padding: isMobile ? '0 16px' : (!isAuthenticated ? '0 32px' : '0 24px'),
-                              lineHeight: '1.4',
-                              whiteSpace: 'nowrap',
-                              overflow: 'hidden',
-                              textOverflow: 'ellipsis',
-                        gap: isMobile ? '6px' : '8px'
-                            }}
-                            onMouseEnter={(e) => {
-                              e.currentTarget.style.transform = 'translateY(-2px)';
-                              e.currentTarget.style.boxShadow = '0 0 15px rgba(220, 38, 38, 0.7), 0 0 30px rgba(220, 38, 38, 0.5)';
-                            }}
-                            onMouseLeave={(e) => {
-                              e.currentTarget.style.transform = 'translateY(0)';
-                              e.currentTarget.style.boxShadow = '0 0 10px rgba(220, 38, 38, 0.5), 0 0 20px rgba(220, 38, 38, 0.3)';
-                            }}
-                          >
-                      <span style={{ display: 'flex', alignItems: 'center', gap: isMobile ? '6px' : '8px' }}>
-                              {isAuthenticated ? (
-                                <>
-                            <SearchOutlined style={{ fontSize: isMobile ? '14px' : '16px' }} />
-                                  <span>{translate('requestPanel.submitButton', 'Submit Request')}</span>
-                                </>
-                              ) : (
-                                <>
-                            <LockOutlined style={{ fontSize: isMobile ? '14px' : '16px' }} />
-                                  <span>{translate('requestPanel.loginToRequest', 'Login to Submit Request')}</span>
-                                </>
-                              )}
-                            </span>
-                          </Button>
-                        </div>
-                        {!isAuthenticated && (
-                          <div style={{ 
-                      marginTop: '6px', 
-                            textAlign: 'center',
-                      fontSize: isMobile ? '11px' : '12px',
-                            color: '#666'
-                          }}>
-                            <LockOutlined style={{ marginRight: '4px' }} />
-                            {translate('requestPanel.loginRequired', 'Login required to submit request')}
-                          </div>
-                        )}
-                      </Col>
-                    </Row>
-                    </div>
-                </div>
-                  </div>
-                  
+              <Col xs={24} sm={12} md={6}>
+                <Text strong style={{ fontSize: 12.5, color: "#0b0b0b", display: "block", marginBottom: 6 }}>
+                  School Location <Text type="secondary" style={{ fontWeight: 400, fontSize: 11.5 }}>(Optional)</Text>
+                </Text>
+                <Input
+                  size="large"
+                  placeholder="School city / area"
+                  style={{ borderRadius: 12 }}
+                  value={searchFilters.schoolLocation || ""}
+                  onChange={(e) => setSearchFilters({ ...searchFilters, schoolLocation: e.target.value })}
+                />
+              </Col>
 
+              <Col xs={24} sm={12} md={6}>
+                <Text strong style={{ fontSize: 12.5, color: "#0b0b0b", display: "block", marginBottom: 6 }}>
+                  School Name <Text type="secondary" style={{ fontWeight: 400, fontSize: 11.5 }}>(Optional)</Text>
+                </Text>
+                <Input
+                  size="large"
+                  placeholder="Enter school name"
+                  style={{ borderRadius: 12 }}
+                  value={searchFilters.schoolName || ""}
+                  onChange={(e) => setSearchFilters({ ...searchFilters, schoolName: e.target.value })}
+                />
+              </Col>
+
+              <Col xs={24} sm={12} md={6}>
+                <Text strong style={{ fontSize: 12.5, color: "#0b0b0b", display: "block", marginBottom: 6 }}>
+                  Work Place Location <Text type="secondary" style={{ fontWeight: 400, fontSize: 11.5 }}>(Optional)</Text>
+                </Text>
+                <Input
+                  size="large"
+                  placeholder="Workplace city / area"
+                  style={{ borderRadius: 12 }}
+                  value={searchFilters.workplaceLocation || ""}
+                  onChange={(e) => setSearchFilters({ ...searchFilters, workplaceLocation: e.target.value })}
+                />
+              </Col>
+
+              <Col xs={24} sm={12} md={6}>
+                <Text strong style={{ fontSize: 12.5, color: "#0b0b0b", display: "block", marginBottom: 6 }}>
+                  Work Place Name <Text type="secondary" style={{ fontWeight: 400, fontSize: 11.5 }}>(Optional)</Text>
+                </Text>
+                <Input
+                  size="large"
+                  placeholder="Enter company name"
+                  style={{ borderRadius: 12 }}
+                  value={searchFilters.workplaceName || ""}
+                  onChange={(e) => setSearchFilters({ ...searchFilters, workplaceName: e.target.value })}
+                />
+              </Col>
+
+              <Col xs={24} sm={12} md={6}>
+                <Text strong style={{ fontSize: 12.5, color: "#0b0b0b", display: "block", marginBottom: 6 }}>
+                  Average Rent *
+                </Text>
+                <Input
+                  size="large"
+                  placeholder="e.g., ¥65,000 / month"
+                  style={{ borderRadius: 12 }}
+                  value={searchFilters.rentBudget || ""}
+                  onChange={(e) => setSearchFilters({ ...searchFilters, rentBudget: e.target.value })}
+                />
+              </Col>
+
+              <Col xs={24} sm={12} md={6}>
+                <Text strong style={{ fontSize: 12.5, color: "#0b0b0b", display: "block", marginBottom: 6 }}>
+                  Max Initial Cost *
+                </Text>
+                <Input
+                  size="large"
+                  placeholder="e.g., ¥150,000"
+                  style={{ borderRadius: 12 }}
+                  value={searchFilters.initialCost || ""}
+                  onChange={(e) => setSearchFilters({ ...searchFilters, initialCost: e.target.value })}
+                />
+              </Col>
+
+              <Col xs={24} sm={12} md={6}>
+                <Text strong style={{ fontSize: 12.5, color: "#0b0b0b", display: "block", marginBottom: 6 }}>
+                  How Many Persons *
+                </Text>
+                <Input
+                  size="large"
+                  placeholder="e.g., 1, 2, 3..."
+                  style={{ borderRadius: 12 }}
+                  value={searchFilters.numberOfPersons || ""}
+                  onChange={(e) => setSearchFilters({ ...searchFilters, numberOfPersons: e.target.value })}
+                />
+              </Col>
+
+              <Col xs={24} sm={12} md={6}>
+                <Text strong style={{ fontSize: 12.5, color: "#0b0b0b", display: "block", marginBottom: 6 }}>
+                  Relation <Text type="secondary" style={{ fontWeight: 400, fontSize: 11.5 }}>(Optional)</Text>
+                </Text>
+                <Input
+                  size="large"
+                  placeholder="e.g., Friends, Family, Spouse"
+                  style={{ borderRadius: 12 }}
+                  value={searchFilters.relation || ""}
+                  onChange={(e) => setSearchFilters({ ...searchFilters, relation: e.target.value })}
+                />
+              </Col>
+
+              <Col xs={24} sm={12} md={8}>
+                <Text strong style={{ fontSize: 12.5, color: "#0b0b0b", display: "block", marginBottom: 6 }}>
+                  Do you have a local emergency contact? *
+                </Text>
+                <Select
+                  size="large"
+                  placeholder="Select Yes or No"
+                  style={{ width: "100%" }}
+                  value={searchFilters.hasJapaneseEmergencyContact || undefined}
+                  onChange={(val) => setSearchFilters({ ...searchFilters, hasJapaneseEmergencyContact: val })}
+                >
+                  <Option value="yes">Yes</Option>
+                  <Option value="no">No</Option>
+                </Select>
+              </Col>
+
+              <Col xs={24} sm={12} md={8}>
+                <Text strong style={{ fontSize: 12.5, color: "#0b0b0b", display: "block", marginBottom: 6 }}>
+                  Customer SNS Number / Link (WhatsApp / Facebook / Any) *
+                </Text>
+                <Input
+                  size="large"
+                  placeholder="Enter WhatsApp number or Facebook / SNS link"
+                  style={{ borderRadius: 12 }}
+                  value={searchFilters.customerSnsLink || ""}
+                  onChange={(e) => setSearchFilters({ ...searchFilters, customerSnsLink: e.target.value })}
+                />
+              </Col>
+
+              <Col xs={24} sm={12} md={8}>
+                <Text strong style={{ fontSize: 12.5, color: "#0b0b0b", display: "block", marginBottom: 6 }}>
+                  Customer SNS Group Number / Link (WhatsApp / Facebook / Any) *
+                </Text>
+                <Input
+                  size="large"
+                  placeholder="Enter WhatsApp / Facebook group link or number"
+                  style={{ borderRadius: 12 }}
+                  value={searchFilters.customerSnsGroupLink || ""}
+                  onChange={(e) => setSearchFilters({ ...searchFilters, customerSnsGroupLink: e.target.value })}
+                />
+              </Col>
+            </Row>
+
+            <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 12, marginTop: 24, paddingTop: 16, borderTop: "1px solid #ececec", flexWrap: "wrap" }}>
+              <Button
+                onClick={() => setRequestModalVisible(false)}
+                style={{ borderRadius: 999, height: 42, padding: "0 22px", borderColor: "#d4d4d4", color: "#0b0b0b", fontWeight: 500 }}
+              >
+                Cancel
+              </Button>
+              <button
+                type="button"
+                className="sol-pill-btn"
+                onClick={handleSearch}
+                style={{ height: 42, padding: "4px 6px 4px 20px", fontSize: 14 }}
+              >
+                <span>
+                  {isAuthenticated
+                    ? translate("requestPanel.submitButton", "Submit Request")
+                    : translate("requestPanel.loginToRequest", "Login to Submit Request")}
+                </span>
+                <span className="sol-arrow-circle" style={{ width: 32, height: 32, fontSize: 13 }}>
+                  →
+                </span>
+              </button>
+            </div>
+          </div>
         </Modal>
 
         {/* Preserved Advanced Apartment Filter Modal */}
@@ -3747,7 +3308,7 @@ out skel qt;`;
                   Join With Us as Our Partner Company
                 </h2>
                 <p style={{ fontSize: 15, color: "#a3a3a3", lineHeight: 1.65, marginBottom: 28, maxWidth: 540 }}>
-                  Partner with SeaHome and expand your reach to thousands of international tenants looking for verified residences in Japan &amp; Sri Lanka.
+                  Partner with SeaHome and expand your reach to thousands of international tenants looking for verified residences worldwide.
                 </p>
                 <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: 12, marginBottom: 32 }}>
                   {[
@@ -3810,7 +3371,7 @@ out skel qt;`;
               <h2 className="sol-heading" style={{ marginBottom: 18 }}>
                 Choose us to simplify relocation and secure verified residences.{" "}
                 <span className="sol-heading-muted">
-                  Trust a partner that delivers reliable, transparent living across Japan &amp; Sri Lanka.
+                  Trust a partner that delivers reliable, transparent living worldwide.
                 </span>
               </h2>
               <p style={{ color: "#6e6e6e", fontSize: 15, lineHeight: 1.65, maxWidth: 620, marginBottom: 24 }}>
@@ -3957,12 +3518,13 @@ out skel qt;`;
                 to: "/share-apartments",
               },
               {
-                tag: "COMMERCIAL",
+                tag: "COMING SOON",
                 title: "Commercial Properties",
                 desc: "Prime offices, retail shops, and commercial spaces positioned to grow your business and long-term yield.",
                 img: LANDING_SLIDER_IMAGES[(landingSlideIdx + 16) % LANDING_SLIDER_IMAGES.length],
-                cta: "View Commercial",
-                to: "/commercial-properties",
+                cta: "Coming Soon",
+                to: "",
+                disabled: true,
               },
             ];
             const visibleCount = isMobile ? 1 : 2;
@@ -4069,9 +3631,21 @@ out skel qt;`;
                               <h3 style={{ fontSize: 22, fontWeight: 600, color: "#0b0b0b", margin: "0 0 8px", letterSpacing: "-0.02em" }}>{svc.title}</h3>
                               <p style={{ fontSize: 14, color: "#6e6e6e", lineHeight: 1.6, margin: "0 0 20px" }}>{svc.desc}</p>
                             </div>
-                            <button type="button" className="sol-pill-btn" onClick={() => navigate(svc.to)} style={{ alignSelf: "flex-start" }}>
+                            <button
+                              type="button"
+                              className="sol-pill-btn"
+                              disabled={Boolean((svc as any).disabled)}
+                              onClick={() => {
+                                if (!(svc as any).disabled && svc.to) navigate(svc.to);
+                              }}
+                              style={{
+                                alignSelf: "flex-start",
+                                opacity: (svc as any).disabled ? 0.5 : 1,
+                                cursor: (svc as any).disabled ? "not-allowed" : "pointer",
+                              }}
+                            >
                               <span>{svc.cta}</span>
-                              <span className="sol-arrow-circle">→</span>
+                              {!(svc as any).disabled && <span className="sol-arrow-circle">→</span>}
                             </button>
                           </div>
                         </div>
@@ -4130,7 +3704,7 @@ out skel qt;`;
                 </div>
                 <h2 className="sol-heading">
                   Meet Our Real Estate Agents.{" "}
-                  <span className="sol-heading-muted">Dedicated specialists across Japan &amp; Sri Lanka.</span>
+                  <span className="sol-heading-muted">Dedicated specialists worldwide.</span>
                 </h2>
               </Col>
               <Col xs={24} md={8} style={{ display: "flex", justifyContent: isMobile ? "flex-start" : "flex-end" }}>
@@ -4146,7 +3720,10 @@ out skel qt;`;
                 {agentsData.slice(0, 4).map((agent: any) => (
                   <Col xs={24} sm={12} lg={6} key={agent._id}>
                     <div
-                      onClick={() => navigate(`/agent/${agent._id}`)}
+                      onClick={() => {
+                        const agentId = agent._id || (agent as any).id || (agent as any).userId;
+                        navigate(agentId ? `/agent/${agentId}` : '/agents');
+                      }}
                       style={{ background: "#ffffff", borderRadius: 22, padding: 18, cursor: "pointer", height: "100%" }}
                     >
                       <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
@@ -4195,7 +3772,7 @@ out skel qt;`;
           </div>
           <h2 className="sol-heading" style={{ marginBottom: 36 }}>
             Apartment Layouts.{" "}
-            <span className="sol-heading-muted">Understanding Japanese residential standards.</span>
+            <span className="sol-heading-muted">Understanding global residential standards.</span>
           </h2>
           <Row gutter={[16, 16]}>
             {[
@@ -4214,7 +3791,7 @@ out skel qt;`;
                     <span style={{ background: "#0b0b0b", color: "#ffffff", fontSize: 12, fontWeight: 700, padding: "4px 12px", borderRadius: 9999 }}>
                       {layout.code}
                     </span>
-                    <span style={{ fontSize: 11, color: "#8f8f8f", fontWeight: 500 }}>Japan Standard</span>
+                    <span style={{ fontSize: 11, color: "#8f8f8f", fontWeight: 500 }}>Global Standard</span>
                   </div>
                   <div style={{ fontSize: 17, fontWeight: 600, color: "#0b0b0b", marginBottom: 6 }}>{layout.code}</div>
                   <p style={{ fontSize: 13, color: "#6e6e6e", lineHeight: 1.55, margin: 0 }}>{layout.desc}</p>
@@ -4262,7 +3839,7 @@ out skel qt;`;
               {
                 key: "3",
                 label: <span style={{ fontWeight: 600, fontSize: 15, color: "#0b0b0b" }}>Can I arrange property viewings?</span>,
-                children: <p style={{ color: "#6e6e6e", margin: 0, lineHeight: 1.65 }}>Yes—both in-person and live video viewings are available for properties across Japan and Sri Lanka.</p>,
+                children: <p style={{ color: "#6e6e6e", margin: 0, lineHeight: 1.65 }}>Yes—both in-person and live video viewings are available for properties worldwide.</p>,
                 style: { background: "#f5f5f5", borderRadius: 18, marginBottom: 12, padding: "6px 12px" },
               },
               {

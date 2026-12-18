@@ -38,6 +38,7 @@ import apartmentService, { Apartment } from '../services/apartmentService';
 import { useAuth } from '../contexts/AuthContext';
 import applicationService from '../services/applicationService';
 import { apartmentApplicationService } from '../services/apartmentApplicationService';
+import frontendMailService from '../services/frontendMailService';
 
 
 
@@ -281,6 +282,7 @@ const ApplicationFormPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [selectedApartment, setSelectedApartment] = useState<Apartment | null>(null);
   const [selectedInsuranceType, setSelectedInsuranceType] = useState<string>('');
+  const [selectedVisaCategory, setSelectedVisaCategory] = useState<string>('employee');
   const [selectedIndustryCategory, setSelectedIndustryCategory] = useState<string>('');
   const [currentRentDisplay, setCurrentRentDisplay] = useState<string>('');
   const [redirectModalVisible, setRedirectModalVisible] = useState(false);
@@ -530,6 +532,19 @@ const ApplicationFormPage: React.FC = () => {
 
 
 
+  const appCurrencyCode = (selectedApartment as any)?.currency || 'USD';
+  const appCurrencySymbol = appCurrencyCode === 'JPY' ? '¥' : appCurrencyCode;
+
+  const step2TitleMap: Record<string, string> = {
+    employee: 'Employment Details',
+    student: 'Student & School Details',
+    family: 'Family & Sponsor Details',
+    visitor: 'Visit & Stay Details',
+    self_employed: 'Business Details',
+    resident: 'Occupation & Income',
+    other: 'Status & Income Details',
+  };
+
   const steps = [
     {
       title: 'Personal Information',
@@ -537,12 +552,12 @@ const ApplicationFormPage: React.FC = () => {
       content: 'personalInfo'
     },
     {
-      title: 'Employment Details',
+      title: step2TitleMap[selectedVisaCategory] || 'Employment Details',
       icon: <FileTextOutlined />,
       content: 'employmentInfo'
     },
     {
-      title: 'Emergency Contact (Japan)',
+      title: 'Emergency Contact (Local)',
       icon: <UserOutlined />,
       content: 'emergencyContactJapan'
     },
@@ -554,7 +569,13 @@ const ApplicationFormPage: React.FC = () => {
   ];
 
   const handleNext = async () => {
-    // Save current step values without validation - allow navigation
+    try {
+      await form.validateFields();
+    } catch {
+      message.error('Please complete all required fields on this step correctly before continuing.');
+      return;
+    }
+
     const allValues = form.getFieldsValue();
     
     // Update form data - preserve all nested structures
@@ -569,19 +590,15 @@ const ApplicationFormPage: React.FC = () => {
           .reduce((acc, k) => ({ ...acc, [k]: allValues[k] }), {})
       };
     } else if (stepKey === 'employmentInfo') {
-      // Employment fields are at top level, extract them
-      stepValues = allValues.employmentInfo || {
-        occupation: allValues.occupation,
-        companyName: allValues.companyName,
-        companyPhone: allValues.companyPhone,
-        companyAddress: allValues.companyAddress,
-        industryCategory: allValues.industryCategory,
-        otherIndustryCategory: allValues.otherIndustryCategory,
-        department: allValues.department,
-        monthlySalary: allValues.monthlySalary,
-        yearlySalary: allValues.yearlySalary,
-        yearsAtCompany: allValues.yearsAtCompany,
-      };
+      // Capture all dynamic Step 2 fields (employee / student / family / visitor / self_employed / resident)
+      const {
+        personalInfo: _pi,
+        emergencyContactJapan: _ecj,
+        emergencyContactHomeCountry: _ech,
+        documents: _doc,
+        ...restFields
+      } = allValues;
+      stepValues = allValues.employmentInfo || restFields;
     } else if (stepKey === 'emergencyContactJapan') {
       stepValues = allValues.emergencyContactJapan || {};
     } else if (stepKey === 'emergencyContactHomeCountry') {
@@ -734,14 +751,102 @@ const ApplicationFormPage: React.FC = () => {
       const emergencyContactJapanNormalized: any = emergencyJapanSrc?.emergencyContactJapan || emergencyJapanSrc || allFormValues.emergencyContactJapan || {};
       const emergencyContactHomeNormalized: any = emergencyHomeSrc?.emergencyContactHomeCountry || emergencyHomeSrc || allFormValues.emergencyContactHomeCountry || {};
 
+      const resolvedVisaCategory =
+        (allFormValues.visaCategory || selectedVisaCategory) === 'other' && allFormValues.otherVisaCategory
+          ? String(allFormValues.otherVisaCategory).trim()
+          : (allFormValues.visaCategory || selectedVisaCategory || 'employee');
+
+      const buildStatusDetails = () => {
+        const cat = allFormValues.visaCategory || selectedVisaCategory || 'employee';
+        if (cat === 'student') {
+          return {
+            visaCategory: 'Student Visa',
+            schoolName: allFormValues.schoolName || '',
+            schoolAddress: allFormValues.schoolAddress || '',
+            schoolPhone: allFormValues.schoolPhone || '',
+            courseOrMajor: allFormValues.courseOrMajor || '',
+            expectedGraduationDate: allFormValues.expectedGraduationDate?.format?.('YYYY-MM-DD') || allFormValues.expectedGraduationDate || '',
+            fundingSource: allFormValues.fundingSource || '',
+            partTimeJob: allFormValues.partTimeJob || '',
+            monthlyAllowanceOrIncome: allFormValues.monthlyAllowanceOrIncome || 0,
+          };
+        }
+        if (cat === 'family') {
+          return {
+            visaCategory: 'Family / Spouse / Dependent Visa',
+            sponsorName: allFormValues.sponsorName || '',
+            sponsorRelationship: allFormValues.sponsorRelationship || '',
+            sponsorOccupation: allFormValues.sponsorOccupation || '',
+            sponsorPhone: allFormValues.sponsorPhone || '',
+            householdMonthlyIncome: allFormValues.householdMonthlyIncome || 0,
+            familyMembersCount: allFormValues.familyMembersCount || 1,
+            childrenCount: allFormValues.childrenCount || 0,
+          };
+        }
+        if (cat === 'visitor') {
+          return {
+            visaCategory: 'Visit / Tourist / Short-Stay Visa',
+            visitPurpose: allFormValues.visitPurpose || '',
+            plannedStayDuration: allFormValues.plannedStayDuration || '',
+            returnDate: allFormValues.returnDate?.format?.('YYYY-MM-DD') || allFormValues.returnDate || '',
+            fundingSource: allFormValues.fundingSource || '',
+            monthlyBudget: allFormValues.monthlyBudget || 0,
+            homeCountryOccupation: allFormValues.homeCountryOccupation || '',
+          };
+        }
+        if (cat === 'self_employed') {
+          return {
+            visaCategory: 'Self-Employed / Business Owner',
+            businessName: allFormValues.businessName || '',
+            businessType: allFormValues.businessType || '',
+            businessAddress: allFormValues.businessAddress || '',
+            businessPhone: allFormValues.businessPhone || '',
+            monthlyNetIncome: allFormValues.monthlyNetIncome || 0,
+            annualRevenue: allFormValues.annualRevenue || 0,
+            yearsInBusiness: allFormValues.yearsInBusiness || 0,
+          };
+        }
+        if (cat === 'resident' || cat === 'other') {
+          return {
+            visaCategory: resolvedVisaCategory,
+            currentActivityStatus: allFormValues.currentActivityStatus || '',
+            occupation: allFormValues.occupation || '',
+            organizationName: allFormValues.companyName || '',
+            monthlyIncome: allFormValues.monthlySalary || 0,
+            sourceOfFunds: allFormValues.fundingSource || '',
+          };
+        }
+        return {
+          visaCategory: 'Employee / Work Visa',
+          occupation: allFormValues.occupation || '',
+          companyName: allFormValues.companyName || '',
+          companyPhone: allFormValues.companyPhone || '',
+          companyAddress: allFormValues.companyAddress || '',
+          industryCategory:
+            allFormValues.industryCategory === 'Others' && allFormValues.otherIndustryCategory
+              ? String(allFormValues.otherIndustryCategory).trim()
+              : (allFormValues.industryCategory || ''),
+          otherIndustryCategory: allFormValues.otherIndustryCategory || '',
+          department: allFormValues.department || '',
+          monthlySalary: allFormValues.monthlySalary || 0,
+          yearlySalary: allFormValues.yearlySalary || 0,
+          yearsAtCompany: allFormValues.yearsAtCompany || 0,
+        };
+      };
+
+      const statusDetailsPayload = buildStatusDetails();
+
       const applicationData = {
         apartmentId,
+        country: allFormValues.country || '',
+        visaCategory: resolvedVisaCategory,
+        statusDetails: statusDetailsPayload,
         personalInfo: {
+          country: allFormValues.country || '',
+          visaCategory: resolvedVisaCategory,
           desiredMoveInDate: allFormValues.desiredMoveInDate?.format?.('YYYY-MM-DD') || allFormValues.desiredMoveInDate || '',
           firstName: allFormValues.firstName || '',
           lastName: allFormValues.lastName || '',
-          japaneseName: allFormValues.japaneseName || '',
-          japaneseNameKatakana: allFormValues.japaneseNameKatakana || '',
           dateOfBirth: allFormValues.dateOfBirth?.format?.('YYYY-MM-DD') || allFormValues.dateOfBirth || '',
           age: allFormValues.age || 0,
           maritalStatus: allFormValues.maritalStatus || 'single',
@@ -751,23 +856,15 @@ const ApplicationFormPage: React.FC = () => {
           currentHomeType: allFormValues.currentHomeType || 'rent-apartment',
           currentRent: allFormValues.currentRent || 0,
           howLongAtCurrentAddress: allFormValues.howLongAtCurrentAddress || '',
-          yearsInJapan: allFormValues.yearsInJapan || 0,
+          yearsInCurrentCountry: allFormValues.yearsInJapan || 0,
           reasonForMoving: allFormValues.reasonForMoving || '',
-          insuranceType: allFormValues.insuranceType || 'none',
+          insuranceType:
+            allFormValues.insuranceType === 'other' && allFormValues.otherInsuranceType
+              ? String(allFormValues.otherInsuranceType).trim()
+              : (allFormValues.insuranceType || 'none'),
           otherInsuranceType: allFormValues.otherInsuranceType || ''
         },
-        employmentInfo: {
-          occupation: allFormValues.occupation || '',
-          companyName: allFormValues.companyName || '',
-          companyPhone: allFormValues.companyPhone || '',
-          companyAddress: allFormValues.companyAddress || '',
-          industryCategory: allFormValues.industryCategory || '',
-          otherIndustryCategory: allFormValues.otherIndustryCategory || '',
-          department: allFormValues.department || '',
-          monthlySalary: allFormValues.monthlySalary || 0,
-          yearlySalary: allFormValues.yearlySalary || 0,
-          yearsAtCompany: allFormValues.yearsAtCompany || 0
-        },
+        employmentInfo: statusDetailsPayload,
         emergencyContactJapan: {
           name: emergencyContactJapanNormalized?.name || '',
           japaneseName: emergencyContactJapanNormalized?.japaneseName || '',
@@ -861,7 +958,8 @@ const ApplicationFormPage: React.FC = () => {
         
         // System Information
         referralSource: 'application-form',
-        apartmentId: apartmentId
+        apartmentId: apartmentId,
+        unitNumber: new URLSearchParams(window.location.search).get('unit') || new URLSearchParams(window.location.search).get('unitNumber') || ''
       };
 
       // Submit application using BOTH the old service (for compatibility) AND new service
@@ -875,10 +973,24 @@ const ApplicationFormPage: React.FC = () => {
       const result = await apartmentApplicationService.submitApplication(applicationData);
       
       if (result.success) {
-        const applicationId = result.data?._id || result.data?.applicationId;
-        if (applicationId) {
-        }
-        // Show modal to redirect to chat
+        const n = result.notifications || {};
+        frontendMailService
+          .sendApplicationSubmittedEmails({
+            userName: n.userName || `${allFormValues.firstName || ''} ${allFormValues.lastName || ''}`.trim() || 'Applicant',
+            userEmail: n.userEmail || allFormValues.email || '',
+            companyName: n.companyName || (selectedApartment as any)?.agentName || 'Property Company',
+            companyEmail: n.companyEmail || (selectedApartment as any)?.contactEmail || '',
+            apartmentTitle: n.apartmentTitle || selectedApartment?.title || 'Property',
+            apartmentLocation: n.apartmentLocation || selectedApartment?.location || '',
+            rent: n.rent ?? selectedApartment?.rent,
+            currency: n.currency || (selectedApartment as any)?.currency || 'JPY',
+            listingPurpose: n.listingPurpose || (selectedApartment as any)?.listingPurpose || 'rent',
+            unitNumber: n.unitNumber || (applicationData as any).unitNumber || '',
+            moveInDate: allFormValues.desiredMoveInDate?.format?.('YYYY-MM-DD') || allFormValues.desiredMoveInDate || '',
+            phone: allFormValues.phone || '',
+          })
+          .catch(() => {});
+        message.success('Application submitted successfully! Confirmation emails sent.');
         setRedirectModalVisible(true);
       } else {
         console.error('Application submission failed:', result);
@@ -919,6 +1031,58 @@ const ApplicationFormPage: React.FC = () => {
         <Row gutter={16}>
           <Col span={12}>
             <Form.Item
+              name="visaCategory"
+              label="Visa / Applicant Status"
+              initialValue="employee"
+              rules={[{ required: true, message: 'Please select your visa / applicant status' }]}
+            >
+              <Select
+                placeholder="Select your visa / applicant status"
+                onChange={(value) => setSelectedVisaCategory(value)}
+              >
+                <Option value="employee">Employee / Work Visa</Option>
+                <Option value="student">Student Visa</Option>
+                <Option value="family">Family / Spouse / Dependent Visa</Option>
+                <Option value="visitor">Visit / Tourist / Short-Stay Visa</Option>
+                <Option value="self_employed">Self-Employed / Business Owner</Option>
+                <Option value="resident">Permanent Resident / Local Citizen</Option>
+                <Option value="other">Other (Specify)</Option>
+              </Select>
+            </Form.Item>
+          </Col>
+          {selectedVisaCategory === 'other' && (
+            <Col span={12}>
+              <Form.Item
+                name="otherVisaCategory"
+                label="Specify Visa / Applicant Status"
+                rules={[{ required: true, whitespace: true, message: 'Please specify your visa or applicant status' }]}
+              >
+                <Input placeholder="Enter your visa or applicant status" />
+              </Form.Item>
+            </Col>
+          )}
+          <Col span={12}>
+            <Form.Item
+              name="country"
+              label="Country / Nationality"
+              rules={[{ required: true, message: 'Please select your country' }]}
+            >
+              <Select
+                showSearch
+                placeholder="Select your country"
+                optionFilterProp="children"
+                disabled={isViewMode}
+              >
+                {countries.map((c) => (
+                  <Option key={c.code} value={c.name}>
+                    {c.name}
+                  </Option>
+                ))}
+              </Select>
+            </Form.Item>
+          </Col>
+          <Col span={12}>
+            <Form.Item
               name="desiredMoveInDate"
               label="Desired Move-In Date"
             rules={[{ required: true, message: 'Please select desired move-in date' }]}
@@ -955,23 +1119,6 @@ const ApplicationFormPage: React.FC = () => {
                 onChange={(e) => {
                 }}
               />
-            </Form.Item>
-          </Col>
-          <Col span={12}>
-            <Form.Item
-              name="japaneseName"
-              label="Japanese Name (if applicable)"
-            >
-              <Input placeholder="Enter your Japanese name" />
-            </Form.Item>
-          </Col>
-          <Col span={12}>
-            <Form.Item
-              name="japaneseNameKatakana"
-              label="Japanese Name in Katakana"
-              rules={[{ required: true, message: 'Please enter your Japanese name in Katakana' }]}
-            >
-              <Input placeholder="Enter your Japanese name in Katakana" />
             </Form.Item>
           </Col>
           <Col span={12}>
@@ -1074,24 +1221,16 @@ const ApplicationFormPage: React.FC = () => {
           <Col span={12}>
             <Form.Item
               name="currentRent"
-              label="Current Monthly Rent (¥)"
+              label="Current Monthly Rent (USD)"
               rules={[
                 { required: true, message: 'Please enter your current monthly rent' },
                 { type: 'number', min: 0, message: 'Rent must be a positive number' },
-                { 
-                  validator: (_, value) => {
-                    if (value && value > 1000000) {
-                      return Promise.reject(new Error('Rent amount seems too high. Please verify.'));
-                    }
-                    return Promise.resolve();
-                  }
-                }
               ]}
             >
               <Input 
                 type="text" 
-                placeholder="Enter current monthly rent (e.g., 80,000)" 
-                addonBefore="¥"
+                placeholder="Enter current monthly rent" 
+                prefix={<span style={{ color: '#6b7280', fontWeight: 600, marginRight: 4 }}>USD</span>}
                 style={{ width: '100%' }}
                 value={currentRentDisplay}
                 onChange={(e) => {
@@ -1129,7 +1268,7 @@ const ApplicationFormPage: React.FC = () => {
               />
             </Form.Item>
             <Text type="secondary" style={{ fontSize: '12px', marginTop: '-8px', marginBottom: '16px' }}>
-              Enter your current monthly rent amount in Japanese Yen
+              Enter your current monthly rent amount (USD)
             </Text>
           </Col>
           <Col span={12}>
@@ -1144,10 +1283,10 @@ const ApplicationFormPage: React.FC = () => {
           <Col span={12}>
             <Form.Item
               name="yearsInJapan"
-              label="How many years have you lived in Japan?"
-            rules={[{ required: true, message: 'Please enter how many years you have lived in Japan' }]}
+              label="Years in Current Country"
+            rules={[{ required: true, message: 'Please enter how many years you have lived in your current country' }]}
             >
-              <Input type="number" placeholder="Enter years in Japan" />
+              <Input type="number" min={0} placeholder="Enter years in current country" />
             </Form.Item>
           </Col>
           <Col span={12}>
@@ -1166,15 +1305,16 @@ const ApplicationFormPage: React.FC = () => {
             rules={[{ required: true, message: t('applicationForm.pleaseSelectInsuranceType') }]}
             >
               <Select 
-                placeholder={t('applicationForm.selectInsuranceType')}
+                placeholder="Select insurance type"
                 onChange={(value) => setSelectedInsuranceType(value)}
               >
-                <Option value="shakaiHoken">{t('applicationForm.insuranceTypes.shakaiHoken')}</Option>
-                <Option value="koseiNenkinHoken">{t('applicationForm.insuranceTypes.koseiNenkinHoken')}</Option>
-                <Option value="koyoHoken">{t('applicationForm.insuranceTypes.koyoHoken')}</Option>
-                <Option value="rosaiHoken">{t('applicationForm.insuranceTypes.rosaiHoken')}</Option>
-                <Option value="kokuminHoken">{t('applicationForm.insuranceTypes.kokuminHoken')}</Option>
-                <Option value="other">{t('applicationForm.insuranceTypes.other')}</Option>
+                <Option value="National / Public Health Insurance">National / Public Health Insurance</Option>
+                <Option value="Employer / Corporate Health Insurance">Employer / Corporate Health Insurance</Option>
+                <Option value="Private Health Insurance">Private Health Insurance</Option>
+                <Option value="Student / International Health Insurance">Student / International Health Insurance</Option>
+                <Option value="Social Security / Welfare Insurance">Social Security / Welfare Insurance</Option>
+                <Option value="None">None</Option>
+                <Option value="other">Other (Specify)</Option>
               </Select>
             </Form.Item>
           </Col>
@@ -1182,9 +1322,10 @@ const ApplicationFormPage: React.FC = () => {
             <Col span={12}>
               <Form.Item
                 name="otherInsuranceType"
-                label={t('applicationForm.specifyInsuranceType')}
+                label="Specify Insurance Type"
+                rules={[{ required: true, whitespace: true, message: 'Please specify your insurance type' }]}
               >
-                <Input placeholder={t('applicationForm.enterInsuranceType')} />
+                <Input placeholder="Enter your insurance type" />
               </Form.Item>
             </Col>
           )}
@@ -1193,119 +1334,487 @@ const ApplicationFormPage: React.FC = () => {
     );
   };
 
-  const renderEmploymentInfo = () => (
-    <div>
-      <Title level={4}>Employment Information</Title>
-      <Row gutter={16}>
-        <Col span={12}>
-          <Form.Item
-            name="occupation"
-            label="Occupation"
-            rules={[{ required: true, message: 'Please enter your occupation' }]}
-          >
-            <Input placeholder="Enter your occupation" />
-          </Form.Item>
-        </Col>
-        <Col span={12}>
-          <Form.Item
-            name="companyName"
-            label="Company Name"
-            rules={[{ required: true, message: 'Please enter your company name' }]}
-          >
-            <Input placeholder="Enter your company name" />
-          </Form.Item>
-        </Col>
-        <Col span={12}>
-          <Form.Item
-            name="companyPhone"
-            label="Company Phone Number"
-          >
-            <Input placeholder="Enter company phone number" />
-          </Form.Item>
-        </Col>
-        <Col span={12}>
-          <Form.Item
-            name="companyAddress"
-            label="Company Address"
-          >
-            <TextArea rows={2} placeholder="Enter company address" />
-          </Form.Item>
-        </Col>
-        <Col span={12}>
-          <Form.Item
-            name="industryCategory"
-            label="Industry Category"
-          >
-            <Select 
-              placeholder="Select industry category"
-              onChange={(value) => setSelectedIndustryCategory(value)}
-            >
-              <Option value="IT">Information Technology</Option>
-              <Option value="Finance">Finance</Option>
-              <Option value="Manufacturing">Manufacturing</Option>
-              <Option value="Education">Education</Option>
-              <Option value="Healthcare">Healthcare</Option>
-              <Option value="Retail">Retail</Option>
-              <Option value="Transport">Transport</Option>
-              <Option value="Bento">Bento</Option>
-              <Option value="Others">Others</Option>
-            </Select>
-          </Form.Item>
-        </Col>
-        {selectedIndustryCategory === 'Others' && (
+  const renderEmploymentInfo = () => {
+    if (selectedVisaCategory === 'student') {
+      return (
+        <div>
+          <Title level={4}>Student &amp; School Details</Title>
+          <Row gutter={16}>
+            <Col span={12}>
+              <Form.Item
+                name="schoolName"
+                label="School / University Name"
+                rules={[{ required: true, whitespace: true, message: 'Please enter your school or university name' }]}
+              >
+                <Input placeholder="Enter school or university name" />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                name="courseOrMajor"
+                label="Course / Major / Program"
+                rules={[{ required: true, whitespace: true, message: 'Please enter your course or major' }]}
+              >
+                <Input placeholder="e.g., Computer Science, Language Course" />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                name="schoolAddress"
+                label="School Address"
+                rules={[{ required: true, whitespace: true, message: 'Please enter school address' }]}
+              >
+                <TextArea rows={2} placeholder="Enter school address" />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                name="schoolPhone"
+                label="School Phone Number (Optional)"
+              >
+                <Input placeholder="Enter school contact number" />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                name="expectedGraduationDate"
+                label="Expected Graduation Date"
+                rules={[{ required: true, message: 'Please select expected graduation date' }]}
+              >
+                <DatePicker style={{ width: '100%' }} placeholder="Select graduation date" />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                name="fundingSource"
+                label="Primary Funding Source"
+                rules={[{ required: true, message: 'Please select your primary funding source' }]}
+              >
+                <Select placeholder="Select funding source">
+                  <Option value="Parents / Family Support">Parents / Family Support</Option>
+                  <Option value="Scholarship">Scholarship</Option>
+                  <Option value="Part-Time Job">Part-Time Job</Option>
+                  <Option value="Personal Savings">Personal Savings</Option>
+                  <Option value="Student Loan">Student Loan</Option>
+                </Select>
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                name="partTimeJob"
+                label="Part-Time Job / Employer (Optional)"
+              >
+                <Input placeholder="Enter part-time workplace if any" />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                name="monthlyAllowanceOrIncome"
+                label={`Monthly Allowance / Income (${appCurrencyCode})`}
+                rules={[{ required: true, message: 'Please enter monthly allowance or income' }]}
+              >
+                <Input type="number" min={0} placeholder="Enter monthly allowance or income" />
+              </Form.Item>
+            </Col>
+          </Row>
+        </div>
+      );
+    }
+
+    if (selectedVisaCategory === 'family') {
+      return (
+        <div>
+          <Title level={4}>Family &amp; Sponsor Details</Title>
+          <Row gutter={16}>
+            <Col span={12}>
+              <Form.Item
+                name="sponsorName"
+                label="Primary Sponsor / Spouse Full Name"
+                rules={[{ required: true, whitespace: true, message: 'Please enter sponsor or spouse name' }]}
+              >
+                <Input placeholder="Enter sponsor or spouse full name" />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                name="sponsorRelationship"
+                label="Relationship to Sponsor"
+                rules={[{ required: true, whitespace: true, message: 'Please enter relationship' }]}
+              >
+                <Input placeholder="e.g., Spouse, Parent, Child" />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                name="sponsorOccupation"
+                label="Sponsor Occupation & Company"
+                rules={[{ required: true, whitespace: true, message: 'Please enter sponsor occupation/company' }]}
+              >
+                <Input placeholder="Enter sponsor occupation and company" />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                name="sponsorPhone"
+                label="Sponsor Phone Number"
+                rules={[{ required: true, whitespace: true, message: 'Please enter sponsor phone number' }]}
+              >
+                <Input placeholder="Enter sponsor phone number" />
+              </Form.Item>
+            </Col>
+            <Col span={8}>
+              <Form.Item
+                name="householdMonthlyIncome"
+                label={`Household Monthly Income (${appCurrencyCode})`}
+                rules={[{ required: true, message: 'Please enter household monthly income' }]}
+              >
+                <Input type="number" min={0} placeholder="Enter monthly income" />
+              </Form.Item>
+            </Col>
+            <Col span={8}>
+              <Form.Item
+                name="familyMembersCount"
+                label="Total Family Members Moving In"
+                rules={[{ required: true, message: 'Please enter number of family members' }]}
+              >
+                <Input type="number" min={1} max={20} placeholder="e.g., 3" />
+              </Form.Item>
+            </Col>
+            <Col span={8}>
+              <Form.Item
+                name="childrenCount"
+                label="Number of Children (Optional)"
+              >
+                <Input type="number" min={0} max={15} placeholder="e.g., 0, 1, 2" />
+              </Form.Item>
+            </Col>
+          </Row>
+        </div>
+      );
+    }
+
+    if (selectedVisaCategory === 'visitor') {
+      return (
+        <div>
+          <Title level={4}>Visit &amp; Stay Details</Title>
+          <Row gutter={16}>
+            <Col span={12}>
+              <Form.Item
+                name="visitPurpose"
+                label="Purpose of Visit"
+                rules={[{ required: true, message: 'Please select purpose of visit' }]}
+              >
+                <Select placeholder="Select purpose of visit">
+                  <Option value="Tourism / Vacation">Tourism / Vacation</Option>
+                  <Option value="Business Trip">Business Trip</Option>
+                  <Option value="Visiting Family / Friends">Visiting Family / Friends</Option>
+                  <Option value="Medical / Treatment">Medical / Treatment</Option>
+                  <Option value="Short-Term Study / Training">Short-Term Study / Training</Option>
+                  <Option value="Other">Other</Option>
+                </Select>
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                name="plannedStayDuration"
+                label="Planned Length of Stay"
+                rules={[{ required: true, whitespace: true, message: 'Please enter planned length of stay' }]}
+              >
+                <Input placeholder="e.g., 2 weeks, 3 months" />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                name="returnDate"
+                label="Expected Departure / Return Date"
+                rules={[{ required: true, message: 'Please select expected departure date' }]}
+              >
+                <DatePicker style={{ width: '100%' }} placeholder="Select departure date" />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                name="fundingSource"
+                label="Source of Funds for Stay"
+                rules={[{ required: true, message: 'Please select source of funds' }]}
+              >
+                <Select placeholder="Select source of funds">
+                  <Option value="Personal Savings">Personal Savings</Option>
+                  <Option value="Company Sponsored">Company Sponsored</Option>
+                  <Option value="Family Sponsored">Family Sponsored</Option>
+                  <Option value="Travel Allowance">Travel Allowance</Option>
+                </Select>
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                name="monthlyBudget"
+                label={`Available Budget (${appCurrencyCode})`}
+                rules={[{ required: true, message: 'Please enter your available budget' }]}
+              >
+                <Input type="number" min={0} placeholder="Enter available budget" />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                name="homeCountryOccupation"
+                label="Home Country Occupation (Optional)"
+              >
+                <Input placeholder="Enter your occupation in your home country" />
+              </Form.Item>
+            </Col>
+          </Row>
+        </div>
+      );
+    }
+
+    if (selectedVisaCategory === 'self_employed') {
+      return (
+        <div>
+          <Title level={4}>Business &amp; Self-Employment Details</Title>
+          <Row gutter={16}>
+            <Col span={12}>
+              <Form.Item
+                name="businessName"
+                label="Business / Trade Name"
+                rules={[{ required: true, whitespace: true, message: 'Please enter your business name' }]}
+              >
+                <Input placeholder="Enter business or trade name" />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                name="businessType"
+                label="Business Type / Industry"
+                rules={[{ required: true, whitespace: true, message: 'Please enter business type or industry' }]}
+              >
+                <Input placeholder="e.g., Consulting, E-Commerce, Software, Retail" />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                name="businessAddress"
+                label="Business Address"
+                rules={[{ required: true, whitespace: true, message: 'Please enter business address' }]}
+              >
+                <TextArea rows={2} placeholder="Enter business address" />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                name="businessPhone"
+                label="Business Phone Number"
+                rules={[{ required: true, whitespace: true, message: 'Please enter business phone number' }]}
+              >
+                <Input placeholder="Enter business phone number" />
+              </Form.Item>
+            </Col>
+            <Col span={8}>
+              <Form.Item
+                name="monthlyNetIncome"
+                label={`Monthly Net Income (${appCurrencyCode})`}
+                rules={[{ required: true, message: 'Please enter monthly net income' }]}
+              >
+                <Input type="number" min={0} placeholder="Enter monthly net income" />
+              </Form.Item>
+            </Col>
+            <Col span={8}>
+              <Form.Item
+                name="annualRevenue"
+                label={`Annual Revenue (${appCurrencyCode}) (Optional)`}
+              >
+                <Input type="number" min={0} placeholder="Enter annual revenue" />
+              </Form.Item>
+            </Col>
+            <Col span={8}>
+              <Form.Item
+                name="yearsInBusiness"
+                label="Years in Business"
+                rules={[{ required: true, message: 'Please enter years in business' }]}
+              >
+                <Input type="number" min={0} placeholder="e.g., 3" />
+              </Form.Item>
+            </Col>
+          </Row>
+        </div>
+      );
+    }
+
+    if (selectedVisaCategory === 'resident' || selectedVisaCategory === 'other') {
+      return (
+        <div>
+          <Title level={4}>Occupation &amp; Income Details</Title>
+          <Row gutter={16}>
+            <Col span={12}>
+              <Form.Item
+                name="currentActivityStatus"
+                label="Current Status"
+                rules={[{ required: true, message: 'Please select your current status' }]}
+              >
+                <Select placeholder="Select current status">
+                  <Option value="Employed">Employed</Option>
+                  <Option value="Self-Employed">Self-Employed</Option>
+                  <Option value="Student">Student</Option>
+                  <Option value="Retired">Retired</Option>
+                  <Option value="Homemaker">Homemaker</Option>
+                  <Option value="Other">Other</Option>
+                </Select>
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                name="occupation"
+                label="Occupation / Primary Activity"
+                rules={[{ required: true, whitespace: true, message: 'Please enter your occupation or activity' }]}
+              >
+                <Input placeholder="Enter your occupation or activity" />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                name="companyName"
+                label="Company / Organization (Optional)"
+              >
+                <Input placeholder="Enter company or organization name" />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item
+                name="monthlySalary"
+                label={`Monthly Income (${appCurrencyCode})`}
+                rules={[{ required: true, message: 'Please enter your monthly income' }]}
+              >
+                <Input type="number" min={0} placeholder="Enter monthly income" />
+              </Form.Item>
+            </Col>
+            <Col span={24}>
+              <Form.Item
+                name="fundingSource"
+                label="Source of Funds"
+                rules={[{ required: true, whitespace: true, message: 'Please enter your source of funds' }]}
+              >
+                <Input placeholder="e.g., Salary, Pension, Business Income, Savings" />
+              </Form.Item>
+            </Col>
+          </Row>
+        </div>
+      );
+    }
+
+    return (
+      <div>
+        <Title level={4}>Employment Information</Title>
+        <Row gutter={16}>
           <Col span={12}>
-                          <Form.Item
+            <Form.Item
+              name="occupation"
+              label="Occupation"
+              rules={[{ required: true, whitespace: true, message: 'Please enter your occupation' }]}
+            >
+              <Input placeholder="Enter your occupation" />
+            </Form.Item>
+          </Col>
+          <Col span={12}>
+            <Form.Item
+              name="companyName"
+              label="Company Name"
+              rules={[{ required: true, whitespace: true, message: 'Please enter your company name' }]}
+            >
+              <Input placeholder="Enter your company name" />
+            </Form.Item>
+          </Col>
+          <Col span={12}>
+            <Form.Item
+              name="companyPhone"
+              label="Company Phone Number"
+            >
+              <Input placeholder="Enter company phone number" />
+            </Form.Item>
+          </Col>
+          <Col span={12}>
+            <Form.Item
+              name="companyAddress"
+              label="Company Address"
+            >
+              <TextArea rows={2} placeholder="Enter company address" />
+            </Form.Item>
+          </Col>
+          <Col span={12}>
+            <Form.Item
+              name="industryCategory"
+              label="Industry Category"
+            >
+              <Select 
+                placeholder="Select industry category"
+                onChange={(value) => setSelectedIndustryCategory(value)}
+              >
+                <Option value="IT">Information Technology</Option>
+                <Option value="Finance">Finance</Option>
+                <Option value="Manufacturing">Manufacturing</Option>
+                <Option value="Education">Education</Option>
+                <Option value="Healthcare">Healthcare</Option>
+                <Option value="Retail">Retail</Option>
+                <Option value="Transport">Transport</Option>
+                <Option value="Hospitality">Hospitality / Food Service</Option>
+                <Option value="Others">Others</Option>
+              </Select>
+            </Form.Item>
+          </Col>
+          {selectedIndustryCategory === 'Others' && (
+            <Col span={12}>
+              <Form.Item
                 name="otherIndustryCategory"
                 label="Specify Industry Category"
               >
-              <Input placeholder="Enter your industry category" />
+                <Input placeholder="Enter your industry category" />
+              </Form.Item>
+            </Col>
+          )}
+          <Col span={12}>
+            <Form.Item
+              name="department"
+              label="Department"
+            >
+              <Input placeholder="Enter your department" />
             </Form.Item>
           </Col>
-        )}
-        <Col span={12}>
-          <Form.Item
-            name="department"
-            label="Department"
-          >
-            <Input placeholder="Enter your department" />
-          </Form.Item>
-        </Col>
-        <Col span={12}>
-          <Form.Item
-            name="monthlySalary"
-            label="Monthly Salary (¥)"
-            rules={[{ required: true, message: 'Please enter your monthly salary' }]}
-          >
-            <Input type="number" placeholder="Enter monthly salary" />
-          </Form.Item>
-        </Col>
-        <Col span={12}>
-          <Form.Item
-            name="yearlySalary"
-            label="Yearly Salary (¥)"
-            rules={[{ required: false, message: 'Please enter your yearly salary' }]}
-          >
-            <Input type="number" placeholder="Enter yearly salary" />
-          </Form.Item>
-        </Col>
-        <Col span={12}>
-          <Form.Item
-            name="yearsAtCompany"
-            label="How many years have you worked at this company?"
-            rules={[{ required: false, message: 'Please enter how many years you have worked at this company' }]}
-          >
-            <Input type="number" placeholder="Enter years at company" />
-          </Form.Item>
-        </Col>
-      </Row>
-    </div>
-  );
+          <Col span={12}>
+            <Form.Item
+              name="monthlySalary"
+              label={`Monthly Salary (${appCurrencyCode})`}
+              rules={[{ required: true, message: 'Please enter your monthly salary' }]}
+            >
+              <Input type="number" min={0} placeholder="Enter monthly salary" />
+            </Form.Item>
+          </Col>
+          <Col span={12}>
+            <Form.Item
+              name="yearlySalary"
+              label={`Yearly Salary (${appCurrencyCode})`}
+              rules={[{ required: false, message: 'Please enter your yearly salary' }]}
+            >
+              <Input type="number" min={0} placeholder="Enter yearly salary" />
+            </Form.Item>
+          </Col>
+          <Col span={12}>
+            <Form.Item
+              name="yearsAtCompany"
+              label="How many years have you worked at this company?"
+              rules={[{ required: false, message: 'Please enter how many years you have worked at this company' }]}
+            >
+              <Input type="number" min={0} placeholder="Enter years at company" />
+            </Form.Item>
+          </Col>
+        </Row>
+      </div>
+    );
+  };
 
   const renderEmergencyContactJapan = () => (
     <div>
-      <Title level={4}>Emergency Contact in Japan</Title>
+      <Title level={4}>Local Emergency Contact</Title>
       <Row gutter={16}>
-        <Col span={8}>
+        <Col span={12}>
           <Form.Item
             name={['emergencyContactJapan', 'name']}
             label="Emergency Contact Name"
@@ -1314,15 +1823,7 @@ const ApplicationFormPage: React.FC = () => {
             <Input placeholder="Enter contact name" />
           </Form.Item>
         </Col>
-        <Col span={8}>
-          <Form.Item
-            name={['emergencyContactJapan', 'japaneseName']}
-            label="Japanese Name (if applicable)"
-          >
-            <Input placeholder="Enter Japanese name" />
-          </Form.Item>
-        </Col>
-        <Col span={8}>
+        <Col span={12}>
           <Form.Item
             name={['emergencyContactJapan', 'gender']}
             label="Gender"
@@ -1377,7 +1878,7 @@ const ApplicationFormPage: React.FC = () => {
     <div>
       <Title level={4}>Emergency Contact in Home Country</Title>
       <Row gutter={16}>
-        <Col span={8}>
+        <Col span={12}>
           <Form.Item
             name={['emergencyContactHomeCountry', 'name']}
             label="Emergency Contact Name"
@@ -1386,15 +1887,7 @@ const ApplicationFormPage: React.FC = () => {
             <Input placeholder="Enter contact name" />
           </Form.Item>
         </Col>
-        <Col span={8}>
-          <Form.Item
-            name={['emergencyContactHomeCountry', 'japaneseName']}
-            label="Japanese Name (if applicable)"
-          >
-            <Input placeholder="Enter Japanese name" />
-          </Form.Item>
-        </Col>
-        <Col span={8}>
+        <Col span={12}>
           <Form.Item
             name={['emergencyContactHomeCountry', 'gender']}
             label="Gender"
@@ -1559,7 +2052,7 @@ const ApplicationFormPage: React.FC = () => {
                   </div>
                   <div style={{ textAlign: 'right' }}>
                     <Text strong style={{ color: '#0b0b0b', fontSize: 22, fontWeight: 800 }}>
-                      ¥{(selectedApartment?.rent || 0).toLocaleString()}
+                      {((selectedApartment as any)?.currency && (selectedApartment as any).currency !== 'JPY' ? `${(selectedApartment as any).currency} ` : '¥')}{(selectedApartment?.rent || 0).toLocaleString()}
                       <span style={{ fontSize: 13, fontWeight: 500, color: '#6b7280' }}>/month</span>
                     </Text>
                     <br />
