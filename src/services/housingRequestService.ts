@@ -254,6 +254,53 @@ class HousingRequestService {
     }
   }
 
+  // Update a housing request from company dashboard
+  async updateCompanyHousingRequest(requestId: string, data: Partial<HousingRequest> & { targetUserId?: string }): Promise<HousingRequestResponse> {
+    try {
+      const token = getAuthToken();
+      const response = await axios.put(
+        `${API_BASE_URL}/homepage-property-requests/company/${requestId}`,
+        data,
+        {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          }
+        }
+      );
+      return response.data;
+    } catch (error: any) {
+      console.error('Error updating company housing request:', error);
+      return {
+        success: false,
+        message: error.response?.data?.message || 'Failed to update housing request'
+      };
+    }
+  }
+
+  // Delete a housing request from company dashboard
+  async deleteCompanyHousingRequest(requestId: string): Promise<HousingRequestResponse> {
+    try {
+      const token = getAuthToken();
+      const response = await axios.delete(
+        `${API_BASE_URL}/homepage-property-requests/company/${requestId}`,
+        {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          }
+        }
+      );
+      return response.data;
+    } catch (error: any) {
+      console.error('Error deleting company housing request:', error);
+      return {
+        success: false,
+        message: error.response?.data?.message || 'Failed to delete housing request'
+      };
+    }
+  }
+
   // Get housing request by ID
   async getHousingRequestById(requestId: string): Promise<HousingRequestResponse> {
     try {

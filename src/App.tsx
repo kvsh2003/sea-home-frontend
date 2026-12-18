@@ -352,7 +352,7 @@ const App: React.FC = () => {
                             <Route
                               path="/application-form"
                               element={
-                                <ProtectedRoute allowedRoles={['user']}>
+                                <ProtectedRoute allowedRoles={['user', 'company']}>
                                   <ApplicationFormPage />
                                 </ProtectedRoute>
                               }

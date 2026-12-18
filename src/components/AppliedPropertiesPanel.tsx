@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Typography,
   Input,
@@ -33,11 +33,17 @@ import {
   KeyOutlined,
   CompassOutlined,
   CopyOutlined,
+  PlusOutlined,
+  EditOutlined,
 } from '@ant-design/icons';
 import {
   apartmentApplicationService,
   apartmentApplicationAdminService,
 } from '../services/apartmentApplicationService';
+import companyCustomerService, {
+  CompanyCustomerOption,
+  CompanyPropertyOption,
+} from '../services/companyCustomerService';
 import frontendMailService from '../services/frontendMailService';
 import { getUserAvatarUrl, normalizeImageUrl } from '../utils/imageUrl';
 
@@ -97,6 +103,7 @@ const getApplicationIds = (app: any) => {
 
 const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode }) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [stageFilter, setStageFilter] = useState<string>('all');
   const [entityFilter, setEntityFilter] = useState<string>('all');
@@ -109,6 +116,160 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedApp, setSelectedApp] = useState<any | null>(null);
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
+
+  // Company "New Application for User" launcher modal state
+  const [createModalOpen, setCreateModalOpen] = useState<boolean>(false);
+  const [customers, setCustomers] = useState<CompanyCustomerOption[]>([]);
+  const [companyProperties, setCompanyProperties] = useState<CompanyPropertyOption[]>([]);
+  const [loadingOptions, setLoadingOptions] = useState<boolean>(false);
+  const [chosenUserId, setChosenUserId] = useState<string>('');
+  const [chosenPropertyId, setChosenPropertyId] = useState<string>('');
+  const [chosenUnitNumber, setChosenUnitNumber] = useState<string>('');
+  const [userPickerSearch, setUserPickerSearch] = useState<string>('');
+  const [propertyPickerSearch, setPropertyPickerSearch] = useState<string>('');
+
+  const openCreateModal = async () => {
+    setCreateModalOpen(true);
+    setChosenUserId('');
+    setChosenPropertyId('');
+    setChosenUnitNumber('');
+    setUserPickerSearch('');
+    setPropertyPickerSearch('');
+    setLoadingOptions(true);
+    try {
+      const [custList, propList] = await Promise.all([
+        companyCustomerService.searchCustomers(''),
+        companyCustomerService.getCompanyProperties(),
+      ]);
+      setCustomers(custList);
+      setCompanyProperties(propList);
+    } catch {
+      message.error('Failed to load users or company properties');
+    } finally {
+      setLoadingOptions(false);
+    }
+  };
+
+  // Active applications map for the currently selected user (excludes withdrawn & rejected)
+  const activeAppsBySelectedUser = useMemo(() => {
+    if (!chosenUserId) return [] as any[];
+    return applications.filter((a) => {
+      const uid = String(a.user?._id || a.user || '');
+      const st = String(a.status || 'pending').toLowerCase();
+      return uid === String(chosenUserId) && st !== 'withdrawn' && st !== 'rejected';
+    });
+  }, [applications, chosenUserId]);
+
+  const isUnitAppliedBySelectedUser = useCallback(
+    (propertyId: string, unitNum?: string) => {
+      if (!chosenUserId) return false;
+      return activeAppsBySelectedUser.some((a) => {
+        const aAptId = String(a.apartment?._id || a.apartment || '');
+        if (aAptId !== String(propertyId)) return false;
+        if (unitNum) {
+          return !a.unitNumber || String(a.unitNumber).trim() === String(unitNum).trim();
+        }
+        return true;
+      });
+    },
+    [activeAppsBySelectedUser, chosenUserId]
+  );
+
+  const isPropertyFullyBlockedForSelectedUser = useCallback(
+    (prop: CompanyPropertyOption) => {
+      if (prop.status === 'sold') return { blocked: true, reason: 'Sold Out' };
+      const unitsArr = Array.isArray(prop.units) ? prop.units : [];
+      if (unitsArr.length > 0) {
+        const anyAvailable = unitsArr.some((u) => {
+          const sold = u.status === 'sold' || u.status === 'rented';
+          const applied = isUnitAppliedBySelectedUser(prop._id, String(u.unitNumber));
+          return !sold && !applied;
+        });
+        if (!anyAvailable) {
+          const anyApplied = unitsArr.some((u) => isUnitAppliedBySelectedUser(prop._id, String(u.unitNumber)));
+          return { blocked: true, reason: anyApplied ? 'Already Applied' : 'All Rooms Sold' };
+        }
+        return { blocked: false, reason: '' };
+      }
+      if (isUnitAppliedBySelectedUser(prop._id)) {
+        return { blocked: true, reason: 'Already Applied' };
+      }
+      return { blocked: false, reason: '' };
+    },
+    [isUnitAppliedBySelectedUser]
+  );
+
+  const filteredModalCustomers = useMemo(() => {
+    const q = userPickerSearch.trim().toLowerCase();
+    if (!q) return customers;
+    return customers.filter((c) =>
+      `${c.name || ''} ${c.email || ''} ${c.phone || ''} ${c.country || ''}`.toLowerCase().includes(q)
+    );
+  }, [customers, userPickerSearch]);
+
+  const filteredModalProperties = useMemo(() => {
+    const q = propertyPickerSearch.trim().toLowerCase();
+    if (!q) return companyProperties;
+    return companyProperties.filter((p) =>
+      `${p.title || ''} ${p.location || ''} ${p.propertyAddress || ''} ${p.layout || ''} ${p.propertyType || ''} ${p.rent || ''}`
+        .toLowerCase()
+        .includes(q)
+    );
+  }, [companyProperties, propertyPickerSearch]);
+
+  const selectedCompanyProperty = useMemo(
+    () => companyProperties.find((p) => String(p._id) === String(chosenPropertyId)) || null,
+    [companyProperties, chosenPropertyId]
+  );
+
+  const handleLaunchRealApplicationForm = () => {
+    if (!chosenUserId) {
+      message.warning('Please select a user first.');
+      return;
+    }
+    if (!chosenPropertyId || !selectedCompanyProperty) {
+      message.warning('Please select one of your listed properties.');
+      return;
+    }
+    const unitsArr = Array.isArray(selectedCompanyProperty.units) ? selectedCompanyProperty.units : [];
+    if (unitsArr.length > 0 && !chosenUnitNumber) {
+      message.warning('Please select an available room / unit for this property.');
+      return;
+    }
+    if (isUnitAppliedBySelectedUser(chosenPropertyId, chosenUnitNumber || undefined)) {
+      message.error(
+        chosenUnitNumber
+          ? `This user has already applied for Room ${chosenUnitNumber} of this property.`
+          : 'This user has already applied for this property.'
+      );
+      return;
+    }
+    const params = new URLSearchParams();
+    params.set('apartmentId', chosenPropertyId);
+    params.set('forUserId', chosenUserId);
+    if (chosenUnitNumber) params.set('unit', chosenUnitNumber);
+    params.set('returnTo', `${location.pathname}${location.search}`);
+    setCreateModalOpen(false);
+    navigate(`/application-form?${params.toString()}`);
+  };
+
+  const handleDeleteApplication = async (app: any) => {
+    setActionLoadingId(app._id);
+    try {
+      const res = await apartmentApplicationAdminService.deleteApplication(app._id);
+      if (res?.success) {
+        message.success('Application deleted from both Company and User dashboards.');
+        setApplications((prev) => prev.filter((item) => item._id !== app._id));
+        if (selectedApp?._id === app._id) setSelectedApp(null);
+      } else {
+        message.error(res?.message || 'Failed to delete application');
+      }
+    } catch (err: any) {
+      message.error(err?.response?.data?.message || 'Failed to delete application');
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
 
   const loadApplications = useCallback(async (isRefresh = false) => {
     try {
@@ -375,7 +536,9 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
 
   const renderSectionGrid = (title: string, data?: Record<string, any>) => {
     if (!data || typeof data !== 'object') return null;
-    const entries = Object.entries(data);
+    const entries = Object.entries(data).filter(
+      ([key]) => key !== 'japaneseName' && key !== 'japaneseNameKatakana'
+    );
     if (entries.length === 0) return null;
     return (
       <div style={{ marginBottom: 20 }}>
@@ -442,7 +605,30 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
           </Text>
         </div>
 
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+          {mode === 'company' && (
+            <button
+              type="button"
+              onClick={openCreateModal}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 7,
+                height: 44,
+                padding: '0 20px',
+                borderRadius: 999,
+                background: '#ffffff',
+                color: '#0b0b0b',
+                border: '1px solid #ffffff',
+                fontSize: 13.5,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              <PlusOutlined />
+              <span>New Application</span>
+            </button>
+          )}
           {[
             { label: 'Total', val: stats.total },
             { label: 'Pending', val: stats.pending },
@@ -1034,7 +1220,7 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
                   {mode === 'user' && (
                     <button
                       type="button"
-                      onClick={() => navigate('/track-applied-apartments')}
+                      onClick={() => navigate(`/track-applied-apartments?applicationId=${app._id}`)}
                       style={{
                         display: 'inline-flex',
                         alignItems: 'center',
@@ -1079,6 +1265,37 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
 
                   {mode === 'company' ? (
                     <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const aptId = app.apartment?._id || app.apartment || '';
+                          const uid = app.user?._id || app.user || '';
+                          const params = new URLSearchParams();
+                          if (aptId) params.set('apartmentId', String(aptId));
+                          if (uid) params.set('forUserId', String(uid));
+                          if (app.unitNumber) params.set('unit', String(app.unitNumber));
+                          params.set('editApplicationId', String(app._id));
+                          params.set('returnTo', `${location.pathname}${location.search}`);
+                          navigate(`/application-form?${params.toString()}`);
+                        }}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
+                          borderRadius: 999,
+                          height: 38,
+                          padding: '0 16px',
+                          backgroundColor: '#ffffff',
+                          border: '1px solid #d4d4d8',
+                          color: '#0b0b0b',
+                          fontSize: 13.5,
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <EditOutlined />
+                        <span>Edit</span>
+                      </button>
                       {app.status !== 'approved' && (
                         <Popconfirm
                           placement="topRight"
@@ -1142,6 +1359,37 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
                           </button>
                         </Popconfirm>
                       )}
+                      <Popconfirm
+                        placement="topRight"
+                        title="Delete this application?"
+                        description="This permanently removes the application from both Company and User dashboards."
+                        okText="Delete"
+                        okButtonProps={{ danger: true }}
+                        cancelText="Cancel"
+                        onConfirm={() => handleDeleteApplication(app)}
+                      >
+                        <button
+                          type="button"
+                          disabled={actionLoadingId === app._id}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 6,
+                            borderRadius: 999,
+                            height: 38,
+                            padding: '0 16px',
+                            backgroundColor: '#ffffff',
+                            border: '1px solid #fecaca',
+                            color: '#dc2626',
+                            fontSize: 13.5,
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <DeleteOutlined />
+                          <span>Delete</span>
+                        </button>
+                      </Popconfirm>
                     </>
                   ) : (
                     <Popconfirm
@@ -1205,45 +1453,478 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
           )
         }
       >
-        {selectedApp && (
-          <div style={{ paddingTop: 6, maxHeight: '80vh', overflowY: 'auto', paddingRight: 6 }}>
-            {renderSectionGrid('Property Summary', {
-              title: selectedApp.apartment?.title,
-              room: selectedApp.unitNumber ? `Room ${selectedApp.unitNumber}` : undefined,
-              location: selectedApp.apartment?.location || selectedApp.apartment?.propertyAddress,
-              layout: selectedApp.apartment?.layout,
-              price: selectedApp.apartment?.rent
-                ? `${(selectedApp.apartment?.currency && selectedApp.apartment.currency !== 'JPY' ? `${selectedApp.apartment.currency} ` : '¥')}${Number(selectedApp.apartment.rent).toLocaleString()}`
-                : undefined,
-              status: String(selectedApp.status || 'pending').replace('_', ' ').toUpperCase(),
-              appliedDate: selectedApp.createdAt ? new Date(selectedApp.createdAt).toLocaleString() : undefined,
-            })}
-            <Divider style={{ margin: '12px 0' }} />
-            {renderSectionGrid('Personal Information', selectedApp.personalInfo)}
-            {(() => {
-              const cat = String(selectedApp.visaCategory || selectedApp.personalInfo?.visaCategory || '').toLowerCase();
-              const sectionTitle =
-                cat.includes('student')
-                  ? 'Student & School Details'
-                  : cat.includes('family')
-                  ? 'Family & Sponsor Details'
-                  : cat.includes('visit')
-                  ? 'Visit & Stay Details'
-                  : cat.includes('self') || cat.includes('business')
-                  ? 'Business & Self-Employment Details'
-                  : 'Employment / Status Details';
-              return renderSectionGrid(sectionTitle, selectedApp.statusDetails || selectedApp.employmentInfo);
-            })()}
-            {renderSectionGrid('Emergency Contact (Local)', selectedApp.emergencyContactJapan)}
-            {renderSectionGrid('Emergency Contact (Home Country)', selectedApp.emergencyContactHomeCountry)}
+        {selectedApp && (() => {
+          const ids = getApplicationIds(selectedApp);
+          const apt = selectedApp.apartment || {};
+          const cur = apt.currency;
+          const curPrefix = cur && cur !== 'JPY' ? `${cur} ` : '¥';
+          const effectiveRent = selectedApp.unitRent ?? apt.rent;
+          return (
+            <div style={{ paddingTop: 6, maxHeight: '80vh', overflowY: 'auto', paddingRight: 6 }}>
+              {renderSectionGrid('Property & Application Summary', {
+                applicationId: ids.applicationId,
+                trackingId: ids.trackingId,
+                orderId: ids.orderId,
+                title: apt.title,
+                room: selectedApp.unitNumber ? `Room ${selectedApp.unitNumber}` : undefined,
+                location: apt.location || apt.propertyAddress,
+                layout: selectedApp.unitLayout || apt.layout,
+                floor: selectedApp.unitFloor ?? apt.floor,
+                size: (selectedApp.unitSize ?? apt.area) ? `${selectedApp.unitSize ?? apt.area} sqm` : undefined,
+                price: effectiveRent ? `${curPrefix}${Number(effectiveRent).toLocaleString()}` : undefined,
+                status: String(selectedApp.status || 'pending').replace('_', ' ').toUpperCase(),
+                trackingStage: TRACKING_STAGES.find((s) => s.key === (selectedApp.trackingStage || 'application_taken'))?.label || selectedApp.trackingStage,
+                movingDate: selectedApp.movingDate ? String(selectedApp.movingDate).slice(0, 10) : undefined,
+                contractStartDate: selectedApp.contractStartDate ? String(selectedApp.contractStartDate).slice(0, 10) : undefined,
+                reviewNotes: selectedApp.reviewNotes,
+                appliedDate: selectedApp.createdAt ? new Date(selectedApp.createdAt).toLocaleString() : undefined,
+              })}
+              <Divider style={{ margin: '12px 0' }} />
+              {renderSectionGrid('Personal Information', selectedApp.personalInfo)}
+              {(() => {
+                const cat = String(selectedApp.visaCategory || selectedApp.personalInfo?.visaCategory || '').toLowerCase();
+                const sectionTitle =
+                  cat.includes('student')
+                    ? 'Student & School Details'
+                    : cat.includes('family')
+                    ? 'Family & Sponsor Details'
+                    : cat.includes('visit')
+                    ? 'Visit & Stay Details'
+                    : cat.includes('self') || cat.includes('business')
+                    ? 'Business & Self-Employment Details'
+                    : 'Employment / Status Details';
+                return renderSectionGrid(sectionTitle, selectedApp.statusDetails || selectedApp.employmentInfo);
+              })()}
+              {renderSectionGrid('Emergency Contact (Local)', selectedApp.emergencyContactJapan)}
+              {renderSectionGrid('Emergency Contact (Home Country)', selectedApp.emergencyContactHomeCountry)}
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 18, paddingTop: 14, borderTop: '1px solid #ececec' }}>
-              <Button onClick={() => setSelectedApp(null)} style={{ borderRadius: 999, height: 38, padding: '0 20px' }}>
-                Close
-              </Button>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 18, paddingTop: 14, borderTop: '1px solid #ececec' }}>
+                <Button onClick={() => setSelectedApp(null)} style={{ borderRadius: 999, height: 38, padding: '0 20px' }}>
+                  Close
+                </Button>
+              </div>
+            </div>
+          );
+        })()}
+      </Modal>
+
+      {/* Company: Create Real Application on Behalf of User Modal (Large Card-Wise Picker) */}
+      <Modal
+        wrapClassName="sol-modal"
+        open={createModalOpen}
+        onCancel={() => setCreateModalOpen(false)}
+        footer={null}
+        width={1080}
+        style={{ maxWidth: '94vw', top: 24 }}
+        title={
+          <div>
+            <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', color: '#6b7280', textTransform: 'uppercase', marginBottom: 4 }}>
+              COMPANY WORKFLOW
+            </div>
+            <div style={{ fontSize: 22, fontWeight: 700, color: '#0b0b0b' }}>
+              New Application for User
             </div>
           </div>
-        )}
+        }
+      >
+        <div style={{ paddingTop: 6 }}>
+          <Text style={{ color: '#6b7280', fontSize: 13.5, display: 'block', marginBottom: 18 }}>
+            Search &amp; select a registered user and one of your listed properties below to open the full application form. Properties or rooms the user has already applied for are automatically locked.
+          </Text>
+
+          {loadingOptions ? (
+            <div style={{ textAlign: 'center', padding: '56px 0' }}>
+              <Spin size="large" />
+              <div style={{ marginTop: 12, color: '#6b7280', fontSize: 13 }}>Loading registered users &amp; your listed properties...</div>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+              {/* STEP 1: Search & Select User (Card Grid) */}
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 10 }}>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: '#0b0b0b' }}>
+                    1. Search &amp; Select User * <span style={{ color: '#6b7280', fontWeight: 500 }}>({filteredModalCustomers.length} users)</span>
+                  </div>
+                  <Input
+                    allowClear
+                    prefix={<SearchOutlined style={{ color: '#9ca3af' }} />}
+                    placeholder="Search user by name, email, phone, or country..."
+                    value={userPickerSearch}
+                    onChange={(e) => setUserPickerSearch(e.target.value)}
+                    style={{ width: 320, maxWidth: '100%', height: 38, borderRadius: 999 }}
+                  />
+                </div>
+
+                {filteredModalCustomers.length === 0 ? (
+                  <div style={{ background: '#fafafa', border: '1px dashed #e5e7eb', borderRadius: 16, padding: '20px', textAlign: 'center', color: '#6b7280', fontSize: 13 }}>
+                    No matching users found.
+                  </div>
+                ) : (
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
+                      gap: 10,
+                      maxHeight: 200,
+                      overflowY: 'auto',
+                      padding: 4,
+                    }}
+                  >
+                    {filteredModalCustomers.map((c) => {
+                      const selected = String(chosenUserId) === String(c._id);
+                      const userActiveCount = applications.filter((a) => {
+                        const uid = String(a.user?._id || a.user || '');
+                        const st = String(a.status || 'pending').toLowerCase();
+                        return uid === String(c._id) && st !== 'withdrawn' && st !== 'rejected';
+                      }).length;
+                      const avatarUrl = getUserAvatarUrl(c);
+
+                      return (
+                        <div
+                          key={c._id}
+                          onClick={() => {
+                            setChosenUserId(c._id);
+                            setChosenPropertyId('');
+                            setChosenUnitNumber('');
+                          }}
+                          style={{
+                            cursor: 'pointer',
+                            borderRadius: 16,
+                            padding: '12px 14px',
+                            background: selected ? '#0b0b0b' : '#ffffff',
+                            color: selected ? '#ffffff' : '#0b0b0b',
+                            border: selected ? '2px solid #0b0b0b' : '1px solid #e5e7eb',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 12,
+                            transition: 'all 0.16s ease',
+                          }}
+                        >
+                          <img
+                            src={avatarUrl}
+                            alt={c.name}
+                            style={{ width: 42, height: 42, borderRadius: '50%', objectFit: 'cover', flexShrink: 0, border: selected ? '2px solid rgba(255,255,255,0.4)' : '1px solid #e5e7eb' }}
+                          />
+                          <div style={{ minWidth: 0, flex: 1 }}>
+                            <div style={{ fontSize: 13.5, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              {c.name || 'Unnamed User'}
+                            </div>
+                            <div style={{ fontSize: 11.5, color: selected ? 'rgba(255,255,255,0.72)' : '#6b7280', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              {c.email}
+                            </div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4, flexWrap: 'wrap' }}>
+                              {c.phone && (
+                                <span style={{ fontSize: 11, color: selected ? 'rgba(255,255,255,0.68)' : '#71717a' }}>
+                                  <PhoneOutlined /> {c.phone}
+                                </span>
+                              )}
+                              {userActiveCount > 0 && (
+                                <span
+                                  style={{
+                                    fontSize: 10.5,
+                                    fontWeight: 700,
+                                    padding: '1px 7px',
+                                    borderRadius: 999,
+                                    background: selected ? 'rgba(255,255,255,0.18)' : '#f3f4f6',
+                                    color: selected ? '#ffffff' : '#374151',
+                                  }}
+                                >
+                                  {userActiveCount} active {userActiveCount === 1 ? 'app' : 'apps'}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          {selected && <CheckCircleOutlined style={{ fontSize: 18, color: '#ffffff', flexShrink: 0 }} />}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* STEP 2: Search & Select Your Property (Rich Detailed Cards) */}
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 10 }}>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: '#0b0b0b' }}>
+                    2. Search &amp; Select Your Property * <span style={{ color: '#6b7280', fontWeight: 500 }}>({filteredModalProperties.length} properties)</span>
+                  </div>
+                  <Input
+                    allowClear
+                    prefix={<SearchOutlined style={{ color: '#9ca3af' }} />}
+                    placeholder="Search by title, location, layout, or rent..."
+                    value={propertyPickerSearch}
+                    onChange={(e) => setPropertyPickerSearch(e.target.value)}
+                    style={{ width: 320, maxWidth: '100%', height: 38, borderRadius: 999 }}
+                  />
+                </div>
+
+                {filteredModalProperties.length === 0 ? (
+                  <div style={{ background: '#fafafa', border: '1px dashed #e5e7eb', borderRadius: 16, padding: '24px', textAlign: 'center', color: '#6b7280', fontSize: 13 }}>
+                    No matching listed properties found.
+                  </div>
+                ) : (
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fill, minmax(310px, 1fr))',
+                      gap: 12,
+                      maxHeight: 340,
+                      overflowY: 'auto',
+                      padding: 4,
+                    }}
+                  >
+                    {filteredModalProperties.map((p) => {
+                      const blockInfo = isPropertyFullyBlockedForSelectedUser(p);
+                      const isSelected = String(chosenPropertyId) === String(p._id);
+                      const unitsArr = Array.isArray(p.units) ? p.units : [];
+                      const curPrefix = p.currency && p.currency !== 'JPY' ? `${p.currency} ` : '¥';
+                      const thumb = Array.isArray(p.images) && p.images[0] ? normalizeImageUrl(p.images[0]) : '';
+                      const availUnitsCount = unitsArr.filter((u) => {
+                        const sold = u.status === 'sold' || u.status === 'rented';
+                        const applied = isUnitAppliedBySelectedUser(p._id, String(u.unitNumber));
+                        return !sold && !applied;
+                      }).length;
+
+                      return (
+                        <div
+                          key={p._id}
+                          onClick={() => {
+                            if (blockInfo.blocked) {
+                              message.warning(
+                                blockInfo.reason === 'Already Applied'
+                                  ? 'This user has already applied for this property.'
+                                  : `Cannot select: ${blockInfo.reason}`
+                              );
+                              return;
+                            }
+                            setChosenPropertyId(p._id);
+                            if (unitsArr.length > 0) {
+                              const firstAvail = unitsArr.find((u) => {
+                                const sold = u.status === 'sold' || u.status === 'rented';
+                                return !sold && !isUnitAppliedBySelectedUser(p._id, String(u.unitNumber));
+                              });
+                              setChosenUnitNumber(firstAvail ? String(firstAvail.unitNumber) : '');
+                            } else {
+                              setChosenUnitNumber('');
+                            }
+                          }}
+                          style={{
+                            cursor: blockInfo.blocked ? 'not-allowed' : 'pointer',
+                            opacity: blockInfo.blocked ? 0.58 : 1,
+                            borderRadius: 18,
+                            padding: 14,
+                            background: isSelected ? '#0b0b0b' : '#ffffff',
+                            color: isSelected ? '#ffffff' : '#0b0b0b',
+                            border: isSelected
+                              ? '2px solid #0b0b0b'
+                              : blockInfo.blocked
+                              ? '1px dashed #fca5a5'
+                              : '1px solid #e5e7eb',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: 10,
+                            transition: 'all 0.16s ease',
+                          }}
+                        >
+                          <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+                            <div
+                              style={{
+                                width: 76,
+                                height: 76,
+                                borderRadius: 14,
+                                overflow: 'hidden',
+                                background: '#f3f4f6',
+                                flexShrink: 0,
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                              }}
+                            >
+                              {thumb ? (
+                                <img src={thumb} alt={p.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                              ) : (
+                                <HomeOutlined style={{ fontSize: 24, color: '#9ca3af' }} />
+                              )}
+                            </div>
+
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                                <div style={{ fontSize: 14.5, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                  {p.title}
+                                </div>
+                                {isSelected && <CheckCircleOutlined style={{ fontSize: 17, color: '#ffffff', flexShrink: 0 }} />}
+                              </div>
+
+                              <div style={{ fontSize: 12, color: isSelected ? 'rgba(255,255,255,0.72)' : '#6b7280', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                <EnvironmentOutlined /> {p.location || p.propertyAddress || 'Location not specified'}
+                              </div>
+
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 7 }}>
+                                {p.rent !== undefined && (
+                                  <span
+                                    style={{
+                                      fontSize: 12,
+                                      fontWeight: 700,
+                                      padding: '2px 9px',
+                                      borderRadius: 999,
+                                      background: isSelected ? 'rgba(255,255,255,0.16)' : '#0b0b0b',
+                                      color: '#ffffff',
+                                    }}
+                                  >
+                                    {curPrefix}{Number(p.rent).toLocaleString()}{p.listingPurpose === 'sale' ? '' : '/mo'}
+                                  </span>
+                                )}
+                                {p.layout && (
+                                  <span
+                                    style={{
+                                      fontSize: 11,
+                                      fontWeight: 600,
+                                      padding: '2px 8px',
+                                      borderRadius: 999,
+                                      background: isSelected ? 'rgba(255,255,255,0.12)' : '#f3f4f6',
+                                      color: isSelected ? '#ffffff' : '#374151',
+                                    }}
+                                  >
+                                    {p.layout}
+                                  </span>
+                                )}
+                                {(p.area || p.size) && (
+                                  <span
+                                    style={{
+                                      fontSize: 11,
+                                      fontWeight: 600,
+                                      padding: '2px 8px',
+                                      borderRadius: 999,
+                                      background: isSelected ? 'rgba(255,255,255,0.12)' : '#f3f4f6',
+                                      color: isSelected ? '#ffffff' : '#374151',
+                                    }}
+                                  >
+                                    {p.area || p.size} m²
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Status / Units footer row */}
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, paddingTop: 8, borderTop: isSelected ? '1px solid rgba(255,255,255,0.14)' : '1px solid #f0f0f0', fontSize: 11.5 }}>
+                            <span style={{ color: isSelected ? 'rgba(255,255,255,0.72)' : '#6b7280', flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              {unitsArr.length > 0
+                                ? `${availUnitsCount}/${unitsArr.length} rooms available`
+                                : (p.propertyType || (p.listingPurpose === 'sale' ? 'For Sale' : 'For Rent'))}
+                            </span>
+
+                            {blockInfo.blocked ? (
+                              <span
+                                style={{
+                                  fontSize: 11,
+                                  fontWeight: 700,
+                                  padding: '2px 10px',
+                                  borderRadius: 999,
+                                  background: '#fee2e2',
+                                  color: '#b91c1c',
+                                  whiteSpace: 'nowrap',
+                                  flexShrink: 0,
+                                }}
+                              >
+                                {blockInfo.reason}
+                              </span>
+                            ) : (
+                              <span
+                                style={{
+                                  fontSize: 11,
+                                  fontWeight: 700,
+                                  padding: '2px 10px',
+                                  borderRadius: 999,
+                                  background: isSelected ? '#ffffff' : '#ecfdf5',
+                                  color: isSelected ? '#0b0b0b' : '#047857',
+                                  whiteSpace: 'nowrap',
+                                  flexShrink: 0,
+                                }}
+                              >
+                                {isSelected ? 'Selected' : 'Available'}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* STEP 3: Room / Unit Chips (when multi-unit property is selected) */}
+              {selectedCompanyProperty && Array.isArray(selectedCompanyProperty.units) && selectedCompanyProperty.units.length > 0 && (
+                <div style={{ background: '#f8f9fa', border: '1px solid #e5e7eb', borderRadius: 16, padding: '14px 16px' }}>
+                  <div style={{ fontSize: 12.5, fontWeight: 700, color: '#0b0b0b', marginBottom: 10 }}>
+                    3. Select Room / Unit for {selectedCompanyProperty.title} *
+                  </div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                    {selectedCompanyProperty.units.map((u) => {
+                      const uNum = String(u.unitNumber);
+                      const sold = u.status === 'sold' || u.status === 'rented';
+                      const alreadyApplied = isUnitAppliedBySelectedUser(selectedCompanyProperty._id, uNum);
+                      const disabled = sold || alreadyApplied;
+                      const active = chosenUnitNumber === uNum;
+                      const curPrefix = selectedCompanyProperty.currency && selectedCompanyProperty.currency !== 'JPY' ? `${selectedCompanyProperty.currency} ` : '¥';
+
+                      return (
+                        <button
+                          key={uNum}
+                          type="button"
+                          disabled={disabled}
+                          onClick={() => setChosenUnitNumber(uNum)}
+                          style={{
+                            padding: '8px 14px',
+                            borderRadius: 12,
+                            border: active ? '2px solid #0b0b0b' : disabled ? '1px dashed #fca5a5' : '1px solid #d4d4d8',
+                            background: active ? '#0b0b0b' : disabled ? '#fef2f2' : '#ffffff',
+                            color: active ? '#ffffff' : disabled ? '#b91c1c' : '#0b0b0b',
+                            cursor: disabled ? 'not-allowed' : 'pointer',
+                            fontSize: 12.5,
+                            fontWeight: 600,
+                            opacity: disabled ? 0.75 : 1,
+                          }}
+                        >
+                          Room {uNum}
+                          {u.layout ? ` · ${u.layout}` : ''}
+                          {u.rent ? ` · ${curPrefix}${Number(u.rent).toLocaleString()}` : ''}
+                          {alreadyApplied ? ' (Already Applied)' : sold ? ' (Sold)' : ''}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, paddingTop: 14, borderTop: '1px solid #f0f0f0' }}>
+                <div style={{ fontSize: 12.5, color: '#6b7280' }}>
+                  {chosenUserId && selectedCompanyProperty ? (
+                    <>
+                      Ready for <strong>{customers.find((c) => c._id === chosenUserId)?.name || 'User'}</strong> →{' '}
+                      <strong>{selectedCompanyProperty.title}{chosenUnitNumber ? ` (Room ${chosenUnitNumber})` : ''}</strong>
+                    </>
+                  ) : (
+                    'Select a user and an available property to continue.'
+                  )}
+                </div>
+                <Space>
+                  <Button onClick={() => setCreateModalOpen(false)} style={{ borderRadius: 999, height: 42, padding: '0 22px' }}>
+                    Cancel
+                  </Button>
+                  <Button
+                    type="primary"
+                    onClick={handleLaunchRealApplicationForm}
+                    disabled={!chosenUserId || !chosenPropertyId}
+                    style={{ borderRadius: 999, height: 42, padding: '0 26px', background: '#0b0b0b', borderColor: '#0b0b0b', fontWeight: 700 }}
+                  >
+                    Open Real Application Form
+                  </Button>
+                </Space>
+              </div>
+            </div>
+          )}
+        </div>
       </Modal>
     </div>
   );

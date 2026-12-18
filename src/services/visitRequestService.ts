@@ -6,6 +6,7 @@ export interface VisitRequest {
 	apartmentId: string;
 	apartmentTitle: string;
 	apartmentLocation: string;
+	unitNumber?: string;
 	userId: string;
 	userName: string;
 	userEmail: string;
@@ -24,9 +25,15 @@ export interface CreateVisitRequest {
 	apartmentId: string;
 	apartmentTitle: string;
 	apartmentLocation: string;
+	unitNumber?: string;
 	preferredDate: string;
 	preferredTime: string;
 	additionalNotes?: string;
+	country?: string;
+	targetUserId?: string;
+	userName?: string;
+	userEmail?: string;
+	userPhone?: string;
 }
 
 class VisitRequestService {
