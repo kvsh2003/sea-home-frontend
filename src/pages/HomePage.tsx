@@ -3738,8 +3738,8 @@ out skel qt;`;
 
             {agentsData && agentsData.length > 0 ? (
               <Row gutter={[16, 16]}>
-                {agentsData.slice(0, 4).map((agent: any) => (
-                  <Col xs={24} sm={12} lg={6} key={agent._id}>
+                {agentsData.slice(0, 4).map((agent: any, idx: number) => (
+                  <Col xs={24} sm={12} lg={6} key={agent._id || agent.id || idx}>
                     <div
                       onClick={() => {
                         const agentId = agent._id || (agent as any).id || (agent as any).userId;

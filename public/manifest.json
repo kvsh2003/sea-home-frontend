@@ -1,26 +1,26 @@
 {
   "short_name": "SeaHome Net",
-  "name": "SeaHome Net - Your Home in Japan",
+  "name": "SeaHome Net - Global Real Estate Platform",
   "icons": [
     {
-      "src": "logo-image.png",
+      "src": "favicon-mascot.jpg",
       "sizes": "64x64 32x32 24x24 16x16",
-      "type": "image/png"
+      "type": "image/jpeg"
     },
     {
-      "src": "logo-image.png",
-      "type": "image/png",
+      "src": "favicon-mascot.jpg",
+      "type": "image/jpeg",
       "sizes": "192x192"
     },
     {
-      "src": "logo-image.png",
-      "type": "image/png",
+      "src": "favicon-mascot.jpg",
+      "type": "image/jpeg",
       "sizes": "512x512"
     }
   ],
   "start_url": ".",
   "display": "standalone",
-  "theme_color": "#1890ff",
-  "background_color": "#ffffff",
-  "description": "Property management platform for foreigners in Japan"
-} 
+  "theme_color": "#0b0b0b",
+  "background_color": "#f1f1f1",
+  "description": "Global property management and rental platform"
+}

@@ -683,6 +683,228 @@ export const frontendMailService = {
 
     if (jobs.length > 0) await Promise.allSettled(jobs);
   },
+
+  async sendTrackingStageUpdatedEmail(params: {
+    userName: string;
+    userEmail?: string;
+    companyName: string;
+    apartmentTitle: string;
+    apartmentLocation?: string;
+    unitNumber?: string;
+    applicationId?: string;
+    trackingId?: string;
+    orderId?: string;
+    trackingStage: string;
+    stageLabel: string;
+    stageNumber: number;
+    totalStages: number;
+    movingDate?: string;
+    contractStartDate?: string;
+    reviewNotes?: string;
+  }): Promise<void> {
+    if (!params.userEmail || !params.userEmail.includes('@')) return;
+
+    const roomLabel = params.unitNumber ? ` (Room ${params.unitNumber})` : '';
+    const fullTitle = `${params.apartmentTitle || 'Property'}${roomLabel}`;
+    const progressPct = Math.round((params.stageNumber / Math.max(1, params.totalStages)) * 100);
+
+    const stageList = [
+      { key: 'application_taken', label: 'Application Taken' },
+      { key: 'management_company_examination', label: 'Management Company Under Examination' },
+      { key: 'management_company_pass', label: 'Management Company Passed' },
+      { key: 'guarantee_company_examination', label: 'Guarantee Company Under Examination' },
+      { key: 'guarantee_company_pass', label: 'Guarantee Company Passed' },
+      { key: 'moving_date_set', label: 'Moving Date Set' },
+      { key: 'contract_started', label: 'Contract Started' },
+      { key: 'completed', label: 'Completed' },
+    ];
+
+    const stageRowsHtml = stageList
+      .map((s, idx) => {
+        const isDone = idx + 1 < params.stageNumber;
+        const isCurr = idx + 1 === params.stageNumber;
+        const badgeBg = isCurr ? '#0b0b0b' : isDone ? '#dcfce7' : '#f4f4f5';
+        const badgeColor = isCurr ? '#ffffff' : isDone ? '#166534' : '#71717a';
+        const badgeText = isCurr ? 'CURRENT' : isDone ? 'DONE' : `STEP 0${idx + 1}`;
+        return `
+          <tr>
+            <td style="padding: 8px 14px; border-bottom: 1px solid #f0f0f0; font-size: 13px; font-weight: ${isCurr || isDone ? 700 : 400}; color: ${isCurr ? '#0b0b0b' : isDone ? '#111827' : '#71717a'};">
+              ${idx + 1}. ${s.label}
+            </td>
+            <td style="padding: 8px 14px; border-bottom: 1px solid #f0f0f0; text-align: right;">
+              <span style="display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: 0.05em; background: ${badgeBg}; color: ${badgeColor};">
+                ${badgeText}
+              </span>
+            </td>
+          </tr>
+        `;
+      })
+      .join('');
+
+    const detailsTable = `
+      <div style="border: 1px solid #eceef2; border-radius: 12px; overflow: hidden; margin-bottom: 18px;">
+        <table style="width: 100%; border-collapse: collapse;">
+          <tbody>
+            ${tableRow('Property', fullTitle)}
+            ${tableRow('Location', params.apartmentLocation)}
+            ${tableRow('Company', params.companyName)}
+            ${tableRow('Current Stage', `Stage ${params.stageNumber} of ${params.totalStages} — ${params.stageLabel} (${progressPct}%)`)}
+            ${tableRow('Application ID', params.applicationId)}
+            ${tableRow('Tracking ID', params.trackingId)}
+            ${tableRow('Order ID', params.orderId)}
+            ${tableRow('Moving Date', params.movingDate)}
+            ${tableRow('Contract Start Date', params.contractStartDate)}
+            ${tableRow('Company Note', params.reviewNotes)}
+          </tbody>
+        </table>
+      </div>
+      <div style="border: 1px solid #eceef2; border-radius: 12px; overflow: hidden; margin-bottom: 18px;">
+        <div style="background: #fafafa; padding: 10px 14px; border-bottom: 1px solid #eceef2; font-size: 11px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: #52525b;">
+          Application Progress Journey (${progressPct}% Complete)
+        </div>
+        <table style="width: 100%; border-collapse: collapse;">
+          <tbody>${stageRowsHtml}</tbody>
+        </table>
+      </div>
+    `;
+
+    const userBody = `
+      <p style="margin: 0 0 14px; font-size: 14px; color: #374151; line-height: 1.6;">
+        Hello <strong>${params.userName || 'Applicant'}</strong>,<br />
+        <strong>${params.companyName || 'The property company'}</strong> has updated the tracking status of your application for <strong>${fullTitle}</strong> to <strong>Stage ${params.stageNumber}: ${params.stageLabel}</strong>.
+      </p>
+      ${detailsTable}
+      <p style="margin: 0; font-size: 13px; color: #6b7280;">
+        You can view your live interactive journey map anytime in your User Dashboard under <strong>Applied Properties → Track Application</strong>.
+      </p>
+    `;
+
+    await sendRawEmail({
+      to: params.userEmail,
+      subject: `Tracking Update (${params.stageLabel}) — ${fullTitle} | SeaHomeNet`,
+      html: wrapEmailShell(
+        `STAGE ${params.stageNumber} OF ${params.totalStages}`,
+        `Application Status: ${params.stageLabel}`,
+        userBody,
+        params.userEmail
+      ),
+    });
+  },
+
+  async sendVisitRequestLifecycleEmails(params: {
+    event: 'created' | 'confirmed' | 'completed' | 'updated' | 'cancelled' | 'deleted';
+    visitId?: string;
+    propertyTitle: string;
+    propertyLocation?: string;
+    preferredDate?: string;
+    preferredTime?: string;
+    additionalNotes?: string;
+    country?: string;
+    userName: string;
+    userEmail?: string;
+    userPhone?: string;
+    companyName: string;
+    companyEmail?: string;
+    actedBy?: 'user' | 'company';
+  }): Promise<void> {
+    const labels: Record<typeof params.event, { eyebrow: string; title: string; subject: string; summary: string }> = {
+      created: {
+        eyebrow: 'VISIT REQUESTED',
+        title: 'Property Visit Request Submitted',
+        subject: `Visit Request Submitted — ${params.propertyTitle} | SeaHomeNet`,
+        summary: 'A new property visit request has been submitted.',
+      },
+      confirmed: {
+        eyebrow: 'VISIT CONFIRMED',
+        title: 'Property Visit Confirmed',
+        subject: `Visit Confirmed — ${params.propertyTitle} | SeaHomeNet`,
+        summary: 'Your property visit appointment has been confirmed.',
+      },
+      completed: {
+        eyebrow: 'VISIT COMPLETED',
+        title: 'Property Visit Completed',
+        subject: `Visit Completed — ${params.propertyTitle} | SeaHomeNet`,
+        summary: 'This property visit has been marked as completed.',
+      },
+      updated: {
+        eyebrow: 'SCHEDULE UPDATED',
+        title: 'Visit Schedule Updated',
+        subject: `Visit Schedule Updated — ${params.propertyTitle} | SeaHomeNet`,
+        summary: 'The preferred date, time, or details for this property visit have been updated.',
+      },
+      cancelled: {
+        eyebrow: 'VISIT CANCELLED',
+        title: 'Property Visit Cancelled',
+        subject: `Visit Cancelled — ${params.propertyTitle} | SeaHomeNet`,
+        summary: 'This property visit request has been cancelled.',
+      },
+      deleted: {
+        eyebrow: 'VISIT REMOVED',
+        title: 'Property Visit Request Deleted',
+        subject: `Visit Request Deleted — ${params.propertyTitle} | SeaHomeNet`,
+        summary: 'This property visit request has been removed.',
+      },
+    };
+
+    const meta = labels[params.event];
+    const detailsTable = `
+      <div style="border: 1px solid #eceef2; border-radius: 12px; overflow: hidden; margin-bottom: 18px;">
+        <table style="width: 100%; border-collapse: collapse;">
+          <tbody>
+            ${tableRow('Visit ID', params.visitId)}
+            ${tableRow('Property', params.propertyTitle)}
+            ${tableRow('Location', params.propertyLocation)}
+            ${tableRow('Preferred Date', params.preferredDate)}
+            ${tableRow('Preferred Time', params.preferredTime)}
+            ${tableRow('Visitor Name', params.userName)}
+            ${tableRow('Visitor Email', params.userEmail)}
+            ${tableRow('Visitor Phone', params.userPhone)}
+            ${tableRow('Country', params.country)}
+            ${tableRow('Company', params.companyName)}
+            ${tableRow('Notes', params.additionalNotes)}
+          </tbody>
+        </table>
+      </div>
+    `;
+
+    const jobs: Promise<any>[] = [];
+
+    if (params.userEmail && params.userEmail.includes('@')) {
+      const userBody = `
+        <p style="margin: 0 0 14px; font-size: 14px; color: #374151; line-height: 1.6;">
+          Hello <strong>${params.userName || 'Visitor'}</strong>,<br />
+          ${meta.summary} (${params.propertyTitle || 'Property'})
+        </p>
+        ${detailsTable}
+      `;
+      jobs.push(
+        sendRawEmail({
+          to: params.userEmail,
+          subject: meta.subject,
+          html: wrapEmailShell(meta.eyebrow, meta.title, userBody, params.userEmail),
+        })
+      );
+    }
+
+    if (params.companyEmail && params.companyEmail.includes('@') && params.companyEmail !== params.userEmail) {
+      const companyBody = `
+        <p style="margin: 0 0 14px; font-size: 14px; color: #374151; line-height: 1.6;">
+          Hello <strong>${params.companyName || 'Partner Company'}</strong>,<br />
+          ${meta.summary} (${params.propertyTitle || 'Property'} — Visitor: <strong>${params.userName || 'User'}</strong>)
+        </p>
+        ${detailsTable}
+      `;
+      jobs.push(
+        sendRawEmail({
+          to: params.companyEmail,
+          subject: meta.subject,
+          html: wrapEmailShell(meta.eyebrow, meta.title, companyBody, params.companyEmail),
+        })
+      );
+    }
+
+    if (jobs.length > 0) await Promise.allSettled(jobs);
+  },
 };
 
 export default frontendMailService;

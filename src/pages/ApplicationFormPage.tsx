@@ -282,6 +282,62 @@ const ApplicationFormPage: React.FC = () => {
   const [currentStep, setCurrentStep] = useState(0);
   const [loading, setLoading] = useState(false);
   const [selectedApartment, setSelectedApartment] = useState<Apartment | null>(null);
+  const [selectedUnitNumber, setSelectedUnitNumber] = useState<string>(
+    () => new URLSearchParams(window.location.search).get('unit') || new URLSearchParams(window.location.search).get('unitNumber') || ''
+  );
+  const selectedUnitRef = React.useRef<string>(selectedUnitNumber);
+  selectedUnitRef.current = selectedUnitNumber;
+  const updateSelectedUnit = (val: string) => {
+    const clean = String(val || '').trim();
+    selectedUnitRef.current = clean;
+    setSelectedUnitNumber(clean);
+  };
+
+  // Sync selected unit when apartment loads
+  useEffect(() => {
+    const unitsArr: any[] = Array.isArray((selectedApartment as any)?.units) ? (selectedApartment as any).units : [];
+    if (unitsArr.length === 0) return;
+    const matched = unitsArr.find(
+      (u) => String(u.unitNumber).trim() === String(selectedUnitRef.current).trim() && u.status !== 'sold' && u.status !== 'rented'
+    );
+    if (matched) return;
+    const firstAvailable = unitsArr.find((u) => u.status !== 'sold' && u.status !== 'rented') || unitsArr[0];
+    if (firstAvailable?.unitNumber) {
+      updateSelectedUnit(String(firstAvailable.unitNumber));
+    }
+  }, [selectedApartment]);
+
+  // URL guard: block direct access to /application-form if user already has an active application for this property/unit
+  useEffect(() => {
+    let active = true;
+    const aptId = selectedApartment?._id || new URLSearchParams(window.location.search).get('apartmentId') || '';
+    if (!user || user.role !== 'user' || !aptId) return;
+    apartmentApplicationService
+      .getMyApplications()
+      .then((res) => {
+        if (!active) return;
+        const list = Array.isArray(res?.data) ? res.data : [];
+        const unitsArr: any[] = Array.isArray((selectedApartment as any)?.units) ? (selectedApartment as any).units : [];
+        const targetUnit = String(selectedUnitNumber || '').trim();
+        const duplicate = list.some((a: any) => {
+          const aAptId = String(a.apartment?._id || a.apartment || '');
+          const st = String(a.status || 'pending').toLowerCase();
+          if (aAptId !== String(aptId) || st === 'withdrawn' || st === 'rejected') return false;
+          if (unitsArr.length > 1 && targetUnit) {
+            return !a.unitNumber || String(a.unitNumber).trim() === targetUnit;
+          }
+          return true;
+        });
+        if (duplicate) {
+          message.warning('You have already applied for this property. You can apply again only if your application is cancelled.');
+          navigate(`/property/${aptId}`, { replace: true });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user, selectedApartment?._id, selectedUnitNumber, navigate]);
   const [selectedInsuranceType, setSelectedInsuranceType] = useState<string>('');
   const [selectedVisaCategory, setSelectedVisaCategory] = useState<string>('employee');
   const [selectedIndustryCategory, setSelectedIndustryCategory] = useState<string>('');
@@ -831,8 +887,20 @@ const ApplicationFormPage: React.FC = () => {
           ? String(allFormValues.customCountry).trim()
           : (allFormValues.country || '');
 
+      const resolvedUnitNumber = (() => {
+        const unitsArr: any[] = Array.isArray((selectedApartment as any)?.units) ? (selectedApartment as any).units : [];
+        const currentSel = String(selectedUnitNumber || selectedUnitRef.current || '').trim();
+        const activeUnit = unitsArr.length > 0
+          ? unitsArr.find((u) => String(u.unitNumber).trim() === currentSel) || unitsArr.find((u) => u.status !== 'sold' && u.status !== 'rented') || unitsArr[0]
+          : null;
+        return activeUnit?.unitNumber
+          ? String(activeUnit.unitNumber).trim()
+          : (currentSel || new URLSearchParams(window.location.search).get('unit') || new URLSearchParams(window.location.search).get('unitNumber') || '');
+      })();
+
       const applicationData = {
         apartmentId,
+        unitNumber: resolvedUnitNumber,
         country: resolvedCountry,
         visaCategory: resolvedVisaCategory,
         statusDetails: statusDetailsPayload,
@@ -954,7 +1022,14 @@ const ApplicationFormPage: React.FC = () => {
         // System Information
         referralSource: 'application-form',
         apartmentId: apartmentId,
-        unitNumber: new URLSearchParams(window.location.search).get('unit') || new URLSearchParams(window.location.search).get('unitNumber') || ''
+        unitNumber: (() => {
+          const unitsArr: any[] = Array.isArray((selectedApartment as any)?.units) ? (selectedApartment as any).units : [];
+          const currentSel = String(selectedUnitNumber || selectedUnitRef.current || '').trim();
+          const activeUnit = unitsArr.length > 0
+            ? unitsArr.find((u) => String(u.unitNumber).trim() === currentSel) || unitsArr.find((u) => u.status !== 'sold' && u.status !== 'rented') || unitsArr[0]
+            : null;
+          return activeUnit?.unitNumber ? String(activeUnit.unitNumber).trim() : (currentSel || new URLSearchParams(window.location.search).get('unit') || new URLSearchParams(window.location.search).get('unitNumber') || '');
+        })()
       };
 
       // Submit application using BOTH the old service (for compatibility) AND new service
@@ -2049,37 +2124,85 @@ const ApplicationFormPage: React.FC = () => {
               Back to Property
             </Button>
             
-            {selectedApartment && (
-              <Card
-                style={{
-                  marginBottom: 18,
-                  background: '#f7f7f7',
-                  border: '1px solid #ececec',
-                  borderRadius: 22,
-                  boxShadow: 'none',
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-                  <div>
-                    <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#6b7280', marginBottom: 4 }}>
-                      • RENTAL APPLICATION
+            {selectedApartment && (() => {
+              const unitsArr: any[] = Array.isArray((selectedApartment as any)?.units) ? (selectedApartment as any).units : [];
+              const activeUnit = unitsArr.length > 0
+                ? unitsArr.find((u) => String(u.unitNumber).trim() === String(selectedUnitNumber).trim()) || unitsArr[0]
+                : null;
+              const displayRent = activeUnit?.rent ?? activeUnit?.price ?? selectedApartment?.rent ?? 0;
+              const displayLayout = activeUnit?.layout || selectedApartment?.layout || 'Layout TBD';
+              const displayArea = activeUnit?.area ?? activeUnit?.size ?? selectedApartment?.area ?? 0;
+              const cur = (selectedApartment as any)?.currency;
+              const curPrefix = cur && cur !== 'JPY' ? `${cur} ` : '¥';
+
+              return (
+                <Card
+                  style={{
+                    marginBottom: 18,
+                    background: '#f7f7f7',
+                    border: '1px solid #ececec',
+                    borderRadius: 22,
+                    boxShadow: 'none',
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 14 }}>
+                    <div>
+                      <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#6b7280', marginBottom: 4 }}>
+                        • {(selectedApartment as any)?.listingPurpose === 'sale' ? 'PURCHASE APPLICATION' : 'RENTAL APPLICATION'}
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                        <Title level={4} style={{ margin: 0, color: '#0b0b0b', fontWeight: 700 }}>
+                          Application for: {selectedApartment?.title || 'Unknown Property'}
+                        </Title>
+                        {activeUnit?.unitNumber && (
+                          <span style={{ fontSize: 12, fontWeight: 700, padding: '3px 12px', borderRadius: 999, background: '#0b0b0b', color: '#ffffff' }}>
+                            Room {activeUnit.unitNumber}
+                          </span>
+                        )}
+                      </div>
+                      <Text type="secondary">{selectedApartment?.location || 'Location TBD'}</Text>
                     </div>
-                    <Title level={4} style={{ margin: 0, color: '#0b0b0b', fontWeight: 700 }}>
-                      Application for: {selectedApartment?.title || 'Unknown Property'}
-                    </Title>
-                    <Text type="secondary">{selectedApartment?.location || 'Location TBD'}</Text>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+                      {unitsArr.length > 1 && (
+                        <div style={{ minWidth: 220 }}>
+                          <div style={{ fontSize: 11, fontWeight: 700, color: '#52525b', marginBottom: 4, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                            Select / Change Room
+                          </div>
+                          <Select
+                            value={selectedUnitNumber || activeUnit?.unitNumber}
+                            onChange={(val) => updateSelectedUnit(String(val))}
+                            style={{ width: '100%' }}
+                            size="middle"
+                          >
+                            {unitsArr.map((u: any) => {
+                              const isSold = u.status === 'sold' || u.status === 'rented';
+                              const uRent = u.rent ?? u.price ?? selectedApartment?.rent ?? 0;
+                              return (
+                                <Option key={u.unitNumber} value={String(u.unitNumber)} disabled={isSold}>
+                                  Room {u.unitNumber} · {u.layout || selectedApartment?.layout || '—'} · {curPrefix}{Number(uRent).toLocaleString()} {isSold ? '(Sold Out)' : ''}
+                                </Option>
+                              );
+                            })}
+                          </Select>
+                        </div>
+                      )}
+
+                      <div style={{ textAlign: 'right' }}>
+                        <Text strong style={{ color: '#0b0b0b', fontSize: 22, fontWeight: 800 }}>
+                          {curPrefix}{Number(displayRent).toLocaleString()}
+                          {(selectedApartment as any)?.listingPurpose !== 'sale' && (
+                            <span style={{ fontSize: 13, fontWeight: 500, color: '#6b7280' }}>/month</span>
+                          )}
+                        </Text>
+                        <br />
+                        <Text type="secondary">{displayLayout} • {displayArea}㎡</Text>
+                      </div>
+                    </div>
                   </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <Text strong style={{ color: '#0b0b0b', fontSize: 22, fontWeight: 800 }}>
-                      {((selectedApartment as any)?.currency && (selectedApartment as any).currency !== 'JPY' ? `${(selectedApartment as any).currency} ` : '¥')}{(selectedApartment?.rent || 0).toLocaleString()}
-                      <span style={{ fontSize: 13, fontWeight: 500, color: '#6b7280' }}>/month</span>
-                    </Text>
-                    <br />
-                    <Text type="secondary">{selectedApartment?.layout || 'Layout TBD'} • {selectedApartment?.area || 0}㎡</Text>
-                  </div>
-                </div>
-              </Card>
-            )}
+                </Card>
+              );
+            })()}
           </div>
 
           {/* Progress */}

@@ -8,6 +8,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { getUserAvatarUrl } from '../utils/imageUrl';
 import PropertyRequestsPanel from '../components/PropertyRequestsPanel';
 import AppliedPropertiesPanel from '../components/AppliedPropertiesPanel';
+import VisitRequestsPanel from '../components/VisitRequestsPanel';
+import ActivityLogsPanel from '../components/ActivityLogsPanel';
 import PhoneVerificationModal from '../components/PhoneVerificationModal';
 import paymentService from '../services/paymentService';
 import type { Payment } from '../services/paymentService';
@@ -2750,6 +2752,16 @@ const UserDashboard: React.FC = () => {
           label: 'Applied Properties',
         },
         {
+          key: 'visit-requests',
+          icon: <CalendarOutlined />,
+          label: 'Visit Requests',
+        },
+        {
+          key: 'activity-logs',
+          icon: <ClockCircleOutlined />,
+          label: 'Activity Logs',
+        },
+        {
           key: 'property-requests',
           icon: <FileTextOutlined />,
           label: t('userDashboard.menu.propertyRequests')
@@ -5195,6 +5207,18 @@ const UserDashboard: React.FC = () => {
           {selectedMenu === 'applied-properties' && (
             <div style={{ padding: isMobile ? 12 : 24 }}>
               <AppliedPropertiesPanel mode="user" />
+            </div>
+          )}
+
+          {selectedMenu === 'visit-requests' && (
+            <div style={{ padding: isMobile ? 12 : 24 }}>
+              <VisitRequestsPanel mode="user" />
+            </div>
+          )}
+
+          {selectedMenu === 'activity-logs' && (
+            <div style={{ padding: isMobile ? 12 : 24 }}>
+              <ActivityLogsPanel mode="user" />
             </div>
           )}
 

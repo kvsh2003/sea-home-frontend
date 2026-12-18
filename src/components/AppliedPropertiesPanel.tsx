@@ -11,6 +11,7 @@ import {
   Popconfirm,
   message,
   Divider,
+  Select,
 } from 'antd';
 import {
   SearchOutlined,
@@ -31,6 +32,7 @@ import {
   CheckCircleOutlined,
   KeyOutlined,
   CompassOutlined,
+  CopyOutlined,
 } from '@ant-design/icons';
 import {
   apartmentApplicationService,
@@ -82,8 +84,25 @@ const TRACKING_STAGES = [
   { key: 'completed', label: 'Completed', icon: <CheckCircleOutlined /> },
 ];
 
+const getApplicationIds = (app: any) => {
+  const raw = String(app?._id || '');
+  const short = raw ? raw.slice(-8).toUpperCase() : '00000000';
+  return {
+    rawId: raw,
+    applicationId: app?.applicationId || `APP-${short}`,
+    trackingId: app?.trackingId || `TRK-${short}`,
+    orderId: app?.orderId || `ORD-${short}`,
+  };
+};
+
 const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode }) => {
   const navigate = useNavigate();
+  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [stageFilter, setStageFilter] = useState<string>('all');
+  const [entityFilter, setEntityFilter] = useState<string>('all');
+  const [visaFilter, setVisaFilter] = useState<string>('all');
+  const [trackingLoadingId, setTrackingLoadingId] = useState<string | null>(null);
+  const [trackingDrafts, setTrackingDrafts] = useState<Record<string, { movingDate: string; contractStartDate: string; reviewNotes: string }>>({});
   const [applications, setApplications] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
@@ -124,33 +143,83 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
     return { total: applications.length, pending, approved, rejected };
   }, [applications]);
 
+  const entityOptions = useMemo(() => {
+    const set = new Set<string>();
+    applications.forEach((app) => {
+      const apt = app.apartment || {};
+      const val = mode === 'company'
+        ? apt.title
+        : (apt.company?.name || apt.agentName || apt.propertyOwnerCompany);
+      if (val) set.add(String(val));
+    });
+    return Array.from(set).sort();
+  }, [applications, mode]);
+
+  const visaOptions = useMemo(() => {
+    const set = new Set<string>();
+    applications.forEach((app) => {
+      const v = app.visaCategory || app.personalInfo?.visaCategory;
+      if (v) set.add(String(v));
+    });
+    return Array.from(set).sort();
+  }, [applications]);
+
+  const hasActiveFilters =
+    Boolean(searchQuery.trim()) ||
+    statusFilter !== 'all' ||
+    stageFilter !== 'all' ||
+    entityFilter !== 'all' ||
+    visaFilter !== 'all';
+
   const filteredApplications = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return applications;
     return applications.filter((app) => {
       const apt = app.apartment || {};
       const p = app.personalInfo || {};
       const u = app.user || {};
+      const ids = getApplicationIds(app);
+      const appStatus = String(app.status || 'pending').toLowerCase();
+      const appStage = String(app.trackingStage || 'application_taken');
+      const appVisa = String(app.visaCategory || p.visaCategory || '');
+      const companyName = String(apt.company?.name || apt.agentName || apt.propertyOwnerCompany || '');
+      const propertyTitle = String(apt.title || '');
+
+      if (statusFilter !== 'all' && appStatus !== statusFilter) return false;
+      if (stageFilter !== 'all' && appStage !== stageFilter) return false;
+      if (visaFilter !== 'all' && appVisa.toLowerCase() !== visaFilter.toLowerCase()) return false;
+      if (entityFilter !== 'all') {
+        const target = mode === 'company' ? propertyTitle : companyName;
+        if (target !== entityFilter) return false;
+      }
+
+      if (!q) return true;
       const haystack = [
-        apt.title,
+        ids.rawId,
+        ids.applicationId,
+        ids.trackingId,
+        ids.orderId,
+        propertyTitle,
         apt.location,
         apt.propertyAddress,
         app.unitNumber,
-        app.status,
+        appStatus,
+        appStage,
+        appVisa,
         p.firstName,
         p.lastName,
+        `${p.firstName || ''} ${p.lastName || ''}`,
         p.email,
         p.phone,
         u.name,
         u.email,
-        apt.company?.name,
+        companyName,
       ]
         .filter(Boolean)
         .join(' ')
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [applications, searchQuery]);
+  }, [applications, searchQuery, statusFilter, stageFilter, entityFilter, visaFilter, mode]);
 
   const handleCancel = async (app: any) => {
     setActionLoadingId(app._id);
@@ -199,6 +268,85 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
       message.error(err?.response?.data?.message || 'Failed to update status');
     } finally {
       setActionLoadingId(null);
+    }
+  };
+
+  const handleUpdateTrackingStage = async (
+    app: any,
+    nextStage: string,
+    opts?: { movingDate?: string; contractStartDate?: string; reviewNotes?: string }
+  ) => {
+    setTrackingLoadingId(app._id);
+    try {
+      const res = await apartmentApplicationAdminService.updateApplicationTracking(
+        app._id,
+        nextStage,
+        opts?.movingDate,
+        opts?.contractStartDate,
+        undefined,
+        undefined,
+        opts?.reviewNotes
+      );
+      if (res?.success) {
+        const updated = res.data || {};
+        const stageIdx = Math.max(0, TRACKING_STAGES.findIndex((s) => s.key === nextStage));
+        const stageLabel = TRACKING_STAGES[stageIdx]?.label || nextStage;
+        const apt = app.apartment || {};
+        const p = app.personalInfo || {};
+        const u = app.user || {};
+        const ids = getApplicationIds(app);
+
+        frontendMailService
+          .sendTrackingStageUpdatedEmail({
+            userName: `${p.firstName || ''} ${p.lastName || ''}`.trim() || u.name || 'Applicant',
+            userEmail: p.email || u.email || '',
+            companyName: apt.company?.name || apt.agentName || apt.propertyOwnerCompany || 'Property Company',
+            apartmentTitle: apt.title || 'Property',
+            apartmentLocation: apt.location || apt.propertyAddress || '',
+            unitNumber: app.unitNumber || '',
+            applicationId: ids.applicationId,
+            trackingId: ids.trackingId,
+            orderId: ids.orderId,
+            trackingStage: nextStage,
+            stageLabel,
+            stageNumber: stageIdx + 1,
+            totalStages: TRACKING_STAGES.length,
+            movingDate: opts?.movingDate || (updated.movingDate ? String(updated.movingDate).slice(0, 10) : ''),
+            contractStartDate: opts?.contractStartDate || (updated.contractStartDate ? String(updated.contractStartDate).slice(0, 10) : ''),
+            reviewNotes: opts?.reviewNotes || updated.reviewNotes || '',
+          })
+          .catch(() => {});
+
+        message.success(`Tracking updated to "${stageLabel}" & notification email sent to user.`);
+        setApplications((prev) =>
+          prev.map((item) =>
+            item._id === app._id
+              ? {
+                  ...item,
+                  trackingStage: updated.trackingStage || nextStage,
+                  movingDate: updated.movingDate ?? (opts?.movingDate !== undefined ? opts.movingDate : item.movingDate),
+                  contractStartDate: updated.contractStartDate ?? (opts?.contractStartDate !== undefined ? opts.contractStartDate : item.contractStartDate),
+                  reviewNotes: updated.reviewNotes ?? (opts?.reviewNotes !== undefined ? opts.reviewNotes : item.reviewNotes),
+                }
+              : item
+          )
+        );
+        if (selectedApp?._id === app._id) {
+          setSelectedApp((prev: any) => ({
+            ...prev,
+            trackingStage: updated.trackingStage || nextStage,
+            movingDate: updated.movingDate ?? prev?.movingDate,
+            contractStartDate: updated.contractStartDate ?? prev?.contractStartDate,
+            reviewNotes: updated.reviewNotes ?? prev?.reviewNotes,
+          }));
+        }
+      } else {
+        message.error(res?.message || 'Failed to update tracking stage');
+      }
+    } catch (err: any) {
+      message.error(err?.response?.data?.message || 'Failed to update tracking stage');
+    } finally {
+      setTrackingLoadingId(null);
     }
   };
 
@@ -285,29 +433,101 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
         </div>
       </div>
 
-      {/* Search & Refresh Toolbar */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 18 }}>
-        <Text style={{ color: '#6b7280', fontSize: 13 }}>
-          Showing <strong>{filteredApplications.length}</strong> {filteredApplications.length === 1 ? 'application' : 'applications'}
-        </Text>
-        <Space wrap size={10}>
+      {/* Full Search & Filters Toolbar */}
+      <div
+        style={{
+          background: '#ffffff',
+          border: '1px solid #e5e7eb',
+          borderRadius: 20,
+          padding: '14px 16px',
+          marginBottom: 18,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 12,
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
           <Input
-            placeholder="Search by property, applicant, room, status..."
+            placeholder="Search by App ID, Tracking ID, Order ID, name, company, property, room..."
             prefix={<SearchOutlined style={{ color: '#737373' }} />}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             allowClear
-            style={{ width: 290, height: 40, borderRadius: 999, background: '#f7f7f7', borderColor: '#e5e5e5' }}
+            style={{ flex: '1 1 320px', maxWidth: 520, height: 40, borderRadius: 999, background: '#f7f7f7', borderColor: '#e5e5e5' }}
           />
-          <Button
-            shape="circle"
-            icon={<ReloadOutlined />}
-            loading={refreshing}
-            onClick={() => loadApplications(true)}
-            aria-label="Refresh applications"
-            style={{ width: 40, height: 40, borderColor: '#d4d4d4', color: '#0b0b0b' }}
+          <Space wrap size={8}>
+            <Text style={{ color: '#6b7280', fontSize: 13 }}>
+              Showing <strong>{filteredApplications.length}</strong> of <strong>{applications.length}</strong>
+            </Text>
+            {hasActiveFilters && (
+              <Button
+                size="middle"
+                onClick={() => {
+                  setSearchQuery('');
+                  setStatusFilter('all');
+                  setStageFilter('all');
+                  setEntityFilter('all');
+                  setVisaFilter('all');
+                }}
+                style={{ borderRadius: 999, fontWeight: 600 }}
+              >
+                Clear Filters
+              </Button>
+            )}
+            <Button
+              shape="circle"
+              icon={<ReloadOutlined />}
+              loading={refreshing}
+              onClick={() => loadApplications(true)}
+              aria-label="Refresh applications"
+              style={{ width: 38, height: 38, borderColor: '#d4d4d4', color: '#0b0b0b' }}
+            />
+          </Space>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
+          <Select
+            value={statusFilter}
+            onChange={setStatusFilter}
+            style={{ width: '100%' }}
+            options={[
+              { value: 'all', label: 'All Statuses' },
+              { value: 'pending', label: 'Pending' },
+              { value: 'under_review', label: 'Under Review' },
+              { value: 'approved', label: 'Approved' },
+              { value: 'rejected', label: 'Rejected' },
+              { value: 'withdrawn', label: 'Withdrawn' },
+            ]}
           />
-        </Space>
+          <Select
+            value={stageFilter}
+            onChange={setStageFilter}
+            style={{ width: '100%' }}
+            options={[
+              { value: 'all', label: 'All Tracking Stages' },
+              ...TRACKING_STAGES.map((s) => ({ value: s.key, label: s.label })),
+            ]}
+          />
+          <Select
+            value={entityFilter}
+            onChange={setEntityFilter}
+            style={{ width: '100%' }}
+            showSearch
+            options={[
+              { value: 'all', label: mode === 'company' ? 'All Properties' : 'All Companies' },
+              ...entityOptions.map((item) => ({ value: item, label: item })),
+            ]}
+          />
+          <Select
+            value={visaFilter}
+            onChange={setVisaFilter}
+            style={{ width: '100%' }}
+            options={[
+              { value: 'all', label: 'All Visa / Applicant Types' },
+              ...visaOptions.map((v) => ({ value: v, label: v.replace('_', ' ').replace(/\b\w/g, (c) => c.toUpperCase()) })),
+            ]}
+          />
+        </div>
       </div>
 
       {/* Full-Width Application Cards */}
@@ -399,9 +619,49 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
                       </div>
                       <div style={{ fontSize: 13, color: '#6b7280', marginTop: 3, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                         <span><EnvironmentOutlined /> {apt.location || apt.propertyAddress || '—'}</span>
-                        {apt.layout && <span>· {apt.layout}</span>}
+                        {(app.unitLayout || apt.layout) && <span>· {app.unitLayout || apt.layout}</span>}
                         {app.createdAt && <span>· Applied {new Date(app.createdAt).toLocaleDateString()}</span>}
                       </div>
+                      {(() => {
+                        const ids = getApplicationIds(app);
+                        const copyId = (label: string, val: string) => {
+                          navigator.clipboard?.writeText(val);
+                          message.success(`${label} copied: ${val}`);
+                        };
+                        return (
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
+                            {[
+                              { label: 'App ID', val: ids.applicationId },
+                              { label: 'Tracking ID', val: ids.trackingId },
+                              { label: 'Order ID', val: ids.orderId },
+                            ].map((item) => (
+                              <span
+                                key={item.label}
+                                onClick={() => copyId(item.label, item.val)}
+                                title={`Click to copy ${item.label}`}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 4,
+                                  fontSize: 11,
+                                  fontWeight: 600,
+                                  padding: '2px 9px',
+                                  borderRadius: 999,
+                                  background: '#f4f4f5',
+                                  border: '1px solid #e4e4e7',
+                                  color: '#27272a',
+                                  cursor: 'pointer',
+                                  fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                                }}
+                              >
+                                <span style={{ color: '#71717a', fontFamily: 'inherit' }}>{item.label}:</span>
+                                <span>{item.val}</span>
+                                <CopyOutlined style={{ fontSize: 10, color: '#71717a' }} />
+                              </span>
+                            ))}
+                          </div>
+                        );
+                      })()}
                     </div>
                   </div>
 
@@ -410,7 +670,7 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
                       {apt.listingPurpose === 'sale' ? 'Selling Price' : 'Monthly Rent'}
                     </div>
                     <div style={{ fontSize: 15.5, fontWeight: 700, marginTop: 1 }}>
-                      {prefix}{Number(apt.rent || 0).toLocaleString()}
+                      {prefix}{Number(app.unitRent ?? apt.rent ?? 0).toLocaleString()}
                       {apt.listingPurpose !== 'sale' && <span style={{ fontSize: 11, fontWeight: 400, opacity: 0.75 }}> /mo</span>}
                     </div>
                   </div>
@@ -421,8 +681,15 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
                   <div style={{ background: '#fafafa', border: '1px solid #f0f0f0', borderRadius: 14, padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 10 }}>
                     {mode === 'company' ? (
                       <img
-                        src={getUserAvatarUrl(u.avatar)}
+                        src={getUserAvatarUrl(u.avatar || u.profilePicture || u.photo)}
                         alt={applicantName}
+                        onError={(e) => {
+                          const img = e.currentTarget;
+                          if (!img.dataset.fallback) {
+                            img.dataset.fallback = '1';
+                            img.src = getUserAvatarUrl(undefined);
+                          }
+                        }}
                         style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover', border: '1px solid #e5e7eb', flexShrink: 0 }}
                       />
                     ) : (
@@ -453,13 +720,22 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
                   </div>
                 </div>
 
-                {/* Application Progress Journey Map (User view) */}
-                {mode === 'user' && (() => {
+                {/* Application Progress Journey Map (User & Company views; Company can click stops to mark stage) */}
+                {(() => {
+                  const isCompany = mode === 'company';
                   const trackingStage = app.trackingStage || 'application_taken';
                   const currentIdx = Math.max(0, TRACKING_STAGES.findIndex((s) => s.key === trackingStage));
                   const progressPct = Math.round(((currentIdx + 1) / TRACKING_STAGES.length) * 100);
                   const topRow = TRACKING_STAGES.slice(0, 4);
                   const bottomRow = [...TRACKING_STAGES.slice(4, 8)].reverse();
+                  const isUpdating = trackingLoadingId === app._id;
+                  const draft = trackingDrafts[app._id] || {
+                    movingDate: app.movingDate ? String(app.movingDate).slice(0, 10) : '',
+                    contractStartDate: app.contractStartDate ? String(app.contractStartDate).slice(0, 10) : '',
+                    reviewNotes: app.reviewNotes || '',
+                  };
+                  const updateDraft = (patch: Partial<typeof draft>) =>
+                    setTrackingDrafts((prev) => ({ ...prev, [app._id]: { ...draft, ...patch } }));
 
                   const renderMapNode = (stage: typeof TRACKING_STAGES[number], origIdx: number) => {
                     const isCompleted = origIdx < currentIdx;
@@ -469,6 +745,12 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
                     return (
                       <div
                         key={stage.key}
+                        onClick={() => {
+                          if (isCompany && !isUpdating && stage.key !== trackingStage) {
+                            handleUpdateTrackingStage(app, stage.key, draft);
+                          }
+                        }}
+                        title={isCompany ? `Click to mark stage: ${stage.label}` : stage.label}
                         style={{
                           display: 'flex',
                           flexDirection: 'column',
@@ -476,6 +758,9 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
                           textAlign: 'center',
                           position: 'relative',
                           zIndex: 2,
+                          cursor: isCompany ? (isUpdating ? 'wait' : 'pointer') : 'default',
+                          opacity: isUpdating ? 0.7 : 1,
+                          transition: 'transform 0.15s ease',
                         }}
                       >
                         {/* Map Pin Marker */}
@@ -530,7 +815,7 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
                               color: isCurrent ? '#ffffff' : isCompleted ? '#166534' : '#71717a',
                             }}
                           >
-                            {isCompleted ? 'Done' : isCurrent ? 'You Are Here' : `Stop 0${origIdx + 1}`}
+                            {isCompleted ? 'Done' : isCurrent ? (isCompany ? 'Current Stage' : 'You Are Here') : `Stop 0${origIdx + 1}`}
                           </span>
                           <div
                             style={{
@@ -566,9 +851,16 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
                             Stop {currentIdx + 1} of {TRACKING_STAGES.length}: {TRACKING_STAGES[currentIdx]?.label}
                           </span>
                         </div>
-                        <span style={{ background: '#0b0b0b', color: '#ffffff', fontSize: 11, fontWeight: 700, padding: '4px 11px', borderRadius: 999 }}>
-                          {progressPct}% Journey Complete
-                        </span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                          {isCompany && (
+                            <span style={{ fontSize: 11, fontWeight: 600, color: '#52525b', background: '#ffffff', border: '1px dashed #a1a1aa', padding: '3px 10px', borderRadius: 999 }}>
+                              Click any stop below to mark stage
+                            </span>
+                          )}
+                          <span style={{ background: '#0b0b0b', color: '#ffffff', fontSize: 11, fontWeight: 700, padding: '4px 11px', borderRadius: 999 }}>
+                            {progressPct}% Journey Complete
+                          </span>
+                        </div>
                       </div>
 
                       {/* Top Row: Stops 1 -> 4 */}
@@ -626,6 +918,90 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
                           })}
                         </div>
                       </div>
+
+                      {/* Company Manual Tracking Controls (Stage + Dates + Notes) */}
+                      {isCompany && (
+                        <div
+                          style={{
+                            marginTop: 16,
+                            paddingTop: 14,
+                            borderTop: '1px solid #e5e7eb',
+                            display: 'grid',
+                            gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+                            gap: 10,
+                            alignItems: 'end',
+                          }}
+                        >
+                          <div>
+                            <div style={{ fontSize: 10.5, fontWeight: 700, color: '#52525b', textTransform: 'uppercase', marginBottom: 4 }}>
+                              Tracking Stage
+                            </div>
+                            <Select
+                              value={trackingStage}
+                              disabled={isUpdating}
+                              onChange={(val) => handleUpdateTrackingStage(app, val, draft)}
+                              style={{ width: '100%' }}
+                              options={TRACKING_STAGES.map((s, idx) => ({
+                                value: s.key,
+                                label: `${idx + 1}. ${s.label}`,
+                              }))}
+                            />
+                          </div>
+                          <div>
+                            <div style={{ fontSize: 10.5, fontWeight: 700, color: '#52525b', textTransform: 'uppercase', marginBottom: 4 }}>
+                              Moving Date
+                            </div>
+                            <input
+                              type="date"
+                              value={draft.movingDate}
+                              onChange={(e) => updateDraft({ movingDate: e.target.value })}
+                              style={{ width: '100%', height: 32, borderRadius: 8, border: '1px solid #d9d9d9', padding: '0 10px', fontSize: 13, background: '#ffffff' }}
+                            />
+                          </div>
+                          <div>
+                            <div style={{ fontSize: 10.5, fontWeight: 700, color: '#52525b', textTransform: 'uppercase', marginBottom: 4 }}>
+                              Contract Start Date
+                            </div>
+                            <input
+                              type="date"
+                              value={draft.contractStartDate}
+                              onChange={(e) => updateDraft({ contractStartDate: e.target.value })}
+                              style={{ width: '100%', height: 32, borderRadius: 8, border: '1px solid #d9d9d9', padding: '0 10px', fontSize: 13, background: '#ffffff' }}
+                            />
+                          </div>
+                          <div>
+                            <div style={{ fontSize: 10.5, fontWeight: 700, color: '#52525b', textTransform: 'uppercase', marginBottom: 4 }}>
+                              Tracking Note (Optional)
+                            </div>
+                            <Input
+                              value={draft.reviewNotes}
+                              onChange={(e) => updateDraft({ reviewNotes: e.target.value })}
+                              placeholder="Add status note..."
+                              style={{ borderRadius: 8 }}
+                            />
+                          </div>
+                          <div>
+                            <button
+                              type="button"
+                              disabled={isUpdating}
+                              onClick={() => handleUpdateTrackingStage(app, trackingStage, draft)}
+                              style={{
+                                width: '100%',
+                                height: 32,
+                                borderRadius: 999,
+                                background: '#0b0b0b',
+                                color: '#ffffff',
+                                border: '1px solid #0b0b0b',
+                                fontSize: 12.5,
+                                fontWeight: 700,
+                                cursor: isUpdating ? 'wait' : 'pointer',
+                              }}
+                            >
+                              {isUpdating ? 'Saving...' : 'Save Tracking'}
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   );
                 })()}

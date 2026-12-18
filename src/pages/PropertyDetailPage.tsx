@@ -84,6 +84,8 @@ import PropertyCard from '../components/PropertyCard';
 import { Property, PropertyType, ApartmentType } from '../types/Property';
 import apartmentService, { Apartment, Company, NearbyStation } from '../services/apartmentService';
 import visitRequestService from '../services/visitRequestService';
+import { apartmentApplicationService } from '../services/apartmentApplicationService';
+import frontendMailService from '../services/frontendMailService';
 import favoritesService from '../services/favoritesService';
 import {
   updateSEO,
@@ -124,6 +126,8 @@ const PropertyDetailPage: React.FC = () => {
   const [contactModalVisible, setContactModalVisible] = useState(false);
   const [contactForm] = Form.useForm();
   const [visitRequestModalVisible, setVisitRequestModalVisible] = useState(false);
+  const [hasActiveVisitRequest, setHasActiveVisitRequest] = useState(false);
+  const [myActiveApplications, setMyActiveApplications] = useState<any[]>([]);
   const [visitRequestForm] = Form.useForm();
   const [editModalVisible, setEditModalVisible] = useState(false);
   const [editForm] = Form.useForm();
@@ -531,6 +535,48 @@ const PropertyDetailPage: React.FC = () => {
     setVisitRequestModalVisible(true);
   };
 
+  useEffect(() => {
+    let active = true;
+    if (!user || user.role !== 'user' || !apartment?._id) {
+      setHasActiveVisitRequest(false);
+      return;
+    }
+    visitRequestService
+      .getMyVisitRequests()
+      .then((res) => {
+        if (!active) return;
+        const list = Array.isArray(res?.data) ? res.data : [];
+        const exists = list.some(
+          (v: any) =>
+            String(v.apartmentId) === String(apartment._id) &&
+            String(v.status || 'pending').toLowerCase() !== 'cancelled'
+        );
+        setHasActiveVisitRequest(exists);
+      })
+      .catch(() => {
+        if (active) setHasActiveVisitRequest(false);
+      });
+
+    apartmentApplicationService
+      .getMyApplications()
+      .then((res) => {
+        if (!active) return;
+        const list = Array.isArray(res?.data) ? res.data : [];
+        const matching = list.filter((a: any) => {
+          const aptId = String(a.apartment?._id || a.apartment || '');
+          const st = String(a.status || 'pending').toLowerCase();
+          return aptId === String(apartment._id) && st !== 'withdrawn' && st !== 'rejected';
+        });
+        setMyActiveApplications(matching);
+      })
+      .catch(() => {
+        if (active) setMyActiveApplications([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [user, apartment?._id]);
+
   const handleVisitRequestSubmit = async (values: any) => {
     if (!apartment || !user) {
       message.error(t('propertyDetail.visitRequestModal.loginRequired'));
@@ -571,8 +617,29 @@ const PropertyDetailPage: React.FC = () => {
       }
 
       const response = await visitRequestService.createVisitRequest(visitRequestData);
-      
+      const createdVisit = response?.data || {};
+      const visitId = createdVisit?._id ? `VST-${String(createdVisit._id).slice(-8).toUpperCase()}` : '';
+      frontendMailService
+        .sendVisitRequestLifecycleEmails({
+          event: 'created',
+          visitId,
+          propertyTitle: apartment?.title || visitRequestData.apartmentTitle || 'Property',
+          propertyLocation: apartment?.location || visitRequestData.apartmentLocation || '',
+          preferredDate: visitRequestData.preferredDate,
+          preferredTime: visitRequestData.preferredTime,
+          additionalNotes: visitRequestData.additionalNotes,
+          country: (visitRequestData as any).country || '',
+          userName: values.name || user?.name || 'Visitor',
+          userEmail: values.email || user?.email || '',
+          userPhone: values.phone || user?.phone || '',
+          companyName: (apartment as any)?.company?.name || (apartment as any)?.agentName || 'Property Company',
+          companyEmail: (apartment as any)?.contactEmail || (apartment as any)?.company?.email || '',
+          actedBy: 'user',
+        })
+        .catch(() => {});
+
       message.success(t('propertyDetail.visitRequestModal.successMessage'));
+      setHasActiveVisitRequest(true);
       setVisitRequestModalVisible(false);
       visitRequestForm.resetFields();
     } catch (error: any) {
@@ -2227,32 +2294,54 @@ const PropertyDetailPage: React.FC = () => {
                   Apply, Contact, Visit &amp; Favorites are available for User accounts only.
                 </div>
               )}
-              <Button 
-                type="primary" 
-                size="large" 
-                icon={<FormOutlined />}
-                block
-                disabled={Boolean(user && (user.role === 'company' || user.role === 'admin'))}
-                onClick={handleApplyNow}
-                style={{ 
-                  height: '50px', 
-                  fontSize: '16px',
-                  background: 'linear-gradient(135deg, #dc2626 0%, #ef4444 100%)',
-                  border: 'none'
-                }}
-              >
-                {(() => {
-                  const unitsArr: any[] = Array.isArray((apartment as any).units) ? (apartment as any).units : [];
-                  const chosen = unitsArr.length > 0 ? (unitsArr[selectedUnitIndex] || unitsArr[0]) : null;
-                  if (chosen) {
-                    if (chosen.status && chosen.status !== 'active') {
-                      return `Room ${chosen.unitNumber} (${chosen.status})`;
+              {(() => {
+                const unitsArr: any[] = Array.isArray((apartment as any).units) ? (apartment as any).units : [];
+                const chosen = unitsArr.length > 0 ? (unitsArr[selectedUnitIndex] || unitsArr[0]) : null;
+                const isAlreadyApplied = chosen
+                  ? myActiveApplications.some((a) => !a.unitNumber || String(a.unitNumber).trim() === String(chosen.unitNumber).trim())
+                  : myActiveApplications.length > 0;
+                const isRoleDisabled = Boolean(user && (user.role === 'company' || user.role === 'admin'));
+                const isUnitUnavailable = Boolean(chosen && chosen.status && chosen.status !== 'active');
+                const btnDisabled = isRoleDisabled || isAlreadyApplied || isUnitUnavailable;
+                const label = isAlreadyApplied
+                  ? (chosen ? `Room ${chosen.unitNumber} — Already Applied` : 'Already Applied')
+                  : chosen
+                  ? isUnitUnavailable
+                    ? `Room ${chosen.unitNumber} (${chosen.status})`
+                    : `Apply for Room ${chosen.unitNumber}`
+                  : t('propertyDetail.applyNow');
+
+                return (
+                  <Tooltip
+                    title={
+                      isAlreadyApplied
+                        ? 'Already applied — you can apply again only if your application is cancelled or rejected'
+                        : undefined
                     }
-                    return `Apply for Room ${chosen.unitNumber}`;
-                  }
-                  return t('propertyDetail.applyNow');
-                })()}
-              </Button>
+                  >
+                    <span style={{ display: 'block', width: '100%' }}>
+                      <Button
+                        type="primary"
+                        size="large"
+                        icon={<FormOutlined />}
+                        block
+                        disabled={btnDisabled}
+                        onClick={handleApplyNow}
+                        style={{
+                          height: '50px',
+                          fontSize: '16px',
+                          background: isAlreadyApplied ? '#e5e7eb' : 'linear-gradient(135deg, #dc2626 0%, #ef4444 100%)',
+                          color: isAlreadyApplied ? '#6b7280' : '#ffffff',
+                          border: 'none',
+                          cursor: btnDisabled ? 'not-allowed' : 'pointer',
+                        }}
+                      >
+                        {label}
+                      </Button>
+                    </span>
+                  </Tooltip>
+                );
+              })()}
               {(() => {
                 const agentPhone = (apartment as any).contactPhone || (apartment as any).company?.phone || (apartment as any).phone || '';
                 const agentEmail = apartment.contactEmail || (apartment as any).company?.email || '';
@@ -2330,21 +2419,32 @@ const PropertyDetailPage: React.FC = () => {
                   </Popover>
                 );
               })()}
-              <Button 
-                size="large" 
-                icon={<CalendarOutlined />}
-                block
-                disabled={Boolean(user && (user.role === 'company' || user.role === 'admin'))}
-                onClick={handleOpenVisitRequest}
-                style={{ 
-                  height: '45px',
-                  background: 'linear-gradient(135deg, #52c41a 0%, #389e0d 100%)',
-                  border: 'none',
-                  color: 'white'
-                }}
+              <Tooltip
+                title={
+                  hasActiveVisitRequest
+                    ? 'Already applied — you already have an active visit request for this property'
+                    : undefined
+                }
               >
-                {t('propertyDetail.requestVisit')}
-              </Button>
+                <span style={{ display: 'block', width: '100%' }}>
+                  <Button
+                    size="large"
+                    icon={<CalendarOutlined />}
+                    block
+                    disabled={Boolean(user && (user.role === 'company' || user.role === 'admin')) || hasActiveVisitRequest}
+                    onClick={handleOpenVisitRequest}
+                    style={{
+                      height: '45px',
+                      background: hasActiveVisitRequest ? '#e5e7eb' : 'linear-gradient(135deg, #52c41a 0%, #389e0d 100%)',
+                      border: 'none',
+                      color: hasActiveVisitRequest ? '#6b7280' : 'white',
+                      cursor: hasActiveVisitRequest ? 'not-allowed' : 'pointer',
+                    }}
+                  >
+                    {hasActiveVisitRequest ? 'Already Applied' : t('propertyDetail.requestVisit')}
+                  </Button>
+                </span>
+              </Tooltip>
               <Button 
                 icon={isFavorited ? <HeartFilled /> : <HeartOutlined />} 
                 size="large"

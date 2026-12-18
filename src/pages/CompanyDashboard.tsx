@@ -96,6 +96,8 @@ import { switchSiteLanguage } from '../utils/googleTranslate';
 import { getUserAvatarUrl } from '../utils/imageUrl';
 import PropertyRequestsPanel from '../components/PropertyRequestsPanel';
 import AppliedPropertiesPanel from '../components/AppliedPropertiesPanel';
+import VisitRequestsPanel from '../components/VisitRequestsPanel';
+import ActivityLogsPanel from '../components/ActivityLogsPanel';
 import inquiryService from '../services/inquiryService';
 import appointmentService from '../services/appointmentService';
 import visitRequestService, { VisitRequest } from '../services/visitRequestService';
@@ -829,6 +831,12 @@ const CompanyDashboard: React.FC = () => {
           label: t('companyDashboard.menu.visitRequests', 'Visit Requests'),
           disabled: isSettingsIncomplete,
         },
+        {
+          key: 'activity-logs',
+          icon: <ClockCircleOutlined />,
+          label: 'Activity Logs',
+          disabled: isSettingsIncomplete,
+        },
       ],
     },
     {
@@ -888,6 +896,7 @@ const CompanyDashboard: React.FC = () => {
     'property-requests': 'Property Requests',
     appointments: t('companyDashboard.menu.appointments', 'Appointments'),
     'visit-requests': t('companyDashboard.menu.visitRequests', 'Visit Requests'),
+    'activity-logs': 'Activity Logs',
     billing: t('companyDashboard.menu.billing', 'Billing Informations'),
     earnings: t('companyDashboard.menu.earnings', 'Earnings'),
     analytics: t('companyDashboard.menu.analytics', 'Analytics'),
@@ -2273,157 +2282,15 @@ const CompanyDashboard: React.FC = () => {
 
               <TabPane tab={t('companyDashboard.tabs.visitRequests', 'Visit Requests')} key="visit-requests">
                 <div className="company-page-panel">
-                  <CompanySectionHeader
-                    icon={<EyeOutlined />}
-                    title="Visit Requests"
-                    subtitle="Review visit requests from interested tenants"
-                    iconBg="linear-gradient(135deg, #8b5cf6, #6366f1)"
-                  />
-                  <div className="company-page-section-body company-page-table-wrap">
-                <Table
-                    dataSource={visitRequests}
-                    columns={[
-                      {
-                        title: 'Property',
-                        dataIndex: 'apartmentTitle',
-                        key: 'apartmentTitle',
-                        render: (text: string, record: VisitRequest) => (
-                          <div>
-                            <div style={{ fontWeight: 'bold' }}>{text}</div>
-                            <div style={{ fontSize: '12px', color: '#666' }}>
-                              {record.apartmentLocation}
-                            </div>
-                          </div>
-                        )
-                      },
-                      {
-                        title: 'User',
-                        dataIndex: 'userName',
-                        key: 'userName',
-                        render: (text: string, record: VisitRequest) => (
-                          <div>
-                            <div style={{ fontWeight: 'bold' }}>{text}</div>
-                            <div style={{ fontSize: '12px', color: '#666' }}>
-                              {record.userEmail}
-                            </div>
-                            <div style={{ fontSize: '12px', color: '#666' }}>
-                              {record.userPhone}
-                            </div>
-                          </div>
-                        )
-                      },
-                      {
-                        title: 'Visit Details',
-                        key: 'visitDetails',
-                        render: (_, record: VisitRequest) => (
-                          <div>
-                            <div style={{ fontWeight: 'bold' }}>
-                              {new Date(record.preferredDate).toLocaleDateString()}
-                            </div>
-                            <div style={{ fontSize: '12px', color: '#666' }}>
-                              {record.preferredTime}
-                            </div>
-                          </div>
-                        )
-                      },
-                      {
-                        title: t('companyDashboard.properties.status', 'Status'),
-                        dataIndex: 'status',
-                        key: 'status',
-                        render: (status: string) => {
-                          const colors: { [key: string]: string } = {
-                            pending: 'orange',
-                            confirmed: 'green',
-                            cancelled: 'red',
-                            completed: 'blue'
-                          };
-                          return (
-                            <Tag color={colors[status] || 'default'}>
-                              {status.charAt(0).toUpperCase() + status.slice(1)}
-                            </Tag>
-                          );
-                        }
-                      },
-                      {
-                        title: 'Created',
-                        dataIndex: 'createdAt',
-                        key: 'createdAt',
-                        render: (date: string) => (
-                          <span>{new Date(date).toLocaleDateString()}</span>
-                        )
-                      },
-                      {
-                        title: t('companyDashboard.properties.actions', 'Actions'),
-                        key: 'actions',
-                        render: (_, record: VisitRequest) => (
-                          <Space>
-                            <Button 
-                              type="link" 
-                              icon={<EyeOutlined />} 
-                              size="small"
-                              onClick={() => {
-                                message.info('View visit request details');
-                              }}
-                            >
-                              View
-                            </Button>
-                            <Button 
-                              type="link" 
-                              icon={<CheckCircleOutlined />} 
-                              size="small"
-                              onClick={async () => {
-                                try {
-                                  await visitRequestService.updateVisitRequestStatus(record._id, 'confirmed');
-                                  message.success('Visit request confirmed!');
-                                  // Refresh the list
-                                  const response = await visitRequestService.getCompanyVisitRequests();
-                                  if (response.success && response.data) {
-                                    setVisitRequests(response.data);
-                                  }
-                                } catch (error) {
-                                  message.error('Failed to confirm visit request');
-                                }
-                              }}
-                            >
-                              Confirm
-                            </Button>
-                            <Button 
-                              type="link" 
-                              icon={<CloseCircleOutlined />} 
-                              size="small" 
-                              danger
-                              onClick={async () => {
-                                try {
-                                  await visitRequestService.updateVisitRequestStatus(record._id, 'cancelled');
-                                  message.success('Visit request cancelled!');
-                                  // Refresh the list
-                                  const response = await visitRequestService.getCompanyVisitRequests();
-                                  if (response.success && response.data) {
-                                    setVisitRequests(response.data);
-                                  }
-                                } catch (error) {
-                                  message.error('Failed to cancel visit request');
-                                }
-                              }}
-                            >
-                              Cancel
-                            </Button>
-                          </Space>
-                        )
-                      }
-                    ]}
-                    rowKey="_id"
-                    pagination={{
-                      pageSize: 10,
-                      showSizeChanger: true,
-                      showQuickJumper: true,
-                      showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} visit requests`,
-                    }}
-                    loading={visitRequestsLoading}
-                  />
-</div>
+                  <VisitRequestsPanel mode="company" />
                 </div>
-</TabPane>
+              </TabPane>
+
+              <TabPane tab="Activity Logs" key="activity-logs">
+                <div className="company-page-panel">
+                  <ActivityLogsPanel mode="company" />
+                </div>
+              </TabPane>
 
               <TabPane tab={t('companyDashboard.tabs.analytics', 'Analytics')} key="analytics">
                 <div className="company-page-panel">

@@ -562,7 +562,7 @@ const TrackAppliedApartmentsPage: React.FC = () => {
                       {currentApplication.status?.replace('_', ' ').toUpperCase() || 'PENDING'}
                     </Tag>
                     <div style={{ background: '#0b0b0b', color: '#ffffff', borderRadius: 12, padding: '6px 14px', fontWeight: 700, fontSize: 14 }}>
-                      {curPrefix}{Number(apt.rent || 0).toLocaleString()}
+                      {curPrefix}{Number((currentApplication as any).unitRent ?? apt.rent ?? 0).toLocaleString()}
                       {apt.listingPurpose !== 'sale' && <span style={{ fontSize: 11, fontWeight: 400, opacity: 0.75 }}> /mo</span>}
                     </div>
                   </div>
@@ -614,9 +614,9 @@ const TrackAppliedApartmentsPage: React.FC = () => {
                   { label: 'Location / Address', value: apt.location || apt.propertyAddress },
                   { label: 'Listing Purpose', value: apt.listingPurpose },
                   { label: 'Property Type', value: apt.propertyType },
-                  { label: 'Layout', value: apt.layout },
+                  { label: 'Layout', value: (currentApplication as any).unitLayout || apt.layout },
                   { label: 'Room / Unit Number', value: currentApplication.unitNumber || apt.unitNumber },
-                  { label: apt.listingPurpose === 'sale' ? 'Selling Price' : 'Monthly Rent', value: apt.rent ? `${curPrefix}${Number(apt.rent).toLocaleString()}` : '' },
+                  { label: apt.listingPurpose === 'sale' ? 'Selling Price' : 'Monthly Rent', value: ((currentApplication as any).unitRent ?? apt.rent) ? `${curPrefix}${Number((currentApplication as any).unitRent ?? apt.rent).toLocaleString()}` : '' },
                   { label: 'Management Fee', value: apt.managementFee ? `${curPrefix}${Number(apt.managementFee).toLocaleString()}` : '' },
                   { label: 'Deposit', value: apt.deposit ? `${curPrefix}${Number(apt.deposit).toLocaleString()}` : '' },
                   { label: 'Key Money', value: apt.keyMoney ? `${curPrefix}${Number(apt.keyMoney).toLocaleString()}` : '' },

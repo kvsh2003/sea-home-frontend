@@ -176,14 +176,15 @@ export const apartmentApplicationAdminService = {
     return response.data;
   },
 
-  // Update application tracking stage (admin only)
+  // Update application tracking stage (company or admin)
   updateApplicationTracking: async (
     applicationId: string, 
     trackingStage: string,
     movingDate?: string,
     contractStartDate?: string,
     managementCompanyStatus?: string,
-    guaranteeCompanyStatus?: string
+    guaranteeCompanyStatus?: string,
+    reviewNotes?: string
   ) => {
     const api = createAxiosInstance();
     const response = await api.put(`/apartment-applications/${applicationId}/tracking`, {
@@ -191,7 +192,8 @@ export const apartmentApplicationAdminService = {
       movingDate,
       contractStartDate,
       managementCompanyStatus,
-      guaranteeCompanyStatus
+      guaranteeCompanyStatus,
+      reviewNotes
     });
     return response.data;
   },
