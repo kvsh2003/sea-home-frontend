@@ -97,7 +97,6 @@ import { getUserAvatarUrl } from '../utils/imageUrl';
 import PropertyRequestsPanel from '../components/PropertyRequestsPanel';
 import AppliedPropertiesPanel from '../components/AppliedPropertiesPanel';
 import VisitRequestsPanel from '../components/VisitRequestsPanel';
-import ActivityLogsPanel from '../components/ActivityLogsPanel';
 import inquiryService from '../services/inquiryService';
 import appointmentService from '../services/appointmentService';
 import visitRequestService, { VisitRequest } from '../services/visitRequestService';
@@ -319,6 +318,25 @@ const CompanyDashboard: React.FC = () => {
   };
   const navigate = useNavigate();
   const params = useParams<{ userName?: string; userId?: string; section?: string; companyName?: string }>();
+
+  useEffect(() => {
+    const blockedSections = new Set([
+      'billing',
+      'earnings',
+      'analytics',
+      'usage-limit',
+      'documents',
+      'inquiries',
+      'appointments',
+      'activity-logs',
+    ]);
+    if (params.section && blockedSections.has(params.section)) {
+      const basePath = params.userName && params.userId
+        ? `/${params.userName}/${params.userId}/company-dashboard/overview`
+        : '/';
+      navigate(basePath, { replace: true });
+    }
+  }, [params.section, params.userName, params.userId, navigate]);
   const routeUserName = params.userName || params.companyName;
   const routeUserId = params.userId;
   const routeSection = normalizeCompanyDashboardSection(params.section);
@@ -808,33 +826,15 @@ const CompanyDashboard: React.FC = () => {
       label: 'Operations',
       children: [
         {
-          key: 'inquiries',
-          icon: <FileTextOutlined />,
-          label: t('companyDashboard.menu.inquiries', 'Inquiries'),
-          disabled: isSettingsIncomplete,
-        },
-        {
           key: 'property-requests',
           icon: <HomeOutlined />,
           label: 'Property Requests',
           disabled: isSettingsIncomplete,
         },
         {
-          key: 'appointments',
-          icon: <CalendarOutlined />,
-          label: t('companyDashboard.menu.appointments', 'Appointments'),
-          disabled: isSettingsIncomplete,
-        },
-        {
           key: 'visit-requests',
           icon: <EyeOutlined />,
           label: t('companyDashboard.menu.visitRequests', 'Visit Requests'),
-          disabled: isSettingsIncomplete,
-        },
-        {
-          key: 'activity-logs',
-          icon: <ClockCircleOutlined />,
-          label: 'Activity Logs',
           disabled: isSettingsIncomplete,
         },
       ],
@@ -846,26 +846,26 @@ const CompanyDashboard: React.FC = () => {
         {
           key: 'billing',
           icon: <CreditCardOutlined />,
-          label: t('companyDashboard.menu.billing', 'Billing Informations'),
-          disabled: isSettingsIncomplete,
+          label: <Tooltip title="Coming Soon" placement="right"><span>{t('companyDashboard.menu.billing', 'Billing Informations')}</span></Tooltip>,
+          disabled: true,
         },
         {
           key: 'earnings',
           icon: <DollarOutlined />,
-          label: t('companyDashboard.menu.earnings', 'Earnings'),
-          disabled: isSettingsIncomplete,
+          label: <Tooltip title="Coming Soon" placement="right"><span>{t('companyDashboard.menu.earnings', 'Earnings')}</span></Tooltip>,
+          disabled: true,
         },
         {
           key: 'analytics',
           icon: <BarChartOutlined />,
-          label: t('companyDashboard.menu.analytics', 'Analytics'),
-          disabled: isSettingsIncomplete,
+          label: <Tooltip title="Coming Soon" placement="right"><span>{t('companyDashboard.menu.analytics', 'Analytics')}</span></Tooltip>,
+          disabled: true,
         },
         {
           key: 'usage-limit',
           icon: <StopOutlined />,
-          label: t('companyDashboard.menu.usageLimit', 'Usage Limit'),
-          disabled: isSettingsIncomplete,
+          label: <Tooltip title="Coming Soon" placement="right"><span>{t('companyDashboard.menu.usageLimit', 'Usage Limit')}</span></Tooltip>,
+          disabled: true,
         },
       ],
     },
@@ -876,8 +876,8 @@ const CompanyDashboard: React.FC = () => {
         {
           key: 'documents',
           icon: <FolderOutlined />,
-          label: t('companyDashboard.menu.documents', 'Digital documents'),
-          disabled: isSettingsIncomplete,
+          label: <Tooltip title="Coming Soon" placement="right"><span>{t('companyDashboard.menu.documents', 'Digital documents')}</span></Tooltip>,
+          disabled: true,
         },
         {
           key: 'settings',
@@ -896,7 +896,6 @@ const CompanyDashboard: React.FC = () => {
     'property-requests': 'Property Requests',
     appointments: t('companyDashboard.menu.appointments', 'Appointments'),
     'visit-requests': t('companyDashboard.menu.visitRequests', 'Visit Requests'),
-    'activity-logs': 'Activity Logs',
     billing: t('companyDashboard.menu.billing', 'Billing Informations'),
     earnings: t('companyDashboard.menu.earnings', 'Earnings'),
     analytics: t('companyDashboard.menu.analytics', 'Analytics'),
@@ -2007,278 +2006,7 @@ const CompanyDashboard: React.FC = () => {
                 </div>
               </TabPane>
 
-              <TabPane tab={t('companyDashboard.tabs.inquiries', 'Inquiries')} key="inquiries">
-                <div className="company-page-panel">
-                  <CompanySectionHeader
-                    icon={<FileTextOutlined />}
-                    title="Property Inquiries"
-                    subtitle="Manage inquiries from potential tenants"
-                    iconBg="linear-gradient(135deg, #6366f1, #2563eb)"
-                  />
-                  <div className="company-page-section-body company-page-table-wrap">
-                <Table
-                  dataSource={inquiries}
-                  columns={[
-                    {
-                      title: 'Property',
-                      key: 'property',
-                      render: (record: InquiryData) => (
-                        <div style={{ fontWeight: 500 }}>{record.apartmentTitle}</div>
-                      ),
-                    },
-                    {
-                      title: 'Inquirer',
-                      key: 'inquirer',
-                      render: (record: InquiryData) => (
-                        <div>
-                          <div style={{ fontWeight: 500 }}>{record.userName}</div>
-                          <div style={{ fontSize: '12px', color: '#666' }}>
-                            <MailOutlined style={{ marginRight: 4 }} />
-                            {record.userEmail}
-                          </div>
-                          <div style={{ fontSize: '12px', color: '#666' }}>
-                            <PhoneOutlined style={{ marginRight: 4 }} />
-                            {record.userPhone}
-                          </div>
-                        </div>
-                      ),
-                    },
-                    {
-                      title: 'Message',
-                      dataIndex: 'message',
-                      key: 'message',
-                      render: (message: string) => (
-                        <div style={{ maxWidth: 200 }}>
-                          <Text ellipsis={{ tooltip: message }}>
-                            {message}
-                          </Text>
-                        </div>
-                      ),
-                    },
-                    {
-                      title: t('companyDashboard.properties.status', 'Status'),
-                      dataIndex: 'status',
-                      key: 'status',
-                      render: (status: string) => (
-                        <Tag color={status === 'pending' ? 'orange' : status === 'replied' ? 'blue' : 'gray'}>
-                          {status.toUpperCase()}
-                        </Tag>
-                      ),
-                    },
-                    {
-                      title: 'Date',
-                      dataIndex: 'createdAt',
-                      key: 'createdAt',
-                      render: (date: string) => (
-                        <div style={{ fontSize: '12px' }}>
-                          {dayjs(date).format('MMM DD, YYYY')}
-              </div>
-                      ),
-                    },
-                    {
-                      title: t('companyDashboard.properties.actions', 'Actions'),
-                      key: 'actions',
-                      render: (record: InquiryData) => (
-                        <Space>
-        <Button 
-          type="primary" 
-                            size="small"
-                            onClick={() => {
-                              setSelectedInquiry(record);
-                              setInquiryModalVisible(true);
-                            }}
-                          >
-                            Reply
-        </Button>
-                          <Dropdown
-                            menu={{
-                              items: [
-                                {
-                                  key: 'pending',
-                                  label: 'Mark as Pending',
-                                  onClick: async () => {
-                                    try {
-                                      await inquiryService.updateInquiryStatus(record._id, 'pending');
-                                      message.success('Inquiry marked as pending');
-                                      loadDashboardData();
-                                    } catch (error) {
-                                      message.error('Failed to update inquiry status');
-                                    }
-                                  }
-                                },
-                                {
-                                  key: 'replied',
-                                  label: 'Mark as Replied',
-                                  onClick: async () => {
-                                    try {
-                                      await inquiryService.updateInquiryStatus(record._id, 'replied');
-                                      message.success('Inquiry marked as replied');
-                                      loadDashboardData();
-                                    } catch (error) {
-                                      message.error('Failed to update inquiry status');
-                                    }
-                                  }
-                                },
-                                {
-                                  key: 'closed',
-                                  label: 'Mark as Closed',
-                                  onClick: async () => {
-                                    try {
-                                      await inquiryService.updateInquiryStatus(record._id, 'closed');
-                                      message.success('Inquiry marked as closed');
-                                      loadDashboardData();
-                                    } catch (error) {
-                                      message.error('Failed to update inquiry status');
-                                    }
-                                  }
-                                }
-                              ]
-                            }}
-                          >
-                            <Button size="small">Status</Button>
-                          </Dropdown>
-                        </Space>
-                      ),
-                    },
-                  ]}
-                  rowKey="_id"
-          pagination={{
-            pageSize: 10,
-            showSizeChanger: true,
-            showQuickJumper: true,
-                    showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} inquiries`,
-                  }}
-                />
-                                </div>
-                </div>
-</TabPane>
 
-              <TabPane tab={t('companyDashboard.tabs.appointments', 'Appointments')} key="appointments">
-                <div className="company-page-panel">
-                  <CompanySectionHeader
-                    icon={<CalendarOutlined />}
-                    title="Appointments"
-                    subtitle="Schedule and manage property viewings"
-                    iconBg="linear-gradient(135deg, #06b6d4, #0891b2)"
-                  />
-                  <div className="company-page-section-body company-page-table-wrap">
-                <Table
-                  dataSource={appointments}
-                  columns={[
-                    {
-                      title: 'Property',
-                      key: 'property',
-                      render: (record: AppointmentData) => (
-                        <div style={{ fontWeight: 500 }}>{record.apartmentTitle}</div>
-                      ),
-                    },
-                    {
-                      title: 'Client',
-                      key: 'client',
-                      render: (record: AppointmentData) => (
-                        <div>
-                          <div style={{ fontWeight: 500 }}>{record.userName}</div>
-                          <div style={{ fontSize: '12px', color: '#666' }}>
-                            <MailOutlined style={{ marginRight: 4 }} />
-                            {record.userEmail}
-        </div>
-                          <div style={{ fontSize: '12px', color: '#666' }}>
-                            <PhoneOutlined style={{ marginRight: 4 }} />
-                            {record.userPhone}
-    </div>
-                        </div>
-                      ),
-                    },
-                    {
-                      title: 'Date & Time',
-                      key: 'datetime',
-                      render: (record: AppointmentData) => (
-    <div>
-                          <div style={{ fontWeight: 500 }}>
-                            <CalendarOutlined style={{ marginRight: 4 }} />
-                            {dayjs(record.date).format('MMM DD, YYYY')}
-                          </div>
-                          <div style={{ fontSize: '12px', color: '#666' }}>
-                            <ClockCircleOutlined style={{ marginRight: 4 }} />
-                            {record.time}
-                          </div>
-                        </div>
-                      ),
-                    },
-                    {
-                      title: t('companyDashboard.properties.status', 'Status'),
-                      dataIndex: 'status',
-                      key: 'status',
-                      render: (status: string) => (
-                        <Tag color={status === 'confirmed' ? 'green' : status === 'pending' ? 'orange' : 'red'}>
-                          {status.toUpperCase()}
-                        </Tag>
-                      ),
-                    },
-                    {
-                      title: 'Notes',
-                      dataIndex: 'notes',
-                      key: 'notes',
-                      render: (notes: string) => (
-                        <div style={{ maxWidth: 150 }}>
-                          <Text ellipsis={{ tooltip: notes }}>
-                            {notes || 'No notes'}
-                          </Text>
-                        </div>
-                      ),
-                    },
-                    {
-                      title: t('companyDashboard.properties.actions', 'Actions'),
-                      key: 'actions',
-                      render: (record: AppointmentData) => (
-                        <Space>
-                          <Button 
-                            type="primary" 
-                            size="small"
-                            disabled={record.status === 'confirmed'}
-                            onClick={async () => {
-                              try {
-                                await appointmentService.updateAppointmentStatus(record._id, 'confirmed');
-                                message.success('Appointment confirmed');
-                                loadDashboardData();
-                              } catch (error) {
-                                message.error('Failed to confirm appointment');
-                              }
-                            }}
-                          >
-                            Confirm
-                          </Button>
-                          <Button 
-                            danger 
-                            size="small"
-                            disabled={record.status === 'cancelled'}
-                            onClick={async () => {
-                              try {
-                                await appointmentService.updateAppointmentStatus(record._id, 'cancelled');
-                                message.success('Appointment cancelled');
-                                loadDashboardData();
-                              } catch (error) {
-                                message.error('Failed to cancel appointment');
-                              }
-                            }}
-                          >
-                            Cancel
-                          </Button>
-                        </Space>
-                      ),
-                    },
-                  ]}
-                  rowKey="_id"
-        pagination={{
-          pageSize: 10,
-          showSizeChanger: true,
-          showQuickJumper: true,
-                    showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} appointments`,
-        }}
-      />
-                                </div>
-                </div>
-</TabPane>
 
               <TabPane tab={t('companyDashboard.tabs.visitRequests', 'Visit Requests')} key="visit-requests">
                 <div className="company-page-panel">
@@ -2286,11 +2014,6 @@ const CompanyDashboard: React.FC = () => {
                 </div>
               </TabPane>
 
-              <TabPane tab="Activity Logs" key="activity-logs">
-                <div className="company-page-panel">
-                  <ActivityLogsPanel mode="company" />
-                </div>
-              </TabPane>
 
               <TabPane tab={t('companyDashboard.tabs.analytics', 'Analytics')} key="analytics">
                 <div className="company-page-panel">

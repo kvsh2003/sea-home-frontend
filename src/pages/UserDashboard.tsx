@@ -671,6 +671,8 @@ const UserDashboard: React.FC = () => {
   const [appointments, setAppointments] = useState<VisitRequest[]>([]);
   const [loadingAppointments, setLoadingAppointments] = useState(false);
   const [selectedCalendarDate, setSelectedCalendarDate] = useState<dayjs.Dayjs | null>(null);
+  const [bookingsSearchText, setBookingsSearchText] = useState<string>('');
+  const [bookingsStatusFilter, setBookingsStatusFilter] = useState<string>('all');
   const [calendarDetailsModalVisible, setCalendarDetailsModalVisible] = useState(false);
   const [selectedVisitRequest, setSelectedVisitRequest] = useState<VisitRequest | null>(null);
   const [viewVisitRequestModalVisible, setViewVisitRequestModalVisible] = useState(false);
@@ -2769,12 +2771,14 @@ const UserDashboard: React.FC = () => {
         {
           key: 'maintenance',
           icon: <ToolOutlined />,
-          label: t('userDashboard.menu.maintenance')
+          label: <Tooltip title="Coming Soon" placement="right"><span>{t('userDashboard.menu.maintenance')}</span></Tooltip>,
+          disabled: true
         },
         {
           key: 'documents',
           icon: <FileTextOutlined />,
-          label: t('userDashboard.menu.documents')
+          label: <Tooltip title="Coming Soon" placement="right"><span>{t('userDashboard.menu.documents')}</span></Tooltip>,
+          disabled: true
         }
       ]
     },
@@ -2790,12 +2794,14 @@ const UserDashboard: React.FC = () => {
         {
           key: 'payments',
           icon: <DollarOutlined />,
-          label: t('userDashboard.menu.payments')
+          label: <Tooltip title="Coming Soon" placement="right"><span>{t('userDashboard.menu.payments')}</span></Tooltip>,
+          disabled: true
         },
         {
           key: 'earnings',
           icon: <GiftOutlined />,
-          label: t('userDashboard.menu.earnings')
+          label: <Tooltip title="Coming Soon" placement="right"><span>{t('userDashboard.menu.earnings')}</span></Tooltip>,
+          disabled: true
         }
       ]
     },
@@ -2811,17 +2817,20 @@ const UserDashboard: React.FC = () => {
         {
           key: 'favourites',
           icon: <HeartOutlined />,
-          label: t('userDashboard.menu.favourites')
+          label: <Tooltip title="Coming Soon" placement="right"><span>{t('userDashboard.menu.favourites')}</span></Tooltip>,
+          disabled: true
         },
         {
           key: 'my-friends',
           icon: <UsergroupAddOutlined />,
-          label: t('userDashboard.menu.myFriends', 'My Friends')
+          label: <Tooltip title="Coming Soon" placement="right"><span>{t('userDashboard.menu.myFriends', 'My Friends')}</span></Tooltip>,
+          disabled: true
         },
         {
           key: 'community',
           icon: <TeamOutlined />,
-          label: t('userDashboard.menu.community')
+          label: <Tooltip title="Coming Soon" placement="right"><span>{t('userDashboard.menu.community')}</span></Tooltip>,
+          disabled: true
         },
         {
           key: 'profile',
@@ -2831,7 +2840,8 @@ const UserDashboard: React.FC = () => {
         {
           key: 'feedback-reviews',
           icon: <StarOutlined />,
-          label: t('userDashboard.menu.feedbackReviews', 'Feedback & Reviews')
+          label: <Tooltip title="Coming Soon" placement="right"><span>{t('userDashboard.menu.feedbackReviews', 'Feedback & Reviews')}</span></Tooltip>,
+          disabled: true
         }
       ]
     }
@@ -4311,382 +4321,450 @@ const UserDashboard: React.FC = () => {
             </div>
           )}
 
-          {selectedMenu === 'bookings' && (
-            <div>
-              {/* Bookings Header */}
-              <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
-                <Col xs={24} sm={12} md={8}>
-                  <Search
-                    placeholder="Search bookings..."
-                    style={{ borderRadius: 6 }}
-                  />
-                </Col>
-                <Col xs={24} sm={12} md={4}>
-                  <Select
-                    placeholder={t('userDashboard.properties.filterByStatus')}
-                    style={{ width: '100%', borderRadius: 6 }}
-                  >
-                    <Option value="all">All Status</Option>
-                    <Option value="upcoming">Upcoming</Option>
-                    <Option value="active">Active</Option>
-                    <Option value="completed">Completed</Option>
-                    <Option value="cancelled">Cancelled</Option>
-                  </Select>
-                </Col>
-                <Col xs={24} sm={12} md={4}>
-                  <Select
-                    placeholder="Sort by"
-                    style={{ width: '100%', borderRadius: 6 }}
-                  >
-                    <Option value="date">Date</Option>
-                    <Option value="amount">Amount</Option>
-                    <Option value="status">Status</Option>
-                  </Select>
-                </Col>
-                <Col xs={24} sm={24} md={8}>
-                  <Space size="small" wrap style={{ width: '100%', justifyContent: 'flex-end' }}>
+          {selectedMenu === 'bookings' && (() => {
+            const visitList: any[] = Array.isArray(appointments) ? appointments : [];
+            const totalVisits = visitList.length;
+            const pendingVisits = visitList.filter((v) => !v.status || v.status === 'pending').length;
+            const confirmedVisits = visitList.filter((v) => v.status === 'confirmed').length;
+            const completedVisits = visitList.filter((v) => v.status === 'completed').length;
+
+            const q = String(bookingsSearchText || '').trim().toLowerCase();
+            const stFilter = String(bookingsStatusFilter || 'all').toLowerCase();
+            const activeDateStr = selectedCalendarDate ? selectedCalendarDate.format('YYYY-MM-DD') : '';
+
+            const filteredVisits = visitList.filter((v) => {
+              const st = String(v.status || 'pending').toLowerCase();
+              if (stFilter !== 'all' && st !== stFilter) return false;
+              if (activeDateStr) {
+                const vDate = v.preferredDate ? dayjs(v.preferredDate).format('YYYY-MM-DD') : '';
+                if (vDate !== activeDateStr) return false;
+              }
+              if (!q) return true;
+              return [v.apartmentTitle, v.apartmentLocation, v.companyName, v.preferredDate, v.preferredTime, v.additionalNotes, st]
+                .filter(Boolean)
+                .join(' ')
+                .toLowerCase()
+                .includes(q);
+            });
+
+            const statusDotColor = (st?: string) => {
+              const s = String(st || 'pending').toLowerCase();
+              if (s === 'confirmed') return '#16a34a';
+              if (s === 'completed') return '#2563eb';
+              if (s === 'cancelled') return '#dc2626';
+              return '#0b0b0b';
+            };
+
+            const statusPillStyle = (st?: string): React.CSSProperties => {
+              const s = String(st || 'pending').toLowerCase();
+              if (s === 'confirmed') return { background: '#ecfdf5', color: '#047857', border: '1px solid #a7f3d0' };
+              if (s === 'completed') return { background: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe' };
+              if (s === 'cancelled') return { background: '#fef2f2', color: '#b91c1c', border: '1px solid #fecaca' };
+              return { background: '#0b0b0b', color: '#ffffff', border: '1px solid #0b0b0b' };
+            };
+
+            return (
+              <div style={{ width: '100%', padding: isMobile ? 12 : 24 }}>
+                {/* SOLTERA Dark Hero Banner */}
+                <div
+                  style={{
+                    background: '#0b0b0b',
+                    color: '#ffffff',
+                    borderRadius: 24,
+                    padding: '26px 28px',
+                    marginBottom: 20,
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: 18,
+                  }}
+                >
+                  <div>
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', color: 'rgba(255,255,255,0.62)', textTransform: 'uppercase', marginBottom: 8 }}>
+                      <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#ffffff', display: 'inline-block' }} />
+                      <span>MY VISIT SCHEDULE</span>
+                    </div>
+                    <Title level={3} style={{ margin: 0, color: '#ffffff', letterSpacing: '-0.025em', fontSize: 26 }}>
+                      Visit Calendar &amp; Bookings.
+                    </Title>
+                    <Text style={{ color: 'rgba(255,255,255,0.68)', fontSize: 13.5, display: 'block', marginTop: 4 }}>
+                      Track your scheduled property visits on the calendar and click any marked date to view details.
+                    </Text>
+                  </div>
+
+                  <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                    {[
+                      { label: 'Total', val: totalVisits },
+                      { label: 'Pending', val: pendingVisits },
+                      { label: 'Confirmed', val: confirmedVisits },
+                      { label: 'Completed', val: completedVisits },
+                    ].map((s) => (
+                      <div key={s.label} style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 16, padding: '12px 18px', minWidth: 88 }}>
+                        <div style={{ fontSize: 10.5, color: 'rgba(255,255,255,0.6)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{s.label}</div>
+                        <div style={{ fontSize: 22, fontWeight: 700, color: '#ffffff', lineHeight: 1.2, marginTop: 2 }}>{s.val}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Clean Pill Filter + Search Bar */}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 18 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                    <div style={{ display: 'inline-flex', background: '#e4e4e7', padding: 4, borderRadius: 999, gap: 4, flexWrap: 'wrap' }}>
+                      {[
+                        { key: 'all', label: `All (${totalVisits})` },
+                        { key: 'pending', label: `Pending (${pendingVisits})` },
+                        { key: 'confirmed', label: `Confirmed (${confirmedVisits})` },
+                        { key: 'completed', label: `Completed (${completedVisits})` },
+                      ].map((tab) => {
+                        const active = stFilter === tab.key;
+                        return (
+                          <button
+                            key={tab.key}
+                            type="button"
+                            onClick={() => setBookingsStatusFilter(tab.key)}
+                            style={{
+                              border: 'none',
+                              borderRadius: 999,
+                              padding: '6px 14px',
+                              fontSize: 12.5,
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                              background: active ? '#0b0b0b' : 'transparent',
+                              color: active ? '#ffffff' : '#52525b',
+                              transition: 'all 0.18s ease',
+                            }}
+                          >
+                            {tab.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {activeDateStr && (
+                      <span
+                        onClick={() => setSelectedCalendarDate(null)}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
+                          padding: '5px 12px',
+                          borderRadius: 999,
+                          background: '#0b0b0b',
+                          color: '#ffffff',
+                          fontSize: 12,
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <CalendarOutlined /> {activeDateStr} ×
+                      </span>
+                    )}
+                  </div>
+
+                  <Space wrap size={10}>
+                    <Input
+                      placeholder="Search visit requests..."
+                      prefix={<SearchOutlined style={{ color: '#737373' }} />}
+                      value={bookingsSearchText}
+                      onChange={(e) => setBookingsSearchText(e.target.value)}
+                      allowClear
+                      style={{ width: 260, height: 40, borderRadius: 999, background: '#ffffff', borderColor: '#e5e5e5' }}
+                    />
                     <Button
-                      icon={<PlusOutlined />}
                       type="primary"
-                      style={{ borderRadius: 6, fontWeight: '500' }}
+                      onClick={() => navigate('/properties')}
+                      style={{ borderRadius: 999, height: 40, padding: '0 18px', background: '#0b0b0b', borderColor: '#0b0b0b', fontWeight: 600 }}
                     >
-                      New Booking
-                    </Button>
-                    <Button
-                      icon={<CalendarOutlined />}
-                      style={{ borderRadius: 6, fontWeight: '500' }}
-                    >
-                      View Calendar
+                      + Request New Visit
                     </Button>
                   </Space>
-                </Col>
-              </Row>
+                </div>
 
-              {/* Bookings Content with Tabs */}
-              <Row gutter={[16, 16]}>
-                <Col xs={24} lg={16}>
-                  <Card
-                    title="My Bookings & Visit Requests"
-                    style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    extra={
-                      <Space>
-                        <Text type="secondary">Total: {bookings.length + appointments.length}</Text>
-                        <Text type="secondary">Value: ${bookings.reduce((sum, b) => sum + b.totalAmount, 0).toLocaleString()}</Text>
-                      </Space>
-                    }
-                  >
-                    <Tabs
-                      defaultActiveKey="bookings"
-                      items={[
-                        {
-                          key: 'bookings',
-                          label: (
-                            <span>
-                              <CalendarOutlined />
-                              Regular Bookings ({bookings.length})
-                            </span>
-                          ),
-                          children: (
-                    <Table
-                      scroll={{ x: isMobile ? 'max-content' : undefined }}
-                      columns={[
-                        {
-                          title: 'Property',
-                          dataIndex: 'propertyName',
-                          key: 'propertyName',
-                          render: (text: string, record: Booking) => (
-                            <div style={{ display: 'flex', alignItems: 'center' }}>
-                              <img
-                                src={record.propertyImage}
-                                alt={text}
-                                style={{ width: isMobile ? 40 : 60, height: isMobile ? 30 : 40, objectFit: 'cover', borderRadius: 4, marginRight: isMobile ? 8 : 12 }}
-                              />
-                              <div>
-                                <Text strong style={{ fontSize: isMobile ? '12px' : '14px' }}>{text}</Text>
-                                <br />
-                                <Text type="secondary" style={{ fontSize: isMobile ? '10px' : 12 }}>Code: {record.bookingCode}</Text>
-                              </div>
-                            </div>
-                          )
-                        },
-                        {
-                          title: 'Dates',
-                          key: 'dates',
-                          render: (_, record: Booking) => (
-                            <div>
-                              <div style={{ marginBottom: 4 }}>
-                                <Text type="secondary" style={{ fontSize: 12 }}>Check-in: {dayjs(record.checkIn).format('MMM DD')}</Text>
-                              </div>
-                              <div>
-                                <Text type="secondary" style={{ fontSize: 12 }}>Check-out: {dayjs(record.checkOut).format('MMM DD')}</Text>
-                              </div>
-                            </div>
-                          )
-                        },
-                        {
-                          title: 'Status',
-                          dataIndex: 'status',
-                          key: 'status',
-                          render: (status: string) => (
-                            <Tag
-                              color={
-                                status === 'upcoming' ? 'blue' :
-                                status === 'active' ? 'green' :
-                                status === 'completed' ? 'default' :
-                                'red'
-                              }
-                              style={{ borderRadius: 4 }}
-                            >
-                              {status.charAt(0).toUpperCase() + status.slice(1)}
-                            </Tag>
-                          )
-                        },
-                        {
-                          title: 'Amount',
-                          key: 'amount',
-                          render: (_, record: Booking) => (
-                            <div>
-                              <Text strong>${record.totalAmount}</Text>
-                              <br />
-                              <Text type="secondary" style={{ fontSize: 12 }}>
-                                Paid: ${record.paidAmount}
-                              </Text>
-                            </div>
-                          )
-                        },
-                        {
-                          title: 'Actions',
-                          key: 'actions',
-                          render: (_, record: Booking) => (
-                            <Space size="small">
-                              <Button
-                                size="small"
-                                icon={<EyeOutlined />}
-                                style={{ borderRadius: 4 }}
-                              >
-                                View
-                              </Button>
-                              {record.status === 'upcoming' && (
-                                <Button
-                                  size="small"
-                                  icon={<EditOutlined />}
-                                  style={{ borderRadius: 4 }}
-                                >
-                                  Modify
-                                </Button>
-                              )}
-                              <Button
-                                size="small"
-                                icon={<DeleteOutlined />}
-                                danger
-                                style={{ borderRadius: 4 }}
-                                onClick={() => handleDeleteBooking(record.id)}
-                              >
-                                Delete
-                              </Button>
-                              <Dropdown
-                                menu={{
-                                  items: [
-                                    { key: 'details', label: 'View Details', icon: <EyeOutlined /> },
-                                    { key: 'cancel', label: 'Cancel Booking', icon: <CloseOutlined />, danger: true },
-                                    { key: 'review', label: 'Write Review', icon: <StarOutlined /> },
-                                    { key: 'receipt', label: 'Download Receipt', icon: <DownloadOutlined /> }
-                                  ]
-                                }}
-                              >
-                                <Button size="small" icon={<MoreOutlined />} style={{ borderRadius: 4 }} />
-                              </Dropdown>
-                            </Space>
-                          )
-                        }
-                      ]}
-                      dataSource={bookings}
-                      rowKey="id"
-                      pagination={{
-                        pageSize: 10,
-                        showSizeChanger: true,
-                        showQuickJumper: true,
-                        showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} bookings`,
+                {/* Full-Width Editorial Weekly Visit Calendar (matches reference design) */}
+                {(() => {
+                  const baseDate = selectedCalendarDate || dayjs();
+                  const weekStart = baseDate.startOf('week').add(1, 'day'); // Monday
+                  const weekDays = Array.from({ length: 7 }, (_, i) => weekStart.add(i, 'day'));
+                  const weekRangeLabel = `${weekDays[0].format('D')} – ${weekDays[6].format('D MMM').toUpperCase()}`;
+                  const todayStr = dayjs().format('YYYY-MM-DD');
+
+                  return (
+                    <div
+                      style={{
+                        background: '#ffffff',
+                        border: '1px solid #e5e7eb',
+                        borderRadius: 24,
+                        overflow: 'hidden',
+                        marginBottom: 22,
+                        boxShadow: '0 6px 24px rgba(0,0,0,0.03)',
                       }}
-                    />
-                          ),
-                        },
-                        {
-                          key: 'visit-requests',
-                          label: (
-                            <span>
-                              <CalendarOutlined />
-                              Visit Requests ({appointments.length})
-                            </span>
-                          ),
-                          children: (
-                            <Table
-                              scroll={{ x: 'max-content' }}
-                              columns={[
-                                {
-                                  title: 'Apartment',
-                                  key: 'apartment',
-                                  width: 200,
-                                  render: (_, record: VisitRequest) => (
-                                    <div>
-                                      <div style={{ fontWeight: 'bold' }}>
-                                        {record.apartmentTitle || 'Unknown Apartment'}
-                                      </div>
-                                      <div style={{ fontSize: '12px', color: '#666' }}>
-                                        {record.apartmentLocation || 'Unknown Location'}
-                                      </div>
-                                    </div>
-                                  )
-                                },
-                                {
-                                  title: 'Visit Date & Time',
-                                  key: 'visitDateTime',
-                                  width: 150,
-                                  render: (_, record: VisitRequest) => (
-                                    <div>
-                                      <div style={{ fontWeight: 'bold' }}>
-                                        {new Date(record.preferredDate).toLocaleDateString()}
-                                      </div>
-                                      <div style={{ fontSize: '12px', color: '#666' }}>
-                                        {record.preferredTime}
-                                      </div>
-                                    </div>
-                                  )
-                                },
-                                {
-                                  title: 'Status',
-                                  dataIndex: 'status',
-                                  key: 'status',
-                                  width: 100,
-                                  render: (status: string) => (
-                                    <Tag color={
-                                      status === 'pending' ? 'blue' : 
-                                      status === 'confirmed' ? 'green' : 'red'
-                                    }>
-                                      {status.charAt(0).toUpperCase() + status.slice(1)}
-                                    </Tag>
-                                  )
-                                },
-                                {
-                                  title: 'Created Date',
-                                  dataIndex: 'createdAt',
-                                  key: 'createdAt',
-                                  width: 120,
-                                  render: (date: string) => new Date(date).toLocaleDateString()
-                                },
-                                {
-                                  title: 'Actions',
-                                  key: 'actions',
-                                  width: 250,
-                                  fixed: 'right' as const,
-                                  render: (_, record: VisitRequest) => (
-                                    <Space size="small" wrap>
-                                      <Button 
-                                        type="link" 
-                                        icon={<EyeOutlined />}
-                                        onClick={() => handleViewVisitRequest(record)}
-                                        style={{ padding: '4px 8px' }}
-                                      >
-                                        View
-                                      </Button>
-                                      {record.status === 'pending' && (
-                                        <Button
-                                          size="small"
-                                          icon={<EditOutlined />}
-                                          style={{ borderRadius: 4 }}
-                                          onClick={() => handleModifyVisitRequest(record)}
-                                        >
-                                          Modify
-                                        </Button>
-                                      )}
-                                      <Button
-                                        size="small"
-                                        type="primary"
-                                        danger
-                                        icon={<DeleteOutlined />}
-                                        style={{ borderRadius: 4, minWidth: '70px' }}
-                                        onClick={() => handleDeleteVisitRequest(record._id)}
-                                      >
-                                        Delete
-                                      </Button>
-                                    </Space>
-                                  )
-                                }
-                              ]}
-                              dataSource={appointments}
-                              loading={loadingAppointments}
-                              rowKey="_id"
-                              pagination={{
-                                pageSize: 10,
-                                showSizeChanger: true,
-                                showQuickJumper: true,
-                                showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} visit requests`,
-                              }}
-                            />
-                          )
-                        }
-                      ]}
-                    />
-                  </Card>
-                </Col>
-
-                <Col xs={24} lg={8}>
-                  <Space direction="vertical" style={{ width: '100%' }} size="middle">
-                    <Card
-                      title="Booking Calendar"
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
                     >
-                      <Calendar
-                        fullscreen={false}
-                        style={{ borderRadius: 8 }}
-                        cellRender={(date) => dateCellRender(date)}
-                        onSelect={(date) => handleCalendarDateSelect(date)}
-                      />
-                      <div style={{ marginTop: 12, fontSize: '12px', color: '#666' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', marginBottom: 4 }}>
-                          <div style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: '#1890ff', marginRight: 8 }} />
-                          <span>Bookings</span>
+                      {/* Calendar Top Bar */}
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          flexWrap: 'wrap',
+                          gap: 12,
+                          padding: '18px 24px',
+                          borderBottom: '1px solid #ececec',
+                        }}
+                      >
+                        {/* Left: Week Prev / Range / Next */}
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 12 }}>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedCalendarDate(baseDate.subtract(7, 'day'))}
+                            aria-label="Previous week"
+                            style={{
+                              width: 32,
+                              height: 32,
+                              borderRadius: '50%',
+                              border: '1px solid #e5e7eb',
+                              background: '#ffffff',
+                              color: '#0b0b0b',
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              fontWeight: 700,
+                            }}
+                          >
+                            ‹
+                          </button>
+                          <span style={{ fontSize: 12.5, fontWeight: 700, letterSpacing: '0.08em', color: '#0b0b0b' }}>
+                            {weekRangeLabel}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedCalendarDate(baseDate.add(7, 'day'))}
+                            aria-label="Next week"
+                            style={{
+                              width: 32,
+                              height: 32,
+                              borderRadius: '50%',
+                              border: '1px solid #e5e7eb',
+                              background: '#ffffff',
+                              color: '#0b0b0b',
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              fontWeight: 700,
+                            }}
+                          >
+                            ›
+                          </button>
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center' }}>
-                          <div style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: '#52c41a', marginRight: 8 }} />
-                          <span>Visit Requests</span>
+
+                        {/* Center Title */}
+                        <div style={{ fontSize: 16, fontWeight: 700, color: '#0b0b0b', letterSpacing: '-0.015em' }}>
+                          Calendar of Property Visits
+                        </div>
+
+                        {/* Right: Select Date Picker + Show All */}
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                          <DatePicker
+                            value={selectedCalendarDate}
+                            onChange={(d) => setSelectedCalendarDate(d)}
+                            placeholder="SELECT DATE"
+                            allowClear
+                            style={{ borderRadius: 10, height: 36, minWidth: 150 }}
+                          />
                         </div>
                       </div>
-                    </Card>
 
-                    <Card
-                      title="Quick Stats"
-                      style={{ borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}
-                    >
-                      <Space direction="vertical" style={{ width: '100%' }} size="middle">
-                        <Statistic
-                          title="Upcoming Bookings"
-                          value={bookings.filter(b => b.status === 'upcoming').length}
-                          valueStyle={{ color: '#1890ff' }}
+                      {/* 7-Day Editorial Columns */}
+                      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2, 1fr)' : 'repeat(7, minmax(0, 1fr))' }}>
+                        {weekDays.map((day, idx) => {
+                          const dStr = day.format('YYYY-MM-DD');
+                          const isToday = dStr === todayStr;
+                          const isSelected = activeDateStr === dStr;
+                          const dayVisits = visitList.filter(
+                            (v) => v.preferredDate && dayjs(v.preferredDate).format('YYYY-MM-DD') === dStr
+                          );
+
+                          return (
+                            <div
+                              key={dStr}
+                              style={{
+                                borderRight: idx < 6 ? '1px solid #f0f0f0' : 'none',
+                                borderTop: isSelected || isToday ? '3px solid #e11d48' : '3px solid transparent',
+                                background: isSelected ? '#fafafa' : '#ffffff',
+                                minHeight: 230,
+                                display: 'flex',
+                                flexDirection: 'column',
+                              }}
+                            >
+                              {/* Day Header */}
+                              <div
+                                onClick={() => setSelectedCalendarDate(isSelected ? null : day)}
+                                style={{
+                                  padding: '14px 14px 12px',
+                                  borderBottom: '1px solid #f0f0f0',
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: '0.08em', color: isSelected || isToday ? '#e11d48' : '#71717a', textTransform: 'uppercase' }}>
+                                  {day.format('ddd')}
+                                </div>
+                                <div style={{ fontSize: 26, fontWeight: 800, lineHeight: 1.15, marginTop: 2, color: isSelected || isToday ? '#e11d48' : '#0b0b0b' }}>
+                                  {day.format('DD')}
+                                </div>
+                              </div>
+
+                              {/* Day Events */}
+                              <div style={{ padding: '12px 12px 16px', display: 'flex', flexDirection: 'column', gap: 12, flex: 1 }}>
+                                {dayVisits.length === 0 ? (
+                                  <span style={{ fontSize: 11.5, color: '#d4d4d8' }}>—</span>
+                                ) : (
+                                  dayVisits.map((dv: any) => (
+                                    <div
+                                      key={dv._id}
+                                      onClick={() => dv.apartmentId && navigate(`/property/${dv.apartmentId}`)}
+                                      style={{
+                                        cursor: dv.apartmentId ? 'pointer' : 'default',
+                                        paddingBottom: 10,
+                                        borderBottom: '1px dashed #f0f0f0',
+                                      }}
+                                    >
+                                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, marginBottom: 3 }}>
+                                        <span style={{ fontSize: 12, fontWeight: 700, color: '#e11d48' }}>
+                                          {dv.preferredTime || 'TBD'}
+                                        </span>
+                                        <span
+                                          style={{
+                                            width: 7,
+                                            height: 7,
+                                            borderRadius: '50%',
+                                            background: statusDotColor(dv.status),
+                                            display: 'inline-block',
+                                            flexShrink: 0,
+                                          }}
+                                          title={dv.status || 'pending'}
+                                        />
+                                      </div>
+                                      <div style={{ fontSize: 13, fontWeight: 700, color: '#0b0b0b', lineHeight: 1.35, wordBreak: 'break-word' }}>
+                                        {dv.apartmentTitle || 'Property Visit'}
+                                      </div>
+                                      <div style={{ fontSize: 11, color: '#8f8f8f', marginTop: 4, display: 'flex', alignItems: 'flex-start', gap: 4, lineHeight: 1.3 }}>
+                                        <EnvironmentOutlined style={{ marginTop: 2, flexShrink: 0 }} />
+                                        <span style={{ wordBreak: 'break-word' }}>{dv.apartmentLocation || 'Location TBD'}</span>
+                                      </div>
+                                    </div>
+                                  ))
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {/* Subtle Legend Footer */}
+                      <div style={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 16, padding: '10px 20px', borderTop: '1px solid #f0f0f0', background: '#fafafa', fontSize: 11.5, color: '#52525b', fontWeight: 600 }}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                          <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#0b0b0b', display: 'inline-block' }} /> Pending
+                        </span>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                          <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#16a34a', display: 'inline-block' }} /> Confirmed
+                        </span>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                          <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#2563eb', display: 'inline-block' }} /> Completed
+                        </span>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                          <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#dc2626', display: 'inline-block' }} /> Cancelled
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {/* Full-Width Visit Request Cards */}
+                <Row gutter={[20, 20]} align="top">
+                  <Col xs={24}>
+                    {filteredVisits.length === 0 ? (
+                      <div style={{ background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: 24, padding: '56px 24px', textAlign: 'center' }}>
+                        <Empty
+                          description={
+                            <span style={{ color: '#6b7280', fontSize: 14 }}>
+                              {activeDateStr ? `No visit requests scheduled on ${activeDateStr}.` : 'No visit requests found.'}
+                            </span>
+                          }
                         />
-                        <Statistic
-                          title="Active Bookings"
-                          value={bookings.filter(b => b.status === 'active').length}
-                          valueStyle={{ color: '#52c41a' }}
-                        />
-                        <Statistic
-                          title="Pending Visit Requests"
-                          value={appointments.filter(a => a.status === 'pending').length}
-                          valueStyle={{ color: '#faad14' }}
-                        />
-                        <Statistic
-                          title="Total Spent"
-                          value={bookings.reduce((sum, b) => sum + b.paidAmount, 0)}
-                          prefix="$"
-                          valueStyle={{ color: '#722ed1' }}
-                        />
-                      </Space>
-                    </Card>
-                  </Space>
-                </Col>
-              </Row>
-            </div>
-          )}
+                      </div>
+                    ) : (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                        {filteredVisits.map((req: any) => {
+                          const vDate = req.preferredDate ? dayjs(req.preferredDate).format('YYYY-MM-DD') : '—';
+                          return (
+                            <div
+                              key={req._id}
+                              style={{
+                                background: '#ffffff',
+                                border: '1px solid #e5e7eb',
+                                borderRadius: 22,
+                                padding: '18px 22px',
+                                boxShadow: '0 4px 16px rgba(0,0,0,0.03)',
+                              }}
+                            >
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, paddingBottom: 12, borderBottom: '1px solid #f0f0f0' }}>
+                                <div>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                                    <span style={{ fontSize: 16.5, fontWeight: 700, color: '#0b0b0b' }}>
+                                      {req.apartmentTitle || 'Property Visit'}
+                                    </span>
+                                    <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: '0.06em', padding: '2px 10px', borderRadius: 999, textTransform: 'uppercase', ...statusPillStyle(req.status) }}>
+                                      {req.status || 'pending'}
+                                    </span>
+                                  </div>
+                                  <div style={{ fontSize: 12.5, color: '#6b7280', marginTop: 3 }}>
+                                    <EnvironmentOutlined /> {req.apartmentLocation || 'Location TBD'}
+                                    {req.companyName ? ` · ${req.companyName}` : ''}
+                                  </div>
+                                </div>
+                                <div style={{ background: '#0b0b0b', color: '#ffffff', borderRadius: 12, padding: '7px 14px', fontSize: 13, fontWeight: 700 }}>
+                                  <CalendarOutlined /> {vDate} · <ClockCircleOutlined /> {req.preferredTime || '—'}
+                                </div>
+                              </div>
+
+                              {req.additionalNotes && (
+                                <div style={{ marginTop: 10, fontSize: 13, color: '#374151', background: '#fafafa', border: '1px solid #ececec', borderRadius: 12, padding: '8px 12px' }}>
+                                  {req.additionalNotes}
+                                </div>
+                              )}
+
+                              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 12 }}>
+                                {req.apartmentId && (
+                                  <Button
+                                    size="small"
+                                    onClick={() => navigate(`/property/${req.apartmentId}`)}
+                                    style={{ borderRadius: 999, height: 34, padding: '0 14px', fontWeight: 600 }}
+                                  >
+                                    View Property
+                                  </Button>
+                                )}
+                                <Button
+                                  size="small"
+                                  type="primary"
+                                  onClick={() => navigate('/user-dashboard?tab=visit-requests')}
+                                  style={{ borderRadius: 999, height: 34, padding: '0 14px', background: '#0b0b0b', borderColor: '#0b0b0b', fontWeight: 600 }}
+                                >
+                                  Manage Visit →
+                                </Button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </Col>
+                </Row>
+              </div>
+            );
+          })()}
 
           {selectedMenu === 'messages' && (
             <div>

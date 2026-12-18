@@ -321,61 +321,69 @@ const VisitRequestsPanel: React.FC<VisitRequestsPanelProps> = ({ mode }) => {
         </div>
       </div>
 
-      {/* Search & Filter Toolbar */}
+      {/* Clean Pill-Tab + Search Toolbar (matches Property Requests look) */}
       <div
         style={{
-          background: '#ffffff',
-          border: '1px solid #e5e7eb',
-          borderRadius: 20,
-          padding: '14px 16px',
-          marginBottom: 18,
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
           flexWrap: 'wrap',
           gap: 12,
+          marginBottom: 18,
         }}
       >
-        <Input
-          placeholder="Search by Visit ID, property, visitor, country, date..."
-          prefix={<SearchOutlined style={{ color: '#737373' }} />}
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          allowClear
-          style={{ flex: '1 1 280px', maxWidth: 440, height: 40, borderRadius: 999, background: '#f7f7f7', borderColor: '#e5e5e5' }}
-        />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <div style={{ display: 'inline-flex', background: '#f4f4f5', padding: 4, borderRadius: 999, gap: 4, flexWrap: 'wrap' }}>
+            {[
+              { key: 'all', label: `All (${stats.total})` },
+              { key: 'pending', label: `Pending (${stats.pending})` },
+              { key: 'confirmed', label: `Confirmed (${stats.confirmed})` },
+              { key: 'completed', label: `Completed (${stats.completed})` },
+            ].map((tab) => {
+              const active = statusFilter === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setStatusFilter(tab.key)}
+                  style={{
+                    border: 'none',
+                    borderRadius: 999,
+                    padding: '6px 14px',
+                    fontSize: 12.5,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    background: active ? '#0b0b0b' : 'transparent',
+                    color: active ? '#ffffff' : '#52525b',
+                    transition: 'all 0.18s ease',
+                  }}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+          <Text style={{ color: '#6b7280', fontSize: 13 }}>
+            Showing <strong>{filteredRequests.length}</strong> {filteredRequests.length === 1 ? 'visit' : 'visits'}
+          </Text>
+        </div>
 
         <Space wrap size={10}>
-          <Select
-            value={statusFilter}
-            onChange={setStatusFilter}
-            style={{ width: 170 }}
-            options={[
-              { value: 'all', label: 'All Statuses' },
-              { value: 'pending', label: 'Pending' },
-              { value: 'confirmed', label: 'Confirmed' },
-              { value: 'completed', label: 'Completed' },
-              { value: 'cancelled', label: 'Cancelled' },
-            ]}
+          <Input
+            placeholder="Search by Visit ID, property, visitor, country..."
+            prefix={<SearchOutlined style={{ color: '#737373' }} />}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            allowClear
+            style={{ width: 290, height: 40, borderRadius: 999, background: '#ffffff', borderColor: '#e5e5e5' }}
           />
-          {(searchQuery.trim() || statusFilter !== 'all') && (
-            <Button
-              onClick={() => {
-                setSearchQuery('');
-                setStatusFilter('all');
-              }}
-              style={{ borderRadius: 999, fontWeight: 600 }}
-            >
-              Clear
-            </Button>
-          )}
           <Button
             shape="circle"
             icon={<ReloadOutlined />}
             loading={refreshing}
             onClick={() => loadRequests(true)}
             aria-label="Refresh visit requests"
-            style={{ width: 38, height: 38, borderColor: '#d4d4d4', color: '#0b0b0b' }}
+            style={{ width: 40, height: 40, borderColor: '#d4d4d4', color: '#0b0b0b', background: '#ffffff' }}
           />
         </Space>
       </div>

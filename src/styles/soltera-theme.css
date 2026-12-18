@@ -1755,3 +1755,26 @@ body {
 .ant-menu-submenu-popup .ant-menu-item-disabled:hover * {
   color: rgba(255, 255, 255, 0.72) !important;
 }
+
+/* Smooth Dashboard Navigation Tab Transitions */
+@keyframes dashTabFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.company-dashboard .ant-tabs-tabpane-active,
+.company-dashboard .company-page-panel,
+.user-dashboard .ant-layout-content > div {
+  animation: dashTabFadeIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.company-dashboard .ant-menu-item,
+.user-dashboard .ant-menu-item {
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease !important;
+}

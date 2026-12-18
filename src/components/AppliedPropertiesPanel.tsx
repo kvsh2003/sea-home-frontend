@@ -258,7 +258,30 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
     try {
       const res = await apartmentApplicationAdminService.updateApplicationStatus(app._id, status);
       if (res?.success) {
-        message.success(`Application ${status}.`);
+        const apt = app.apartment || {};
+        const p = app.personalInfo || {};
+        const u = app.user || {};
+        const ids = getApplicationIds(app);
+
+        frontendMailService
+          .sendApplicationStatusEmail({
+            status,
+            userName: `${p.firstName || ''} ${p.lastName || ''}`.trim() || u.name || 'Applicant',
+            userEmail: p.email || u.email || '',
+            companyName: apt.company?.name || apt.agentName || apt.propertyOwnerCompany || 'Property Company',
+            apartmentTitle: apt.title || 'Property',
+            apartmentLocation: apt.location || apt.propertyAddress || '',
+            unitNumber: app.unitNumber || '',
+            rent: app.unitRent ?? apt.rent,
+            currency: apt.currency || 'JPY',
+            listingPurpose: apt.listingPurpose || 'rent',
+            applicationId: ids.applicationId,
+            trackingId: ids.trackingId,
+            orderId: ids.orderId,
+          })
+          .catch(() => {});
+
+        message.success(`Application ${status} & notification email sent to user.`);
         setApplications((prev) => prev.map((item) => (item._id === app._id ? { ...item, status } : item)));
         if (selectedApp?._id === app._id) setSelectedApp({ ...selectedApp, status });
       } else {

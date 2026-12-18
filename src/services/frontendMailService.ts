@@ -905,6 +905,73 @@ export const frontendMailService = {
 
     if (jobs.length > 0) await Promise.allSettled(jobs);
   },
+
+  async sendApplicationStatusEmail(params: {
+    status: 'approved' | 'rejected';
+    userName: string;
+    userEmail?: string;
+    companyName: string;
+    apartmentTitle: string;
+    apartmentLocation?: string;
+    unitNumber?: string;
+    rent?: number;
+    currency?: string;
+    listingPurpose?: string;
+    applicationId?: string;
+    trackingId?: string;
+    orderId?: string;
+  }): Promise<void> {
+    if (!params.userEmail || !params.userEmail.includes('@')) return;
+
+    const isApproved = params.status === 'approved';
+    const cur = params.currency || 'JPY';
+    const prefix = cur === 'JPY' ? '¥' : `${cur} `;
+    const priceText = params.rent !== undefined ? `${prefix}${Number(params.rent).toLocaleString()}${params.listingPurpose !== 'sale' ? ' / month' : ''}` : '';
+    const roomLabel = params.unitNumber ? ` (Room ${params.unitNumber})` : '';
+    const fullTitle = `${params.apartmentTitle || 'Property'}${roomLabel}`;
+
+    const detailsTable = `
+      <div style="border: 1px solid #eceef2; border-radius: 12px; overflow: hidden; margin-bottom: 18px;">
+        <table style="width: 100%; border-collapse: collapse;">
+          <tbody>
+            ${tableRow('Property', fullTitle)}
+            ${tableRow('Location', params.apartmentLocation)}
+            ${tableRow('Price', priceText)}
+            ${tableRow('Company', params.companyName)}
+            ${tableRow('Status', isApproved ? 'APPROVED' : 'REJECTED')}
+            ${tableRow('Application ID', params.applicationId)}
+            ${tableRow('Tracking ID', params.trackingId)}
+            ${tableRow('Order ID', params.orderId)}
+          </tbody>
+        </table>
+      </div>
+    `;
+
+    const userBody = `
+      <p style="margin: 0 0 14px; font-size: 14px; color: #374151; line-height: 1.6;">
+        Hello <strong>${params.userName || 'Applicant'}</strong>,<br />
+        ${
+          isApproved
+            ? `Congratulations! <strong>${params.companyName || 'The property company'}</strong> has <strong>approved</strong> your application for <strong>${fullTitle}</strong>. You can track the next stages in your User Dashboard under <strong>Applied Properties</strong>.`
+            : `<strong>${params.companyName || 'The property company'}</strong> has updated your application for <strong>${fullTitle}</strong> to <strong>Rejected</strong>. You may browse other available properties on SeaHomeNet anytime.`
+        }
+      </p>
+      ${detailsTable}
+    `;
+
+    await sendRawEmail({
+      to: params.userEmail,
+      subject: isApproved
+        ? `Application Approved — ${fullTitle} | SeaHomeNet`
+        : `Application Update (Rejected) — ${fullTitle} | SeaHomeNet`,
+      html: wrapEmailShell(
+        isApproved ? 'APPROVED' : 'REJECTED',
+        isApproved ? 'Your Property Application Was Approved!' : 'Application Status Update',
+        userBody,
+        params.userEmail
+      ),
+    });
+  },
 };
 
 export default frontendMailService;
