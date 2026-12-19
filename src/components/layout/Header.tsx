@@ -839,7 +839,7 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
     const title = translate("app.name", "SeaHome Net");
     const text = translate(
       "header.share.text",
-      "Check out SeaHome Net - Find Your Dream Home Worldwide",
+      "Check out SeaHome Net - Your Dream Home in Japan",
     );
 
     try {

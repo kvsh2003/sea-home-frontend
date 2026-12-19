@@ -37,8 +37,7 @@ import dayjs from 'dayjs';
 import apartmentService, { Apartment } from '../services/apartmentService';
 import { useAuth } from '../contexts/AuthContext';
 import applicationService from '../services/applicationService';
-import { apartmentApplicationService, apartmentApplicationAdminService } from '../services/apartmentApplicationService';
-import companyCustomerService, { CompanyCustomerOption } from '../services/companyCustomerService';
+import { apartmentApplicationService } from '../services/apartmentApplicationService';
 import frontendMailService from '../services/frontendMailService';
 import { getUserDashboardUrl } from '../utils/userUtils';
 
@@ -283,12 +282,6 @@ const ApplicationFormPage: React.FC = () => {
   const [currentStep, setCurrentStep] = useState(0);
   const [loading, setLoading] = useState(false);
   const [selectedApartment, setSelectedApartment] = useState<Apartment | null>(null);
-  const urlSearchParams = new URLSearchParams(location.search);
-  const forUserId = urlSearchParams.get('forUserId') || '';
-  const editApplicationId = urlSearchParams.get('editApplicationId') || '';
-  const returnTo = urlSearchParams.get('returnTo') || '';
-  const isCompanyProxyMode = user?.role === 'company' && Boolean(forUserId || editApplicationId);
-  const [targetUserInfo, setTargetUserInfo] = useState<CompanyCustomerOption | null>(null);
   const [selectedUnitNumber, setSelectedUnitNumber] = useState<string>(
     () => new URLSearchParams(window.location.search).get('unit') || new URLSearchParams(window.location.search).get('unitNumber') || ''
   );
@@ -436,125 +429,9 @@ const ApplicationFormPage: React.FC = () => {
     }
   }, [location]);
 
-  // Load target user info & existing application data when in Company proxy create/edit mode
-  useEffect(() => {
-    if (!isCompanyProxyMode) return;
-    let active = true;
-
-    const loadProxyContext = async () => {
-      try {
-        if (forUserId) {
-          const users = await companyCustomerService.searchCustomers('');
-          const matched = users.find((u) => String(u._id) === String(forUserId));
-          if (active && matched) {
-            setTargetUserInfo(matched);
-            if (!editApplicationId) {
-              const nameParts = String(matched.name || '').trim().split(/\s+/);
-              form.setFieldsValue({
-                firstName: nameParts[0] || '',
-                lastName: nameParts.slice(1).join(' ') || '',
-                email: matched.email || '',
-                phone: matched.phone || '',
-                ...(matched.country ? { country: matched.country } : {}),
-              });
-            }
-          }
-        }
-
-        if (editApplicationId) {
-          const res = await apartmentApplicationAdminService.getApplicationById(editApplicationId);
-          const app = res?.data;
-          if (active && app) {
-            const p = app.personalInfo || {};
-            const emp = app.statusDetails || app.employmentInfo || {};
-            const ecJp = app.emergencyContactJapan || {};
-            const ecHome = app.emergencyContactHomeCountry || {};
-            const cat = app.visaCategory || p.visaCategory || 'employee';
-            setSelectedVisaCategory(cat);
-            if (app.unitNumber) updateSelectedUnit(String(app.unitNumber));
-            if (p.insuranceType) setSelectedInsuranceType(String(p.insuranceType));
-            if (emp.industryCategory) setSelectedIndustryCategory(String(emp.industryCategory));
-
-            const toDayjs = (val: any) => (val && dayjs(val).isValid() ? dayjs(val) : undefined);
-
-            const sanitizedEmp: Record<string, any> = { ...emp };
-            Object.keys(sanitizedEmp).forEach((k) => {
-              if (/date/i.test(k)) {
-                sanitizedEmp[k] = toDayjs(sanitizedEmp[k]);
-              }
-            });
-
-            const hydratedValues = {
-              country: app.country || p.country || undefined,
-              visaCategory: cat,
-              desiredMoveInDate: toDayjs(p.desiredMoveInDate),
-              firstName: p.firstName || '',
-              lastName: p.lastName || '',
-              dateOfBirth: toDayjs(p.dateOfBirth),
-              age: p.age || undefined,
-              maritalStatus: p.maritalStatus || undefined,
-              phone: p.phone || '',
-              email: p.email || '',
-              currentAddress: p.currentAddress || '',
-              currentHomeType: p.currentHomeType || undefined,
-              currentRent: p.currentRent || undefined,
-              howLongAtCurrentAddress: p.howLongAtCurrentAddress || '',
-              yearsInJapan: p.yearsInCurrentCountry ?? p.yearsInJapan ?? undefined,
-              reasonForMoving: p.reasonForMoving || '',
-              insuranceType: p.insuranceType || undefined,
-              otherInsuranceType: p.otherInsuranceType || '',
-              ...sanitizedEmp,
-              emergencyContactJapan: {
-                ...ecJp,
-                dateOfBirth: toDayjs(ecJp.dateOfBirth),
-              },
-              emergencyContactHomeCountry: {
-                ...ecHome,
-                dateOfBirth: toDayjs(ecHome.dateOfBirth),
-              },
-            };
-
-            form.setFieldsValue(hydratedValues);
-            setFormData((prev) => ({
-              ...prev,
-              personalInfo: {
-                ...prev.personalInfo,
-                ...p,
-                desiredMoveInDate: hydratedValues.desiredMoveInDate as any,
-                dateOfBirth: hydratedValues.dateOfBirth as any,
-                yearsInJapan: hydratedValues.yearsInJapan ?? prev.personalInfo.yearsInJapan,
-              },
-              employmentInfo: {
-                ...prev.employmentInfo,
-                ...sanitizedEmp,
-              },
-              emergencyContactJapan: {
-                ...prev.emergencyContactJapan,
-                ...ecJp,
-                dateOfBirth: hydratedValues.emergencyContactJapan.dateOfBirth as any,
-              },
-              emergencyContactHomeCountry: {
-                ...prev.emergencyContactHomeCountry,
-                ...ecHome,
-                dateOfBirth: hydratedValues.emergencyContactHomeCountry.dateOfBirth as any,
-              },
-            }));
-          }
-        }
-      } catch (err) {
-        console.error('Failed to load company proxy application context:', err);
-      }
-    };
-
-    loadProxyContext();
-    return () => {
-      active = false;
-    };
-  }, [isCompanyProxyMode, forUserId, editApplicationId, form]);
-
   // Set initial form values
   useEffect(() => {
-    if (form && user && !isCompanyProxyMode) {
+    if (form && user) {
       
       const initialValues = {
         email: user.email || '',
@@ -815,18 +692,10 @@ const ApplicationFormPage: React.FC = () => {
     try {
       setLoading(true);
       
-      // First, save current step values (use getFieldsValue(true) so all steps' values are preserved)
-      const allLiveFormValues = form.getFieldsValue(true);
+      // First, save current step values
       const currentStepValues = form.getFieldsValue();
       const currentStepKey = steps[currentStep].content as keyof ApplicationFormData;
-      const merged = {
-        ...formData,
-        personalInfo: { ...formData.personalInfo, ...allLiveFormValues },
-        employmentInfo: { ...formData.employmentInfo, ...allLiveFormValues },
-        ...(allLiveFormValues.emergencyContactJapan ? { emergencyContactJapan: { ...formData.emergencyContactJapan, ...allLiveFormValues.emergencyContactJapan } } : {}),
-        ...(allLiveFormValues.emergencyContactHomeCountry ? { emergencyContactHomeCountry: { ...formData.emergencyContactHomeCountry, ...allLiveFormValues.emergencyContactHomeCountry } } : {}),
-        [currentStepKey]: currentStepValues,
-      } as ApplicationFormData;
+      const merged = { ...formData, [currentStepKey]: currentStepValues } as ApplicationFormData;
       setFormData(merged);
       
       // Now validate ALL steps - validate the entire form
@@ -901,20 +770,13 @@ const ApplicationFormPage: React.FC = () => {
         return;
       }
       
-      // Use form.getFieldsValue(true) so ALL fields across ALL 4 steps are always captured identically
-      const finalFormValues = form.getFieldsValue(true);
+      // Use form values for building payloads (most up-to-date)
+      const finalFormValues = form.getFieldsValue();
       var allFormValues: any = {
-        ...(merged.personalInfo || {}),
-        ...(merged.employmentInfo || {}),
-        ...finalFormValues,
-        emergencyContactJapan: {
-          ...(merged.emergencyContactJapan || {}),
-          ...(finalFormValues.emergencyContactJapan || {}),
-        },
-        emergencyContactHomeCountry: {
-          ...(merged.emergencyContactHomeCountry || {}),
-          ...(finalFormValues.emergencyContactHomeCountry || {}),
-        },
+        ...(finalFormValues.personalInfo || merged.personalInfo || {}),
+        ...(finalFormValues.employmentInfo || merged.employmentInfo || {}),
+        emergencyContactJapan: finalFormValues.emergencyContactJapan || merged.emergencyContactJapan || {},
+        emergencyContactHomeCountry: finalFormValues.emergencyContactHomeCountry || merged.emergencyContactHomeCountry || {},
       };
       
       // Get apartment ID from URL
@@ -1015,7 +877,6 @@ const ApplicationFormPage: React.FC = () => {
           monthlySalary: allFormValues.monthlySalary || 0,
           yearlySalary: allFormValues.yearlySalary || 0,
           yearsAtCompany: allFormValues.yearsAtCompany || 0,
-          salaryCurrency: 'USD',
         };
       };
 
@@ -1037,9 +898,8 @@ const ApplicationFormPage: React.FC = () => {
           : (currentSel || new URLSearchParams(window.location.search).get('unit') || new URLSearchParams(window.location.search).get('unitNumber') || '');
       })();
 
-      const applicationData: any = {
+      const applicationData = {
         apartmentId,
-        ...(isCompanyProxyMode && forUserId ? { targetUserId: forUserId } : {}),
         unitNumber: resolvedUnitNumber,
         country: resolvedCountry,
         visaCategory: resolvedVisaCategory,
@@ -1070,6 +930,7 @@ const ApplicationFormPage: React.FC = () => {
         employmentInfo: statusDetailsPayload,
         emergencyContactJapan: {
           name: emergencyContactJapanNormalized?.name || '',
+          japaneseName: emergencyContactJapanNormalized?.japaneseName || '',
           gender: emergencyContactJapanNormalized?.gender || 'male',
           dateOfBirth: emergencyContactJapanNormalized?.dateOfBirth?.format?.('YYYY-MM-DD') || emergencyContactJapanNormalized?.dateOfBirth || '',
           address: emergencyContactJapanNormalized?.address || '',
@@ -1078,6 +939,7 @@ const ApplicationFormPage: React.FC = () => {
         },
         emergencyContactHomeCountry: {
           name: emergencyContactHomeNormalized?.name || '',
+          japaneseName: emergencyContactHomeNormalized?.japaneseName || '',
           gender: emergencyContactHomeNormalized?.gender || 'female',
           dateOfBirth: emergencyContactHomeNormalized?.dateOfBirth?.format?.('YYYY-MM-DD') || emergencyContactHomeNormalized?.dateOfBirth || '',
           address: emergencyContactHomeNormalized?.address || '',
@@ -1178,47 +1040,31 @@ const ApplicationFormPage: React.FC = () => {
         setLoading(false);
         return;
       }
-      const result = editApplicationId
-        ? await apartmentApplicationService.updateApplication(editApplicationId, applicationData)
-        : await apartmentApplicationService.submitApplication(applicationData);
+      const result = await apartmentApplicationService.submitApplication(applicationData);
       
       if (result.success) {
-        if (!editApplicationId) {
-          const n = result.notifications || {};
-          frontendMailService
-            .sendApplicationSubmittedEmails({
-              userName: n.userName || `${allFormValues.firstName || ''} ${allFormValues.lastName || ''}`.trim() || 'Applicant',
-              userEmail: n.userEmail || allFormValues.email || '',
-              companyName: n.companyName || (selectedApartment as any)?.agentName || 'Property Company',
-              companyEmail: n.companyEmail || (selectedApartment as any)?.contactEmail || '',
-              apartmentTitle: n.apartmentTitle || selectedApartment?.title || 'Property',
-              apartmentLocation: n.apartmentLocation || selectedApartment?.location || '',
-              rent: n.rent ?? selectedApartment?.rent,
-              currency: n.currency || (selectedApartment as any)?.currency || 'JPY',
-              listingPurpose: n.listingPurpose || (selectedApartment as any)?.listingPurpose || 'rent',
-              unitNumber: n.unitNumber || (applicationData as any).unitNumber || '',
-              moveInDate: allFormValues.desiredMoveInDate?.format?.('YYYY-MM-DD') || allFormValues.desiredMoveInDate || '',
-              phone: allFormValues.phone || '',
-            })
-            .catch(() => {});
-        }
-        message.success(
-          editApplicationId
-            ? 'Application updated successfully!'
-            : 'Application submitted successfully! Confirmation emails sent.'
-        );
-        if (isCompanyProxyMode) {
-          if (returnTo) {
-            navigate(returnTo);
-          } else {
-            navigate(-1);
-          }
-        } else {
-          const dashUrl = user?.name
-            ? `${getUserDashboardUrl(user.name)}/applied-properties`
-            : '/user-dashboard?tab=applied-properties';
-          navigate(dashUrl);
-        }
+        const n = result.notifications || {};
+        frontendMailService
+          .sendApplicationSubmittedEmails({
+            userName: n.userName || `${allFormValues.firstName || ''} ${allFormValues.lastName || ''}`.trim() || 'Applicant',
+            userEmail: n.userEmail || allFormValues.email || '',
+            companyName: n.companyName || (selectedApartment as any)?.agentName || 'Property Company',
+            companyEmail: n.companyEmail || (selectedApartment as any)?.contactEmail || '',
+            apartmentTitle: n.apartmentTitle || selectedApartment?.title || 'Property',
+            apartmentLocation: n.apartmentLocation || selectedApartment?.location || '',
+            rent: n.rent ?? selectedApartment?.rent,
+            currency: n.currency || (selectedApartment as any)?.currency || 'JPY',
+            listingPurpose: n.listingPurpose || (selectedApartment as any)?.listingPurpose || 'rent',
+            unitNumber: n.unitNumber || (applicationData as any).unitNumber || '',
+            moveInDate: allFormValues.desiredMoveInDate?.format?.('YYYY-MM-DD') || allFormValues.desiredMoveInDate || '',
+            phone: allFormValues.phone || '',
+          })
+          .catch(() => {});
+        message.success('Application submitted successfully! Confirmation emails sent.');
+        const dashUrl = user?.name
+          ? `${getUserDashboardUrl(user.name)}/applied-properties`
+          : '/user-dashboard?tab=applied-properties';
+        navigate(dashUrl);
       } else {
         console.error('Application submission failed:', result);
         message.error(result.message || 'Failed to submit application. Please try again.');
@@ -2031,7 +1877,7 @@ const ApplicationFormPage: React.FC = () => {
           <Col span={12}>
             <Form.Item
               name="monthlySalary"
-              label="Monthly Salary (USD)"
+              label={`Monthly Salary (${appCurrencyCode})`}
               rules={[{ required: true, message: 'Please enter your monthly salary' }]}
             >
               <Input type="number" min={0} placeholder="Enter monthly salary" />
@@ -2040,7 +1886,7 @@ const ApplicationFormPage: React.FC = () => {
           <Col span={12}>
             <Form.Item
               name="yearlySalary"
-              label="Yearly Salary (USD) (Optional)"
+              label={`Yearly Salary (${appCurrencyCode}) (Optional)`}
             >
               <Input type="number" min={0} placeholder="Enter yearly salary" />
             </Form.Item>
@@ -2272,69 +2118,11 @@ const ApplicationFormPage: React.FC = () => {
           <div style={{ marginBottom: 18 }}>
             <Button 
               icon={<ArrowLeftOutlined />} 
-              onClick={() => {
-                if (isCompanyProxyMode) {
-                  if (returnTo) navigate(returnTo);
-                  else navigate(-1);
-                } else if (selectedApartment?._id) {
-                  navigate(`/property/${selectedApartment._id}`);
-                } else {
-                  navigate(-1);
-                }
-              }}
+              onClick={() => (selectedApartment?._id ? navigate(`/property/${selectedApartment._id}`) : navigate(-1))}
               style={{ marginBottom: 14, borderRadius: 999, height: 38, padding: '0 18px', borderColor: '#e5e7eb', color: '#0b0b0b', fontWeight: 600 }}
             >
-              {isCompanyProxyMode ? 'Back to Company Dashboard' : 'Back to Property'}
+              Back to Property
             </Button>
-
-            {isCompanyProxyMode && (
-              <div
-                style={{
-                  background: '#0b0b0b',
-                  color: '#ffffff',
-                  borderRadius: 18,
-                  padding: '14px 20px',
-                  marginBottom: 16,
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  flexWrap: 'wrap',
-                  gap: 10,
-                }}
-              >
-                <div>
-                  <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.62)' }}>
-                    • COMPANY ON BEHALF OF USER
-                  </div>
-                  <div style={{ fontSize: 15, fontWeight: 700, marginTop: 2 }}>
-                    {editApplicationId ? 'Editing Application' : 'Creating Application'}
-                    {targetUserInfo ? ` for ${targetUserInfo.name} (${targetUserInfo.email})` : ''}
-                  </div>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-                  <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.72)' }}>
-                    Changes save automatically to both Company &amp; User Dashboards
-                  </div>
-                  {editApplicationId && (
-                    <Button
-                      loading={loading}
-                      onClick={handleSubmit}
-                      style={{
-                        borderRadius: 999,
-                        height: 36,
-                        padding: '0 18px',
-                        background: '#ffffff',
-                        color: '#0b0b0b',
-                        border: 'none',
-                        fontWeight: 700,
-                      }}
-                    >
-                      Save Changes
-                    </Button>
-                  )}
-                </div>
-              </div>
-            )}
             
             {selectedApartment && (() => {
               const unitsArr: any[] = Array.isArray((selectedApartment as any)?.units) ? (selectedApartment as any).units : [];

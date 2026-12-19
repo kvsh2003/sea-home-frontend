@@ -318,8 +318,8 @@ const CompanyApplicationView: React.FC = () => {
             <Col span={6}>
               <Card>
                 <Statistic
-                  title="Years in Current Country"
-                  value={(application.personalInfo as any)?.yearsInCurrentCountry ?? application.personalInfo?.yearsInJapan ?? 0}
+                  title="Years in Japan"
+                  value={application.personalInfo?.yearsInJapan || 0}
                   suffix="years"
                 />
               </Card>
@@ -337,6 +337,9 @@ const CompanyApplicationView: React.FC = () => {
                        'Not provided')}
                  </Text>
                </Descriptions.Item>
+              <Descriptions.Item label="Japanese Name">
+                {application.personalInfo?.japaneseName || 'Not provided'}
+              </Descriptions.Item>
               <Descriptions.Item label="Date of Birth">
                 {application.personalInfo?.dateOfBirth || 'Not provided'}
               </Descriptions.Item>
@@ -364,14 +367,14 @@ const CompanyApplicationView: React.FC = () => {
               <Descriptions.Item label="Home Type">
                 {application.personalInfo?.currentHomeType || 'Not provided'}
               </Descriptions.Item>
-              <Descriptions.Item label="Current Rent (USD)">
-                ${application.personalInfo?.currentRent?.toLocaleString() || 0}
+              <Descriptions.Item label="Current Rent">
+                ¥{application.personalInfo?.currentRent?.toLocaleString() || 0}
               </Descriptions.Item>
               <Descriptions.Item label="Years at Current Address">
                 {application.personalInfo?.howLongAtCurrentAddress || 'Not provided'}
               </Descriptions.Item>
-              <Descriptions.Item label="Years in Current Country">
-                {(application.personalInfo as any)?.yearsInCurrentCountry ?? application.personalInfo?.yearsInJapan ?? 0} years
+              <Descriptions.Item label="Years in Japan">
+                {application.personalInfo?.yearsInJapan || 0} years
               </Descriptions.Item>
             </Descriptions>
           </Card>
@@ -400,11 +403,11 @@ const CompanyApplicationView: React.FC = () => {
               <Descriptions.Item label="Years at Company">
                 {application.employmentInfo?.yearsAtCompany || 0} years
               </Descriptions.Item>
-              <Descriptions.Item label="Monthly Salary (USD)">
-                ${application.employmentInfo?.monthlySalary?.toLocaleString() || 0}
+              <Descriptions.Item label="Monthly Salary">
+                ¥{application.employmentInfo?.monthlySalary?.toLocaleString() || 0}
               </Descriptions.Item>
-              <Descriptions.Item label="Yearly Salary (USD)">
-                ${application.employmentInfo?.yearlySalary?.toLocaleString() || 0}
+              <Descriptions.Item label="Yearly Salary">
+                ¥{application.employmentInfo?.yearlySalary?.toLocaleString() || 0}
               </Descriptions.Item>
             </Descriptions>
           </Card>
@@ -412,10 +415,13 @@ const CompanyApplicationView: React.FC = () => {
           {/* Emergency Contacts */}
           <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
             <Col span={12}>
-              <Card title="🚨 Emergency Contact (Local)">
+              <Card title="🚨 Emergency Contact in Japan">
                 <Descriptions bordered column={1}>
                   <Descriptions.Item label="Name">
                     {application.emergencyContactJapan?.name || 'Not provided'}
+                  </Descriptions.Item>
+                  <Descriptions.Item label="Japanese Name">
+                    {application.emergencyContactJapan?.japaneseName || 'Not provided'}
                   </Descriptions.Item>
                   <Descriptions.Item label="Gender">
                     {application.emergencyContactJapan?.gender || 'Not provided'}
@@ -440,6 +446,9 @@ const CompanyApplicationView: React.FC = () => {
                 <Descriptions bordered column={1}>
                   <Descriptions.Item label="Name">
                     {application.emergencyContactHomeCountry?.name || 'Not provided'}
+                  </Descriptions.Item>
+                  <Descriptions.Item label="Japanese Name">
+                    {application.emergencyContactHomeCountry?.japaneseName || 'Not provided'}
                   </Descriptions.Item>
                   <Descriptions.Item label="Gender">
                     {application.emergencyContactHomeCountry?.gender || 'Not provided'}

@@ -32,7 +32,7 @@ const VerifyEmailPage: React.FC = () => {
 	const verificationSteps = [
 		{ num: '01', title: 'Create Your Account', desc: 'Register with your email address.', active: false },
 		{ num: '02', title: 'Verify Your Identity', desc: 'Enter the 6-digit code sent to your email.', active: true },
-		{ num: '03', title: 'Explore Residences', desc: 'Access verified homes worldwide.', active: false },
+		{ num: '03', title: 'Explore Residences', desc: 'Access verified homes in Japan & Sri Lanka.', active: false },
 	];
 
 	return (

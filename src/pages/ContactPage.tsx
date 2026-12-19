@@ -85,7 +85,7 @@ const ContactPage: React.FC = () => {
             {t('contact.title', 'Contact Us')}
           </Title>
           <Paragraph className="section-subtitle">
-            {t('contact.subtitle', 'Get in touch with our team. We\'re here to help you find your dream home worldwide.')}
+            {t('contact.subtitle', 'Get in touch with our team. We\'re here to help you find your dream home in Japan.')}
           </Paragraph>
         </div>
 

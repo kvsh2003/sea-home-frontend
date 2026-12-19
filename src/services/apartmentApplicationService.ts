@@ -142,13 +142,6 @@ export const apartmentApplicationService = {
     return response.data;
   },
 
-  // Update application (company owner, admin, or user)
-  updateApplication: async (applicationId: string, data: any) => {
-    const api = createAxiosInstance();
-    const response = await api.put(`/apartment-applications/${applicationId}`, data);
-    return response.data;
-  },
-
   // Cancel my own application (user role)
   cancelMyApplication: async (applicationId: string) => {
     const api = createAxiosInstance();

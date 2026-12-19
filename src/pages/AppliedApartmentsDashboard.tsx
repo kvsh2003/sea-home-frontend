@@ -630,6 +630,12 @@ const AppliedApartmentsDashboard: React.FC = () => {
                 <Descriptions.Item label="Last Name">
                   {(selectedApplication as any).personalInfo?.lastName || '-'}
                 </Descriptions.Item>
+                <Descriptions.Item label="Japanese Name">
+                  {(selectedApplication as any).personalInfo?.japaneseName || '-'}
+                </Descriptions.Item>
+                <Descriptions.Item label="Japanese Name (Katakana)">
+                  {(selectedApplication as any).personalInfo?.japaneseNameKatakana || '-'}
+                </Descriptions.Item>
                 <Descriptions.Item label="Date of Birth">
                   {((selectedApplication as any).personalInfo?.dateOfBirth) ? dayjs((selectedApplication as any).personalInfo.dateOfBirth).format('MMM DD, YYYY') : '-'}
                 </Descriptions.Item>
@@ -651,14 +657,14 @@ const AppliedApartmentsDashboard: React.FC = () => {
                 <Descriptions.Item label="Current Home Type">
                   {(selectedApplication as any).personalInfo?.currentHomeType || '-'}
                 </Descriptions.Item>
-                <Descriptions.Item label="Current Monthly Rent (USD)">
-                  {(selectedApplication as any).personalInfo?.currentRent ? `$${Number((selectedApplication as any).personalInfo.currentRent).toLocaleString()}` : '-'}
+                <Descriptions.Item label="Current Monthly Rent">
+                  {(selectedApplication as any).personalInfo?.currentRent ? `¥${Number((selectedApplication as any).personalInfo.currentRent).toLocaleString()}` : '-'}
                 </Descriptions.Item>
                 <Descriptions.Item label="How long lived at this address?">
                   {(selectedApplication as any).personalInfo?.howLongAtCurrentAddress || '-'}
                 </Descriptions.Item>
-                <Descriptions.Item label="Years in Current Country">
-                  {(selectedApplication as any).personalInfo?.yearsInCurrentCountry ?? (selectedApplication as any).personalInfo?.yearsInJapan ?? '-'}
+                <Descriptions.Item label="Years in Japan">
+                  {(selectedApplication as any).personalInfo?.yearsInJapan ?? '-'}
                 </Descriptions.Item>
                 <Descriptions.Item label="Reason for Moving" span={2}>
                   {(selectedApplication as any).personalInfo?.reasonForMoving || '-'}
@@ -695,14 +701,14 @@ const AppliedApartmentsDashboard: React.FC = () => {
                 <Descriptions.Item label="Department">
                   {(selectedApplication as any).employmentInfo?.department || (selectedApplication as any).department || '-'}
                 </Descriptions.Item>
-                <Descriptions.Item label="Monthly Salary (USD)">
+                <Descriptions.Item label="Monthly Salary">
                   {((selectedApplication as any).employmentInfo?.monthlySalary || (selectedApplication as any).monthlyIncome)
-                    ? `$${Number((selectedApplication as any).employmentInfo?.monthlySalary ?? (selectedApplication as any).monthlyIncome).toLocaleString()}`
+                    ? `¥${Number((selectedApplication as any).employmentInfo?.monthlySalary ?? (selectedApplication as any).monthlyIncome).toLocaleString()}`
                     : '-'}
                 </Descriptions.Item>
-                <Descriptions.Item label="Yearly Salary (USD)">
+                <Descriptions.Item label="Yearly Salary">
                   {((selectedApplication as any).employmentInfo?.yearlySalary)
-                    ? `$${Number((selectedApplication as any).employmentInfo.yearlySalary).toLocaleString()}`
+                    ? `¥${Number((selectedApplication as any).employmentInfo.yearlySalary).toLocaleString()}`
                     : '-'}
                 </Descriptions.Item>
                 <Descriptions.Item label="Years at Company">
@@ -711,7 +717,7 @@ const AppliedApartmentsDashboard: React.FC = () => {
               </Descriptions>
             </Card>
 
-            <Card title="Emergency Contact (Local)" style={{ marginBottom: 16 }}>
+            <Card title="Emergency Contact (Japan)" style={{ marginBottom: 16 }}>
               {(() => {
                 const app: any = selectedApplication;
                 const candidate = findEmergencyContactCandidate(app, 'japan');
@@ -723,6 +729,7 @@ const AppliedApartmentsDashboard: React.FC = () => {
                 return (
                   <Descriptions bordered column={2} size="small">
                     <Descriptions.Item label="Name">{contact.name || '-'}</Descriptions.Item>
+                    <Descriptions.Item label="Japanese Name">{contact.japaneseName || '-'}</Descriptions.Item>
                     <Descriptions.Item label="Gender">{contact.gender || '-'}</Descriptions.Item>
                     <Descriptions.Item label="Date of Birth">
                       {contact.dateOfBirth ? dayjs(contact.dateOfBirth).format('MMM DD, YYYY') : '-'}
@@ -747,6 +754,7 @@ const AppliedApartmentsDashboard: React.FC = () => {
                 return (
                   <Descriptions bordered column={2} size="small">
                     <Descriptions.Item label="Name">{contact.name || '-'}</Descriptions.Item>
+                    <Descriptions.Item label="Japanese Name">{contact.japaneseName || '-'}</Descriptions.Item>
                     <Descriptions.Item label="Gender">{contact.gender || '-'}</Descriptions.Item>
                     <Descriptions.Item label="Date of Birth">
                       {contact.dateOfBirth ? dayjs(contact.dateOfBirth).format('MMM DD, YYYY') : '-'}

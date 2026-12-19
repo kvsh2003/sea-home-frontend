@@ -561,7 +561,7 @@ const CompanySignupPage: React.FC = () => {
             maxWidth: '800px',
             margin: '0 auto'
           }}>
-            {translate('companySignup.subtitle', 'Partner with SeaHome Net and expand your reach to thousands of international tenants looking for properties worldwide. Join our network of trusted real estate partners and grow your business.')}
+            {translate('companySignup.subtitle', 'Partner with SeaHome Net and expand your reach to thousands of international tenants looking for properties in Japan. Join our network of trusted real estate partners and grow your business.')}
           </Paragraph>
         </div>
 
@@ -586,7 +586,7 @@ const CompanySignupPage: React.FC = () => {
                     <Text strong>{translate('companySignup.benefit1Title', 'Reach International Tenants')}</Text>
                     <br />
                     <Text type="secondary" style={{ fontSize: '13px' }}>
-                      {translate('companySignup.benefit1Desc', 'Access thousands of international tenants looking for properties worldwide')}
+                      {translate('companySignup.benefit1Desc', 'Access thousands of international tenants looking for properties in Japan')}
                     </Text>
                   </div>
                 </div>
@@ -1085,7 +1085,7 @@ const CompanySignupPage: React.FC = () => {
                     }}>
                       <Text style={{ fontSize: '14px', color: '#666', lineHeight: '1.6' }}>
                         <strong>{translate('companySignup.importantInfo', 'Important Information for New Companies:')}</strong><br />
-                        {translate('companySignup.importantInfoDesc', 'By registering as a partner company, you agree to comply with SeaHome Net\'s partnership terms, including our commission structure, property listing guidelines, and quality standards. Your application will be reviewed by our admin team within 3-5 business days. Once approved, you\'ll gain access to our comprehensive dashboard to manage your properties, track inquiries, and grow your business with international tenants worldwide.')}
+                        {translate('companySignup.importantInfoDesc', 'By registering as a partner company, you agree to comply with SeaHome Net\'s partnership terms, including our commission structure, property listing guidelines, and quality standards. Your application will be reviewed by our admin team within 3-5 business days. Once approved, you\'ll gain access to our comprehensive dashboard to manage your properties, track inquiries, and grow your business with international tenants in Japan.')}
                       </Text>
                     </div>
 
