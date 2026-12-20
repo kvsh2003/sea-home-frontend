@@ -17,7 +17,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowedRoles 
 
   useEffect(() => {
     // Redirect company users to company dashboard if they're trying to access user dashboard
-    if (!loading && isAuthenticated && user?.role === 'company' && window.location.pathname === '/user-dashboard') {
+    if (!loading && isAuthenticated && user && (user.role === 'company' || (user.role as string) === 'company_agent') && window.location.pathname === '/user-dashboard') {
       const redirectToCompanyDashboard = async () => {
         setRedirecting(true);
         try {

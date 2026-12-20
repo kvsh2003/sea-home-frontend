@@ -24,8 +24,8 @@ const RoleBasedRedirect: React.FC<RoleBasedRedirectProps> = ({ children }) => {
         return;
       }
       
-      // If company user is on user dashboard, redirect to company dashboard
-      if (user.role === 'company' && currentPath === '/user-dashboard') {
+      // If company or company_agent user is on user dashboard, redirect to company dashboard
+      if ((user.role === 'company' || (user.role as string) === 'company_agent') && currentPath === '/user-dashboard') {
         const redirectToCompanyDashboard = async () => {
           try {
             // First try to get company name from API

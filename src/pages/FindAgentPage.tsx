@@ -10,8 +10,11 @@ import {
   PhoneOutlined,
   HomeOutlined,
   CalendarOutlined,
+  GlobalOutlined,
+  TeamOutlined,
 } from '@ant-design/icons';
 import { API_BASE_URL } from '../config/api';
+import { DEFAULT_USER_AVATAR, getUserAvatarUrl } from '../utils/imageUrl';
 
 const { Option } = Select;
 
@@ -29,10 +32,12 @@ const FindAgentPage: React.FC = () => {
   const [partners, setPartners] = useState<any[]>([]);
   const [aptCounts, setAptCounts] = useState<Record<string, number>>({});
   const [searchText, setSearchText] = useState('');
+  const [selectedCountry, setSelectedCountry] = useState<string | undefined>(undefined);
   const [selectedLocation, setSelectedLocation] = useState<string | undefined>(undefined);
   const [selectedSpecialty, setSelectedSpecialty] = useState<string | undefined>(undefined);
   const [selectedLanguage, setSelectedLanguage] = useState<string | undefined>(undefined);
   const [contactPartner, setContactPartner] = useState<any | null>(null);
+  const [selectedSubAgent, setSelectedSubAgent] = useState<{ agent: any; company: any } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -117,6 +122,8 @@ const FindAgentPage: React.FC = () => {
           'Verified SeaHomeNet real estate partner providing transparent residential rentals, relocation support, and property management.',
         location: p.address || pf.location || 'Global',
         address: p.address || pf.location || '',
+        country: p.country || '',
+        subAgents: Array.isArray(p.subAgents) ? p.subAgents : [],
         yearsExperience: pf.yearsExperience ?? 5,
         specialties: specs,
         languages: langs,
@@ -128,6 +135,19 @@ const FindAgentPage: React.FC = () => {
       };
     });
   }, [partners, aptCounts]);
+
+  const allCountries = useMemo(() => {
+    const set = new Set<string>();
+    enrichedPartners.forEach((p) => {
+      if (p.country) set.add(String(p.country).trim());
+      if (Array.isArray(p.subAgents)) {
+        p.subAgents.forEach((sa: any) => {
+          if (sa?.country) set.add(String(sa.country).trim());
+        });
+      }
+    });
+    return Array.from(set).sort();
+  }, [enrichedPartners]);
 
   const allLocations = useMemo(
     () => Array.from(new Set(enrichedPartners.map((p) => p.location).filter(Boolean))).sort(),
@@ -142,29 +162,59 @@ const FindAgentPage: React.FC = () => {
 
   const allLanguages = useMemo(() => {
     const set = new Set<string>(['English', 'Japanese']);
-    enrichedPartners.forEach((p) => p.languages.forEach((l: string) => set.add(l)));
+    enrichedPartners.forEach((p) => {
+      p.languages.forEach((l: string) => set.add(l));
+      if (Array.isArray(p.subAgents)) {
+        p.subAgents.forEach((sa: any) => {
+          if (Array.isArray(sa.languageSkills)) {
+            sa.languageSkills.forEach((ls: any) => { if (ls?.language) set.add(ls.language); });
+          } else if (Array.isArray(sa.languages)) {
+            sa.languages.forEach((l: string) => { if (l) set.add(l); });
+          }
+        });
+      }
+    });
     return Array.from(set).sort();
   }, [enrichedPartners]);
 
   const filteredPartners = useMemo(() => {
     const q = searchText.trim().toLowerCase();
     return enrichedPartners.filter((p) => {
+      const subAgentsArr: any[] = Array.isArray(p.subAgents) ? p.subAgents : [];
       if (q) {
-        const hay = [p.name, p.headline, p.bio, p.location, ...p.specialties, ...p.languages]
+        const subHay = subAgentsArr
+          .map((sa) => `${sa.name || ''} ${sa.position || ''} ${sa.country || ''}`)
+          .join(' ');
+        const hay = [p.name, p.headline, p.bio, p.location, p.country, subHay, ...p.specialties, ...p.languages]
           .filter(Boolean)
           .join(' ')
           .toLowerCase();
         if (!hay.includes(q)) return false;
       }
+      if (selectedCountry) {
+        const compMatches = String(p.country || '').toLowerCase() === selectedCountry.toLowerCase();
+        const subMatches = subAgentsArr.some(
+          (sa) => String(sa.country || '').toLowerCase() === selectedCountry.toLowerCase()
+        );
+        if (!compMatches && !subMatches) return false;
+      }
       if (selectedLocation && p.location !== selectedLocation) return false;
       if (selectedSpecialty && !p.specialties.includes(selectedSpecialty)) return false;
-      if (selectedLanguage && !p.languages.includes(selectedLanguage)) return false;
+      if (selectedLanguage) {
+        const compHasLang = p.languages.includes(selectedLanguage);
+        const subHasLang = subAgentsArr.some((sa) =>
+          (Array.isArray(sa.languageSkills) && sa.languageSkills.some((ls: any) => ls?.language === selectedLanguage)) ||
+          (Array.isArray(sa.languages) && sa.languages.includes(selectedLanguage))
+        );
+        if (!compHasLang && !subHasLang) return false;
+      }
       return true;
     });
-  }, [enrichedPartners, searchText, selectedLocation, selectedSpecialty, selectedLanguage]);
+  }, [enrichedPartners, searchText, selectedCountry, selectedLocation, selectedSpecialty, selectedLanguage]);
 
   const clearFilters = () => {
     setSearchText('');
+    setSelectedCountry(undefined);
     setSelectedLocation(undefined);
     setSelectedSpecialty(undefined);
     setSelectedLanguage(undefined);
@@ -209,6 +259,19 @@ const FindAgentPage: React.FC = () => {
             allowClear
             style={{ borderRadius: 12 }}
           />
+          <Select
+            size="large"
+            placeholder="Country"
+            value={selectedCountry}
+            onChange={(v) => setSelectedCountry(v || undefined)}
+            allowClear
+            showSearch
+            style={{ width: '100%' }}
+          >
+            {allCountries.map((c) => (
+              <Option key={c} value={c}>{c}</Option>
+            ))}
+          </Select>
           <Select
             size="large"
             placeholder="Location"
@@ -420,6 +483,86 @@ const FindAgentPage: React.FC = () => {
                     ))}
                   </div>
 
+                  {/* Sub-Agents Preview Strip (visible before entering portfolio) */}
+                  {Array.isArray(partner.subAgents) && partner.subAgents.length > 0 && (
+                    <div
+                      style={{
+                        background: '#ffffff',
+                        border: '1px solid #ececec',
+                        borderRadius: 14,
+                        padding: '10px 12px',
+                      }}
+                    >
+                      <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: '#6b7280', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <TeamOutlined />
+                        <span>Sub-Agents ({partner.subAgents.length})</span>
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+                        {partner.subAgents
+                          .filter((sa: any) => !selectedCountry || String(sa.country || '').toLowerCase() === selectedCountry.toLowerCase())
+                          .slice(0, 4)
+                          .map((sa: any) => (
+                            <div
+                              key={sa._id}
+                              onClick={() => setSelectedSubAgent({ agent: sa, company: partner })}
+                              title="Click to select & view sub-agent details"
+                              style={{
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: 6,
+                                padding: '8px 10px',
+                                borderRadius: 12,
+                                background: '#f8f9fa',
+                                border: '1px solid #ececec',
+                                cursor: 'pointer',
+                                transition: 'all 0.15s ease',
+                              }}
+                            >
+                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                                  <img
+                                    src={sa.avatar ? getUserAvatarUrl(sa) : DEFAULT_USER_AVATAR}
+                                    alt={sa.name}
+                                    style={{ width: 30, height: 30, borderRadius: '50%', objectFit: 'cover', flexShrink: 0, border: '1px solid #e5e7eb' }}
+                                  />
+                                  <div style={{ minWidth: 0 }}>
+                                    <div style={{ fontSize: 12.5, fontWeight: 700, color: '#0b0b0b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                      {sa.name}
+                                    </div>
+                                    <div style={{ fontSize: 11, color: '#6b7280', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                      {sa.position || 'Sub-Agent'}
+                                    </div>
+                                  </div>
+                                </div>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                                  {sa.country && (
+                                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 999, background: '#ffffff', border: '1px solid #e5e7eb', color: '#111827' }}>
+                                      <GlobalOutlined style={{ fontSize: 10 }} /> {sa.country}
+                                    </span>
+                                  )}
+                                  <span style={{ fontSize: 10.5, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: '#0b0b0b', color: '#ffffff' }}>
+                                    Select
+                                  </span>
+                                </div>
+                              </div>
+                              {Array.isArray(sa.languageSkills) && sa.languageSkills.length > 0 && (
+                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                                  {sa.languageSkills.slice(0, 3).map((ls: any) => (
+                                    <span
+                                      key={`${ls.language}-${ls.level}`}
+                                      style={{ fontSize: 10.5, fontWeight: 600, padding: '1px 7px', borderRadius: 999, background: '#ffffff', border: '1px solid #e4e4e7', color: '#374151' }}
+                                    >
+                                      {ls.language}: {ls.level}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                      </div>
+                    </div>
+                  )}
+
                   {/* SOLTERA Pill Action Buttons */}
                   <div style={{ display: 'flex', gap: 10, marginTop: 'auto', paddingTop: 12, borderTop: '1px solid #e8e8e8' }}>
                     <button
@@ -501,6 +644,161 @@ const FindAgentPage: React.FC = () => {
                 <PhoneOutlined /> {contactPartner.phone}
               </a>
             )}
+          </div>
+        )}
+      </Modal>
+      {/* Selected Sub-Agent Full Details Modal */}
+      <Modal
+        wrapClassName="sol-modal"
+        open={Boolean(selectedSubAgent)}
+        onCancel={() => setSelectedSubAgent(null)}
+        footer={null}
+        width={580}
+        title={
+          selectedSubAgent && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <img
+                src={selectedSubAgent.agent.avatar ? getUserAvatarUrl(selectedSubAgent.agent) : DEFAULT_USER_AVATAR}
+                alt={selectedSubAgent.agent.name}
+                style={{ width: 48, height: 48, borderRadius: '50%', objectFit: 'cover', border: '2px solid #e5e7eb' }}
+              />
+              <div>
+                <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#6b7280' }}>
+                  SELECTED SUB-AGENT · {selectedSubAgent.company?.name}
+                </div>
+                <div style={{ fontSize: 18, fontWeight: 700, color: '#0b0b0b' }}>
+                  {selectedSubAgent.agent.name}
+                </div>
+                <div style={{ fontSize: 12.5, color: '#6b7280' }}>
+                  {selectedSubAgent.agent.position || 'Sub-Agent'}
+                </div>
+              </div>
+            </div>
+          )
+        }
+      >
+        {selectedSubAgent && (
+          <div style={{ paddingTop: 10, display: 'flex', flexDirection: 'column', gap: 14 }}>
+            {selectedSubAgent.agent.bio && (
+              <div style={{ background: '#f8f9fa', border: '1px solid #ececec', borderRadius: 14, padding: '12px 14px', fontSize: 13.5, color: '#374151', lineHeight: 1.6 }}>
+                {selectedSubAgent.agent.bio}
+              </div>
+            )}
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10 }}>
+              {selectedSubAgent.agent.country && (
+                <div style={{ background: '#fafafa', border: '1px solid #ececec', borderRadius: 12, padding: '10px 12px' }}>
+                  <div style={{ fontSize: 10.5, fontWeight: 700, color: '#6b7280', textTransform: 'uppercase' }}>Country</div>
+                  <div style={{ fontSize: 13.5, fontWeight: 600, color: '#0b0b0b', marginTop: 2 }}>
+                    <GlobalOutlined /> {selectedSubAgent.agent.country}
+                  </div>
+                </div>
+              )}
+              {selectedSubAgent.agent.address && (
+                <div style={{ background: '#fafafa', border: '1px solid #ececec', borderRadius: 12, padding: '10px 12px' }}>
+                  <div style={{ fontSize: 10.5, fontWeight: 700, color: '#6b7280', textTransform: 'uppercase' }}>Address</div>
+                  <div style={{ fontSize: 13.5, fontWeight: 600, color: '#0b0b0b', marginTop: 2 }}>
+                    <EnvironmentOutlined /> {selectedSubAgent.agent.address}
+                  </div>
+                </div>
+              )}
+              {selectedSubAgent.agent.phone && (
+                <div style={{ background: '#fafafa', border: '1px solid #ececec', borderRadius: 12, padding: '10px 12px' }}>
+                  <div style={{ fontSize: 10.5, fontWeight: 700, color: '#6b7280', textTransform: 'uppercase' }}>Phone</div>
+                  <div style={{ fontSize: 13.5, fontWeight: 600, color: '#0b0b0b', marginTop: 2 }}>
+                    <PhoneOutlined /> {selectedSubAgent.agent.phone}
+                  </div>
+                </div>
+              )}
+              {selectedSubAgent.agent.email && (
+                <div style={{ background: '#fafafa', border: '1px solid #ececec', borderRadius: 12, padding: '10px 12px' }}>
+                  <div style={{ fontSize: 10.5, fontWeight: 700, color: '#6b7280', textTransform: 'uppercase' }}>Email</div>
+                  <div style={{ fontSize: 13.5, fontWeight: 600, color: '#0b0b0b', marginTop: 2, wordBreak: 'break-all' }}>
+                    <MailOutlined /> {selectedSubAgent.agent.email}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {Array.isArray(selectedSubAgent.agent.languageSkills) && selectedSubAgent.agent.languageSkills.length > 0 && (
+              <div>
+                <div style={{ fontSize: 11, fontWeight: 700, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 8 }}>
+                  Languages &amp; Proficiency Levels
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                  {selectedSubAgent.agent.languageSkills.map((ls: any) => (
+                    <span
+                      key={`${ls.language}-${ls.level}`}
+                      style={{
+                        fontSize: 12.5,
+                        fontWeight: 600,
+                        padding: '5px 12px',
+                        borderRadius: 999,
+                        background: '#0b0b0b',
+                        color: '#ffffff',
+                      }}
+                    >
+                      {ls.language} · {ls.level}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {Array.isArray(selectedSubAgent.agent.specializations) && selectedSubAgent.agent.specializations.length > 0 && (
+              <div>
+                <div style={{ fontSize: 11, fontWeight: 700, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 8 }}>
+                  Specializations
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                  {selectedSubAgent.agent.specializations.map((sp: string) => (
+                    <span
+                      key={sp}
+                      style={{
+                        fontSize: 12,
+                        fontWeight: 600,
+                        padding: '4px 10px',
+                        borderRadius: 999,
+                        background: '#f3f4f6',
+                        color: '#111827',
+                      }}
+                    >
+                      {sp}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, flexWrap: 'wrap', paddingTop: 12, borderTop: '1px solid #ececec' }}>
+              {selectedSubAgent.agent.phone && (
+                <a
+                  href={`tel:${selectedSubAgent.agent.phone}`}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 38, padding: '0 16px', borderRadius: 999, border: '1px solid #d4d4d8', color: '#0b0b0b', fontWeight: 600, fontSize: 13, textDecoration: 'none' }}
+                >
+                  <PhoneOutlined /> Call
+                </a>
+              )}
+              {selectedSubAgent.agent.email && (
+                <a
+                  href={`mailto:${selectedSubAgent.agent.email}`}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 38, padding: '0 16px', borderRadius: 999, border: '1px solid #d4d4d8', color: '#0b0b0b', fontWeight: 600, fontSize: 13, textDecoration: 'none' }}
+                >
+                  <MailOutlined /> Email
+                </a>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  const cid = selectedSubAgent.company?.id;
+                  setSelectedSubAgent(null);
+                  if (cid) navigate(`/agent/${cid}`);
+                }}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 38, padding: '0 18px', borderRadius: 999, border: 'none', background: '#0b0b0b', color: '#ffffff', fontWeight: 700, fontSize: 13, cursor: 'pointer' }}
+              >
+                View Company Portfolio
+              </button>
+            </div>
           </div>
         )}
       </Modal>

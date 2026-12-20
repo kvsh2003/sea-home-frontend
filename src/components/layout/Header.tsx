@@ -133,7 +133,7 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
   // Fetch company dashboard URL
   useEffect(() => {
     const fetchCompanyDashboardUrl = async () => {
-      if (user?.role === "company" && isAuthenticated) {
+      if ((user?.role === "company" || (user?.role as string) === "company_agent") && isAuthenticated) {
         try {
           const token = localStorage.getItem("seahome_token");
           if (!token) {
@@ -716,7 +716,7 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
       const loggedInUser = result.user;
 
       // For company accounts: check if mandatory Settings details are filled; if incomplete, force redirect to Settings
-      if (loggedInUser?.role === "company") {
+      if (loggedInUser?.role === "company" || (loggedInUser?.role as string) === "company_agent") {
         (async () => {
           try {
             const token = localStorage.getItem("seahome_token");
@@ -1634,7 +1634,7 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
                                 ? "/admin"
                                 : user?.role === "marketing"
                                   ? "/marketing"
-                                  : user?.role === "company"
+                                  : (user?.role === "company" || (user?.role as string) === "company_agent")
                                     ? companyDashboardUrl
                                     : user?.role === "agent"
                                       ? "/agent-dashboard"

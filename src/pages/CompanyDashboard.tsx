@@ -97,6 +97,7 @@ import { getUserAvatarUrl } from '../utils/imageUrl';
 import PropertyRequestsPanel from '../components/PropertyRequestsPanel';
 import AppliedPropertiesPanel from '../components/AppliedPropertiesPanel';
 import VisitRequestsPanel from '../components/VisitRequestsPanel';
+import CompanyAgentsPanel from '../components/CompanyAgentsPanel';
 import inquiryService from '../services/inquiryService';
 import appointmentService from '../services/appointmentService';
 import visitRequestService, { VisitRequest } from '../services/visitRequestService';
@@ -399,6 +400,48 @@ const CompanyDashboard: React.FC = () => {
   const [visitRequestsLoading, setVisitRequestsLoading] = useState(false);
   const [apartmentApplications, setApartmentApplications] = useState<any[]>([]);
   const [selectedTab, setSelectedTab] = useState(routeSection);
+  const isSubAgent = String(user?.role || '') === 'company_agent';
+  const [liveAgentPerms, setLiveAgentPerms] = useState<Record<string, boolean> | null>(
+    () => ((user as any)?.agentPermissions || null)
+  );
+
+  // Fetch latest sub-agent permissions from backend profile on load so permission toggle changes apply immediately
+  useEffect(() => {
+    if (!isSubAgent) return;
+    const token = localStorage.getItem('seahome_token');
+    if (!token) return;
+    fetch(`${API_BASE_URL}/users/profile`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((r) => r.json())
+      .then((res) => {
+        if (res?.success && res?.data?.agentPermissions) {
+          setLiveAgentPerms(res.data.agentPermissions);
+        }
+      })
+      .catch(() => {});
+  }, [isSubAgent]);
+
+  const canAccessSection = (sectionKey: string): boolean => {
+    if (!isSubAgent) return true;
+    if (sectionKey === 'sub-agents') return false;
+    const perms = liveAgentPerms || (user as any)?.agentPermissions || {};
+    const map: Record<string, string> = {
+      overview: 'overview',
+      properties: 'properties',
+      'applied-properties': 'appliedProperties',
+      'property-requests': 'propertyRequests',
+      'visit-requests': 'visitRequests',
+      settings: 'settings',
+    };
+    const permKey = map[sectionKey];
+    return permKey ? Boolean(perms[permKey]) : false;
+  };
+
+  const firstAllowedSubAgentSection = (): string => {
+    const order = ['overview', 'properties', 'applied-properties', 'property-requests', 'visit-requests', 'settings'];
+    return order.find((k) => canAccessSection(k)) || 'overview';
+  };
 
   const buildDashboardUrl = (displayName: string, section: string = 'overview') => {
     const id = authUserId || routeUserId || '';
@@ -407,7 +450,17 @@ const CompanyDashboard: React.FC = () => {
 
   const goToSection = (sectionKey: string) => {
     const section = normalizeCompanyDashboardSection(sectionKey);
-    if (isSettingsIncomplete && section !== 'settings') {
+    if (isSubAgent && !canAccessSection(section)) {
+      message.warning('Access to this section is restricted by your company administrator.');
+      const fallback = firstAllowedSubAgentSection();
+      setSelectedTab(fallback as any);
+      const displayName = companyInfo?.name || user?.name || routeUserName || '';
+      if (displayName && (authUserId || routeUserId)) {
+        navigate(buildDashboardUrl(displayName, fallback), { replace: true });
+      }
+      return;
+    }
+    if (!isSubAgent && isSettingsIncomplete && section !== 'settings') {
       message.warning('Please complete all required Company Settings before accessing the dashboard.');
       setSelectedTab('settings');
       const displayName = companyInfo?.name || user?.name || routeUserName || '';
@@ -423,8 +476,21 @@ const CompanyDashboard: React.FC = () => {
     }
   };
 
-  // Keep selected tab in sync with URL section param & enforce mandatory settings completion
+  // Keep selected tab in sync with URL section param & enforce mandatory settings completion / sub-agent permissions
   useEffect(() => {
+    if (isSubAgent) {
+      if (!canAccessSection(routeSection)) {
+        const fallback = firstAllowedSubAgentSection();
+        setSelectedTab(fallback as any);
+        const displayName = companyInfo?.name || user?.name || routeUserName || '';
+        if (displayName && (authUserId || routeUserId) && routeSection !== fallback) {
+          navigate(buildDashboardUrl(displayName, fallback), { replace: true });
+        }
+        return;
+      }
+      setSelectedTab(routeSection);
+      return;
+    }
     if (isSettingsIncomplete) {
       if (selectedTab !== 'settings') {
         setSelectedTab('settings');
@@ -641,12 +707,13 @@ const CompanyDashboard: React.FC = () => {
       }
     };
 
-    if (isAuthenticated && user?.role === 'company') {
+    const isCompanyOrSubAgent = user?.role === 'company' || (user?.role as string) === 'company_agent';
+    if (isAuthenticated && isCompanyOrSubAgent) {
       fetchCompanyInfo();
     } else if (!isAuthenticated) {
       setLoading(false);
       navigate('/login');
-    } else if (user?.role !== 'company') {
+    } else if (!isCompanyOrSubAgent) {
       setLoading(false);
       message.error('Access denied. Only company accounts can access this dashboard.');
       if (user?.role === 'admin') {
@@ -804,20 +871,26 @@ const CompanyDashboard: React.FC = () => {
         {
           key: 'overview',
           icon: <DashboardOutlined />,
-          label: t('companyDashboard.menu.overview', 'Overview'),
-          disabled: isSettingsIncomplete,
+          label: !canAccessSection('overview')
+            ? <Tooltip title="Restricted by company" placement="right"><span>{t('companyDashboard.menu.overview', 'Overview')}</span></Tooltip>
+            : t('companyDashboard.menu.overview', 'Overview'),
+          disabled: (!isSubAgent && isSettingsIncomplete) || !canAccessSection('overview'),
         },
         {
           key: 'properties',
           icon: <HomeOutlined />,
-          label: t('companyDashboard.menu.properties', 'Properties'),
-          disabled: isSettingsIncomplete,
+          label: !canAccessSection('properties')
+            ? <Tooltip title="Restricted by company" placement="right"><span>{t('companyDashboard.menu.properties', 'Properties')}</span></Tooltip>
+            : t('companyDashboard.menu.properties', 'Properties'),
+          disabled: (!isSubAgent && isSettingsIncomplete) || !canAccessSection('properties'),
         },
         {
           key: 'applied-properties',
           icon: <ClockCircleOutlined />,
-          label: t('companyDashboard.menu.appliedProperties', 'Applied Properties'),
-          disabled: isSettingsIncomplete,
+          label: !canAccessSection('applied-properties')
+            ? <Tooltip title="Restricted by company" placement="right"><span>{t('companyDashboard.menu.appliedProperties', 'Applied Properties')}</span></Tooltip>
+            : t('companyDashboard.menu.appliedProperties', 'Applied Properties'),
+          disabled: (!isSubAgent && isSettingsIncomplete) || !canAccessSection('applied-properties'),
         },
       ],
     },
@@ -828,14 +901,26 @@ const CompanyDashboard: React.FC = () => {
         {
           key: 'property-requests',
           icon: <HomeOutlined />,
-          label: 'Property Requests',
-          disabled: isSettingsIncomplete,
+          label: !canAccessSection('property-requests')
+            ? <Tooltip title="Restricted by company" placement="right"><span>Property Requests</span></Tooltip>
+            : 'Property Requests',
+          disabled: (!isSubAgent && isSettingsIncomplete) || !canAccessSection('property-requests'),
         },
         {
           key: 'visit-requests',
           icon: <EyeOutlined />,
-          label: t('companyDashboard.menu.visitRequests', 'Visit Requests'),
-          disabled: isSettingsIncomplete,
+          label: !canAccessSection('visit-requests')
+            ? <Tooltip title="Restricted by company" placement="right"><span>{t('companyDashboard.menu.visitRequests', 'Visit Requests')}</span></Tooltip>
+            : t('companyDashboard.menu.visitRequests', 'Visit Requests'),
+          disabled: (!isSubAgent && isSettingsIncomplete) || !canAccessSection('visit-requests'),
+        },
+        {
+          key: 'sub-agents',
+          icon: <UserOutlined />,
+          label: isSubAgent
+            ? <Tooltip title="Restricted by company (Main Owner Only)" placement="right"><span>Sub-Agents</span></Tooltip>
+            : 'Sub-Agents',
+          disabled: isSubAgent || isSettingsIncomplete,
         },
       ],
     },
@@ -882,7 +967,10 @@ const CompanyDashboard: React.FC = () => {
         {
           key: 'settings',
           icon: <SettingOutlined />,
-          label: t('companyDashboard.menu.settings', 'Settings'),
+          label: !canAccessSection('settings')
+            ? <Tooltip title="Restricted by company" placement="right"><span>{t('companyDashboard.menu.settings', 'Settings')}</span></Tooltip>
+            : t('companyDashboard.menu.settings', 'Settings'),
+          disabled: !canAccessSection('settings'),
         },
       ],
     },
@@ -896,6 +984,7 @@ const CompanyDashboard: React.FC = () => {
     'property-requests': 'Property Requests',
     appointments: t('companyDashboard.menu.appointments', 'Appointments'),
     'visit-requests': t('companyDashboard.menu.visitRequests', 'Visit Requests'),
+    'sub-agents': 'Company Sub-Agents',
     billing: t('companyDashboard.menu.billing', 'Billing Informations'),
     earnings: t('companyDashboard.menu.earnings', 'Earnings'),
     analytics: t('companyDashboard.menu.analytics', 'Analytics'),
@@ -934,10 +1023,10 @@ const CompanyDashboard: React.FC = () => {
             </Avatar>
             <div style={{ minWidth: 0, flex: 1 }}>
               <div style={{ fontSize: 10.5, color: '#737373', fontWeight: 600, lineHeight: 1.2, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                Company Workspace
+                {isSubAgent ? 'Sub-Agent Workspace' : 'Company Workspace'}
               </div>
               <div style={{ fontSize: 13.5, color: '#171717', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {companyInfo?.name || user?.name || 'SeaHomeNet'}
+                {isSubAgent ? (user?.name || 'Sub-Agent') : (companyInfo?.name || user?.name || 'SeaHomeNet')}
               </div>
               <div style={{ fontSize: 11, color: '#6b7280', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                 {user?.email || 'company@seahomenet.com'}
@@ -2013,6 +2102,14 @@ const CompanyDashboard: React.FC = () => {
                   <VisitRequestsPanel mode="company" />
                 </div>
               </TabPane>
+
+              {!isSubAgent && (
+                <TabPane tab="Sub-Agents" key="sub-agents">
+                  <div className="company-page-panel" style={{ padding: 24 }}>
+                    <CompanyAgentsPanel />
+                  </div>
+                </TabPane>
+              )}
 
 
               <TabPane tab={t('companyDashboard.tabs.analytics', 'Analytics')} key="analytics">

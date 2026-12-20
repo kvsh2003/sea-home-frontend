@@ -15,6 +15,7 @@ import {
   HomeOutlined,
 } from '@ant-design/icons';
 import { API_BASE_URL } from '../config/api';
+import { DEFAULT_USER_AVATAR, getUserAvatarUrl } from '../utils/imageUrl';
 import PropertyCard from '../components/property/PropertyCard';
 import { Property } from '../types';
 
@@ -675,6 +676,127 @@ const AgentProfilePage: React.FC = () => {
             </div>
           </div>
         </section>
+
+        {/* Company Sub-Agents / Team Section */}
+        {Array.isArray(profile?.subAgents) && profile.subAgents.length > 0 && (
+          <section style={{ marginBottom: 56 }}>
+            <div style={{ marginBottom: 20 }}>
+              <div style={{ fontSize: 12.5, fontWeight: 700, color: ACCENT_ORANGE, marginBottom: 6 }}>
+                Our Team
+              </div>
+              <h2 style={{ fontSize: 'clamp(24px, 3vw, 34px)', fontWeight: 800, color: '#0b0b0b', letterSpacing: '-0.03em', margin: 0 }}>
+                Company Sub-Agents ({profile.subAgents.length})
+              </h2>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))', gap: 16 }}>
+              {profile.subAgents.map((sa: any) => (
+                <div
+                  key={sa._id}
+                  style={{
+                    background: '#ffffff',
+                    border: '1px solid #ececec',
+                    borderRadius: 20,
+                    padding: '18px 20px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 12,
+                    boxShadow: '0 4px 16px rgba(0,0,0,0.03)',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <img
+                      src={sa.avatar ? getUserAvatarUrl(sa) : DEFAULT_USER_AVATAR}
+                      alt={sa.name}
+                      style={{ width: 52, height: 52, borderRadius: '50%', objectFit: 'cover', border: '2px solid #f0f0f0', flexShrink: 0 }}
+                    />
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: 16, fontWeight: 700, color: '#0b0b0b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {sa.name}
+                      </div>
+                      <div style={{ fontSize: 12.5, color: '#6b7280' }}>
+                        {sa.position || 'Sub-Agent'}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12.5, color: '#374151', paddingTop: 10, borderTop: '1px solid #f4f4f5' }}>
+                    {sa.country && (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                        <GlobalOutlined style={{ color: ACCENT_ORANGE }} />
+                        <span style={{ fontWeight: 600 }}>{sa.country}</span>
+                      </div>
+                    )}
+                    {sa.address && (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                        <EnvironmentOutlined style={{ color: '#6b7280' }} />
+                        <span>{sa.address}</span>
+                      </div>
+                    )}
+                    {sa.phone && (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                        <PhoneOutlined style={{ color: '#6b7280' }} />
+                        <span>{sa.phone}</span>
+                      </div>
+                    )}
+                    {sa.email && (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                        <MailOutlined style={{ color: '#6b7280' }} />
+                        <span style={{ wordBreak: 'break-all' }}>{sa.email}</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {sa.bio && (
+                    <div style={{ fontSize: 12.5, color: '#4b5563', lineHeight: 1.5 }}>
+                      {sa.bio}
+                    </div>
+                  )}
+
+                  {Array.isArray(sa.languageSkills) && sa.languageSkills.length > 0 && (
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                      {sa.languageSkills.map((ls: any) => (
+                        <span
+                          key={`${ls.language}-${ls.level}`}
+                          style={{
+                            fontSize: 11,
+                            fontWeight: 600,
+                            padding: '3px 9px',
+                            borderRadius: 999,
+                            background: '#0b0b0b',
+                            color: '#ffffff',
+                          }}
+                        >
+                          {ls.language} · {ls.level}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  {Array.isArray(sa.specializations) && sa.specializations.length > 0 && (
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                      {sa.specializations.map((sp: string) => (
+                        <span
+                          key={sp}
+                          style={{
+                            fontSize: 11,
+                            fontWeight: 500,
+                            padding: '2px 8px',
+                            borderRadius: 999,
+                            background: '#f3f4f6',
+                            color: '#374151',
+                          }}
+                        >
+                          {sp}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* Section 2: "Behind the Agency" Editorial Split + Bento Color Stats */}
         <section style={{ marginBottom: 56 }}>

@@ -14,8 +14,9 @@ const CompanyRoute: React.FC<CompanyRouteProps> = ({ children }) => {
     return <Navigate to="/" replace />;
   }
 
-  // Check if user has the correct role (only company users should access)
-  if (user?.role !== 'company') {
+  // Check if user has the correct role (company owners and company sub-agents)
+  const roleStr = String(user?.role || '');
+  if (roleStr !== 'company' && roleStr !== 'company_agent') {
     // Redirect admin users to admin dashboard instead of company dashboard
     if (user?.role === 'admin') {
       return <Navigate to="/admin" replace />;

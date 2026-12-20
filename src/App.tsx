@@ -352,7 +352,7 @@ const App: React.FC = () => {
                             <Route
                               path="/application-form"
                               element={
-                                <ProtectedRoute allowedRoles={['user', 'company']}>
+                                <ProtectedRoute allowedRoles={['user', 'company', 'company_agent'] as any}>
                                   <ApplicationFormPage />
                                 </ProtectedRoute>
                               }
@@ -360,7 +360,7 @@ const App: React.FC = () => {
                             <Route
                               path="/company-application/:applicationId"
                               element={
-                                <ProtectedRoute allowedRoles={['company', 'admin']}>
+                                <ProtectedRoute allowedRoles={['company', 'company_agent', 'admin'] as any}>
                                   <CompanyApplicationView />
                                 </ProtectedRoute>
                               }
