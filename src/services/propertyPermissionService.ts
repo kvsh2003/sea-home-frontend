@@ -1,18 +1,29 @@
 import axios from 'axios';
 import { API_BASE_URL } from '../config/api';
 
+export type PermissionResourceType =
+  | 'property'
+  | 'application'
+  | 'visit_request'
+  | 'property_request';
+
+export type PermissionActionType = 'edit' | 'delete' | 'approve' | 'manage' | 'both';
+
 export interface PropertyPermissionRequestItem {
   _id: string;
   companyId: string;
-  apartmentId: string;
-  apartmentTitle: string;
+  resourceType: PermissionResourceType;
+  resourceId: string;
+  resourceTitle: string;
+  apartmentId?: string;
+  apartmentTitle?: string;
   requesterId: string;
   requesterName: string;
   requesterEmail?: string;
   ownerId: string;
   ownerName: string;
   ownerRole: string;
-  actionType: 'edit' | 'delete' | 'both';
+  actionType: PermissionActionType;
   reason?: string;
   status: 'pending' | 'approved' | 'rejected';
   decisionNote?: string;
@@ -40,8 +51,10 @@ const propertyPermissionService = {
   },
 
   async createRequest(payload: {
-    apartmentId: string;
-    actionType: 'edit' | 'delete' | 'both';
+    resourceType?: PermissionResourceType;
+    resourceId?: string;
+    apartmentId?: string;
+    actionType: PermissionActionType;
     reason?: string;
   }): Promise<{ success: boolean; message?: string; data?: PropertyPermissionRequestItem }> {
     const res = await axios.post(`${API_BASE_URL}/property-permission-requests`, payload, {
