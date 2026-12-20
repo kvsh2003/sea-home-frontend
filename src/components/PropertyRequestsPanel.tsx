@@ -11,6 +11,8 @@ import {
   message,
   Divider,
   Select,
+  Table,
+  Pagination,
 } from 'antd';
 import {
   SearchOutlined,
@@ -32,7 +34,9 @@ import {
   CheckOutlined,
   PlusOutlined,
   EditOutlined,
+  LockOutlined,
 } from '@ant-design/icons';
+import { useSubAgentResourcePermissions } from './SubAgentPermissionGate';
 import housingRequestService, { HousingRequest } from '../services/housingRequestService';
 import companyCustomerService, { CompanyCustomerOption } from '../services/companyCustomerService';
 import frontendMailService from '../services/frontendMailService';
@@ -76,6 +80,12 @@ const PropertyRequestsPanel: React.FC<PropertyRequestsPanelProps> = ({ mode }) =
     ignoredCount: 0,
   });
   const [selectedRequest, setSelectedRequest] = useState<HousingRequest | null>(null);
+  const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
+  const [reqCountryFilter, setReqCountryFilter] = useState<string | undefined>(undefined);
+  const [reqVisaFilter, setReqVisaFilter] = useState<string | undefined>(undefined);
+  const [reqPage, setReqPage] = useState<number>(1);
+  const [reqPageSize, setReqPageSize] = useState<number>(6);
+  const permGate = useSubAgentResourcePermissions(mode === 'company', 'property_request');
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
 
   // Company Add / Edit Property Request modal state
@@ -306,10 +316,24 @@ const PropertyRequestsPanel: React.FC<PropertyRequestsPanelProps> = ({ mode }) =
     loadRequests(false);
   }, [loadRequests]);
 
+  const reqCountryOptions = useMemo(() => {
+    const s = new Set<string>();
+    requests.forEach((r) => { if (r.country) s.add(r.country); });
+    return Array.from(s).sort();
+  }, [requests]);
+
+  const reqVisaOptions = useMemo(() => {
+    const s = new Set<string>();
+    requests.forEach((r) => { if (r.visaType) s.add(r.visaType); });
+    return Array.from(s).sort();
+  }, [requests]);
+
   const filteredRequests = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return requests;
     return requests.filter((r) => {
+      if (reqCountryFilter && String(r.country || '').toLowerCase() !== reqCountryFilter.toLowerCase()) return false;
+      if (reqVisaFilter && String(r.visaType || '').toLowerCase() !== reqVisaFilter.toLowerCase()) return false;
+      if (!q) return true;
       const haystack = [
         r.customerName,
         r.customerEmail,
@@ -574,17 +598,63 @@ const PropertyRequestsPanel: React.FC<PropertyRequestsPanelProps> = ({ mode }) =
             placeholder="Search by name, city, visa, school, SNS..."
             prefix={<SearchOutlined style={{ color: '#737373' }} />}
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => { setSearchQuery(e.target.value); setReqPage(1); }}
             allowClear
-            style={{ width: 280, height: 40, borderRadius: 999, background: '#f7f7f7', borderColor: '#e5e5e5' }}
+            style={{ width: 240, height: 38, borderRadius: 999, background: '#f7f7f7', borderColor: '#e5e5e5' }}
           />
+          <Select
+            allowClear
+            showSearch
+            placeholder="Country"
+            value={reqCountryFilter}
+            onChange={(v) => { setReqCountryFilter(v); setReqPage(1); }}
+            style={{ width: 140 }}
+            options={reqCountryOptions.map((c) => ({ value: c, label: c }))}
+          />
+          <Select
+            allowClear
+            showSearch
+            placeholder="Visa Type"
+            value={reqVisaFilter}
+            onChange={(v) => { setReqVisaFilter(v); setReqPage(1); }}
+            style={{ width: 145 }}
+            options={reqVisaOptions.map((v) => ({ value: v, label: v }))}
+          />
+          {(searchQuery.trim() || reqCountryFilter || reqVisaFilter) && (
+            <Button size="small" style={{ borderRadius: 999 }} onClick={() => { setSearchQuery(''); setReqCountryFilter(undefined); setReqVisaFilter(undefined); setReqPage(1); }}>
+              Clear
+            </Button>
+          )}
+          <div style={{ display: 'inline-flex', background: '#f4f4f5', border: '1px solid #e5e7eb', borderRadius: 999, padding: 3 }}>
+            {(['cards', 'table'] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => setViewMode(m)}
+                style={{
+                  height: 30,
+                  padding: '0 14px',
+                  borderRadius: 999,
+                  border: 'none',
+                  background: viewMode === m ? '#0b0b0b' : 'transparent',
+                  color: viewMode === m ? '#ffffff' : '#52525b',
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  textTransform: 'capitalize',
+                }}
+              >
+                {m}
+              </button>
+            ))}
+          </div>
           <Button
             shape="circle"
             icon={<ReloadOutlined />}
             loading={refreshing}
             onClick={() => loadRequests(true)}
             aria-label="Refresh property requests"
-            style={{ width: 40, height: 40, borderColor: '#d4d4d4', color: '#0b0b0b' }}
+            style={{ width: 38, height: 38, borderColor: '#d4d4d4', color: '#0b0b0b' }}
           />
         </Space>
       </div>
@@ -617,9 +687,37 @@ const PropertyRequestsPanel: React.FC<PropertyRequestsPanelProps> = ({ mode }) =
             }
           />
         </div>
+      ) : viewMode === 'table' ? (
+        <div style={{ background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: 20, padding: 14, overflowX: 'auto' }}>
+          <Table
+            rowKey="_id"
+            dataSource={filteredRequests}
+            pagination={{ pageSize: 10, showSizeChanger: true, pageSizeOptions: ['6', '10', '20', '50'] }}
+            columns={[
+              { title: 'Customer', dataIndex: 'customerName', key: 'customerName', render: (v: string) => <strong>{v || 'User'}</strong> },
+              { title: 'Location', key: 'location', render: (_: any, r: HousingRequest) => [r.country, r.prefecture, r.city].filter(Boolean).join(', ') || '—' },
+              { title: 'Layout', dataIndex: 'layout', key: 'layout', render: (v: string) => v || '—' },
+              { title: 'Visa', dataIndex: 'visaType', key: 'visaType', render: (v: string) => v || '—' },
+              { title: 'Status', dataIndex: 'status', key: 'status', render: (v: string) => <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 9px', borderRadius: 999, background: '#f4f4f5', textTransform: 'uppercase' }}>{v || 'pending'}</span> },
+              { title: 'Date', key: 'date', render: (_: any, r: HousingRequest) => (r.createdAt ? new Date(r.createdAt).toLocaleDateString() : '—') },
+              {
+                title: 'Actions',
+                key: 'actions',
+                render: (_: any, req: HousingRequest) => (
+                  <Button size="small" style={{ borderRadius: 999 }} onClick={() => setSelectedRequest(req)}>
+                    View Details
+                  </Button>
+                ),
+              },
+            ]}
+          />
+        </div>
       ) : (
+        <>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          {filteredRequests.map((req) => {
+          {filteredRequests
+            .slice((Math.min(reqPage, Math.max(1, Math.ceil(filteredRequests.length / reqPageSize))) - 1) * reqPageSize, Math.min(reqPage, Math.max(1, Math.ceil(filteredRequests.length / reqPageSize))) * reqPageSize)
+            .map((req) => {
             const location = [req.country, req.prefecture, req.city].filter(Boolean).join(', ') || 'Location not specified';
             const submittedDate = req.createdAt || req.requestDate;
             const emergencyYes = String(req.hasJapaneseEmergencyContact || '').toLowerCase() === 'yes';
@@ -852,8 +950,14 @@ const PropertyRequestsPanel: React.FC<PropertyRequestsPanelProps> = ({ mode }) =
                       View Full Details
                     </Button>
 
-                    {mode === 'company' ? (
+                    {mode === 'company' ? (() => {
+                      const access = permGate.getAccess(String(req._id || ''), [(req as any).submittedBy?.userId]);
+                      const ownerLabel = (req as any).submittedBy?.name
+                        ? `${(req as any).submittedBy.role === 'company_agent' ? 'Sub-Agent' : 'Company'} · ${(req as any).submittedBy.name}`
+                        : 'Company Owner';
+                      return (
                       <>
+                        {access.canEdit && (
                         <Button
                           icon={<EditOutlined />}
                           onClick={() => openEditRequestModal(req)}
@@ -861,7 +965,8 @@ const PropertyRequestsPanel: React.FC<PropertyRequestsPanelProps> = ({ mode }) =
                         >
                           Edit
                         </Button>
-                        {!req.isIgnored && (
+                        )}
+                        {access.canApprove && !req.isIgnored && (
                           req.isAcceptedByMe ? (
                             <Button
                               disabled
@@ -912,7 +1017,7 @@ const PropertyRequestsPanel: React.FC<PropertyRequestsPanelProps> = ({ mode }) =
                             </Popconfirm>
                           )
                         )}
-                        {req.isIgnored ? (
+                        {access.canApprove && (req.isIgnored ? (
                           <Button
                             icon={<UndoOutlined />}
                             loading={actionLoadingId === req._id}
@@ -953,7 +1058,8 @@ const PropertyRequestsPanel: React.FC<PropertyRequestsPanelProps> = ({ mode }) =
                               <span>Ignore</span>
                             </button>
                           </Popconfirm>
-                        )}
+                        ))}
+                        {access.canDelete && (
                         <Popconfirm
                           placement="topRight"
                           title="Delete this property request?"
@@ -971,8 +1077,25 @@ const PropertyRequestsPanel: React.FC<PropertyRequestsPanelProps> = ({ mode }) =
                             Delete
                           </Button>
                         </Popconfirm>
+                        )}
+                        {(!access.canEdit || !access.canApprove || !access.canDelete) && (
+                          access.pendingReq ? (
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, height: 38, padding: '0 14px', borderRadius: 999, background: '#fef3c7', color: '#92400e', fontSize: 12.5, fontWeight: 700 }}>
+                              <LockOutlined /> Pending Approval
+                            </span>
+                          ) : (
+                            <Button
+                              icon={<LockOutlined />}
+                              onClick={() => permGate.openRequestModal(String(req._id || ''), `Property Request — ${req.customerName || 'Customer'}`, ownerLabel)}
+                              style={{ borderRadius: 999, height: 38, borderColor: '#0b0b0b', color: '#0b0b0b', fontWeight: 700, padding: '0 16px' }}
+                            >
+                              Request Permission
+                            </Button>
+                          )
+                        )}
                       </>
-                    ) : (
+                      );
+                    })() : (
                       <Popconfirm
                         placement="topRight"
                         title="Cancel this property request?"
@@ -998,9 +1121,24 @@ const PropertyRequestsPanel: React.FC<PropertyRequestsPanelProps> = ({ mode }) =
             );
           })}
         </div>
+        {filteredRequests.length > reqPageSize && (
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 18 }}>
+            <Pagination
+              current={Math.min(reqPage, Math.max(1, Math.ceil(filteredRequests.length / reqPageSize)))}
+              pageSize={reqPageSize}
+              total={filteredRequests.length}
+              showSizeChanger
+              pageSizeOptions={['6', '12', '24']}
+              showTotal={(total, range) => `${range[0]}–${range[1]} of ${total} requests`}
+              onChange={(p, s) => { setReqPage(p); setReqPageSize(s); }}
+            />
+          </div>
+        )}
+        </>
       )}
 
       {/* Full Details Modal */}
+      {permGate.modalElement}
       <Modal
         wrapClassName="sol-modal"
         open={!!selectedRequest}

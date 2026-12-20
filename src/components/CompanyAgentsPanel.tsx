@@ -10,6 +10,8 @@ import {
   Popconfirm,
   Spin,
   Empty,
+  Table,
+  Pagination,
   message,
 } from 'antd';
 import {
@@ -86,6 +88,12 @@ const CompanyAgentsPanel: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [statusFilter, setStatusFilter] = useState<string | undefined>(undefined);
+  const [countryFilter, setCountryFilter] = useState<string | undefined>(undefined);
+  const [languageFilter, setLanguageFilter] = useState<string | undefined>(undefined);
+  const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
+  const [agentPage, setAgentPage] = useState<number>(1);
+  const [agentPageSize, setAgentPageSize] = useState<number>(6);
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
 
   // Add / Edit modal
@@ -220,15 +228,45 @@ const CompanyAgentsPanel: React.FC = () => {
     return { total: agents.length, active, disabled };
   }, [agents]);
 
+  const filterCountryOptions = useMemo(() => {
+    const s = new Set<string>();
+    agents.forEach((a) => { if (a.country) s.add(a.country); });
+    return Array.from(s).sort();
+  }, [agents]);
+
+  const filterLanguageOptions = useMemo(() => {
+    const s = new Set<string>();
+    agents.forEach((a) => {
+      (a.languageSkills || []).forEach((ls) => { if (ls.language) s.add(ls.language); });
+      (a.languages || []).forEach((l) => { if (l) s.add(l); });
+    });
+    return Array.from(s).sort();
+  }, [agents]);
+
   const filteredAgents = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return agents;
-    return agents.filter((a) =>
-      `${a.name} ${a.email} ${a.phone || ''} ${a.address || ''} ${a.country || ''} ${a.position || ''}`
-        .toLowerCase()
-        .includes(q)
-    );
-  }, [agents, searchQuery]);
+    return agents.filter((a) => {
+      if (q) {
+        const hay = `${a.name} ${a.email} ${a.phone || ''} ${a.address || ''} ${a.country || ''} ${a.position || ''} ${(a.specializations || []).join(' ')}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      if (statusFilter === 'active' && !a.isActive) return false;
+      if (statusFilter === 'disabled' && a.isActive) return false;
+      if (countryFilter && String(a.country || '').toLowerCase() !== countryFilter.toLowerCase()) return false;
+      if (languageFilter) {
+        const hasSkill = (a.languageSkills || []).some((ls) => ls.language.toLowerCase() === languageFilter.toLowerCase());
+        const hasPlain = (a.languages || []).some((l) => l.toLowerCase() === languageFilter.toLowerCase());
+        if (!hasSkill && !hasPlain) return false;
+      }
+      return true;
+    });
+  }, [agents, searchQuery, statusFilter, countryFilter, languageFilter]);
+
+  const safeAgentPage = Math.min(agentPage, Math.max(1, Math.ceil(filteredAgents.length / agentPageSize)));
+  const paginatedAgents = useMemo(
+    () => filteredAgents.slice((safeAgentPage - 1) * agentPageSize, safeAgentPage * agentPageSize),
+    [filteredAgents, safeAgentPage, agentPageSize]
+  );
 
   const openAddModal = () => {
     setEditingAgent(null);
@@ -544,35 +582,105 @@ const CompanyAgentsPanel: React.FC = () => {
         </div>
       </div>
 
-      {/* Search & Refresh Toolbar */}
+      {/* Full Filter Bar + View Switcher */}
       <div
         style={{
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
           flexWrap: 'wrap',
-          gap: 12,
+          gap: 10,
           marginBottom: 18,
+          padding: '12px 14px',
+          borderRadius: 16,
+          background: '#fafafa',
+          border: '1px solid #eceef2',
         }}
       >
-        <Text style={{ color: '#6b7280', fontSize: 13.5 }}>
-          Showing <strong>{filteredAgents.length}</strong> of <strong>{agents.length}</strong> sub-agents
-        </Text>
-        <Space wrap size={10}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', flex: 1 }}>
           <Input
             allowClear
             prefix={<SearchOutlined style={{ color: '#737373' }} />}
-            placeholder="Search sub-agent by name, email, phone, address..."
+            placeholder="Search name, email, phone, address..."
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            style={{ width: 320, maxWidth: '100%', height: 40, borderRadius: 999, background: '#ffffff' }}
+            onChange={(e) => { setSearchQuery(e.target.value); setAgentPage(1); }}
+            style={{ flex: '1 1 220px', maxWidth: 300, borderRadius: 10, background: '#ffffff' }}
           />
+          <Select
+            allowClear
+            placeholder="Status"
+            value={statusFilter}
+            onChange={(v) => { setStatusFilter(v); setAgentPage(1); }}
+            style={{ width: 130 }}
+            options={[
+              { value: 'active', label: 'Active' },
+              { value: 'disabled', label: 'Disabled' },
+            ]}
+          />
+          <Select
+            allowClear
+            showSearch
+            placeholder="Country"
+            value={countryFilter}
+            onChange={(v) => { setCountryFilter(v); setAgentPage(1); }}
+            style={{ width: 145 }}
+            options={filterCountryOptions.map((c) => ({ value: c, label: c }))}
+          />
+          <Select
+            allowClear
+            showSearch
+            placeholder="Language"
+            value={languageFilter}
+            onChange={(v) => { setLanguageFilter(v); setAgentPage(1); }}
+            style={{ width: 145 }}
+            options={filterLanguageOptions.map((l) => ({ value: l, label: l }))}
+          />
+          {(searchQuery.trim() || statusFilter || countryFilter || languageFilter) && (
+            <Button
+              size="small"
+              style={{ borderRadius: 999 }}
+              onClick={() => {
+                setSearchQuery('');
+                setStatusFilter(undefined);
+                setCountryFilter(undefined);
+                setLanguageFilter(undefined);
+                setAgentPage(1);
+              }}
+            >
+              Clear
+            </Button>
+          )}
+        </div>
+        <Space size={8}>
+          <div style={{ display: 'inline-flex', background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: 999, padding: 3 }}>
+            {(['cards', 'table'] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => setViewMode(m)}
+                style={{
+                  height: 30,
+                  padding: '0 14px',
+                  borderRadius: 999,
+                  border: 'none',
+                  background: viewMode === m ? '#0b0b0b' : 'transparent',
+                  color: viewMode === m ? '#ffffff' : '#52525b',
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  textTransform: 'capitalize',
+                }}
+              >
+                {m}
+              </button>
+            ))}
+          </div>
           <Button
             shape="circle"
             icon={<ReloadOutlined />}
             loading={refreshing}
             onClick={() => loadAgents(true)}
-            style={{ width: 40, height: 40, borderColor: '#d4d4d4', color: '#0b0b0b', background: '#ffffff' }}
+            style={{ width: 38, height: 38, borderColor: '#d4d4d4', color: '#0b0b0b', background: '#ffffff' }}
           />
         </Space>
       </div>
@@ -603,9 +711,64 @@ const CompanyAgentsPanel: React.FC = () => {
             }
           />
         </div>
+      ) : viewMode === 'table' ? (
+        <div style={{ background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: 20, padding: 14, overflowX: 'auto' }}>
+          <Table
+            rowKey="_id"
+            dataSource={filteredAgents}
+            pagination={{ pageSize: 10, showSizeChanger: true, pageSizeOptions: ['6', '10', '20', '50'] }}
+            columns={[
+              {
+                title: 'Sub-Agent',
+                key: 'name',
+                render: (_: any, a: CompanySubAgent) => (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <img src={a.avatar ? getUserAvatarUrl(a) : DEFAULT_USER_AVATAR} alt={a.name} style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover' }} />
+                    <div>
+                      <div style={{ fontWeight: 700, color: '#0b0b0b' }}>{a.name}</div>
+                      <div style={{ fontSize: 11.5, color: '#6b7280' }}>{a.position || 'Sub-Agent'}</div>
+                    </div>
+                  </div>
+                ),
+              },
+              { title: 'Email', dataIndex: 'email', key: 'email' },
+              { title: 'Phone', dataIndex: 'phone', key: 'phone', render: (v: string) => v || '—' },
+              { title: 'Country', dataIndex: 'country', key: 'country', render: (v: string) => v || '—' },
+              {
+                title: 'Languages',
+                key: 'languages',
+                render: (_: any, a: CompanySubAgent) =>
+                  (a.languageSkills || []).length > 0
+                    ? (a.languageSkills || []).map((l) => `${l.language} (${l.level})`).join(', ')
+                    : '—',
+              },
+              {
+                title: 'Active',
+                key: 'isActive',
+                render: (_: any, a: CompanySubAgent) => (
+                  <Switch size="small" checked={a.isActive} loading={actionLoadingId === a._id} onChange={(c) => handleToggleActive(a, c)} />
+                ),
+              },
+              {
+                title: 'Actions',
+                key: 'actions',
+                render: (_: any, a: CompanySubAgent) => (
+                  <Space size={6}>
+                    <Button size="small" onClick={() => openEditModal(a)} style={{ borderRadius: 999 }}>Edit</Button>
+                    <Button size="small" onClick={() => { setResetTarget(a); setResetPassword(''); }} style={{ borderRadius: 999 }}>Password</Button>
+                    <Popconfirm title={`Remove ${a.name}?`} okButtonProps={{ danger: true }} onConfirm={() => handleDelete(a)}>
+                      <Button size="small" danger style={{ borderRadius: 999 }}>Delete</Button>
+                    </Popconfirm>
+                  </Space>
+                ),
+              },
+            ]}
+          />
+        </div>
       ) : (
+        <>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          {filteredAgents.map((agent) => {
+          {paginatedAgents.map((agent) => {
             const avatarSrc = agent.avatar ? getUserAvatarUrl(agent) : DEFAULT_USER_AVATAR;
             return (
               <div
@@ -826,6 +989,20 @@ const CompanyAgentsPanel: React.FC = () => {
             );
           })}
         </div>
+        {filteredAgents.length > agentPageSize && (
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 18 }}>
+            <Pagination
+              current={safeAgentPage}
+              pageSize={agentPageSize}
+              total={filteredAgents.length}
+              showSizeChanger
+              pageSizeOptions={['6', '12', '24']}
+              showTotal={(total, range) => `${range[0]}–${range[1]} of ${total} sub-agents`}
+              onChange={(p, s) => { setAgentPage(p); setAgentPageSize(s); }}
+            />
+          </div>
+        )}
+        </>
       )}
 
       {/* Add / Edit Sub-Agent Modal (Wide Full-Page 2-Column Layout — No Scroll) */}

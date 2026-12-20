@@ -31,7 +31,8 @@ import {
   Drawer,
   Descriptions,
   Upload,
-  Popconfirm
+  Popconfirm,
+  Pagination
 } from 'antd';
 import { 
   HomeOutlined, 
@@ -383,6 +384,14 @@ const CompanyDashboard: React.FC = () => {
   const missingSettingsFields = companyProfileChecked ? getMissingCompanySettings(companyInfo) : [];
   const isSettingsIncomplete = companyProfileChecked && missingSettingsFields.length > 0;
   const [propertiesViewMode, setPropertiesViewMode] = useState<'cards' | 'table'>('cards');
+  const [propSearch, setPropSearch] = useState<string>('');
+  const [propStatusFilter, setPropStatusFilter] = useState<string | undefined>(undefined);
+  const [propTypeFilter, setPropTypeFilter] = useState<string | undefined>(undefined);
+  const [propPurposeFilter, setPropPurposeFilter] = useState<string | undefined>(undefined);
+  const [propAddedByFilter, setPropAddedByFilter] = useState<string | undefined>(undefined);
+  const [propSort, setPropSort] = useState<'newest' | 'price_asc' | 'price_desc'>('newest');
+  const [propPage, setPropPage] = useState<number>(1);
+  const [propPageSize, setPropPageSize] = useState<number>(9);
   const [stats, setStats] = useState<DashboardStats>({
     totalProperties: 0,
     activeProperties: 0,
@@ -446,6 +455,9 @@ const CompanyDashboard: React.FC = () => {
       'permission-requests': 'properties',
       settings: 'settings',
     };
+    if (sectionKey === 'permission-requests') {
+      return Boolean(perms.properties || perms.appliedProperties || perms.visitRequests || perms.propertyRequests);
+    }
     const permKey = map[sectionKey];
     return permKey ? Boolean(perms[permKey]) : false;
   };
@@ -1732,12 +1744,125 @@ const CompanyDashboard: React.FC = () => {
                     }
                   />
                   <div className="company-page-section-body company-page-table-wrap">
+                {(() => {
+                  const propTypes = Array.from(new Set(properties.map((p: any) => String(p.type || '').trim()).filter(Boolean)));
+                  const filteredProperties = properties
+                    .filter((p: any) => {
+                      const q = propSearch.trim().toLowerCase();
+                      if (q) {
+                        const hay = `${p.title || ''} ${p.location || ''} ${p.propertyAddress || ''} ${p.type || ''} ${p.layout || ''} ${p.submittedBy?.name || ''}`.toLowerCase();
+                        if (!hay.includes(q)) return false;
+                      }
+                      if (propStatusFilter && String(p.status || 'active') !== propStatusFilter) return false;
+                      if (propTypeFilter && String(p.type || '').toLowerCase() !== propTypeFilter.toLowerCase()) return false;
+                      if (propPurposeFilter && String(p.listingPurpose || 'rent').toLowerCase() !== propPurposeFilter.toLowerCase()) return false;
+                      if (propAddedByFilter === 'company' && p.submittedBy?.role === 'company_agent') return false;
+                      if (propAddedByFilter === 'sub_agent' && p.submittedBy?.role !== 'company_agent') return false;
+                      if (propAddedByFilter === 'mine' && String(p.submittedBy?.userId || '') !== String(authUserId)) return false;
+                      return true;
+                    })
+                    .sort((a: any, b: any) => {
+                      if (propSort === 'price_asc') return Number(a.rent || 0) - Number(b.rent || 0);
+                      if (propSort === 'price_desc') return Number(b.rent || 0) - Number(a.rent || 0);
+                      return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
+                    });
+                  const safePropPage = Math.min(propPage, Math.max(1, Math.ceil(filteredProperties.length / propPageSize)));
+                  const paginatedProperties = filteredProperties.slice((safePropPage - 1) * propPageSize, safePropPage * propPageSize);
+                  const hasPropFilters = Boolean(propSearch.trim() || propStatusFilter || propTypeFilter || propPurposeFilter || propAddedByFilter || propSort !== 'newest');
+
+                  return (
+                    <>
+                      {/* Properties Full Filter Bar */}
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', marginBottom: 16, padding: '12px 14px', borderRadius: 14, background: '#fafafa', border: '1px solid #eceef2' }}>
+                        <Input
+                          allowClear
+                          prefix={<SearchOutlined style={{ color: '#737373' }} />}
+                          placeholder="Search title, address, layout, creator..."
+                          value={propSearch}
+                          onChange={(e) => { setPropSearch(e.target.value); setPropPage(1); }}
+                          style={{ flex: '1 1 220px', borderRadius: 10 }}
+                        />
+                        <Select
+                          allowClear
+                          placeholder="Status"
+                          value={propStatusFilter}
+                          onChange={(v) => { setPropStatusFilter(v); setPropPage(1); }}
+                          style={{ width: 130 }}
+                          options={[
+                            { value: 'active', label: 'Active' },
+                            { value: 'booking', label: 'Booking' },
+                            { value: 'sold', label: 'Sold' },
+                            { value: 'inactive', label: 'Inactive' },
+                            { value: 'draft', label: 'Draft' },
+                          ]}
+                        />
+                        <Select
+                          allowClear
+                          placeholder="Type"
+                          value={propTypeFilter}
+                          onChange={(v) => { setPropTypeFilter(v); setPropPage(1); }}
+                          style={{ width: 130 }}
+                          options={propTypes.map((t) => ({ value: t, label: t }))}
+                        />
+                        <Select
+                          allowClear
+                          placeholder="Purpose"
+                          value={propPurposeFilter}
+                          onChange={(v) => { setPropPurposeFilter(v); setPropPage(1); }}
+                          style={{ width: 120 }}
+                          options={[
+                            { value: 'rent', label: 'Rent' },
+                            { value: 'sale', label: 'Sale' },
+                          ]}
+                        />
+                        <Select
+                          allowClear
+                          placeholder="Added By"
+                          value={propAddedByFilter}
+                          onChange={(v) => { setPropAddedByFilter(v); setPropPage(1); }}
+                          style={{ width: 140 }}
+                          options={[
+                            { value: 'company', label: 'Company' },
+                            { value: 'sub_agent', label: 'Sub-Agents' },
+                            ...(isSubAgent ? [{ value: 'mine', label: 'Added by Me' }] : []),
+                          ]}
+                        />
+                        <Select
+                          value={propSort}
+                          onChange={(v) => { setPropSort(v); setPropPage(1); }}
+                          style={{ width: 145 }}
+                          options={[
+                            { value: 'newest', label: 'Sort: Newest' },
+                            { value: 'price_asc', label: 'Price: Low → High' },
+                            { value: 'price_desc', label: 'Price: High → Low' },
+                          ]}
+                        />
+                        {hasPropFilters && (
+                          <Button
+                            size="small"
+                            onClick={() => {
+                              setPropSearch('');
+                              setPropStatusFilter(undefined);
+                              setPropTypeFilter(undefined);
+                              setPropPurposeFilter(undefined);
+                              setPropAddedByFilter(undefined);
+                              setPropSort('newest');
+                              setPropPage(1);
+                            }}
+                            style={{ borderRadius: 999 }}
+                          >
+                            Clear
+                          </Button>
+                        )}
+                      </div>
+
                 {propertiesViewMode === 'cards' ? (
-                  properties.length === 0 ? (
-                    <Empty description="No properties yet" style={{ padding: '48px 0' }} />
+                  filteredProperties.length === 0 ? (
+                    <Empty description={properties.length === 0 ? 'No properties yet' : 'No properties match your filters'} style={{ padding: '48px 0' }} />
                   ) : (
+                    <>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))', gap: 16, alignItems: 'start' }}>
-                      {properties.map((record: any) => {
+                      {paginatedProperties.map((record: any) => {
                         const cardCurrency = record.currency || 'JPY';
                         const cardPrefix = cardCurrency === 'JPY' ? '¥' : `${cardCurrency} `;
                         const cardPurpose = (record.listingPurpose || 'rent').replace('_', ' ').toUpperCase();
@@ -2117,10 +2242,27 @@ const CompanyDashboard: React.FC = () => {
                         );
                       })}
                     </div>
+                    {filteredProperties.length > propPageSize && (
+                      <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 20 }}>
+                        <Pagination
+                          current={safePropPage}
+                          pageSize={propPageSize}
+                          total={filteredProperties.length}
+                          showSizeChanger
+                          pageSizeOptions={['6', '9', '12', '24']}
+                          showTotal={(total, range) => `${range[0]}–${range[1]} of ${total} properties`}
+                          onChange={(page, size) => {
+                            setPropPage(page);
+                            setPropPageSize(size);
+                          }}
+                        />
+                      </div>
+                    )}
+                    </>
                   )
                 ) : (
                 <Table
-                  dataSource={properties}
+                  dataSource={filteredProperties}
                   columns={[
     {
       title: 'Property',
@@ -2170,28 +2312,6 @@ const CompanyDashboard: React.FC = () => {
                         <Tag color={status === 'active' ? 'green' : status === 'pending' ? 'orange' : 'red'}>
                           {status.toUpperCase()}
         </Tag>
-                      ),
-                    },
-                    {
-                      title: t('companyDashboard.properties.views', 'Views'),
-                      dataIndex: 'views',
-                      key: 'views',
-                      render: (views: number) => (
-                        <div style={{ textAlign: 'center' }}>
-                          <EyeOutlined style={{ marginRight: 4, color: '#666' }} />
-                          {views || 0}
-                        </div>
-                      ),
-                    },
-                    {
-                      title: t('companyDashboard.properties.favorites', 'Favorites'),
-                      dataIndex: 'favorites',
-                      key: 'favorites',
-                      render: (favorites: number) => (
-                        <div style={{ textAlign: 'center' }}>
-                          <HeartOutlined style={{ marginRight: 4, color: '#ff4d4f' }} />
-                          {favorites || 0}
-                        </div>
                       ),
                     },
                     {
@@ -2251,6 +2371,9 @@ const CompanyDashboard: React.FC = () => {
                   }}
                 />
                 )}
+                    </>
+                  );
+                })()}
                                 </div>
                 </div>
 </TabPane>

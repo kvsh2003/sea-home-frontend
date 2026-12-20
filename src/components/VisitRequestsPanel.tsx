@@ -11,6 +11,8 @@ import {
   Select,
   Modal,
   Image,
+  Table,
+  Pagination,
   message,
 } from 'antd';
 import {
@@ -32,7 +34,9 @@ import {
   HomeOutlined,
   EditOutlined,
   PlusOutlined,
+  LockOutlined,
 } from '@ant-design/icons';
+import { useSubAgentResourcePermissions } from './SubAgentPermissionGate';
 import visitRequestService, { VisitRequest } from '../services/visitRequestService';
 import companyCustomerService, {
   CompanyCustomerOption,
@@ -65,6 +69,12 @@ const VisitRequestsPanel: React.FC<VisitRequestsPanelProps> = ({ mode }) => {
   const navigate = useNavigate();
   const [requests, setRequests] = useState<any[]>([]);
   const [selectedVisit, setSelectedVisit] = useState<any | null>(null);
+  const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
+  const [visitPropertyFilter, setVisitPropertyFilter] = useState<string | undefined>(undefined);
+  const [visitCountryFilter, setVisitCountryFilter] = useState<string | undefined>(undefined);
+  const [visitPage, setVisitPage] = useState<number>(1);
+  const [visitPageSize, setVisitPageSize] = useState<number>(6);
+  const permGate = useSubAgentResourcePermissions(mode === 'company', 'visit_request');
   const [editingVisit, setEditingVisit] = useState<any | null>(null);
   const [editDate, setEditDate] = useState<string>('');
   const [editTime, setEditTime] = useState<string>('');
@@ -310,9 +320,23 @@ const VisitRequestsPanel: React.FC<VisitRequestsPanelProps> = ({ mode }) => {
     return { total: requests.length, pending, confirmed, completed };
   }, [requests]);
 
+  const visitPropertyOptions = useMemo(() => {
+    const s = new Set<string>();
+    requests.forEach((r) => { if (r.apartmentTitle) s.add(r.apartmentTitle); });
+    return Array.from(s).sort();
+  }, [requests]);
+
+  const visitCountryOptions = useMemo(() => {
+    const s = new Set<string>();
+    requests.forEach((r: any) => { if (r.country) s.add(r.country); });
+    return Array.from(s).sort();
+  }, [requests]);
+
   const filteredRequests = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return requests.filter((req) => {
+      if (visitPropertyFilter && String(req.apartmentTitle || '') !== visitPropertyFilter) return false;
+      if (visitCountryFilter && String((req as any).country || '').toLowerCase() !== visitCountryFilter.toLowerCase()) return false;
       const st = String(req.status || 'pending').toLowerCase();
       if (statusFilter !== 'all' && st !== statusFilter) return false;
       if (!q) return true;
@@ -601,17 +625,63 @@ const VisitRequestsPanel: React.FC<VisitRequestsPanelProps> = ({ mode }) => {
             placeholder="Search by Visit ID, property, visitor, country..."
             prefix={<SearchOutlined style={{ color: '#737373' }} />}
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => { setSearchQuery(e.target.value); setVisitPage(1); }}
             allowClear
-            style={{ width: 290, height: 40, borderRadius: 999, background: '#ffffff', borderColor: '#e5e5e5' }}
+            style={{ width: 240, height: 38, borderRadius: 999, background: '#ffffff', borderColor: '#e5e5e5' }}
           />
+          <Select
+            allowClear
+            showSearch
+            placeholder="Property"
+            value={visitPropertyFilter}
+            onChange={(v) => { setVisitPropertyFilter(v); setVisitPage(1); }}
+            style={{ width: 160 }}
+            options={visitPropertyOptions.map((p) => ({ value: p, label: p }))}
+          />
+          <Select
+            allowClear
+            showSearch
+            placeholder="Country"
+            value={visitCountryFilter}
+            onChange={(v) => { setVisitCountryFilter(v); setVisitPage(1); }}
+            style={{ width: 135 }}
+            options={visitCountryOptions.map((c) => ({ value: c, label: c }))}
+          />
+          {(searchQuery.trim() || visitPropertyFilter || visitCountryFilter) && (
+            <Button size="small" style={{ borderRadius: 999 }} onClick={() => { setSearchQuery(''); setVisitPropertyFilter(undefined); setVisitCountryFilter(undefined); setVisitPage(1); }}>
+              Clear
+            </Button>
+          )}
+          <div style={{ display: 'inline-flex', background: '#f4f4f5', border: '1px solid #e5e7eb', borderRadius: 999, padding: 3 }}>
+            {(['cards', 'table'] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => setViewMode(m)}
+                style={{
+                  height: 30,
+                  padding: '0 14px',
+                  borderRadius: 999,
+                  border: 'none',
+                  background: viewMode === m ? '#0b0b0b' : 'transparent',
+                  color: viewMode === m ? '#ffffff' : '#52525b',
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  textTransform: 'capitalize',
+                }}
+              >
+                {m}
+              </button>
+            ))}
+          </div>
           <Button
             shape="circle"
             icon={<ReloadOutlined />}
             loading={refreshing}
             onClick={() => loadRequests(true)}
             aria-label="Refresh visit requests"
-            style={{ width: 40, height: 40, borderColor: '#d4d4d4', color: '#0b0b0b', background: '#ffffff' }}
+            style={{ width: 38, height: 38, borderColor: '#d4d4d4', color: '#0b0b0b', background: '#ffffff' }}
           />
         </Space>
       </div>
@@ -632,9 +702,45 @@ const VisitRequestsPanel: React.FC<VisitRequestsPanelProps> = ({ mode }) => {
             }
           />
         </div>
+      ) : viewMode === 'table' ? (
+        <div style={{ background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: 20, padding: 14, overflowX: 'auto' }}>
+          <Table
+            rowKey="_id"
+            dataSource={filteredRequests}
+            pagination={{ pageSize: 10, showSizeChanger: true, pageSizeOptions: ['6', '10', '20', '50'] }}
+            columns={[
+              { title: 'Visit ID', key: 'visitId', render: (_: any, r: VisitRequest) => <strong>{getVisitId(r)}</strong> },
+              {
+                title: 'Property',
+                key: 'property',
+                render: (_: any, r: VisitRequest) => (
+                  <div>
+                    <div style={{ fontWeight: 600 }}>{r.apartmentTitle}</div>
+                    {(r as any).unitNumber && <div style={{ fontSize: 11.5, color: '#6b7280' }}>Room {(r as any).unitNumber}</div>}
+                  </div>
+                ),
+              },
+              { title: 'Visitor', dataIndex: 'userName', key: 'userName' },
+              { title: 'Date & Time', key: 'datetime', render: (_: any, r: VisitRequest) => `${r.preferredDate ? new Date(r.preferredDate).toLocaleDateString() : '—'} · ${r.preferredTime || ''}` },
+              { title: 'Status', dataIndex: 'status', key: 'status', render: (v: string) => <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 9px', borderRadius: 999, background: '#f4f4f5', textTransform: 'uppercase' }}>{v || 'pending'}</span> },
+              {
+                title: 'Actions',
+                key: 'actions',
+                render: (_: any, req: VisitRequest) => (
+                  <Button size="small" style={{ borderRadius: 999 }} onClick={() => setSelectedVisit(req)}>
+                    View Details
+                  </Button>
+                ),
+              },
+            ]}
+          />
+        </div>
       ) : (
+        <>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          {filteredRequests.map((req) => {
+          {filteredRequests
+            .slice((Math.min(visitPage, Math.max(1, Math.ceil(filteredRequests.length / visitPageSize))) - 1) * visitPageSize, Math.min(visitPage, Math.max(1, Math.ceil(filteredRequests.length / visitPageSize))) * visitPageSize)
+            .map((req) => {
             const visitId = getVisitId(req);
             const statusText = String(req.status || 'pending').toUpperCase();
             const isBusy = actionLoadingId === req._id;
@@ -869,9 +975,16 @@ const VisitRequestsPanel: React.FC<VisitRequestsPanelProps> = ({ mode }) => {
                     <span>View Full Details</span>
                   </button>
 
-                  {mode === 'company' ? (
+                  {mode === 'company' ? (() => {
+                    const access = permGate.getAccess(req._id, [(req as any).submittedBy?.userId, (req as any).apartment?.submittedBy?.userId]);
+                    const ownerLabel = (req as any).submittedBy?.name
+                      ? `${(req as any).submittedBy.role === 'company_agent' ? 'Sub-Agent' : 'Company'} · ${(req as any).submittedBy.name}`
+                      : (req as any).apartment?.submittedBy?.name
+                      ? `${(req as any).apartment.submittedBy.role === 'company_agent' ? 'Sub-Agent' : 'Company'} · ${(req as any).apartment.submittedBy.name}`
+                      : 'Company Owner';
+                    return (
                     <>
-                      {req.status === 'pending' && (
+                      {access.canApprove && req.status === 'pending' && (
                         <button
                           type="button"
                           disabled={isBusy}
@@ -895,7 +1008,7 @@ const VisitRequestsPanel: React.FC<VisitRequestsPanelProps> = ({ mode }) => {
                           <span>Confirm Visit</span>
                         </button>
                       )}
-                      {req.status === 'confirmed' && (
+                      {access.canApprove && req.status === 'confirmed' && (
                         <button
                           type="button"
                           disabled={isBusy}
@@ -919,7 +1032,7 @@ const VisitRequestsPanel: React.FC<VisitRequestsPanelProps> = ({ mode }) => {
                           <span>Mark Completed</span>
                         </button>
                       )}
-                      {req.status !== 'cancelled' && req.status !== 'completed' && (
+                      {access.canApprove && req.status !== 'cancelled' && req.status !== 'completed' && (
                         <Popconfirm
                           placement="topRight"
                           title="Cancel this visit request?"
@@ -950,9 +1063,71 @@ const VisitRequestsPanel: React.FC<VisitRequestsPanelProps> = ({ mode }) => {
                           </button>
                         </Popconfirm>
                       )}
+                      {access.canDelete && (
+                        <Popconfirm
+                          placement="topRight"
+                          title="Permanently delete this visit request?"
+                          okText="Delete"
+                          cancelText="Keep"
+                          onConfirm={() => handleDeleteVisit(req)}
+                        >
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 6,
+                              borderRadius: 999,
+                              height: 36,
+                              padding: '0 16px',
+                              backgroundColor: '#fef2f2',
+                              border: '1px solid #fecaca',
+                              color: '#b91c1c',
+                              fontSize: 13,
+                              fontWeight: 600,
+                              cursor: isBusy ? 'wait' : 'pointer',
+                            }}
+                          >
+                            <DeleteOutlined />
+                            <span>Delete</span>
+                          </button>
+                        </Popconfirm>
+                      )}
+                      {(!access.canApprove || !access.canDelete) && (
+                        access.pendingReq ? (
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, height: 36, padding: '0 14px', borderRadius: 999, background: '#fef3c7', color: '#92400e', fontSize: 12.5, fontWeight: 700 }}>
+                            <LockOutlined /> Pending Approval
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => permGate.openRequestModal(req._id, `Visit: ${req.apartmentTitle || 'Property'} (${req.userName || 'Visitor'})`, ownerLabel)}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 6,
+                              borderRadius: 999,
+                              height: 36,
+                              padding: '0 16px',
+                              backgroundColor: '#ffffff',
+                              border: '1px solid #0b0b0b',
+                              color: '#0b0b0b',
+                              fontSize: 13,
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            <LockOutlined />
+                            <span>Request Permission</span>
+                          </button>
+                        )
+                      )}
                     </>
-                  ) : (
-                    req.status !== 'cancelled' && req.status !== 'completed' && (
+                    );
+                  })() : (
+                    <>
+                    {req.status !== 'cancelled' && req.status !== 'completed' && (
                       <Popconfirm
                         placement="topRight"
                         title="Cancel your visit request?"
@@ -982,46 +1157,61 @@ const VisitRequestsPanel: React.FC<VisitRequestsPanelProps> = ({ mode }) => {
                           <span>Cancel Visit</span>
                         </button>
                       </Popconfirm>
-                    )
-                  )}
-
-                  <Popconfirm
-                    placement="topRight"
-                    title="Permanently delete this visit request?"
-                    okText="Delete"
-                    cancelText="Keep"
-                    onConfirm={() => handleDeleteVisit(req)}
-                  >
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 6,
-                        borderRadius: 999,
-                        height: 36,
-                        padding: '0 16px',
-                        backgroundColor: '#fef2f2',
-                        border: '1px solid #fecaca',
-                        color: '#b91c1c',
-                        fontSize: 13,
-                        fontWeight: 600,
-                        cursor: isBusy ? 'wait' : 'pointer',
-                      }}
+                    )}
+                    <Popconfirm
+                      placement="topRight"
+                      title="Permanently delete this visit request?"
+                      okText="Delete"
+                      cancelText="Keep"
+                      onConfirm={() => handleDeleteVisit(req)}
                     >
-                      <DeleteOutlined />
-                      <span>Delete</span>
-                    </button>
-                  </Popconfirm>
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
+                          borderRadius: 999,
+                          height: 36,
+                          padding: '0 16px',
+                          backgroundColor: '#fef2f2',
+                          border: '1px solid #fecaca',
+                          color: '#b91c1c',
+                          fontSize: 13,
+                          fontWeight: 600,
+                          cursor: isBusy ? 'wait' : 'pointer',
+                        }}
+                      >
+                        <DeleteOutlined />
+                        <span>Delete</span>
+                      </button>
+                    </Popconfirm>
+                    </>
+                  )}
                 </div>
               </div>
             );
           })}
         </div>
+        {filteredRequests.length > visitPageSize && (
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 18 }}>
+            <Pagination
+              current={Math.min(visitPage, Math.max(1, Math.ceil(filteredRequests.length / visitPageSize)))}
+              pageSize={visitPageSize}
+              total={filteredRequests.length}
+              showSizeChanger
+              pageSizeOptions={['6', '12', '24']}
+              showTotal={(total, range) => `${range[0]}–${range[1]} of ${total} visits`}
+              onChange={(p, s) => { setVisitPage(p); setVisitPageSize(s); }}
+            />
+          </div>
+        )}
+        </>
       )}
 
       {/* Full Visit Request Details Modal */}
+      {permGate.modalElement}
       <Modal
         open={Boolean(selectedVisit)}
         onCancel={() => setSelectedVisit(null)}

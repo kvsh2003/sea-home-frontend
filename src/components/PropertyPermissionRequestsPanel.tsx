@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Typography, Button, Empty, Input, Modal, Popconfirm, Spin, message } from 'antd';
+import { Typography, Button, Empty, Input, Modal, Popconfirm, Spin, Select, Table, Pagination, message } from 'antd';
 import {
   SafetyCertificateOutlined,
   CheckOutlined,
@@ -9,6 +9,7 @@ import {
   UserOutlined,
   HomeOutlined,
   ClockCircleOutlined,
+  SearchOutlined,
 } from '@ant-design/icons';
 import propertyPermissionService, {
   PropertyPermissionRequestItem,
@@ -25,9 +26,18 @@ interface Props {
 }
 
 const ACTION_LABEL: Record<string, string> = {
-  edit: 'Edit Property',
-  delete: 'Delete Property',
-  both: 'Edit & Delete Property',
+  edit: 'Edit',
+  delete: 'Delete',
+  approve: 'Approve / Reject',
+  manage: 'Full Access (Edit, Approve, Delete)',
+  both: 'Edit & Delete',
+};
+
+const RESOURCE_LABEL: Record<string, { label: string; bg: string; color: string }> = {
+  property: { label: 'Property', bg: '#eff6ff', color: '#1d4ed8' },
+  application: { label: 'Applied Property', bg: '#f5f3ff', color: '#6d28d9' },
+  visit_request: { label: 'Visit Request', bg: '#ecfdf5', color: '#047857' },
+  property_request: { label: 'Property Request', bg: '#fff7ed', color: '#c2410c' },
 };
 
 const PropertyPermissionRequestsPanel: React.FC<Props> = ({
@@ -38,6 +48,13 @@ const PropertyPermissionRequestsPanel: React.FC<Props> = ({
   onRefresh,
 }) => {
   const [filterTab, setFilterTab] = useState<'incoming' | 'sent'>(isMainCompanyOwner ? 'incoming' : 'incoming');
+  const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [statusFilter, setStatusFilter] = useState<string | undefined>(undefined);
+  const [resourceFilter, setResourceFilter] = useState<string | undefined>(undefined);
+  const [actionFilter, setActionFilter] = useState<string | undefined>(undefined);
+  const [page, setPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(6);
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
   const [decisionTarget, setDecisionTarget] = useState<{
     item: PropertyPermissionRequestItem;
@@ -54,7 +71,28 @@ const PropertyPermissionRequestsPanel: React.FC<Props> = ({
     return requests.filter((r) => String(r.requesterId) === String(currentUserId));
   }, [requests, currentUserId]);
 
-  const activeList = filterTab === 'incoming' ? incomingRequests : sentRequests;
+  const activeList = useMemo(() => {
+    const base = filterTab === 'incoming' ? incomingRequests : sentRequests;
+    const q = searchQuery.trim().toLowerCase();
+    return base.filter((r) => {
+      const rType = r.resourceType || 'property';
+      const rTitle = r.resourceTitle || r.apartmentTitle || '';
+      if (q) {
+        const hay = `${rTitle} ${rType} ${r.requesterName} ${r.requesterEmail || ''} ${r.ownerName} ${r.reason || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      if (statusFilter && r.status !== statusFilter) return false;
+      if (resourceFilter && rType !== resourceFilter) return false;
+      if (actionFilter && r.actionType !== actionFilter) return false;
+      return true;
+    });
+  }, [filterTab, incomingRequests, sentRequests, searchQuery, statusFilter, resourceFilter, actionFilter]);
+
+  const safePage = Math.min(page, Math.max(1, Math.ceil(activeList.length / pageSize)));
+  const paginatedList = useMemo(
+    () => activeList.slice((safePage - 1) * pageSize, safePage * pageSize),
+    [activeList, safePage, pageSize]
+  );
 
   const stats = useMemo(() => {
     const pending = incomingRequests.filter((r) => r.status === 'pending').length;
@@ -233,6 +271,87 @@ const PropertyPermissionRequestsPanel: React.FC<Props> = ({
         </div>
       )}
 
+      {/* Filter Bar + Cards/Table View Switcher */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'space-between', marginBottom: 16, padding: '12px 14px', borderRadius: 16, background: '#fafafa', border: '1px solid #eceef2' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', flex: 1 }}>
+          <Input
+            allowClear
+            prefix={<SearchOutlined style={{ color: '#737373' }} />}
+            placeholder="Search property, requester, owner, reason..."
+            value={searchQuery}
+            onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
+            style={{ flex: '1 1 220px', maxWidth: 320, borderRadius: 10 }}
+          />
+          <Select
+            allowClear
+            placeholder="Status"
+            value={statusFilter}
+            onChange={(v) => { setStatusFilter(v); setPage(1); }}
+            style={{ width: 135 }}
+            options={[
+              { value: 'pending', label: 'Pending' },
+              { value: 'approved', label: 'Approved' },
+              { value: 'rejected', label: 'Rejected' },
+            ]}
+          />
+          <Select
+            allowClear
+            placeholder="Section / Type"
+            value={resourceFilter}
+            onChange={(v) => { setResourceFilter(v); setPage(1); }}
+            style={{ width: 155 }}
+            options={[
+              { value: 'property', label: 'Property' },
+              { value: 'application', label: 'Applied Property' },
+              { value: 'visit_request', label: 'Visit Request' },
+              { value: 'property_request', label: 'Property Request' },
+            ]}
+          />
+          <Select
+            allowClear
+            placeholder="Action"
+            value={actionFilter}
+            onChange={(v) => { setActionFilter(v); setPage(1); }}
+            style={{ width: 155 }}
+            options={[
+              { value: 'manage', label: 'Full Access' },
+              { value: 'edit', label: 'Edit' },
+              { value: 'approve', label: 'Approve / Reject' },
+              { value: 'delete', label: 'Delete' },
+              { value: 'both', label: 'Edit & Delete' },
+            ]}
+          />
+          {(searchQuery.trim() || statusFilter || resourceFilter || actionFilter) && (
+            <Button size="small" style={{ borderRadius: 999 }} onClick={() => { setSearchQuery(''); setStatusFilter(undefined); setResourceFilter(undefined); setActionFilter(undefined); setPage(1); }}>
+              Clear
+            </Button>
+          )}
+        </div>
+        <div style={{ display: 'inline-flex', background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: 999, padding: 3 }}>
+          {(['cards', 'table'] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => setViewMode(m)}
+              style={{
+                height: 30,
+                padding: '0 14px',
+                borderRadius: 999,
+                border: 'none',
+                background: viewMode === m ? '#0b0b0b' : 'transparent',
+                color: viewMode === m ? '#ffffff' : '#52525b',
+                fontSize: 12,
+                fontWeight: 600,
+                cursor: 'pointer',
+                textTransform: 'capitalize',
+              }}
+            >
+              {m}
+            </button>
+          ))}
+        </div>
+      </div>
+
       {loading ? (
         <div style={{ textAlign: 'center', padding: '64px 0' }}>
           <Spin size="large" />
@@ -249,9 +368,58 @@ const PropertyPermissionRequestsPanel: React.FC<Props> = ({
             }
           />
         </div>
+      ) : viewMode === 'table' ? (
+        <div style={{ background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: 18, padding: 14, overflowX: 'auto' }}>
+          <Table
+            rowKey="_id"
+            dataSource={activeList}
+            pagination={{ pageSize: 10, showSizeChanger: true, pageSizeOptions: ['6', '10', '20', '50'] }}
+            columns={[
+              {
+                title: 'Section',
+                key: 'resourceType',
+                render: (_: any, r: PropertyPermissionRequestItem) => {
+                  const cfg = RESOURCE_LABEL[r.resourceType || 'property'] || RESOURCE_LABEL.property;
+                  return <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 9px', borderRadius: 999, background: cfg.bg, color: cfg.color }}>{cfg.label}</span>;
+                },
+              },
+              { title: 'Record', key: 'resourceTitle', render: (_: any, r: PropertyPermissionRequestItem) => <strong>{r.resourceTitle || r.apartmentTitle || 'Record'}</strong> },
+              { title: 'Requested By', key: 'requester', render: (_: any, r: PropertyPermissionRequestItem) => `${r.requesterName}${r.requesterEmail ? ` (${r.requesterEmail})` : ''}` },
+              { title: 'Owner', key: 'owner', render: (_: any, r: PropertyPermissionRequestItem) => `${r.ownerRole === 'company_agent' ? 'Sub-Agent' : 'Company'} · ${r.ownerName}` },
+              { title: 'Action', dataIndex: 'actionType', key: 'actionType', render: (v: string) => ACTION_LABEL[v] || v },
+              { title: 'Status', dataIndex: 'status', key: 'status', render: (v: string) => renderStatusPill(v) },
+              { title: 'Date', dataIndex: 'createdAt', key: 'createdAt', render: (v: string) => new Date(v).toLocaleDateString() },
+              {
+                title: 'Controls',
+                key: 'controls',
+                render: (_: any, item: PropertyPermissionRequestItem) => {
+                  const canDecide = isMainCompanyOwner || String(item.ownerId) === String(currentUserId);
+                  const isMine = String(item.requesterId) === String(currentUserId);
+                  return (
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      {canDecide && item.status === 'pending' && (
+                        <>
+                          <Button size="small" type="primary" style={{ background: '#0b0b0b', borderColor: '#0b0b0b', borderRadius: 999 }} onClick={() => { setDecisionTarget({ item, status: 'approved' }); setDecisionNote(''); }}>Approve</Button>
+                          <Button size="small" danger style={{ borderRadius: 999 }} onClick={() => { setDecisionTarget({ item, status: 'rejected' }); setDecisionNote(''); }}>Reject</Button>
+                        </>
+                      )}
+                      {canDecide && item.status === 'approved' && (
+                        <Button size="small" danger style={{ borderRadius: 999 }} onClick={() => handleRemove(item._id)}>Revoke</Button>
+                      )}
+                      {isMine && item.status === 'pending' && (
+                        <Button size="small" style={{ borderRadius: 999 }} onClick={() => handleRemove(item._id)}>Cancel</Button>
+                      )}
+                    </div>
+                  );
+                },
+              },
+            ]}
+          />
+        </div>
       ) : (
+        <>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          {activeList.map((item) => {
+          {paginatedList.map((item) => {
             const canDecide =
               isMainCompanyOwner || String(item.ownerId) === String(currentUserId);
             const isMine = String(item.requesterId) === String(currentUserId);
@@ -272,8 +440,16 @@ const PropertyPermissionRequestsPanel: React.FC<Props> = ({
               >
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: 1, minWidth: 260 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    {(() => {
+                      const cfg = RESOURCE_LABEL[item.resourceType || 'property'] || RESOURCE_LABEL.property;
+                      return (
+                        <span style={{ fontSize: 10.5, fontWeight: 700, padding: '2px 9px', borderRadius: 999, background: cfg.bg, color: cfg.color }}>
+                          {cfg.label}
+                        </span>
+                      );
+                    })()}
                     <span style={{ fontSize: 16, fontWeight: 700, color: '#0b0b0b', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                      <HomeOutlined /> {item.apartmentTitle}
+                      <HomeOutlined /> {item.resourceTitle || item.apartmentTitle}
                     </span>
                     <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 10px', borderRadius: 999, background: '#f4f4f5', color: '#18181b', border: '1px solid #e4e4e7' }}>
                       {ACTION_LABEL[item.actionType] || item.actionType}
@@ -373,6 +549,20 @@ const PropertyPermissionRequestsPanel: React.FC<Props> = ({
             );
           })}
         </div>
+        {activeList.length > pageSize && (
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 18 }}>
+            <Pagination
+              current={safePage}
+              pageSize={pageSize}
+              total={activeList.length}
+              showSizeChanger
+              pageSizeOptions={['6', '12', '24']}
+              showTotal={(total, range) => `${range[0]}–${range[1]} of ${total} requests`}
+              onChange={(p, s) => { setPage(p); setPageSize(s); }}
+            />
+          </div>
+        )}
+        </>
       )}
 
       {/* Approve / Reject Confirmation Modal */}

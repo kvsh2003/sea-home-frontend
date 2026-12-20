@@ -12,6 +12,8 @@ import {
   message,
   Divider,
   Select,
+  Table,
+  Pagination,
 } from 'antd';
 import {
   SearchOutlined,
@@ -35,7 +37,9 @@ import {
   CopyOutlined,
   PlusOutlined,
   EditOutlined,
+  LockOutlined,
 } from '@ant-design/icons';
+import { useSubAgentResourcePermissions } from './SubAgentPermissionGate';
 import {
   apartmentApplicationService,
   apartmentApplicationAdminService,
@@ -115,6 +119,10 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedApp, setSelectedApp] = useState<any | null>(null);
+  const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
+  const [appPage, setAppPage] = useState<number>(1);
+  const [appPageSize, setAppPageSize] = useState<number>(6);
+  const permGate = useSubAgentResourcePermissions(mode === 'company', 'application');
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
 
   // Company "New Application for User" launcher modal state
@@ -683,6 +691,29 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
                 Clear Filters
               </Button>
             )}
+            <div style={{ display: 'inline-flex', background: '#f4f4f5', border: '1px solid #e5e7eb', borderRadius: 999, padding: 3 }}>
+              {(['cards', 'table'] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setViewMode(m)}
+                  style={{
+                    height: 30,
+                    padding: '0 14px',
+                    borderRadius: 999,
+                    border: 'none',
+                    background: viewMode === m ? '#0b0b0b' : 'transparent',
+                    color: viewMode === m ? '#ffffff' : '#52525b',
+                    fontSize: 12,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    textTransform: 'capitalize',
+                  }}
+                >
+                  {m}
+                </button>
+              ))}
+            </div>
             <Button
               shape="circle"
               icon={<ReloadOutlined />}
@@ -755,9 +786,67 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
             }
           />
         </div>
+      ) : viewMode === 'table' ? (
+        <div style={{ background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: 20, padding: 14, overflowX: 'auto' }}>
+          <Table
+            rowKey="_id"
+            dataSource={filteredApplications}
+            pagination={{ pageSize: 10, showSizeChanger: true, pageSizeOptions: ['6', '10', '20', '50'] }}
+            columns={[
+              { title: 'App ID', dataIndex: 'applicationId', key: 'applicationId', render: (v: string, r: any) => <strong>{v || String(r._id).slice(-6).toUpperCase()}</strong> },
+              {
+                title: 'Applicant',
+                key: 'applicant',
+                render: (_: any, app: any) => {
+                  const p = app.personalInfo || {};
+                  const u = app.user || {};
+                  return `${p.firstName || ''} ${p.lastName || ''}`.trim() || u.name || 'Applicant';
+                },
+              },
+              {
+                title: 'Property',
+                key: 'property',
+                render: (_: any, app: any) => (
+                  <div>
+                    <div style={{ fontWeight: 600 }}>{app.apartment?.title || 'Property'}</div>
+                    {app.unitNumber && <div style={{ fontSize: 11.5, color: '#6b7280' }}>Room {app.unitNumber}</div>}
+                  </div>
+                ),
+              },
+              {
+                title: 'Status',
+                dataIndex: 'status',
+                key: 'status',
+                render: (v: string) => (
+                  <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 9px', borderRadius: 999, background: '#f4f4f5', textTransform: 'uppercase' }}>
+                    {v || 'pending'}
+                  </span>
+                ),
+              },
+              {
+                title: 'Submitted',
+                dataIndex: 'createdAt',
+                key: 'createdAt',
+                render: (v: string) => (v ? new Date(v).toLocaleDateString() : '—'),
+              },
+              {
+                title: 'Actions',
+                key: 'actions',
+                render: (_: any, app: any) => (
+                  <Button size="small" style={{ borderRadius: 999 }} onClick={() => setSelectedApp(app)}>
+                    View Details
+                  </Button>
+                ),
+              },
+            ]}
+          />
+        </div>
       ) : (
+        <>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          {filteredApplications.map((app) => {
+          {filteredApplications
+            .slice((Math.min(appPage, Math.max(1, Math.ceil(filteredApplications.length / appPageSize))) - 1) * appPageSize, Math.min(appPage, Math.max(1, Math.ceil(filteredApplications.length / appPageSize))) * appPageSize)
+            .map((app) => {
             const apt = app.apartment || {};
             const p = app.personalInfo || {};
             const u = app.user || {};
@@ -1263,8 +1352,16 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
                     <span>View Full Details</span>
                   </button>
 
-                  {mode === 'company' ? (
+                  {mode === 'company' ? (() => {
+                    const access = permGate.getAccess(app._id, [app.submittedBy?.userId, app.apartment?.submittedBy?.userId]);
+                    const ownerLabel = app.submittedBy?.name
+                      ? `${app.submittedBy.role === 'company_agent' ? 'Sub-Agent' : 'Company'} · ${app.submittedBy.name}`
+                      : app.apartment?.submittedBy?.name
+                      ? `${app.apartment.submittedBy.role === 'company_agent' ? 'Sub-Agent' : 'Company'} · ${app.apartment.submittedBy.name}`
+                      : 'Company Owner';
+                    return (
                     <>
+                      {access.canEdit && (
                       <button
                         type="button"
                         onClick={() => {
@@ -1296,7 +1393,8 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
                         <EditOutlined />
                         <span>Edit</span>
                       </button>
-                      {app.status !== 'approved' && (
+                      )}
+                      {access.canApprove && app.status !== 'approved' && (
                         <Popconfirm
                           placement="topRight"
                           title="Approve this application?"
@@ -1327,7 +1425,7 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
                           </button>
                         </Popconfirm>
                       )}
-                      {app.status !== 'rejected' && (
+                      {access.canApprove && app.status !== 'rejected' && (
                         <Popconfirm
                           placement="topRight"
                           title="Reject this application?"
@@ -1359,6 +1457,7 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
                           </button>
                         </Popconfirm>
                       )}
+                      {access.canDelete && (
                       <Popconfirm
                         placement="topRight"
                         title="Delete this application?"
@@ -1390,8 +1489,39 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
                           <span>Delete</span>
                         </button>
                       </Popconfirm>
+                      )}
+                      {(!access.canEdit || !access.canApprove || !access.canDelete) && (
+                        access.pendingReq ? (
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, height: 38, padding: '0 14px', borderRadius: 999, background: '#fef3c7', color: '#92400e', fontSize: 12.5, fontWeight: 700 }}>
+                            <LockOutlined /> Pending Approval
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => permGate.openRequestModal(app._id, `${app.applicationId || 'Application'} — ${apt.title || 'Property'}`, ownerLabel)}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 6,
+                              borderRadius: 999,
+                              height: 38,
+                              padding: '0 16px',
+                              backgroundColor: '#ffffff',
+                              border: '1px solid #0b0b0b',
+                              color: '#0b0b0b',
+                              fontSize: 13,
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            <LockOutlined />
+                            <span>Request Permission</span>
+                          </button>
+                        )
+                      )}
                     </>
-                  ) : (
+                    );
+                  })() : (
                     <Popconfirm
                       placement="topRight"
                       title="Cancel this application?"
@@ -1429,9 +1559,24 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
             );
           })}
         </div>
+        {filteredApplications.length > appPageSize && (
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 18 }}>
+            <Pagination
+              current={Math.min(appPage, Math.max(1, Math.ceil(filteredApplications.length / appPageSize)))}
+              pageSize={appPageSize}
+              total={filteredApplications.length}
+              showSizeChanger
+              pageSizeOptions={['6', '12', '24']}
+              showTotal={(total, range) => `${range[0]}–${range[1]} of ${total} applications`}
+              onChange={(p, s) => { setAppPage(p); setAppPageSize(s); }}
+            />
+          </div>
+        )}
+        </>
       )}
 
       {/* Full-Page Application Details Modal */}
+      {permGate.modalElement}
       <Modal
         wrapClassName="sol-modal"
         open={!!selectedApp}
