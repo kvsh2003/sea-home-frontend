@@ -2315,7 +2315,7 @@ const PropertyDetailPage: React.FC = () => {
           {/* Action Card */}
           <Card title={t('propertyDetail.takeAction')} style={{ marginBottom: 24, backgroundColor: '#f9f9f9' }}>
             <Space direction="vertical" style={{ width: '100%' }}>
-              {Boolean(user && (user.role === 'company' || user.role === 'admin')) && (
+              {Boolean(user && (user.role === 'company' || (user.role as string) === 'company_agent' || user.role === 'admin')) && (
                 <div style={{ fontSize: 12, color: '#6b7280', background: '#f3f4f6', border: '1px solid #e5e7eb', borderRadius: 10, padding: '8px 12px', textAlign: 'center', fontWeight: 500 }}>
                   Apply, Contact, Visit &amp; Favorites are available for User accounts only.
                 </div>
@@ -2326,7 +2326,7 @@ const PropertyDetailPage: React.FC = () => {
                 const isAlreadyApplied = chosen
                   ? myActiveApplications.some((a) => !a.unitNumber || String(a.unitNumber).trim() === String(chosen.unitNumber).trim())
                   : myActiveApplications.length > 0;
-                const isRoleDisabled = Boolean(user && (user.role === 'company' || user.role === 'admin'));
+                const isRoleDisabled = Boolean(user && (user.role === 'company' || (user.role as string) === 'company_agent' || user.role === 'admin'));
                 const isUnitUnavailable = Boolean(chosen && chosen.status && chosen.status !== 'active');
                 const btnDisabled = isRoleDisabled || isAlreadyApplied || isUnitUnavailable;
                 const label = isAlreadyApplied
@@ -2371,7 +2371,7 @@ const PropertyDetailPage: React.FC = () => {
               {(() => {
                 const agentPhone = (apartment as any).contactPhone || (apartment as any).company?.phone || (apartment as any).phone || '';
                 const agentEmail = apartment.contactEmail || (apartment as any).company?.email || '';
-                const isCompanyOrAdmin = Boolean(user && (user.role === 'company' || user.role === 'admin'));
+                const isCompanyOrAdmin = Boolean(user && (user.role === 'company' || (user.role as string) === 'company_agent' || user.role === 'admin'));
                 const contactBtn = (
                   <Button 
                     size="large" 
@@ -2457,7 +2457,7 @@ const PropertyDetailPage: React.FC = () => {
                     size="large"
                     icon={<CalendarOutlined />}
                     block
-                    disabled={Boolean(user && (user.role === 'company' || user.role === 'admin')) || hasActiveVisitRequest}
+                    disabled={Boolean(user && (user.role === 'company' || (user.role as string) === 'company_agent' || user.role === 'admin')) || hasActiveVisitRequest}
                     onClick={handleOpenVisitRequest}
                     style={{
                       height: '45px',
@@ -2475,7 +2475,7 @@ const PropertyDetailPage: React.FC = () => {
                 icon={isFavorited ? <HeartFilled /> : <HeartOutlined />} 
                 size="large"
                 block
-                disabled={Boolean(user && (user.role === 'company' || user.role === 'admin'))}
+                disabled={Boolean(user && (user.role === 'company' || (user.role as string) === 'company_agent' || user.role === 'admin'))}
                 onClick={handleFavorite}
                 style={{ 
                   height: '45px',
@@ -3755,7 +3755,7 @@ const PropertyDetailPage: React.FC = () => {
                   <Col xs={24} md={12}>
                     <Form.Item label="Station Name" style={{ marginBottom: 8 }}>
                       <Input
-                        placeholder="e.g., Shibuya Station"
+                        placeholder="e.g., Central Station"
                         value={station.name}
                         onChange={(e) => {
                           const newStations = [...editableNearbyStations];
@@ -3768,7 +3768,7 @@ const PropertyDetailPage: React.FC = () => {
                   <Col xs={24} md={12}>
                     <Form.Item label="Train Line (optional)" style={{ marginBottom: 8 }}>
                       <Input
-                        placeholder="e.g., JR Yamanote Line"
+                        placeholder="e.g., Central Metro Line"
                         value={station.line || ''}
                         onChange={(e) => {
                           const newStations = [...editableNearbyStations];

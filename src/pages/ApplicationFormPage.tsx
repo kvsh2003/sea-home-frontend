@@ -287,7 +287,7 @@ const ApplicationFormPage: React.FC = () => {
   const forUserId = urlSearchParams.get('forUserId') || '';
   const editApplicationId = urlSearchParams.get('editApplicationId') || '';
   const returnTo = urlSearchParams.get('returnTo') || '';
-  const isCompanyProxyMode = user?.role === 'company' && Boolean(forUserId || editApplicationId);
+  const isCompanyProxyMode = (user?.role === 'company' || (user?.role as string) === 'company_agent') && Boolean(forUserId || editApplicationId);
   const [targetUserInfo, setTargetUserInfo] = useState<CompanyCustomerOption | null>(null);
   const [selectedUnitNumber, setSelectedUnitNumber] = useState<string>(
     () => new URLSearchParams(window.location.search).get('unit') || new URLSearchParams(window.location.search).get('unitNumber') || ''

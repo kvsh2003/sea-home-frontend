@@ -798,7 +798,7 @@ const CompanySignupPage: React.FC = () => {
                             name="prefecture"
                             rules={[{ required: true, message: translate('companySignup.prefectureRequired', 'Please select prefecture') }]}
                           >
-                            <Select placeholder={translate('companySignup.prefecturePlaceholder', 'Select prefecture')}>
+                            <Select placeholder={translate('companySignup.prefecturePlaceholder', 'Select state / province')}>
                               {prefectures.map((pref) => (
                                 <Option key={pref} value={pref}>{pref}</Option>
                               ))}
@@ -875,7 +875,7 @@ const CompanySignupPage: React.FC = () => {
                     >
                       <Select
                         mode="multiple"
-                        placeholder={translate('companySignup.serviceAreasPlaceholder', 'Select service areas (e.g., Tokyo, Osaka, Kanagawa)')}
+                        placeholder={translate('companySignup.serviceAreasPlaceholder', 'Select service areas (e.g., New York, London, Singapore)')}
                         allowClear
                         showSearch
                         filterOption={(input, option) =>

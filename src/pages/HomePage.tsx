@@ -2447,7 +2447,7 @@ out skel qt;`;
                 </Text>
                 <Input
                   size="large"
-                  placeholder="e.g., State / Province / Prefecture"
+                  placeholder="e.g., State / Province / Region"
                   style={{ borderRadius: 12 }}
                   value={searchFilters.prefecture || ""}
                   onChange={(e) => setSearchFilters({ ...searchFilters, prefecture: e.target.value })}
@@ -2473,7 +2473,7 @@ out skel qt;`;
                 </Text>
                 <Input
                   size="large"
-                  placeholder="e.g., Shinjuku, Ikebukuro"
+                  placeholder="e.g., Downtown, Midtown"
                   style={{ borderRadius: 12 }}
                   value={searchFilters.stationName || ""}
                   onChange={(e) => setSearchFilters({ ...searchFilters, stationName: e.target.value })}
@@ -2790,7 +2790,7 @@ out skel qt;`;
                 </Col>
                 <Col xs={24} sm={12} md={6}>
                   <Select
-                    placeholder={translate('placeholders.prefecture', 'Prefecture')}
+                    placeholder={translate('placeholders.prefecture', 'State / Province')}
                     style={{ width: '100%' }}
                     allowClear
                     value={featuredFilters.prefecture || featuredPrefecture}

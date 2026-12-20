@@ -2994,7 +2994,7 @@ const AgentDashboard: React.FC = () => {
                   <Input placeholder="e.g., Japan" size={isMobile ? 'middle' : 'large'} />
                 </Form.Item>
                 <Form.Item label={<span style={{ fontSize: isMobile ? '13px' : '14px' }}>Region</span>} name="region">
-                  <Input placeholder="e.g., Tokyo, Osaka" size={isMobile ? 'middle' : 'large'} />
+                  <Input placeholder="e.g., New York, London" size={isMobile ? 'middle' : 'large'} />
                 </Form.Item>
                 <Form.Item label={<span style={{ fontSize: isMobile ? '13px' : '14px' }}>Bio</span>} name="bio">
                   <TextArea rows={isMobile ? 3 : 4} placeholder="Tell us about yourself..." style={{ fontSize: isMobile ? '14px' : '16px' }} />
@@ -4332,7 +4332,7 @@ const AgentDashboard: React.FC = () => {
                 name="city"
                 rules={[{ required: true, message: 'Please enter the area/city' }]}
               >
-                <Input placeholder="e.g., Tokyo, Osaka" />
+                <Input placeholder="e.g., New York, London" />
               </Form.Item>
             </Col>
             <Col span={12}>
@@ -4341,7 +4341,7 @@ const AgentDashboard: React.FC = () => {
                 name="stationName"
                 tooltip="Stations customer needs to find the apartment near"
               >
-                <Input placeholder="e.g., Shibuya Station, Shinjuku Station" />
+                <Input placeholder="e.g., Central Station, Union Station" />
               </Form.Item>
             </Col>
           </Row>
@@ -4689,7 +4689,7 @@ const AgentDashboard: React.FC = () => {
                           label="Location"
                           name="location"
                         >
-                          <Input placeholder="e.g., Tokyo, Japan" size="large" />
+                          <Input placeholder="e.g., New York, USA" size="large" />
                         </Form.Item>
                       </Col>
                       <Col xs={24} sm={12}>

@@ -752,7 +752,7 @@ const MarketingDashboard: React.FC = () => {
       >
         <Form form={campaignForm} layout="vertical" onFinish={handleCreateCampaign}>
           <Form.Item name="name" label="Campaign name" rules={[{ required: true, message: 'Enter campaign name' }]}>
-            <Input placeholder="Example: FB Groups – EN – Tokyo Expats" />
+            <Input placeholder="Example: FB Groups – EN – Global Expats" />
           </Form.Item>
 
           <Row gutter={12}>

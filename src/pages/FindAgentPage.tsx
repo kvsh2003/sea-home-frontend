@@ -12,6 +12,7 @@ import {
   CalendarOutlined,
   GlobalOutlined,
   TeamOutlined,
+  ArrowRightOutlined,
 } from '@ant-design/icons';
 import { API_BASE_URL } from '../config/api';
 import { DEFAULT_USER_AVATAR, getUserAvatarUrl } from '../utils/imageUrl';
@@ -483,84 +484,32 @@ const FindAgentPage: React.FC = () => {
                     ))}
                   </div>
 
-                  {/* Sub-Agents Preview Strip (visible before entering portfolio) */}
+                  {/* Find Sub-Agents Button (navigates to dedicated company sub-agents directory) */}
                   {Array.isArray(partner.subAgents) && partner.subAgents.length > 0 && (
-                    <div
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/agent/${partner.id}/sub-agents`)}
                       style={{
+                        width: '100%',
+                        height: 40,
+                        borderRadius: 999,
+                        border: '1px solid #d4d4d8',
                         background: '#ffffff',
-                        border: '1px solid #ececec',
-                        borderRadius: 14,
-                        padding: '10px 12px',
+                        color: '#0b0b0b',
+                        fontSize: 13,
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 8,
+                        transition: 'all 0.15s ease',
                       }}
                     >
-                      <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: '#6b7280', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <TeamOutlined />
-                        <span>Sub-Agents ({partner.subAgents.length})</span>
-                      </div>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
-                        {partner.subAgents
-                          .filter((sa: any) => !selectedCountry || String(sa.country || '').toLowerCase() === selectedCountry.toLowerCase())
-                          .slice(0, 4)
-                          .map((sa: any) => (
-                            <div
-                              key={sa._id}
-                              onClick={() => setSelectedSubAgent({ agent: sa, company: partner })}
-                              title="Click to select & view sub-agent details"
-                              style={{
-                                display: 'flex',
-                                flexDirection: 'column',
-                                gap: 6,
-                                padding: '8px 10px',
-                                borderRadius: 12,
-                                background: '#f8f9fa',
-                                border: '1px solid #ececec',
-                                cursor: 'pointer',
-                                transition: 'all 0.15s ease',
-                              }}
-                            >
-                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-                                  <img
-                                    src={sa.avatar ? getUserAvatarUrl(sa) : DEFAULT_USER_AVATAR}
-                                    alt={sa.name}
-                                    style={{ width: 30, height: 30, borderRadius: '50%', objectFit: 'cover', flexShrink: 0, border: '1px solid #e5e7eb' }}
-                                  />
-                                  <div style={{ minWidth: 0 }}>
-                                    <div style={{ fontSize: 12.5, fontWeight: 700, color: '#0b0b0b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                      {sa.name}
-                                    </div>
-                                    <div style={{ fontSize: 11, color: '#6b7280', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                      {sa.position || 'Sub-Agent'}
-                                    </div>
-                                  </div>
-                                </div>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-                                  {sa.country && (
-                                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 999, background: '#ffffff', border: '1px solid #e5e7eb', color: '#111827' }}>
-                                      <GlobalOutlined style={{ fontSize: 10 }} /> {sa.country}
-                                    </span>
-                                  )}
-                                  <span style={{ fontSize: 10.5, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: '#0b0b0b', color: '#ffffff' }}>
-                                    Select
-                                  </span>
-                                </div>
-                              </div>
-                              {Array.isArray(sa.languageSkills) && sa.languageSkills.length > 0 && (
-                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-                                  {sa.languageSkills.slice(0, 3).map((ls: any) => (
-                                    <span
-                                      key={`${ls.language}-${ls.level}`}
-                                      style={{ fontSize: 10.5, fontWeight: 600, padding: '1px 7px', borderRadius: 999, background: '#ffffff', border: '1px solid #e4e4e7', color: '#374151' }}
-                                    >
-                                      {ls.language}: {ls.level}
-                                    </span>
-                                  ))}
-                                </div>
-                              )}
-                            </div>
-                          ))}
-                      </div>
-                    </div>
+                      <TeamOutlined />
+                      <span>Find Sub-Agents ({partner.subAgents.length})</span>
+                      <ArrowRightOutlined style={{ fontSize: 11 }} />
+                    </button>
                   )}
 
                   {/* SOLTERA Pill Action Buttons */}

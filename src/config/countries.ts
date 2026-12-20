@@ -10,7 +10,7 @@ export interface CountryConfig {
 }
 
 export const INTERNATIONAL_COUNTRIES: CountryConfig[] = [
-  { code: 'JP', name: 'Japan', flag: '🇯🇵', currency: 'JPY', defaultUnit: 'sqm', regionLabel: 'Prefecture', cityLabel: 'City / Ward', postalLabel: 'Postal Code' },
+  { code: 'JP', name: 'Japan', flag: '🇯🇵', currency: 'JPY', defaultUnit: 'sqm', regionLabel: 'State / Province', cityLabel: 'City / Ward', postalLabel: 'Postal Code' },
   { code: 'LK', name: 'Sri Lanka', flag: '🇱🇰', currency: 'LKR', defaultUnit: 'perches', regionLabel: 'Province / District', cityLabel: 'City / Town', postalLabel: 'Postal Code' },
   { code: 'US', name: 'United States', flag: '🇺🇸', currency: 'USD', defaultUnit: 'sqft', regionLabel: 'State', cityLabel: 'City', postalLabel: 'ZIP Code' },
   { code: 'GB', name: 'United Kingdom', flag: '🇬🇧', currency: 'GBP', defaultUnit: 'sqft', regionLabel: 'County / Region', cityLabel: 'City / Town', postalLabel: 'Postcode' },

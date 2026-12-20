@@ -2784,7 +2784,7 @@ const AdminDashboard: React.FC = () => {
                 {selectedCompany.address || 'N/A'}
               </Descriptions.Item>
               {selectedCompany.prefecture && (
-                <Descriptions.Item label={t('adminDashboard.prefecture', 'Prefecture')}>
+                <Descriptions.Item label={t('adminDashboard.prefecture', 'State / Province')}>
                   {selectedCompany.prefecture}
                 </Descriptions.Item>
               )}

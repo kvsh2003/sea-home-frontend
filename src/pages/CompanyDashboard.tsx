@@ -77,7 +77,8 @@ import {
   FolderOutlined,
   StopOutlined,
   ThunderboltOutlined,
-  LogoutOutlined
+  LogoutOutlined,
+  LockOutlined
 } from '@ant-design/icons';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -98,6 +99,8 @@ import PropertyRequestsPanel from '../components/PropertyRequestsPanel';
 import AppliedPropertiesPanel from '../components/AppliedPropertiesPanel';
 import VisitRequestsPanel from '../components/VisitRequestsPanel';
 import CompanyAgentsPanel from '../components/CompanyAgentsPanel';
+import PropertyPermissionRequestsPanel from '../components/PropertyPermissionRequestsPanel';
+import propertyPermissionService, { PropertyPermissionRequestItem } from '../services/propertyPermissionService';
 import inquiryService from '../services/inquiryService';
 import appointmentService from '../services/appointmentService';
 import visitRequestService, { VisitRequest } from '../services/visitRequestService';
@@ -368,7 +371,9 @@ const CompanyDashboard: React.FC = () => {
     const pf = info.portfolio || {};
     if (!pf.headline || !String(pf.headline).trim()) missing.push('Portfolio Headline');
     if (!pf.bio || !String(pf.bio).trim()) missing.push('About Your Company');
-    if (!pf.location || !String(pf.location).trim()) missing.push('Portfolio Location');
+    if ((!pf.location || !String(pf.location).trim()) && (!info.address || !String(info.address).trim())) {
+      missing.push('Portfolio Location');
+    }
     if (!Array.isArray(pf.specializations) || pf.specializations.length === 0) {
       missing.push('Specializations');
     }
@@ -399,6 +404,12 @@ const CompanyDashboard: React.FC = () => {
   const [visitRequests, setVisitRequests] = useState<VisitRequest[]>([]);
   const [visitRequestsLoading, setVisitRequestsLoading] = useState(false);
   const [apartmentApplications, setApartmentApplications] = useState<any[]>([]);
+  const [permissionRequests, setPermissionRequests] = useState<PropertyPermissionRequestItem[]>([]);
+  const [permissionRequestsLoading, setPermissionRequestsLoading] = useState(false);
+  const [permRequestTarget, setPermRequestTarget] = useState<{ property: any; defaultAction: 'edit' | 'delete' | 'both' } | null>(null);
+  const [permRequestAction, setPermRequestAction] = useState<'edit' | 'delete' | 'both'>('edit');
+  const [permRequestReason, setPermRequestReason] = useState<string>('');
+  const [submittingPermRequest, setSubmittingPermRequest] = useState(false);
   const [selectedTab, setSelectedTab] = useState(routeSection);
   const isSubAgent = String(user?.role || '') === 'company_agent';
   const [liveAgentPerms, setLiveAgentPerms] = useState<Record<string, boolean> | null>(
@@ -432,10 +443,77 @@ const CompanyDashboard: React.FC = () => {
       'applied-properties': 'appliedProperties',
       'property-requests': 'propertyRequests',
       'visit-requests': 'visitRequests',
+      'permission-requests': 'properties',
       settings: 'settings',
     };
     const permKey = map[sectionKey];
     return permKey ? Boolean(perms[permKey]) : false;
+  };
+
+  const loadPermissionRequests = async () => {
+    try {
+      setPermissionRequestsLoading(true);
+      const list = await propertyPermissionService.listRequests();
+      setPermissionRequests(list);
+    } catch {
+      setPermissionRequests([]);
+    } finally {
+      setPermissionRequestsLoading(false);
+    }
+  };
+
+  const getSubAgentPropertyAccess = (record: any) => {
+    if (!isSubAgent) {
+      return { isOwner: true, canEdit: true, canDelete: true, pendingReq: null as PropertyPermissionRequestItem | null, approvedEdit: false, approvedDelete: false };
+    }
+    const creatorId = String(record?.submittedBy?.userId || '');
+    if (creatorId && authUserId && creatorId === String(authUserId)) {
+      return { isOwner: true, canEdit: true, canDelete: true, pendingReq: null as PropertyPermissionRequestItem | null, approvedEdit: false, approvedDelete: false };
+    }
+    const mine = permissionRequests.filter(
+      (r) => String(r.apartmentId) === String(record?._id) && String(r.requesterId) === String(authUserId)
+    );
+    const approvedEdit = mine.some((r) => r.status === 'approved' && (r.actionType === 'edit' || r.actionType === 'both'));
+    const approvedDelete = mine.some((r) => r.status === 'approved' && (r.actionType === 'delete' || r.actionType === 'both'));
+    const pendingReq = mine.find((r) => r.status === 'pending') || null;
+    return {
+      isOwner: false,
+      canEdit: approvedEdit,
+      canDelete: approvedDelete,
+      pendingReq,
+      approvedEdit,
+      approvedDelete,
+    };
+  };
+
+  const openPermissionRequestModal = (property: any, defaultAction: 'edit' | 'delete' | 'both') => {
+    setPermRequestTarget({ property, defaultAction });
+    setPermRequestAction(defaultAction);
+    setPermRequestReason('');
+  };
+
+  const handleSubmitPermRequest = async () => {
+    if (!permRequestTarget) return;
+    setSubmittingPermRequest(true);
+    try {
+      const res = await propertyPermissionService.createRequest({
+        apartmentId: permRequestTarget.property._id,
+        actionType: permRequestAction,
+        reason: permRequestReason,
+      });
+      if (res.success) {
+        message.success('Permission request sent to the property owner / company.');
+        setPermRequestTarget(null);
+        setPermRequestReason('');
+        await loadPermissionRequests();
+      } else {
+        message.error(res.message || 'Failed to send request');
+      }
+    } catch (err: any) {
+      message.error(err?.response?.data?.message || 'Failed to send permission request');
+    } finally {
+      setSubmittingPermRequest(false);
+    }
   };
 
   const firstAllowedSubAgentSection = (): string => {
@@ -542,7 +620,7 @@ const CompanyDashboard: React.FC = () => {
   // Fetch company information and validate URL
   useEffect(() => {
     const fetchCompanyInfo = async () => {
-      if (!isAuthenticated || user?.role !== 'company') {
+      if (!isAuthenticated || (user?.role !== 'company' && (user?.role as string) !== 'company_agent')) {
         setLoading(false);
         return;
       }
@@ -584,7 +662,7 @@ const CompanyDashboard: React.FC = () => {
             }
 
             const missingNow = getMissingCompanySettings(resolvedInfo);
-            if (missingNow.length > 0 && routeSection !== 'settings') {
+            if (!isSubAgent && missingNow.length > 0 && routeSection !== 'settings') {
               setSelectedTab('settings');
               if (companyNameFromApi && authUserId) {
                 navigate(getCompanyDashboardUrl(companyNameFromApi, authUserId, 'settings'), { replace: true });
@@ -651,7 +729,7 @@ const CompanyDashboard: React.FC = () => {
           // Company not found, try using user name as fallback
           if (user?.name && authUserId) {
             const fallbackCompanyName = user.name;
-            setCompanyInfo({ name: fallbackCompanyName });
+            setCompanyInfo((prev) => prev || { name: fallbackCompanyName });
             const correctUrl = getCompanyDashboardUrl(fallbackCompanyName, authUserId, routeSection);
             const nameOk = routeUserName
               ? validateCompanySlug(routeUserName, fallbackCompanyName)
@@ -688,7 +766,7 @@ const CompanyDashboard: React.FC = () => {
         // Fallback to user name if API fails
         if (user?.name && authUserId) {
           const fallbackCompanyName = user.name;
-          setCompanyInfo({ name: fallbackCompanyName });
+          setCompanyInfo((prev) => prev || { name: fallbackCompanyName });
           const correctUrl = getCompanyDashboardUrl(fallbackCompanyName, authUserId, routeSection);
           const nameOk = routeUserName
             ? validateCompanySlug(routeUserName, fallbackCompanyName)
@@ -853,6 +931,9 @@ const CompanyDashboard: React.FC = () => {
         setApartmentApplications([]);
       }
 
+      // Load property permission requests
+      loadPermissionRequests();
+
     } catch (error) {
       console.error('Error loading dashboard data:', error);
       // Only show error message if it's a critical error, not if individual services fail
@@ -915,6 +996,26 @@ const CompanyDashboard: React.FC = () => {
           disabled: (!isSubAgent && isSettingsIncomplete) || !canAccessSection('visit-requests'),
         },
         {
+          key: 'permission-requests',
+          icon: <SafetyCertificateOutlined />,
+          label: (() => {
+            const pendingCount = permissionRequests.filter((r) =>
+              r.status === 'pending' && (!isSubAgent || String(r.ownerId) === String(authUserId))
+            ).length;
+            return (
+              <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: 6 }}>
+                <span>Permission Requests</span>
+                {pendingCount > 0 && (
+                  <span style={{ fontSize: 10.5, fontWeight: 700, padding: '0 7px', lineHeight: '18px', borderRadius: 999, background: '#0b0b0b', color: '#ffffff' }}>
+                    {pendingCount}
+                  </span>
+                )}
+              </span>
+            );
+          })(),
+          disabled: (!isSubAgent && isSettingsIncomplete) || !canAccessSection('permission-requests'),
+        },
+        {
           key: 'sub-agents',
           icon: <UserOutlined />,
           label: isSubAgent
@@ -974,7 +1075,12 @@ const CompanyDashboard: React.FC = () => {
         },
       ],
     },
-  ];
+  ].map((group) => ({
+    ...group,
+    children: isSubAgent
+      ? group.children.filter((item: any) => !item.disabled && canAccessSection(item.key))
+      : group.children,
+  })).filter((group) => group.children.length > 0);
 
   const sectionTitleMap: Record<string, string> = {
     overview: t('companyDashboard.menu.overview', 'Overview'),
@@ -984,6 +1090,7 @@ const CompanyDashboard: React.FC = () => {
     'property-requests': 'Property Requests',
     appointments: t('companyDashboard.menu.appointments', 'Appointments'),
     'visit-requests': t('companyDashboard.menu.visitRequests', 'Visit Requests'),
+    'permission-requests': 'Permission Requests',
     'sub-agents': 'Company Sub-Agents',
     billing: t('companyDashboard.menu.billing', 'Billing Informations'),
     earnings: t('companyDashboard.menu.earnings', 'Earnings'),
@@ -1023,13 +1130,13 @@ const CompanyDashboard: React.FC = () => {
             </Avatar>
             <div style={{ minWidth: 0, flex: 1 }}>
               <div style={{ fontSize: 10.5, color: '#737373', fontWeight: 600, lineHeight: 1.2, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                {isSubAgent ? 'Sub-Agent Workspace' : 'Company Workspace'}
+                Company Workspace
               </div>
               <div style={{ fontSize: 13.5, color: '#171717', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {isSubAgent ? (user?.name || 'Sub-Agent') : (companyInfo?.name || user?.name || 'SeaHomeNet')}
+                {companyInfo?.name || user?.name || 'SeaHomeNet'}
               </div>
               <div style={{ fontSize: 11, color: '#6b7280', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {user?.email || 'company@seahomenet.com'}
+                {isSubAgent ? `Sub-Agent · ${user?.name || user?.email}` : (user?.email || 'company@seahomenet.com')}
               </div>
             </div>
           </div>
@@ -1629,11 +1736,12 @@ const CompanyDashboard: React.FC = () => {
                   properties.length === 0 ? (
                     <Empty description="No properties yet" style={{ padding: '48px 0' }} />
                   ) : (
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))', gap: 16 }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))', gap: 16, alignItems: 'start' }}>
                       {properties.map((record: any) => {
                         const cardCurrency = record.currency || 'JPY';
                         const cardPrefix = cardCurrency === 'JPY' ? '¥' : `${cardCurrency} `;
                         const cardPurpose = (record.listingPurpose || 'rent').replace('_', ' ').toUpperCase();
+                        const propAccess = getSubAgentPropertyAccess(record);
                         return (
                           <div
                             key={record._id}
@@ -1766,15 +1874,48 @@ const CompanyDashboard: React.FC = () => {
                                 )}
                               </div>
 
+                              {record.submittedBy?.name && (
+                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 2 }}>
+                                  <span
+                                    style={{
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      gap: 5,
+                                      fontSize: 11,
+                                      fontWeight: 600,
+                                      padding: '3px 9px',
+                                      borderRadius: 999,
+                                      background: record.submittedBy.role === 'company_agent' ? '#eff6ff' : '#f4f4f5',
+                                      border: record.submittedBy.role === 'company_agent' ? '1px solid #bfdbfe' : '1px solid #e4e4e7',
+                                      color: record.submittedBy.role === 'company_agent' ? '#1d4ed8' : '#27272a',
+                                    }}
+                                  >
+                                    <UserOutlined style={{ fontSize: 10 }} />
+                                    <span>
+                                      Added by: {record.submittedBy.role === 'company_agent' ? 'Sub-Agent' : 'Company'} · {record.submittedBy.name}
+                                    </span>
+                                  </span>
+                                </div>
+                              )}
+
                               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 4 }}>
                                 <span style={{ fontSize: 12, fontWeight: 500, color: '#6b7280' }}>Status</span>
                                 {(() => {
                                   const missingForPublish = record.status === 'draft' ? getMissingDraftFields(record) : [];
                                   const isIncompleteDraft = record.status === 'draft' && missingForPublish.length > 0;
                                   return (
-                                    <Tooltip title={isIncompleteDraft ? `Complete required fields (${missingForPublish.join(', ')}) to publish` : ''}>
+                                    <Tooltip
+                                      title={
+                                        !propAccess.canEdit
+                                          ? 'Request edit permission from the property creator or company owner to change status'
+                                          : isIncompleteDraft
+                                          ? `Complete required fields (${missingForPublish.join(', ')}) to publish`
+                                          : ''
+                                      }
+                                    >
                                       <Select
                                         size="small"
+                                        disabled={!propAccess.canEdit}
                                         value={record.status || 'active'}
                                         style={{ width: 126 }}
                                         onChange={async (nextStatus: any) => {
@@ -1898,47 +2039,78 @@ const CompanyDashboard: React.FC = () => {
                                 >
                                   View
                                 </Button>
-                                <Button
-                                  size="small"
-                                  style={{ flex: 1, borderRadius: 999, height: 32 }}
-                                  onClick={() => {
-                                    const editUrl = companyInfo?.name
-                                      ? `/${companyNameToSlug(companyInfo.name)}/list-property?edit=${record._id}`
-                                      : `/list-property?edit=${record._id}`;
-                                    navigate(editUrl);
-                                  }}
-                                >
-                                  Edit
-                                </Button>
-                                <Popconfirm
-                                  title="Delete this property?"
-                                  description="Are you sure you want to permanently delete this property?"
-                                  okText="Yes"
-                                  cancelText="No"
-                                  okButtonProps={{ danger: true }}
-                                  onConfirm={async () => {
-                                    try {
-                                      await apartmentService.deleteApartment(record._id);
-                                      message.success('Property deleted successfully');
-                                      const notifyEmail = record.contactEmail || user?.email;
-                                      if (notifyEmail) {
-                                        frontendMailService.sendPropertyNotificationEmail({
-                                          to: notifyEmail,
-                                          userName: user?.name,
-                                          action: 'deleted',
-                                          apartment: record,
-                                        }).catch(() => {});
-                                      }
-                                      loadDashboardData();
-                                    } catch {
-                                      message.error('Failed to delete property');
-                                    }
-                                  }}
-                                >
-                                  <Button size="small" danger style={{ borderRadius: 999, height: 32 }}>
-                                    Delete
+                                {propAccess.canEdit ? (
+                                  <Button
+                                    size="small"
+                                    style={{ flex: 1, borderRadius: 999, height: 32 }}
+                                    onClick={() => {
+                                      const editUrl = companyInfo?.name
+                                        ? `/${companyNameToSlug(companyInfo.name)}/list-property?edit=${record._id}`
+                                        : `/list-property?edit=${record._id}`;
+                                      navigate(editUrl);
+                                    }}
+                                  >
+                                    Edit
                                   </Button>
-                                </Popconfirm>
+                                ) : propAccess.pendingReq ? (
+                                  <Button
+                                    size="small"
+                                    disabled
+                                    style={{ flex: 1, borderRadius: 999, height: 32, fontSize: 11 }}
+                                  >
+                                    Pending
+                                  </Button>
+                                ) : (
+                                  <Button
+                                    size="small"
+                                    icon={<LockOutlined />}
+                                    style={{ flex: 1, borderRadius: 999, height: 32, fontSize: 11.5 }}
+                                    onClick={() => openPermissionRequestModal(record, 'edit')}
+                                  >
+                                    Req Edit
+                                  </Button>
+                                )}
+                                {propAccess.canDelete ? (
+                                  <Popconfirm
+                                    title="Delete this property?"
+                                    description="Are you sure you want to permanently delete this property?"
+                                    okText="Yes"
+                                    cancelText="No"
+                                    okButtonProps={{ danger: true }}
+                                    onConfirm={async () => {
+                                      try {
+                                        await apartmentService.deleteApartment(record._id);
+                                        message.success('Property deleted successfully');
+                                        const notifyEmail = record.contactEmail || user?.email;
+                                        if (notifyEmail) {
+                                          frontendMailService.sendPropertyNotificationEmail({
+                                            to: notifyEmail,
+                                            userName: user?.name,
+                                            action: 'deleted',
+                                            apartment: record,
+                                          }).catch(() => {});
+                                        }
+                                        loadDashboardData();
+                                      } catch (err: any) {
+                                        message.error(err?.response?.data?.message || 'Failed to delete property');
+                                      }
+                                    }}
+                                  >
+                                    <Button size="small" danger style={{ borderRadius: 999, height: 32 }}>
+                                      Delete
+                                    </Button>
+                                  </Popconfirm>
+                                ) : propAccess.pendingReq ? null : (
+                                  <Button
+                                    size="small"
+                                    danger
+                                    icon={<LockOutlined />}
+                                    style={{ borderRadius: 999, height: 32, fontSize: 11.5 }}
+                                    onClick={() => openPermissionRequestModal(record, 'delete')}
+                                  >
+                                    Req Del
+                                  </Button>
+                                )}
                               </div>
                             </div>
                           </div>
@@ -2100,6 +2272,18 @@ const CompanyDashboard: React.FC = () => {
               <TabPane tab={t('companyDashboard.tabs.visitRequests', 'Visit Requests')} key="visit-requests">
                 <div className="company-page-panel">
                   <VisitRequestsPanel mode="company" />
+                </div>
+              </TabPane>
+
+              <TabPane tab="Permission Requests" key="permission-requests">
+                <div className="company-page-panel" style={{ padding: 24 }}>
+                  <PropertyPermissionRequestsPanel
+                    requests={permissionRequests}
+                    loading={permissionRequestsLoading}
+                    currentUserId={authUserId}
+                    isMainCompanyOwner={!isSubAgent}
+                    onRefresh={loadPermissionRequests}
+                  />
                 </div>
               </TabPane>
 
@@ -2779,14 +2963,14 @@ const CompanyDashboard: React.FC = () => {
                       </Form>
                     </Card>
 
-                    {user?.role === 'company' && (
+                    {(user?.role === 'company' || (isSubAgent && canAccessSection('settings'))) && (
                       <Card
                         title="Company Portfolio Details"
                         style={{ marginTop: 16 }}
                         extra={
                           <Button
                             size="small"
-                            onClick={() => navigate(`/agent/${(user as any)?._id || (user as any)?.id}`)}
+                            onClick={() => navigate(`/agent/${(user as any)?.parentCompanyId || (user as any)?._id || (user as any)?.id}`)}
                           >
                             View Public Portfolio ↗
                           </Button>
@@ -2802,7 +2986,7 @@ const CompanyDashboard: React.FC = () => {
                           <Row gutter={12}>
                             <Col xs={24} sm={12}>
                               <Form.Item name="location" label="Headquarters / City">
-                                <Input placeholder="e.g. Tokyo, Japan" />
+                                <Input placeholder="e.g. New York, USA" />
                               </Form.Item>
                             </Col>
                             <Col xs={24} sm={12}>
@@ -2856,7 +3040,7 @@ const CompanyDashboard: React.FC = () => {
                             </Col>
                             <Col xs={24} sm={12}>
                               <Form.Item name="whatsapp" label="WhatsApp Number / Link (Optional)">
-                                <Input placeholder="+81..." />
+                                <Input placeholder="+1 (555) 123-4567" />
                               </Form.Item>
                             </Col>
                           </Row>
@@ -3312,6 +3496,65 @@ const CompanyDashboard: React.FC = () => {
               </div>
             );
           })()}
+        </Modal>
+
+        {/* Sub-Agent Request Property Permission Modal */}
+        <Modal
+          wrapClassName="sol-modal"
+          open={Boolean(permRequestTarget)}
+          onCancel={() => setPermRequestTarget(null)}
+          onOk={handleSubmitPermRequest}
+          confirmLoading={submittingPermRequest}
+          okText="Send Permission Request"
+          okButtonProps={{ style: { background: '#0b0b0b', borderColor: '#0b0b0b', borderRadius: 999, fontWeight: 700 } }}
+          cancelButtonProps={{ style: { borderRadius: 999 } }}
+          title={
+            <div>
+              <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#6b7280', marginBottom: 4 }}>
+                PROPERTY PERMISSION REQUEST
+              </div>
+              <div style={{ fontSize: 18, fontWeight: 700, color: '#0b0b0b' }}>
+                {permRequestTarget?.property?.title || 'Property'}
+              </div>
+            </div>
+          }
+        >
+          {permRequestTarget && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingTop: 8 }}>
+              <div style={{ fontSize: 13, color: '#4b5563', background: '#f8f9fa', padding: '10px 14px', borderRadius: 12, border: '1px solid #ececec' }}>
+                This property was added by{' '}
+                <strong>
+                  {permRequestTarget.property?.submittedBy?.name
+                    ? `${permRequestTarget.property.submittedBy.role === 'company_agent' ? 'Sub-Agent' : 'Company'} · ${permRequestTarget.property.submittedBy.name}`
+                    : 'the Company Owner'}
+                </strong>
+                . Request approval below to edit or delete it.
+              </div>
+              <div>
+                <div style={{ fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 4 }}>Permission Type</div>
+                <Select
+                  value={permRequestAction}
+                  onChange={(v) => setPermRequestAction(v)}
+                  style={{ width: '100%' }}
+                  options={[
+                    { value: 'edit', label: 'Edit / Update Property' },
+                    { value: 'delete', label: 'Delete Property' },
+                    { value: 'both', label: 'Both Edit & Delete Property' },
+                  ]}
+                />
+              </div>
+              <div>
+                <div style={{ fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 4 }}>Reason / Message</div>
+                <Input.TextArea
+                  rows={3}
+                  value={permRequestReason}
+                  onChange={(e) => setPermRequestReason(e.target.value)}
+                  placeholder="Explain why you need to update or delete this property..."
+                  style={{ borderRadius: 10 }}
+                />
+              </div>
+            </div>
+          )}
         </Modal>
         </Content>
           </div>

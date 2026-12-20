@@ -203,12 +203,12 @@ const BuyHomePage: React.FC = () => {
                 <Row gutter={16}>
                   <Col xs={24} md={12}>
                     <Form.Item name="phone" label="Phone Number">
-                      <Input size="large" placeholder="+81-3-1234-5678" />
+                      <Input size="large" placeholder="+1 (555) 123-4567" />
                     </Form.Item>
                   </Col>
                   <Col xs={24} md={12}>
                     <Form.Item name="preferredLocation" label="Preferred Location" rules={[{ required: true, message: 'Please enter preferred location' }]}>
-                      <Input size="large" placeholder="Tokyo, Osaka, Yokohama..." />
+                      <Input size="large" placeholder="New York, London, Singapore..." />
                     </Form.Item>
                   </Col>
                 </Row>

@@ -52,6 +52,7 @@ import ApplicationFormPage from './pages/ApplicationFormPage';
 import CompanyApplicationView from './pages/CompanyApplicationView';
 import CompanySignupPage from './pages/CompanySignupPage';
 import AgentProfilePage from './pages/AgentProfilePage';
+import CompanySubAgentsPage from './pages/CompanySubAgentsPage';
 import AgentDashboard from './pages/AgentDashboard';
 import AgentCalendarPage from './pages/AgentCalendarPage';
 import BuyNewHousePage from './pages/BuyNewHousePage';
@@ -174,6 +175,10 @@ const App: React.FC = () => {
                             <Route
                               path="/find-agent"
                               element={<FindAgentPage />}
+                            />
+                            <Route
+                              path="/agent/:agentId/sub-agents"
+                              element={<CompanySubAgentsPage />}
                             />
                             <Route
                               path="/agent/:agentId"

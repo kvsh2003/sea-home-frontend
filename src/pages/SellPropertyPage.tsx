@@ -192,12 +192,12 @@ const SellPropertyPage: React.FC = () => {
                 <Row gutter={16}>
                   <Col xs={24} md={12}>
                     <Form.Item name="phone" label={t('sellProperty.form.phone')}>
-                      <Input size="large" placeholder="+81-3-1234-5678" />
+                      <Input size="large" placeholder="+1 (555) 123-4567" />
                     </Form.Item>
                   </Col>
                   <Col xs={24} md={12}>
                     <Form.Item name="city" label={t('sellProperty.form.cityArea')} rules={[{ required: true, message: t('sellProperty.form.enterCity') }]}>
-                      <Input size="large" placeholder="Tokyo, Osaka, Yokohama..." />
+                      <Input size="large" placeholder="New York, London, Singapore..." />
                     </Form.Item>
                   </Col>
                 </Row>
@@ -218,7 +218,7 @@ const SellPropertyPage: React.FC = () => {
                   </Col>
                 </Row>
                 <Form.Item name="address" label={t('sellProperty.form.address')} rules={[{ required: true, message: t('sellProperty.form.enterAddress') }]}>
-                  <Input size="large" placeholder="Street, Ward/City, Prefecture" />
+                  <Input size="large" placeholder="123 Main Street, City, State / Province" />
                 </Form.Item>
                 <Form.Item 
                   name="photos"

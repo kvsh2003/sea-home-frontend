@@ -143,7 +143,10 @@ const PropertyListingPage: React.FC = () => {
   const { user, isAuthenticated } = useAuth();
   const [companyEmail, setCompanyEmail] = useState<string>('');
   
-  const canCreateProperty = isAuthenticated && (user?.role === 'admin' || user?.role === 'company');
+  const isCompanyOrSubAgent = user?.role === 'company' || (user?.role as string) === 'company_agent';
+  const subAgentCanManageProperties =
+    (user?.role as string) !== 'company_agent' || Boolean((user as any)?.agentPermissions?.properties);
+  const canCreateProperty = isAuthenticated && (user?.role === 'admin' || (isCompanyOrSubAgent && subAgentCanManageProperties));
   const [currentStep, setCurrentStep] = useState(0);
   const [unitMode, setUnitMode] = useState<'single' | 'multiple'>('single');
   
@@ -160,7 +163,7 @@ const PropertyListingPage: React.FC = () => {
     }
     
     // Check if user has the correct role
-    if (user.role !== 'admin' && user.role !== 'company') {
+    if (user.role !== 'admin' && user.role !== 'company' && (user.role as string) !== 'company_agent') {
       return false;
     }
     return true;
@@ -650,7 +653,7 @@ const PropertyListingPage: React.FC = () => {
     const fetchCompanyEmail = async () => {
       let emailToUse = '';
       
-      if (companyName && user?.role === 'company' && isAuthenticated) {
+      if (companyName && isCompanyOrSubAgent && isAuthenticated) {
         try {
           const token = localStorage.getItem('seahome_token');
           const response = await fetch(`${API_BASE_URL}/companies/my-company`, {
@@ -901,7 +904,7 @@ const PropertyListingPage: React.FC = () => {
       }
 
       // Check if user has the correct role
-      if (user.role !== 'admin' && user.role !== 'company') {
+      if (user.role !== 'admin' && user.role !== 'company' && (user.role as string) !== 'company_agent') {
         message.error(tp('onlyAdminCompanyShort', 'Only admin and company users can create property listings'));
         setUploading(false);
         return;
@@ -1079,7 +1082,7 @@ const PropertyListingPage: React.FC = () => {
       // For company users, ensure property is associated with company, not agent
       // Only send agentId if user is admin or if explicitly needed
       // For company users, the backend will use user.id (company ID) if agentId is not provided
-      const shouldSendAgentId = user?.role === 'admin' || (user?.role === 'company' && propertyValues.agentId);
+      const shouldSendAgentId = user?.role === 'admin' || (isCompanyOrSubAgent && propertyValues.agentId);
       
       const apartmentData: ApartmentData = {
          title: propertyValues.title,
@@ -1721,10 +1724,10 @@ const PropertyListingPage: React.FC = () => {
           <Col xs={24} md={12}>
             <Form.Item
               name="prefecture"
-              label={tp('prefecture', 'Prefecture')}
+              label={tp('prefecture', 'State / Province')}
               rules={[{ required: true, message: tp('prefectureRequired', 'Please select prefecture') }]}
             >
-              <Select placeholder={tp('prefecturePlaceholder', 'Select prefecture')} size="large">
+              <Select placeholder={tp('prefecturePlaceholder', 'Select state / province')} size="large">
                 {prefectures.map(pref => (
                   <Option key={pref} value={pref}>{tp(`prefectures.${pref}`, pref)}</Option>
                 ))}
@@ -2992,13 +2995,13 @@ const PropertyListingPage: React.FC = () => {
            </>
          )}
          
-         {/* For company users, show a read-only field indicating the company */}
-         {user?.role === 'company' && (
+         {/* For company users and sub-agents, show a read-only field indicating the company */}
+         {isCompanyOrSubAgent && (
            <Form.Item
              label={tp('company', 'Company')}
            >
              <Input 
-               value={user?.name || tp('yourCompany', 'Your Company')} 
+               value={(user?.role as string) === 'company_agent' ? (companyName || tp('yourCompany', 'Your Company')) : (user?.name || tp('yourCompany', 'Your Company'))} 
                size="large" 
                disabled 
                style={{ backgroundColor: '#f5f5f5' }}
@@ -3715,7 +3718,7 @@ const PropertyListingPage: React.FC = () => {
                     <Text strong>{tp('latitude', 'Latitude')}</Text>
                   </div>
                   <Input
-                    placeholder={tp('latitudePlaceholder', 'e.g., 35.6762')}
+                    placeholder={tp('latitudePlaceholder', 'e.g., 40.7128')}
                     type="number"
                     step="any"
                     value={manualCoordinates?.latitude || ''}
@@ -3733,7 +3736,7 @@ const PropertyListingPage: React.FC = () => {
                     <Text strong>{tp('longitude', 'Longitude')}</Text>
                   </div>
                   <Input
-                    placeholder={tp('longitudePlaceholder', 'e.g., 139.6503')}
+                    placeholder={tp('longitudePlaceholder', 'e.g., -74.0060')}
                     type="number"
                     step="any"
                     value={manualCoordinates?.longitude || ''}

@@ -1218,7 +1218,7 @@ const PropertyRequestsPanel: React.FC<PropertyRequestsPanelProps> = ({ mode }) =
               <Input
                 value={reqForm.prefecture}
                 onChange={(e) => setReqForm((p: any) => ({ ...p, prefecture: e.target.value }))}
-                placeholder="e.g., Tokyo"
+                placeholder="e.g., New York"
                 style={{ borderRadius: 10, height: 38 }}
               />
             </div>
@@ -1227,7 +1227,7 @@ const PropertyRequestsPanel: React.FC<PropertyRequestsPanelProps> = ({ mode }) =
               <Input
                 value={reqForm.city}
                 onChange={(e) => setReqForm((p: any) => ({ ...p, city: e.target.value }))}
-                placeholder="e.g., Shinjuku"
+                placeholder="e.g., Downtown"
                 style={{ borderRadius: 10, height: 38 }}
               />
             </div>
@@ -1236,7 +1236,7 @@ const PropertyRequestsPanel: React.FC<PropertyRequestsPanelProps> = ({ mode }) =
               <Input
                 value={reqForm.stationName}
                 onChange={(e) => setReqForm((p: any) => ({ ...p, stationName: e.target.value }))}
-                placeholder="e.g., Shinjuku Station"
+                placeholder="e.g., Central Station"
                 style={{ borderRadius: 10, height: 38 }}
               />
             </div>

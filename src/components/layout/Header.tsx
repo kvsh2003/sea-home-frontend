@@ -2459,7 +2459,7 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
                     >
                       <Input
                         prefix={<Phone size={14} strokeWidth={2} color="#999" />}
-                        placeholder="e.g. +81 90-1234-5678"
+                        placeholder="e.g. +1 (555) 123-4567"
                         size="middle"
                         id="signup-phone"
                       />

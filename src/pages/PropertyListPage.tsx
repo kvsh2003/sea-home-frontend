@@ -240,7 +240,7 @@ const PropertyListPage: React.FC<PropertyListPageProps> = ({
       contactInfo: {
         name: apiApartment.agentName || translate('propertyList.propertyAgent', 'Property Agent'),
         email: apiApartment.contactEmail || 'agent@seahome.net',
-        phone: apiApartment.contactPhone || '+81-3-1234-5678'
+        phone: apiApartment.contactPhone || '+1 (555) 123-4567'
       },
       createdAt: apiApartment.createdAt,
       updatedAt: apiApartment.updatedAt,
@@ -454,7 +454,7 @@ const PropertyListPage: React.FC<PropertyListPageProps> = ({
             contactInfo: {
               name: newApartmentData.agentName || translate('propertyList.propertyAgent', 'Property Agent'),
               email: newApartmentData.contactEmail || 'agent@seahome.net',
-              phone: '+81-3-1234-5678'
+              phone: '+1 (555) 123-4567'
             },
             createdAt: new Date().toISOString().split('T')[0],
             updatedAt: new Date().toISOString().split('T')[0]

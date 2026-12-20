@@ -47,7 +47,7 @@ const BuyNewHousePage: React.FC = () => {
       distanceToStation: apiApartment.nearbyStations?.[0]?.walkingMinutes || 10,
       stationName: apiApartment.nearbyStations?.[0]?.name || 'Nearest Station',
       visaTypes: apiApartment.visaFriendly ? ['work', 'student'] : ['work'],
-      contactInfo: { name: 'Sales Agent', email: 'sales@seahome.net', phone: '+81-3-1234-5678' },
+      contactInfo: { name: 'Sales Agent', email: 'sales@seahome.net', phone: '+1 (555) 123-4567' },
       createdAt: apiApartment.createdAt,
       updatedAt: apiApartment.updatedAt,
     };

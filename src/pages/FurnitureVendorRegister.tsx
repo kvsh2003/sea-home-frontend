@@ -268,10 +268,10 @@ const FurnitureVendorRegister: React.FC = () => {
                 <Col xs={24} sm={12}>
                   <Form.Item
                     name={['address', 'state']}
-                    label="State / Prefecture"
+                    label="State / Province / Region"
                     rules={[{ required: true, message: 'Please enter your state or prefecture' }]}
                   >
-                    <Input placeholder="State / Prefecture" size="large" style={{ borderRadius: '8px' }} />
+                    <Input placeholder="State / Province / Region" size="large" style={{ borderRadius: '8px' }} />
                   </Form.Item>
                 </Col>
                 <Col xs={24} sm={12}>

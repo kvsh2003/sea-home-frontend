@@ -42,7 +42,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property, compact = false, 
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { isAuthenticated, user } = useAuth();
-  const isCompanyOrAdmin = Boolean(user && (user.role === 'company' || user.role === 'admin'));
+  const isCompanyOrAdmin = Boolean(user && (user.role === 'company' || (user.role as string) === 'company_agent' || user.role === 'admin'));
   const { formatPrice } = useCurrency();
   const [isFavorite, setIsFavorite] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);

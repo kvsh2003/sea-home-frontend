@@ -6691,7 +6691,7 @@ const UserDashboard: React.FC = () => {
                       <Row gutter={16}>
                         <Col span={12}>
                           <Form.Item label="Area / City" name="city" rules={[{ required: true, message: 'Please enter Area / City' }]}>
-                            <Input placeholder="Tokyo / Yokohama / ..." />
+                            <Input placeholder="New York / London / Singapore..." />
                           </Form.Item>
                         </Col>
                         <Col span={12}>

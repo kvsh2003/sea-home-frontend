@@ -1645,7 +1645,7 @@ const UserPropertiesSection: React.FC = () => {
                       <label htmlFor="jp-station" style={labelStyle}>Nearest Train Station (Japan)</label>
                       <input
                         id="jp-station"
-                        placeholder="e.g. Shibuya Station (5 min walk)"
+                        placeholder="e.g. Central Station (5 min walk)"
                         value={nearestStation}
                         onChange={(e) => setNearestStation(e.currentTarget.value)}
                         style={inputStyle}

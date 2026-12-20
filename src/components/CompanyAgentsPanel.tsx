@@ -894,7 +894,7 @@ const CompanyAgentsPanel: React.FC = () => {
                   <Input
                     value={formState.name}
                     onChange={(e) => setFormState((p) => ({ ...p, name: e.target.value }))}
-                    placeholder="e.g., Kamal Perera"
+                    placeholder="e.g., John Doe"
                     style={{ borderRadius: 10, height: 40 }}
                   />
                 </div>

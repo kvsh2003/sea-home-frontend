@@ -376,7 +376,7 @@ const CheckoutPage: React.FC = () => {
               label="Prefecture"
               rules={[{ required: true, message: 'Please select prefecture' }]}
             >
-              <Select placeholder="Select Prefecture">
+              <Select placeholder="Select State / Province">
                 <Option value="Tokyo">Tokyo</Option>
                 <Option value="Osaka">Osaka</Option>
                 <Option value="Kyoto">Kyoto</Option>
