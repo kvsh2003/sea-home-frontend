@@ -32,7 +32,8 @@ import {
   Descriptions,
   Upload,
   Popconfirm,
-  Pagination
+  Pagination,
+  Checkbox
 } from 'antd';
 import { 
   HomeOutlined, 
@@ -79,7 +80,9 @@ import {
   StopOutlined,
   ThunderboltOutlined,
   LogoutOutlined,
-  LockOutlined
+  LockOutlined,
+  FacebookFilled,
+  LinkOutlined
 } from '@ant-design/icons';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -173,6 +176,9 @@ interface PropertyData {
   layout: string;
   size: number;
   furnished: boolean;
+  facebookPostId?: string;
+  facebookPostUrl?: string;
+  facebookPublishedAt?: string;
 }
 
 interface InquiryData {
@@ -433,6 +439,100 @@ const CompanyDashboard: React.FC = () => {
   const [permRequestAction, setPermRequestAction] = useState<'edit' | 'delete' | 'both'>('edit');
   const [permRequestReason, setPermRequestReason] = useState<string>('');
   const [submittingPermRequest, setSubmittingPermRequest] = useState(false);
+
+  // Facebook Page upload modal state
+  const [fbModalProperty, setFbModalProperty] = useState<any | null>(null);
+  const [fbPreviewLoading, setFbPreviewLoading] = useState(false);
+  const [fbPreviewData, setFbPreviewData] = useState<{
+    caption: string;
+    images: string[];
+    publicPropertyUrl: string;
+    alreadyPublished: boolean;
+    facebookPostId: string | null;
+    facebookPostUrl: string | null;
+    facebookPublishedAt: string | null;
+    supportEmail: string;
+  } | null>(null);
+  const [fbTermsAccepted, setFbTermsAccepted] = useState(false);
+  const [fbPublishing, setFbPublishing] = useState(false);
+
+  const openFacebookUploadModal = async (record: any) => {
+    if (isSubAgent) {
+      message.warning('Only company accounts can publish properties to Facebook.');
+      return;
+    }
+    setFbModalProperty(record);
+    setFbTermsAccepted(false);
+    setFbPreviewData(null);
+    setFbPreviewLoading(true);
+    try {
+      const res = await apartmentService.getFacebookPublishPreview(record._id);
+      if (res?.success && res?.data) {
+        setFbPreviewData(res.data);
+      } else {
+        message.error(res?.message || 'Failed to load Facebook post preview');
+      }
+    } catch (err: any) {
+      message.error(err?.response?.data?.message || 'Could not load Facebook post preview');
+    } finally {
+      setFbPreviewLoading(false);
+    }
+  };
+
+  const handlePublishToFacebook = async () => {
+    if (!fbModalProperty?._id) return;
+    if (!fbTermsAccepted) {
+      message.warning('Please read and accept the Privacy Policy and Terms & Conditions first.');
+      return;
+    }
+    setFbPublishing(true);
+    try {
+      const res = await apartmentService.publishApartmentToFacebook(fbModalProperty._id, true);
+      if (res?.success && res?.data) {
+        message.success('Property successfully published to the SeaHomeNet Facebook Page!');
+        const published = res.data;
+        setFbPreviewData((prev) =>
+          prev
+            ? {
+                ...prev,
+                alreadyPublished: true,
+                facebookPostId: published.facebookPostId || null,
+                facebookPostUrl: published.facebookPostUrl || null,
+                facebookPublishedAt: published.facebookPublishedAt || new Date().toISOString(),
+              }
+            : prev
+        );
+        setFbModalProperty((prev: any) =>
+          prev
+            ? {
+                ...prev,
+                facebookPostId: published.facebookPostId,
+                facebookPostUrl: published.facebookPostUrl,
+                facebookPublishedAt: published.facebookPublishedAt,
+              }
+            : prev
+        );
+        setProperties((prev) =>
+          prev.map((p: any) =>
+            p._id === fbModalProperty._id
+              ? {
+                  ...p,
+                  facebookPostId: published.facebookPostId,
+                  facebookPostUrl: published.facebookPostUrl,
+                  facebookPublishedAt: published.facebookPublishedAt,
+                }
+              : p
+          )
+        );
+      } else {
+        message.error(res?.message || 'Failed to publish to Facebook');
+      }
+    } catch (err: any) {
+      message.error(err?.response?.data?.message || 'Failed to publish property to Facebook Page');
+    } finally {
+      setFbPublishing(false);
+    }
+  };
   const [selectedTab, setSelectedTab] = useState(routeSection);
   const isSubAgent = String(user?.role || '') === 'company_agent';
   const [liveAgentPerms, setLiveAgentPerms] = useState<Record<string, boolean> | null>(
@@ -2311,6 +2411,51 @@ const CompanyDashboard: React.FC = () => {
                                   </Button>
                                 )}
                               </div>
+
+                              {!isSubAgent && (
+                                <div style={{ marginTop: 6 }}>
+                                  {record.facebookPostId && !String(record.facebookPostId).startsWith('PUBLISHING_IN_PROGRESS') ? (
+                                    <Button
+                                      size="small"
+                                      block
+                                      icon={<FacebookFilled />}
+                                      onClick={() => openFacebookUploadModal(record)}
+                                      style={{
+                                        borderRadius: 999,
+                                        height: 32,
+                                        fontWeight: 600,
+                                        fontSize: 12,
+                                        background: '#ecfdf5',
+                                        borderColor: '#6ee7b7',
+                                        color: '#065f46',
+                                      }}
+                                    >
+                                      Posted on Facebook ✓
+                                    </Button>
+                                  ) : (
+                                    <Tooltip title={record.status === 'draft' ? 'Activate this draft property before uploading to Facebook' : 'Publish this property to the SeaHomeNet Facebook Page'}>
+                                      <Button
+                                        size="small"
+                                        block
+                                        disabled={record.status === 'draft'}
+                                        icon={<FacebookFilled />}
+                                        onClick={() => openFacebookUploadModal(record)}
+                                        style={{
+                                          borderRadius: 999,
+                                          height: 32,
+                                          fontWeight: 600,
+                                          fontSize: 12,
+                                          background: record.status === 'draft' ? '#f3f4f6' : '#1877F2',
+                                          borderColor: record.status === 'draft' ? '#e5e7eb' : '#1877F2',
+                                          color: record.status === 'draft' ? '#9ca3af' : '#ffffff',
+                                        }}
+                                      >
+                                        Facebook Upload
+                                      </Button>
+                                    </Tooltip>
+                                  )}
+                                </div>
+                              )}
                             </div>
                           </div>
                         );
@@ -2392,7 +2537,7 @@ const CompanyDashboard: React.FC = () => {
                       title: t('companyDashboard.properties.actions', 'Actions'),
                       key: 'actions',
                       render: (record: PropertyData) => (
-                        <Space>
+                        <Space wrap>
                           <Tooltip title="View Details">
                             <Button 
                               type="text" 
@@ -2400,6 +2545,26 @@ const CompanyDashboard: React.FC = () => {
                               onClick={() => navigate(`/property/${record._id}`)}
                             />
                           </Tooltip>
+                          {!isSubAgent && (
+                            <Tooltip title={record.facebookPostId && !String(record.facebookPostId).startsWith('PUBLISHING_IN_PROGRESS') ? 'Posted on Facebook — View Details' : 'Facebook Upload'}>
+                              <Button
+                                size="small"
+                                icon={<FacebookFilled />}
+                                disabled={String(record.status) === 'draft'}
+                                onClick={() => openFacebookUploadModal(record)}
+                                style={{
+                                  borderRadius: 999,
+                                  fontWeight: 600,
+                                  fontSize: 11.5,
+                                  background: record.facebookPostId && !String(record.facebookPostId).startsWith('PUBLISHING_IN_PROGRESS') ? '#ecfdf5' : '#1877F2',
+                                  borderColor: record.facebookPostId && !String(record.facebookPostId).startsWith('PUBLISHING_IN_PROGRESS') ? '#6ee7b7' : '#1877F2',
+                                  color: record.facebookPostId && !String(record.facebookPostId).startsWith('PUBLISHING_IN_PROGRESS') ? '#065f46' : '#ffffff',
+                                }}
+                              >
+                                {record.facebookPostId && !String(record.facebookPostId).startsWith('PUBLISHING_IN_PROGRESS') ? 'Posted' : 'FB Upload'}
+                              </Button>
+                            </Tooltip>
+                          )}
                           <Tooltip title="Edit Property">
                             <Button 
                               type="text" 
@@ -3720,6 +3885,378 @@ const CompanyDashboard: React.FC = () => {
               </div>
             );
           })()}
+        </Modal>
+
+        {/* Facebook Page Upload Preview & Terms Confirmation Modal */}
+        <Modal
+          wrapClassName="sol-modal"
+          open={Boolean(fbModalProperty)}
+          onCancel={() => {
+            if (!fbPublishing) {
+              setFbModalProperty(null);
+              setFbPreviewData(null);
+              setFbTermsAccepted(false);
+            }
+          }}
+          width="96vw"
+          style={{ top: 18, maxWidth: 1320, paddingBottom: 18 }}
+          bodyStyle={{ padding: '10px 4px 4px', overflow: 'visible' }}
+          footer={null}
+          title={
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <span
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: '50%',
+                  background: '#1877F2',
+                  color: '#ffffff',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: 18,
+                  flexShrink: 0,
+                }}
+              >
+                <FacebookFilled />
+              </span>
+              <div>
+                <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#1877F2' }}>
+                  SEAHOMENET FACEBOOK PAGE
+                </div>
+                <div style={{ fontSize: 17, fontWeight: 700, color: '#0b0b0b' }}>
+                  {fbPreviewData?.alreadyPublished || fbModalProperty?.facebookPostId
+                    ? 'Published on Facebook'
+                    : 'Upload Property to Facebook'}
+                </div>
+              </div>
+            </div>
+          }
+        >
+          {fbPreviewLoading ? (
+            <div style={{ padding: '40px 0', textAlign: 'center' }}>
+              <Spin size="large" />
+              <div style={{ marginTop: 12, fontSize: 13, color: '#6b7280' }}>
+                Preparing live Facebook post preview...
+              </div>
+            </div>
+          ) : (
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 440px), 1fr))',
+                gap: 22,
+                alignItems: 'start',
+                paddingTop: 4,
+              }}
+            >
+              {/* Left Column: Authentic Compact Facebook Post Preview */}
+              <div
+                style={{
+                  border: '1px solid #dadde1',
+                  borderRadius: 12,
+                  background: '#ffffff',
+                  overflow: 'hidden',
+                  boxShadow: '0 2px 12px rgba(0,0,0,0.06)',
+                }}
+              >
+                {/* FB Post Header */}
+                <div
+                  style={{
+                    padding: '10px 14px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+                    <div
+                      style={{
+                        width: 36,
+                        height: 36,
+                        borderRadius: '50%',
+                        background: '#0b0b0b',
+                        color: '#ffffff',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontWeight: 800,
+                        fontSize: 12.5,
+                        border: '2px solid #1877F2',
+                      }}
+                    >
+                      SH
+                    </div>
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: 13.5, color: '#050505', lineHeight: 1.2 }}>
+                        SeaHomeNet
+                      </div>
+                      <div style={{ fontSize: 11, color: '#65676b' }}>
+                        Just now · 🌐 Public
+                      </div>
+                    </div>
+                  </div>
+                  <span
+                    style={{
+                      fontSize: 10.5,
+                      fontWeight: 600,
+                      color: '#1877F2',
+                      background: '#e7f3ff',
+                      padding: '3px 9px',
+                      borderRadius: 999,
+                    }}
+                  >
+                    Original FB Preview
+                  </span>
+                </div>
+
+                {/* FB Post Caption (on top, authentic Facebook layout) */}
+                <div
+                  style={{
+                    padding: '2px 14px 10px',
+                    fontSize: 12,
+                    lineHeight: 1.42,
+                    color: '#050505',
+                    whiteSpace: 'pre-wrap',
+                  }}
+                >
+                  {fbPreviewData?.caption || 'No caption generated.'}
+                </div>
+
+                {/* FB Post Media (edge-to-edge below caption) */}
+                {fbPreviewData?.images && fbPreviewData.images.length > 0 ? (
+                  <div style={{ background: '#f0f2f5', borderTop: '1px solid #e4e6eb', borderBottom: '1px solid #e4e6eb' }}>
+                    <div
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns:
+                          fbPreviewData.images.length === 1
+                            ? '1fr'
+                            : fbPreviewData.images.length === 2
+                            ? '1fr 1fr'
+                            : 'repeat(3, 1fr)',
+                        gap: 2,
+                      }}
+                    >
+                      {fbPreviewData.images.slice(0, 6).map((imgUrl, idx) => (
+                        <div
+                          key={`${imgUrl}-${idx}`}
+                          style={{
+                            position: 'relative',
+                            overflow: 'hidden',
+                            height: fbPreviewData.images.length === 1 ? 200 : 105,
+                            background: '#e4e6eb',
+                          }}
+                        >
+                          <img
+                            src={imgUrl}
+                            alt={`Property photo ${idx + 1}`}
+                            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                          />
+                          {idx === 5 && fbPreviewData.images.length > 6 && (
+                            <div
+                              style={{
+                                position: 'absolute',
+                                inset: 0,
+                                background: 'rgba(0,0,0,0.55)',
+                                color: '#ffffff',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                fontWeight: 700,
+                                fontSize: 16,
+                              }}
+                            >
+                              +{fbPreviewData.images.length - 6}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <div style={{ padding: '10px 14px', fontSize: 12, color: '#65676b', borderTop: '1px solid #e4e6eb', background: '#f0f2f5' }}>
+                    No property photos found — this will be published as a link post.
+                  </div>
+                )}
+
+                {/* Authentic FB Engagement Bar */}
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: '1fr 1fr 1fr',
+                    padding: '8px 12px',
+                    fontSize: 12,
+                    fontWeight: 600,
+                    color: '#65676b',
+                    textAlign: 'center',
+                    background: '#ffffff',
+                  }}
+                >
+                  <span>👍 Like</span>
+                  <span>💬 Comment</span>
+                  <span>↗ Share</span>
+                </div>
+              </div>
+
+              {/* Right Column: Status / Terms & Privacy / Actions */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                {/* Already Published Status Banner */}
+                {(fbPreviewData?.alreadyPublished || fbModalProperty?.facebookPostId) && (
+                  <div
+                    style={{
+                      background: '#ecfdf5',
+                      border: '1px solid #6ee7b7',
+                      borderRadius: 14,
+                      padding: '16px 18px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 10,
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#065f46', fontWeight: 700, fontSize: 14 }}>
+                        <CheckCircleOutlined style={{ fontSize: 16 }} />
+                        <span>Already published on SeaHomeNet Facebook Page</span>
+                      </div>
+                      {(fbPreviewData?.facebookPostUrl || fbModalProperty?.facebookPostUrl) && (
+                        <Button
+                          size="small"
+                          type="primary"
+                          icon={<LinkOutlined />}
+                          href={fbPreviewData?.facebookPostUrl || fbModalProperty?.facebookPostUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ background: '#1877F2', borderColor: '#1877F2', borderRadius: 999, fontWeight: 600 }}
+                        >
+                          View Facebook Post
+                        </Button>
+                      )}
+                    </div>
+                    <div style={{ fontSize: 12.5, color: '#047857' }}>
+                      <strong>Facebook Post ID:</strong> {fbPreviewData?.facebookPostId || fbModalProperty?.facebookPostId}
+                      {(fbPreviewData?.facebookPublishedAt || fbModalProperty?.facebookPublishedAt) && (
+                        <div>
+                          <strong>Published:</strong>{' '}
+                          {new Date(fbPreviewData?.facebookPublishedAt || fbModalProperty?.facebookPublishedAt).toLocaleString()}
+                        </div>
+                      )}
+                    </div>
+                    <div style={{ fontSize: 12.5, color: '#065f46', borderTop: '1px solid #a7f3d0', paddingTop: 10 }}>
+                      Each property can only be uploaded to Facebook <strong>once</strong>. Need to <strong>edit or delete</strong> this Facebook post? Please send an email to{' '}
+                      <a
+                        href={`mailto:seahome.jp@gmail.com?subject=${encodeURIComponent(
+                          `Facebook Post Edit/Delete Request - ${fbModalProperty?.title || 'Property'} (${fbModalProperty?._id || ''})`
+                        )}&body=${encodeURIComponent(
+                          `Hello SeaHomeNet Team,\n\nI would like to request an edit/deletion for the following Facebook post:\n- Property Title: ${fbModalProperty?.title || ''}\n- Property ID: ${fbModalProperty?._id || ''}\n- Facebook Post ID: ${fbPreviewData?.facebookPostId || fbModalProperty?.facebookPostId || ''}\n\nRequested Change:\n`
+                        )}`}
+                        style={{ fontWeight: 700, color: '#065f46', textDecoration: 'underline' }}
+                      >
+                        seahome.jp@gmail.com
+                      </a>{' '}
+                      with your Property ID and Facebook Post ID.
+                    </div>
+                  </div>
+                )}
+
+                {/* Terms & Privacy Policy Notice (shown before publishing) */}
+                {!(fbPreviewData?.alreadyPublished || fbModalProperty?.facebookPostId) && (
+                  <>
+                    <div
+                      style={{
+                        background: '#fffbeb',
+                        border: '1px solid #fcd34d',
+                        borderRadius: 14,
+                        padding: '16px 18px',
+                        fontSize: 13,
+                        color: '#78350f',
+                        lineHeight: 1.65,
+                      }}
+                    >
+                      <div style={{ fontWeight: 700, fontSize: 14, color: '#92400e', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <ExclamationCircleOutlined />
+                        <span>Facebook Publishing Policy, Privacy &amp; Terms</span>
+                      </div>
+                      <ul style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                        <li>
+                          <strong>One-Time Upload:</strong> Each property can only be uploaded to the <strong>SeaHomeNet</strong> Facebook Page <strong>once</strong>.
+                        </li>
+                        <li>
+                          <strong>Public Disclosure:</strong> All public details of this property (title, pricing, location, specifications, amenities, photos, company contact, and direct SeaHomeNet URL) will be publicly posted on Facebook.
+                        </li>
+                        <li>
+                          <strong>Edit &amp; Delete Policy:</strong> Once uploaded to Facebook, this post <strong>cannot be edited or deleted directly</strong> from the dashboard. If you need to edit or remove the post later, you must send an email request to{' '}
+                          <a
+                            href="mailto:seahome.jp@gmail.com"
+                            style={{ fontWeight: 700, color: '#92400e', textDecoration: 'underline' }}
+                          >
+                            seahome.jp@gmail.com
+                          </a>{' '}
+                          including the Property ID and Facebook Post ID.
+                        </li>
+                        <li>
+                          <strong>Accuracy &amp; Privacy:</strong> You confirm that all property information and images are accurate, lawful, and contain no private personal data without consent.
+                        </li>
+                      </ul>
+                    </div>
+
+                    <div
+                      style={{
+                        padding: '12px 16px',
+                        borderRadius: 12,
+                        background: '#f9fafb',
+                        border: '1px solid #e5e7eb',
+                      }}
+                    >
+                      <Checkbox
+                        checked={fbTermsAccepted}
+                        onChange={(e) => setFbTermsAccepted(e.target.checked)}
+                      >
+                        <span style={{ fontSize: 13, color: '#111827', fontWeight: 500 }}>
+                          I have read and agree to the Privacy Policy &amp; Terms and Conditions, and understand that any future edit or deletion of this Facebook post must be requested via{' '}
+                          <strong>seahome.jp@gmail.com</strong>.
+                        </span>
+                      </Checkbox>
+                    </div>
+                  </>
+                )}
+
+                {/* Footer Buttons */}
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, paddingTop: 4 }}>
+                  <Button
+                    style={{ borderRadius: 999, height: 40, padding: '0 22px' }}
+                    disabled={fbPublishing}
+                    onClick={() => {
+                      setFbModalProperty(null);
+                      setFbPreviewData(null);
+                      setFbTermsAccepted(false);
+                    }}
+                  >
+                    Close
+                  </Button>
+                  {!(fbPreviewData?.alreadyPublished || fbModalProperty?.facebookPostId) && (
+                    <Button
+                      type="primary"
+                      icon={<FacebookFilled />}
+                      loading={fbPublishing}
+                      disabled={!fbTermsAccepted || fbPreviewLoading || fbModalProperty?.status === 'draft'}
+                      onClick={handlePublishToFacebook}
+                      style={{
+                        borderRadius: 999,
+                        height: 40,
+                        padding: '0 24px',
+                        fontWeight: 700,
+                        background: !fbTermsAccepted ? undefined : '#1877F2',
+                        borderColor: !fbTermsAccepted ? undefined : '#1877F2',
+                      }}
+                    >
+                      {fbPublishing ? 'Uploading to Facebook...' : 'Publish to Facebook'}
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
         </Modal>
 
         {/* Sub-Agent Request Property Permission Modal */}

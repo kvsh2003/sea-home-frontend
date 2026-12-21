@@ -135,6 +135,9 @@ export interface Apartment {
   updatedAt: string;
   nearbyStations?: NearbyStation[];
   additionalDetails?: string;
+  facebookPostId?: string;
+  facebookPostUrl?: string;
+  facebookPublishedAt?: string;
 }
 
 class ApartmentService {
@@ -619,6 +622,34 @@ class ApartmentService {
       return response.data;
     } catch (error) {
       console.error('❌ Error fetching all property requests:', error);
+      throw error;
+    }
+  }
+
+  // Get live Facebook Page post preview & publication status for an apartment
+  async getFacebookPublishPreview(id: string) {
+    try {
+      const response = await axios.get(`${API_BASE_URL}/apartments/${id}/facebook-preview`, {
+        headers: this.getAuthHeaders(),
+      });
+      return response.data;
+    } catch (error) {
+      console.error('❌ Error fetching Facebook publish preview:', error);
+      throw error;
+    }
+  }
+
+  // Publish an apartment directly to the SeaHomeNet Facebook Page (requires acceptedTerms = true)
+  async publishApartmentToFacebook(id: string, acceptedTerms: boolean) {
+    try {
+      const response = await axios.post(
+        `${API_BASE_URL}/apartments/${id}/publish-facebook`,
+        { acceptedTerms },
+        { headers: this.getAuthHeaders() }
+      );
+      return response.data;
+    } catch (error) {
+      console.error('❌ Error publishing apartment to Facebook:', error);
       throw error;
     }
   }
