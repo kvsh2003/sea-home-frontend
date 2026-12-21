@@ -353,6 +353,7 @@ const CompanyDashboard: React.FC = () => {
     email?: string;
     phone?: string;
     address?: string;
+    country?: string;
     logo?: string;
     supportedLanguages?: string[];
     portfolio?: any;
@@ -364,6 +365,7 @@ const CompanyDashboard: React.FC = () => {
     const missing: string[] = [];
     if (!info.name || !String(info.name).trim()) missing.push('Company Name');
     if (!info.phone || !String(info.phone).trim()) missing.push('Phone Number');
+    if (!info.country || !String(info.country).trim()) missing.push('Country');
     if (!info.address || !String(info.address).trim()) missing.push('Company Address');
     if (!info.logo || !String(info.logo).trim()) missing.push('Company Logo');
     if (!Array.isArray(info.supportedLanguages) || info.supportedLanguages.length === 0) {
@@ -383,6 +385,18 @@ const CompanyDashboard: React.FC = () => {
 
   const missingSettingsFields = companyProfileChecked ? getMissingCompanySettings(companyInfo) : [];
   const isSettingsIncomplete = companyProfileChecked && missingSettingsFields.length > 0;
+
+  // Auto-redirect to /list-property once all mandatory settings are completed if redirected from "Sell Property"
+  useEffect(() => {
+    const isAgentRole = String(user?.role || '') === 'company_agent';
+    if (!isAgentRole && companyProfileChecked && !isSettingsIncomplete) {
+      const nextPath = new URLSearchParams(window.location.search).get('next');
+      if (nextPath === '/list-property') {
+        message.success('Company settings completed! Redirecting to Add Property...');
+        navigate('/list-property', { replace: true });
+      }
+    }
+  }, [user?.role, companyProfileChecked, isSettingsIncomplete, navigate]);
   const [propertiesViewMode, setPropertiesViewMode] = useState<'cards' | 'table'>('cards');
   const [propSearch, setPropSearch] = useState<string>('');
   const [propStatusFilter, setPropStatusFilter] = useState<string | undefined>(undefined);
@@ -515,6 +529,20 @@ const CompanyDashboard: React.FC = () => {
       });
       if (res.success) {
         message.success('Permission request sent to the property owner / company.');
+        const targets = [res.emailTargets?.ownerEmail, res.emailTargets?.companyEmail, companyInfo?.email].filter(Boolean) as string[];
+        if (targets.length > 0) {
+          frontendMailService.sendPermissionRequestEmail({
+            recipients: targets,
+            requesterName: user?.name || 'Sub-Agent',
+            requesterEmail: user?.email,
+            resourceType: 'property',
+            resourceTitle: permRequestTarget.property?.title || 'Property',
+            actionType: permRequestAction,
+            reason: permRequestReason,
+            ownerName: res.emailTargets?.ownerName || permRequestTarget.property?.submittedBy?.name || companyInfo?.name,
+            companyName: res.emailTargets?.companyName || companyInfo?.name,
+          }).catch(() => {});
+        }
         setPermRequestTarget(null);
         setPermRequestReason('');
         await loadPermissionRequests();
@@ -663,6 +691,7 @@ const CompanyDashboard: React.FC = () => {
               email: data.data.email || user?.email || '',
               phone: data.data.phone || '',
               address: data.data.address || '',
+              country: data.data.country || '',
               logo: resolvedLogo,
               supportedLanguages: Array.isArray(data.data.supportedLanguages) ? data.data.supportedLanguages : [],
               portfolio: data.data.portfolio || {},
@@ -687,6 +716,7 @@ const CompanyDashboard: React.FC = () => {
               email: user?.email || '',
               phone: data.data.phone || '',
               address: data.data.address || '',
+              country: data.data.country || '',
               logo: data.data.logo || '',
               supportedLanguages: data.data.supportedLanguages || []
             });
@@ -817,7 +847,9 @@ const CompanyDashboard: React.FC = () => {
   // Check if mobile
   useEffect(() => {
     const checkIsMobile = () => {
-      setIsMobile(window.innerWidth <= 768);
+      const mobile = window.innerWidth <= 768;
+      setIsMobile(mobile);
+      if (!mobile) setSidebarVisible(false);
     };
     
     checkIsMobile();
@@ -1401,7 +1433,7 @@ const CompanyDashboard: React.FC = () => {
                         </div>
 
                         {/* 4 Inner Stat Cards */}
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 12 }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 190px), 1fr))', gap: 12 }}>
                           <div style={{ background: 'rgba(255,255,255,0.92)', border: '1px solid #eceef2', borderRadius: 14, padding: '14px 16px' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12, color: '#6b7280', fontWeight: 500 }}>
                               <HomeOutlined /> Total Properties
@@ -1463,7 +1495,7 @@ const CompanyDashboard: React.FC = () => {
                             No properties listed yet. Click <strong>+ Add Property</strong> to publish your first residence.
                           </div>
                         ) : (
-                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))', gap: 14 }}>
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 290px), 1fr))', gap: 14 }}>
                             {properties.slice(0, 3).map((prop: any) => {
                               const cur = prop.currency || 'JPY';
                               const pfx = cur === 'JPY' ? '¥' : `${cur} `;
@@ -1861,7 +1893,7 @@ const CompanyDashboard: React.FC = () => {
                     <Empty description={properties.length === 0 ? 'No properties yet' : 'No properties match your filters'} style={{ padding: '48px 0' }} />
                   ) : (
                     <>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))', gap: 16, alignItems: 'start' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 290px), 1fr))', gap: 16, alignItems: 'start' }}>
                       {paginatedProperties.map((record: any) => {
                         const cardCurrency = record.currency || 'JPY';
                         const cardPrefix = cardCurrency === 'JPY' ? '¥' : `${cardCurrency} `;
@@ -2051,14 +2083,35 @@ const CompanyDashboard: React.FC = () => {
                                           try {
                                             await apartmentService.updateApartment(record._id, { status: nextStatus });
                                             message.success(`Status updated to ${nextStatus}`);
-                                            const notifyEmail = record.contactEmail || user?.email;
+                                            const notifyEmail = companyInfo?.email || record.contactEmail || user?.email;
+                                            const subAgentOwnerEmail =
+                                              record.submittedBy?.role === 'company_agent' ? record.submittedBy?.email : '';
                                             if (notifyEmail) {
                                               frontendMailService.sendPropertyNotificationEmail({
                                                 to: notifyEmail,
-                                                userName: user?.name,
+                                                userName: companyInfo?.name || user?.name,
                                                 action: 'updated',
                                                 apartment: { ...record, status: nextStatus },
                                               }).catch(() => {});
+                                              if (subAgentOwnerEmail && subAgentOwnerEmail.toLowerCase() !== notifyEmail.toLowerCase()) {
+                                                frontendMailService.sendPropertyNotificationEmail({
+                                                  to: subAgentOwnerEmail,
+                                                  userName: record.submittedBy?.name || 'Sub-Agent',
+                                                  action: 'updated',
+                                                  apartment: { ...record, status: nextStatus },
+                                                }).catch(() => {});
+                                              }
+                                              if (isSubAgent) {
+                                                frontendMailService.sendSubAgentActivityEmail({
+                                                  companyEmail: notifyEmail,
+                                                  companyName: companyInfo?.name,
+                                                  subAgentName: user?.name || 'Sub-Agent',
+                                                  subAgentEmail: user?.email,
+                                                  section: 'Property',
+                                                  action: `Status Updated to ${String(nextStatus).toUpperCase()}`,
+                                                  recordTitle: record.title || 'Property',
+                                                }).catch(() => {});
+                                              }
                                             }
                                             loadDashboardData();
                                           } catch {
@@ -2206,14 +2259,35 @@ const CompanyDashboard: React.FC = () => {
                                       try {
                                         await apartmentService.deleteApartment(record._id);
                                         message.success('Property deleted successfully');
-                                        const notifyEmail = record.contactEmail || user?.email;
+                                        const notifyEmail = companyInfo?.email || record.contactEmail || user?.email;
+                                        const subAgentOwnerEmail =
+                                          record.submittedBy?.role === 'company_agent' ? record.submittedBy?.email : '';
                                         if (notifyEmail) {
                                           frontendMailService.sendPropertyNotificationEmail({
                                             to: notifyEmail,
-                                            userName: user?.name,
+                                            userName: companyInfo?.name || user?.name,
                                             action: 'deleted',
                                             apartment: record,
                                           }).catch(() => {});
+                                          if (subAgentOwnerEmail && subAgentOwnerEmail.toLowerCase() !== notifyEmail.toLowerCase()) {
+                                            frontendMailService.sendPropertyNotificationEmail({
+                                              to: subAgentOwnerEmail,
+                                              userName: record.submittedBy?.name || 'Sub-Agent',
+                                              action: 'deleted',
+                                              apartment: record,
+                                            }).catch(() => {});
+                                          }
+                                          if (isSubAgent) {
+                                            frontendMailService.sendSubAgentActivityEmail({
+                                              companyEmail: notifyEmail,
+                                              companyName: companyInfo?.name,
+                                              subAgentName: user?.name || 'Sub-Agent',
+                                              subAgentEmail: user?.email,
+                                              section: 'Property',
+                                              action: 'Deleted',
+                                              recordTitle: record.title || 'Property',
+                                            }).catch(() => {});
+                                          }
                                         }
                                         loadDashboardData();
                                       } catch (err: any) {
@@ -2393,7 +2467,7 @@ const CompanyDashboard: React.FC = () => {
 
 
               <TabPane tab={t('companyDashboard.tabs.visitRequests', 'Visit Requests')} key="visit-requests">
-                <div className="company-page-panel">
+                <div className="company-page-panel" style={{ padding: 24 }}>
                   <VisitRequestsPanel mode="company" />
                 </div>
               </TabPane>
@@ -2893,6 +2967,7 @@ const CompanyDashboard: React.FC = () => {
                                 name: values.companyName,
                                 phone: values.phone,
                                 address: values.address,
+                                country: values.country === 'Other' ? (values.customCountry || '').trim() : (values.country || '').trim(),
                                 logo: logoUrl,
                                 supportedLanguages: values.supportedLanguages || []
                               })
@@ -2907,6 +2982,7 @@ const CompanyDashboard: React.FC = () => {
                                   name: values.companyName || prev?.name || '',
                                   phone: values.phone ?? prev?.phone,
                                   address: values.address ?? prev?.address,
+                                  country: (values.country === 'Other' ? (values.customCountry || '').trim() : (values.country || '').trim()) || prev?.country,
                                   logo: logoUrl || prev?.logo,
                                   supportedLanguages: Array.isArray(values.supportedLanguages)
                                     ? values.supportedLanguages
@@ -2962,6 +3038,31 @@ const CompanyDashboard: React.FC = () => {
                           label="Phone"
                         >
                           <Input placeholder="Enter phone number" />
+                        </Form.Item>
+                        <Form.Item
+                          name="country"
+                          label="Country"
+                          rules={[{ required: true, message: 'Please select your country' }]}
+                        >
+                          <Select
+                            showSearch
+                            allowClear
+                            placeholder="Select country"
+                            options={[
+                              'Sri Lanka', 'Japan', 'India', 'Nepal', 'Bangladesh', 'Vietnam', 'Philippines',
+                              'Indonesia', 'China', 'South Korea', 'United States', 'United Kingdom',
+                              'Australia', 'Canada', 'Germany', 'France', 'Malaysia', 'Thailand', 'Singapore', 'UAE', 'Other',
+                            ].map((c) => ({ value: c, label: c }))}
+                          />
+                        </Form.Item>
+                        <Form.Item noStyle shouldUpdate={(prev, cur) => prev.country !== cur.country}>
+                          {({ getFieldValue }) =>
+                            getFieldValue('country') === 'Other' ? (
+                              <Form.Item name="customCountry" label="Custom Country">
+                                <Input placeholder="Type your country name..." />
+                              </Form.Item>
+                            ) : null
+                          }
                         </Form.Item>
                         <Form.Item 
                           name="address"
@@ -3432,7 +3533,7 @@ const CompanyDashboard: React.FC = () => {
                   const previewUnits: any[] = Array.isArray(previewProperty.units) ? previewProperty.units : [];
                   return (
                     <>
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12, background: '#fafafa', padding: 14, borderRadius: 12, border: '1px solid #eceef2', fontSize: 13 }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 12, background: '#fafafa', padding: 14, borderRadius: 12, border: '1px solid #eceef2', fontSize: 13 }}>
                         <div><strong>Listing Category:</strong> {purposeLabel}</div>
                         <div><strong>Type:</strong> {previewProperty.type || '—'}</div>
                         <div><strong>Layout:</strong> {previewProperty.layout || '—'}</div>
@@ -3472,7 +3573,7 @@ const CompanyDashboard: React.FC = () => {
                               {previewUnits.filter((u) => !u.status || u.status === 'active').length} Available
                             </span>
                           </div>
-                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: 10 }}>
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 210px), 1fr))', gap: 10 }}>
                             {previewUnits.map((u: any, idx: number) => {
                               const uStatus = u.status || 'active';
                               const isSoldOut = uStatus === 'sold' || uStatus === 'rented';
@@ -3535,7 +3636,7 @@ const CompanyDashboard: React.FC = () => {
 
                 {((Array.isArray(previewProperty.rentItems) && previewProperty.rentItems.length > 0) ||
                   (Array.isArray(previewProperty.initialCostItems) && previewProperty.initialCostItems.length > 0)) && (
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 12 }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: 12 }}>
                     {Array.isArray(previewProperty.rentItems) && previewProperty.rentItems.length > 0 && (
                       <div style={{ background: '#fafafa', padding: 14, borderRadius: 12, border: '1px solid #eceef2', fontSize: 13 }}>
                         <div style={{ fontWeight: 700, color: '#111827', marginBottom: 8 }}>Rent Items</div>

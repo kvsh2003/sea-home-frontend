@@ -653,6 +653,10 @@ const PropertyDetailPage: React.FC = () => {
           userPhone: values.phone || user?.phone || '',
           companyName: (apartment as any)?.company?.name || (apartment as any)?.agentName || 'Property Company',
           companyEmail: (apartment as any)?.contactEmail || (apartment as any)?.company?.email || '',
+          subAgentEmail:
+            (apartment as any)?.submittedBy?.role === 'company_agent'
+              ? (apartment as any)?.submittedBy?.email || ''
+              : '',
           actedBy: 'user',
         })
         .catch(() => {});
@@ -1595,7 +1599,7 @@ const PropertyDetailPage: React.FC = () => {
                 }
                 style={{ marginBottom: 24, borderRadius: 20, border: '1px solid #ececec' }}
               >
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(195px, 1fr))', gap: 10 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 195px), 1fr))', gap: 10 }}>
                   {unitsArr.map((unit: any, idx: number) => {
                     const isSoldOut = unit.status === 'sold' || unit.status === 'rented';
                     const isSelected = !isSoldOut && idx === effectiveUnitIdx;
@@ -2967,7 +2971,7 @@ const PropertyDetailPage: React.FC = () => {
               {t('propertyDetail.propertyInformation')}
             </Text>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '6px 16px', fontSize: 13.5, color: '#262626' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 210px), 1fr))', gap: '6px 16px', fontSize: 13.5, color: '#262626' }}>
             <div>
               <Text style={{ color: '#6b7280' }}>{t('propertyDetail.property')}: </Text>
               <Text strong style={{ color: '#0b0b0b' }}>{apartment?.title || t('propertyDetail.property')}</Text>

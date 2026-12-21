@@ -242,10 +242,27 @@ const PropertyRequestsPanel: React.FC<PropertyRequestsPanelProps> = ({ mode }) =
         ? await housingRequestService.updateCompanyHousingRequest(editingRequest._id, payload)
         : await housingRequestService.submitHousingRequest(payload);
       if (res.success) {
+        if (!editingRequest) {
+          if (Array.isArray((res as any).companyEmails) && (res as any).companyEmails.length > 0) {
+            frontendMailService
+              .sendPropertyRequestBroadcastEmail((res as any).companyEmails, payload)
+              .catch(() => {});
+          }
+          if (payload.customerEmail && payload.customerEmail !== 'anonymous@seahome.net') {
+            frontendMailService
+              .sendPropertyRequestSubmittedUserEmail(payload.customerEmail, payload)
+              .catch(() => {});
+          }
+        }
+        permGate.notifyCompanyAction(
+          'Property Request',
+          editingRequest ? 'Updated' : 'Created',
+          `Property Request — ${payload.customerName || 'Customer'}`
+        );
         message.success(
           editingRequest
             ? 'Property request updated (synced with User Dashboard).'
-            : 'Property request created for user (saved to both dashboards).'
+            : 'Property request created for user (only for your company & email notifications sent).'
         );
         setFormModalOpen(false);
         setEditingRequest(null);
@@ -267,6 +284,7 @@ const PropertyRequestsPanel: React.FC<PropertyRequestsPanelProps> = ({ mode }) =
       const res = await housingRequestService.deleteCompanyHousingRequest(req._id);
       if (res.success) {
         message.success('Property request deleted from both Company and User dashboards.');
+        permGate.notifyCompanyAction('Property Request', 'Deleted', `Property Request — ${req.customerName || 'Customer'}`);
         if (selectedRequest?._id === req._id) setSelectedRequest(null);
         await loadRequests(true);
       } else {
@@ -377,6 +395,7 @@ const PropertyRequestsPanel: React.FC<PropertyRequestsPanelProps> = ({ mode }) =
             .catch(() => {});
         }
         message.success(ignore ? 'Request ignored (hidden from your inbox)' : 'Request restored to active');
+        permGate.notifyCompanyAction('Property Request', ignore ? 'Ignored' : 'Restored', `Property Request — ${req.customerName || 'Customer'}`);
         if (selectedRequest?._id === req._id) setSelectedRequest(null);
         await loadRequests(true);
       } else {
@@ -402,6 +421,7 @@ const PropertyRequestsPanel: React.FC<PropertyRequestsPanelProps> = ({ mode }) =
           })
           .catch(() => {});
         message.success('Property request accepted! Confirmation emails sent.');
+        permGate.notifyCompanyAction('Property Request', 'Accepted', `Property Request — ${req.customerName || 'Customer'}`);
         if (selectedRequest?._id === req._id) setSelectedRequest(null);
         await loadRequests(true);
       } else {
@@ -730,8 +750,8 @@ const PropertyRequestsPanel: React.FC<PropertyRequestsPanelProps> = ({ mode }) =
                   width: '100%',
                   background: '#ffffff',
                   border: '1px solid #e5e7eb',
-                  borderRadius: 24,
-                  padding: '22px 24px',
+                  borderRadius: 20,
+                  padding: 'clamp(14px, 3vw, 22px)',
                   opacity: req.isIgnored ? 0.75 : 1,
                   boxShadow: '0 4px 18px rgba(0,0,0,0.03)',
                   transition: 'transform 0.2s ease, box-shadow 0.2s ease',
@@ -788,6 +808,52 @@ const PropertyRequestsPanel: React.FC<PropertyRequestsPanelProps> = ({ mode }) =
                         >
                           {req.isIgnored ? 'Ignored' : req.isAcceptedByMe ? 'Accepted' : req.status || 'Pending'}
                         </span>
+                        {mode === 'user' && Array.isArray((req as any).targetCompanies) && (req as any).targetCompanies.length > 0 && (
+                          <div style={{ display: 'inline-flex', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+                            <span style={{ fontSize: 11, fontWeight: 600, color: '#6b7280' }}>Sent to:</span>
+                            {(req as any).targetCompanies.map((c: any) => (
+                              <button
+                                key={c.id}
+                                type="button"
+                                onClick={() => { window.location.href = `/agent/${c.id}`; }}
+                                title={`View ${c.name} portfolio`}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 6,
+                                  fontSize: 11.5,
+                                  fontWeight: 600,
+                                  padding: '3px 10px 3px 4px',
+                                  borderRadius: 999,
+                                  background: '#ffffff',
+                                  border: '1px solid #d4d4d8',
+                                  color: '#0b0b0b',
+                                  cursor: 'pointer',
+                                  boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
+                                }}
+                              >
+                                <span
+                                  style={{
+                                    width: 18,
+                                    height: 18,
+                                    borderRadius: '50%',
+                                    background: '#0b0b0b',
+                                    color: '#ffffff',
+                                    fontSize: 10,
+                                    fontWeight: 700,
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                  }}
+                                >
+                                  {String(c.name || 'C').charAt(0).toUpperCase()}
+                                </span>
+                                <span>{c.name}</span>
+                                <span style={{ fontSize: 10, color: '#6b7280' }}>↗</span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
                         {mode === 'user' && Array.isArray(req.acceptedBy) && req.acceptedBy.length > 0 && (
                           <span
                             style={{
@@ -815,14 +881,14 @@ const PropertyRequestsPanel: React.FC<PropertyRequestsPanelProps> = ({ mode }) =
                   </div>
 
                   {/* Highlighted Budget Pods */}
-                  <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                    <div style={{ background: '#0b0b0b', color: '#ffffff', borderRadius: 14, padding: '8px 16px', minWidth: 140 }}>
-                      <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.65)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, width: '100%', maxWidth: 320 }}>
+                    <div style={{ background: '#0b0b0b', color: '#ffffff', borderRadius: 14, padding: '8px 12px', minWidth: 0 }}>
+                      <div style={{ fontSize: 9.5, color: 'rgba(255,255,255,0.65)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                         Average Rent
                       </div>
-                      <div style={{ fontSize: 15, fontWeight: 700, marginTop: 1 }}>{req.rentBudget || '—'}</div>
+                      <div style={{ fontSize: 14.5, fontWeight: 700, marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{req.rentBudget || '—'}</div>
                     </div>
-                    <div style={{ background: '#f7f7f7', color: '#0b0b0b', border: '1px solid #e5e5e5', borderRadius: 14, padding: '8px 16px', minWidth: 140 }}>
+                    <div style={{ background: '#f7f7f7', color: '#0b0b0b', border: '1px solid #e5e5e5', borderRadius: 14, padding: '8px 12px', minWidth: 0 }}>
                       <div style={{ fontSize: 10, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                         Max Initial Cost
                       </div>
@@ -835,7 +901,7 @@ const PropertyRequestsPanel: React.FC<PropertyRequestsPanelProps> = ({ mode }) =
                 <div
                   style={{
                     display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 130px), 1fr))',
                     gap: 10,
                     marginTop: 16,
                   }}
@@ -1167,7 +1233,7 @@ const PropertyRequestsPanel: React.FC<PropertyRequestsPanelProps> = ({ mode }) =
       >
         {selectedRequest && (
           <div style={{ paddingTop: 6 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 10 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 210px), 1fr))', gap: 10 }}>
               {detailRow('Name', selectedRequest.customerName)}
               {detailRow('Country', selectedRequest.country)}
               {detailRow('Prefecture / State', selectedRequest.prefecture)}
@@ -1193,7 +1259,7 @@ const PropertyRequestsPanel: React.FC<PropertyRequestsPanelProps> = ({ mode }) =
 
             <Divider style={{ margin: '16px 0' }} />
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 10 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 10 }}>
               {detailRow(
                 'Customer SNS Number / Link',
                 selectedRequest.customerSnsLink ? (
@@ -1311,7 +1377,7 @@ const PropertyRequestsPanel: React.FC<PropertyRequestsPanelProps> = ({ mode }) =
             />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 12 }}>
             <div>
               <div style={{ fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 4 }}>Customer Name *</div>
               <Input

@@ -768,7 +768,7 @@ const UserPropertiesSection: React.FC = () => {
             </Button>
           </div>
         ) : viewMode === 'cards' ? (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))', gap: 16 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 290px), 1fr))', gap: 16 }}>
             {paginatedApartments.map((apartment) => {
               const cardCurrency = apartment.currency || 'JPY';
               const cardPrefix = cardCurrency === 'JPY' ? '¥' : `${cardCurrency} `;
@@ -1093,7 +1093,7 @@ const UserPropertiesSection: React.FC = () => {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 16 }}>
                 <div>
                   <label htmlFor="property-country" style={labelStyle}>Country</label>
                   <select
@@ -1302,7 +1302,7 @@ const UserPropertiesSection: React.FC = () => {
             {/* 3. International Location */}
             <div>
               <h4 style={sectionHeadingStyle}>Location ({countryConfig.flag} {countryConfig.name})</h4>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 16 }}>
                 <div>
                   <label htmlFor="property-region" style={labelStyle}>{countryConfig.regionLabel}</label>
                   <input
@@ -1358,7 +1358,7 @@ const UserPropertiesSection: React.FC = () => {
                     Use My Current Location
                   </Button>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, marginBottom: 12 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: 12, marginBottom: 12 }}>
                   <div>
                     <label htmlFor="property-lat" style={labelStyle}>Latitude</label>
                     <input
@@ -1603,7 +1603,7 @@ const UserPropertiesSection: React.FC = () => {
               </div>
 
               {additionalOpen && (
-                <div style={{ marginTop: 16, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 14 }}>
+                <div style={{ marginTop: 16, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 14 }}>
                   <div>
                     <label htmlFor="opt-deposit" style={labelStyle}>Security Deposit ({currency}, Optional)</label>
                     <input
@@ -1820,7 +1820,7 @@ const UserPropertiesSection: React.FC = () => {
           const validInitialCostItems = initialCostItems.filter((item) => item.information.trim() !== '');
 
           return (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: 22, alignItems: 'start' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 290px), 1fr))', gap: 22, alignItems: 'start' }}>
               {/* Left Column: Photos + Description + Features + Cost Items */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 {allPreviewPhotos.length > 0 ? (
@@ -2044,7 +2044,7 @@ const UserPropertiesSection: React.FC = () => {
               </Space>
             }
           >
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 22, alignItems: 'start' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 22, alignItems: 'start' }}>
               {/* Left Column: Photos + Description + Features */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 {viewImages.length > 0 ? (

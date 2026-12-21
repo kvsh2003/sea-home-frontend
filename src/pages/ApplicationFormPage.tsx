@@ -1191,6 +1191,10 @@ const ApplicationFormPage: React.FC = () => {
               userEmail: n.userEmail || allFormValues.email || '',
               companyName: n.companyName || (selectedApartment as any)?.agentName || 'Property Company',
               companyEmail: n.companyEmail || (selectedApartment as any)?.contactEmail || '',
+              subAgentEmail:
+                (selectedApartment as any)?.submittedBy?.role === 'company_agent'
+                  ? (selectedApartment as any)?.submittedBy?.email || ''
+                  : '',
               apartmentTitle: n.apartmentTitle || selectedApartment?.title || 'Property',
               apartmentLocation: n.apartmentLocation || selectedApartment?.location || '',
               rent: n.rent ?? selectedApartment?.rent,

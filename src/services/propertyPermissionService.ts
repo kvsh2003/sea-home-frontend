@@ -56,7 +56,12 @@ const propertyPermissionService = {
     apartmentId?: string;
     actionType: PermissionActionType;
     reason?: string;
-  }): Promise<{ success: boolean; message?: string; data?: PropertyPermissionRequestItem }> {
+  }): Promise<{
+    success: boolean;
+    message?: string;
+    data?: PropertyPermissionRequestItem;
+    emailTargets?: { ownerEmail?: string; ownerName?: string; companyEmail?: string; companyName?: string };
+  }> {
     const res = await axios.post(`${API_BASE_URL}/property-permission-requests`, payload, {
       headers: getAuthHeaders(),
     });
@@ -67,7 +72,12 @@ const propertyPermissionService = {
     id: string,
     status: 'approved' | 'rejected',
     decisionNote?: string
-  ): Promise<{ success: boolean; message?: string; data?: PropertyPermissionRequestItem }> {
+  ): Promise<{
+    success: boolean;
+    message?: string;
+    data?: PropertyPermissionRequestItem;
+    emailTargets?: { requesterEmail?: string; companyEmail?: string; companyName?: string };
+  }> {
     const res = await axios.patch(
       `${API_BASE_URL}/property-permission-requests/${id}/decide`,
       { status, decisionNote },

@@ -791,7 +791,134 @@ out skel qt;`;
   const [mobileMenuVisible, setMobileMenuVisible] = useState(false);
   const [contactModalVisible, setContactModalVisible] = useState(false);
   const [requestModalVisible, setRequestModalVisible] = useState(false);
+  const [registeredPartners, setRegisteredPartners] = useState<any[]>([]);
+  const [sendToAllInCountry, setSendToAllInCountry] = useState<boolean>(true);
+  const [selectedTargetCompanyIds, setSelectedTargetCompanyIds] = useState<string[]>([]);
+  const [rawPublicApartments, setRawPublicApartments] = useState<any[]>([]);
   const [filterModalVisible, setFilterModalVisible] = useState(false);
+  const [homeFilter, setHomeFilter] = useState<{
+    keyword: string;
+    country?: string;
+    purpose?: string;
+    type?: string;
+    layout?: string;
+    currency?: string;
+    minPrice?: number;
+    maxPrice?: number;
+    bedrooms?: number;
+    furnished: boolean;
+    petFriendly: boolean;
+    visaFriendly: boolean;
+    noGuarantor: boolean;
+  }>({
+    keyword: '',
+    furnished: false,
+    petFriendly: false,
+    visaFriendly: false,
+    noGuarantor: false,
+  });
+
+  const liveFilteredProperties = React.useMemo(() => {
+    const kw = homeFilter.keyword.trim().toLowerCase();
+    return rawPublicApartments.filter((apt: any) => {
+      if (apt.status && apt.status !== 'active') return false;
+      if (kw) {
+        const hay = [
+          apt.title,
+          apt.location,
+          apt.propertyAddress,
+          apt.region,
+          apt.city,
+          apt.type,
+          apt.layout,
+          apt.nearestStation,
+          ...(Array.isArray(apt.nearbyStations) ? apt.nearbyStations.map((s: any) => s?.name || '') : []),
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        if (!hay.includes(kw)) return false;
+      }
+      if (homeFilter.country) {
+        const code = String(apt.countryCode || '').toUpperCase();
+        if (code !== homeFilter.country.toUpperCase()) return false;
+      }
+      if (homeFilter.purpose) {
+        const purpose = String(apt.listingPurpose || 'rent').toLowerCase();
+        if (purpose !== homeFilter.purpose.toLowerCase()) return false;
+      }
+      if (homeFilter.type) {
+        const tStr = String(apt.type || apt.propertyType || '').toLowerCase();
+        if (!tStr.includes(homeFilter.type.toLowerCase())) return false;
+      }
+      if (homeFilter.layout) {
+        if (String(apt.layout || '').toUpperCase() !== homeFilter.layout.toUpperCase()) return false;
+      }
+      if (homeFilter.currency) {
+        if (String(apt.currency || 'JPY').toUpperCase() !== homeFilter.currency.toUpperCase()) return false;
+      }
+      const price = Number(apt.rent || 0);
+      if (homeFilter.minPrice !== undefined && price < homeFilter.minPrice) return false;
+      if (homeFilter.maxPrice !== undefined && price > homeFilter.maxPrice) return false;
+      if (homeFilter.bedrooms !== undefined) {
+        const b = typeof apt.bedrooms === 'number' ? apt.bedrooms : parseInt(String(apt.layout || '').match(/\d+/)?.[0] || '0', 10);
+        if (b < homeFilter.bedrooms) return false;
+      }
+      if (homeFilter.furnished && !apt.furnished) return false;
+      if (homeFilter.petFriendly && !apt.petFriendly) return false;
+      if (homeFilter.visaFriendly && !apt.visaFriendly) return false;
+      if (homeFilter.noGuarantor && !apt.noGuarantor) return false;
+      return true;
+    });
+  }, [rawPublicApartments, homeFilter]);
+
+  const handleApplyHomeFilter = () => {
+    const params = new URLSearchParams();
+    if (homeFilter.keyword.trim()) params.set('keyword', homeFilter.keyword.trim());
+    if (homeFilter.country) params.set('country', homeFilter.country);
+    if (homeFilter.purpose) params.set('purpose', homeFilter.purpose);
+    if (homeFilter.type) params.set('type', homeFilter.type);
+    if (homeFilter.layout) params.set('layout', homeFilter.layout);
+    if (homeFilter.currency) params.set('currency', homeFilter.currency);
+    if (homeFilter.minPrice !== undefined && homeFilter.minPrice > 0) params.set('minPrice', String(homeFilter.minPrice));
+    if (homeFilter.maxPrice !== undefined && homeFilter.maxPrice > 0) params.set('maxPrice', String(homeFilter.maxPrice));
+    if (homeFilter.bedrooms !== undefined && homeFilter.bedrooms > 0) params.set('bedrooms', String(homeFilter.bedrooms));
+    if (homeFilter.furnished) params.set('furnished', 'true');
+    if (homeFilter.petFriendly) params.set('petFriendly', 'true');
+    if (homeFilter.visaFriendly) params.set('visaFriendly', 'true');
+    if (homeFilter.noGuarantor) params.set('noGuarantor', 'true');
+    setFilterModalVisible(false);
+    const qs = params.toString();
+    navigate(qs ? `/properties?${qs}` : '/properties');
+  };
+
+  useEffect(() => {
+    fetch(`${API_BASE_URL}/users/agents`)
+      .then((r) => r.json())
+      .then((res) => {
+        const list = res?.data || res || [];
+        if (Array.isArray(list)) setRegisteredPartners(list);
+      })
+      .catch(() => {});
+  }, []);
+
+  const effectiveRequestCountry =
+    searchFilters.country === 'Other'
+      ? String((searchFilters as any).customCountry || '').trim()
+      : String(searchFilters.country || '').trim();
+
+  const matchingCountryPartners = React.useMemo(() => {
+    if (!effectiveRequestCountry) return [];
+    const target = effectiveRequestCountry.toLowerCase();
+    return registeredPartners.filter((p: any) => {
+      const compMatch = String(p.country || '').trim().toLowerCase() === target;
+      const subMatch = Array.isArray(p.subAgents)
+        && p.subAgents.some((sa: any) => String(sa?.country || '').trim().toLowerCase() === target);
+      return compMatch || subMatch;
+    });
+  }, [registeredPartners, effectiveRequestCountry]);
+
+  const isNonUserLoggedIn = isAuthenticated && user?.role !== 'user';
   const [activeShowcaseIdx, setActiveShowcaseIdx] = useState(0);
   const [activeStepIdx, setActiveStepIdx] = useState(0);
   const [contactForm] = Form.useForm();
@@ -802,8 +929,73 @@ out skel qt;`;
     return () => window.removeEventListener('open-contact-modal', handleOpenContact);
   }, []);
 
-  const openAuthModal = (tab: 'login' | 'signup') => {
-    window.dispatchEvent(new CustomEvent('open-auth-modal', { detail: { tab } }));
+  const openAuthModal = (tab: 'login' | 'signup', role?: 'user' | 'company') => {
+    window.dispatchEvent(new CustomEvent('open-auth-modal', { detail: { tab, role } }));
+  };
+
+  const handleBuyPropertyCta = () => {
+    if (isAuthenticated) {
+      navigate('/properties');
+    } else {
+      openAuthModal('signup', 'user');
+    }
+  };
+
+  const handleSellPropertyCta = async () => {
+    if (!isAuthenticated) {
+      openAuthModal('signup', 'company');
+      return;
+    }
+
+    const roleStr = String(user?.role || '');
+    if (roleStr === 'admin' || roleStr === 'company_agent') {
+      navigate('/list-property');
+      return;
+    }
+
+    if (roleStr !== 'company') {
+      message.info('Please create or sign in with a Company account to list & sell properties.');
+      openAuthModal('signup', 'company');
+      return;
+    }
+
+    // For company accounts, verify all mandatory Company Settings are filled before opening Add Property
+    try {
+      const token = localStorage.getItem('seahome_token');
+      const res = await fetch(`${API_BASE_URL}/companies/my-company`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+      const data = res.ok ? await res.json().catch(() => null) : null;
+      const info = data?.data || {};
+      const pf = info.portfolio || {};
+      const missing: string[] = [];
+      if (!info.name || !String(info.name).trim()) missing.push('Company Name');
+      if (!info.phone || !String(info.phone).trim()) missing.push('Phone Number');
+      if (!info.country || !String(info.country).trim()) missing.push('Country');
+      if (!info.address || !String(info.address).trim()) missing.push('Address');
+      if (!(info.logo || user?.avatar)) missing.push('Company Logo');
+      if (!Array.isArray(info.supportedLanguages) || info.supportedLanguages.length === 0) missing.push('Supported Languages');
+      if (!pf.headline || !String(pf.headline).trim()) missing.push('Portfolio Headline');
+      if (!pf.bio || !String(pf.bio).trim()) missing.push('About Your Company');
+      if ((!pf.location || !String(pf.location).trim()) && (!info.address || !String(info.address).trim())) missing.push('Portfolio Location');
+      if (!Array.isArray(pf.specializations) || pf.specializations.length === 0) missing.push('Specializations');
+
+      if (missing.length > 0) {
+        message.warning(`Please complete your Company Settings first (${missing.slice(0, 3).join(', ')}${missing.length > 3 ? '...' : ''}) before adding a property.`);
+        const { getCompanyDashboardUrl } = await import('../utils/companyUtils');
+        const uid = String((user as any)?.id || (user as any)?._id || '');
+        const settingsUrl = getCompanyDashboardUrl(info.name || user?.name || 'company', uid, 'settings');
+        navigate(`${settingsUrl}?next=/list-property`);
+        return;
+      }
+    } catch {
+      // fallback to list-property if check fails
+    }
+
+    navigate('/list-property');
   };
 
   const solteraGallery = [
@@ -1004,6 +1196,7 @@ out skel qt;`;
         const response = await apartmentService.getPublicApartments(); // Debug log
         
         if (response.success && response.data) {
+          setRawPublicApartments(response.data);
           // Map backend apartment data to frontend Property format
           const mappedProperties: Property[] = response.data.map((apartment: any) => { // Debug log
             
@@ -1449,8 +1642,21 @@ out skel qt;`;
         }
       }
       
+      if (isAuthenticated && user?.role !== 'user') {
+        message.warning('Property requests on the landing page are available for User accounts only.');
+        return;
+      }
+
+      const resolvedTargetCompanyIds =
+        !sendToAllInCountry && selectedTargetCompanyIds.length > 0
+          ? selectedTargetCompanyIds
+          : matchingCountryPartners.map((p: any) => String(p._id || p.id)).filter(Boolean);
+
       // Make API request to send housing request
-      const response = await housingRequestService.submitHousingRequest(requestData);
+      const response = await housingRequestService.submitHousingRequest({
+        ...requestData,
+        targetCompanyIds: resolvedTargetCompanyIds,
+      } as any);
       
       // Hide loading message
       message.destroy();
@@ -1476,8 +1682,10 @@ out skel qt;`;
             : t('home.requestSent')
         );
 
-        // Reset form and close modal
+        // Reset form
         setSearchFilters({});
+        setSelectedTargetCompanyIds([]);
+        setSendToAllInCountry(true);
         setRequestModalVisible(false);
 
         // Redirect user to their dashboard to view / manage their request
@@ -1817,14 +2025,22 @@ out skel qt;`;
                 )}
               </h1>
 
-              {/* Button Triggers for All Landing Page Forms */}
+              {/* Buy / Sell Property + Filter CTA Buttons */}
               <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
                 <button
                   type="button"
                   className="sol-pill-btn"
-                  onClick={() => setRequestModalVisible(true)}
+                  onClick={handleBuyPropertyCta}
                 >
-                  <span>{i18n.language?.startsWith('ja') ? '物件リクエストを送信' : 'Submit Property Request'}</span>
+                  <span>{i18n.language?.startsWith('ja') ? '物件を購入・探す' : 'Buy Property'}</span>
+                  <span className="sol-arrow-circle">→</span>
+                </button>
+                <button
+                  type="button"
+                  className="sol-pill-btn-light"
+                  onClick={handleSellPropertyCta}
+                >
+                  <span>{i18n.language?.startsWith('ja') ? '物件を売却・掲載' : 'Sell Property'}</span>
                   <span className="sol-arrow-circle">→</span>
                 </button>
                 <button
@@ -2075,7 +2291,7 @@ out skel qt;`;
                 </div>
               </Col>
               <Col xs={24} md={16}>
-                <h2 className="sol-heading">
+                <h2 className="sol-heading" style={{ fontSize: isMobile ? 22 : 28 }}>
                   We deliver a complete process from planning to move-in with consistent results.{" "}
                   <span className="sol-heading-muted">
                     Each step is designed for clarity and long-term peace of mind.
@@ -2142,219 +2358,52 @@ out skel qt;`;
                         </button>
                       ))}
                     </div>
-
-                    <button
-                      type="button"
-                      className="sol-pill-btn"
-                      onClick={() => setRequestModalVisible(true)}
-                    >
-                      <span>Start Your Request</span>
-                      <span className="sol-arrow-circle">→</span>
-                    </button>
                   </div>
                 </Col>
               </Row>
             </div>
-          </div>
-        </motion.section>
 
-        {/* ================================================================
-            SECTION 3 — ENGINEERED FOR MODERN LIVING (All 6 Japan & Sri Lanka Photos)
-            ================================================================ */}
-        <motion.section initial={{ opacity: 0, y: 36 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.15 }} transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }} style={{ maxWidth: 1320, margin: "0 auto", padding: isMobile ? "40px 18px 56px" : "48px 48px 96px" }}>
-          <div className="sol-eyebrow">
-            <span className="sol-eyebrow-dot" />
-            <span>ENGINEERED FOR MODERN LIVING</span>
-          </div>
-          <h2 className="sol-heading" style={{ maxWidth: 960, marginBottom: 40 }}>
-            Reduce relocation friction and secure your ideal home. Our curated residences deliver architectural comfort, prime access, and long-term value.
-          </h2>
 
-          <Row gutter={[24, 24]} align="stretch">
-            {/* Left Side: Two Clean Feature Cards + Thumbnail Switcher */}
-            <Col xs={24} lg={10} style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 20 }}>
-              <Row gutter={[16, 16]}>
-                <Col xs={24} sm={12}>
-                  <div className="sol-card" style={{ height: "100%", padding: 22 }}>
-                    <div
-                      style={{
-                        width: 40,
-                        height: 40,
-                        borderRadius: "50%",
-                        background: "#ffffff",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        marginBottom: 24,
-                        fontSize: 16,
-                        color: "#0b0b0b",
-                      }}
-                    >
-                      <HomeOutlined />
-                    </div>
-                    <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: "0.04em", color: "#0b0b0b", marginBottom: 8 }}>
-                      VERIFIED HOMES
-                    </div>
-                    <p style={{ fontSize: 12.5, color: "#6e6e6e", lineHeight: 1.55, margin: 0 }}>
-                      Every residence is inspected for quality, transparent pricing, and legal clarity worldwide.
-                    </p>
-                  </div>
-                </Col>
-                <Col xs={24} sm={12}>
-                  <div className="sol-card" style={{ height: "100%", padding: 22 }}>
-                    <div
-                      style={{
-                        width: 40,
-                        height: 40,
-                        borderRadius: "50%",
-                        background: "#ffffff",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        marginBottom: 24,
-                        fontSize: 16,
-                        color: "#0b0b0b",
-                      }}
-                    >
-                      <GlobalOutlined />
-                    </div>
-                    <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: "0.04em", color: "#0b0b0b", marginBottom: 8 }}>
-                      BILINGUAL TECH
-                    </div>
-                    <p style={{ fontSize: 12.5, color: "#6e6e6e", lineHeight: 1.55, margin: 0 }}>
-                      Smart search, instant housing requests, and dedicated multilingual advisors from inquiry to key handover.
-                    </p>
-                  </div>
-                </Col>
-              </Row>
-
-              {/* Interactive 6-Image Selector (Japan + Sri Lanka Folders) */}
-              <div className="sol-card" style={{ padding: 16 }}>
-                <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", color: "#8f8f8f", marginBottom: 12 }}>
-                  CURATED GALLERY — JAPAN &amp; SRI LANKA
-                </div>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
-                  {solteraGallery.map((item, idx) => (
-                    <button
-                      key={item.src}
-                      type="button"
-                      onClick={() => setActiveShowcaseIdx(idx)}
-                      style={{
-                        padding: 0,
-                        border: idx === activeShowcaseIdx ? "2px solid #0b0b0b" : "2px solid transparent",
-                        borderRadius: 12,
-                        overflow: "hidden",
-                        cursor: "pointer",
-                        background: "none",
-                        opacity: idx === activeShowcaseIdx ? 1 : 0.72,
-                        transition: "all 0.2s ease",
-                      }}
-                    >
-                      <img
-                        src={item.src}
-                        alt={item.title}
-                        style={{ width: "100%", height: 64, objectFit: "cover", display: "block" }}
-                      />
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </Col>
-
-            {/* Right Side: Large Rounded Showcase Photo with Caption Bar */}
-            <Col xs={24} lg={14}>
-              <div
-                style={{
-                  position: "relative",
-                  borderRadius: 28,
-                  overflow: "hidden",
-                  height: isMobile ? 340 : 450,
-                  background: "#0b0b0b",
-                }}
-              >
-                <SmoothSlideImage
-                  src={solteraGallery[activeShowcaseIdx].src}
-                  alt={solteraGallery[activeShowcaseIdx].title}
-                  style={{ width: "100%", height: "100%" }}
-                />
-                <div
-                  style={{
-                    position: "absolute",
-                    inset: 0,
-                    background: "linear-gradient(180deg, rgba(0,0,0,0.05) 45%, rgba(0,0,0,0.72) 100%)",
-                  }}
-                />
-                <div
-                  style={{
-                    position: "absolute",
-                    top: 20,
-                    left: 20,
-                    background: "rgba(255,255,255,0.92)",
-                    color: "#0b0b0b",
-                    borderRadius: 9999,
-                    padding: "6px 14px",
-                    fontSize: 12,
-                    fontWeight: 600,
-                  }}
-                >
-                  {solteraGallery[activeShowcaseIdx].country} — {solteraGallery[activeShowcaseIdx].title}
-                </div>
-                <div
-                  style={{
-                    position: "absolute",
-                    bottom: 24,
-                    left: 24,
-                    right: 24,
-                    color: "#ffffff",
-                  }}
-                >
-                  <p style={{ fontSize: 14, color: "rgba(255,255,255,0.9)", maxWidth: 420, margin: "0 0 14px" }}>
-                    &ldquo;{solteraGallery[activeShowcaseIdx].caption}&rdquo;
-                  </p>
-                  <div style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 12, color: "rgba(255,255,255,0.8)" }}>
-                    <span>0{activeShowcaseIdx + 1}</span>
-                    <div style={{ flex: 1, height: 2, background: "rgba(255,255,255,0.25)", borderRadius: 2, overflow: "hidden" }}>
-                      <div
-                        style={{
-                          width: `${((activeShowcaseIdx + 1) / solteraGallery.length) * 100}%`,
-                          height: "100%",
-                          background: "#ffffff",
-                          transition: "width 0.3s ease",
-                        }}
-                      />
-                    </div>
-                    <span>0{solteraGallery.length}</span>
-                  </div>
-                </div>
-              </div>
-            </Col>
-          </Row>
-        </motion.section>
-
-        {/* Button-Triggered Submit Property Request Modal — SOLTERA Monochrome Theme */}
-        <Modal
-          wrapClassName="sol-modal"
-          open={requestModalVisible}
-          onCancel={() => setRequestModalVisible(false)}
-          footer={null}
-          width={isMobile ? "96%" : 940}
-          centered
-          title={
-            <div>
+        {/* Default-Visible Inline Property Request Form (User Role Only) — SOLTERA Monochrome Theme */}
+        <div id="property-request-form-section" style={{ marginTop: 24 }}>
+          <div
+            style={{
+              background: "#ffffff",
+              border: "1px solid #e5e7eb",
+              borderRadius: 28,
+              padding: isMobile ? "24px 18px" : "34px 36px",
+              boxShadow: "0 12px 36px rgba(0,0,0,0.04)",
+            }}
+          >
+            <div style={{ marginBottom: 20 }}>
               <div className="sol-eyebrow" style={{ marginBottom: 6 }}>
                 <span className="sol-eyebrow-dot" />
                 <span>HOUSING REQUEST FORM</span>
               </div>
-              <div style={{ fontSize: 22, fontWeight: 600, color: "#0b0b0b", letterSpacing: "-0.02em" }}>
+              <div style={{ fontSize: 24, fontWeight: 600, color: "#0b0b0b", letterSpacing: "-0.02em" }}>
                 {translate("requestPanel.title", "Submit Your Property Request")}
               </div>
               <div style={{ fontSize: 13.5, fontWeight: 400, color: "#6b7280", marginTop: 2 }}>
-                {translate("requestPanel.subtitle", "Tell us what you are looking for and we will find the perfect home for you")}
+                {translate("requestPanel.subtitle", "Tell us what you are looking for and choose registered companies in your selected country")}
               </div>
+              {isNonUserLoggedIn && (
+                <div
+                  style={{
+                    marginTop: 12,
+                    padding: "10px 14px",
+                    borderRadius: 12,
+                    background: "#fef3c7",
+                    border: "1px solid #fde68a",
+                    color: "#92400e",
+                    fontSize: 13,
+                    fontWeight: 600,
+                  }}
+                >
+                  Landing page property requests are available for User accounts only. Please use your dashboard to manage requests.
+                </div>
+              )}
             </div>
-          }
-        >
-          <div style={{ paddingTop: 8 }}>
+            <div style={{ paddingTop: 4 }}>
             {isAuthenticated && user?.role === "agent" && (
               <div style={{ marginBottom: 16, padding: 14, borderRadius: 14, background: "#f7f7f7", border: "1px solid #e5e5e5" }}>
                 <Text strong style={{ fontSize: 12, color: "#0b0b0b", display: "block", marginBottom: 6 }}>
@@ -2421,7 +2470,11 @@ out skel qt;`;
                   placeholder="Select country"
                   style={{ width: "100%" }}
                   value={searchFilters.country || undefined}
-                  onChange={(val) => setSearchFilters({ ...searchFilters, country: val })}
+                  onChange={(val) => {
+                    setSearchFilters({ ...searchFilters, country: val });
+                    setSelectedTargetCompanyIds([]);
+                    setSendToAllInCountry(true);
+                  }}
                 >
                   {INTERNATIONAL_COUNTRIES.map((c) => (
                     <Option key={c.code} value={c.name}>
@@ -2670,21 +2723,201 @@ out skel qt;`;
               </Col>
             </Row>
 
-            <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 12, marginTop: 24, paddingTop: 16, borderTop: "1px solid #ececec", flexWrap: "wrap" }}>
-              <Button
-                onClick={() => setRequestModalVisible(false)}
-                style={{ borderRadius: 999, height: 42, padding: "0 22px", borderColor: "#d4d4d4", color: "#0b0b0b", fontWeight: 500 }}
+            {/* Country-Filtered Registered Companies / Agents Selector (Non-intrusive) */}
+            {effectiveRequestCountry && (
+              <div
+                style={{
+                  marginTop: 16,
+                  padding: "14px 16px",
+                  borderRadius: 16,
+                  background: "#f8f9fa",
+                  border: "1px solid #e5e7eb",
+                }}
               >
-                Cancel
-              </Button>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: matchingCountryPartners.length > 0 ? 12 : 0 }}>
+                  <div>
+                    <div style={{ fontSize: 12.5, fontWeight: 700, color: "#0b0b0b" }}>
+                      Registered Companies &amp; Agents in {effectiveRequestCountry} ({matchingCountryPartners.length})
+                    </div>
+                    <div style={{ fontSize: 11.5, color: "#6b7280" }}>
+                      Send your request to all companies in {effectiveRequestCountry}, or select specific company(ies) you prefer.
+                    </div>
+                  </div>
+                  {matchingCountryPartners.length > 0 && (
+                    <div style={{ display: "inline-flex", background: "#ffffff", border: "1px solid #e5e7eb", borderRadius: 999, padding: 3 }}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSendToAllInCountry(true);
+                          setSelectedTargetCompanyIds([]);
+                        }}
+                        style={{
+                          height: 28,
+                          padding: "0 12px",
+                          borderRadius: 999,
+                          border: "none",
+                          background: sendToAllInCountry ? "#0b0b0b" : "transparent",
+                          color: sendToAllInCountry ? "#ffffff" : "#52525b",
+                          fontSize: 11.5,
+                          fontWeight: 600,
+                          cursor: "pointer",
+                        }}
+                      >
+                        All ({matchingCountryPartners.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSendToAllInCountry(false)}
+                        style={{
+                          height: 28,
+                          padding: "0 12px",
+                          borderRadius: 999,
+                          border: "none",
+                          background: !sendToAllInCountry ? "#0b0b0b" : "transparent",
+                          color: !sendToAllInCountry ? "#ffffff" : "#52525b",
+                          fontSize: 11.5,
+                          fontWeight: 600,
+                          cursor: "pointer",
+                        }}
+                      >
+                        Choose Specific
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {matchingCountryPartners.length === 0 ? (
+                  <div style={{ fontSize: 12.5, color: "#6b7280", padding: "12px 14px", borderRadius: 12, background: "#ffffff", border: "1px dashed #d4d4d8" }}>
+                    No registered companies found specifically for {effectiveRequestCountry} yet — your request will be shared with our partner network.
+                  </div>
+                ) : (
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 260px), 1fr))", gap: 10 }}>
+                    {matchingCountryPartners.map((partner: any) => {
+                      const pid = String(partner._id || partner.id);
+                      const isSelected = sendToAllInCountry || selectedTargetCompanyIds.includes(pid);
+                      const subCount = Array.isArray(partner.subAgents) ? partner.subAgents.length : 0;
+                      const displayName = partner.companyName || partner.name || "Company";
+                      const logoSrc = partner.avatar || partner.logo || partner.profileImage || "";
+                      const subLabel = [partner.country, partner.location || partner.address].filter(Boolean)[0] || effectiveRequestCountry;
+                      return (
+                        <div
+                          key={pid}
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => {
+                            if (sendToAllInCountry) {
+                              setSendToAllInCountry(false);
+                              setSelectedTargetCompanyIds([pid]);
+                            } else {
+                              setSelectedTargetCompanyIds((prev) =>
+                                prev.includes(pid) ? prev.filter((x) => x !== pid) : [...prev, pid]
+                              );
+                            }
+                          }}
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            gap: 12,
+                            padding: "12px 14px",
+                            borderRadius: 16,
+                            border: isSelected ? "1.5px solid #0b0b0b" : "1px solid #e5e7eb",
+                            background: isSelected ? "#ffffff" : "#fcfcfc",
+                            boxShadow: isSelected ? "0 6px 18px rgba(11,11,11,0.08)" : "none",
+                            cursor: "pointer",
+                            transition: "all 0.16s ease",
+                          }}
+                        >
+                          <div style={{ display: "flex", alignItems: "center", gap: 11, minWidth: 0 }}>
+                            <div
+                              style={{
+                                width: 42,
+                                height: 42,
+                                borderRadius: 12,
+                                background: "#0b0b0b",
+                                color: "#ffffff",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                fontWeight: 700,
+                                fontSize: 15,
+                                overflow: "hidden",
+                                flexShrink: 0,
+                              }}
+                            >
+                              {logoSrc ? (
+                                <img
+                                  src={logoSrc}
+                                  alt={displayName}
+                                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                                  onError={(e) => {
+                                    (e.currentTarget as HTMLImageElement).style.display = "none";
+                                  }}
+                                />
+                              ) : (
+                                displayName.charAt(0).toUpperCase()
+                              )}
+                            </div>
+                            <div style={{ minWidth: 0 }}>
+                              <div style={{ fontSize: 13.5, fontWeight: 700, color: "#0b0b0b", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                                {displayName}
+                              </div>
+                              <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginTop: 3 }}>
+                                <span style={{ fontSize: 11, color: "#6b7280", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: 130 }}>
+                                  {subLabel}
+                                </span>
+                                {subCount > 0 && (
+                                  <span style={{ fontSize: 10.5, fontWeight: 600, padding: "1px 7px", borderRadius: 999, background: "#f4f4f5", color: "#27272a", border: "1px solid #e4e4e7" }}>
+                                    {subCount} {subCount === 1 ? "agent" : "agents"}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                          <div
+                            style={{
+                              width: 24,
+                              height: 24,
+                              borderRadius: "50%",
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              flexShrink: 0,
+                              background: isSelected ? "#0b0b0b" : "#f4f4f5",
+                              color: isSelected ? "#ffffff" : "#a1a1aa",
+                              fontSize: 12,
+                              fontWeight: 700,
+                              border: isSelected ? "none" : "1px solid #d4d4d8",
+                            }}
+                          >
+                            {isSelected ? "✓" : ""}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 22, paddingTop: 16, borderTop: "1px solid #ececec" }}>
               <button
                 type="button"
                 className="sol-pill-btn"
+                disabled={isNonUserLoggedIn}
                 onClick={handleSearch}
-                style={{ height: 42, padding: "4px 6px 4px 20px", fontSize: 14 }}
+                style={{
+                  height: 42,
+                  padding: "4px 6px 4px 20px",
+                  fontSize: 14,
+                  opacity: isNonUserLoggedIn ? 0.5 : 1,
+                  cursor: isNonUserLoggedIn ? "not-allowed" : "pointer",
+                }}
               >
                 <span>
-                  {isAuthenticated
+                  {isNonUserLoggedIn
+                    ? "User Accounts Only"
+                    : isAuthenticated
                     ? translate("requestPanel.submitButton", "Submit Request")
                     : translate("requestPanel.loginToRequest", "Login to Submit Request")}
                 </span>
@@ -2693,612 +2926,513 @@ out skel qt;`;
                 </span>
               </button>
             </div>
+            </div>
           </div>
-        </Modal>
+        </div>
+          </div>
+        </motion.section>
 
-        {/* Preserved Advanced Apartment Filter Modal */}
-        <Modal
-              wrapClassName="sol-modal"
-              open={filterModalVisible}
-              onCancel={() => setFilterModalVisible(false)}
-              footer={null}
-              width={isMobile ? "96%" : 980}
-              centered
-              title={
-                <div>
-                  <div className="sol-eyebrow" style={{ marginBottom: 6 }}>
-                    <span className="sol-eyebrow-dot" />
-                    <span>PROPERTY SEARCH</span>
-                  </div>
-                  <div style={{ fontSize: 22, fontWeight: 600, color: "#0b0b0b" }}>
-                    Advanced Apartment Filter
-                  </div>
-                </div>
-              }
-            >
-            {/* Advanced Apartment Filter - Creative Card Design */}
-            <div style={{ 
-              marginBottom: isMobile ? 32 : 48,
-              background: 'rgba(255, 255, 255, 0.9)',
-              borderRadius: isMobile ? '16px' : '24px',
-              padding: isMobile ? '20px' : '32px',
-              boxShadow: '0 8px 32px rgba(0, 0, 0, 0.08), 0 2px 8px rgba(220, 38, 38, 0.1)',
-              border: '1px solid rgba(220, 38, 38, 0.1)',
-              backdropFilter: 'blur(10px)',
-              position: 'relative',
-              overflow: 'hidden'
-            }}>
-              {/* Filter Header */}
-              <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                marginBottom: isMobile ? 16 : 24,
-                paddingBottom: isMobile ? 12 : 16,
-                borderBottom: '2px solid rgba(220, 38, 38, 0.1)'
-              }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <div style={{
-                    width: '4px',
-                    height: '24px',
-                    background: 'linear-gradient(180deg, #dc2626 0%, #ef4444 100%)',
-                    borderRadius: '2px'
-                  }} />
-                  <Text style={{
-                    fontSize: isMobile ? '16px' : '20px',
-                    fontWeight: 700,
-                    color: '#1f2937',
-                    letterSpacing: '-0.3px'
-                  }}>
-                    {translate('featuredProperties.filterTitle', 'Refine Your Search')}
-                  </Text>
-                </div>
-                <SearchOutlined style={{
-                  fontSize: isMobile ? '18px' : '22px',
-                  color: '#dc2626',
-                  opacity: 0.7
-                }} />
-              </div>
+        {/* ================================================================
+            SECTION 3 — ENGINEERED FOR MODERN LIVING (All 6 Japan & Sri Lanka Photos)
+            ================================================================ */}
+        <motion.section initial={{ opacity: 0, y: 36 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.15 }} transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }} style={{ maxWidth: 1320, margin: "0 auto", padding: isMobile ? "40px 18px 56px" : "48px 48px 96px" }}>
+          <div className="sol-eyebrow">
+            <span className="sol-eyebrow-dot" />
+            <span>ENGINEERED FOR MODERN LIVING</span>
+          </div>
+          <h2 className="sol-heading" style={{ maxWidth: 960, marginBottom: 40 }}>
+            Reduce relocation friction and secure your ideal home. Our curated residences deliver architectural comfort, prime access, and long-term value.
+          </h2>
 
-
-              {/* First Row - Basic Filters */}
-              <Row gutter={[12, 12]} style={{ marginBottom: '20px' }}>
-                <Col xs={24} sm={12} md={6}>
-                  <Input
-                    placeholder={translate('placeholders.searchByKeyword', 'Search by keywords')}
-                    prefix={<SearchOutlined style={{ color: '#999' }} />}
-                    style={{ width: '100%' }}
-                    value={featuredFilters.keyword}
-                    onChange={(e) => setFeaturedFilters({ ...featuredFilters, keyword: e.target.value })}
-                  />
-                </Col>
-                <Col xs={24} sm={12} md={6}>
-                  <Select
-                    placeholder={translate('placeholders.propertyType', 'Property Type')}
-                    style={{ width: '100%' }}
-                    allowClear
-                    value={featuredFilters.propertyType}
-                    onChange={(value) => setFeaturedFilters({ ...featuredFilters, propertyType: value || undefined })}
-                  >
-                    <Option value="apartment">{translate('formOptions.propertyTypes.apartment', 'Apartment')}</Option>
-                    <Option value="house">{translate('formOptions.propertyTypes.house', 'House')}</Option>
-                    <Option value="condo">{translate('formOptions.propertyTypes.condo', 'Condo')}</Option>
-                    <Option value="villa">{translate('formOptions.propertyTypes.villa', 'Villa')}</Option>
-                    <Option value="studio">{translate('formOptions.propertyTypes.studio', 'Studio')}</Option>
-                    <Option value="penthouse">{translate('formOptions.propertyTypes.penthouse', 'Penthouse')}</Option>
-                  </Select>
-                </Col>
-                <Col xs={24} sm={12} md={6}>
-                  <Select
-                    placeholder={translate('placeholders.prefecture', 'State / Province')}
-                    style={{ width: '100%' }}
-                    allowClear
-                    value={featuredFilters.prefecture || featuredPrefecture}
-                    onChange={(value) => { 
-                      setFeaturedFilters({ ...featuredFilters, prefecture: value || undefined, city: undefined });
-                      setFeaturedPrefecture(value);
-                      setFeaturedCity(undefined);
-                    }}
-                  >
-                    {prefecturesLoading ? (
-                      <Option disabled>{translate('common.loadingPrefectures', 'Loading prefectures...')}</Option>
-                    ) : prefectures.length === 0 ? (
-                      <Option disabled>{translate('common.noPrefecturesAvailable', 'No prefectures available')}</Option>
-                    ) : (
-                      prefectures.map((pref) => {
-                        const prefKey = normalizePrefectureKey(pref.prefecture_romaji);
-                        const displayName = i18n.language === 'ja' ? pref.prefecture_kanji : pref.prefecture_romaji;
-                        return (
-                          <Option key={pref.iso} value={prefKey}>
-                            {displayName}
-                          </Option>
-                        );
-                      })
-                    )}
-                  </Select>
-                </Col>
-                {(featuredPrefecture || featuredFilters.prefecture) && (
-                <Col xs={24} sm={12} md={6}>
-                  <Select
-                      placeholder={translate('placeholders.cityWard', 'City / Ward')}
-                    style={{ width: '100%' }}
-                    allowClear
-                      value={featuredFilters.city || featuredCity || undefined}
-                      onChange={(value) => {
-                        setFeaturedFilters({ ...featuredFilters, city: value || undefined });
-                        setFeaturedCity(value || undefined);
+          <Row gutter={[24, 24]} align="stretch">
+            {/* Left Side: Two Clean Feature Cards + Thumbnail Switcher */}
+            <Col xs={24} lg={10} style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 20 }}>
+              <Row gutter={[16, 16]}>
+                <Col xs={24} sm={12}>
+                  <div className="sol-card" style={{ height: "100%", padding: 22 }}>
+                    <div
+                      style={{
+                        width: 40,
+                        height: 40,
+                        borderRadius: "50%",
+                        background: "#ffffff",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        marginBottom: 24,
+                        fontSize: 16,
+                        color: "#0b0b0b",
                       }}
                     >
-                      {(() => {
-                        // Get cities from municipalities API - NO hardcoded fallback
-                        if (municipalitiesLoading || !featuredPrefecture) {
-                          return municipalitiesLoading ? (
-                            <Option key="loading" value="loading" disabled>{translate('common.loadingCities', 'Loading cities...')}</Option>
-                          ) : (
-                            <Option key="empty" value="empty" disabled style={{ display: 'none' }}> </Option>
-                          );
-                        }
-
-                        // Find the selected prefecture's romaji from prefectures API
-                        const selectedPref = prefectures.find(pref => 
-                          normalizePrefectureKey(pref.prefecture_romaji) === featuredPrefecture
-                        );
-
-                        if (!selectedPref) {
-                          return <Option disabled>{translate('common.noCitiesAvailable', 'No cities available')}</Option>;
-                        }
-
-                        // Filter municipalities by matching prefecture_romaji
-                        const prefectureMunicipalities = municipalities.filter(muni =>
-                          normalizePrefectureKey(muni.prefecture_romaji) === normalizePrefectureKey(selectedPref.prefecture_romaji)
-                        );
-
-                        if (prefectureMunicipalities.length === 0) {
-                          return <Option disabled>{translate('common.noCitiesFoundForPrefecture', 'No cities found for this prefecture')}</Option>;
-                        }
-
-                        // Display municipalities for the selected prefecture
-                        return prefectureMunicipalities
-                          .filter(muni => muni.name_romaji && muni.code) // Filter out any null/undefined values
-                          .map((muni) => {
-                            const cityKey = normalizeMunicipalityKey(muni.name_romaji);
-                            const displayName = i18n.language === 'ja' ? muni.name_kanji : muni.name_romaji;
-                            return (
-                              <Option key={muni.code} value={cityKey || ''}>
-                                {displayName || ''}
-                              </Option>
-                            );
-                          });
-                      })()}
-                  </Select>
-                </Col>
-                )}
-              </Row>
-
-              {/* Second Row - Price & Area */}
-              <Row gutter={[12, 12]} style={{ marginBottom: '20px' }}>
-                <Col xs={24} sm={12} md={4}>
-                  <Select
-                    placeholder={translate('placeholders.minPrice', 'Min Price')}
-                    style={{ width: '100%' }}
-                    allowClear
-                    value={featuredFilters.minPrice?.toString()}
-                    onChange={(value) => setFeaturedFilters({ ...featuredFilters, minPrice: value ? Number(value) : undefined })}
-                  >
-                    <Option value="0">{translate('formOptions.priceRanges.0', 'Any')}</Option>
-                    <Option value="50000">{translate('formOptions.priceRanges.50000', '¥50,000+')}</Option>
-                    <Option value="100000">{translate('formOptions.priceRanges.100000', '¥100,000+')}</Option>
-                    <Option value="150000">{translate('formOptions.priceRanges.150000', '¥150,000+')}</Option>
-                    <Option value="200000">{translate('formOptions.priceRanges.200000', '¥200,000+')}</Option>
-                    <Option value="300000">{translate('formOptions.priceRanges.300000', '¥300,000+')}</Option>
-                  </Select>
-                </Col>
-                <Col xs={24} sm={12} md={4}>
-                  <Select
-                    placeholder={translate('placeholders.maxPrice', 'Max Price')}
-                    style={{ width: '100%' }}
-                    allowClear
-                    value={featuredFilters.maxPrice?.toString()}
-                    onChange={(value) => setFeaturedFilters({ ...featuredFilters, maxPrice: value ? Number(value) : undefined })}
-                  >
-                    <Option value="100000">{translate('formOptions.priceRanges.100000', 'Up to ¥100,000')}</Option>
-                    <Option value="200000">{translate('formOptions.priceRanges.200000', 'Up to ¥200,000')}</Option>
-                    <Option value="300000">{translate('formOptions.priceRanges.300000', 'Up to ¥300,000')}</Option>
-                    <Option value="500000">{translate('formOptions.priceRanges.500000', 'Up to ¥500,000')}</Option>
-                    <Option value="1000000">{translate('formOptions.priceRanges.1000000', 'Up to ¥1,000,000')}</Option>
-                    <Option value="2000000">{translate('formOptions.priceRanges.2000000', 'Up to ¥2,000,000')}</Option>
-                  </Select>
-                </Col>
-                <Col xs={24} sm={12} md={4}>
-                  <InputNumber
-                    placeholder={translate('placeholders.minArea', 'Min Area')}
-                    addonAfter={translate('units.sqm', 'sqm')}
-                    style={{ width: '100%' }}
-                    min={0}
-                    value={featuredFilters.minArea}
-                    onChange={(value) => setFeaturedFilters({ ...featuredFilters, minArea: value || undefined })}
-                  />
-                </Col>
-                <Col xs={24} sm={12} md={4}>
-                  <InputNumber
-                    placeholder={translate('placeholders.maxArea', 'Max Area')}
-                    addonAfter={translate('units.sqm', 'sqm')}
-                    style={{ width: '100%' }}
-                    min={0}
-                    value={featuredFilters.maxArea}
-                    onChange={(value) => setFeaturedFilters({ ...featuredFilters, maxArea: value || undefined })}
-                  />
-                </Col>
-                <Col xs={24} sm={12} md={4}>
-                  <Select
-                    placeholder={translate('placeholders.bedrooms', 'Bedrooms')}
-                    style={{ width: '100%' }}
-                    allowClear
-                    value={featuredFilters.bedrooms}
-                    onChange={(value) => setFeaturedFilters({ ...featuredFilters, bedrooms: value ? Number(value) : undefined })}
-                  >
-                    <Option value="1">{translate('formOptions.bedrooms.1', '1 Bedroom')}</Option>
-                    <Option value="2">{translate('formOptions.bedrooms.2', '2 Bedrooms')}</Option>
-                    <Option value="3">{translate('formOptions.bedrooms.3', '3 Bedrooms')}</Option>
-                    <Option value="4">{translate('formOptions.bedrooms.4', '4 Bedrooms')}</Option>
-                    <Option value="5">{translate('formOptions.bedrooms.5', '5+ Bedrooms')}</Option>
-                  </Select>
-                </Col>
-              </Row>
-
-              {/* Third Row - Advanced Features */}
-              <Row gutter={[12, 12]} style={{ marginBottom: '24px' }}>
-                <Col xs={24} sm={12} md={6}>
-                  <Select
-                    placeholder={translate('placeholders.floorLevel', 'Floor Level')}
-                    style={{ width: '100%' }}
-                    allowClear
-                    value={featuredFilters.floorLevel}
-                    onChange={(value) => setFeaturedFilters({ ...featuredFilters, floorLevel: value || undefined })}
-                  >
-                    <Option value="ground">{translate('formOptions.floorLevels.ground', 'Ground Floor')}</Option>
-                    <Option value="low">{translate('formOptions.floorLevels.low', 'Low Floor')}</Option>
-                    <Option value="mid">{translate('formOptions.floorLevels.mid', 'Mid Floor')}</Option>
-                    <Option value="high">{translate('formOptions.floorLevels.high', 'High Floor')}</Option>
-                    <Option value="penthouse">{translate('formOptions.floorLevels.penthouse', 'Penthouse')}</Option>
-                  </Select>
-                </Col>
-                <Col xs={24} sm={12} md={6}>
-                  <Select
-                    placeholder={translate('placeholders.parking', 'Parking')}
-                    style={{ width: '100%' }}
-                    allowClear
-                    value={featuredFilters.parking}
-                    onChange={(value) => setFeaturedFilters({ ...featuredFilters, parking: value || undefined })}
-                  >
-                    <Option value="available">{translate('formOptions.parking.available', 'Available')}</Option>
-                    <Option value="not-available">{translate('formOptions.parking.notAvailable', 'Not Available')}</Option>
-                  </Select>
-                </Col>
-                <Col xs={24} sm={12} md={6}>
-                  <Select
-                    placeholder={translate('placeholders.furnishing', 'Furnishing')}
-                    style={{ width: '100%' }}
-                    allowClear
-                    value={featuredFilters.furnishing}
-                    onChange={(value) => setFeaturedFilters({ ...featuredFilters, furnishing: value || undefined })}
-                  >
-                    <Option value="furnished">{translate('formOptions.furnishing.furnished', 'Furnished')}</Option>
-                    <Option value="semi-furnished">{translate('formOptions.furnishing.semiFurnished', 'Semi-Furnished')}</Option>
-                    <Option value="unfurnished">{translate('formOptions.furnishing.unfurnished', 'Unfurnished')}</Option>
-                    <Option value="partially">{translate('formOptions.furnishing.semiFurnished', 'Partially Furnished')}</Option>
-                  </Select>
-                </Col>
-                <Col xs={24} sm={12} md={6}>
-                  <Select
-                    placeholder={translate('placeholders.petPolicy', 'Pet Policy')}
-                    style={{ width: '100%' }}
-                    allowClear
-                    value={featuredFilters.petPolicy}
-                    onChange={(value) => setFeaturedFilters({ ...featuredFilters, petPolicy: value || undefined })}
-                  >
-                    <Option value="allowed">{translate('formOptions.petPolicy.allowed', 'Allowed')}</Option>
-                    <Option value="cats-only">{translate('formOptions.petPolicy.catsOnly', 'Cats Only')}</Option>
-                    <Option value="dogs-only">{translate('formOptions.petPolicy.dogsOnly', 'Dogs Only')}</Option>
-                    <Option value="not-allowed">{translate('formOptions.petPolicy.notAllowed', 'Not Allowed')}</Option>
-                  </Select>
-                </Col>
-              </Row>
-
-              {/* Fourth Row - Amenities */}
-              <Row gutter={[12, 12]} style={{ marginBottom: '24px' }}>
-                <Col xs={24} sm={12} md={8}>
-                  <div style={{ marginBottom: '12px' }}>
-                    <Text strong style={{ fontSize: '14px', color: '#333' }}>{translate('formOptions.amenities.essential', 'Essential')}</Text>
-            </div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                    <Checkbox 
-                      checked={featuredFilters.amenities.includes('airConditioning')}
-                      onChange={(e) => {
-                        const amenities = e.target.checked 
-                          ? [...featuredFilters.amenities, 'airConditioning']
-                          : featuredFilters.amenities.filter(a => a !== 'airConditioning');
-                        setFeaturedFilters({ ...featuredFilters, amenities });
-                      }}
-                    >{translate('formOptions.amenities.airConditioning', 'Air Conditioning')}</Checkbox>
-                    <Checkbox 
-                      checked={featuredFilters.amenities.includes('heating')}
-                      onChange={(e) => {
-                        const amenities = e.target.checked 
-                          ? [...featuredFilters.amenities, 'heating']
-                          : featuredFilters.amenities.filter(a => a !== 'heating');
-                        setFeaturedFilters({ ...featuredFilters, amenities });
-                      }}
-                    >{translate('formOptions.amenities.heating', 'Heating')}</Checkbox>
-                    <Checkbox 
-                      checked={featuredFilters.amenities.includes('wifi')}
-                      onChange={(e) => {
-                        const amenities = e.target.checked 
-                          ? [...featuredFilters.amenities, 'wifi']
-                          : featuredFilters.amenities.filter(a => a !== 'wifi');
-                        setFeaturedFilters({ ...featuredFilters, amenities });
-                      }}
-                    >{translate('formOptions.amenities.wifi', 'WiFi')}</Checkbox>
-                    <Checkbox 
-                      checked={featuredFilters.amenities.includes('balcony')}
-                      onChange={(e) => {
-                        const amenities = e.target.checked 
-                          ? [...featuredFilters.amenities, 'balcony']
-                          : featuredFilters.amenities.filter(a => a !== 'balcony');
-                        setFeaturedFilters({ ...featuredFilters, amenities });
-                      }}
-                    >{translate('formOptions.amenities.balcony', 'Balcony')}</Checkbox>
-                    <Checkbox 
-                      checked={featuredFilters.amenities.includes('elevator')}
-                      onChange={(e) => {
-                        const amenities = e.target.checked 
-                          ? [...featuredFilters.amenities, 'elevator']
-                          : featuredFilters.amenities.filter(a => a !== 'elevator');
-                        setFeaturedFilters({ ...featuredFilters, amenities });
-                      }}
-                    >{translate('formOptions.amenities.elevator', 'Elevator')}</Checkbox>
-                    <Checkbox 
-                      checked={featuredFilters.amenities.includes('securitySystem')}
-                      onChange={(e) => {
-                        const amenities = e.target.checked 
-                          ? [...featuredFilters.amenities, 'securitySystem']
-                          : featuredFilters.amenities.filter(a => a !== 'securitySystem');
-                        setFeaturedFilters({ ...featuredFilters, amenities });
-                      }}
-                    >{translate('formOptions.amenities.securitySystem', 'Security System')}</Checkbox>
+                      <HomeOutlined />
+                    </div>
+                    <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: "0.04em", color: "#0b0b0b", marginBottom: 8 }}>
+                      VERIFIED HOMES
+                    </div>
+                    <p style={{ fontSize: 12.5, color: "#6e6e6e", lineHeight: 1.55, margin: 0 }}>
+                      Every residence is inspected for quality, transparent pricing, and legal clarity worldwide.
+                    </p>
                   </div>
                 </Col>
-                <Col xs={24} sm={12} md={8}>
-                  <div style={{ marginBottom: '12px' }}>
-                    <Text strong style={{ fontSize: '14px', color: '#333' }}>{translate('formOptions.amenities.kitchenAppliances', 'Kitchen Appliances')}</Text>
-                  </div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                    <Checkbox 
-                      checked={featuredFilters.amenities.includes('refrigerator')}
-                      onChange={(e) => {
-                        const amenities = e.target.checked 
-                          ? [...featuredFilters.amenities, 'refrigerator']
-                          : featuredFilters.amenities.filter(a => a !== 'refrigerator');
-                        setFeaturedFilters({ ...featuredFilters, amenities });
+                <Col xs={24} sm={12}>
+                  <div className="sol-card" style={{ height: "100%", padding: 22 }}>
+                    <div
+                      style={{
+                        width: 40,
+                        height: 40,
+                        borderRadius: "50%",
+                        background: "#ffffff",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        marginBottom: 24,
+                        fontSize: 16,
+                        color: "#0b0b0b",
                       }}
-                    >{translate('formOptions.amenities.refrigerator', 'Refrigerator')}</Checkbox>
-                    <Checkbox 
-                      checked={featuredFilters.amenities.includes('microwave')}
-                      onChange={(e) => {
-                        const amenities = e.target.checked 
-                          ? [...featuredFilters.amenities, 'microwave']
-                          : featuredFilters.amenities.filter(a => a !== 'microwave');
-                        setFeaturedFilters({ ...featuredFilters, amenities });
-                      }}
-                    >{translate('formOptions.amenities.microwave', 'Microwave')}</Checkbox>
-                    <Checkbox 
-                      checked={featuredFilters.amenities.includes('dishwasher')}
-                      onChange={(e) => {
-                        const amenities = e.target.checked 
-                          ? [...featuredFilters.amenities, 'dishwasher']
-                          : featuredFilters.amenities.filter(a => a !== 'dishwasher');
-                        setFeaturedFilters({ ...featuredFilters, amenities });
-                      }}
-                    >{translate('formOptions.amenities.dishwasher', 'Dishwasher')}</Checkbox>
-                    <Checkbox 
-                      checked={featuredFilters.amenities.includes('oven')}
-                      onChange={(e) => {
-                        const amenities = e.target.checked 
-                          ? [...featuredFilters.amenities, 'oven']
-                          : featuredFilters.amenities.filter(a => a !== 'oven');
-                        setFeaturedFilters({ ...featuredFilters, amenities });
-                      }}
-                    >{translate('formOptions.amenities.oven', 'Oven')}</Checkbox>
-                    <Checkbox 
-                      checked={featuredFilters.amenities.includes('washingMachine')}
-                      onChange={(e) => {
-                        const amenities = e.target.checked 
-                          ? [...featuredFilters.amenities, 'washingMachine']
-                          : featuredFilters.amenities.filter(a => a !== 'washingMachine');
-                        setFeaturedFilters({ ...featuredFilters, amenities });
-                      }}
-                    >{translate('formOptions.amenities.washingMachine', 'Washing Machine')}</Checkbox>
-                    <Checkbox 
-                      checked={featuredFilters.amenities.includes('dryer')}
-                      onChange={(e) => {
-                        const amenities = e.target.checked 
-                          ? [...featuredFilters.amenities, 'dryer']
-                          : featuredFilters.amenities.filter(a => a !== 'dryer');
-                        setFeaturedFilters({ ...featuredFilters, amenities });
-                      }}
-                    >{translate('formOptions.amenities.dryer', 'Dryer')}</Checkbox>
-                  </div>
-                </Col>
-                <Col xs={24} sm={12} md={8}>
-                  <div style={{ marginBottom: '12px' }}>
-                    <Text strong style={{ fontSize: '14px', color: '#333' }}>{translate('formOptions.amenities.luxuryFeatures', 'Luxury Features')}</Text>
-                  </div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                    <Checkbox 
-                      checked={featuredFilters.amenities.includes('pool')}
-                      onChange={(e) => {
-                        const amenities = e.target.checked 
-                          ? [...featuredFilters.amenities, 'pool']
-                          : featuredFilters.amenities.filter(a => a !== 'pool');
-                        setFeaturedFilters({ ...featuredFilters, amenities });
-                      }}
-                    >{translate('formOptions.amenities.pool', 'Pool')}</Checkbox>
-                    <Checkbox 
-                      checked={featuredFilters.amenities.includes('gym')}
-                      onChange={(e) => {
-                        const amenities = e.target.checked 
-                          ? [...featuredFilters.amenities, 'gym']
-                          : featuredFilters.amenities.filter(a => a !== 'gym');
-                        setFeaturedFilters({ ...featuredFilters, amenities });
-                      }}
-                    >{translate('formOptions.amenities.gym', 'Gym')}</Checkbox>
-                    <Checkbox 
-                      checked={featuredFilters.amenities.includes('sauna')}
-                      onChange={(e) => {
-                        const amenities = e.target.checked 
-                          ? [...featuredFilters.amenities, 'sauna']
-                          : featuredFilters.amenities.filter(a => a !== 'sauna');
-                        setFeaturedFilters({ ...featuredFilters, amenities });
-                      }}
-                    >{translate('formOptions.amenities.sauna', 'Sauna')}</Checkbox>
-                    <Checkbox 
-                      checked={featuredFilters.amenities.includes('garden')}
-                      onChange={(e) => {
-                        const amenities = e.target.checked 
-                          ? [...featuredFilters.amenities, 'garden']
-                          : featuredFilters.amenities.filter(a => a !== 'garden');
-                        setFeaturedFilters({ ...featuredFilters, amenities });
-                      }}
-                    >{translate('formOptions.amenities.garden', 'Garden')}</Checkbox>
-                    <Checkbox 
-                      checked={featuredFilters.amenities.includes('concierge')}
-                      onChange={(e) => {
-                        const amenities = e.target.checked 
-                          ? [...featuredFilters.amenities, 'concierge']
-                          : featuredFilters.amenities.filter(a => a !== 'concierge');
-                        setFeaturedFilters({ ...featuredFilters, amenities });
-                      }}
-                    >{translate('formOptions.amenities.concierge', 'Concierge')}</Checkbox>
-                    <Checkbox 
-                      checked={featuredFilters.amenities.includes('doorman')}
-                      onChange={(e) => {
-                        const amenities = e.target.checked 
-                          ? [...featuredFilters.amenities, 'doorman']
-                          : featuredFilters.amenities.filter(a => a !== 'doorman');
-                        setFeaturedFilters({ ...featuredFilters, amenities });
-                      }}
-                    >{translate('formOptions.amenities.doorman', 'Doorman')}</Checkbox>
+                    >
+                      <GlobalOutlined />
+                    </div>
+                    <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: "0.04em", color: "#0b0b0b", marginBottom: 8 }}>
+                      BILINGUAL TECH
+                    </div>
+                    <p style={{ fontSize: 12.5, color: "#6e6e6e", lineHeight: 1.55, margin: 0 }}>
+                      Smart search, instant housing requests, and dedicated multilingual advisors from inquiry to key handover.
+                    </p>
                   </div>
                 </Col>
               </Row>
 
-              {/* Fifth Row - Additional Filters */}
-              <Row gutter={[12, 12]} style={{ marginBottom: '24px' }}>
-                <Col xs={24} sm={12} md={6}>
-                  <Select
-                    placeholder={translate('placeholders.visaTypes', 'Visa Types')}
-                    style={{ width: '100%' }}
-                    allowClear
-                    mode="multiple"
-                    value={featuredFilters.visaTypes}
-                    onChange={(value) => setFeaturedFilters({ ...featuredFilters, visaTypes: value || [] })}
-                  >
-                    <Option value="all">{translate('formOptions.visaTypes.all', 'All')}</Option>
-                    <Option value="student">{translate('formOptions.visaTypes.student', 'Student')}</Option>
-                    <Option value="work">{translate('formOptions.visaTypes.work', 'Work')}</Option>
-                    <Option value="tourist">{translate('formOptions.visaTypes.tourist', 'Tourist')}</Option>
-                    <Option value="permanent">{translate('formOptions.visaTypes.permanent', 'Permanent')}</Option>
-                  </Select>
-                </Col>
-                <Col xs={24} sm={12} md={6}>
-                  <Select
-                    placeholder={translate('placeholders.distanceToStation', 'Distance to Station')}
-                    style={{ width: '100%' }}
-                    allowClear
-                    value={featuredFilters.distanceToStation}
-                    onChange={(value) => setFeaturedFilters({ ...featuredFilters, distanceToStation: value || undefined })}
-                  >
-                    <Option value="0-5">{translate('formOptions.distanceToStation.0to5', '0-5 minutes')}</Option>
-                    <Option value="5-10">{translate('formOptions.distanceToStation.5to10', '5-10 minutes')}</Option>
-                    <Option value="10-15">{translate('formOptions.distanceToStation.10to15', '10-15 minutes')}</Option>
-                    <Option value="15-20">{translate('formOptions.distanceToStation.15to20', '15-20 minutes')}</Option>
-                    <Option value="20+">{translate('formOptions.distanceToStation.20plus', '20+ minutes')}</Option>
-                  </Select>
-                </Col>
-                <Col xs={24} sm={12} md={6}>
-                  <Select
-                    placeholder={translate('placeholders.buildingAge', 'Building Age')}
-                    style={{ width: '100%' }}
-                    allowClear
-                    value={featuredFilters.buildingAge}
-                    onChange={(value) => setFeaturedFilters({ ...featuredFilters, buildingAge: value || undefined })}
-                  >
-                    <Option value="0-5">{translate('formOptions.buildingAge.0to5', '0-5 years')}</Option>
-                    <Option value="5-10">{translate('formOptions.buildingAge.5to10', '5-10 years')}</Option>
-                    <Option value="10-20">{translate('formOptions.buildingAge.10to20', '10-20 years')}</Option>
-                    <Option value="20-30">{translate('formOptions.buildingAge.20to30', '20-30 years')}</Option>
-                    <Option value="30+">{translate('formOptions.buildingAge.30plus', '30+ years')}</Option>
-                  </Select>
-                </Col>
-                <Col xs={24} sm={12} md={6}>
-                  <Select
-                    placeholder={translate('placeholders.viewType', 'View Type')}
-                    style={{ width: '100%' }}
-                    allowClear
-                    value={featuredFilters.viewType}
-                    onChange={(value) => setFeaturedFilters({ ...featuredFilters, viewType: value || undefined })}
-                  >
-                    <Option value="city">{translate('formOptions.viewType.city', 'City View')}</Option>
-                    <Option value="ocean">{translate('formOptions.viewType.ocean', 'Ocean View')}</Option>
-                    <Option value="mountain">{translate('formOptions.viewType.mountain', 'Mountain View')}</Option>
-                    <Option value="garden">{translate('formOptions.viewType.garden', 'Garden View')}</Option>
-                    <Option value="street">{translate('formOptions.viewType.park', 'Park View')}</Option>
-                  </Select>
-                </Col>
-              </Row>
+              {/* Interactive 6-Image Selector (Japan + Sri Lanka Folders) */}
+              <div className="sol-card" style={{ padding: 16 }}>
+                <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", color: "#8f8f8f", marginBottom: 12 }}>
+                  CURATED GALLERY — JAPAN &amp; SRI LANKA
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
+                  {solteraGallery.map((item, idx) => (
+                    <button
+                      key={item.src}
+                      type="button"
+                      onClick={() => setActiveShowcaseIdx(idx)}
+                      style={{
+                        padding: 0,
+                        border: idx === activeShowcaseIdx ? "2px solid #0b0b0b" : "2px solid transparent",
+                        borderRadius: 12,
+                        overflow: "hidden",
+                        cursor: "pointer",
+                        background: "none",
+                        opacity: idx === activeShowcaseIdx ? 1 : 0.72,
+                        transition: "all 0.2s ease",
+                      }}
+                    >
+                      <img
+                        src={item.src}
+                        alt={item.title}
+                        style={{ width: "100%", height: 64, objectFit: "cover", display: "block" }}
+                      />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </Col>
 
-              {/* Search Button - Creative Design */}
-              <div style={{ 
-                textAlign: 'center',
-                marginTop: isMobile ? 20 : 28,
-                paddingTop: isMobile ? 20 : 28,
-                borderTop: '2px solid rgba(220, 38, 38, 0.1)'
-              }}>
-                <Button
-                  type="default"
-                  icon={<SearchOutlined />}
-                  size="large"
-                  style={{ 
-                    background: 'linear-gradient(135deg, #ffffff 0%, #fef2f2 100%)',
-                    color: '#000000',
-                    border: '2px solid #dc2626',
-                    borderRadius: isMobile ? '12px' : '16px',
-                    padding: isMobile ? '0 24px' : '0 40px',
-                    height: isMobile ? '44px' : '52px',
-                    fontSize: isMobile ? '15px' : '17px',
-                    fontWeight: 700,
-                    boxShadow: '0 4px 16px rgba(220, 38, 38, 0.3), 0 2px 8px rgba(220, 38, 38, 0.2)',
-                    transition: 'all 0.3s ease',
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.5px'
+            {/* Right Side: Large Rounded Showcase Photo with Caption Bar */}
+            <Col xs={24} lg={14}>
+              <div
+                style={{
+                  position: "relative",
+                  borderRadius: 28,
+                  overflow: "hidden",
+                  height: isMobile ? 340 : 450,
+                  background: "#0b0b0b",
+                }}
+              >
+                <SmoothSlideImage
+                  src={solteraGallery[activeShowcaseIdx].src}
+                  alt={solteraGallery[activeShowcaseIdx].title}
+                  style={{ width: "100%", height: "100%" }}
+                />
+                <div
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    background: "linear-gradient(180deg, rgba(0,0,0,0.05) 45%, rgba(0,0,0,0.72) 100%)",
                   }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.transform = 'translateY(-2px)';
-                    e.currentTarget.style.boxShadow = '0 6px 20px rgba(220, 38, 38, 0.4), 0 4px 12px rgba(220, 38, 38, 0.3)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.transform = 'translateY(0)';
-                    e.currentTarget.style.boxShadow = '0 4px 16px rgba(220, 38, 38, 0.3), 0 2px 8px rgba(220, 38, 38, 0.2)';
+                />
+                <div
+                  style={{
+                    position: "absolute",
+                    top: 20,
+                    left: 20,
+                    background: "rgba(255,255,255,0.92)",
+                    color: "#0b0b0b",
+                    borderRadius: 9999,
+                    padding: "6px 14px",
+                    fontSize: 12,
+                    fontWeight: 600,
                   }}
                 >
-                  {translate('featuredProperties.searchButton', 'Search Properties')}
-                </Button>
+                  {solteraGallery[activeShowcaseIdx].country} — {solteraGallery[activeShowcaseIdx].title}
+                </div>
+                <div
+                  style={{
+                    position: "absolute",
+                    bottom: 24,
+                    left: 24,
+                    right: 24,
+                    color: "#ffffff",
+                  }}
+                >
+                  <p style={{ fontSize: 14, color: "rgba(255,255,255,0.9)", maxWidth: 420, margin: "0 0 14px" }}>
+                    &ldquo;{solteraGallery[activeShowcaseIdx].caption}&rdquo;
+                  </p>
+                  <div style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 12, color: "rgba(255,255,255,0.8)" }}>
+                    <span>0{activeShowcaseIdx + 1}</span>
+                    <div style={{ flex: 1, height: 2, background: "rgba(255,255,255,0.25)", borderRadius: 2, overflow: "hidden" }}>
+                      <div
+                        style={{
+                          width: `${((activeShowcaseIdx + 1) / solteraGallery.length) * 100}%`,
+                          height: "100%",
+                          background: "#ffffff",
+                          transition: "width 0.3s ease",
+                        }}
+                      />
+                    </div>
+                    <span>0{solteraGallery.length}</span>
+                  </div>
+                </div>
+              </div>
+            </Col>
+          </Row>
+        </motion.section>
+
+        {/* SOLTERA Monochrome Property Filter Modal */}
+        <Modal
+          wrapClassName="sol-modal"
+          open={filterModalVisible}
+          onCancel={() => setFilterModalVisible(false)}
+          footer={null}
+          width={isMobile ? "96%" : 1240}
+          style={{ maxWidth: "94vw" }}
+          centered
+          title={
+            <div>
+              <div className="sol-eyebrow" style={{ marginBottom: 6 }}>
+                <span className="sol-eyebrow-dot" />
+                <span>GLOBAL PROPERTY SEARCH</span>
+              </div>
+              <div style={{ fontSize: 22, fontWeight: 700, color: "#0b0b0b", letterSpacing: "-0.02em" }}>
+                Filter Properties
+              </div>
+              <div style={{ fontSize: 13, fontWeight: 400, color: "#6b7280", marginTop: 2 }}>
+                Narrow down verified homes worldwide by country, budget, layout, and lifestyle features.
+              </div>
+            </div>
+          }
+        >
+          <div style={{ paddingTop: 10 }}>
+            <div style={{ background: "#f8f9fa", border: "1px solid #ececec", borderRadius: 20, padding: isMobile ? 16 : 22 }}>
+              <Row gutter={[14, 14]}>
+                <Col xs={24} md={12}>
+                  <Text strong style={{ fontSize: 12, color: "#374151", display: "block", marginBottom: 6 }}>
+                    Search Keyword
+                  </Text>
+                  <Input
+                    size="large"
+                    allowClear
+                    prefix={<SearchOutlined style={{ color: "#737373" }} />}
+                    placeholder="Property title, city, address, or station..."
+                    value={homeFilter.keyword}
+                    onChange={(e) => setHomeFilter((p) => ({ ...p, keyword: e.target.value }))}
+                    style={{ borderRadius: 12 }}
+                  />
+                </Col>
+                <Col xs={24} sm={12} md={6}>
+                  <Text strong style={{ fontSize: 12, color: "#374151", display: "block", marginBottom: 6 }}>
+                    Country
+                  </Text>
+                  <Select
+                    size="large"
+                    allowClear
+                    showSearch
+                    placeholder="Any Country"
+                    style={{ width: "100%" }}
+                    value={homeFilter.country}
+                    onChange={(v) => setHomeFilter((p) => ({ ...p, country: v }))}
+                  >
+                    {INTERNATIONAL_COUNTRIES.map((c) => (
+                      <Option key={c.code} value={c.code}>
+                        {c.flag} {c.name}
+                      </Option>
+                    ))}
+                  </Select>
+                </Col>
+                <Col xs={24} sm={12} md={6}>
+                  <Text strong style={{ fontSize: 12, color: "#374151", display: "block", marginBottom: 6 }}>
+                    Listing Purpose
+                  </Text>
+                  <Select
+                    size="large"
+                    allowClear
+                    placeholder="Rent or Sale"
+                    style={{ width: "100%" }}
+                    value={homeFilter.purpose}
+                    onChange={(v) => setHomeFilter((p) => ({ ...p, purpose: v }))}
+                    options={[
+                      { value: "rent", label: "For Rent" },
+                      { value: "sale", label: "For Sale" },
+                    ]}
+                  />
+                </Col>
+
+                <Col xs={24} sm={12} md={6}>
+                  <Text strong style={{ fontSize: 12, color: "#374151", display: "block", marginBottom: 6 }}>
+                    Property Type
+                  </Text>
+                  <Select
+                    size="large"
+                    allowClear
+                    placeholder="Any Type"
+                    style={{ width: "100%" }}
+                    value={homeFilter.type}
+                    onChange={(v) => setHomeFilter((p) => ({ ...p, type: v }))}
+                    options={[
+                      { value: "apartment", label: "Apartment" },
+                      { value: "house", label: "House" },
+                      { value: "condo", label: "Condo" },
+                      { value: "villa", label: "Villa" },
+                      { value: "studio", label: "Studio" },
+                      { value: "room", label: "Room" },
+                      { value: "shared", label: "Shared" },
+                      { value: "commercial", label: "Commercial" },
+                    ]}
+                  />
+                </Col>
+                <Col xs={24} sm={12} md={6}>
+                  <Text strong style={{ fontSize: 12, color: "#374151", display: "block", marginBottom: 6 }}>
+                    Layout
+                  </Text>
+                  <Select
+                    size="large"
+                    allowClear
+                    placeholder="Any Layout"
+                    style={{ width: "100%" }}
+                    value={homeFilter.layout}
+                    onChange={(v) => setHomeFilter((p) => ({ ...p, layout: v }))}
+                    options={["1R", "1K", "1DK", "1LDK", "2K", "2DK", "2LDK", "3LDK", "4LDK"].map((l) => ({ value: l, label: l }))}
+                  />
+                </Col>
+                <Col xs={24} sm={12} md={6}>
+                  <Text strong style={{ fontSize: 12, color: "#374151", display: "block", marginBottom: 6 }}>
+                    Currency
+                  </Text>
+                  <Select
+                    size="large"
+                    allowClear
+                    placeholder="Any Currency"
+                    style={{ width: "100%" }}
+                    value={homeFilter.currency}
+                    onChange={(v) => setHomeFilter((p) => ({ ...p, currency: v }))}
+                    options={["USD", "LKR", "JPY", "EUR", "GBP", "AUD", "SGD", "AED", "INR"].map((c) => ({ value: c, label: c }))}
+                  />
+                </Col>
+                <Col xs={24} sm={12} md={6}>
+                  <Text strong style={{ fontSize: 12, color: "#374151", display: "block", marginBottom: 6 }}>
+                    Min Bedrooms
+                  </Text>
+                  <Select
+                    size="large"
+                    allowClear
+                    placeholder="Any"
+                    style={{ width: "100%" }}
+                    value={homeFilter.bedrooms}
+                    onChange={(v) => setHomeFilter((p) => ({ ...p, bedrooms: v }))}
+                    options={[1, 2, 3, 4, 5].map((n) => ({ value: n, label: `${n}+ Bedrooms` }))}
+                  />
+                </Col>
+
+                <Col xs={24} sm={12}>
+                  <Text strong style={{ fontSize: 12, color: "#374151", display: "block", marginBottom: 6 }}>
+                    Min Price
+                  </Text>
+                  <InputNumber
+                    size="large"
+                    min={0}
+                    placeholder="e.g., 500"
+                    style={{ width: "100%", borderRadius: 12 }}
+                    value={homeFilter.minPrice}
+                    onChange={(v) => setHomeFilter((p) => ({ ...p, minPrice: typeof v === "number" ? v : undefined }))}
+                  />
+                </Col>
+                <Col xs={24} sm={12}>
+                  <Text strong style={{ fontSize: 12, color: "#374151", display: "block", marginBottom: 6 }}>
+                    Max Price
+                  </Text>
+                  <InputNumber
+                    size="large"
+                    min={0}
+                    placeholder="e.g., 5000"
+                    style={{ width: "100%", borderRadius: 12 }}
+                    value={homeFilter.maxPrice}
+                    onChange={(v) => setHomeFilter((p) => ({ ...p, maxPrice: typeof v === "number" ? v : undefined }))}
+                  />
+                </Col>
+              </Row>
+
+              {/* Feature Toggle Pills */}
+              <div style={{ marginTop: 16, paddingTop: 14, borderTop: "1px solid #e5e7eb" }}>
+                <Text strong style={{ fontSize: 12, color: "#374151", display: "block", marginBottom: 8 }}>
+                  Features &amp; Requirements
+                </Text>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                  {[
+                    { key: "furnished", label: "Furnished" },
+                    { key: "petFriendly", label: "Pet Friendly" },
+                    { key: "visaFriendly", label: "Visa Friendly" },
+                    { key: "noGuarantor", label: "No Guarantor" },
+                  ].map((feat) => {
+                    const active = Boolean((homeFilter as any)[feat.key]);
+                    return (
+                      <button
+                        key={feat.key}
+                        type="button"
+                        onClick={() => setHomeFilter((p) => ({ ...p, [feat.key]: !active }))}
+                        style={{
+                          height: 36,
+                          padding: "0 16px",
+                          borderRadius: 999,
+                          border: active ? "1.5px solid #0b0b0b" : "1px solid #d4d4d8",
+                          background: active ? "#0b0b0b" : "#ffffff",
+                          color: active ? "#ffffff" : "#18181b",
+                          fontSize: 12.5,
+                          fontWeight: 600,
+                          cursor: "pointer",
+                          transition: "all 0.15s ease",
+                        }}
+                      >
+                        {active ? "✓ " : ""}{feat.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
 
-            
+            {/* Live Matching Properties Preview (Auto-updates as you type/select) */}
+            <div style={{ marginTop: 18 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+                <div style={{ fontSize: 12.5, fontWeight: 700, color: "#0b0b0b" }}>
+                  Matching Properties ({liveFilteredProperties.length})
+                </div>
+                {liveFilteredProperties.length > 6 && (
+                  <span style={{ fontSize: 11.5, color: "#6b7280" }}>
+                    Showing top 6 — click &ldquo;Show Matching Properties&rdquo; to view all
+                  </span>
+                )}
+              </div>
 
-            </Modal>
+              {liveFilteredProperties.length === 0 ? (
+                <div style={{ padding: "24px 16px", textAlign: "center", background: "#fafafa", borderRadius: 16, border: "1px dashed #e5e7eb", color: "#6b7280", fontSize: 13 }}>
+                  No matching properties found for your current filters. Try adjusting or resetting filters.
+                </div>
+              ) : (
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 240px), 1fr))", gap: 12, maxHeight: 280, overflowY: "auto", paddingRight: 4 }}>
+                  {liveFilteredProperties.slice(0, 6).map((apt: any) => {
+                    const cur = apt.currency || "JPY";
+                    const prefix = cur === "JPY" ? "¥" : `${cur} `;
+                    const img = Array.isArray(apt.images) && apt.images[0] ? apt.images[0] : "";
+                    return (
+                      <div
+                        key={apt._id}
+                        onClick={() => {
+                          setFilterModalVisible(false);
+                          navigate(`/property/${apt._id}`);
+                        }}
+                        style={{
+                          display: "flex",
+                          gap: 10,
+                          padding: 10,
+                          borderRadius: 14,
+                          background: "#ffffff",
+                          border: "1px solid #e5e7eb",
+                          cursor: "pointer",
+                          alignItems: "center",
+                          transition: "all 0.15s ease",
+                        }}
+                      >
+                        <div style={{ width: 64, height: 64, borderRadius: 10, overflow: "hidden", background: "#f4f4f5", flexShrink: 0 }}>
+                          {img ? (
+                            <img src={img} alt={apt.title} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                          ) : (
+                            <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: "#a1a1aa" }}>
+                              <HomeOutlined />
+                            </div>
+                          )}
+                        </div>
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <div style={{ fontSize: 13, fontWeight: 700, color: "#0b0b0b", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                            {apt.title || "Property"}
+                          </div>
+                          <div style={{ fontSize: 11, color: "#6b7280", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", marginTop: 2 }}>
+                            {[apt.location || apt.propertyAddress, apt.countryCode].filter(Boolean).join(" · ")}
+                          </div>
+                          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 5 }}>
+                            <span style={{ fontSize: 12.5, fontWeight: 700, color: "#0b0b0b" }}>
+                              {prefix}{Number(apt.rent || 0).toLocaleString()}
+                            </span>
+                            {apt.layout && (
+                              <span style={{ fontSize: 10, fontWeight: 600, padding: "1px 7px", borderRadius: 999, background: "#f4f4f5", color: "#374151" }}>
+                                {apt.layout}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginTop: 20, flexWrap: "wrap" }}>
+              <button
+                type="button"
+                onClick={() =>
+                  setHomeFilter({
+                    keyword: "",
+                    furnished: false,
+                    petFriendly: false,
+                    visaFriendly: false,
+                    noGuarantor: false,
+                  })
+                }
+                style={{
+                  height: 42,
+                  padding: "0 20px",
+                  borderRadius: 999,
+                  border: "1px solid #d4d4d8",
+                  background: "#ffffff",
+                  color: "#0b0b0b",
+                  fontSize: 13,
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
+              >
+                Reset Filters
+              </button>
+              <button
+                type="button"
+                className="sol-pill-btn"
+                onClick={handleApplyHomeFilter}
+                style={{ height: 42, padding: "4px 6px 4px 20px", fontSize: 13.5 }}
+              >
+                <span>Show Matching Properties ({liveFilteredProperties.length})</span>
+                <span className="sol-arrow-circle" style={{ width: 32, height: 32, fontSize: 13 }}>
+                  →
+                </span>
+              </button>
+            </div>
+          </div>
+        </Modal>
 
         {/* ================================================================
             PARTNER COMPANY SECTION — SOLTERA Dark Architectural Card
@@ -3723,7 +3857,7 @@ out skel qt;`;
                   <span className="sol-eyebrow-dot" />
                   <span>EXPERT ADVISORS</span>
                 </div>
-                <h2 className="sol-heading">
+                <h2 className="sol-heading" style={{ fontSize: isMobile ? 22 : 28 }}>
                   Meet Our Real Estate Agents.{" "}
                   <span className="sol-heading-muted">Dedicated specialists worldwide.</span>
                 </h2>

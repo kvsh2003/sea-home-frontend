@@ -547,6 +547,7 @@ export const frontendMailService = {
     userEmail?: string;
     companyName: string;
     companyEmail?: string;
+    subAgentEmail?: string;
     apartmentTitle: string;
     apartmentLocation?: string;
     rent?: number;
@@ -598,7 +599,10 @@ export const frontendMailService = {
       );
     }
 
-    if (params.companyEmail && params.companyEmail.includes('@')) {
+    const companySideEmails = Array.from(
+      new Set([params.companyEmail, params.subAgentEmail].map((e) => String(e || '').trim().toLowerCase()).filter((e) => e.includes('@') && e !== String(params.userEmail || '').trim().toLowerCase()))
+    );
+    for (const targetEmail of companySideEmails) {
       const companyBody = `
         <p style="margin: 0 0 14px; font-size: 14px; color: #374151; line-height: 1.6;">
           Hello <strong>${params.companyName || 'Partner Company'}</strong>,<br />
@@ -608,9 +612,9 @@ export const frontendMailService = {
       `;
       jobs.push(
         sendRawEmail({
-          to: params.companyEmail,
+          to: targetEmail,
           subject: `New Application for ${fullTitle} — ${params.userName || 'Applicant'} | SeaHomeNet`,
-          html: wrapEmailShell('NEW APPLICATION', 'New Property Application Received', companyBody, params.companyEmail),
+          html: wrapEmailShell('NEW APPLICATION', 'New Property Application Received', companyBody, targetEmail),
         })
       );
     }
@@ -623,6 +627,7 @@ export const frontendMailService = {
     userEmail?: string;
     companyName: string;
     companyEmail?: string;
+    subAgentEmail?: string;
     apartmentTitle: string;
     apartmentLocation?: string;
     unitNumber?: string;
@@ -664,7 +669,10 @@ export const frontendMailService = {
       );
     }
 
-    if (params.companyEmail && params.companyEmail.includes('@')) {
+    const cancelCompanyEmails = Array.from(
+      new Set([params.companyEmail, params.subAgentEmail].map((e) => String(e || '').trim().toLowerCase()).filter((e) => e.includes('@') && e !== String(params.userEmail || '').trim().toLowerCase()))
+    );
+    for (const targetEmail of cancelCompanyEmails) {
       const companyBody = `
         <p style="margin: 0 0 14px; font-size: 14px; color: #374151; line-height: 1.6;">
           Hello <strong>${params.companyName || 'Partner Company'}</strong>,<br />
@@ -674,9 +682,9 @@ export const frontendMailService = {
       `;
       jobs.push(
         sendRawEmail({
-          to: params.companyEmail,
+          to: targetEmail,
           subject: `Application Cancelled for ${fullTitle} — ${params.userName || 'Applicant'} | SeaHomeNet`,
-          html: wrapEmailShell('CANCELLED', 'Property Application Cancelled', companyBody, params.companyEmail),
+          html: wrapEmailShell('CANCELLED', 'Property Application Cancelled', companyBody, targetEmail),
         })
       );
     }
@@ -687,6 +695,7 @@ export const frontendMailService = {
   async sendTrackingStageUpdatedEmail(params: {
     userName: string;
     userEmail?: string;
+    subAgentEmail?: string;
     companyName: string;
     apartmentTitle: string;
     apartmentLocation?: string;
@@ -789,6 +798,21 @@ export const frontendMailService = {
         params.userEmail
       ),
     });
+
+    if (params.subAgentEmail && params.subAgentEmail.includes('@') && params.subAgentEmail.toLowerCase() !== String(params.userEmail || '').toLowerCase()) {
+      const subAgentBody = `
+        <p style="margin: 0 0 14px; font-size: 14px; color: #374151; line-height: 1.6;">
+          Hello,<br />
+          The tracking status of an application for your property <strong>${fullTitle}</strong> (Applicant: <strong>${params.userName || 'Applicant'}</strong>) was updated to <strong>Stage ${params.stageNumber}: ${params.stageLabel}</strong>.
+        </p>
+        ${detailsTable}
+      `;
+      await sendRawEmail({
+        to: params.subAgentEmail,
+        subject: `Tracking Update (${params.stageLabel}) — ${fullTitle} | SeaHomeNet`,
+        html: wrapEmailShell(`STAGE ${params.stageNumber} OF ${params.totalStages}`, `Application Status: ${params.stageLabel}`, subAgentBody, params.subAgentEmail),
+      });
+    }
   },
 
   async sendVisitRequestLifecycleEmails(params: {
@@ -805,6 +829,7 @@ export const frontendMailService = {
     userPhone?: string;
     companyName: string;
     companyEmail?: string;
+    subAgentEmail?: string;
     actedBy?: 'user' | 'company';
   }): Promise<void> {
     const labels: Record<typeof params.event, { eyebrow: string; title: string; subject: string; summary: string }> = {
@@ -886,7 +911,10 @@ export const frontendMailService = {
       );
     }
 
-    if (params.companyEmail && params.companyEmail.includes('@') && params.companyEmail !== params.userEmail) {
+    const visitCompanyEmails = Array.from(
+      new Set([params.companyEmail, params.subAgentEmail].map((e) => String(e || '').trim().toLowerCase()).filter((e) => e.includes('@') && e !== String(params.userEmail || '').trim().toLowerCase()))
+    );
+    for (const targetEmail of visitCompanyEmails) {
       const companyBody = `
         <p style="margin: 0 0 14px; font-size: 14px; color: #374151; line-height: 1.6;">
           Hello <strong>${params.companyName || 'Partner Company'}</strong>,<br />
@@ -896,9 +924,9 @@ export const frontendMailService = {
       `;
       jobs.push(
         sendRawEmail({
-          to: params.companyEmail,
+          to: targetEmail,
           subject: meta.subject,
-          html: wrapEmailShell(meta.eyebrow, meta.title, companyBody, params.companyEmail),
+          html: wrapEmailShell(meta.eyebrow, meta.title, companyBody, targetEmail),
         })
       );
     }
@@ -910,6 +938,7 @@ export const frontendMailService = {
     status: 'approved' | 'rejected';
     userName: string;
     userEmail?: string;
+    subAgentEmail?: string;
     companyName: string;
     apartmentTitle: string;
     apartmentLocation?: string;
@@ -970,6 +999,203 @@ export const frontendMailService = {
         userBody,
         params.userEmail
       ),
+    });
+
+    if (params.subAgentEmail && params.subAgentEmail.includes('@') && params.subAgentEmail.toLowerCase() !== String(params.userEmail || '').toLowerCase()) {
+      const subAgentBody = `
+        <p style="margin: 0 0 14px; font-size: 14px; color: #374151; line-height: 1.6;">
+          Hello,<br />
+          The application for your property <strong>${fullTitle}</strong> (Applicant: <strong>${params.userName || 'Applicant'}</strong>) has been marked as <strong>${isApproved ? 'APPROVED' : 'REJECTED'}</strong>.
+        </p>
+        ${detailsTable}
+      `;
+      await sendRawEmail({
+        to: params.subAgentEmail,
+        subject: `Sub-Agent Property Update (${isApproved ? 'Approved' : 'Rejected'}) — ${fullTitle} | SeaHomeNet`,
+        html: wrapEmailShell(isApproved ? 'APPROVED' : 'REJECTED', 'Application Status Updated', subAgentBody, params.subAgentEmail),
+      });
+    }
+  },
+
+  /**
+   * Sends email to record owner & company owner when a sub-agent requests permission
+   * to edit, approve/reject, or delete a Property / Application / Visit Request / Property Request.
+   */
+  async sendPermissionRequestEmail(params: {
+    recipients: string[];
+    requesterName: string;
+    requesterEmail?: string;
+    resourceType: string;
+    resourceTitle: string;
+    actionType: string;
+    reason?: string;
+    ownerName?: string;
+    companyName?: string;
+  }) {
+    const uniqueRecipients = Array.from(
+      new Set((params.recipients || []).map((e) => String(e || '').trim().toLowerCase()).filter(Boolean))
+    );
+    if (uniqueRecipients.length === 0) return;
+
+    const sectionLabels: Record<string, string> = {
+      property: 'Property',
+      application: 'Applied Property',
+      visit_request: 'Visit Request',
+      property_request: 'Property Request',
+    };
+    const actionLabels: Record<string, string> = {
+      edit: 'Edit / Update',
+      delete: 'Delete',
+      approve: 'Approve / Reject / Update Status',
+      manage: 'Full Access (Edit, Approve & Delete)',
+      both: 'Edit & Delete',
+    };
+    const sectionLabel = sectionLabels[params.resourceType] || 'Company Record';
+    const actionLabel = actionLabels[params.actionType] || params.actionType;
+
+    const detailsTable = `
+      <div style="background: #f9fafb; border: 1px solid #eceef2; border-radius: 12px; overflow: hidden; margin: 16px 0;">
+        <table style="width: 100%; border-collapse: collapse;">
+          <tbody>
+            ${tableRow('Section', sectionLabel)}
+            ${tableRow('Record', params.resourceTitle)}
+            ${tableRow('Requested Action', actionLabel)}
+            ${tableRow('Requested By (Sub-Agent)', `${params.requesterName}${params.requesterEmail ? ` (${params.requesterEmail})` : ''}`)}
+            ${tableRow('Record Owner', params.ownerName || params.companyName || 'Company')}
+            ${tableRow('Reason', params.reason || 'No reason provided')}
+          </tbody>
+        </table>
+      </div>
+    `;
+
+    await Promise.all(
+      uniqueRecipients.map((toEmail) => {
+        const bodyHtml = `
+          <p style="margin: 0 0 14px; font-size: 14px; color: #374151; line-height: 1.6;">
+            Hello <strong>${params.ownerName || params.companyName || 'Team'}</strong>,<br />
+            Sub-Agent <strong>${params.requesterName}</strong> has requested permission to perform <strong>${actionLabel}</strong> on a <strong>${sectionLabel}</strong> in your SeaHomeNet Company Dashboard.
+          </p>
+          ${detailsTable}
+          <p style="margin: 0; font-size: 13px; color: #6b7280;">
+            Please log in to your <strong>Company Dashboard → Permission Requests</strong> to approve or reject this request.
+          </p>
+        `;
+        return sendRawEmail({
+          to: toEmail,
+          subject: `Permission Request (${sectionLabel}) — ${params.resourceTitle} | SeaHomeNet`,
+          html: wrapEmailShell('PERMISSION REQUEST', 'Sub-Agent Permission Approval Needed', bodyHtml, toEmail),
+        });
+      })
+    );
+  },
+
+  /**
+   * Sends email to requesting sub-agent (and company copy) when a permission request is Approved, Rejected, or Revoked.
+   */
+  async sendPermissionDecisionEmail(params: {
+    requesterEmail: string;
+    requesterName: string;
+    companyEmail?: string;
+    resourceType: string;
+    resourceTitle: string;
+    actionType: string;
+    decision: 'approved' | 'rejected' | 'revoked';
+    decidedByName?: string;
+    decisionNote?: string;
+  }) {
+    const recipients = Array.from(
+      new Set([params.requesterEmail, params.companyEmail].map((e) => String(e || '').trim().toLowerCase()).filter(Boolean))
+    );
+    if (recipients.length === 0) return;
+
+    const sectionLabels: Record<string, string> = {
+      property: 'Property',
+      application: 'Applied Property',
+      visit_request: 'Visit Request',
+      property_request: 'Property Request',
+    };
+    const sectionLabel = sectionLabels[params.resourceType] || 'Company Record';
+    const badge = params.decision.toUpperCase();
+    const headingMap = {
+      approved: 'Your Permission Request Was Approved',
+      rejected: 'Your Permission Request Was Rejected',
+      revoked: 'Property Access Permission Revoked',
+    };
+
+    const detailsTable = `
+      <div style="background: #f9fafb; border: 1px solid #eceef2; border-radius: 12px; overflow: hidden; margin: 16px 0;">
+        <table style="width: 100%; border-collapse: collapse;">
+          <tbody>
+            ${tableRow('Section', sectionLabel)}
+            ${tableRow('Record', params.resourceTitle)}
+            ${tableRow('Decision', badge)}
+            ${tableRow('Action Type', params.actionType)}
+            ${tableRow('Decided By', params.decidedByName || 'Company Owner')}
+            ${tableRow('Note', params.decisionNote || '—')}
+          </tbody>
+        </table>
+      </div>
+    `;
+
+    await Promise.all(
+      recipients.map((toEmail) => {
+        const bodyHtml = `
+          <p style="margin: 0 0 14px; font-size: 14px; color: #374151; line-height: 1.6;">
+            Hello <strong>${params.requesterName}</strong>,<br />
+            Your permission request for <strong>${params.resourceTitle}</strong> (${sectionLabel}) has been <strong>${badge}</strong> by <strong>${params.decidedByName || 'Company Owner'}</strong>.
+          </p>
+          ${detailsTable}
+        `;
+        return sendRawEmail({
+          to: toEmail,
+          subject: `Permission ${badge}: ${params.resourceTitle} | SeaHomeNet`,
+          html: wrapEmailShell(badge, headingMap[params.decision], bodyHtml, toEmail),
+        });
+      })
+    );
+  },
+
+  /**
+   * Notifies the main company owner email whenever a Sub-Agent adds, updates, deletes, or changes status
+   * on a Property, Applied Property, Visit Request, or Property Request.
+   */
+  async sendSubAgentActivityEmail(params: {
+    companyEmail: string;
+    companyName?: string;
+    subAgentName: string;
+    subAgentEmail?: string;
+    section: 'Property' | 'Applied Property' | 'Visit Request' | 'Property Request';
+    action: string;
+    recordTitle: string;
+    details?: string;
+  }) {
+    if (!params.companyEmail) return;
+    const detailsTable = `
+      <div style="background: #f9fafb; border: 1px solid #eceef2; border-radius: 12px; overflow: hidden; margin: 16px 0;">
+        <table style="width: 100%; border-collapse: collapse;">
+          <tbody>
+            ${tableRow('Sub-Agent', `${params.subAgentName}${params.subAgentEmail ? ` (${params.subAgentEmail})` : ''}`)}
+            ${tableRow('Section', params.section)}
+            ${tableRow('Action', params.action)}
+            ${tableRow('Record', params.recordTitle)}
+            ${tableRow('Details', params.details)}
+          </tbody>
+        </table>
+      </div>
+    `;
+
+    const bodyHtml = `
+      <p style="margin: 0 0 14px; font-size: 14px; color: #374151; line-height: 1.6;">
+        Hello <strong>${params.companyName || 'Company Owner'}</strong>,<br />
+        Your Sub-Agent <strong>${params.subAgentName}</strong> performed <strong>${params.action}</strong> on <strong>${params.recordTitle}</strong> (${params.section}).
+      </p>
+      ${detailsTable}
+    `;
+
+    await sendRawEmail({
+      to: params.companyEmail,
+      subject: `Sub-Agent Activity (${params.section}): ${params.action} — ${params.recordTitle} | SeaHomeNet`,
+      html: wrapEmailShell('SUB-AGENT ACTIVITY', `${params.section} ${params.action}`, bodyHtml, params.companyEmail),
     });
   },
 };

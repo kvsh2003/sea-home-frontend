@@ -361,7 +361,7 @@ const CompanySubAgentsPage: React.FC = () => {
                 boxShadow: '0 4px 18px rgba(0,0,0,0.03)',
               }}
             >
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 12, alignItems: 'center' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 190px), 1fr))', gap: 12, alignItems: 'center' }}>
                 <Input
                   allowClear
                   size="large"
@@ -461,7 +461,7 @@ const CompanySubAgentsPage: React.FC = () => {
                 />
               </div>
             ) : (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))', gap: 20, alignItems: 'start' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 290px), 1fr))', gap: 20, alignItems: 'start' }}>
                 {filteredSubAgents.map((sa) => (
                   <div
                     key={sa._id}

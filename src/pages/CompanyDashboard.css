@@ -528,6 +528,18 @@
   background: #f4f5f7 !important;
 }
 
+.company-mobile-drawer .ant-menu-item,
+.company-dashboard-menu.ant-menu .ant-menu-item {
+  padding-right: 14px !important;
+}
+
+.company-mobile-drawer .ant-menu-title-content,
+.company-dashboard-menu.ant-menu .ant-menu-title-content {
+  min-width: 0;
+  flex: 1;
+  overflow: visible !important;
+}
+
 @media (max-width: 1100px) {
   .company-page-stat-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -559,5 +571,20 @@
 
   .company-page-title {
     font-size: 15px !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .cd-breadcrumb-bar {
+    padding: 0 10px;
+    gap: 6px;
+  }
+
+  .company-dash-content {
+    padding: 8px !important;
+  }
+
+  .company-page-section-body {
+    padding: 10px !important;
   }
 }

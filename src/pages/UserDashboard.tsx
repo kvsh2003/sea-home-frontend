@@ -973,7 +973,9 @@ const UserDashboard: React.FC = () => {
   // Check if mobile
   useEffect(() => {
     const checkIsMobile = () => {
-      setIsMobile(window.innerWidth <= 768);
+      const mobile = window.innerWidth <= 768;
+      setIsMobile(mobile);
+      if (!mobile) setSidebarVisible(false);
     };
     
     checkIsMobile();

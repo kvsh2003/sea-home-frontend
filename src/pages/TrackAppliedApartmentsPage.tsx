@@ -449,7 +449,7 @@ const TrackAppliedApartmentsPage: React.FC = () => {
                         zIndex: 1,
                       }}
                     />
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 16, position: 'relative', zIndex: 2 }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: 16, position: 'relative', zIndex: 2 }}>
                       {topRow.map((stage, idx) => renderPinNode(stage, idx))}
                     </div>
                   </div>
@@ -487,7 +487,7 @@ const TrackAppliedApartmentsPage: React.FC = () => {
                         zIndex: 1,
                       }}
                     />
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 16, position: 'relative', zIndex: 2 }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: 16, position: 'relative', zIndex: 2 }}>
                       {bottomRow.map((stage) => {
                         const origIdx = stages.findIndex((s) => s.key === stage.key);
                         return renderPinNode(stage, origIdx);
@@ -545,7 +545,7 @@ const TrackAppliedApartmentsPage: React.FC = () => {
             });
             if (visibleItems.length === 0) return null;
             return (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 10 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 220px), 1fr))', gap: 10 }}>
                 {visibleItems.map((item) => {
                   const tagItems = parseTagList(item.value);
                   const text = tagItems ? tagItems.join(', ') : fmt(item.value);
@@ -636,7 +636,7 @@ const TrackAppliedApartmentsPage: React.FC = () => {
                   </div>
                   {allImages.length > 0 ? (
                     <Image.PreviewGroup>
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 12 }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 180px), 1fr))', gap: 12 }}>
                         {allImages.map((imgUrl, idx) => (
                           <div
                             key={`${imgUrl}-${idx}`}

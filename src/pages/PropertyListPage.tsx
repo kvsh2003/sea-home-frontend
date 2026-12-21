@@ -166,6 +166,43 @@ const PropertyListPage: React.FC<PropertyListPageProps> = ({
   const [companyFilter, setCompanyFilter] = useState<string | undefined>(undefined);
   const [statusFilter, setStatusFilter] = useState<string | undefined>(undefined);
 
+  // Hydrate filters from URL query parameters (e.g., from HomePage Filter Properties modal)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const kw = params.get('keyword') || params.get('q') || '';
+    const country = params.get('country') || undefined;
+    const purpose = params.get('purpose') || undefined;
+    const propType = params.get('type') || undefined;
+    const layout = params.get('layout') || undefined;
+    const currency = params.get('currency') || undefined;
+    const minPrice = params.get('minPrice');
+    const maxPrice = params.get('maxPrice');
+    const bedrooms = params.get('bedrooms');
+    const furnished = params.get('furnished') === 'true';
+    const petFriendly = params.get('petFriendly') === 'true';
+    const visaFriendly = params.get('visaFriendly') === 'true';
+    const noGuarantor = params.get('noGuarantor') === 'true';
+
+    if (kw) setSearchKeyword(kw);
+    if (country) setCountryFilter(country);
+    if (purpose) setPurposeFilter(purpose);
+    if (currency) setCurrencyFilter(currency);
+    if (visaFriendly) setVisaFriendlyOnly(true);
+    if (noGuarantor) setNoGuarantorOnly(true);
+
+    const nextFilters: SearchFilters = {};
+    if (propType) nextFilters.propertyType = [propType as PropertyType];
+    if (layout) nextFilters.apartmentType = [layout as ApartmentType];
+    if (minPrice && !isNaN(Number(minPrice))) nextFilters.minPrice = Number(minPrice);
+    if (maxPrice && !isNaN(Number(maxPrice))) nextFilters.maxPrice = Number(maxPrice);
+    if (bedrooms && !isNaN(Number(bedrooms))) nextFilters.bedrooms = Number(bedrooms);
+    if (furnished) nextFilters.isFurnished = true;
+    if (petFriendly) nextFilters.isPetFriendly = true;
+    if (Object.keys(nextFilters).length > 0) {
+      setFilters((prev) => ({ ...prev, ...nextFilters }));
+    }
+  }, []);
+
   // Helper function to handle missing translations
   // This function is recreated when 't' changes (when language changes)
   const translate = useCallback((key: string, fallback: string): string => {
@@ -1078,7 +1115,7 @@ const PropertyListPage: React.FC<PropertyListPageProps> = ({
           </div>
         }
       >
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '10px 12px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 210px), 1fr))', gap: '10px 12px' }}>
           <div style={{ gridColumn: '1 / -1' }}>
             <Text strong style={{ fontSize: 12 }}>Title, Description, Address, Room, or Any Keyword</Text>
             <Input

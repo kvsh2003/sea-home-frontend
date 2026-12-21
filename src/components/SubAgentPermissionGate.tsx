@@ -1,11 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Modal, Select, Input, message } from 'antd';
 import { useAuth } from '../contexts/AuthContext';
+import { API_BASE_URL } from '../config/api';
 import propertyPermissionService, {
   PermissionResourceType,
   PermissionActionType,
   PropertyPermissionRequestItem,
 } from '../services/propertyPermissionService';
+import { frontendMailService } from '../services/frontendMailService';
 
 export interface ResourceAccessResult {
   isSubAgent: boolean;
@@ -26,6 +28,7 @@ export function useSubAgentResourcePermissions(
   const currentUserId = String((user as any)?.id || (user as any)?._id || '').trim();
 
   const [requests, setRequests] = useState<PropertyPermissionRequestItem[]>([]);
+  const [companyContact, setCompanyContact] = useState<{ email: string; name: string }>({ email: '', name: '' });
   const [target, setTarget] = useState<{
     resourceId: string;
     title: string;
@@ -48,6 +51,46 @@ export function useSubAgentResourcePermissions(
   useEffect(() => {
     refreshPermissions();
   }, [refreshPermissions]);
+
+  useEffect(() => {
+    if (!isSubAgent) return;
+    const token = localStorage.getItem('seahome_token');
+    if (!token) return;
+    fetch(`${API_BASE_URL}/companies/my-company`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((r) => r.json())
+      .then((res) => {
+        if (res?.success && res?.data?.email) {
+          setCompanyContact({ email: res.data.email, name: res.data.name || 'Company' });
+        }
+      })
+      .catch(() => {});
+  }, [isSubAgent]);
+
+  const notifyCompanyAction = useCallback(
+    (
+      section: 'Property' | 'Applied Property' | 'Visit Request' | 'Property Request',
+      action: string,
+      recordTitle: string,
+      details?: string
+    ) => {
+      if (!isSubAgent || !companyContact.email) return;
+      frontendMailService
+        .sendSubAgentActivityEmail({
+          companyEmail: companyContact.email,
+          companyName: companyContact.name,
+          subAgentName: user?.name || 'Sub-Agent',
+          subAgentEmail: user?.email,
+          section,
+          action,
+          recordTitle,
+          details,
+        })
+        .catch(() => {});
+    },
+    [isSubAgent, companyContact, user]
+  );
 
   const getAccess = useCallback(
     (resourceId: string, ownerIds: Array<string | undefined | null>): ResourceAccessResult => {
@@ -129,6 +172,20 @@ export function useSubAgentResourcePermissions(
       });
       if (res.success) {
         message.success('Permission request sent to the owner / company for approval.');
+        const targets = [res.emailTargets?.ownerEmail, res.emailTargets?.companyEmail].filter(Boolean) as string[];
+        if (targets.length > 0) {
+          frontendMailService.sendPermissionRequestEmail({
+            recipients: targets,
+            requesterName: user?.name || 'Sub-Agent',
+            requesterEmail: user?.email,
+            resourceType,
+            resourceTitle: target.title,
+            actionType,
+            reason,
+            ownerName: res.emailTargets?.ownerName || target.ownerLabel,
+            companyName: res.emailTargets?.companyName,
+          }).catch(() => {});
+        }
         setTarget(null);
         setReason('');
         await refreshPermissions();
@@ -204,6 +261,7 @@ export function useSubAgentResourcePermissions(
     getAccess,
     openRequestModal,
     refreshPermissions,
+    notifyCompanyAction,
     modalElement,
   };
 }

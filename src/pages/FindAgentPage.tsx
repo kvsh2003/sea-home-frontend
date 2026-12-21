@@ -246,7 +246,7 @@ const FindAgentPage: React.FC = () => {
             padding: 16,
             marginBottom: 32,
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 190px), 1fr))',
             gap: 12,
             alignItems: 'center',
           }}
@@ -378,7 +378,7 @@ const FindAgentPage: React.FC = () => {
                 transform: translateY(-1px);
               }
             `}</style>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: 22 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 290px), 1fr))', gap: 22 }}>
               {filteredPartners.map((partner) => {
                 const initials = String(partner.name || 'SH')
                   .split(' ')
@@ -634,7 +634,7 @@ const FindAgentPage: React.FC = () => {
               </div>
             )}
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 10 }}>
               {selectedSubAgent.agent.country && (
                 <div style={{ background: '#fafafa', border: '1px solid #ececec', borderRadius: 12, padding: '10px 12px' }}>
                   <div style={{ fontSize: 10.5, fontWeight: 700, color: '#6b7280', textTransform: 'uppercase' }}>Country</div>

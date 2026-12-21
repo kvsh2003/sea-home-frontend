@@ -275,6 +275,7 @@ const VisitRequestsPanel: React.FC<VisitRequestsPanelProps> = ({ mode }) => {
           })
           .catch(() => {});
         message.success('Visit request created for user (saved to both Company & User Dashboards).');
+        permGate.notifyCompanyAction('Visit Request', 'Created', `${selectedVisitProperty.title || 'Property'} (${addForm.preferredDate || 'Scheduled'})`);
         setAddModalOpen(false);
         await loadRequests(true);
       } else {
@@ -368,6 +369,7 @@ const VisitRequestsPanel: React.FC<VisitRequestsPanelProps> = ({ mode }) => {
       const res = await visitRequestService.updateVisitRequestStatus(req._id, nextStatus);
       if (res?.success) {
         message.success(`Visit request marked as ${nextStatus}.`);
+        permGate.notifyCompanyAction('Visit Request', `Status: ${String(nextStatus).toUpperCase()}`, `${req.apartmentTitle || 'Property'} (${req.userName || 'Visitor'})`);
         setRequests((prev) => prev.map((item) => (item._id === req._id ? { ...item, status: nextStatus } : item)));
         if (nextStatus === 'confirmed' || nextStatus === 'completed' || nextStatus === 'cancelled') {
           frontendMailService
@@ -385,6 +387,12 @@ const VisitRequestsPanel: React.FC<VisitRequestsPanelProps> = ({ mode }) => {
               userPhone: req.userPhone || '',
               companyName: req.companyName || 'Property Company',
               companyEmail: req.companyEmail || req.apartment?.contactEmail || '',
+              subAgentEmail:
+                (req as any).submittedBy?.role === 'company_agent'
+                  ? (req as any).submittedBy?.email || ''
+                  : (req as any).apartment?.submittedBy?.role === 'company_agent'
+                  ? (req as any).apartment?.submittedBy?.email || ''
+                  : '',
               actedBy: mode,
             })
             .catch(() => {});
@@ -425,6 +433,7 @@ const VisitRequestsPanel: React.FC<VisitRequestsPanelProps> = ({ mode }) => {
       }
       if (res?.success !== false) {
         message.success('Visit request updated successfully.');
+        permGate.notifyCompanyAction('Visit Request', 'Updated', `${editingVisit?.apartmentTitle || 'Property'} (${editingVisit?.userName || 'Visitor'})`);
         frontendMailService
           .sendVisitRequestLifecycleEmails({
             event: 'updated',
@@ -473,6 +482,7 @@ const VisitRequestsPanel: React.FC<VisitRequestsPanelProps> = ({ mode }) => {
       const res = await visitRequestService.deleteVisitRequest(req._id);
       if (res?.success) {
         message.success('Visit request deleted.');
+        permGate.notifyCompanyAction('Visit Request', 'Deleted', `${req.apartmentTitle || 'Property'} (${req.userName || 'Visitor'})`);
         frontendMailService
           .sendVisitRequestLifecycleEmails({
             event: 'deleted',
@@ -848,7 +858,7 @@ const VisitRequestsPanel: React.FC<VisitRequestsPanelProps> = ({ mode }) => {
                 </div>
 
                 {/* Middle Info Grid */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(185px, 1fr))', gap: 10, marginTop: 14 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 130px), 1fr))', gap: 10, marginTop: 14 }}>
                   <div style={{ background: '#fafafa', border: '1px solid #f0f0f0', borderRadius: 14, padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 10 }}>
                     {mode === 'company' ? (
                       <img
@@ -1255,7 +1265,7 @@ const VisitRequestsPanel: React.FC<VisitRequestsPanelProps> = ({ mode }) => {
               </div>
             )}
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 10, marginBottom: 16 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 210px), 1fr))', gap: 10, marginBottom: 16 }}>
               {[
                 { label: 'Visit ID', value: getVisitId(selectedVisit) },
                 { label: 'Property Title', value: selectedVisit.apartmentTitle || selectedVisit.apartment?.title },
@@ -1344,7 +1354,7 @@ const VisitRequestsPanel: React.FC<VisitRequestsPanelProps> = ({ mode }) => {
               {editingVisit.apartmentTitle || 'Property Visit'}
             </Title>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12, marginBottom: 14 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 12, marginBottom: 14 }}>
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: 11.5, fontWeight: 600, color: '#374151', marginBottom: 5 }}>Preferred Date *</div>
                 <input
@@ -1457,7 +1467,7 @@ const VisitRequestsPanel: React.FC<VisitRequestsPanelProps> = ({ mode }) => {
                     No matching customers found.
                   </div>
                 ) : (
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 10, maxHeight: 190, overflowY: 'auto', padding: 4 }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 260px), 1fr))', gap: 10, maxHeight: 190, overflowY: 'auto', padding: 4 }}>
                     {filteredVisitCustomers.map((c) => {
                       const selected = String(addForm.targetUserId) === String(c._id);
                       const userVisitCount = requests.filter((r) => String(r.userId || '') === String(c._id) && String(r.status || 'pending').toLowerCase() !== 'cancelled').length;
@@ -1526,7 +1536,7 @@ const VisitRequestsPanel: React.FC<VisitRequestsPanelProps> = ({ mode }) => {
                     style={{ width: 320, maxWidth: '100%', height: 38, borderRadius: 999 }}
                   />
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(310px, 1fr))', gap: 12, maxHeight: 280, overflowY: 'auto', padding: 4 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: 12, maxHeight: 280, overflowY: 'auto', padding: 4 }}>
                   {filteredVisitProperties.map((p) => {
                     const blocked = isVisitPropertyFullyBlocked(p);
                     const isSelected = String(addForm.apartmentId) === String(p._id);
@@ -1664,7 +1674,7 @@ const VisitRequestsPanel: React.FC<VisitRequestsPanelProps> = ({ mode }) => {
               )}
 
               {/* STEP 4: Visit Schedule Details */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 12 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 210px), 1fr))', gap: 12 }}>
                 <div style={{ minWidth: 0 }}>
                   <div style={{ fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 5 }}>Preferred Date *</div>
                   <input

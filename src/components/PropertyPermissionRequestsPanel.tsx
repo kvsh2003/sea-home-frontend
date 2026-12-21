@@ -14,6 +14,7 @@ import {
 import propertyPermissionService, {
   PropertyPermissionRequestItem,
 } from '../services/propertyPermissionService';
+import { frontendMailService } from '../services/frontendMailService';
 
 const { Title, Text } = Typography;
 
@@ -116,6 +117,20 @@ const PropertyPermissionRequestsPanel: React.FC<Props> = ({
             ? 'Permission approved! Sub-agent can now perform this action.'
             : 'Permission request rejected.'
         );
+        const reqEmail = res.emailTargets?.requesterEmail || decisionTarget.item.requesterEmail || '';
+        if (reqEmail || res.emailTargets?.companyEmail) {
+          frontendMailService.sendPermissionDecisionEmail({
+            requesterEmail: reqEmail,
+            requesterName: decisionTarget.item.requesterName,
+            companyEmail: res.emailTargets?.companyEmail,
+            resourceType: decisionTarget.item.resourceType || 'property',
+            resourceTitle: decisionTarget.item.resourceTitle || decisionTarget.item.apartmentTitle || 'Record',
+            actionType: decisionTarget.item.actionType,
+            decision: decisionTarget.status,
+            decidedByName: res.data?.decidedBy?.name || (isMainCompanyOwner ? 'Company Owner' : 'Property Owner'),
+            decisionNote,
+          }).catch(() => {});
+        }
         setDecisionTarget(null);
         setDecisionNote('');
         onRefresh();
@@ -130,11 +145,23 @@ const PropertyPermissionRequestsPanel: React.FC<Props> = ({
   };
 
   const handleRemove = async (id: string) => {
+    const existingItem = requests.find((r) => r._id === id);
     setActionLoadingId(id);
     try {
       const res = await propertyPermissionService.removeRequest(id);
       if (res.success) {
         message.success('Permission request removed.');
+        if (existingItem && existingItem.status === 'approved' && existingItem.requesterEmail) {
+          frontendMailService.sendPermissionDecisionEmail({
+            requesterEmail: existingItem.requesterEmail,
+            requesterName: existingItem.requesterName,
+            resourceType: existingItem.resourceType || 'property',
+            resourceTitle: existingItem.resourceTitle || existingItem.apartmentTitle || 'Record',
+            actionType: existingItem.actionType,
+            decision: 'revoked',
+            decidedByName: isMainCompanyOwner ? 'Company Owner' : 'Record Owner',
+          }).catch(() => {});
+        }
         onRefresh();
       } else {
         message.error(res.message || 'Failed to remove request');

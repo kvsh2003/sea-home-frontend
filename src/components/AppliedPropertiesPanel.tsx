@@ -267,6 +267,7 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
       const res = await apartmentApplicationAdminService.deleteApplication(app._id);
       if (res?.success) {
         message.success('Application deleted from both Company and User dashboards.');
+        permGate.notifyCompanyAction('Applied Property', 'Deleted', `${app.applicationId || 'Application'} — ${app.apartment?.title || 'Property'}`);
         setApplications((prev) => prev.filter((item) => item._id !== app._id));
         if (selectedApp?._id === app._id) setSelectedApp(null);
       } else {
@@ -437,6 +438,12 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
             status,
             userName: `${p.firstName || ''} ${p.lastName || ''}`.trim() || u.name || 'Applicant',
             userEmail: p.email || u.email || '',
+            subAgentEmail:
+              app.submittedBy?.role === 'company_agent'
+                ? app.submittedBy?.email || ''
+                : apt.submittedBy?.role === 'company_agent'
+                ? apt.submittedBy?.email || ''
+                : '',
             companyName: apt.company?.name || apt.agentName || apt.propertyOwnerCompany || 'Property Company',
             apartmentTitle: apt.title || 'Property',
             apartmentLocation: apt.location || apt.propertyAddress || '',
@@ -451,6 +458,7 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
           .catch(() => {});
 
         message.success(`Application ${status} & notification email sent to user.`);
+        permGate.notifyCompanyAction('Applied Property', `Status: ${String(status).toUpperCase()}`, `${app.applicationId || 'Application'} — ${app.apartment?.title || 'Property'}`);
         setApplications((prev) => prev.map((item) => (item._id === app._id ? { ...item, status } : item)));
         if (selectedApp?._id === app._id) setSelectedApp({ ...selectedApp, status });
       } else {
@@ -492,6 +500,12 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
           .sendTrackingStageUpdatedEmail({
             userName: `${p.firstName || ''} ${p.lastName || ''}`.trim() || u.name || 'Applicant',
             userEmail: p.email || u.email || '',
+            subAgentEmail:
+              app.submittedBy?.role === 'company_agent'
+                ? app.submittedBy?.email || ''
+                : apt.submittedBy?.role === 'company_agent'
+                ? apt.submittedBy?.email || ''
+                : '',
             companyName: apt.company?.name || apt.agentName || apt.propertyOwnerCompany || 'Property Company',
             apartmentTitle: apt.title || 'Property',
             apartmentLocation: apt.location || apt.propertyAddress || '',
@@ -510,6 +524,7 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
           .catch(() => {});
 
         message.success(`Tracking updated to "${stageLabel}" & notification email sent to user.`);
+        permGate.notifyCompanyAction('Applied Property', `Tracking Updated: ${stageLabel}`, `${app.applicationId || 'Application'} — ${app.apartment?.title || 'Property'}`);
         setApplications((prev) =>
           prev.map((item) =>
             item._id === app._id
@@ -553,7 +568,7 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
         <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#0b0b0b', marginBottom: 10 }}>
           {title}
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 10 }}>
           {entries.map(([key, val]) => {
             const formatted = formatValue(val);
             const isEmpty = !formatted || formatted === '{}' || formatted === '[]';
@@ -725,7 +740,7 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
           </Space>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: 10 }}>
           <Select
             value={statusFilter}
             onChange={setStatusFilter}
@@ -975,7 +990,7 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
                 </div>
 
                 {/* Middle Info Strip */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 10, marginTop: 14 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 130px), 1fr))', gap: 10, marginTop: 14 }}>
                   <div style={{ background: '#fafafa', border: '1px solid #f0f0f0', borderRadius: 14, padding: '10px 14px', display: 'flex', alignItems: 'center', gap: 10 }}>
                     {mode === 'company' ? (
                       <img
@@ -1225,7 +1240,7 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
                             paddingTop: 14,
                             borderTop: '1px solid #e5e7eb',
                             display: 'grid',
-                            gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+                            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))',
                             gap: 10,
                             alignItems: 'end',
                           }}
@@ -1708,7 +1723,7 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
                   <div
                     style={{
                       display: 'grid',
-                      gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
+                      gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 260px), 1fr))',
                       gap: 10,
                       maxHeight: 200,
                       overflowY: 'auto',
@@ -1811,7 +1826,7 @@ const AppliedPropertiesPanel: React.FC<AppliedPropertiesPanelProps> = ({ mode })
                   <div
                     style={{
                       display: 'grid',
-                      gridTemplateColumns: 'repeat(auto-fill, minmax(310px, 1fr))',
+                      gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))',
                       gap: 12,
                       maxHeight: 340,
                       overflowY: 'auto',

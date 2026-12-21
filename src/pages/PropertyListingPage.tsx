@@ -1152,8 +1152,8 @@ const PropertyListingPage: React.FC = () => {
         : await apartmentService.createApartment({ ...apartmentData, status: 'active' });
       
       if (response.success) {
-        // Send email notification to the property owner / user
-        const notifyEmail = apartmentData.contactEmail || user?.email;
+        // Send email notification to the property owner / company
+        const notifyEmail = companyEmail || apartmentData.contactEmail || user?.email;
         if (notifyEmail) {
           frontendMailService.sendPropertyNotificationEmail({
             to: notifyEmail,
@@ -1161,6 +1161,17 @@ const PropertyListingPage: React.FC = () => {
             action: 'created',
             apartment: response.data || apartmentData,
           }).catch(() => {});
+          if ((user?.role as string) === 'company_agent') {
+            frontendMailService.sendSubAgentActivityEmail({
+              companyEmail: notifyEmail,
+              companyName: companyName || 'Company',
+              subAgentName: user?.name || 'Sub-Agent',
+              subAgentEmail: user?.email,
+              section: 'Property',
+              action: activeDraftIdRef.current ? 'Updated & Published' : 'Created & Published',
+              recordTitle: apartmentData.title || 'Property',
+            }).catch(() => {});
+          }
         }
 
         // Clear active draft once published
@@ -3876,7 +3887,7 @@ const PropertyListingPage: React.FC = () => {
                   </div>
 
                   {/* Two-Column Complete Details */}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16 }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 16 }}>
                     {/* Left Column: Specs, Pricing Breakdown, Description */}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                       <div style={{ background: '#fafafa', border: '1px solid #eceef2', borderRadius: 12, padding: 14 }}>

@@ -231,7 +231,7 @@ code {
 
 .property-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
   gap: 32px;
   margin-bottom: 40px;
 }
@@ -2113,4 +2113,185 @@ body {
 .goog-te-banner-frame {
   height: 0 !important;
   visibility: hidden !important;
+}
+
+/* ================================================================
+   GLOBAL RESPONSIVE CARD & DASHBOARD SYSTEM (DOWN TO 280px)
+   ================================================================ */
+html,
+body,
+#root {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.ant-card,
+.sol-card,
+.company-page-panel {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.ant-table-wrapper {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 640px) {
+  /* Company & User Dashboard Top Breadcrumb Navbar — full mobile responsiveness (down to 280px) */
+  .cd-breadcrumb-bar,
+  .ud-breadcrumb-bar {
+    height: auto !important;
+    min-height: 52px !important;
+    padding: 8px 10px !important;
+    gap: 8px !important;
+    flex-wrap: nowrap !important;
+  }
+
+  .cd-breadcrumb-bar > div:first-child,
+  .ud-breadcrumb-bar > div:first-child {
+    flex: 1 1 0% !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+    gap: 6px !important;
+  }
+
+  .cd-breadcrumb-bar > div:last-child,
+  .ud-breadcrumb-bar > div:last-child {
+    flex-shrink: 0 !important;
+    gap: 4px !important;
+  }
+
+  .cd-breadcrumb-bar span,
+  .ud-breadcrumb-bar span {
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  .cd-breadcrumb-bar button,
+  .ud-breadcrumb-bar button {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+
+  .cd-breadcrumb-bar span,
+  .ud-breadcrumb-bar span {
+    white-space: nowrap !important;
+  }
+
+  .ant-modal {
+    max-width: calc(100vw - 16px) !important;
+    margin: 8px auto !important;
+  }
+
+  .ant-modal-content {
+    padding: 16px 14px !important;
+    border-radius: 18px !important;
+  }
+
+  .ant-card-body {
+    padding: 14px !important;
+  }
+
+  .ant-card-head {
+    padding: 0 14px !important;
+  }
+
+  .user-dashboard .ant-layout-content,
+  .company-dashboard .ant-layout-content {
+    padding: 10px !important;
+  }
+
+  .company-page-panel {
+    padding: 12px !important;
+    border-radius: 16px !important;
+  }
+
+  .ant-input-affix-wrapper,
+  .ant-select {
+    max-width: 100% !important;
+  }
+
+  .ant-space {
+    max-width: 100%;
+  }
+
+  .ant-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+  }
+}
+
+@media (max-width: 420px) {
+  /* Hide "Dashboard ›" prefix on narrow screens so active page title + EN/日本語 fit on 1 clean row */
+  .cd-breadcrumb-bar .cd-bc-root,
+  .cd-breadcrumb-bar .cd-bc-sep,
+  .ud-breadcrumb-bar .ud-bc-root,
+  .ud-breadcrumb-bar .ud-bc-sep {
+    display: none !important;
+  }
+
+  .cd-breadcrumb-bar .cd-bc-current,
+  .ud-breadcrumb-bar .ud-bc-current {
+    font-size: 13.5px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    max-width: 130px !important;
+  }
+
+  .cd-breadcrumb-bar button,
+  .ud-breadcrumb-bar button {
+    font-size: 11px !important;
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+  }
+}
+
+@media (max-width: 350px) {
+  .cd-breadcrumb-bar > div:first-child > div,
+  .ud-breadcrumb-bar > div:first-child > span,
+  .ud-breadcrumb-bar > div:first-child > .anticon-home {
+    display: none !important;
+  }
+}
+
+@media (max-width: 380px) {
+  .user-dashboard .ant-layout-content,
+  .company-dashboard .ant-layout-content {
+    padding: 8px 6px !important;
+  }
+
+  .company-page-panel {
+    padding: 10px 8px !important;
+    border-radius: 14px !important;
+  }
+
+  .ant-card-body {
+    padding: 10px !important;
+  }
+
+  .ant-btn {
+    font-size: 12px !important;
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+
+  h1, .ant-typography h1 {
+    font-size: 20px !important;
+    line-height: 1.25 !important;
+  }
+
+  h2, .ant-typography h2 {
+    font-size: 18px !important;
+    line-height: 1.3 !important;
+  }
+
+  h3, .ant-typography h3 {
+    font-size: 16px !important;
+    line-height: 1.3 !important;
+  }
 }

@@ -276,9 +276,12 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
   // Allow Hero or any landing page CTA to open Login / Register modal directly
   useEffect(() => {
     const handleOpenAuthModal = (e: Event) => {
-      const customEvent = e as CustomEvent<{ tab?: "login" | "signup" }>;
+      const customEvent = e as CustomEvent<{ tab?: "login" | "signup"; role?: "user" | "company" }>;
       if (customEvent.detail?.tab) {
         setActiveTab(customEvent.detail.tab);
+      }
+      if (customEvent.detail?.role) {
+        setSignupRole(customEvent.detail.role);
       }
       setAuthModalVisible(true);
     };

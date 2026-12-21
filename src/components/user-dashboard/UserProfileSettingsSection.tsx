@@ -365,7 +365,7 @@ const UserProfileSettingsSection: React.FC<UserProfileSettingsSectionProps> = ({
       </Card>
 
       {/* Main 2-Column Settings Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 20 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 20 }}>
         {/* Left: Personal Information */}
         <Card
           title={<span style={{ fontSize: 15, fontWeight: 600, color: '#111827' }}>Personal Information</span>}

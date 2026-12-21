@@ -304,7 +304,7 @@ const AgentProfilePage: React.FC = () => {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 290px), 1fr))',
               gap: 18,
               alignItems: 'stretch',
             }}
@@ -689,7 +689,7 @@ const AgentProfilePage: React.FC = () => {
               </h2>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))', gap: 16 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 290px), 1fr))', gap: 16 }}>
               {profile.subAgents.map((sa: any) => (
                 <div
                   key={sa._id}
@@ -800,7 +800,7 @@ const AgentProfilePage: React.FC = () => {
 
         {/* Section 2: "Behind the Agency" Editorial Split + Bento Color Stats */}
         <section style={{ marginBottom: 56 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 32, alignItems: 'end', marginBottom: 28 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: 32, alignItems: 'end', marginBottom: 28 }}>
             <div>
               <div style={{ fontSize: 12.5, fontWeight: 700, color: ACCENT_ORANGE, marginBottom: 8 }}>
                 Behind the Agency
@@ -832,7 +832,7 @@ const AgentProfilePage: React.FC = () => {
           </div>
 
           {/* 4 Folioblox Color Bento Stat Cards (Signature Orange + Obsidian + Crisp White) */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16, marginBottom: 24 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: 16, marginBottom: 24 }}>
             <div style={{ background: ACCENT_ORANGE, color: '#ffffff', borderRadius: 22, padding: '26px 24px', boxShadow: '0 14px 32px rgba(255, 85, 0, 0.22)' }}>
               <div style={{ fontSize: 11.5, fontWeight: 700, opacity: 0.85, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
                 EXPERIENCE
@@ -919,7 +919,7 @@ const AgentProfilePage: React.FC = () => {
               <div style={{ fontSize: 13, marginTop: 4 }}>Contact {companyName} directly for upcoming availability.</div>
             </div>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: 22 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: 22 }}>
               {apartments.map((prop) => (
                 <PropertyCard key={prop.id} property={prop as any} />
               ))}
@@ -963,7 +963,7 @@ const AgentProfilePage: React.FC = () => {
               Start Your Search →
             </button>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 16 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 210px), 1fr))', gap: 16 }}>
             {[
               { step: '01', title: 'Discovery & Inquiry', desc: 'Share your preferred location, budget, and move-in timeline.' },
               { step: '02', title: 'Curated Matching', desc: 'We shortlist verified apartments tailored to your lifestyle.' },

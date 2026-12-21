@@ -105,7 +105,7 @@ const VerifyEmailPage: React.FC = () => {
 						borderRadius: 20,
 						padding: 18,
 						display: 'grid',
-						gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))',
+						gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 290px), 1fr))',
 						gap: 18,
 						alignItems: 'center',
 					}}
