@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { 
   Typography, 
@@ -15,9 +16,10 @@ import {
   message,
   Spin,
   Input,
-  Modal
+  Modal,
+  Pagination
 } from 'antd';
-import { FilterOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons';
+import { FilterOutlined, ReloadOutlined, SearchOutlined, AppstoreOutlined, UnorderedListOutlined, EnvironmentOutlined, HomeOutlined } from '@ant-design/icons';
 import PropertyCard from '../components/PropertyCard';
 import Footer from '../components/Footer';
 import { SearchFilters, ApartmentType, Property, PropertyType, VisaType } from '../types/Property';
@@ -143,7 +145,11 @@ const PropertyListPage: React.FC<PropertyListPageProps> = ({
   subtitleText,
 }) => {
   const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
   const { user, isAuthenticated } = useAuth();
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const PAGE_SIZE = 15;
   const [filters, setFilters] = useState<SearchFilters>({});
   const [allProperties, setAllProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
@@ -1018,6 +1024,48 @@ const PropertyListPage: React.FC<PropertyListPageProps> = ({
                 <polyline points="6 9 12 15 18 9" />
               </svg>
             </div>
+            <div style={{ display: 'inline-flex', background: '#f4f4f5', border: '1px solid #e5e7eb', borderRadius: 999, padding: 3 }}>
+              <button
+                type="button"
+                onClick={() => setViewMode('grid')}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5,
+                  height: 32,
+                  padding: '0 12px',
+                  borderRadius: 999,
+                  border: 'none',
+                  background: viewMode === 'grid' ? '#0b0b0b' : 'transparent',
+                  color: viewMode === 'grid' ? '#ffffff' : '#52525b',
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                <AppstoreOutlined /> Grid
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('list')}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5,
+                  height: 32,
+                  padding: '0 12px',
+                  borderRadius: 999,
+                  border: 'none',
+                  background: viewMode === 'list' ? '#0b0b0b' : 'transparent',
+                  color: viewMode === 'list' ? '#ffffff' : '#52525b',
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                <UnorderedListOutlined /> List
+              </button>
+            </div>
             <button
               type="button"
               className="sol-pill-btn"
@@ -1063,18 +1111,165 @@ const PropertyListPage: React.FC<PropertyListPageProps> = ({
               <Text style={{ color: '#6b7280' }}>{translate('propertyList.loadingProperties', 'Loading properties...')}</Text>
             </div>
           </div>
-        ) : enhancedFilteredProperties.length > 0 ? (
-          <Row gutter={[20, 20]}>
-            {enhancedFilteredProperties.map((property) => (
-              <Col xs={24} sm={12} lg={8} key={`${property.id}-${i18n.language}`}>
-                <PropertyCard
-                  property={property}
-                  isApplied={appliedApartmentIds.has(property.id)}
-                />
-              </Col>
-            ))}
-          </Row>
-        ) : (
+        ) : enhancedFilteredProperties.length > 0 ? (() => {
+          const safePage = Math.min(currentPage, Math.max(1, Math.ceil(enhancedFilteredProperties.length / PAGE_SIZE)));
+          const paginatedProperties = enhancedFilteredProperties.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+          return (
+            <div style={{ paddingBottom: 88 }}>
+              {viewMode === 'grid' ? (
+                <Row gutter={[20, 20]}>
+                  {paginatedProperties.map((property) => (
+                    <Col xs={24} sm={12} lg={8} key={`${property.id}-${i18n.language}`}>
+                      <PropertyCard
+                        property={property}
+                        isApplied={appliedApartmentIds.has(property.id)}
+                      />
+                    </Col>
+                  ))}
+                </Row>
+              ) : (
+                /* ikman.lk-style Horizontal List / Table View */
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  {paginatedProperties.map((property) => {
+                    const pAny = property as any;
+                    const cur = property.currency || 'JPY';
+                    const prefix = cur === 'JPY' ? '¥' : `${cur} `;
+                    const purpose = String(pAny.listingPurpose || 'rent').toLowerCase();
+                    const img = Array.isArray(property.images) && property.images[0] ? property.images[0] : '';
+                    const isApplied = appliedApartmentIds.has(property.id);
+                    const companyName = pAny.company?.name || pAny.agentName || pAny.propertyOwnerCompany || '';
+                    return (
+                      <div
+                        key={`${property.id}-${i18n.language}`}
+                        onClick={() => navigate(`/property/${property.id}`)}
+                        style={{
+                          display: 'flex',
+                          flexWrap: 'wrap',
+                          gap: 16,
+                          padding: 14,
+                          borderRadius: 18,
+                          background: '#ffffff',
+                          border: '1px solid #e5e7eb',
+                          boxShadow: '0 2px 10px rgba(0,0,0,0.03)',
+                          cursor: 'pointer',
+                          alignItems: 'center',
+                          transition: 'all 0.15s ease',
+                        }}
+                      >
+                        {/* Thumbnail */}
+                        <div style={{ width: 170, height: 122, borderRadius: 12, overflow: 'hidden', background: '#f4f4f5', flexShrink: 0, position: 'relative' }}>
+                          {img ? (
+                            <img src={img} alt={property.title} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                          ) : (
+                            <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#a1a1aa', fontSize: 24 }}>
+                              <HomeOutlined />
+                            </div>
+                          )}
+                          <span style={{ position: 'absolute', top: 8, left: 8, fontSize: 10, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: '#0b0b0b', color: '#ffffff', textTransform: 'uppercase' }}>
+                            {purpose === 'sale' ? 'For Sale' : 'For Rent'}
+                          </span>
+                        </div>
+
+                        {/* Middle Details */}
+                        <div style={{ flex: '1 1 240px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                            <span style={{ fontSize: 16.5, fontWeight: 700, color: '#0b0b0b' }}>{property.title}</span>
+                            {pAny.type && (
+                              <span style={{ fontSize: 10.5, fontWeight: 600, padding: '2px 8px', borderRadius: 999, background: '#f4f4f5', color: '#374151', textTransform: 'uppercase' }}>
+                                {pAny.type}
+                              </span>
+                            )}
+                            {isApplied && (
+                              <span style={{ fontSize: 10.5, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: '#dcfce7', color: '#166534' }}>
+                                Applied
+                              </span>
+                            )}
+                          </div>
+                          <div style={{ fontSize: 12.5, color: '#6b7280', display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
+                            <EnvironmentOutlined style={{ color: '#0b0b0b' }} />
+                            <span>{[property.location, property.city, pAny.countryCode].filter(Boolean).join(' · ')}</span>
+                          </div>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 2 }}>
+                            <span style={{ fontSize: 11.5, padding: '2px 9px', borderRadius: 999, background: '#f8f9fa', border: '1px solid #ececec', color: '#18181b' }}>
+                              Bedrooms: <strong>{property.bedrooms ?? 0}</strong>
+                            </span>
+                            <span style={{ fontSize: 11.5, padding: '2px 9px', borderRadius: 999, background: '#f8f9fa', border: '1px solid #ececec', color: '#18181b' }}>
+                              Bathrooms: <strong>{property.bathrooms ?? 1}</strong>
+                            </span>
+                            <span style={{ fontSize: 11.5, padding: '2px 9px', borderRadius: 999, background: '#f8f9fa', border: '1px solid #ececec', color: '#18181b' }}>
+                              Area: <strong>{property.size ?? 0} {pAny.areaUnit || 'sqm'}</strong>
+                            </span>
+                            {pAny.layout && (
+                              <span style={{ fontSize: 11.5, padding: '2px 9px', borderRadius: 999, background: '#f8f9fa', border: '1px solid #ececec', color: '#18181b' }}>
+                                Layout: <strong>{pAny.layout}</strong>
+                              </span>
+                            )}
+                          </div>
+                          {companyName && (
+                            <div style={{ fontSize: 11.5, color: '#6b7280', marginTop: 2 }}>
+                              Listed by <strong style={{ color: '#18181b' }}>{companyName}</strong>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Right Price + Actions */}
+                        <div
+                          onClick={(e) => e.stopPropagation()}
+                          style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10, minWidth: 165 }}
+                        >
+                          <div style={{ textAlign: 'right' }}>
+                            <div style={{ fontSize: 19, fontWeight: 800, color: '#0b0b0b', lineHeight: 1.2 }}>
+                              {prefix}{Number(property.price || 0).toLocaleString()}
+                            </div>
+                            {purpose !== 'sale' && (
+                              <div style={{ fontSize: 11.5, color: '#6b7280' }}>/ {pAny.billingPeriod || 'monthly'}</div>
+                            )}
+                          </div>
+                          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/property/${property.id}`)}
+                              style={{
+                                height: 34,
+                                padding: '0 14px',
+                                borderRadius: 999,
+                                border: 'none',
+                                background: '#0b0b0b',
+                                color: '#ffffff',
+                                fontSize: 12,
+                                fontWeight: 600,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              View Details →
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Pagination (Max 15 per page) */}
+              {enhancedFilteredProperties.length > PAGE_SIZE && (
+                <div style={{ display: 'flex', justifyContent: 'center', marginTop: 32 }}>
+                  <Pagination
+                    current={safePage}
+                    pageSize={PAGE_SIZE}
+                    total={enhancedFilteredProperties.length}
+                    showSizeChanger={false}
+                    showTotal={(total, range) => `Showing ${range[0]}–${range[1]} of ${total} properties`}
+                    onChange={(page) => {
+                      setCurrentPage(page);
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                  />
+                </div>
+              )}
+            </div>
+          );
+        })() : (
           <Empty
             description={
               categoryProperties.length === 0

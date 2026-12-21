@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Avatar, Input, Select, Spin, Empty, Modal } from 'antd';
+import { Avatar, Input, Select, Spin, Empty, Modal, Pagination } from 'antd';
 import {
   SearchOutlined,
   EnvironmentOutlined,
@@ -13,6 +13,9 @@ import {
   GlobalOutlined,
   TeamOutlined,
   ArrowRightOutlined,
+  AppstoreOutlined,
+  UnorderedListOutlined,
+  FilterOutlined,
 } from '@ant-design/icons';
 import { API_BASE_URL } from '../config/api';
 import { DEFAULT_USER_AVATAR, getUserAvatarUrl } from '../utils/imageUrl';
@@ -37,6 +40,11 @@ const FindAgentPage: React.FC = () => {
   const [selectedLocation, setSelectedLocation] = useState<string | undefined>(undefined);
   const [selectedSpecialty, setSelectedSpecialty] = useState<string | undefined>(undefined);
   const [selectedLanguage, setSelectedLanguage] = useState<string | undefined>(undefined);
+  const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
+  const [filterModalOpen, setFilterModalOpen] = useState<boolean>(false);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const PAGE_SIZE = 15;
+  const activeFilterCount = [selectedCountry, selectedLocation, selectedSpecialty, selectedLanguage].filter(Boolean).length;
   const [contactPartner, setContactPartner] = useState<any | null>(null);
   const [selectedSubAgent, setSelectedSubAgent] = useState<{ agent: any; company: any } | null>(null);
 
@@ -224,119 +232,224 @@ const FindAgentPage: React.FC = () => {
   return (
     <div style={{ background: '#ffffff', minHeight: '100vh', padding: '92px clamp(14px, 2vw, 28px) 64px', fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif" }}>
       <div style={{ maxWidth: 1520, margin: '0 auto' }}>
-        {/* SOLTERA Editorial Header */}
-        <div style={{ marginBottom: 30 }}>
-          <div style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#6b7280', marginBottom: 8 }}>
-            • VERIFIED PARTNERS
+        {/* SOLTERA Editorial Header + PropertyListPage-Style Right Pill Toolbar */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 18, marginBottom: 24 }}>
+          <div>
+            <div style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#6b7280', marginBottom: 8 }}>
+              • VERIFIED PARTNERS
+            </div>
+            <h1 style={{ fontSize: 'clamp(28px, 3.8vw, 44px)', fontWeight: 700, color: '#0b0b0b', letterSpacing: '-0.03em', margin: '0 0 8px 0', lineHeight: 1.1 }}>
+              Real Estate Companies &amp; Agents.
+            </h1>
+            <p style={{ fontSize: 14.5, color: '#6b7280', margin: 0, maxWidth: 560 }}>
+              Connect directly with verified property owners, agencies, and relocation specialists worldwide.
+            </p>
           </div>
-          <h1 style={{ fontSize: 'clamp(30px, 4vw, 46px)', fontWeight: 700, color: '#0b0b0b', letterSpacing: '-0.03em', margin: '0 0 10px 0', lineHeight: 1.1 }}>
-            Real Estate Companies &amp; Agents.
-          </h1>
-          <p style={{ fontSize: 15, color: '#6b7280', margin: 0, maxWidth: 620 }}>
-            Connect directly with verified property owners, agencies, and relocation specialists worldwide.
-          </p>
-        </div>
 
-        {/* Monochrome SOLTERA Filter Bar */}
-        <div
-          style={{
-            background: '#f7f7f7',
-            border: '1px solid #ececec',
-            borderRadius: 20,
-            padding: 16,
-            marginBottom: 32,
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 190px), 1fr))',
-            gap: 12,
-            alignItems: 'center',
-          }}
-        >
-          <Input
-            size="large"
-            prefix={<SearchOutlined style={{ color: '#6b7280' }} />}
-            placeholder="Search company, name, specialty..."
-            value={searchText}
-            onChange={(e) => setSearchText(e.target.value)}
-            allowClear
-            style={{ borderRadius: 12 }}
-          />
-          <Select
-            size="large"
-            placeholder="Country"
-            value={selectedCountry}
-            onChange={(v) => setSelectedCountry(v || undefined)}
-            allowClear
-            showSearch
-            style={{ width: '100%' }}
-          >
-            {allCountries.map((c) => (
-              <Option key={c} value={c}>{c}</Option>
-            ))}
-          </Select>
-          <Select
-            size="large"
-            placeholder="Location"
-            value={selectedLocation}
-            onChange={(v) => setSelectedLocation(v || undefined)}
-            allowClear
-            showSearch
-            style={{ width: '100%' }}
-          >
-            {allLocations.map((loc) => (
-              <Option key={loc} value={loc}>{loc}</Option>
-            ))}
-          </Select>
-          <Select
-            size="large"
-            placeholder="Specialties"
-            value={selectedSpecialty}
-            onChange={(v) => setSelectedSpecialty(v || undefined)}
-            allowClear
-            showSearch
-            style={{ width: '100%' }}
-          >
-            {allSpecialties.map((sp) => (
-              <Option key={sp} value={sp}>{sp}</Option>
-            ))}
-          </Select>
-          <Select
-            size="large"
-            placeholder="Languages"
-            value={selectedLanguage}
-            onChange={(v) => setSelectedLanguage(v || undefined)}
-            allowClear
-            style={{ width: '100%' }}
-          >
-            {allLanguages.map((lang) => (
-              <Option key={lang} value={lang}>{lang}</Option>
-            ))}
-          </Select>
-          {(searchText || selectedLocation || selectedSpecialty || selectedLanguage) && (
+          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+            <Input
+              prefix={<SearchOutlined style={{ color: '#6b7280' }} />}
+              placeholder="Search company, name, specialty..."
+              value={searchText}
+              onChange={(e) => { setSearchText(e.target.value); setCurrentPage(1); }}
+              allowClear
+              style={{
+                borderRadius: 999,
+                height: 40,
+                width: 240,
+                background: '#f7f7f7',
+                border: '1px solid #e5e5e5',
+              }}
+            />
+            <div style={{ display: 'inline-flex', background: '#f4f4f5', border: '1px solid #e5e7eb', borderRadius: 999, padding: 3 }}>
+              <button
+                type="button"
+                onClick={() => setViewMode('list')}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5,
+                  height: 32,
+                  padding: '0 12px',
+                  borderRadius: 999,
+                  border: 'none',
+                  background: viewMode === 'list' ? '#0b0b0b' : 'transparent',
+                  color: viewMode === 'list' ? '#ffffff' : '#52525b',
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                <UnorderedListOutlined /> Table
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('grid')}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5,
+                  height: 32,
+                  padding: '0 12px',
+                  borderRadius: 999,
+                  border: 'none',
+                  background: viewMode === 'grid' ? '#0b0b0b' : 'transparent',
+                  color: viewMode === 'grid' ? '#ffffff' : '#52525b',
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                <AppstoreOutlined /> Grid
+              </button>
+            </div>
             <button
               type="button"
-              onClick={clearFilters}
+              className="sol-pill-btn"
+              onClick={() => setFilterModalOpen(true)}
+              style={{ height: 40, padding: '4px 6px 4px 18px', fontSize: 13.5 }}
+            >
+              <span>
+                <FilterOutlined style={{ marginRight: 6 }} />
+                Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+              </span>
+              <span className="sol-arrow-circle" style={{ width: 30, height: 30, fontSize: 13 }}>→</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Results Count & Quick Clear */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18, flexWrap: 'wrap', gap: 10 }}>
+          <div style={{ fontSize: 13.5, fontWeight: 500, color: '#6b7280' }}>
+            Showing <strong style={{ color: '#0b0b0b' }}>{filteredPartners.length}</strong> Verified Partner{filteredPartners.length === 1 ? '' : 's'}
+          </div>
+          {(searchText || activeFilterCount > 0) && (
+            <button
+              type="button"
+              onClick={() => { clearFilters(); setCurrentPage(1); }}
               style={{
-                height: 40,
+                height: 32,
+                padding: '0 14px',
                 borderRadius: 999,
-                border: '1px solid #e5e7eb',
+                border: '1px solid #d4d4d8',
                 background: '#ffffff',
-                color: '#111827',
-                fontSize: 13,
+                color: '#0b0b0b',
+                fontSize: 12,
                 fontWeight: 600,
                 cursor: 'pointer',
               }}
             >
-              Clear Filters
+              Clear All Filters ({activeFilterCount + (searchText ? 1 : 0)})
             </button>
           )}
         </div>
 
-        {/* Results Count */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
-          <div style={{ fontSize: 14, fontWeight: 600, color: '#111827' }}>
-            Showing {filteredPartners.length} Verified Partner{filteredPartners.length === 1 ? '' : 's'}
+        {/* SOLTERA Partner Filters Modal (Matches PropertyListPage Filter Modal) */}
+        <Modal
+          wrapClassName="sol-modal"
+          open={filterModalOpen}
+          onCancel={() => setFilterModalOpen(false)}
+          footer={null}
+          width={760}
+          centered
+          title={
+            <div>
+              <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.09em', textTransform: 'uppercase', color: '#6b7280', marginBottom: 4 }}>
+                • PARTNER FILTERS
+              </div>
+              <div style={{ fontSize: 20, fontWeight: 700, color: '#0b0b0b' }}>
+                Filter Companies &amp; Agents
+              </div>
+            </div>
+          }
+        >
+          <div style={{ paddingTop: 10 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: 14, background: '#f8f9fa', padding: 18, borderRadius: 18, border: '1px solid #ececec' }}>
+              <div>
+                <div style={{ fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 6 }}>Country</div>
+                <Select
+                  size="large"
+                  placeholder="Any Country"
+                  value={selectedCountry}
+                  onChange={(v) => { setSelectedCountry(v || undefined); setCurrentPage(1); }}
+                  allowClear
+                  showSearch
+                  style={{ width: '100%' }}
+                >
+                  {allCountries.map((c) => (
+                    <Option key={c} value={c}>{c}</Option>
+                  ))}
+                </Select>
+              </div>
+              <div>
+                <div style={{ fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 6 }}>Location</div>
+                <Select
+                  size="large"
+                  placeholder="Any Location"
+                  value={selectedLocation}
+                  onChange={(v) => { setSelectedLocation(v || undefined); setCurrentPage(1); }}
+                  allowClear
+                  showSearch
+                  style={{ width: '100%' }}
+                >
+                  {allLocations.map((loc) => (
+                    <Option key={loc} value={loc}>{loc}</Option>
+                  ))}
+                </Select>
+              </div>
+              <div>
+                <div style={{ fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 6 }}>Specialties</div>
+                <Select
+                  size="large"
+                  placeholder="Any Specialty"
+                  value={selectedSpecialty}
+                  onChange={(v) => { setSelectedSpecialty(v || undefined); setCurrentPage(1); }}
+                  allowClear
+                  showSearch
+                  style={{ width: '100%' }}
+                >
+                  {allSpecialties.map((sp) => (
+                    <Option key={sp} value={sp}>{sp}</Option>
+                  ))}
+                </Select>
+              </div>
+              <div>
+                <div style={{ fontSize: 12, fontWeight: 600, color: '#374151', marginBottom: 6 }}>Languages</div>
+                <Select
+                  size="large"
+                  placeholder="Any Language"
+                  value={selectedLanguage}
+                  onChange={(v) => { setSelectedLanguage(v || undefined); setCurrentPage(1); }}
+                  allowClear
+                  showSearch
+                  style={{ width: '100%' }}
+                >
+                  {allLanguages.map((lang) => (
+                    <Option key={lang} value={lang}>{lang}</Option>
+                  ))}
+                </Select>
+              </div>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 18, gap: 10 }}>
+              <button
+                type="button"
+                onClick={() => { clearFilters(); setCurrentPage(1); }}
+                style={{ height: 40, padding: '0 18px', borderRadius: 999, border: '1px solid #d4d4d8', background: '#ffffff', color: '#0b0b0b', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}
+              >
+                Reset Filters
+              </button>
+              <button
+                type="button"
+                className="sol-pill-btn"
+                onClick={() => setFilterModalOpen(false)}
+                style={{ height: 40, padding: '4px 6px 4px 18px', fontSize: 13 }}
+              >
+                <span>Show {filteredPartners.length} Partners</span>
+                <span className="sol-arrow-circle" style={{ width: 30, height: 30, fontSize: 13 }}>→</span>
+              </button>
+            </div>
           </div>
-        </div>
+        </Modal>
 
         {/* Partner Cards Grid (SOLTERA Monochrome Design) */}
         {loading ? (
@@ -378,8 +491,138 @@ const FindAgentPage: React.FC = () => {
                 transform: translateY(-1px);
               }
             `}</style>
+            {(() => {
+              const safePage = Math.min(currentPage, Math.max(1, Math.ceil(filteredPartners.length / PAGE_SIZE)));
+              const paginatedPartners = filteredPartners.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+              return (
+                <>
+                  {viewMode === 'list' ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                      {paginatedPartners.map((partner) => {
+                        const initials = String(partner.name || 'SH')
+                          .split(' ')
+                          .map((w: string) => w[0])
+                          .join('')
+                          .slice(0, 2)
+                          .toUpperCase();
+                        return (
+                          <div
+                            key={partner.id}
+                            className="partner-card-hover"
+                            style={{
+                              background: '#ffffff',
+                              border: '1px solid #e5e7eb',
+                              borderRadius: 18,
+                              padding: '16px 18px',
+                              display: 'flex',
+                              flexWrap: 'wrap',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              gap: 16,
+                            }}
+                          >
+                            {/* Left: Avatar + Name + Headline + Address */}
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 14, flex: '1 1 280px', minWidth: 0 }}>
+                              <Avatar
+                                size={56}
+                                src={partner.avatar ? getUserAvatarUrl({ avatar: partner.avatar }) : undefined}
+                                style={{ background: '#0b0b0b', color: '#ffffff', fontWeight: 700, fontSize: 18, flexShrink: 0 }}
+                              >
+                                {initials}
+                              </Avatar>
+                              <div style={{ minWidth: 0, flex: 1 }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                                  <span style={{ fontSize: 16.5, fontWeight: 700, color: '#0b0b0b' }}>{partner.name}</span>
+                                  <CheckCircleOutlined style={{ color: '#0b0b0b', fontSize: 13 }} />
+                                  <span style={{ fontSize: 10, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: '#0b0b0b', color: '#ffffff', textTransform: 'uppercase' }}>
+                                    {partner.role === 'company' ? 'Company' : 'Agent'}
+                                  </span>
+                                </div>
+                                {partner.headline && (
+                                  <div style={{ fontSize: 13, fontWeight: 600, color: '#374151', marginTop: 2 }}>
+                                    {partner.headline}
+                                  </div>
+                                )}
+                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 4, fontSize: 12, color: '#6b7280' }}>
+                                  {partner.location && (
+                                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                                      <EnvironmentOutlined style={{ color: '#0b0b0b' }} /> {partner.location}
+                                    </span>
+                                  )}
+                                  <span><CalendarOutlined /> {partner.yearsExperience}+ yrs</span>
+                                  <span><HomeOutlined /> {partner.apartmentsCount} Apartments</span>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Right: Actions */}
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                              {Array.isArray(partner.subAgents) && partner.subAgents.length > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => navigate(`/agent/${partner.id}/sub-agents`)}
+                                  style={{
+                                    height: 38,
+                                    padding: '0 14px',
+                                    borderRadius: 999,
+                                    border: '1px solid #d4d4d8',
+                                    background: '#ffffff',
+                                    color: '#0b0b0b',
+                                    fontSize: 12.5,
+                                    fontWeight: 700,
+                                    cursor: 'pointer',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: 6,
+                                  }}
+                                >
+                                  <TeamOutlined /> Sub-Agents ({partner.subAgents.length})
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                className="partner-btn-primary"
+                                onClick={() => navigate(`/agent/${partner.id}`)}
+                                style={{
+                                  height: 38,
+                                  padding: '0 18px',
+                                  borderRadius: 999,
+                                  border: 'none',
+                                  background: '#0b0b0b',
+                                  color: '#ffffff',
+                                  fontSize: 12.5,
+                                  fontWeight: 600,
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                View Portfolio →
+                              </button>
+                              <button
+                                type="button"
+                                className="partner-btn-secondary"
+                                onClick={() => setContactPartner(partner)}
+                                style={{
+                                  height: 38,
+                                  padding: '0 14px',
+                                  borderRadius: 999,
+                                  border: '1px solid #d4d4d8',
+                                  background: '#ffffff',
+                                  color: '#0b0b0b',
+                                  fontSize: 12.5,
+                                  fontWeight: 600,
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                Contact
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 290px), 1fr))', gap: 22 }}>
-              {filteredPartners.map((partner) => {
+              {paginatedPartners.map((partner) => {
                 const initials = String(partner.name || 'SH')
                   .split(' ')
                   .map((w: string) => w[0])
@@ -579,6 +822,25 @@ const FindAgentPage: React.FC = () => {
               );
             })}
             </div>
+                  )}
+                  {filteredPartners.length > PAGE_SIZE && (
+                    <div style={{ display: 'flex', justifyContent: 'center', marginTop: 28 }}>
+                      <Pagination
+                        current={safePage}
+                        pageSize={PAGE_SIZE}
+                        total={filteredPartners.length}
+                        showSizeChanger={false}
+                        showTotal={(total, range) => `Showing ${range[0]}–${range[1]} of ${total} partners`}
+                        onChange={(page) => {
+                          setCurrentPage(page);
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                      />
+                    </div>
+                  )}
+                </>
+              );
+            })()}
           </>
         )}
       </div>
