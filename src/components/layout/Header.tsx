@@ -232,6 +232,8 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
   const [authModalVisible, setAuthModalVisible] = useState(false);
   const [signupStep, setSignupStep] = useState<'role' | 'form'>('role');
   const [signupRole, setSignupRole] = useState<'user' | 'company'>('user');
+  const signupRoleRef = React.useRef<'user' | 'company'>('user');
+  signupRoleRef.current = signupRole;
   const [passwordResetVisible, setPasswordResetVisible] = useState(false);
   const [activeTab, setActiveTab] = useState("signup");
   const [isMobile, setIsMobile] = useState(false);
@@ -796,14 +798,42 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
   const googleOAuthLogin = useGoogleLogin({
     onSuccess: async (tokenResponse) => {
       try {
-        // Use AuthContext googleLogin method
-        const result = await googleLogin(tokenResponse.access_token);
+        // Pass selected role ('user' or 'company') so Google signup creates the chosen account type
+        const result = await googleLogin(tokenResponse.access_token, signupRoleRef.current);
 
         if (result.success && result.user) {
           message.success(
             t("header.messages.loginSuccess") || "Login successful",
           );
           closeAuthModal();
+          const loggedInRole = String(result.user.role || "");
+          if (loggedInRole === "company" || loggedInRole === "company_agent") {
+            try {
+              const token = localStorage.getItem("seahome_token");
+              const res = await fetch(`${API_BASE_URL}/companies/my-company`, {
+                headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+              });
+              const cData = res.ok ? await res.json().catch(() => null) : null;
+              const info = cData?.data || {};
+              const pf = info.portfolio || {};
+              const isIncomplete =
+                loggedInRole === "company" &&
+                (!info.name || !info.phone || !info.country || !info.address || !(info.logo || result.user.avatar) ||
+                  !Array.isArray(info.supportedLanguages) || info.supportedLanguages.length === 0 ||
+                  !pf.headline || !pf.bio || (!pf.location && !info.address) ||
+                  !Array.isArray(pf.specializations) || pf.specializations.length === 0);
+              const { getCompanyDashboardUrl } = await import("../../utils/companyUtils");
+              const uid = String((result.user as any).id || (result.user as any)._id || "");
+              const targetUrl = getCompanyDashboardUrl(
+                info.name || result.user.name || "company",
+                uid,
+                isIncomplete ? "settings" : "overview"
+              );
+              navigate(targetUrl);
+            } catch {
+              // ignore redirect error
+            }
+          }
         } else {
           message.error(
             result.message ||

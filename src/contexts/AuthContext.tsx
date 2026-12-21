@@ -92,6 +92,7 @@ interface AuthContextType {
   }>;
   googleLogin: (
     accessToken: string,
+    role?: "user" | "company",
   ) => Promise<{ success: boolean; message?: string; user?: User }>;
   logout: () => Promise<void>;
   signup: (
@@ -261,14 +262,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   };
 
-  const googleLogin = async (accessToken: string) => {
+  const googleLogin = async (accessToken: string, role?: "user" | "company") => {
     try {
       const response = await fetch(`${API_BASE_URL}/auth/google`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ accessToken }),
+        body: JSON.stringify({ accessToken, ...(role ? { role } : {}) }),
       });
 
       const data = await response.json();
