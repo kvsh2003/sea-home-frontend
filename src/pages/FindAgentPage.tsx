@@ -452,11 +452,30 @@ const FindAgentPage: React.FC = () => {
                     </div>
                   </div>
 
+                  {/* Clean Address Row */}
+                  {partner.location && (
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        gap: 7,
+                        padding: '7px 11px',
+                        borderRadius: 12,
+                        background: '#ffffff',
+                        border: '1px solid #e5e5e5',
+                        fontSize: 12,
+                        lineHeight: 1.4,
+                        color: '#374151',
+                        fontWeight: 500,
+                      }}
+                    >
+                      <EnvironmentOutlined style={{ fontSize: 12.5, color: '#0b0b0b', marginTop: 2, flexShrink: 0 }} />
+                      <span style={{ wordBreak: 'break-word' }}>{partner.location}</span>
+                    </div>
+                  )}
+
                   {/* Metadata Pills */}
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '4px 10px', borderRadius: 999, background: '#ffffff', border: '1px solid #e5e5e5', fontSize: 12, color: '#111827', fontWeight: 500 }}>
-                      <EnvironmentOutlined style={{ fontSize: 11 }} /> {partner.location}
-                    </span>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '4px 10px', borderRadius: 999, background: '#ffffff', border: '1px solid #e5e5e5', fontSize: 12, color: '#111827', fontWeight: 500 }}>
                       <CalendarOutlined style={{ fontSize: 11 }} /> {partner.yearsExperience}+ yrs
                     </span>
