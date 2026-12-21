@@ -15,7 +15,6 @@ import GoToTop from './components/GoToTop';
 import ScrollToTop from './components/ScrollToTop';
 import CartWrapper from './components/CartWrapper';
 import ProtectedRoute from './components/ProtectedRoute';
-import AdminRoute from './components/AdminRoute';
 import CompanyRoute from './components/CompanyRoute';
 import AgentProtectedRoute from './components/AgentProtectedRoute';
 import FurnitureVendorProtectedRoute from './components/FurnitureVendorProtectedRoute';
@@ -31,23 +30,11 @@ import PropertyDetailPage from './pages/PropertyDetailPage';
 import FindAgentPage from './pages/FindAgentPage';
 import FurniturePage from './pages/FurniturePage';
 import FurnitureDetailPage from './pages/FurnitureDetailPage';
-import AdminDashboard from './pages/AdminDashboard';
-import UserManagementDashboard from './pages/UserManagementDashboard';
-import AdminFurnitureManagement from './pages/AdminFurnitureManagement';
-import PropertyManagementPage from './pages/PropertyManagementPage';
-import SupportAgentDashboard from './pages/SupportAgentDashboard';
-import MarketingDashboard from './pages/MarketingDashboard';
-import MarketingRoute from './components/MarketingRoute';
-import AnalyticsFinancialDashboard from './pages/AnalyticsFinancialDashboard';
-import ApartmentInquiryDashboard from './pages/ApartmentInquiryDashboard';
-import AdminAgentDashboard from './pages/AdminAgentDashboard';
-import AdminShell from './components/admin/AdminShell';
 import BlogPage from './pages/BlogPage';
 import UserDashboard from './pages/UserDashboard';
 import TrackAppliedApartmentsPage from './pages/TrackAppliedApartmentsPage';
 import PropertyListingPage from './pages/PropertyListingPage';
 import CompanyDashboard from './pages/CompanyDashboard';
-import NewsBlogDashboard from './pages/NewsBlogDashboard';
 import ApplicationFormPage from './pages/ApplicationFormPage';
 import CompanyApplicationView from './pages/CompanyApplicationView';
 import CompanySignupPage from './pages/CompanySignupPage';
@@ -61,8 +48,6 @@ import SellPropertyPage from './pages/SellPropertyPage';
 import FurnitureVendorLogin from './pages/FurnitureVendorLogin';
 import FurnitureVendorRegister from './pages/FurnitureVendorRegister';
 import FurnitureVendorDashboard from './pages/FurnitureVendorDashboard';
-import AppliedApartmentsDashboard from './pages/AppliedApartmentsDashboard';
-import HomepagePropertyRequestsDashboard from './pages/HomepagePropertyRequestsDashboard';
 import AboutPage from './pages/AboutPage';
 import ContactPage from './pages/ContactPage';
 import BlogArticlePage from './pages/BlogArticlePage';
@@ -70,7 +55,6 @@ import CheckoutPage from './pages/CheckoutPage';
 import VerifyEmailPage from './pages/VerifyEmailPage';
 import TermsPage from './pages/TermsPage';
 import PrivacyPage from './pages/PrivacyPage';
-import AdminSettingsPage from './pages/AdminSettingsPage';
 import TermsAcceptanceModal from './components/TermsAcceptanceModal';
 import GoogleTranslateWrapper from './components/GoogleTranslateWrapper';
 import RouteSEO from './components/RouteSEO';
@@ -184,99 +168,15 @@ const App: React.FC = () => {
                               path="/agent/:agentId"
                               element={<AgentProfilePage />}
                             />
-                            {/* Admin shell keeps Quick Actions left panel on every admin section */}
-                            <Route
-                              element={
-                                <AdminRoute>
-                                  <AdminShell />
-                                </AdminRoute>
-                              }
-                            >
-                              <Route
-                                path="/admin"
-                                element={<AdminDashboard />}
-                              />
-                              <Route
-                                path="/admin/users"
-                                element={<UserManagementDashboard />}
-                              />
-                              <Route
-                                path="/admin/furniture"
-                                element={<AdminFurnitureManagement />}
-                              />
-                              <Route
-                                path="/admin/property-management"
-                                element={<PropertyManagementPage />}
-                              />
-                              <Route
-                                path="/admin/analytics-financial"
-                                element={<AnalyticsFinancialDashboard />}
-                              />
-                              <Route
-                                path="/admin/apartments-inquiries"
-                                element={<ApartmentInquiryDashboard />}
-                              />
-                              <Route
-                                path="/admin/homepage-property-requests"
-                                element={<HomepagePropertyRequestsDashboard />}
-                              />
-                              <Route
-                                path="/admin/agent-management"
-                                element={<AdminAgentDashboard />}
-                              />
-                              <Route
-                                path="/admin/news-blog"
-                                element={<NewsBlogDashboard />}
-                              />
-                              <Route
-                                path="/admin/applied-apartments"
-                                element={<AppliedApartmentsDashboard />}
-                              />
-                              <Route
-                                path="/admin/settings"
-                                element={<AdminSettingsPage />}
-                              />
-                              <Route
-                                path="/user-management"
-                                element={<UserManagementDashboard />}
-                              />
-                              <Route
-                                path="/analytics"
-                                element={<AnalyticsFinancialDashboard />}
-                              />
-                              <Route
-                                path="/inquiries"
-                                element={<ApartmentInquiryDashboard />}
-                              />
-                            </Route>
-                            <Route
-                              element={
-                                <MarketingRoute>
-                                  <AdminShell />
-                                </MarketingRoute>
-                              }
-                            >
-                              <Route
-                                path="/marketing"
-                                element={<MarketingDashboard />}
-                              />
-                            </Route>
-                            <Route
-                              path="/settings"
-                              element={
-                                <AdminRoute>
-                                  <AdminSettingsPage />
-                                </AdminRoute>
-                              }
-                            />
-                            <Route
-                              path="/support"
-                              element={
-                                <AdminRoute>
-                                  <SupportAgentDashboard />
-                                </AdminRoute>
-                              }
-                            />
+                            {/* Admin panel moved to Kaishi Admin */}
+                            <Route path="/admin" element={<Navigate to="/" replace />} />
+                            <Route path="/admin/*" element={<Navigate to="/" replace />} />
+                            <Route path="/user-management" element={<Navigate to="/" replace />} />
+                            <Route path="/analytics" element={<Navigate to="/" replace />} />
+                            <Route path="/inquiries" element={<Navigate to="/" replace />} />
+                            <Route path="/marketing" element={<Navigate to="/" replace />} />
+                            <Route path="/settings" element={<Navigate to="/" replace />} />
+                            <Route path="/support" element={<Navigate to="/" replace />} />
                             <Route path="/blog" element={<Navigate to="/" replace />} />
                             <Route path="/blog/*" element={<Navigate to="/" replace />} />
                             <Route path="/furniture" element={<Navigate to="/" replace />} />
