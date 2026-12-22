@@ -2295,3 +2295,153 @@ body,
     line-height: 1.3 !important;
   }
 }
+
+/* ==========================================================================
+   LEGAL PAGES (Terms, Privacy, Data Deletion) — Full Responsive (280px+)
+   ========================================================================== */
+.legal-page-root,
+.legal-page-root * {
+  box-sizing: border-box;
+}
+
+.legal-page-root {
+  width: 100%;
+  max-width: 100vw;
+  overflow-x: clip;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+.legal-page-root p,
+.legal-page-root li,
+.legal-page-root h1,
+.legal-page-root h2,
+.legal-page-root a {
+  max-width: 100%;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+.legal-toc-card {
+  background: #fafafa;
+  border-radius: 20px;
+  border: 1px solid #eceef2;
+  padding: 20px;
+  position: sticky;
+  top: 96px;
+}
+
+.legal-toc-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.legal-toc-link {
+  display: block;
+  font-size: 13px;
+  text-decoration: none;
+  padding: 8px 12px;
+  border-radius: 10px;
+  transition: all 0.18s ease;
+}
+
+.legal-toc-link:hover {
+  background: #eceef2;
+  color: #0b0b0b;
+}
+
+.legal-toc-link.is-active,
+.legal-toc-link.is-active:hover {
+  background: #0b0b0b;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.legal-toc-scroll-wrap {
+  display: block;
+}
+
+.legal-toc-arrow {
+  display: none;
+}
+
+@media (max-width: 991px) {
+  .legal-toc-card {
+    position: static;
+    padding: 14px;
+    border-radius: 16px;
+  }
+
+  .legal-toc-scroll-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .legal-toc-arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    border: 1px solid #d4d4d8;
+    background: #ffffff;
+    color: #0b0b0b;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+
+  .legal-toc-arrow:hover,
+  .legal-toc-arrow:active {
+    background: #0b0b0b;
+    color: #ffffff;
+    border-color: #0b0b0b;
+  }
+
+  .legal-toc-nav {
+    flex: 1;
+    min-width: 0;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 6px;
+    padding-bottom: 2px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .legal-toc-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .legal-toc-link {
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid #e4e4e7;
+    background: #ffffff;
+    font-size: 12.5px;
+  }
+
+  .legal-toc-link.is-active {
+    border-color: #0b0b0b;
+  }
+}
+
+@media (max-width: 576px) {
+  .legal-page-root {
+    padding-top: 16px !important;
+    padding-bottom: 48px !important;
+  }
+
+  .legal-action-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
