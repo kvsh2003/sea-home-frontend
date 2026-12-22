@@ -2836,18 +2836,25 @@ const Header: React.FC<HeaderProps> = ({ noSpacer = false }) => {
               fontSize: isMobile ? "11px" : "12px",
             }}
           >
-            {t("header.authModal.termsFooter", {
-              terms: (
-                <a href="#" style={{ color: "#1890ff" }}>
-                  {t("header.authModal.termsOfService")}
-                </a>
-              ),
-              privacy: (
-                <a href="#" style={{ color: "#1890ff" }}>
-                  {t("header.authModal.privacyPolicy")}
-                </a>
-              ),
-            })}
+            By continuing, you agree to SeaHomeNet&apos;s{" "}
+            <a
+              href="/terms"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: "#0b0b0b", fontWeight: 600, textDecoration: "underline" }}
+            >
+              {t("header.authModal.termsOfService", "Terms & Conditions")}
+            </a>{" "}
+            and{" "}
+            <a
+              href="/privacy"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: "#0b0b0b", fontWeight: 600, textDecoration: "underline" }}
+            >
+              {t("header.authModal.privacyPolicy", "Privacy Policy")}
+            </a>
+            .
           </p>
         </div>
       </Modal>

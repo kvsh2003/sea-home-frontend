@@ -1572,9 +1572,6 @@ out skel qt;`;
       if (!isValidPhoneOrUrl(searchFilters.customerSnsLink)) {
         validationErrors.push('Customer SNS must be a valid phone number (7–15 digits) or link (e.g., https://...)');
       }
-      if (!isValidPhoneOrUrl(searchFilters.customerSnsGroupLink)) {
-        validationErrors.push('Customer SNS Group must be a valid phone number (7–15 digits) or link');
-      }
 
       if (user?.role === 'agent') {
         if (!searchFilters.customerUserId || !String(searchFilters.customerUserId).trim()) {
@@ -2696,7 +2693,7 @@ out skel qt;`;
                 </Select>
               </Col>
 
-              <Col xs={24} sm={12} md={8}>
+              <Col xs={24} sm={12} md={12}>
                 <Text strong style={{ fontSize: 12.5, color: "#0b0b0b", display: "block", marginBottom: 6 }}>
                   Customer SNS Number / Link (WhatsApp / Facebook / Any) *
                 </Text>
@@ -2706,19 +2703,6 @@ out skel qt;`;
                   style={{ borderRadius: 12 }}
                   value={searchFilters.customerSnsLink || ""}
                   onChange={(e) => setSearchFilters({ ...searchFilters, customerSnsLink: e.target.value })}
-                />
-              </Col>
-
-              <Col xs={24} sm={12} md={8}>
-                <Text strong style={{ fontSize: 12.5, color: "#0b0b0b", display: "block", marginBottom: 6 }}>
-                  Customer SNS Group Number / Link (WhatsApp / Facebook / Any) *
-                </Text>
-                <Input
-                  size="large"
-                  placeholder="Enter WhatsApp / Facebook group link or number"
-                  style={{ borderRadius: 12 }}
-                  value={searchFilters.customerSnsGroupLink || ""}
-                  onChange={(e) => setSearchFilters({ ...searchFilters, customerSnsGroupLink: e.target.value })}
                 />
               </Col>
             </Row>
@@ -2900,32 +2884,48 @@ out skel qt;`;
               </div>
             )}
 
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 22, paddingTop: 16, borderTop: "1px solid #ececec" }}>
-              <button
-                type="button"
-                className="sol-pill-btn"
-                disabled={isNonUserLoggedIn}
-                onClick={handleSearch}
-                style={{
-                  height: 42,
-                  padding: "4px 6px 4px 20px",
-                  fontSize: 14,
-                  opacity: isNonUserLoggedIn ? 0.5 : 1,
-                  cursor: isNonUserLoggedIn ? "not-allowed" : "pointer",
-                }}
-              >
-                <span>
-                  {isNonUserLoggedIn
-                    ? "User Accounts Only"
-                    : isAuthenticated
-                    ? translate("requestPanel.submitButton", "Submit Request")
-                    : translate("requestPanel.loginToRequest", "Login to Submit Request")}
-                </span>
-                <span className="sol-arrow-circle" style={{ width: 32, height: 32, fontSize: 13 }}>
-                  →
-                </span>
-              </button>
-            </div>
+            {(() => {
+              const isNoCompanySelected = Boolean(
+                effectiveRequestCountry &&
+                  matchingCountryPartners.length > 0 &&
+                  !sendToAllInCountry &&
+                  selectedTargetCompanyIds.length === 0
+              );
+              const isSubmitDisabled = isNonUserLoggedIn || isNoCompanySelected;
+              return (
+                <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 12, marginTop: 22, paddingTop: 16, borderTop: "1px solid #ececec", flexWrap: "wrap" }}>
+                  {isNoCompanySelected && (
+                    <span style={{ fontSize: 12.5, color: "#dc2626", fontWeight: 500 }}>
+                      Please select at least one company (or switch to &ldquo;All&rdquo;) to submit.
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    className="sol-pill-btn"
+                    disabled={isSubmitDisabled}
+                    onClick={handleSearch}
+                    style={{
+                      height: 42,
+                      padding: "4px 6px 4px 20px",
+                      fontSize: 14,
+                      opacity: isSubmitDisabled ? 0.45 : 1,
+                      cursor: isSubmitDisabled ? "not-allowed" : "pointer",
+                    }}
+                  >
+                    <span>
+                      {isNonUserLoggedIn
+                        ? "User Accounts Only"
+                        : isAuthenticated
+                        ? translate("requestPanel.submitButton", "Submit Request")
+                        : translate("requestPanel.loginToRequest", "Login to Submit Request")}
+                    </span>
+                    <span className="sol-arrow-circle" style={{ width: 32, height: 32, fontSize: 13 }}>
+                      →
+                    </span>
+                  </button>
+                </div>
+              );
+            })()}
             </div>
           </div>
         </div>

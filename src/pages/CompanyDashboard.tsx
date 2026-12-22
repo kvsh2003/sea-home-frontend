@@ -4213,7 +4213,15 @@ const CompanyDashboard: React.FC = () => {
                         onChange={(e) => setFbTermsAccepted(e.target.checked)}
                       >
                         <span style={{ fontSize: 13, color: '#111827', fontWeight: 500 }}>
-                          I have read and agree to the Privacy Policy &amp; Terms and Conditions, and understand that any future edit or deletion of this Facebook post must be requested via{' '}
+                          I have read and agree to the{' '}
+                          <a href="/privacy" target="_blank" rel="noopener noreferrer" style={{ color: '#0b0b0b', fontWeight: 700, textDecoration: 'underline' }}>
+                            Privacy Policy
+                          </a>{' '}
+                          &amp;{' '}
+                          <a href="/terms" target="_blank" rel="noopener noreferrer" style={{ color: '#0b0b0b', fontWeight: 700, textDecoration: 'underline' }}>
+                            Terms and Conditions
+                          </a>
+                          , and understand that any future edit or deletion of this Facebook post must be requested via{' '}
                           <strong>seahome.jp@gmail.com</strong>.
                         </span>
                       </Checkbox>

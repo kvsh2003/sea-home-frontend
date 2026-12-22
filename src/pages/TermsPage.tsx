@@ -1,208 +1,452 @@
-import React from 'react';
-import { useTranslation } from 'react-i18next';
-import { Typography, Card, Row, Col, Divider, Anchor, Alert } from 'antd';
-import Footer from '../components/Footer';
+import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import { Row, Col, Divider } from 'antd';
+import {
+  SafetyCertificateOutlined,
+  GlobalOutlined,
+  MailOutlined,
+  ArrowLeftOutlined,
+} from '@ant-design/icons';
 
-const { Title, Paragraph, Text } = Typography;
+const LAST_UPDATED = 'December 2026';
+
+const TOC_ITEMS = [
+  { id: 'scope', label: '1. Platform Role & Scope' },
+  { id: 'eligibility', label: '2. Eligibility & Accounts' },
+  { id: 'companies', label: '3. Companies & Sub-Agents' },
+  { id: 'listings', label: '4. Property Listings & Accuracy' },
+  { id: 'inquiries', label: '5. Applications & Visit Requests' },
+  { id: 'facebook', label: '6. Social Media & Facebook Publishing' },
+  { id: 'conduct', label: '7. Prohibited Conduct & Anti-Fraud' },
+  { id: 'fees', label: '8. Fees, Currencies & Payments' },
+  { id: 'ip', label: '9. Intellectual Property' },
+  { id: 'disclaimer', label: '10. Disclaimers & Liability' },
+  { id: 'termination', label: '11. Suspension & Termination' },
+  { id: 'law', label: '12. International Compliance' },
+  { id: 'contact', label: '13. Contact Information' },
+];
+
+const sectionHeadingStyle: React.CSSProperties = {
+  fontSize: 19,
+  fontWeight: 700,
+  color: '#0b0b0b',
+  letterSpacing: '-0.02em',
+  margin: '0 0 10px 0',
+};
+
+const bodyTextStyle: React.CSSProperties = {
+  fontSize: 14.5,
+  color: '#4b5563',
+  lineHeight: 1.75,
+  margin: '0 0 12px 0',
+};
 
 const TermsPage: React.FC = () => {
-	const { t } = useTranslation();
-	
-	return (
-		<React.Fragment>
-			<div style={{ background: '#f5f7fb', minHeight: '100vh' }}>
-			<div style={{
-				background: 'linear-gradient(135deg, #1890ff 0%, #722ed1 100%)',
-				color: 'white',
-				padding: '64px 0'
-			}}>
-				<div className="page-container" style={{ padding: '0 20px' }}>
-					<Title level={1} style={{ color: 'white', marginBottom: 8 }}>{t('terms.title')}</Title>
-					<Paragraph style={{ color: 'rgba(255,255,255,0.9)', fontSize: '1.05rem', margin: 0 }}>
-						{t('terms.subtitle')}
-					</Paragraph>
-				</div>
-			</div>
+  const [activeId, setActiveId] = useState<string>(TOC_ITEMS[0].id);
 
-			<div className="page-container" style={{ padding: '32px 20px' }}>
-				<Row gutter={[24, 24]}>
-					<Col xs={24} lg={6}>
-						<Card style={{ borderRadius: 12 }}>
-							<Title level={4} style={{ marginBottom: 12 }}>{t('terms.contents')}</Title>
-							<Anchor affix={false} items={[
-								{ key: 'scope', href: '#scope', title: '1. Scope & Acceptance' },
-								{ key: 'eligibility', href: '#eligibility', title: '2. Eligibility' },
-								{ key: 'accounts', href: '#accounts', title: '3. Accounts & Security' },
-								{ key: 'use', href: '#use', title: '4. Acceptable Use (Strict)' },
-								{ key: 'listings', href: '#listings', title: '5. Listings & Applications' },
-								{ key: 'payments', href: '#payments', title: '6. Fees & Payments' },
-								{ key: 'privacy', href: '#privacy', title: '7. Privacy' },
-								{ key: 'ip', href: '#ip', title: '8. Intellectual Property' },
-								{ key: 'termination', href: '#termination', title: '9. Suspension & Termination' },
-								{ key: 'disclaimers', href: '#disclaimers', title: '10. Disclaimers' },
-								{ key: 'liability', href: '#liability', title: '11. Limitation of Liability' },
-								{ key: 'indemnity', href: '#indemnity', title: '12. Indemnification' },
-								{ key: 'law', href: '#law', title: '13. Governing Law' },
-								{ key: 'changes', href: '#changes', title: '14. Changes to Terms' },
-								{ key: 'contact', href: '#contact', title: '15. Contact' },
-							]} />
-						</Card>
-					</Col>
-					<Col xs={24} lg={18}>
-						<Card style={{ borderRadius: 12, boxShadow: '0 6px 24px rgba(0,0,0,0.08)' }}>
-							<Alert
-								message={t('terms.strictPolicy')}
-								description={t('terms.strictPolicyDesc')}
-								type="warning"
-								showIcon
-								style={{ marginBottom: 16 }}
-							/>
+  useEffect(() => {
+    const handleScroll = () => {
+      let current = TOC_ITEMS[0].id;
+      for (const item of TOC_ITEMS) {
+        const el = document.getElementById(item.id);
+        if (el && el.getBoundingClientRect().top <= 140) {
+          current = item.id;
+        }
+      }
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 40) {
+        current = TOC_ITEMS[TOC_ITEMS.length - 1].id;
+      }
+      setActiveId(current);
+    };
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
-							<div id="scope">
-								<Title level={3}>1. Scope & Acceptance</Title>
-								<Paragraph>
-									These Terms govern your use of the SeaHome Net website, services, and any related applications (the “Services”). By creating an account, browsing properties, or submitting applications, you accept these Terms and our Privacy Policy.
-								</Paragraph>
-							</div>
+  return (
+    <div
+      style={{
+        background: '#ffffff',
+        minHeight: '100vh',
+        paddingTop: 24,
+        paddingBottom: 72,
+        fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
+      }}
+    >
+      <div style={{ width: '100%', maxWidth: '100%', margin: '0 auto', padding: '0 clamp(16px, 2vw, 28px)' }}>
+        {/* Landing-Page Style Minimal Header */}
+        <div style={{ marginBottom: 32, paddingBottom: 24, borderBottom: '1px solid #eceef2' }}>
+          <Link
+            to="/"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              color: '#52525b',
+              fontSize: 13,
+              fontWeight: 500,
+              marginBottom: 14,
+              textDecoration: 'none',
+            }}
+          >
+            <ArrowLeftOutlined /> Back to Home
+          </Link>
 
-							<Divider />
+          <div
+            style={{
+              fontSize: 11,
+              fontWeight: 700,
+              letterSpacing: '0.1em',
+              textTransform: 'uppercase',
+              color: '#6b7280',
+              marginBottom: 8,
+            }}
+          >
+            • LEGAL &amp; PLATFORM TERMS
+          </div>
 
-							<div id="eligibility">
-								<Title level={3}>2. Eligibility</Title>
-								<Paragraph>
-									You must be at least 18 years old and legally capable of entering into contracts. We may request identity verification at any time and suspend or refuse service if verification fails or fraud is suspected.
-								</Paragraph>
-							</div>
+          <h1
+            style={{
+              fontSize: 'clamp(30px, 4.2vw, 46px)',
+              fontWeight: 800,
+              color: '#0b0b0b',
+              letterSpacing: '-0.03em',
+              lineHeight: 1.1,
+              margin: '0 0 12px 0',
+            }}
+          >
+            Terms &amp; Conditions.
+          </h1>
 
-							<Divider />
+          <p style={{ fontSize: 15, color: '#52525b', maxWidth: 760, margin: '0 0 16px 0', lineHeight: 1.6 }}>
+            Please read these Terms &amp; Conditions carefully before using SeaHomeNet. By accessing our global real
+            estate platform, creating an account, listing properties, or submitting inquiries, you agree to these Terms
+            and our{' '}
+            <Link to="/privacy-policy" style={{ color: '#0b0b0b', fontWeight: 600, textDecoration: 'underline' }}>
+              Privacy Policy
+            </Link>
+            .
+          </p>
 
-							<div id="accounts">
-								<Title level={3}>3. Accounts & Security</Title>
-								<Paragraph>
-									You are responsible for maintaining account security and for all activity under your account. Use strong passwords and enable available security features. Notify us immediately of unauthorized use.
-								</Paragraph>
-							</div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                background: '#0b0b0b',
+                color: '#ffffff',
+                padding: '5px 12px',
+                borderRadius: 999,
+                fontSize: 11.5,
+                fontWeight: 600,
+              }}
+            >
+              <GlobalOutlined /> Worldwide Real Estate Platform
+            </span>
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                background: '#f4f4f5',
+                color: '#3f3f46',
+                padding: '5px 12px',
+                borderRadius: 999,
+                fontSize: 11.5,
+                fontWeight: 600,
+                border: '1px solid #e4e4e7',
+              }}
+            >
+              Last Updated: {LAST_UPDATED}
+            </span>
+          </div>
+        </div>
 
-							<Divider />
+        {/* Main 2-Column Content */}
+        <Row gutter={[28, 28]}>
+          {/* Sticky Monochrome Table of Contents */}
+          <Col xs={24} lg={6}>
+            <div
+              style={{
+                background: '#fafafa',
+                borderRadius: 20,
+                border: '1px solid #eceef2',
+                padding: 20,
+                position: 'sticky',
+                top: 96,
+              }}
+            >
+              <div
+                style={{
+                  fontSize: 11,
+                  fontWeight: 700,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.08em',
+                  color: '#6b7280',
+                  marginBottom: 12,
+                }}
+              >
+                Table of Contents
+              </div>
+              <nav style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                {TOC_ITEMS.map((item) => {
+                  const isActive = activeId === item.id;
+                  return (
+                    <a
+                      key={item.id}
+                      href={`#${item.id}`}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setActiveId(item.id);
+                        const el = document.getElementById(item.id);
+                        if (el) {
+                          const top = el.getBoundingClientRect().top + window.scrollY - 104;
+                          window.scrollTo({ top, behavior: 'smooth' });
+                          window.history.replaceState(null, '', `#${item.id}`);
+                        }
+                      }}
+                      style={{
+                        fontSize: 13,
+                        color: isActive ? '#ffffff' : '#3f3f46',
+                        background: isActive ? '#0b0b0b' : 'transparent',
+                        textDecoration: 'none',
+                        padding: '8px 12px',
+                        borderRadius: 10,
+                        fontWeight: isActive ? 600 : 500,
+                        transition: 'all 0.18s ease',
+                      }}
+                    >
+                      {item.label}
+                    </a>
+                  );
+                })}
+              </nav>
+            </div>
+          </Col>
 
-							<div id="use">
-								<Title level={3}>4. Acceptable Use (Strict)</Title>
-								<Paragraph>
-									You agree NOT to: (a) misrepresent identity or submit false documents; (b) scrape, harvest, or misuse data; (c) post unlawful, discriminatory, or defamatory content; (d) bypass security or abuse APIs; (e) interfere with operations; (f) solicit or transact outside the platform in violation of partner rules. We may log activity and enforce with immediate suspension.
-								</Paragraph>
-							</div>
+          {/* Terms Body */}
+          <Col xs={24} lg={18}>
+            <div
+              style={{
+                background: '#ffffff',
+                borderRadius: 20,
+                border: '1px solid #eceef2',
+                padding: 'clamp(22px, 3vw, 38px)',
+              }}
+            >
+              <div
+                style={{
+                  background: '#fafafa',
+                  border: '1px solid #e4e4e7',
+                  borderRadius: 14,
+                  padding: '16px 18px',
+                  marginBottom: 28,
+                  display: 'flex',
+                  gap: 12,
+                  alignItems: 'flex-start',
+                }}
+              >
+                <SafetyCertificateOutlined style={{ fontSize: 20, color: '#0b0b0b', marginTop: 2 }} />
+                <div style={{ fontSize: 13.5, color: '#3f3f46', lineHeight: 1.65 }}>
+                  <strong style={{ color: '#0b0b0b' }}>Important Notice:</strong> SeaHomeNet is a global real estate
+                  technology platform connecting property seekers with verified real estate companies, agencies, and
+                  property owners worldwide. SeaHomeNet is <strong>not</strong> a party to any lease, tenancy, or
+                  property sale agreement entered into between users and listing companies.
+                </div>
+              </div>
 
-							<Divider />
+              <section id="scope" style={{ scrollMarginTop: 104 }}>
+                <h2 style={sectionHeadingStyle}>1. Platform Role &amp; Scope</h2>
+                <p style={bodyTextStyle}>
+                  These Terms &amp; Conditions (“Terms”) govern your access to and use of the SeaHomeNet website (
+                  <strong style={{ color: '#0b0b0b' }}>www.seahomenet.com</strong>), dashboards, APIs, and related
+                  services (collectively, the “Services”). SeaHomeNet provides an online marketplace and workflow
+                  platform for discovering rental and sale properties, submitting property requests, scheduling
+                  property visits, and managing real estate portfolios across multiple countries and currencies.
+                </p>
+              </section>
 
-							<div id="listings">
-								<Title level={3}>5. Listings & Applications</Title>
-								<Paragraph>
-									Listings may change or be withdrawn at any time. Application submissions do not guarantee approval. You must provide accurate information and required documentation. Fraud or misrepresentation will result in rejection and possible account termination.
-								</Paragraph>
-							</div>
+              <Divider style={{ margin: '24px 0', borderColor: '#f1f3f5' }} />
 
-							<Divider />
+              <section id="eligibility" style={{ scrollMarginTop: 104 }}>
+                <h2 style={sectionHeadingStyle}>2. Eligibility &amp; User Accounts</h2>
+                <p style={bodyTextStyle}>
+                  You must be at least 18 years old (or the age of legal majority in your jurisdiction) to create an
+                  account or enter into property inquiries. You may register using email/password or Google Sign-In. You
+                  are responsible for maintaining the confidentiality of your credentials and for all activity under
+                  your account. Providing false identity information or impersonating another person or business is
+                  strictly prohibited.
+                </p>
+              </section>
 
-							<div id="payments">
-								<Title level={3}>6. Fees & Payments</Title>
-								<Paragraph>
-									Certain services may require payment. All fees are disclosed prior to charge and are non-refundable unless required by law. Chargebacks, payment fraud, or arrears may result in suspension and collection actions.
-								</Paragraph>
-							</div>
+              <Divider style={{ margin: '24px 0', borderColor: '#f1f3f5' }} />
 
-							<Divider />
+              <section id="companies" style={{ scrollMarginTop: 104 }}>
+                <h2 style={sectionHeadingStyle}>3. Real Estate Companies &amp; Sub-Agents</h2>
+                <p style={bodyTextStyle}>
+                  Real estate companies, agencies, and property owners (“Companies”) registering on SeaHomeNet must
+                  complete their mandatory company profile (including business name, country, address, contact details,
+                  and logo) before publishing listings. Companies may create and manage Sub-Agent accounts and are
+                  solely responsible for:
+                </p>
+                <ul style={{ ...bodyTextStyle, paddingLeft: 20 }}>
+                  <li>Holding all licenses, permits, and legal authority required to market properties in their respective countries.</li>
+                  <li>Supervising Sub-Agents, managing feature permissions, and reviewing edit/delete permission requests.</li>
+                  <li>Complying with local fair housing, anti-discrimination, consumer protection, and real estate advertising laws.</li>
+                </ul>
+              </section>
 
-							<div id="privacy">
-								<Title level={3}>7. Privacy</Title>
-								<Paragraph>
-									Your use is subject to our Privacy Policy. We process data to provide and protect the Services, prevent fraud, and comply with law. Do not submit personal data you are not authorized to share.
-								</Paragraph>
-							</div>
+              <Divider style={{ margin: '24px 0', borderColor: '#f1f3f5' }} />
 
-							<Divider />
+              <section id="listings" style={{ scrollMarginTop: 104 }}>
+                <h2 style={sectionHeadingStyle}>4. Property Listings, Pricing &amp; Accuracy</h2>
+                <p style={bodyTextStyle}>
+                  Companies represent and warrant that all property details—including rent or sale prices, currency,
+                  deposits, key money, maintenance fees, floor area, layout, availability, location, and photos—are
+                  accurate, lawful, and free of third-party copyright infringement. Listings may be updated, marked as
+                  booked/sold, or withdrawn at any time. SeaHomeNet does not inspect physical properties and does not
+                  guarantee the condition, legality, or availability of any listing.
+                </p>
+              </section>
 
-							<div id="ip">
-								<Title level={3}>8. Intellectual Property</Title>
-								<Paragraph>
-									All content, trademarks, and software are owned by SeaHome Net or its licensors and protected by law. You may not copy, modify, reverse engineer, or exploit the Services except as expressly permitted.
-								</Paragraph>
-							</div>
+              <Divider style={{ margin: '24px 0', borderColor: '#f1f3f5' }} />
 
-							<Divider />
+              <section id="inquiries" style={{ scrollMarginTop: 104 }}>
+                <h2 style={sectionHeadingStyle}>5. Property Applications, Visit Requests &amp; Property Requests</h2>
+                <p style={bodyTextStyle}>
+                  When a user submits a property application, visit request, or custom property request to one or more
+                  selected Companies, the user authorizes SeaHomeNet to share the submitted contact information,
+                  preferences, and uploaded documents with those designated Companies and their authorized Sub-Agents.
+                  Submitting an application or visit request does not guarantee approval or reservation of any property.
+                </p>
+              </section>
 
-							<div id="termination">
-								<Title level={3}>9. Suspension & Termination</Title>
-								<Paragraph>
-									We may suspend or terminate accounts at our discretion for violations, fraud, security risks, or legal requirements. We may remove content without notice.
-								</Paragraph>
-							</div>
+              <Divider style={{ margin: '24px 0', borderColor: '#f1f3f5' }} />
 
-							<Divider />
+              <section id="facebook" style={{ scrollMarginTop: 104 }}>
+                <h2 style={sectionHeadingStyle}>6. Social Media &amp; Facebook Page Publishing Policy</h2>
+                <p style={bodyTextStyle}>
+                  Authorized Company accounts may choose to publish an active property listing to the official{' '}
+                  <strong style={{ color: '#0b0b0b' }}>SeaHomeNet Facebook Page</strong>. By confirming the Facebook
+                  Upload prompt, the Company agrees that:
+                </p>
+                <ul style={{ ...bodyTextStyle, paddingLeft: 20 }}>
+                  <li>
+                    <strong style={{ color: '#0b0b0b' }}>One-Time Publishing:</strong> Each property listing may be
+                    uploaded to the SeaHomeNet Facebook Page only once to prevent spam and duplicate advertisements.
+                  </li>
+                  <li>
+                    <strong style={{ color: '#0b0b0b' }}>Public Disclosure:</strong> All public listing details (title,
+                    pricing, location, specifications, amenities, photos, company contact, and direct SeaHomeNet
+                    property URL) will be published publicly on Facebook.
+                  </li>
+                  <li>
+                    <strong style={{ color: '#0b0b0b' }}>Edit &amp; Deletion Requests:</strong> Once published to
+                    Facebook, posts cannot be edited or deleted directly from the dashboard. To request an edit or
+                    removal, the Company must email{' '}
+                    <a href="mailto:seahome.jp@gmail.com" style={{ color: '#0b0b0b', fontWeight: 700, textDecoration: 'underline' }}>
+                      seahome.jp@gmail.com
+                    </a>{' '}
+                    with the Property ID and Facebook Post ID.
+                  </li>
+                </ul>
+              </section>
 
-							<div id="disclaimers">
-								<Title level={3}>10. Disclaimers</Title>
-								<Paragraph>
-									THE SERVICES ARE PROVIDED “AS IS” WITHOUT WARRANTIES. WE DO NOT GUARANTEE AVAILABILITY, ACCURACY, OR APPROVAL OF ANY APPLICATION, NOR THE CONDITION OR SUITABILITY OF ANY PROPERTY.
-								</Paragraph>
-							</div>
+              <Divider style={{ margin: '24px 0', borderColor: '#f1f3f5' }} />
 
-							<Divider />
+              <section id="conduct" style={{ scrollMarginTop: 104 }}>
+                <h2 style={sectionHeadingStyle}>7. Prohibited Conduct &amp; Anti-Fraud</h2>
+                <p style={bodyTextStyle}>
+                  You agree not to: (a) post fraudulent, misleading, or bait-and-switch property listings; (b) upload
+                  forged identity or financial documents; (c) scrape, crawl, or harvest user or listing data without
+                  written permission; (d) harass, discriminate against, or defraud other users; (e) bypass security
+                  controls, role restrictions, or API limits; or (f) upload malware or unlawful content.
+                </p>
+              </section>
 
-							<div id="liability">
-								<Title level={3}>11. Limitation of Liability</Title>
-								<Paragraph>
-									TO THE MAXIMUM EXTENT PERMITTED BY LAW, SEAHOME NET AND ITS AFFILIATES ARE NOT LIABLE FOR INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, EXEMPLARY, OR PUNITIVE DAMAGES, OR ANY LOSS OF DATA, PROFITS, GOODWILL, OR REPUTATION.
-								</Paragraph>
-							</div>
+              <Divider style={{ margin: '24px 0', borderColor: '#f1f3f5' }} />
 
-							<Divider />
+              <section id="fees" style={{ scrollMarginTop: 104 }}>
+                <h2 style={sectionHeadingStyle}>8. Fees, Currencies &amp; Third-Party Transactions</h2>
+                <p style={bodyTextStyle}>
+                  Property prices may be displayed in various international currencies (e.g., JPY, USD, EUR, GBP, LKR,
+                  AUD, SGD, etc.) as specified by the listing Company. Any rental deposits, agency commissions, or
+                  purchase payments are agreed upon directly between the user and the listing Company. Users should
+                  always verify agency credentials and inspect agreements before transferring funds.
+                </p>
+              </section>
 
-							<div id="indemnity">
-								<Title level={3}>12. Indemnification</Title>
-								<Paragraph>
-									You will indemnify and hold SeaHome Net harmless from claims arising out of your use, content, or violations of these Terms or applicable law.
-								</Paragraph>
-							</div>
+              <Divider style={{ margin: '24px 0', borderColor: '#f1f3f5' }} />
 
-							<Divider />
+              <section id="ip" style={{ scrollMarginTop: 104 }}>
+                <h2 style={sectionHeadingStyle}>9. Intellectual Property</h2>
+                <p style={bodyTextStyle}>
+                  All SeaHomeNet branding, software, UI design, and platform content are owned by SeaHomeNet or its
+                  licensors. By uploading property photos, descriptions, or company logos, you grant SeaHomeNet a
+                  worldwide, non-exclusive, royalty-free license to host, display, optimize, and promote that content
+                  on the platform and connected marketing channels (including Facebook when authorized by you).
+                </p>
+              </section>
 
-							<div id="law">
-								<Title level={3}>13. Governing Law & Disputes</Title>
-								<Paragraph>
-									These Terms are governed by the laws of Japan. Exclusive jurisdiction and venue lie with the courts of Tokyo, Japan, unless otherwise required by law.
-								</Paragraph>
-							</div>
+              <Divider style={{ margin: '24px 0', borderColor: '#f1f3f5' }} />
 
-							<Divider />
+              <section id="disclaimer" style={{ scrollMarginTop: 104 }}>
+                <h2 style={sectionHeadingStyle}>10. Disclaimers &amp; Limitation of Liability</h2>
+                <p style={bodyTextStyle}>
+                  THE SERVICES ARE PROVIDED “AS IS” AND “AS AVAILABLE” WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR
+                  IMPLIED. TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, SEAHOMENET AND ITS AFFILIATES SHALL NOT
+                  BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES, OR FOR ANY
+                  DISPUTE, LOSS, OR DAMAGE ARISING BETWEEN PROPERTY SEEKERS, LANDLORDS, COMPANIES, OR SUB-AGENTS.
+                </p>
+              </section>
 
-							<div id="changes">
-								<Title level={3}>14. Changes to Terms</Title>
-								<Paragraph>
-									We may modify these Terms at any time by posting an updated version. Continued use constitutes acceptance of the changes. Material changes will be communicated when required.
-								</Paragraph>
-							</div>
+              <Divider style={{ margin: '24px 0', borderColor: '#f1f3f5' }} />
 
-							<Divider />
+              <section id="termination" style={{ scrollMarginTop: 104 }}>
+                <h2 style={sectionHeadingStyle}>11. Suspension &amp; Termination</h2>
+                <p style={bodyTextStyle}>
+                  We reserve the right to suspend, restrict, or terminate any account or remove any listing at our
+                  discretion if we detect fraud, policy violations, legal non-compliance, or security risks. You may
+                  request account closure at any time by contacting our support team.
+                </p>
+              </section>
 
-							<div id="contact">
-								<Title level={3}>15. Contact</Title>
-								<Paragraph>
-									For questions about these Terms, contact us at <Text strong>support@seahome.net</Text>.
-								</Paragraph>
-							</div>
-						</Card>
-					</Col>
-				</Row>
-			</div>
-			</div>
-			
-			<Footer />
-		</React.Fragment>
-	);
+              <Divider style={{ margin: '24px 0', borderColor: '#f1f3f5' }} />
+
+              <section id="law" style={{ scrollMarginTop: 104 }}>
+                <h2 style={sectionHeadingStyle}>12. International Compliance &amp; Dispute Resolution</h2>
+                <p style={bodyTextStyle}>
+                  Because SeaHomeNet operates globally, users and Companies are responsible for complying with all
+                  applicable local, national, and international laws in their jurisdiction. Any dispute arising out of
+                  these Terms shall first be addressed in good faith through written notice to SeaHomeNet. Mandatory
+                  consumer protection rights under the laws of your country of residence remain unaffected. We may
+                  update these Terms from time to time; continued use after updates constitutes acceptance.
+                </p>
+              </section>
+
+              <Divider style={{ margin: '24px 0', borderColor: '#f1f3f5' }} />
+
+              <section id="contact" style={{ scrollMarginTop: 104 }}>
+                <h2 style={sectionHeadingStyle}>13. Contact Information</h2>
+                <p style={{ ...bodyTextStyle, marginBottom: 0 }}>
+                  For questions regarding these Terms &amp; Conditions, legal notices, or Facebook post edit/deletion
+                  requests, please contact us at:{' '}
+                  <a
+                    href="mailto:seahome.jp@gmail.com"
+                    style={{ color: '#0b0b0b', fontWeight: 700, textDecoration: 'underline' }}
+                  >
+                    <MailOutlined style={{ marginRight: 5 }} />
+                    seahome.jp@gmail.com
+                  </a>
+                  .
+                </p>
+              </section>
+            </div>
+          </Col>
+        </Row>
+      </div>
+    </div>
+  );
 };
 
 export default TermsPage;
-
-
-
-

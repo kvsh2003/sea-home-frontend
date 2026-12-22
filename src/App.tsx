@@ -55,6 +55,7 @@ import CheckoutPage from './pages/CheckoutPage';
 import VerifyEmailPage from './pages/VerifyEmailPage';
 import TermsPage from './pages/TermsPage';
 import PrivacyPage from './pages/PrivacyPage';
+import DataDeletionPage from './pages/DataDeletionPage';
 import TermsAcceptanceModal from './components/TermsAcceptanceModal';
 import GoogleTranslateWrapper from './components/GoogleTranslateWrapper';
 import RouteSEO from './components/RouteSEO';
@@ -374,7 +375,10 @@ const App: React.FC = () => {
                               }
                             />
                             <Route path="/terms" element={<TermsPage />} />
+                            <Route path="/terms-and-conditions" element={<TermsPage />} />
                             <Route path="/privacy" element={<PrivacyPage />} />
+                            <Route path="/privacy-policy" element={<PrivacyPage />} />
+                            <Route path="/data-deletion" element={<DataDeletionPage />} />
                             <Route
                               path="/verify-email"
                               element={<VerifyEmailPage />}

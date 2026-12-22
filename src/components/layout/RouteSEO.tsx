@@ -230,23 +230,53 @@ const STATIC_ROUTE_META: Record<string, RouteMetaConfig> = {
     ],
   },
   '/terms': {
-    title: 'Terms of Service | SeaHome Net',
-    description: 'Read the Terms of Service for using SeaHome Net real estate and furniture services in Japan.',
-    keywords: 'SeaHome Net terms of service, real estate platform terms Japan',
-    canonicalPath: '/terms',
+    title: 'Terms & Conditions | SeaHomeNet',
+    description: 'Read the global Terms & Conditions for using the SeaHomeNet worldwide real estate platform.',
+    keywords: 'SeaHomeNet terms and conditions, global real estate platform terms',
+    canonicalPath: '/terms-and-conditions',
     breadcrumbs: [
       { name: 'Home', path: '/' },
-      { name: 'Terms of Service', path: '/terms' },
+      { name: 'Terms & Conditions', path: '/terms-and-conditions' },
+    ],
+  },
+  '/terms-and-conditions': {
+    title: 'Terms & Conditions | SeaHomeNet',
+    description: 'Read the global Terms & Conditions for using the SeaHomeNet worldwide real estate platform.',
+    keywords: 'SeaHomeNet terms and conditions, global real estate platform terms',
+    canonicalPath: '/terms-and-conditions',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Terms & Conditions', path: '/terms-and-conditions' },
     ],
   },
   '/privacy': {
-    title: 'Privacy Policy | SeaHome Net',
-    description: 'Read how SeaHome Net protects your personal information and data privacy.',
-    keywords: 'SeaHome Net privacy policy, data protection Japan real estate',
-    canonicalPath: '/privacy',
+    title: 'Privacy Policy | SeaHomeNet',
+    description: 'Read how SeaHomeNet protects your personal information and data privacy worldwide.',
+    keywords: 'SeaHomeNet privacy policy, global real estate data protection, GDPR',
+    canonicalPath: '/privacy-policy',
     breadcrumbs: [
       { name: 'Home', path: '/' },
-      { name: 'Privacy Policy', path: '/privacy' },
+      { name: 'Privacy Policy', path: '/privacy-policy' },
+    ],
+  },
+  '/privacy-policy': {
+    title: 'Privacy Policy | SeaHomeNet',
+    description: 'Read how SeaHomeNet protects your personal information and data privacy worldwide.',
+    keywords: 'SeaHomeNet privacy policy, global real estate data protection, GDPR',
+    canonicalPath: '/privacy-policy',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Privacy Policy', path: '/privacy-policy' },
+    ],
+  },
+  '/data-deletion': {
+    title: 'User Data Deletion Instructions | SeaHomeNet',
+    description: 'Instructions for requesting permanent deletion of your SeaHomeNet account and personal data.',
+    keywords: 'SeaHomeNet data deletion, GDPR account deletion, Meta data deletion instructions',
+    canonicalPath: '/data-deletion',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Data Deletion', path: '/data-deletion' },
     ],
   },
 };

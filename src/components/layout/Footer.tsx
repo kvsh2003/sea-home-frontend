@@ -62,8 +62,9 @@ const Footer: React.FC = () => {
               Help &amp; Support
             </div>
             <Link to="/contact" style={linkStyle}>Contact Us</Link>
-            <Link to="/terms" style={linkStyle}>Terms of Service</Link>
-            <Link to="/privacy" style={linkStyle}>Privacy Policy</Link>
+            <Link to="/terms-and-conditions" style={linkStyle}>Terms &amp; Conditions</Link>
+            <Link to="/privacy-policy" style={linkStyle}>Privacy Policy</Link>
+            <Link to="/data-deletion" style={linkStyle}>Data Deletion</Link>
           </div>
 
           {/* Legal & Company */}
@@ -101,16 +102,30 @@ const Footer: React.FC = () => {
           }}
         >
           <div>© {new Date().getFullYear()} SeaHomeNet. All rights reserved.</div>
-          <div>
-            Developed by{' '}
-            <a
-              href="https://www.kaishiinnovations.com/"
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{ color: '#0b0b0b', fontWeight: 700, textDecoration: 'none' }}
-            >
-              Kaishi Innovations
-            </a>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+            <Link to="/terms-and-conditions" style={{ color: '#52525b', textDecoration: 'none', fontWeight: 500 }}>
+              Terms &amp; Conditions
+            </Link>
+            <span style={{ color: '#d1d5db' }}>·</span>
+            <Link to="/privacy-policy" style={{ color: '#52525b', textDecoration: 'none', fontWeight: 500 }}>
+              Privacy Policy
+            </Link>
+            <span style={{ color: '#d1d5db' }}>·</span>
+            <Link to="/data-deletion" style={{ color: '#52525b', textDecoration: 'none', fontWeight: 500 }}>
+              Data Deletion
+            </Link>
+            <span style={{ color: '#d1d5db' }}>·</span>
+            <span>
+              Developed by{' '}
+              <a
+                href="https://www.kaishiinnovations.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ color: '#0b0b0b', fontWeight: 700, textDecoration: 'none' }}
+              >
+                Kaishi Innovations
+              </a>
+            </span>
           </div>
         </div>
       </div>
